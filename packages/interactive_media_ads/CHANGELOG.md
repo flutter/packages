@@ -1,3 +1,7 @@
+## NEXT
+
+* Removes unnecessary Material and Cupertino imports.
+
 ## 0.3.0+18
 
 * Fixes unit test compilation when the Android build uses AGP's built-in Kotlin support.
