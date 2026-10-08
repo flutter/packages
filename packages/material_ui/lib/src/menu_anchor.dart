@@ -578,6 +578,27 @@ class _MenuAnchorState extends State<MenuAnchor> with SingleTickerProviderStateM
 
     if (oldWidget.animated != widget.animated) {
       _resolveAnimationController();
+
+      if (!widget.animated) {
+        SchedulerBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || widget.animated) {
+            return;
+          }
+
+          switch (_animationController.status) {
+            case AnimationStatus.forward:
+              _animationController.forward();
+            case AnimationStatus.reverse:
+              // Complete (rather than cancel) the TickerFuture from _handleMenuCloseRequest
+              // so its pending hideOverlay callback still runs.
+              _animationController.stop(canceled: false);
+              _animationController.value = _animationController.lowerBound;
+            case AnimationStatus.completed:
+            case AnimationStatus.dismissed:
+              break;
+          }
+        });
+      }
     }
   }
 
