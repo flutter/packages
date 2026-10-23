@@ -622,12 +622,22 @@ private class _PigeonFfiCodec {
       );
     }
 
+    final nonisolated = generatorOptions.strictConcurrency ? 'nonisolated ' : '';
+
     indent.newln();
     // Generate Reader
     indent.write('private class $readerName: FlutterStandardReader ');
     indent.addScoped('{', '}', () {
+      if (generatorOptions.strictConcurrency) {
+        indent.writeScoped('nonisolated override init(data: Data) {', '}', () {
+          indent.writeln('super.init(data: data)');
+        });
+        if (enumeratedTypes.isNotEmpty) {
+          indent.newln();
+        }
+      }
       if (enumeratedTypes.isNotEmpty) {
-        indent.write('override func readValue(ofType type: UInt8) -> Any? ');
+        indent.write('${nonisolated}override func readValue(ofType type: UInt8) -> Any? ');
         indent.addScoped('{', '}', () {
           indent.write('switch type ');
           indent.addScoped('{', '}', nestCount: 0, () {
@@ -652,8 +662,16 @@ private class _PigeonFfiCodec {
     indent.newln();
     indent.write('private class $writerName: FlutterStandardWriter ');
     indent.addScoped('{', '}', () {
+      if (generatorOptions.strictConcurrency) {
+        indent.writeScoped('nonisolated override init(data: NSMutableData) {', '}', () {
+          indent.writeln('super.init(data: data)');
+        });
+        if (enumeratedTypes.isNotEmpty) {
+          indent.newln();
+        }
+      }
       if (enumeratedTypes.isNotEmpty) {
-        indent.write('override func writeValue(_ value: Any) ');
+        indent.write('${nonisolated}override func writeValue(_ value: Any) ');
         indent.addScoped('{', '}', () {
           indent.write('');
           for (final customType in enumeratedTypes) {
@@ -688,12 +706,20 @@ private class _PigeonFfiCodec {
     // Generate ReaderWriter
     indent.write('private class $readerWriterName: FlutterStandardReaderWriter ');
     indent.addScoped('{', '}', () {
-      indent.write('override func reader(with data: Data) -> FlutterStandardReader ');
+      if (generatorOptions.strictConcurrency) {
+        indent.writeScoped('nonisolated override init() {', '}', () {
+          indent.writeln('super.init()');
+        });
+        indent.newln();
+      }
+      indent.write('${nonisolated}override func reader(with data: Data) -> FlutterStandardReader ');
       indent.addScoped('{', '}', () {
         indent.writeln('return $readerName(data: data)');
       });
       indent.newln();
-      indent.write('override func writer(with data: NSMutableData) -> FlutterStandardWriter ');
+      indent.write(
+        '${nonisolated}override func writer(with data: NSMutableData) -> FlutterStandardWriter ',
+      );
       indent.addScoped('{', '}', () {
         indent.writeln('return $writerName(data: data)');
       });
@@ -704,6 +730,12 @@ private class _PigeonFfiCodec {
     indent.write('class $codecName: FlutterStandardMessageCodec, @unchecked Sendable ');
     indent.addScoped('{', '}', () {
       indent.writeln('static let shared = $codecName(readerWriter: $readerWriterName())');
+      if (generatorOptions.strictConcurrency) {
+        indent.newln();
+        indent.writeScoped('nonisolated override init() {', '}', () {
+          indent.writeln('super.init()');
+        });
+      }
     });
     indent.newln();
     if (root.containsEventChannel) {
@@ -722,9 +754,11 @@ private class _PigeonFfiCodec {
     bool useFfiTypedData = false,
     bool hashable = true,
     bool customStringConvertible = true,
+    bool nonisolated = false,
   }) {
     final privateString = private ? 'private ' : '';
     final objcString = useFfi ? '@objc ' : '';
+    final nonisolatedString = nonisolated ? 'nonisolated ' : '';
     final bridge = useFfi ? 'Bridge' : '';
     final protocols = <String>[];
     if (useFfi) {
@@ -767,12 +801,13 @@ private class _PigeonFfiCodec {
           objcString,
           useFfi: useFfi,
           useFfiTypedData: useFfiTypedData,
+          nonisolated: nonisolated,
         );
       }
 
       for (final field in fields) {
         addDocumentationComments(indent, field.documentationComments, _docCommentSpec);
-        indent.write('${objcString}var ');
+        indent.write('$nonisolatedString${objcString}var ');
         _writeClassField(
           indent,
           field,
@@ -792,6 +827,7 @@ private class _PigeonFfiCodec {
     List<EnumeratedType> types, {
     required String dartPackageName,
   }) {
+    final nonisolated = generatorOptions.strictConcurrency ? 'nonisolated ' : '';
     final overflowInt = NamedType(
       name: 'type',
       type: const TypeDeclaration(baseName: 'Int', isNullable: false),
@@ -809,6 +845,7 @@ private class _PigeonFfiCodec {
       private: true,
       hashable: false,
       customStringConvertible: false,
+      nonisolated: generatorOptions.strictConcurrency,
     );
     indent.addScoped('', '}', () {
       writeClassEncode(
@@ -821,7 +858,7 @@ private class _PigeonFfiCodec {
 
       indent.format('''
 // swift-format-ignore: AlwaysUseLowerCamelCase
-static func fromList(_ ${varNamePrefix}list: [Any?]) -> Any? {
+${nonisolated}static func fromList(_ ${varNamePrefix}list: [Any?]) -> Any? {
   let type = ${varNamePrefix}list[0] as! Int
   let wrapped: Any? = ${varNamePrefix}list[1]
 
@@ -834,7 +871,7 @@ static func fromList(_ ${varNamePrefix}list: [Any?]) -> Any? {
 }
 ''');
 
-      indent.writeScoped('func unwrap() -> Any? {', '}', () {
+      indent.writeScoped('${nonisolated}func unwrap() -> Any? {', '}', () {
         indent.format('''
 if (wrapped == nil) {
   return nil;
@@ -881,7 +918,12 @@ if (wrapped == nil) {
       _docCommentSpec,
       generatorComments: generatedComments,
     );
-    _writeDataClassSignature(indent, classDefinition, useFfiTypedData: generatorOptions.useFfi);
+    _writeDataClassSignature(
+      indent,
+      classDefinition,
+      useFfiTypedData: generatorOptions.useFfi,
+      nonisolated: generatorOptions.strictConcurrency && !generatorOptions.useFfi,
+    );
     indent.writeScoped('', '}', () {
       if (classDefinition.isSealed) {
         return;
@@ -1142,9 +1184,11 @@ if (wrapped == nil) {
     String objc, {
     bool useFfi = false,
     bool useFfiTypedData = false,
+    bool nonisolated = false,
   }) {
     final override = useFfi && fields.isEmpty ? 'override ' : '';
-    indent.writeScoped('$objc${override}init(', ')', () {
+    final nonisolatedString = nonisolated ? 'nonisolated ' : '';
+    indent.writeScoped('$nonisolatedString$objc${override}init(', ')', () {
       for (var i = 0; i < fields.length; i++) {
         indent.write('');
         _writeClassField(indent, fields[i], useFfi: useFfi, useFfiTypedData: useFfiTypedData);
@@ -1187,7 +1231,10 @@ if (wrapped == nil) {
     Class classDefinition, {
     required String dartPackageName,
   }) {
-    indent.write('func toList() -> [Any?] ');
+    final nonisolated = generatorOptions.strictConcurrency && !generatorOptions.useFfi
+        ? 'nonisolated '
+        : '';
+    indent.write('${nonisolated}func toList() -> [Any?] ');
     indent.addScoped('{', '}', () {
       indent.write('return ');
       indent.addScoped('[', ']', () {
@@ -1209,8 +1256,11 @@ if (wrapped == nil) {
     Class classDefinition, {
     required String dartPackageName,
   }) {
+    final nonisolated = generatorOptions.strictConcurrency && !generatorOptions.useFfi
+        ? 'nonisolated '
+        : '';
     indent.writeScoped(
-      'static func == (lhs: ${classDefinition.name}, rhs: ${classDefinition.name}) -> Bool {',
+      '${nonisolated}static func == (lhs: ${classDefinition.name}, rhs: ${classDefinition.name}) -> Bool {',
       '}',
       () {
         indent.writeScoped('if Swift.type(of: lhs) != Swift.type(of: rhs) {', '}', () {
@@ -1237,7 +1287,7 @@ if (wrapped == nil) {
     );
 
     indent.newln();
-    indent.writeScoped('func hash(into hasher: inout Hasher) {', '}', () {
+    indent.writeScoped('${nonisolated}func hash(into hasher: inout Hasher) {', '}', () {
       indent.writeln('hasher.combine("${classDefinition.name}")');
       final Iterable<NamedType> fields = getFieldsInSerializationOrder(classDefinition);
       for (final field in fields) {
@@ -1259,7 +1309,10 @@ if (wrapped == nil) {
     final overrideString = (classDefinition.superClass != null && classDefinition.isSwiftClass)
         ? 'override '
         : '';
-    indent.writeScoped('${overrideString}public var description: String {', '}', () {
+    final nonisolated = generatorOptions.strictConcurrency && !generatorOptions.useFfi
+        ? 'nonisolated '
+        : '';
+    indent.writeScoped('${overrideString}public ${nonisolated}var description: String {', '}', () {
       final Iterable<String> fieldStrings = classDefinition.fields.map((NamedType field) {
         return '${field.name}: \\(String(describing: ${field.name}))';
       });
@@ -1277,8 +1330,11 @@ if (wrapped == nil) {
     bool useFfi = false,
   }) {
     final String className = classDefinition.name;
+    final nonisolated = generatorOptions.strictConcurrency && !useFfi ? 'nonisolated ' : '';
     indent.writeln('// swift-format-ignore: AlwaysUseLowerCamelCase');
-    indent.write('static func fromList(_ ${varNamePrefix}list: [Any?]) -> $className? ');
+    indent.write(
+      '${nonisolated}static func fromList(_ ${varNamePrefix}list: [Any?]) -> $className? ',
+    );
 
     indent.addScoped('{', '}', () {
       enumerate(getFieldsInSerializationOrder(classDefinition), (int index, NamedType field) {
@@ -1383,7 +1439,14 @@ if (wrapped == nil) {
       }
     });
 
-    indent.write('class ${api.name}: ${api.name}Protocol ');
+    // `binaryMessenger` and `messageChannelSuffix` are immutable `private let`
+    // constants and `binaryMessenger` is only accessed on `@MainActor`, so the
+    // generated class is safe to pass across isolation domains. `@unchecked Sendable`
+    // is used on the concrete class instead of `@MainActor` (which would isolate
+    // `init` and any client extensions) or `: Sendable` on the protocol (which
+    // would force client test mocks to be `Sendable`).
+    final sendable = generatorOptions.strictConcurrency ? ', @unchecked Sendable' : '';
+    indent.write('class ${api.name}: ${api.name}Protocol$sendable ');
     indent.addScoped('{', '}', () {
       indent.writeln('private let binaryMessenger: FlutterBinaryMessenger');
       indent.writeln('private let messageChannelSuffix: String');
@@ -1925,29 +1988,37 @@ if (wrapped == nil) {
     final String filePrefix = generatorOptions.fileSpecificClassNameComponent ?? '';
 
     final String registrarName = proxyApiRegistrarName(generatorOptions);
+    final nonisolated = generatorOptions.strictConcurrency ? 'nonisolated ' : '';
 
     indent.writeScoped(
       'private class ${proxyApiReaderWriterName(generatorOptions)}: FlutterStandardReaderWriter {',
       '}',
       () {
-        indent.writeln('unowned let pigeonRegistrar: $registrarName');
+        indent.writeln('unowned ${nonisolated}let pigeonRegistrar: $registrarName');
         indent.newln();
 
         indent.writeScoped(
           'private class $filePrefix${classNamePrefix}ProxyApiCodecReader: ${_getMessageCodecName(generatorOptions)}Reader {',
           '}',
           () {
-            indent.writeln('unowned let pigeonRegistrar: $registrarName');
+            indent.writeln('unowned ${nonisolated}let pigeonRegistrar: $registrarName');
             indent.newln();
 
-            indent.writeScoped('init(data: Data, pigeonRegistrar: $registrarName) {', '}', () {
-              indent.writeln('self.pigeonRegistrar = pigeonRegistrar');
-              indent.writeln('super.init(data: data)');
-            });
+            indent.writeScoped(
+              '${nonisolated}init(data: Data, pigeonRegistrar: $registrarName) {',
+              '}',
+              () {
+                indent.writeln('self.pigeonRegistrar = pigeonRegistrar');
+                indent.writeln('super.init(data: data)');
+              },
+            );
             indent.newln();
 
-            indent.writeScoped('override func readValue(ofType type: UInt8) -> Any? {', '}', () {
-              indent.format('''
+            indent.writeScoped(
+              '${nonisolated}override func readValue(ofType type: UInt8) -> Any? {',
+              '}',
+              () {
+                indent.format('''
                   switch type {
                   case $proxyApiCodecInstanceManagerKey:
                     let identifier = self.readValue()
@@ -1960,7 +2031,8 @@ if (wrapped == nil) {
                   default:
                     return super.readValue(ofType: type)
                   }''');
-            });
+              },
+            );
           },
         );
         indent.newln();
@@ -1969,11 +2041,11 @@ if (wrapped == nil) {
           'private class $filePrefix${classNamePrefix}ProxyApiCodecWriter: ${_getMessageCodecName(generatorOptions)}Writer {',
           '}',
           () {
-            indent.writeln('unowned let pigeonRegistrar: $registrarName');
+            indent.writeln('unowned ${nonisolated}let pigeonRegistrar: $registrarName');
             indent.newln();
 
             indent.writeScoped(
-              'init(data: NSMutableData, pigeonRegistrar: $registrarName) {',
+              '${nonisolated}init(data: NSMutableData, pigeonRegistrar: $registrarName) {',
               '}',
               () {
                 indent.writeln('self.pigeonRegistrar = pigeonRegistrar');
@@ -1982,7 +2054,7 @@ if (wrapped == nil) {
             );
             indent.newln();
 
-            indent.writeScoped('override func writeValue(_ value: Any) {', '}', () {
+            indent.writeScoped('${nonisolated}override func writeValue(_ value: Any) {', '}', () {
               final nonProxyApiTypes = <String>[
                 '[Any]',
                 'Bool',
@@ -2094,19 +2166,19 @@ if (wrapped == nil) {
         indent.newln();
 
         indent.format('''
-          init(pigeonRegistrar: $registrarName) {
+          ${nonisolated}init(pigeonRegistrar: $registrarName) {
             self.pigeonRegistrar = pigeonRegistrar
           }''');
         indent.newln();
 
         indent.format('''
-          override func reader(with data: Data) -> FlutterStandardReader {
+          ${nonisolated}override func reader(with data: Data) -> FlutterStandardReader {
             return $filePrefix${classNamePrefix}ProxyApiCodecReader(data: data, pigeonRegistrar: pigeonRegistrar)
           }''');
         indent.newln();
 
         indent.format('''
-          override func writer(with data: NSMutableData) -> FlutterStandardWriter {
+          ${nonisolated}override func writer(with data: NSMutableData) -> FlutterStandardWriter {
             return $filePrefix${classNamePrefix}ProxyApiCodecWriter(data: data, pigeonRegistrar: pigeonRegistrar)
           }''');
       },
@@ -2257,8 +2329,11 @@ if (wrapped == nil) {
   }
 
   void _writeIsNullish(InternalSwiftOptions generatorOptions, Indent indent) {
+    final nonisolated = generatorOptions.strictConcurrency && !generatorOptions.useFfi
+        ? 'nonisolated '
+        : '';
     indent.format('''
-static func isNullish(_ value: Any?) -> Bool {
+${nonisolated}static func isNullish(_ value: Any?) -> Bool {
   guard let innerValue = value else {
     return true
   }
@@ -2271,17 +2346,19 @@ static func isNullish(_ value: Any?) -> Bool {
 }''');
   }
 
-  void _writeWrapResult(Indent indent) {
+  void _writeWrapResult(InternalSwiftOptions generatorOptions, Indent indent) {
+    final nonisolated = generatorOptions.strictConcurrency ? 'nonisolated ' : '';
     indent.newln();
-    indent.write('private func wrapResult(_ result: Any?) -> [Any?] ');
+    indent.write('private ${nonisolated}func wrapResult(_ result: Any?) -> [Any?] ');
     indent.addScoped('{', '}', () {
       indent.writeln('return [result]');
     });
   }
 
   void _writeWrapError(InternalSwiftOptions generatorOptions, Indent indent) {
+    final nonisolated = generatorOptions.strictConcurrency ? 'nonisolated ' : '';
     indent.newln();
-    indent.write('private func wrapError(_ error: Any) -> [Any?] ');
+    indent.write('private ${nonisolated}func wrapError(_ error: Any) -> [Any?] ');
     indent.addScoped('{', '}', () {
       indent.write('if let pigeonError = error as? ${_getErrorClassName(generatorOptions)} ');
       indent.addScoped('{', '}', () {
@@ -2345,7 +2422,7 @@ static func isNullish(_ value: Any?) -> Bool {
   /// Encoding a ProxyApi instance that Dart doesn't know about yet first sends
   /// it to Dart, which must happen on the platform thread and before the reply
   /// that references it.
-  func onMainThread(_ result: Any?) {
+  nonisolated func onMainThread(_ result: Any?) {
     guard !Thread.isMainThread else { return reply(result) }
     nonisolated(unsafe) let result = result
     DispatchQueue.main.async { self.reply(result) }
@@ -2358,22 +2435,25 @@ static func isNullish(_ value: Any?) -> Bool {
 /// `FlutterReply` isn't annotated as `Sendable`, but Flutter documents that it
 /// can be invoked from any thread.
 private struct $_sendableReplyName: @unchecked Sendable {
-  let reply: FlutterReply
+  nonisolated let reply: FlutterReply
 
-  init(_ reply: @escaping FlutterReply) {
+  nonisolated init(_ reply: @escaping FlutterReply) {
     self.reply = reply
   }
 
-  func callAsFunction(_ result: Any?) {
+  nonisolated func callAsFunction(_ result: Any?) {
     reply(result)
   }$onMainThread
 }''');
   }
 
-  void _writeNilOrValue(Indent indent) {
+  void _writeNilOrValue(InternalSwiftOptions generatorOptions, Indent indent) {
+    final nonisolated = generatorOptions.strictConcurrency && !generatorOptions.useFfi
+        ? 'nonisolated '
+        : '';
     indent.format('''
 
-private func nilOrValue<T>(_ value: Any?) -> T? {
+private ${nonisolated}func nilOrValue<T>(_ value: Any?) -> T? {
   if value is NSNull { return nil }
   return value as! T?
 }
@@ -2394,12 +2474,15 @@ private func nilOrValue<T>(_ value: Any?) -> T? {
   }
 
   void _writeDeepEquals(InternalSwiftOptions generatorOptions, Indent indent) {
+    final nonisolated = generatorOptions.strictConcurrency && !generatorOptions.useFfi
+        ? 'nonisolated '
+        : '';
     indent.format('''
-static func doubleEquals(_ lhs: Double, _ rhs: Double) -> Bool {
+${nonisolated}static func doubleEquals(_ lhs: Double, _ rhs: Double) -> Bool {
   return (lhs.isNaN && rhs.isNaN) || lhs == rhs
 }
 
-static func doubleHash(_ value: Double, _ hasher: inout Hasher) {
+${nonisolated}static func doubleHash(_ value: Double, _ hasher: inout Hasher) {
   if value.isNaN {
     hasher.combine(0x7FF8000000000000)
   } else {
@@ -2408,7 +2491,7 @@ static func doubleHash(_ value: Double, _ hasher: inout Hasher) {
   }
 }
 
-static func deepEquals(_ lhs: Any?, _ rhs: Any?) -> Bool {
+${nonisolated}static func deepEquals(_ lhs: Any?, _ rhs: Any?) -> Bool {
   let cleanLhs = nilOrValue(lhs) as Any?
   let cleanRhs = nilOrValue(rhs) as Any?
   switch (cleanLhs, cleanRhs) {
@@ -2471,7 +2554,7 @@ static func deepEquals(_ lhs: Any?, _ rhs: Any?) -> Bool {
   }
 }
 
-static func deepHash(value: Any?, hasher: inout Hasher) {
+${nonisolated}static func deepHash(value: Any?, hasher: inout Hasher) {
   let cleanValue = nilOrValue(value) as Any?
   if let cleanValue = cleanValue {
     if let doubleValue = cleanValue as? Double {
@@ -2742,7 +2825,7 @@ enum ${_classNamePrefix}PigeonInternalNumberType: Int {
     }
 
     if ((root.containsHostApi && !generatorOptions.useFfi) || root.containsProxyApi) {
-      _writeWrapResult(indent);
+      _writeWrapResult(generatorOptions, indent);
       _writeWrapError(generatorOptions, indent);
     }
     if (_needsSendableReply(generatorOptions, root)) {
@@ -2756,7 +2839,7 @@ enum ${_classNamePrefix}PigeonInternalNumberType: Int {
     }
 
     _writePigeonInternal(generatorOptions, root, indent);
-    _writeNilOrValue(indent);
+    _writeNilOrValue(generatorOptions, indent);
   }
 
   @override
@@ -2815,6 +2898,11 @@ ${pigeonStreamHandlerDeclaration(preconcurrency: false)}
 
       $mainActor
       class PigeonEventChannelWrapper<ReturnType> {
+        // Workaround for https://github.com/swiftlang/swift/issues/84644: without an
+        // explicit initializer, `-default-isolation MainActor` synthesizes a
+        // `nonisolated` `init()` on this generic base class that clashes with the
+        // `@MainActor` `init()` synthesized on subclasses.
+        init() {}
         func onListen(withArguments arguments: Any?, sink: PigeonEventSink<ReturnType>) {}
         func onCancel(withArguments arguments: Any?) {}
       }
@@ -3062,7 +3150,7 @@ ${pigeonStreamHandlerDeclaration(preconcurrency: false)}
       serialBackgroundQueue,
     )) {
       (true, null) => '@MainActor ',
-      (true, _?) => '@Sendable ',
+      (true, _?) => '@Sendable nonisolated ',
       (false, _) => '',
     };
 
@@ -3080,9 +3168,17 @@ ${pigeonStreamHandlerDeclaration(preconcurrency: false)}
             // `reply` is captured by a `Task` or a `@Sendable` completion below.
             indent.writeln('let reply = $_sendableReplyName(reply)');
           }
+          final bool useAsync = isAsynchronous && !isAsynchronousCallback;
           final methodArgument = <String>[];
           if (components.arguments.isNotEmpty) {
-            indent.writeln('let args = message as! [Any?]');
+            if (generatorOptions.strictConcurrency && serialBackgroundQueue != null && useAsync) {
+              // `message` is freshly decoded for this handler invocation and not
+              // accessed after spawning the `Task`, so it is safe to treat its
+              // elements as `Sendable` to cross into the `Task` closure.
+              indent.writeln('let args = message as! [(any Sendable)?]');
+            } else {
+              indent.writeln('let args = message as! [Any?]');
+            }
             enumerate(components.arguments, (int index, _SwiftFunctionArgument arg) {
               final String argName = _getSafeArgumentName(index, arg.namedType);
               final argIndex = 'args[$index]';
@@ -3109,7 +3205,6 @@ ${pigeonStreamHandlerDeclaration(preconcurrency: false)}
               }
             });
           }
-          final bool useAsync = isAsynchronous && !isAsynchronousCallback;
           final tryStatement = isAsynchronous ? '' : 'try ';
           final String call;
           if (onCreateCall == null) {
@@ -3197,6 +3292,7 @@ ${pigeonStreamHandlerDeclaration(preconcurrency: false)}
     required Iterable<AstProxyApi> allProxyApis,
   }) {
     final mainActor = generatorOptions.strictConcurrency ? '@MainActor ' : '';
+    final nonisolated = generatorOptions.strictConcurrency ? 'nonisolated ' : '';
     final delegateName =
         '${generatorOptions.fileSpecificClassNameComponent ?? ''}${proxyApiClassNamePrefix}ProxyApiDelegate';
     indent.writeScoped('protocol $delegateName {', '}', () {
@@ -3239,7 +3335,9 @@ ${pigeonStreamHandlerDeclaration(preconcurrency: false)}
     indent.writeScoped('open class ${proxyApiRegistrarName(generatorOptions)} {', '}', () {
       indent.writeln('let binaryMessenger: FlutterBinaryMessenger');
       indent.writeln('let apiDelegate: $delegateName');
-      indent.writeln('let instanceManager: ${swiftInstanceManagerClassName(generatorOptions)}');
+      indent.writeln(
+        '${nonisolated}let instanceManager: ${swiftInstanceManagerClassName(generatorOptions)}',
+      );
 
       addDocumentationComments(indent, <String>[
         ' Whether APIs should ignore calling to Dart.',
@@ -3261,11 +3359,11 @@ ${pigeonStreamHandlerDeclaration(preconcurrency: false)}
             self.api = api
           }
 
-          public func onDeinit(identifier: Int64) {
+          public ${nonisolated}func onDeinit(identifier: Int64) {
             // `api` is owned by `InstanceManager`, so it is only deallocated when the
             // entire `InstanceManager` (and registrar/engine) is torn down, in which
             // case Dart no longer needs to be notified.
-            DispatchQueue.main.async { [weak api] in
+            ${generatorOptions.strictConcurrency ? 'nonisolated(unsafe) let api = self.api\n            ' : ''}DispatchQueue.main.async { [weak api] in
               api?.removeStrongReference(identifier: identifier) {_ in }
             }
           }
@@ -3924,13 +4022,16 @@ ${pigeonStreamHandlerDeclaration(preconcurrency: false)}
 
   void _writePigeonError(InternalSwiftOptions generatorOptions, Indent indent) {
     final objc = generatorOptions.useFfi ? '@objc ' : '';
+    final nonisolated = generatorOptions.strictConcurrency && !generatorOptions.useFfi
+        ? 'nonisolated '
+        : '';
     indent.newln();
     indent.writeln('/// Error class for passing custom error details to Dart side.');
     indent.writeScoped(
       '${objc}final class ${_getErrorClassName(generatorOptions)}: ${generatorOptions.useFfi ? 'NSObject, ' : ''}Error {',
       '}',
       () {
-        final declaration = generatorOptions.useFfi ? '${objc}var' : 'let';
+        final declaration = generatorOptions.useFfi ? '${objc}var' : '${nonisolated}let';
         indent.writeln('$declaration code: String${generatorOptions.useFfi ? '?' : ''}');
         indent.writeln('$declaration message: String?');
         indent.writeln('$declaration details: ${generatorOptions.useFfi ? 'String' : 'Sendable'}?');
@@ -3940,7 +4041,7 @@ ${pigeonStreamHandlerDeclaration(preconcurrency: false)}
         }
         indent.newln();
         indent.writeScoped(
-          '${objc}init(code: String${generatorOptions.useFfi ? '?' : ''}, message: String?, details: ${generatorOptions.useFfi ? 'String' : 'Sendable'}?) {',
+          '$nonisolated${objc}init(code: String${generatorOptions.useFfi ? '?' : ''}, message: String?, details: ${generatorOptions.useFfi ? 'String' : 'Sendable'}?) {',
           '}',
           () {
             indent.writeln('self.code = code');
@@ -3949,7 +4050,7 @@ ${pigeonStreamHandlerDeclaration(preconcurrency: false)}
           },
         );
         indent.newln();
-        indent.writeScoped('var localizedDescription: String {', '}', () {
+        indent.writeScoped('${nonisolated}var localizedDescription: String {', '}', () {
           indent.writeScoped('return', '', () {
             indent.writeln(
               '"${_getErrorClassName(generatorOptions)}(code: \\(code${generatorOptions.useFfi ? ' ?? "<nil>"' : ''}), message: \\(message ?? "<nil>"), details: \\(details ?? "<nil>"))"',

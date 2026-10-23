@@ -21,27 +21,27 @@ public let aBoolConstant: Bool = true
 
 /// Error class for passing custom error details to Dart side.
 final class PigeonError: Error {
-  let code: String
-  let message: String?
-  let details: Sendable?
+  nonisolated let code: String
+  nonisolated let message: String?
+  nonisolated let details: Sendable?
 
-  init(code: String, message: String?, details: Sendable?) {
+  nonisolated init(code: String, message: String?, details: Sendable?) {
     self.code = code
     self.message = message
     self.details = details
   }
 
-  var localizedDescription: String {
+  nonisolated var localizedDescription: String {
     return
       "PigeonError(code: \(code), message: \(message ?? "<nil>"), details: \(details ?? "<nil>"))"
   }
 }
 
-private func wrapResult(_ result: Any?) -> [Any?] {
+private nonisolated func wrapResult(_ result: Any?) -> [Any?] {
   return [result]
 }
 
-private func wrapError(_ error: Any) -> [Any?] {
+private nonisolated func wrapError(_ error: Any) -> [Any?] {
   if let pigeonError = error as? PigeonError {
     return [
       pigeonError.code,
@@ -68,13 +68,13 @@ private func wrapError(_ error: Any) -> [Any?] {
 /// `FlutterReply` isn't annotated as `Sendable`, but Flutter documents that it
 /// can be invoked from any thread.
 private struct PigeonInternalSendableReply: @unchecked Sendable {
-  let reply: FlutterReply
+  nonisolated let reply: FlutterReply
 
-  init(_ reply: @escaping FlutterReply) {
+  nonisolated init(_ reply: @escaping FlutterReply) {
     self.reply = reply
   }
 
-  func callAsFunction(_ result: Any?) {
+  nonisolated func callAsFunction(_ result: Any?) {
     reply(result)
   }
 }
@@ -86,7 +86,7 @@ private func createConnectionError(withChannelName channelName: String) -> Pigeo
 }
 
 enum MessagesPigeonInternal {
-  static func isNullish(_ value: Any?) -> Bool {
+  nonisolated static func isNullish(_ value: Any?) -> Bool {
     guard let innerValue = value else {
       return true
     }
@@ -97,11 +97,11 @@ enum MessagesPigeonInternal {
 
     return innerValue is NSNull
   }
-  static func doubleEquals(_ lhs: Double, _ rhs: Double) -> Bool {
+  nonisolated static func doubleEquals(_ lhs: Double, _ rhs: Double) -> Bool {
     return (lhs.isNaN && rhs.isNaN) || lhs == rhs
   }
 
-  static func doubleHash(_ value: Double, _ hasher: inout Hasher) {
+  nonisolated static func doubleHash(_ value: Double, _ hasher: inout Hasher) {
     if value.isNaN {
       hasher.combine(0x7FF8_0000_0000_0000)
     } else {
@@ -110,7 +110,7 @@ enum MessagesPigeonInternal {
     }
   }
 
-  static func deepEquals(_ lhs: Any?, _ rhs: Any?) -> Bool {
+  nonisolated static func deepEquals(_ lhs: Any?, _ rhs: Any?) -> Bool {
     let cleanLhs = nilOrValue(lhs) as Any?
     let cleanRhs = nilOrValue(rhs) as Any?
     switch (cleanLhs, cleanRhs) {
@@ -173,7 +173,7 @@ enum MessagesPigeonInternal {
     }
   }
 
-  static func deepHash(value: Any?, hasher: inout Hasher) {
+  nonisolated static func deepHash(value: Any?, hasher: inout Hasher) {
     let cleanValue = nilOrValue(value) as Any?
     if let cleanValue = cleanValue {
       if let doubleValue = cleanValue as? Double {
@@ -208,7 +208,7 @@ enum MessagesPigeonInternal {
 
 }
 
-private func nilOrValue<T>(_ value: Any?) -> T? {
+private nonisolated func nilOrValue<T>(_ value: Any?) -> T? {
   if value is NSNull { return nil }
   return value as! T?
 }
@@ -220,13 +220,13 @@ enum Code: Int, CaseIterable {
 
 /// Generated class from Pigeon that represents data sent in messages.
 struct MessageData: Hashable, CustomStringConvertible {
-  var name: String? = nil
-  var messageDescription: String? = nil
-  var code: Code
-  var data: [String: String]
+  nonisolated var name: String? = nil
+  nonisolated var messageDescription: String? = nil
+  nonisolated var code: Code
+  nonisolated var data: [String: String]
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> MessageData? {
+  nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> MessageData? {
     let name: String? = nilOrValue(pigeonVar_list[0])
     let messageDescription: String? = nilOrValue(pigeonVar_list[1])
     let code = pigeonVar_list[2] as! Code
@@ -239,7 +239,7 @@ struct MessageData: Hashable, CustomStringConvertible {
       data: data
     )
   }
-  func toList() -> [Any?] {
+  nonisolated func toList() -> [Any?] {
     return [
       name,
       messageDescription,
@@ -247,7 +247,7 @@ struct MessageData: Hashable, CustomStringConvertible {
       data,
     ]
   }
-  static func == (lhs: MessageData, rhs: MessageData) -> Bool {
+  nonisolated static func == (lhs: MessageData, rhs: MessageData) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
@@ -257,7 +257,7 @@ struct MessageData: Hashable, CustomStringConvertible {
       && MessagesPigeonInternal.deepEquals(lhs.data, rhs.data)
   }
 
-  func hash(into hasher: inout Hasher) {
+  nonisolated func hash(into hasher: inout Hasher) {
     hasher.combine("MessageData")
     MessagesPigeonInternal.deepHash(value: name, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: messageDescription, hasher: &hasher)
@@ -265,14 +265,18 @@ struct MessageData: Hashable, CustomStringConvertible {
     MessagesPigeonInternal.deepHash(value: data, hasher: &hasher)
   }
 
-  public var description: String {
+  public nonisolated var description: String {
     return
       "MessageData(name: \(String(describing: name)), messageDescription: \(String(describing: messageDescription)), code: \(String(describing: code)), data: \(String(describing: data)))"
   }
 }
 
 private class MessagesPigeonCodecReader: FlutterStandardReader {
-  override func readValue(ofType type: UInt8) -> Any? {
+  nonisolated override init(data: Data) {
+    super.init(data: data)
+  }
+
+  nonisolated override func readValue(ofType type: UInt8) -> Any? {
     switch type {
     case 129:
       let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
@@ -289,7 +293,11 @@ private class MessagesPigeonCodecReader: FlutterStandardReader {
 }
 
 private class MessagesPigeonCodecWriter: FlutterStandardWriter {
-  override func writeValue(_ value: Any) {
+  nonisolated override init(data: NSMutableData) {
+    super.init(data: data)
+  }
+
+  nonisolated override func writeValue(_ value: Any) {
     if let value = value as? Code {
       super.writeByte(129)
       super.writeValue(value.rawValue)
@@ -303,17 +311,25 @@ private class MessagesPigeonCodecWriter: FlutterStandardWriter {
 }
 
 private class MessagesPigeonCodecReaderWriter: FlutterStandardReaderWriter {
-  override func reader(with data: Data) -> FlutterStandardReader {
+  nonisolated override init() {
+    super.init()
+  }
+
+  nonisolated override func reader(with data: Data) -> FlutterStandardReader {
     return MessagesPigeonCodecReader(data: data)
   }
 
-  override func writer(with data: NSMutableData) -> FlutterStandardWriter {
+  nonisolated override func writer(with data: NSMutableData) -> FlutterStandardWriter {
     return MessagesPigeonCodecWriter(data: data)
   }
 }
 
 class MessagesPigeonCodec: FlutterStandardMessageCodec, @unchecked Sendable {
   static let shared = MessagesPigeonCodec(readerWriter: MessagesPigeonCodecReaderWriter())
+
+  nonisolated override init() {
+    super.init()
+  }
 }
 
 /// Generated protocol from Pigeon that represents a handler of messages from Flutter.
@@ -395,7 +411,7 @@ class ExampleHostApiSetup {
 protocol MessageFlutterApiProtocol {
   @MainActor func flutterMethod(aString aStringArg: String?) async throws -> String
 }
-class MessageFlutterApi: MessageFlutterApiProtocol {
+class MessageFlutterApi: MessageFlutterApiProtocol, @unchecked Sendable {
   private let binaryMessenger: FlutterBinaryMessenger
   private let messageChannelSuffix: String
   init(binaryMessenger: FlutterBinaryMessenger, messageChannelSuffix: String = "") {

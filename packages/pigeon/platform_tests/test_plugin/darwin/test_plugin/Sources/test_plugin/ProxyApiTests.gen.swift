@@ -17,27 +17,27 @@ import Foundation
 
 /// Error class for passing custom error details to Dart side.
 final class ProxyApiTestsError: Error {
-  let code: String
-  let message: String?
-  let details: Sendable?
+  nonisolated let code: String
+  nonisolated let message: String?
+  nonisolated let details: Sendable?
 
-  init(code: String, message: String?, details: Sendable?) {
+  nonisolated init(code: String, message: String?, details: Sendable?) {
     self.code = code
     self.message = message
     self.details = details
   }
 
-  var localizedDescription: String {
+  nonisolated var localizedDescription: String {
     return
       "ProxyApiTestsError(code: \(code), message: \(message ?? "<nil>"), details: \(details ?? "<nil>"))"
   }
 }
 
-private func wrapResult(_ result: Any?) -> [Any?] {
+private nonisolated func wrapResult(_ result: Any?) -> [Any?] {
   return [result]
 }
 
-private func wrapError(_ error: Any) -> [Any?] {
+private nonisolated func wrapError(_ error: Any) -> [Any?] {
   if let pigeonError = error as? ProxyApiTestsError {
     return [
       pigeonError.code,
@@ -64,13 +64,13 @@ private func wrapError(_ error: Any) -> [Any?] {
 /// `FlutterReply` isn't annotated as `Sendable`, but Flutter documents that it
 /// can be invoked from any thread.
 private struct PigeonInternalSendableReply: @unchecked Sendable {
-  let reply: FlutterReply
+  nonisolated let reply: FlutterReply
 
-  init(_ reply: @escaping FlutterReply) {
+  nonisolated init(_ reply: @escaping FlutterReply) {
     self.reply = reply
   }
 
-  func callAsFunction(_ result: Any?) {
+  nonisolated func callAsFunction(_ result: Any?) {
     reply(result)
   }
 
@@ -79,7 +79,7 @@ private struct PigeonInternalSendableReply: @unchecked Sendable {
   /// Encoding a ProxyApi instance that Dart doesn't know about yet first sends
   /// it to Dart, which must happen on the platform thread and before the reply
   /// that references it.
-  func onMainThread(_ result: Any?) {
+  nonisolated func onMainThread(_ result: Any?) {
     guard !Thread.isMainThread else { return reply(result) }
     nonisolated(unsafe) let result = result
     DispatchQueue.main.async { self.reply(result) }
@@ -93,7 +93,7 @@ private func createConnectionError(withChannelName channelName: String) -> Proxy
 }
 
 enum ProxyApiTestsPigeonInternal {
-  static func isNullish(_ value: Any?) -> Bool {
+  nonisolated static func isNullish(_ value: Any?) -> Bool {
     guard let innerValue = value else {
       return true
     }
@@ -106,7 +106,7 @@ enum ProxyApiTestsPigeonInternal {
   }
 }
 
-private func nilOrValue<T>(_ value: Any?) -> T? {
+private nonisolated func nilOrValue<T>(_ value: Any?) -> T? {
   if value is NSNull { return nil }
   return value as! T?
 }
@@ -121,7 +121,7 @@ protocol ProxyApiTestsPigeonInternalFinalizerDelegate: AnyObject, Sendable {
 internal final class ProxyApiTestsPigeonInternalFinalizer: Sendable {
   internal static nonisolated(unsafe) let associatedObjectKey = malloc(1)!
 
-  private let identifier: Int64
+  private nonisolated let identifier: Int64
   // Reference to the delegate is weak because the callback should be ignored if the
   // `InstanceManager` is deallocated.
   internal weak nonisolated(unsafe) var delegate: ProxyApiTestsPigeonInternalFinalizerDelegate?
@@ -176,17 +176,17 @@ final class ProxyApiTestsPigeonInstanceManager: @unchecked Sendable {
   // created simultaneously from Dart.
   // Host uses identifiers >= 2^16 and Dart is expected to use values n where,
   // 0 <= n < 2^16.
-  private static let minHostCreatedIdentifier: Int64 = 65536
+  private nonisolated static let minHostCreatedIdentifier: Int64 = 65536
 
-  private let lockQueue = DispatchQueue(label: "ProxyApiTestsPigeonInstanceManager")
-  private let identifiers: NSMapTable<AnyObject, NSNumber> = NSMapTable(
+  private nonisolated let lockQueue = DispatchQueue(label: "ProxyApiTestsPigeonInstanceManager")
+  private nonisolated let identifiers: NSMapTable<AnyObject, NSNumber> = NSMapTable(
     keyOptions: [.weakMemory, .objectPointerPersonality], valueOptions: .strongMemory)
-  private let weakInstances: NSMapTable<NSNumber, AnyObject> = NSMapTable(
+  private nonisolated let weakInstances: NSMapTable<NSNumber, AnyObject> = NSMapTable(
     keyOptions: .strongMemory, valueOptions: [.weakMemory, .objectPointerPersonality])
-  private let strongInstances: NSMapTable<NSNumber, AnyObject> = NSMapTable(
+  private nonisolated let strongInstances: NSMapTable<NSNumber, AnyObject> = NSMapTable(
     keyOptions: .strongMemory, valueOptions: [.strongMemory, .objectPointerPersonality])
-  private let finalizerDelegate: ProxyApiTestsPigeonInternalFinalizerDelegate
-  private var nextIdentifier: Int64 = minHostCreatedIdentifier
+  private nonisolated let finalizerDelegate: ProxyApiTestsPigeonInternalFinalizerDelegate
+  private nonisolated(unsafe) var nextIdentifier: Int64 = minHostCreatedIdentifier
 
   public nonisolated init(finalizerDelegate: ProxyApiTestsPigeonInternalFinalizerDelegate) {
     self.finalizerDelegate = finalizerDelegate
@@ -456,7 +456,7 @@ extension ProxyApiTestsPigeonProxyApiDelegate {
 open class ProxyApiTestsPigeonProxyApiRegistrar {
   let binaryMessenger: FlutterBinaryMessenger
   let apiDelegate: ProxyApiTestsPigeonProxyApiDelegate
-  let instanceManager: ProxyApiTestsPigeonInstanceManager
+  nonisolated let instanceManager: ProxyApiTestsPigeonInstanceManager
   /// Whether APIs should ignore calling to Dart.
   public var ignoreCallsToDart = false
   private(set) lazy var codec: FlutterStandardMessageCodec =
@@ -472,10 +472,11 @@ open class ProxyApiTestsPigeonProxyApiRegistrar {
       self.api = api
     }
 
-    public func onDeinit(identifier: Int64) {
+    public nonisolated func onDeinit(identifier: Int64) {
       // `api` is owned by `InstanceManager`, so it is only deallocated when the
       // entire `InstanceManager` (and registrar/engine) is torn down, in which
       // case Dart no longer needs to be notified.
+      nonisolated(unsafe) let api = self.api
       DispatchQueue.main.async { [weak api] in
         api?.removeStrongReference(identifier: identifier) { _ in }
       }
@@ -512,17 +513,17 @@ open class ProxyApiTestsPigeonProxyApiRegistrar {
   }
 }
 private class ProxyApiTestsPigeonInternalProxyApiCodecReaderWriter: FlutterStandardReaderWriter {
-  unowned let pigeonRegistrar: ProxyApiTestsPigeonProxyApiRegistrar
+  unowned nonisolated let pigeonRegistrar: ProxyApiTestsPigeonProxyApiRegistrar
 
   private class ProxyApiTestsPigeonInternalProxyApiCodecReader: ProxyApiTestsPigeonCodecReader {
-    unowned let pigeonRegistrar: ProxyApiTestsPigeonProxyApiRegistrar
+    unowned nonisolated let pigeonRegistrar: ProxyApiTestsPigeonProxyApiRegistrar
 
-    init(data: Data, pigeonRegistrar: ProxyApiTestsPigeonProxyApiRegistrar) {
+    nonisolated init(data: Data, pigeonRegistrar: ProxyApiTestsPigeonProxyApiRegistrar) {
       self.pigeonRegistrar = pigeonRegistrar
       super.init(data: data)
     }
 
-    override func readValue(ofType type: UInt8) -> Any? {
+    nonisolated override func readValue(ofType type: UInt8) -> Any? {
       switch type {
       case 128:
         let identifier = self.readValue()
@@ -539,14 +540,14 @@ private class ProxyApiTestsPigeonInternalProxyApiCodecReaderWriter: FlutterStand
   }
 
   private class ProxyApiTestsPigeonInternalProxyApiCodecWriter: ProxyApiTestsPigeonCodecWriter {
-    unowned let pigeonRegistrar: ProxyApiTestsPigeonProxyApiRegistrar
+    unowned nonisolated let pigeonRegistrar: ProxyApiTestsPigeonProxyApiRegistrar
 
-    init(data: NSMutableData, pigeonRegistrar: ProxyApiTestsPigeonProxyApiRegistrar) {
+    nonisolated init(data: NSMutableData, pigeonRegistrar: ProxyApiTestsPigeonProxyApiRegistrar) {
       self.pigeonRegistrar = pigeonRegistrar
       super.init(data: data)
     }
 
-    override func writeValue(_ value: Any) {
+    nonisolated override func writeValue(_ value: Any) {
       if value is [Any] || value is Bool || value is Data || value is [AnyHashable: Any]
         || value is Double || value is FlutterStandardTypedData || value is Int64 || value is String
         || value is ProxyApiTestEnum
@@ -631,16 +632,16 @@ private class ProxyApiTestsPigeonInternalProxyApiCodecReaderWriter: FlutterStand
     }
   }
 
-  init(pigeonRegistrar: ProxyApiTestsPigeonProxyApiRegistrar) {
+  nonisolated init(pigeonRegistrar: ProxyApiTestsPigeonProxyApiRegistrar) {
     self.pigeonRegistrar = pigeonRegistrar
   }
 
-  override func reader(with data: Data) -> FlutterStandardReader {
+  nonisolated override func reader(with data: Data) -> FlutterStandardReader {
     return ProxyApiTestsPigeonInternalProxyApiCodecReader(
       data: data, pigeonRegistrar: pigeonRegistrar)
   }
 
-  override func writer(with data: NSMutableData) -> FlutterStandardWriter {
+  nonisolated override func writer(with data: NSMutableData) -> FlutterStandardWriter {
     return ProxyApiTestsPigeonInternalProxyApiCodecWriter(
       data: data, pigeonRegistrar: pigeonRegistrar)
   }
@@ -653,7 +654,11 @@ enum ProxyApiTestEnum: Int, CaseIterable {
 }
 
 private class ProxyApiTestsPigeonCodecReader: FlutterStandardReader {
-  override func readValue(ofType type: UInt8) -> Any? {
+  nonisolated override init(data: Data) {
+    super.init(data: data)
+  }
+
+  nonisolated override func readValue(ofType type: UInt8) -> Any? {
     switch type {
     case 129:
       let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
@@ -668,7 +673,11 @@ private class ProxyApiTestsPigeonCodecReader: FlutterStandardReader {
 }
 
 private class ProxyApiTestsPigeonCodecWriter: FlutterStandardWriter {
-  override func writeValue(_ value: Any) {
+  nonisolated override init(data: NSMutableData) {
+    super.init(data: data)
+  }
+
+  nonisolated override func writeValue(_ value: Any) {
     if let value = value as? ProxyApiTestEnum {
       super.writeByte(129)
       super.writeValue(value.rawValue)
@@ -679,17 +688,25 @@ private class ProxyApiTestsPigeonCodecWriter: FlutterStandardWriter {
 }
 
 private class ProxyApiTestsPigeonCodecReaderWriter: FlutterStandardReaderWriter {
-  override func reader(with data: Data) -> FlutterStandardReader {
+  nonisolated override init() {
+    super.init()
+  }
+
+  nonisolated override func reader(with data: Data) -> FlutterStandardReader {
     return ProxyApiTestsPigeonCodecReader(data: data)
   }
 
-  override func writer(with data: NSMutableData) -> FlutterStandardWriter {
+  nonisolated override func writer(with data: NSMutableData) -> FlutterStandardWriter {
     return ProxyApiTestsPigeonCodecWriter(data: data)
   }
 }
 
 class ProxyApiTestsPigeonCodec: FlutterStandardMessageCodec, @unchecked Sendable {
   static let shared = ProxyApiTestsPigeonCodec(readerWriter: ProxyApiTestsPigeonCodecReaderWriter())
+
+  nonisolated override init() {
+    super.init()
+  }
 }
 
 protocol PigeonApiDelegateProxyApiTestClass {

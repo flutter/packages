@@ -23,27 +23,27 @@ public let aBoolConstant: Bool = true
 
 /// Error class for passing custom error details to Dart side.
 final class PigeonError: Error {
-  let code: String
-  let message: String?
-  let details: Sendable?
+  nonisolated let code: String
+  nonisolated let message: String?
+  nonisolated let details: Sendable?
 
-  init(code: String, message: String?, details: Sendable?) {
+  nonisolated init(code: String, message: String?, details: Sendable?) {
     self.code = code
     self.message = message
     self.details = details
   }
 
-  var localizedDescription: String {
+  nonisolated var localizedDescription: String {
     return
       "PigeonError(code: \(code), message: \(message ?? "<nil>"), details: \(details ?? "<nil>"))"
   }
 }
 
-private func wrapResult(_ result: Any?) -> [Any?] {
+private nonisolated func wrapResult(_ result: Any?) -> [Any?] {
   return [result]
 }
 
-private func wrapError(_ error: Any) -> [Any?] {
+private nonisolated func wrapError(_ error: Any) -> [Any?] {
   if let pigeonError = error as? PigeonError {
     return [
       pigeonError.code,
@@ -70,13 +70,13 @@ private func wrapError(_ error: Any) -> [Any?] {
 /// `FlutterReply` isn't annotated as `Sendable`, but Flutter documents that it
 /// can be invoked from any thread.
 private struct PigeonInternalSendableReply: @unchecked Sendable {
-  let reply: FlutterReply
+  nonisolated let reply: FlutterReply
 
-  init(_ reply: @escaping FlutterReply) {
+  nonisolated init(_ reply: @escaping FlutterReply) {
     self.reply = reply
   }
 
-  func callAsFunction(_ result: Any?) {
+  nonisolated func callAsFunction(_ result: Any?) {
     reply(result)
   }
 }
@@ -88,7 +88,7 @@ private func createConnectionError(withChannelName channelName: String) -> Pigeo
 }
 
 enum CoreTestsPigeonInternal {
-  static func isNullish(_ value: Any?) -> Bool {
+  nonisolated static func isNullish(_ value: Any?) -> Bool {
     guard let innerValue = value else {
       return true
     }
@@ -99,11 +99,11 @@ enum CoreTestsPigeonInternal {
 
     return innerValue is NSNull
   }
-  static func doubleEquals(_ lhs: Double, _ rhs: Double) -> Bool {
+  nonisolated static func doubleEquals(_ lhs: Double, _ rhs: Double) -> Bool {
     return (lhs.isNaN && rhs.isNaN) || lhs == rhs
   }
 
-  static func doubleHash(_ value: Double, _ hasher: inout Hasher) {
+  nonisolated static func doubleHash(_ value: Double, _ hasher: inout Hasher) {
     if value.isNaN {
       hasher.combine(0x7FF8_0000_0000_0000)
     } else {
@@ -112,7 +112,7 @@ enum CoreTestsPigeonInternal {
     }
   }
 
-  static func deepEquals(_ lhs: Any?, _ rhs: Any?) -> Bool {
+  nonisolated static func deepEquals(_ lhs: Any?, _ rhs: Any?) -> Bool {
     let cleanLhs = nilOrValue(lhs) as Any?
     let cleanRhs = nilOrValue(rhs) as Any?
     switch (cleanLhs, cleanRhs) {
@@ -175,7 +175,7 @@ enum CoreTestsPigeonInternal {
     }
   }
 
-  static func deepHash(value: Any?, hasher: inout Hasher) {
+  nonisolated static func deepHash(value: Any?, hasher: inout Hasher) {
     let cleanValue = nilOrValue(value) as Any?
     if let cleanValue = cleanValue {
       if let doubleValue = cleanValue as? Double {
@@ -210,7 +210,7 @@ enum CoreTestsPigeonInternal {
 
 }
 
-private func nilOrValue<T>(_ value: Any?) -> T? {
+private nonisolated func nilOrValue<T>(_ value: Any?) -> T? {
   if value is NSNull { return nil }
   return value as! T?
 }
@@ -229,34 +229,34 @@ enum AnotherEnum: Int, CaseIterable {
 
 /// Generated class from Pigeon that represents data sent in messages.
 struct UnusedClass: Hashable, CustomStringConvertible {
-  var aField: Any? = nil
+  nonisolated var aField: Any? = nil
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> UnusedClass? {
+  nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> UnusedClass? {
     let aField: Any? = pigeonVar_list[0]
 
     return UnusedClass(
       aField: aField
     )
   }
-  func toList() -> [Any?] {
+  nonisolated func toList() -> [Any?] {
     return [
       aField
     ]
   }
-  static func == (lhs: UnusedClass, rhs: UnusedClass) -> Bool {
+  nonisolated static func == (lhs: UnusedClass, rhs: UnusedClass) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
     return CoreTestsPigeonInternal.deepEquals(lhs.aField, rhs.aField)
   }
 
-  func hash(into hasher: inout Hasher) {
+  nonisolated func hash(into hasher: inout Hasher) {
     hasher.combine("UnusedClass")
     CoreTestsPigeonInternal.deepHash(value: aField, hasher: &hasher)
   }
 
-  public var description: String {
+  public nonisolated var description: String {
     return "UnusedClass(aField: \(String(describing: aField)))"
   }
 }
@@ -265,37 +265,37 @@ struct UnusedClass: Hashable, CustomStringConvertible {
 ///
 /// Generated class from Pigeon that represents data sent in messages.
 struct AllTypes: Hashable, CustomStringConvertible {
-  var aBool: Bool
-  var anInt: Int64
-  var anInt64: Int64
-  var aDouble: Double
-  var aByteArray: FlutterStandardTypedData
-  var a4ByteArray: FlutterStandardTypedData
-  var a8ByteArray: FlutterStandardTypedData
-  var aFloatArray: FlutterStandardTypedData
-  var anEnum: AnEnum
-  var anotherEnum: AnotherEnum
-  var aString: String
-  var anObject: Any
-  var list: [Any?]
-  var stringList: [String]
-  var intList: [Int64]
-  var doubleList: [Double]
-  var boolList: [Bool]
-  var enumList: [AnEnum]
-  var objectList: [Any]
-  var listList: [[Any?]]
-  var mapList: [[AnyHashable?: Any?]]
-  var map: [AnyHashable?: Any?]
-  var stringMap: [String: String]
-  var intMap: [Int64: Int64]
-  var enumMap: [AnEnum: AnEnum]
-  var objectMap: [AnyHashable: Any]
-  var listMap: [Int64: [Any?]]
-  var mapMap: [Int64: [AnyHashable?: Any?]]
+  nonisolated var aBool: Bool
+  nonisolated var anInt: Int64
+  nonisolated var anInt64: Int64
+  nonisolated var aDouble: Double
+  nonisolated var aByteArray: FlutterStandardTypedData
+  nonisolated var a4ByteArray: FlutterStandardTypedData
+  nonisolated var a8ByteArray: FlutterStandardTypedData
+  nonisolated var aFloatArray: FlutterStandardTypedData
+  nonisolated var anEnum: AnEnum
+  nonisolated var anotherEnum: AnotherEnum
+  nonisolated var aString: String
+  nonisolated var anObject: Any
+  nonisolated var list: [Any?]
+  nonisolated var stringList: [String]
+  nonisolated var intList: [Int64]
+  nonisolated var doubleList: [Double]
+  nonisolated var boolList: [Bool]
+  nonisolated var enumList: [AnEnum]
+  nonisolated var objectList: [Any]
+  nonisolated var listList: [[Any?]]
+  nonisolated var mapList: [[AnyHashable?: Any?]]
+  nonisolated var map: [AnyHashable?: Any?]
+  nonisolated var stringMap: [String: String]
+  nonisolated var intMap: [Int64: Int64]
+  nonisolated var enumMap: [AnEnum: AnEnum]
+  nonisolated var objectMap: [AnyHashable: Any]
+  nonisolated var listMap: [Int64: [Any?]]
+  nonisolated var mapMap: [Int64: [AnyHashable?: Any?]]
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> AllTypes? {
+  nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> AllTypes? {
     let aBool = pigeonVar_list[0] as! Bool
     let anInt = pigeonVar_list[1] as! Int64
     let anInt64 = pigeonVar_list[2] as! Int64
@@ -356,7 +356,7 @@ struct AllTypes: Hashable, CustomStringConvertible {
       mapMap: mapMap
     )
   }
-  func toList() -> [Any?] {
+  nonisolated func toList() -> [Any?] {
     return [
       aBool,
       anInt,
@@ -388,7 +388,7 @@ struct AllTypes: Hashable, CustomStringConvertible {
       mapMap,
     ]
   }
-  static func == (lhs: AllTypes, rhs: AllTypes) -> Bool {
+  nonisolated static func == (lhs: AllTypes, rhs: AllTypes) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
@@ -422,7 +422,7 @@ struct AllTypes: Hashable, CustomStringConvertible {
       && CoreTestsPigeonInternal.deepEquals(lhs.mapMap, rhs.mapMap)
   }
 
-  func hash(into hasher: inout Hasher) {
+  nonisolated func hash(into hasher: inout Hasher) {
     hasher.combine("AllTypes")
     CoreTestsPigeonInternal.deepHash(value: aBool, hasher: &hasher)
     CoreTestsPigeonInternal.deepHash(value: anInt, hasher: &hasher)
@@ -454,7 +454,7 @@ struct AllTypes: Hashable, CustomStringConvertible {
     CoreTestsPigeonInternal.deepHash(value: mapMap, hasher: &hasher)
   }
 
-  public var description: String {
+  public nonisolated var description: String {
     return
       "AllTypes(aBool: \(String(describing: aBool)), anInt: \(String(describing: anInt)), anInt64: \(String(describing: anInt64)), aDouble: \(String(describing: aDouble)), aByteArray: \(String(describing: aByteArray)), a4ByteArray: \(String(describing: a4ByteArray)), a8ByteArray: \(String(describing: a8ByteArray)), aFloatArray: \(String(describing: aFloatArray)), anEnum: \(String(describing: anEnum)), anotherEnum: \(String(describing: anotherEnum)), aString: \(String(describing: aString)), anObject: \(String(describing: anObject)), list: \(String(describing: list)), stringList: \(String(describing: stringList)), intList: \(String(describing: intList)), doubleList: \(String(describing: doubleList)), boolList: \(String(describing: boolList)), enumList: \(String(describing: enumList)), objectList: \(String(describing: objectList)), listList: \(String(describing: listList)), mapList: \(String(describing: mapList)), map: \(String(describing: map)), stringMap: \(String(describing: stringMap)), intMap: \(String(describing: intMap)), enumMap: \(String(describing: enumMap)), objectMap: \(String(describing: objectMap)), listMap: \(String(describing: listMap)), mapMap: \(String(describing: mapMap)))"
   }
@@ -464,7 +464,7 @@ struct AllTypes: Hashable, CustomStringConvertible {
 ///
 /// Generated class from Pigeon that represents data sent in messages.
 class AllNullableTypes: Hashable, CustomStringConvertible {
-  init(
+  nonisolated init(
     aNullableBool: Bool? = nil,
     aNullableInt: Int64? = nil,
     aNullableInt64: Int64? = nil,
@@ -529,40 +529,40 @@ class AllNullableTypes: Hashable, CustomStringConvertible {
     self.mapMap = mapMap
     self.recursiveClassMap = recursiveClassMap
   }
-  var aNullableBool: Bool?
-  var aNullableInt: Int64?
-  var aNullableInt64: Int64?
-  var aNullableDouble: Double?
-  var aNullableByteArray: FlutterStandardTypedData?
-  var aNullable4ByteArray: FlutterStandardTypedData?
-  var aNullable8ByteArray: FlutterStandardTypedData?
-  var aNullableFloatArray: FlutterStandardTypedData?
-  var aNullableEnum: AnEnum?
-  var anotherNullableEnum: AnotherEnum?
-  var aNullableString: String?
-  var aNullableObject: Any?
-  var allNullableTypes: AllNullableTypes?
-  var list: [Any?]?
-  var stringList: [String?]?
-  var intList: [Int64?]?
-  var doubleList: [Double?]?
-  var boolList: [Bool?]?
-  var enumList: [AnEnum?]?
-  var objectList: [Any?]?
-  var listList: [[Any?]?]?
-  var mapList: [[AnyHashable?: Any?]?]?
-  var recursiveClassList: [AllNullableTypes?]?
-  var map: [AnyHashable?: Any?]?
-  var stringMap: [String?: String?]?
-  var intMap: [Int64?: Int64?]?
-  var enumMap: [AnEnum?: AnEnum?]?
-  var objectMap: [AnyHashable?: Any?]?
-  var listMap: [Int64?: [Any?]?]?
-  var mapMap: [Int64?: [AnyHashable?: Any?]?]?
-  var recursiveClassMap: [Int64?: AllNullableTypes?]?
+  nonisolated var aNullableBool: Bool?
+  nonisolated var aNullableInt: Int64?
+  nonisolated var aNullableInt64: Int64?
+  nonisolated var aNullableDouble: Double?
+  nonisolated var aNullableByteArray: FlutterStandardTypedData?
+  nonisolated var aNullable4ByteArray: FlutterStandardTypedData?
+  nonisolated var aNullable8ByteArray: FlutterStandardTypedData?
+  nonisolated var aNullableFloatArray: FlutterStandardTypedData?
+  nonisolated var aNullableEnum: AnEnum?
+  nonisolated var anotherNullableEnum: AnotherEnum?
+  nonisolated var aNullableString: String?
+  nonisolated var aNullableObject: Any?
+  nonisolated var allNullableTypes: AllNullableTypes?
+  nonisolated var list: [Any?]?
+  nonisolated var stringList: [String?]?
+  nonisolated var intList: [Int64?]?
+  nonisolated var doubleList: [Double?]?
+  nonisolated var boolList: [Bool?]?
+  nonisolated var enumList: [AnEnum?]?
+  nonisolated var objectList: [Any?]?
+  nonisolated var listList: [[Any?]?]?
+  nonisolated var mapList: [[AnyHashable?: Any?]?]?
+  nonisolated var recursiveClassList: [AllNullableTypes?]?
+  nonisolated var map: [AnyHashable?: Any?]?
+  nonisolated var stringMap: [String?: String?]?
+  nonisolated var intMap: [Int64?: Int64?]?
+  nonisolated var enumMap: [AnEnum?: AnEnum?]?
+  nonisolated var objectMap: [AnyHashable?: Any?]?
+  nonisolated var listMap: [Int64?: [Any?]?]?
+  nonisolated var mapMap: [Int64?: [AnyHashable?: Any?]?]?
+  nonisolated var recursiveClassMap: [Int64?: AllNullableTypes?]?
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> AllNullableTypes? {
+  nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> AllNullableTypes? {
     let aNullableBool: Bool? = nilOrValue(pigeonVar_list[0])
     let aNullableInt: Int64? = nilOrValue(pigeonVar_list[1])
     let aNullableInt64: Int64? = nilOrValue(pigeonVar_list[2])
@@ -629,7 +629,7 @@ class AllNullableTypes: Hashable, CustomStringConvertible {
       recursiveClassMap: recursiveClassMap
     )
   }
-  func toList() -> [Any?] {
+  nonisolated func toList() -> [Any?] {
     return [
       aNullableBool,
       aNullableInt,
@@ -664,7 +664,7 @@ class AllNullableTypes: Hashable, CustomStringConvertible {
       recursiveClassMap,
     ]
   }
-  static func == (lhs: AllNullableTypes, rhs: AllNullableTypes) -> Bool {
+  nonisolated static func == (lhs: AllNullableTypes, rhs: AllNullableTypes) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
@@ -704,7 +704,7 @@ class AllNullableTypes: Hashable, CustomStringConvertible {
       && CoreTestsPigeonInternal.deepEquals(lhs.recursiveClassMap, rhs.recursiveClassMap)
   }
 
-  func hash(into hasher: inout Hasher) {
+  nonisolated func hash(into hasher: inout Hasher) {
     hasher.combine("AllNullableTypes")
     CoreTestsPigeonInternal.deepHash(value: aNullableBool, hasher: &hasher)
     CoreTestsPigeonInternal.deepHash(value: aNullableInt, hasher: &hasher)
@@ -739,7 +739,7 @@ class AllNullableTypes: Hashable, CustomStringConvertible {
     CoreTestsPigeonInternal.deepHash(value: recursiveClassMap, hasher: &hasher)
   }
 
-  public var description: String {
+  public nonisolated var description: String {
     return
       "AllNullableTypes(aNullableBool: \(String(describing: aNullableBool)), aNullableInt: \(String(describing: aNullableInt)), aNullableInt64: \(String(describing: aNullableInt64)), aNullableDouble: \(String(describing: aNullableDouble)), aNullableByteArray: \(String(describing: aNullableByteArray)), aNullable4ByteArray: \(String(describing: aNullable4ByteArray)), aNullable8ByteArray: \(String(describing: aNullable8ByteArray)), aNullableFloatArray: \(String(describing: aNullableFloatArray)), aNullableEnum: \(String(describing: aNullableEnum)), anotherNullableEnum: \(String(describing: anotherNullableEnum)), aNullableString: \(String(describing: aNullableString)), aNullableObject: \(String(describing: aNullableObject)), allNullableTypes: \(String(describing: allNullableTypes)), list: \(String(describing: list)), stringList: \(String(describing: stringList)), intList: \(String(describing: intList)), doubleList: \(String(describing: doubleList)), boolList: \(String(describing: boolList)), enumList: \(String(describing: enumList)), objectList: \(String(describing: objectList)), listList: \(String(describing: listList)), mapList: \(String(describing: mapList)), recursiveClassList: \(String(describing: recursiveClassList)), map: \(String(describing: map)), stringMap: \(String(describing: stringMap)), intMap: \(String(describing: intMap)), enumMap: \(String(describing: enumMap)), objectMap: \(String(describing: objectMap)), listMap: \(String(describing: listMap)), mapMap: \(String(describing: mapMap)), recursiveClassMap: \(String(describing: recursiveClassMap)))"
   }
@@ -751,37 +751,37 @@ class AllNullableTypes: Hashable, CustomStringConvertible {
 ///
 /// Generated class from Pigeon that represents data sent in messages.
 struct AllNullableTypesWithoutRecursion: Hashable, CustomStringConvertible {
-  var aNullableBool: Bool? = nil
-  var aNullableInt: Int64? = nil
-  var aNullableInt64: Int64? = nil
-  var aNullableDouble: Double? = nil
-  var aNullableByteArray: FlutterStandardTypedData? = nil
-  var aNullable4ByteArray: FlutterStandardTypedData? = nil
-  var aNullable8ByteArray: FlutterStandardTypedData? = nil
-  var aNullableFloatArray: FlutterStandardTypedData? = nil
-  var aNullableEnum: AnEnum? = nil
-  var anotherNullableEnum: AnotherEnum? = nil
-  var aNullableString: String? = nil
-  var aNullableObject: Any? = nil
-  var list: [Any?]? = nil
-  var stringList: [String?]? = nil
-  var intList: [Int64?]? = nil
-  var doubleList: [Double?]? = nil
-  var boolList: [Bool?]? = nil
-  var enumList: [AnEnum?]? = nil
-  var objectList: [Any?]? = nil
-  var listList: [[Any?]?]? = nil
-  var mapList: [[AnyHashable?: Any?]?]? = nil
-  var map: [AnyHashable?: Any?]? = nil
-  var stringMap: [String?: String?]? = nil
-  var intMap: [Int64?: Int64?]? = nil
-  var enumMap: [AnEnum?: AnEnum?]? = nil
-  var objectMap: [AnyHashable?: Any?]? = nil
-  var listMap: [Int64?: [Any?]?]? = nil
-  var mapMap: [Int64?: [AnyHashable?: Any?]?]? = nil
+  nonisolated var aNullableBool: Bool? = nil
+  nonisolated var aNullableInt: Int64? = nil
+  nonisolated var aNullableInt64: Int64? = nil
+  nonisolated var aNullableDouble: Double? = nil
+  nonisolated var aNullableByteArray: FlutterStandardTypedData? = nil
+  nonisolated var aNullable4ByteArray: FlutterStandardTypedData? = nil
+  nonisolated var aNullable8ByteArray: FlutterStandardTypedData? = nil
+  nonisolated var aNullableFloatArray: FlutterStandardTypedData? = nil
+  nonisolated var aNullableEnum: AnEnum? = nil
+  nonisolated var anotherNullableEnum: AnotherEnum? = nil
+  nonisolated var aNullableString: String? = nil
+  nonisolated var aNullableObject: Any? = nil
+  nonisolated var list: [Any?]? = nil
+  nonisolated var stringList: [String?]? = nil
+  nonisolated var intList: [Int64?]? = nil
+  nonisolated var doubleList: [Double?]? = nil
+  nonisolated var boolList: [Bool?]? = nil
+  nonisolated var enumList: [AnEnum?]? = nil
+  nonisolated var objectList: [Any?]? = nil
+  nonisolated var listList: [[Any?]?]? = nil
+  nonisolated var mapList: [[AnyHashable?: Any?]?]? = nil
+  nonisolated var map: [AnyHashable?: Any?]? = nil
+  nonisolated var stringMap: [String?: String?]? = nil
+  nonisolated var intMap: [Int64?: Int64?]? = nil
+  nonisolated var enumMap: [AnEnum?: AnEnum?]? = nil
+  nonisolated var objectMap: [AnyHashable?: Any?]? = nil
+  nonisolated var listMap: [Int64?: [Any?]?]? = nil
+  nonisolated var mapMap: [Int64?: [AnyHashable?: Any?]?]? = nil
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> AllNullableTypesWithoutRecursion? {
+  nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> AllNullableTypesWithoutRecursion? {
     let aNullableBool: Bool? = nilOrValue(pigeonVar_list[0])
     let aNullableInt: Int64? = nilOrValue(pigeonVar_list[1])
     let aNullableInt64: Int64? = nilOrValue(pigeonVar_list[2])
@@ -842,7 +842,7 @@ struct AllNullableTypesWithoutRecursion: Hashable, CustomStringConvertible {
       mapMap: mapMap
     )
   }
-  func toList() -> [Any?] {
+  nonisolated func toList() -> [Any?] {
     return [
       aNullableBool,
       aNullableInt,
@@ -874,9 +874,9 @@ struct AllNullableTypesWithoutRecursion: Hashable, CustomStringConvertible {
       mapMap,
     ]
   }
-  static func == (lhs: AllNullableTypesWithoutRecursion, rhs: AllNullableTypesWithoutRecursion)
-    -> Bool
-  {
+  nonisolated static func == (
+    lhs: AllNullableTypesWithoutRecursion, rhs: AllNullableTypesWithoutRecursion
+  ) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
@@ -910,7 +910,7 @@ struct AllNullableTypesWithoutRecursion: Hashable, CustomStringConvertible {
       && CoreTestsPigeonInternal.deepEquals(lhs.mapMap, rhs.mapMap)
   }
 
-  func hash(into hasher: inout Hasher) {
+  nonisolated func hash(into hasher: inout Hasher) {
     hasher.combine("AllNullableTypesWithoutRecursion")
     CoreTestsPigeonInternal.deepHash(value: aNullableBool, hasher: &hasher)
     CoreTestsPigeonInternal.deepHash(value: aNullableInt, hasher: &hasher)
@@ -942,7 +942,7 @@ struct AllNullableTypesWithoutRecursion: Hashable, CustomStringConvertible {
     CoreTestsPigeonInternal.deepHash(value: mapMap, hasher: &hasher)
   }
 
-  public var description: String {
+  public nonisolated var description: String {
     return
       "AllNullableTypesWithoutRecursion(aNullableBool: \(String(describing: aNullableBool)), aNullableInt: \(String(describing: aNullableInt)), aNullableInt64: \(String(describing: aNullableInt64)), aNullableDouble: \(String(describing: aNullableDouble)), aNullableByteArray: \(String(describing: aNullableByteArray)), aNullable4ByteArray: \(String(describing: aNullable4ByteArray)), aNullable8ByteArray: \(String(describing: aNullable8ByteArray)), aNullableFloatArray: \(String(describing: aNullableFloatArray)), aNullableEnum: \(String(describing: aNullableEnum)), anotherNullableEnum: \(String(describing: anotherNullableEnum)), aNullableString: \(String(describing: aNullableString)), aNullableObject: \(String(describing: aNullableObject)), list: \(String(describing: list)), stringList: \(String(describing: stringList)), intList: \(String(describing: intList)), doubleList: \(String(describing: doubleList)), boolList: \(String(describing: boolList)), enumList: \(String(describing: enumList)), objectList: \(String(describing: objectList)), listList: \(String(describing: listList)), mapList: \(String(describing: mapList)), map: \(String(describing: map)), stringMap: \(String(describing: stringMap)), intMap: \(String(describing: intMap)), enumMap: \(String(describing: enumMap)), objectMap: \(String(describing: objectMap)), listMap: \(String(describing: listMap)), mapMap: \(String(describing: mapMap)))"
   }
@@ -954,25 +954,25 @@ struct AllNullableTypesWithoutRecursion: Hashable, CustomStringConvertible {
 struct AnEmptyClass: Hashable, CustomStringConvertible {
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> AnEmptyClass? {
+  nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> AnEmptyClass? {
 
     return AnEmptyClass()
   }
-  func toList() -> [Any?] {
+  nonisolated func toList() -> [Any?] {
     return []
   }
-  static func == (lhs: AnEmptyClass, rhs: AnEmptyClass) -> Bool {
+  nonisolated static func == (lhs: AnEmptyClass, rhs: AnEmptyClass) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
     return true
   }
 
-  func hash(into hasher: inout Hasher) {
+  nonisolated func hash(into hasher: inout Hasher) {
     hasher.combine("AnEmptyClass")
   }
 
-  public var description: String {
+  public nonisolated var description: String {
     return "AnEmptyClass()"
   }
 }
@@ -985,17 +985,17 @@ struct AnEmptyClass: Hashable, CustomStringConvertible {
 ///
 /// Generated class from Pigeon that represents data sent in messages.
 struct AllClassesWrapper: Hashable, CustomStringConvertible {
-  var allNullableTypes: AllNullableTypes
-  var allNullableTypesWithoutRecursion: AllNullableTypesWithoutRecursion? = nil
-  var allTypes: AllTypes? = nil
-  var classList: [AllTypes?]
-  var nullableClassList: [AllNullableTypesWithoutRecursion?]? = nil
-  var classMap: [Int64?: AllTypes?]
-  var nullableClassMap: [Int64?: AllNullableTypesWithoutRecursion?]? = nil
-  var anEmptyClass: AnEmptyClass? = nil
+  nonisolated var allNullableTypes: AllNullableTypes
+  nonisolated var allNullableTypesWithoutRecursion: AllNullableTypesWithoutRecursion? = nil
+  nonisolated var allTypes: AllTypes? = nil
+  nonisolated var classList: [AllTypes?]
+  nonisolated var nullableClassList: [AllNullableTypesWithoutRecursion?]? = nil
+  nonisolated var classMap: [Int64?: AllTypes?]
+  nonisolated var nullableClassMap: [Int64?: AllNullableTypesWithoutRecursion?]? = nil
+  nonisolated var anEmptyClass: AnEmptyClass? = nil
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> AllClassesWrapper? {
+  nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> AllClassesWrapper? {
     let allNullableTypes = pigeonVar_list[0] as! AllNullableTypes
     let allNullableTypesWithoutRecursion: AllNullableTypesWithoutRecursion? = nilOrValue(
       pigeonVar_list[1])
@@ -1018,7 +1018,7 @@ struct AllClassesWrapper: Hashable, CustomStringConvertible {
       anEmptyClass: anEmptyClass
     )
   }
-  func toList() -> [Any?] {
+  nonisolated func toList() -> [Any?] {
     return [
       allNullableTypes,
       allNullableTypesWithoutRecursion,
@@ -1030,7 +1030,7 @@ struct AllClassesWrapper: Hashable, CustomStringConvertible {
       anEmptyClass,
     ]
   }
-  static func == (lhs: AllClassesWrapper, rhs: AllClassesWrapper) -> Bool {
+  nonisolated static func == (lhs: AllClassesWrapper, rhs: AllClassesWrapper) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
@@ -1045,7 +1045,7 @@ struct AllClassesWrapper: Hashable, CustomStringConvertible {
       && CoreTestsPigeonInternal.deepEquals(lhs.anEmptyClass, rhs.anEmptyClass)
   }
 
-  func hash(into hasher: inout Hasher) {
+  nonisolated func hash(into hasher: inout Hasher) {
     hasher.combine("AllClassesWrapper")
     CoreTestsPigeonInternal.deepHash(value: allNullableTypes, hasher: &hasher)
     CoreTestsPigeonInternal.deepHash(value: allNullableTypesWithoutRecursion, hasher: &hasher)
@@ -1057,7 +1057,7 @@ struct AllClassesWrapper: Hashable, CustomStringConvertible {
     CoreTestsPigeonInternal.deepHash(value: anEmptyClass, hasher: &hasher)
   }
 
-  public var description: String {
+  public nonisolated var description: String {
     return
       "AllClassesWrapper(allNullableTypes: \(String(describing: allNullableTypes)), allNullableTypesWithoutRecursion: \(String(describing: allNullableTypesWithoutRecursion)), allTypes: \(String(describing: allTypes)), classList: \(String(describing: classList)), nullableClassList: \(String(describing: nullableClassList)), classMap: \(String(describing: classMap)), nullableClassMap: \(String(describing: nullableClassMap)), anEmptyClass: \(String(describing: anEmptyClass)))"
   }
@@ -1067,40 +1067,44 @@ struct AllClassesWrapper: Hashable, CustomStringConvertible {
 ///
 /// Generated class from Pigeon that represents data sent in messages.
 struct TestMessage: Hashable, CustomStringConvertible {
-  var testList: [Any?]? = nil
+  nonisolated var testList: [Any?]? = nil
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> TestMessage? {
+  nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> TestMessage? {
     let testList: [Any?]? = nilOrValue(pigeonVar_list[0])
 
     return TestMessage(
       testList: testList
     )
   }
-  func toList() -> [Any?] {
+  nonisolated func toList() -> [Any?] {
     return [
       testList
     ]
   }
-  static func == (lhs: TestMessage, rhs: TestMessage) -> Bool {
+  nonisolated static func == (lhs: TestMessage, rhs: TestMessage) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
     return CoreTestsPigeonInternal.deepEquals(lhs.testList, rhs.testList)
   }
 
-  func hash(into hasher: inout Hasher) {
+  nonisolated func hash(into hasher: inout Hasher) {
     hasher.combine("TestMessage")
     CoreTestsPigeonInternal.deepHash(value: testList, hasher: &hasher)
   }
 
-  public var description: String {
+  public nonisolated var description: String {
     return "TestMessage(testList: \(String(describing: testList)))"
   }
 }
 
 private class CoreTestsPigeonCodecReader: FlutterStandardReader {
-  override func readValue(ofType type: UInt8) -> Any? {
+  nonisolated override init(data: Data) {
+    super.init(data: data)
+  }
+
+  nonisolated override func readValue(ofType type: UInt8) -> Any? {
     switch type {
     case 129:
       let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
@@ -1135,7 +1139,11 @@ private class CoreTestsPigeonCodecReader: FlutterStandardReader {
 }
 
 private class CoreTestsPigeonCodecWriter: FlutterStandardWriter {
-  override func writeValue(_ value: Any) {
+  nonisolated override init(data: NSMutableData) {
+    super.init(data: data)
+  }
+
+  nonisolated override func writeValue(_ value: Any) {
     if let value = value as? AnEnum {
       super.writeByte(129)
       super.writeValue(value.rawValue)
@@ -1170,17 +1178,25 @@ private class CoreTestsPigeonCodecWriter: FlutterStandardWriter {
 }
 
 private class CoreTestsPigeonCodecReaderWriter: FlutterStandardReaderWriter {
-  override func reader(with data: Data) -> FlutterStandardReader {
+  nonisolated override init() {
+    super.init()
+  }
+
+  nonisolated override func reader(with data: Data) -> FlutterStandardReader {
     return CoreTestsPigeonCodecReader(data: data)
   }
 
-  override func writer(with data: NSMutableData) -> FlutterStandardWriter {
+  nonisolated override func writer(with data: NSMutableData) -> FlutterStandardWriter {
     return CoreTestsPigeonCodecWriter(data: data)
   }
 }
 
 class CoreTestsPigeonCodec: FlutterStandardMessageCodec, @unchecked Sendable {
   static let shared = CoreTestsPigeonCodec(readerWriter: CoreTestsPigeonCodecReaderWriter())
+
+  nonisolated override init() {
+    super.init()
+  }
 }
 
 /// The core interface that each host language plugin must implement in
@@ -3809,7 +3825,7 @@ class HostIntegrationCoreApiSetup {
           "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.taskQueueIsBackgroundThread\(channelSuffix)",
         binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
     if let api = api {
-      @Sendable func handler(_: Any?, reply: @escaping FlutterReply) {
+      @Sendable nonisolated func handler(_: Any?, reply: @escaping FlutterReply) {
         do {
           let result = try api.taskQueueIsBackgroundThread()
           reply(wrapResult(result))
@@ -3834,7 +3850,7 @@ class HostIntegrationCoreApiSetup {
           "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.asyncTaskQueueIsBackgroundThread\(channelSuffix)",
         binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
     if let api = api {
-      @Sendable func handler(_: Any?, reply: @escaping FlutterReply) {
+      @Sendable nonisolated func handler(_: Any?, reply: @escaping FlutterReply) {
         let reply = PigeonInternalSendableReply(reply)
         Task {
           do {
@@ -5090,7 +5106,7 @@ protocol FlutterCallbackCoreApiProtocol {
   @MainActor func throwErrorFromVoid(
     completion: @escaping @Sendable @MainActor (Result<Void, PigeonError>) -> Void)
 }
-class FlutterCallbackCoreApi: FlutterCallbackCoreApiProtocol {
+class FlutterCallbackCoreApi: FlutterCallbackCoreApiProtocol, @unchecked Sendable {
   private let binaryMessenger: FlutterBinaryMessenger
   private let messageChannelSuffix: String
   init(binaryMessenger: FlutterBinaryMessenger, messageChannelSuffix: String = "") {
@@ -5351,7 +5367,7 @@ protocol FlutterIntegrationCoreApiProtocol {
   /// Returns true if the async FlutterApi method is run on the root isolate.
   @MainActor func isAsyncFlutterApiOnRoot() async throws -> Bool
 }
-class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
+class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked Sendable {
   private let binaryMessenger: FlutterBinaryMessenger
   private let messageChannelSuffix: String
   init(binaryMessenger: FlutterBinaryMessenger, messageChannelSuffix: String = "") {
@@ -7142,7 +7158,7 @@ class HostCallbackCoreApiSetup {
           "dev.flutter.pigeon.pigeon_integration_tests.HostCallbackCoreApi.taskQueueIsBackgroundThread\(channelSuffix)",
         binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
     if let api = api {
-      @Sendable func handler(_: Any?, reply: @escaping FlutterReply) {
+      @Sendable nonisolated func handler(_: Any?, reply: @escaping FlutterReply) {
         let reply = PigeonInternalSendableReply(reply)
         api.taskQueueIsBackgroundThread { result in
           switch result {
@@ -7258,7 +7274,7 @@ protocol FlutterSmallApiProtocol {
   @MainActor func echo(_ msgArg: TestMessage) async throws -> TestMessage
   @MainActor func echo(string aStringArg: String) async throws -> String
 }
-class FlutterSmallApi: FlutterSmallApiProtocol {
+class FlutterSmallApi: FlutterSmallApiProtocol, @unchecked Sendable {
   private let binaryMessenger: FlutterBinaryMessenger
   private let messageChannelSuffix: String
   init(binaryMessenger: FlutterBinaryMessenger, messageChannelSuffix: String = "") {

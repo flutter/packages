@@ -47,7 +47,7 @@ String instanceManagerFinalizerTemplate(InternalSwiftOptions options) {
 internal final class ${_instanceManagerFinalizerName(options)}$sendable {
   internal static ${unsafeNonisolated}let associatedObjectKey = malloc(1)!
 
-  private let identifier: Int64
+  private ${nonisolated}let identifier: Int64
   // Reference to the delegate is weak because the callback should be ignored if the
   // `InstanceManager` is deallocated.
   internal weak ${unsafeNonisolated}var delegate: ${instanceManagerFinalizerDelegateName(options)}?
@@ -82,7 +82,9 @@ internal final class ${_instanceManagerFinalizerName(options)}$sendable {
 
 /// The Swift `InstanceManager`.
 String instanceManagerTemplate(InternalSwiftOptions options) {
-  final nonisolated = options.strictConcurrency ? 'nonisolated ' : '';
+  final (String nonisolated, String unsafeNonisolated) = options.strictConcurrency
+      ? ('nonisolated ', 'nonisolated(unsafe) ')
+      : ('', '');
   return '''
 /// Maintains instances used to communicate with the corresponding objects in Dart.
 ///
@@ -104,17 +106,17 @@ final class ${swiftInstanceManagerClassName(options)}${options.strictConcurrency
   // created simultaneously from Dart.
   // Host uses identifiers >= 2^16 and Dart is expected to use values n where,
   // 0 <= n < 2^16.
-  private static let minHostCreatedIdentifier: Int64 = 65536
+  private ${nonisolated}static let minHostCreatedIdentifier: Int64 = 65536
 
-  private let lockQueue = DispatchQueue(label: "${swiftInstanceManagerClassName(options)}")
-  private let identifiers: NSMapTable<AnyObject, NSNumber> = NSMapTable(
+  private ${nonisolated}let lockQueue = DispatchQueue(label: "${swiftInstanceManagerClassName(options)}")
+  private ${nonisolated}let identifiers: NSMapTable<AnyObject, NSNumber> = NSMapTable(
     keyOptions: [.weakMemory, .objectPointerPersonality], valueOptions: .strongMemory)
-  private let weakInstances: NSMapTable<NSNumber, AnyObject> = NSMapTable(
+  private ${nonisolated}let weakInstances: NSMapTable<NSNumber, AnyObject> = NSMapTable(
     keyOptions: .strongMemory, valueOptions: [.weakMemory, .objectPointerPersonality])
-  private let strongInstances: NSMapTable<NSNumber, AnyObject> = NSMapTable(
+  private ${nonisolated}let strongInstances: NSMapTable<NSNumber, AnyObject> = NSMapTable(
     keyOptions: .strongMemory, valueOptions: [.strongMemory, .objectPointerPersonality])
-  private let finalizerDelegate: ${instanceManagerFinalizerDelegateName(options)}
-  private var nextIdentifier: Int64 = minHostCreatedIdentifier
+  private ${nonisolated}let finalizerDelegate: ${instanceManagerFinalizerDelegateName(options)}
+  private ${unsafeNonisolated}var nextIdentifier: Int64 = minHostCreatedIdentifier
 
   public ${nonisolated}init(finalizerDelegate: ${instanceManagerFinalizerDelegateName(options)}) {
     self.finalizerDelegate = finalizerDelegate

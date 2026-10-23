@@ -17,24 +17,24 @@ import Foundation
 
 /// Error class for passing custom error details to Dart side.
 final class EventChannelTestsError: Error {
-  let code: String
-  let message: String?
-  let details: Sendable?
+  nonisolated let code: String
+  nonisolated let message: String?
+  nonisolated let details: Sendable?
 
-  init(code: String, message: String?, details: Sendable?) {
+  nonisolated init(code: String, message: String?, details: Sendable?) {
     self.code = code
     self.message = message
     self.details = details
   }
 
-  var localizedDescription: String {
+  nonisolated var localizedDescription: String {
     return
       "EventChannelTestsError(code: \(code), message: \(message ?? "<nil>"), details: \(details ?? "<nil>"))"
   }
 }
 
 enum EventChannelTestsPigeonInternal {
-  static func isNullish(_ value: Any?) -> Bool {
+  nonisolated static func isNullish(_ value: Any?) -> Bool {
     guard let innerValue = value else {
       return true
     }
@@ -45,11 +45,11 @@ enum EventChannelTestsPigeonInternal {
 
     return innerValue is NSNull
   }
-  static func doubleEquals(_ lhs: Double, _ rhs: Double) -> Bool {
+  nonisolated static func doubleEquals(_ lhs: Double, _ rhs: Double) -> Bool {
     return (lhs.isNaN && rhs.isNaN) || lhs == rhs
   }
 
-  static func doubleHash(_ value: Double, _ hasher: inout Hasher) {
+  nonisolated static func doubleHash(_ value: Double, _ hasher: inout Hasher) {
     if value.isNaN {
       hasher.combine(0x7FF8_0000_0000_0000)
     } else {
@@ -58,7 +58,7 @@ enum EventChannelTestsPigeonInternal {
     }
   }
 
-  static func deepEquals(_ lhs: Any?, _ rhs: Any?) -> Bool {
+  nonisolated static func deepEquals(_ lhs: Any?, _ rhs: Any?) -> Bool {
     let cleanLhs = nilOrValue(lhs) as Any?
     let cleanRhs = nilOrValue(rhs) as Any?
     switch (cleanLhs, cleanRhs) {
@@ -121,7 +121,7 @@ enum EventChannelTestsPigeonInternal {
     }
   }
 
-  static func deepHash(value: Any?, hasher: inout Hasher) {
+  nonisolated static func deepHash(value: Any?, hasher: inout Hasher) {
     let cleanValue = nilOrValue(value) as Any?
     if let cleanValue = cleanValue {
       if let doubleValue = cleanValue as? Double {
@@ -156,7 +156,7 @@ enum EventChannelTestsPigeonInternal {
 
 }
 
-private func nilOrValue<T>(_ value: Any?) -> T? {
+private nonisolated func nilOrValue<T>(_ value: Any?) -> T? {
   if value is NSNull { return nil }
   return value as! T?
 }
@@ -177,7 +177,7 @@ enum AnotherEventEnum: Int, CaseIterable {
 ///
 /// Generated class from Pigeon that represents data sent in messages.
 class EventAllNullableTypes: Hashable, CustomStringConvertible {
-  init(
+  nonisolated init(
     aNullableBool: Bool? = nil,
     aNullableInt: Int64? = nil,
     aNullableInt64: Int64? = nil,
@@ -242,40 +242,40 @@ class EventAllNullableTypes: Hashable, CustomStringConvertible {
     self.mapMap = mapMap
     self.recursiveClassMap = recursiveClassMap
   }
-  var aNullableBool: Bool?
-  var aNullableInt: Int64?
-  var aNullableInt64: Int64?
-  var aNullableDouble: Double?
-  var aNullableByteArray: FlutterStandardTypedData?
-  var aNullable4ByteArray: FlutterStandardTypedData?
-  var aNullable8ByteArray: FlutterStandardTypedData?
-  var aNullableFloatArray: FlutterStandardTypedData?
-  var aNullableEnum: EventEnum?
-  var anotherNullableEnum: AnotherEventEnum?
-  var aNullableString: String?
-  var aNullableObject: Any?
-  var allNullableTypes: EventAllNullableTypes?
-  var list: [Any?]?
-  var stringList: [String?]?
-  var intList: [Int64?]?
-  var doubleList: [Double?]?
-  var boolList: [Bool?]?
-  var enumList: [EventEnum?]?
-  var objectList: [Any?]?
-  var listList: [[Any?]?]?
-  var mapList: [[AnyHashable?: Any?]?]?
-  var recursiveClassList: [EventAllNullableTypes?]?
-  var map: [AnyHashable?: Any?]?
-  var stringMap: [String?: String?]?
-  var intMap: [Int64?: Int64?]?
-  var enumMap: [EventEnum?: EventEnum?]?
-  var objectMap: [AnyHashable?: Any?]?
-  var listMap: [Int64?: [Any?]?]?
-  var mapMap: [Int64?: [AnyHashable?: Any?]?]?
-  var recursiveClassMap: [Int64?: EventAllNullableTypes?]?
+  nonisolated var aNullableBool: Bool?
+  nonisolated var aNullableInt: Int64?
+  nonisolated var aNullableInt64: Int64?
+  nonisolated var aNullableDouble: Double?
+  nonisolated var aNullableByteArray: FlutterStandardTypedData?
+  nonisolated var aNullable4ByteArray: FlutterStandardTypedData?
+  nonisolated var aNullable8ByteArray: FlutterStandardTypedData?
+  nonisolated var aNullableFloatArray: FlutterStandardTypedData?
+  nonisolated var aNullableEnum: EventEnum?
+  nonisolated var anotherNullableEnum: AnotherEventEnum?
+  nonisolated var aNullableString: String?
+  nonisolated var aNullableObject: Any?
+  nonisolated var allNullableTypes: EventAllNullableTypes?
+  nonisolated var list: [Any?]?
+  nonisolated var stringList: [String?]?
+  nonisolated var intList: [Int64?]?
+  nonisolated var doubleList: [Double?]?
+  nonisolated var boolList: [Bool?]?
+  nonisolated var enumList: [EventEnum?]?
+  nonisolated var objectList: [Any?]?
+  nonisolated var listList: [[Any?]?]?
+  nonisolated var mapList: [[AnyHashable?: Any?]?]?
+  nonisolated var recursiveClassList: [EventAllNullableTypes?]?
+  nonisolated var map: [AnyHashable?: Any?]?
+  nonisolated var stringMap: [String?: String?]?
+  nonisolated var intMap: [Int64?: Int64?]?
+  nonisolated var enumMap: [EventEnum?: EventEnum?]?
+  nonisolated var objectMap: [AnyHashable?: Any?]?
+  nonisolated var listMap: [Int64?: [Any?]?]?
+  nonisolated var mapMap: [Int64?: [AnyHashable?: Any?]?]?
+  nonisolated var recursiveClassMap: [Int64?: EventAllNullableTypes?]?
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> EventAllNullableTypes? {
+  nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> EventAllNullableTypes? {
     let aNullableBool: Bool? = nilOrValue(pigeonVar_list[0])
     let aNullableInt: Int64? = nilOrValue(pigeonVar_list[1])
     let aNullableInt64: Int64? = nilOrValue(pigeonVar_list[2])
@@ -342,7 +342,7 @@ class EventAllNullableTypes: Hashable, CustomStringConvertible {
       recursiveClassMap: recursiveClassMap
     )
   }
-  func toList() -> [Any?] {
+  nonisolated func toList() -> [Any?] {
     return [
       aNullableBool,
       aNullableInt,
@@ -377,7 +377,7 @@ class EventAllNullableTypes: Hashable, CustomStringConvertible {
       recursiveClassMap,
     ]
   }
-  static func == (lhs: EventAllNullableTypes, rhs: EventAllNullableTypes) -> Bool {
+  nonisolated static func == (lhs: EventAllNullableTypes, rhs: EventAllNullableTypes) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
@@ -421,7 +421,7 @@ class EventAllNullableTypes: Hashable, CustomStringConvertible {
       && EventChannelTestsPigeonInternal.deepEquals(lhs.recursiveClassMap, rhs.recursiveClassMap)
   }
 
-  func hash(into hasher: inout Hasher) {
+  nonisolated func hash(into hasher: inout Hasher) {
     hasher.combine("EventAllNullableTypes")
     EventChannelTestsPigeonInternal.deepHash(value: aNullableBool, hasher: &hasher)
     EventChannelTestsPigeonInternal.deepHash(value: aNullableInt, hasher: &hasher)
@@ -456,7 +456,7 @@ class EventAllNullableTypes: Hashable, CustomStringConvertible {
     EventChannelTestsPigeonInternal.deepHash(value: recursiveClassMap, hasher: &hasher)
   }
 
-  public var description: String {
+  public nonisolated var description: String {
     return
       "EventAllNullableTypes(aNullableBool: \(String(describing: aNullableBool)), aNullableInt: \(String(describing: aNullableInt)), aNullableInt64: \(String(describing: aNullableInt64)), aNullableDouble: \(String(describing: aNullableDouble)), aNullableByteArray: \(String(describing: aNullableByteArray)), aNullable4ByteArray: \(String(describing: aNullable4ByteArray)), aNullable8ByteArray: \(String(describing: aNullable8ByteArray)), aNullableFloatArray: \(String(describing: aNullableFloatArray)), aNullableEnum: \(String(describing: aNullableEnum)), anotherNullableEnum: \(String(describing: anotherNullableEnum)), aNullableString: \(String(describing: aNullableString)), aNullableObject: \(String(describing: aNullableObject)), allNullableTypes: \(String(describing: allNullableTypes)), list: \(String(describing: list)), stringList: \(String(describing: stringList)), intList: \(String(describing: intList)), doubleList: \(String(describing: doubleList)), boolList: \(String(describing: boolList)), enumList: \(String(describing: enumList)), objectList: \(String(describing: objectList)), listList: \(String(describing: listList)), mapList: \(String(describing: mapList)), recursiveClassList: \(String(describing: recursiveClassList)), map: \(String(describing: map)), stringMap: \(String(describing: stringMap)), intMap: \(String(describing: intMap)), enumMap: \(String(describing: enumMap)), objectMap: \(String(describing: objectMap)), listMap: \(String(describing: listMap)), mapMap: \(String(describing: mapMap)), recursiveClassMap: \(String(describing: recursiveClassMap)))"
   }
@@ -470,238 +470,238 @@ protocol PlatformEvent {
 
 /// Generated class from Pigeon that represents data sent in messages.
 struct IntEvent: PlatformEvent, Hashable, CustomStringConvertible {
-  var value: Int64
+  nonisolated var value: Int64
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> IntEvent? {
+  nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> IntEvent? {
     let value = pigeonVar_list[0] as! Int64
 
     return IntEvent(
       value: value
     )
   }
-  func toList() -> [Any?] {
+  nonisolated func toList() -> [Any?] {
     return [
       value
     ]
   }
-  static func == (lhs: IntEvent, rhs: IntEvent) -> Bool {
+  nonisolated static func == (lhs: IntEvent, rhs: IntEvent) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
     return EventChannelTestsPigeonInternal.deepEquals(lhs.value, rhs.value)
   }
 
-  func hash(into hasher: inout Hasher) {
+  nonisolated func hash(into hasher: inout Hasher) {
     hasher.combine("IntEvent")
     EventChannelTestsPigeonInternal.deepHash(value: value, hasher: &hasher)
   }
 
-  public var description: String {
+  public nonisolated var description: String {
     return "IntEvent(value: \(String(describing: value)))"
   }
 }
 
 /// Generated class from Pigeon that represents data sent in messages.
 struct StringEvent: PlatformEvent, Hashable, CustomStringConvertible {
-  var value: String
+  nonisolated var value: String
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> StringEvent? {
+  nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> StringEvent? {
     let value = pigeonVar_list[0] as! String
 
     return StringEvent(
       value: value
     )
   }
-  func toList() -> [Any?] {
+  nonisolated func toList() -> [Any?] {
     return [
       value
     ]
   }
-  static func == (lhs: StringEvent, rhs: StringEvent) -> Bool {
+  nonisolated static func == (lhs: StringEvent, rhs: StringEvent) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
     return EventChannelTestsPigeonInternal.deepEquals(lhs.value, rhs.value)
   }
 
-  func hash(into hasher: inout Hasher) {
+  nonisolated func hash(into hasher: inout Hasher) {
     hasher.combine("StringEvent")
     EventChannelTestsPigeonInternal.deepHash(value: value, hasher: &hasher)
   }
 
-  public var description: String {
+  public nonisolated var description: String {
     return "StringEvent(value: \(String(describing: value)))"
   }
 }
 
 /// Generated class from Pigeon that represents data sent in messages.
 struct BoolEvent: PlatformEvent, Hashable, CustomStringConvertible {
-  var value: Bool
+  nonisolated var value: Bool
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> BoolEvent? {
+  nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> BoolEvent? {
     let value = pigeonVar_list[0] as! Bool
 
     return BoolEvent(
       value: value
     )
   }
-  func toList() -> [Any?] {
+  nonisolated func toList() -> [Any?] {
     return [
       value
     ]
   }
-  static func == (lhs: BoolEvent, rhs: BoolEvent) -> Bool {
+  nonisolated static func == (lhs: BoolEvent, rhs: BoolEvent) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
     return EventChannelTestsPigeonInternal.deepEquals(lhs.value, rhs.value)
   }
 
-  func hash(into hasher: inout Hasher) {
+  nonisolated func hash(into hasher: inout Hasher) {
     hasher.combine("BoolEvent")
     EventChannelTestsPigeonInternal.deepHash(value: value, hasher: &hasher)
   }
 
-  public var description: String {
+  public nonisolated var description: String {
     return "BoolEvent(value: \(String(describing: value)))"
   }
 }
 
 /// Generated class from Pigeon that represents data sent in messages.
 struct DoubleEvent: PlatformEvent, Hashable, CustomStringConvertible {
-  var value: Double
+  nonisolated var value: Double
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> DoubleEvent? {
+  nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> DoubleEvent? {
     let value = pigeonVar_list[0] as! Double
 
     return DoubleEvent(
       value: value
     )
   }
-  func toList() -> [Any?] {
+  nonisolated func toList() -> [Any?] {
     return [
       value
     ]
   }
-  static func == (lhs: DoubleEvent, rhs: DoubleEvent) -> Bool {
+  nonisolated static func == (lhs: DoubleEvent, rhs: DoubleEvent) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
     return EventChannelTestsPigeonInternal.deepEquals(lhs.value, rhs.value)
   }
 
-  func hash(into hasher: inout Hasher) {
+  nonisolated func hash(into hasher: inout Hasher) {
     hasher.combine("DoubleEvent")
     EventChannelTestsPigeonInternal.deepHash(value: value, hasher: &hasher)
   }
 
-  public var description: String {
+  public nonisolated var description: String {
     return "DoubleEvent(value: \(String(describing: value)))"
   }
 }
 
 /// Generated class from Pigeon that represents data sent in messages.
 struct ObjectsEvent: PlatformEvent, Hashable, CustomStringConvertible {
-  var value: Any
+  nonisolated var value: Any
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> ObjectsEvent? {
+  nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> ObjectsEvent? {
     let value = pigeonVar_list[0]!
 
     return ObjectsEvent(
       value: value
     )
   }
-  func toList() -> [Any?] {
+  nonisolated func toList() -> [Any?] {
     return [
       value
     ]
   }
-  static func == (lhs: ObjectsEvent, rhs: ObjectsEvent) -> Bool {
+  nonisolated static func == (lhs: ObjectsEvent, rhs: ObjectsEvent) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
     return EventChannelTestsPigeonInternal.deepEquals(lhs.value, rhs.value)
   }
 
-  func hash(into hasher: inout Hasher) {
+  nonisolated func hash(into hasher: inout Hasher) {
     hasher.combine("ObjectsEvent")
     EventChannelTestsPigeonInternal.deepHash(value: value, hasher: &hasher)
   }
 
-  public var description: String {
+  public nonisolated var description: String {
     return "ObjectsEvent(value: \(String(describing: value)))"
   }
 }
 
 /// Generated class from Pigeon that represents data sent in messages.
 struct EnumEvent: PlatformEvent, Hashable, CustomStringConvertible {
-  var value: EventEnum
+  nonisolated var value: EventEnum
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> EnumEvent? {
+  nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> EnumEvent? {
     let value = pigeonVar_list[0] as! EventEnum
 
     return EnumEvent(
       value: value
     )
   }
-  func toList() -> [Any?] {
+  nonisolated func toList() -> [Any?] {
     return [
       value
     ]
   }
-  static func == (lhs: EnumEvent, rhs: EnumEvent) -> Bool {
+  nonisolated static func == (lhs: EnumEvent, rhs: EnumEvent) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
     return EventChannelTestsPigeonInternal.deepEquals(lhs.value, rhs.value)
   }
 
-  func hash(into hasher: inout Hasher) {
+  nonisolated func hash(into hasher: inout Hasher) {
     hasher.combine("EnumEvent")
     EventChannelTestsPigeonInternal.deepHash(value: value, hasher: &hasher)
   }
 
-  public var description: String {
+  public nonisolated var description: String {
     return "EnumEvent(value: \(String(describing: value)))"
   }
 }
 
 /// Generated class from Pigeon that represents data sent in messages.
 struct ClassEvent: PlatformEvent, Hashable, CustomStringConvertible {
-  var value: EventAllNullableTypes
+  nonisolated var value: EventAllNullableTypes
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> ClassEvent? {
+  nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> ClassEvent? {
     let value = pigeonVar_list[0] as! EventAllNullableTypes
 
     return ClassEvent(
       value: value
     )
   }
-  func toList() -> [Any?] {
+  nonisolated func toList() -> [Any?] {
     return [
       value
     ]
   }
-  static func == (lhs: ClassEvent, rhs: ClassEvent) -> Bool {
+  nonisolated static func == (lhs: ClassEvent, rhs: ClassEvent) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
     return EventChannelTestsPigeonInternal.deepEquals(lhs.value, rhs.value)
   }
 
-  func hash(into hasher: inout Hasher) {
+  nonisolated func hash(into hasher: inout Hasher) {
     hasher.combine("ClassEvent")
     EventChannelTestsPigeonInternal.deepHash(value: value, hasher: &hasher)
   }
 
-  public var description: String {
+  public nonisolated var description: String {
     return "ClassEvent(value: \(String(describing: value)))"
   }
 }
@@ -710,31 +710,35 @@ struct ClassEvent: PlatformEvent, Hashable, CustomStringConvertible {
 struct EmptyEvent: PlatformEvent, Hashable, CustomStringConvertible {
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> EmptyEvent? {
+  nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> EmptyEvent? {
 
     return EmptyEvent()
   }
-  func toList() -> [Any?] {
+  nonisolated func toList() -> [Any?] {
     return []
   }
-  static func == (lhs: EmptyEvent, rhs: EmptyEvent) -> Bool {
+  nonisolated static func == (lhs: EmptyEvent, rhs: EmptyEvent) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
     return true
   }
 
-  func hash(into hasher: inout Hasher) {
+  nonisolated func hash(into hasher: inout Hasher) {
     hasher.combine("EmptyEvent")
   }
 
-  public var description: String {
+  public nonisolated var description: String {
     return "EmptyEvent()"
   }
 }
 
 private class EventChannelTestsPigeonCodecReader: FlutterStandardReader {
-  override func readValue(ofType type: UInt8) -> Any? {
+  nonisolated override init(data: Data) {
+    super.init(data: data)
+  }
+
+  nonisolated override func readValue(ofType type: UInt8) -> Any? {
     switch type {
     case 129:
       let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
@@ -773,7 +777,11 @@ private class EventChannelTestsPigeonCodecReader: FlutterStandardReader {
 }
 
 private class EventChannelTestsPigeonCodecWriter: FlutterStandardWriter {
-  override func writeValue(_ value: Any) {
+  nonisolated override init(data: NSMutableData) {
+    super.init(data: data)
+  }
+
+  nonisolated override func writeValue(_ value: Any) {
     if let value = value as? EventEnum {
       super.writeByte(129)
       super.writeValue(value.rawValue)
@@ -814,11 +822,15 @@ private class EventChannelTestsPigeonCodecWriter: FlutterStandardWriter {
 }
 
 private class EventChannelTestsPigeonCodecReaderWriter: FlutterStandardReaderWriter {
-  override func reader(with data: Data) -> FlutterStandardReader {
+  nonisolated override init() {
+    super.init()
+  }
+
+  nonisolated override func reader(with data: Data) -> FlutterStandardReader {
     return EventChannelTestsPigeonCodecReader(data: data)
   }
 
-  override func writer(with data: NSMutableData) -> FlutterStandardWriter {
+  nonisolated override func writer(with data: NSMutableData) -> FlutterStandardWriter {
     return EventChannelTestsPigeonCodecWriter(data: data)
   }
 }
@@ -826,6 +838,10 @@ private class EventChannelTestsPigeonCodecReaderWriter: FlutterStandardReaderWri
 class EventChannelTestsPigeonCodec: FlutterStandardMessageCodec, @unchecked Sendable {
   static let shared = EventChannelTestsPigeonCodec(
     readerWriter: EventChannelTestsPigeonCodecReaderWriter())
+
+  nonisolated override init() {
+    super.init()
+  }
 }
 
 let eventChannelTestsPigeonMethodCodec = FlutterStandardMethodCodec(
@@ -883,6 +899,11 @@ let eventChannelTestsPigeonMethodCodec = FlutterStandardMethodCodec(
 
 @MainActor
 class PigeonEventChannelWrapper<ReturnType> {
+  // Workaround for https://github.com/swiftlang/swift/issues/84644: without an
+  // explicit initializer, `-default-isolation MainActor` synthesizes a
+  // `nonisolated` `init()` on this generic base class that clashes with the
+  // `@MainActor` `init()` synthesized on subclasses.
+  init() {}
   func onListen(withArguments arguments: Any?, sink: PigeonEventSink<ReturnType>) {}
   func onCancel(withArguments arguments: Any?) {}
 }
