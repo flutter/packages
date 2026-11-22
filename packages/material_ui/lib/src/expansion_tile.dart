@@ -709,15 +709,21 @@ class _ExpansionTileState extends State<ExpansionTile> {
   }
 
   Widget _buildBody(BuildContext context, Animation<double> animation) {
+    Widget body = Column(
+      crossAxisAlignment: widget.expandedCrossAxisAlignment ?? CrossAxisAlignment.center,
+      children: widget.children,
+    );
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      // Keep each child as its own item for screen readers, so the children
+      // don't get merged into a parent like a Card.
+      body = Semantics(explicitChildNodes: true, child: body);
+    }
     return Align(
       alignment:
           widget.expandedAlignment ?? _expansionTileTheme.expandedAlignment ?? Alignment.center,
       child: Padding(
         padding: widget.childrenPadding ?? _expansionTileTheme.childrenPadding ?? EdgeInsets.zero,
-        child: Column(
-          crossAxisAlignment: widget.expandedCrossAxisAlignment ?? CrossAxisAlignment.center,
-          children: widget.children,
-        ),
+        child: body,
       ),
     );
   }

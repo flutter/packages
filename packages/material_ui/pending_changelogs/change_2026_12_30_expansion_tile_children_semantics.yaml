@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes `ExpansionTile` children being read as one item by TalkBack when the tile is inside a `Card`.
+version: patch
