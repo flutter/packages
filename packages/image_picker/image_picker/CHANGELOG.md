@@ -6,6 +6,7 @@
   * Changes `maxWidth` and `maxWidth` parameters to be `int`s.
   * Replaces `ImagePicker.pickMultipleMedia` to `ImagePicker.pickMultiMedia`.
   * Changes `pickMultiVideo` to support setting a limit of 1.
+* Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
 * Updates README to reflect that the latest version of `image_picker_ios`
   requires iOS 15.
   * Applications built with older versions of Flutter will continue to use
