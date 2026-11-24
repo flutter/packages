@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import 'dart:async';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show immutable, visibleForTesting;
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 
 export 'package:image_picker_platform_interface/image_picker_platform_interface.dart'
@@ -18,10 +18,23 @@ export 'package:image_picker_platform_interface/image_picker_platform_interface.
 
 /// Provides an easy way to pick an image/video from the image library,
 /// or to take a picture/video with the camera.
+@immutable
 class ImagePicker {
+  /// Constructs an instance of [ImagePicker].
+  const ImagePicker();
+
   /// The platform interface that drives this plugin
   @visibleForTesting
-  static ImagePickerPlatform get platform => ImagePickerPlatform.instance!;
+  static ImagePickerPlatform get platform {
+    assert(
+      ImagePickerPlatform.instance != null,
+      'A platform implementation for `image_picker` has not been set. Please '
+      'ensure that an implementation of `ImagePickerPlatform` has been set to '
+      '`ImagePickerPlatform.instance` before use. For unit testing, '
+      'consider creating a mock of `ImagePicker` with the `mockito` package.',
+    );
+    return ImagePickerPlatform.instance!;
+  }
 
   /// Returns an [XFile] object wrapping the image that was picked.
   ///
