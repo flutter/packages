@@ -27,8 +27,12 @@ sealed class DarwinScopedStorageXFileCreationParams
 
   /// Constructs a [DarwinScopedStorageXFileCreationParams] with a security
   /// scoped uri.
-  factory DarwinScopedStorageXFileCreationParams.securityScoped({required String uri}) =>
-      SecurityScopedDarwinScopedStorageXFileCreationParams(uri: uri);
+  ///
+  /// `autoRevokeAccessToResource`: Whether the file should revoke access
+  /// to the URL when it is garbage collected. See
+  /// [NSURL.stopAccessingSecurityScopedResource](https://developer.apple.com/documentation/foundation/nsurl/stopaccessingsecurityscopedresource()).
+  factory DarwinScopedStorageXFileCreationParams.securityScoped({required String uri, bool autoRevokeAccessToResource = true}) =>
+      SecurityScopedDarwinScopedStorageXFileCreationParams(uri: uri, autoRevokeAccessToResource: autoRevokeAccessToResource);
 
   /// Constructs a [DarwinScopedStorageXFileCreationParams] with an asset
   /// identifier from the Photos Library.
@@ -41,7 +45,17 @@ sealed class DarwinScopedStorageXFileCreationParams
 base class SecurityScopedDarwinScopedStorageXFileCreationParams
     extends DarwinScopedStorageXFileCreationParams {
   /// Constructs a [SecurityScopedDarwinScopedStorageXFileCreationParams].
-  const SecurityScopedDarwinScopedStorageXFileCreationParams({required super.uri});
+  const SecurityScopedDarwinScopedStorageXFileCreationParams({
+    required super.uri,
+    this.autoRevokeAccessToResource = true,
+  });
+
+  /// Whether the file should revoke access to the URL when it is garbage
+  /// collected.
+  ///
+  /// See
+  /// [NSURL.stopAccessingSecurityScopedResource](https://developer.apple.com/documentation/foundation/nsurl/stopaccessingsecurityscopedresource()).
+  final bool autoRevokeAccessToResource;
 }
 
 /// Creation parameters for [PhotoKitDarwinScopedStorageXFile].
@@ -75,7 +89,9 @@ base class SecurityScopedDarwinScopedStorageXFile extends DarwinScopedStorageXFi
     with SecurityScopedDarwinScopedStorageXFileExtension {
   /// Constructs a [SecurityScopedDarwinScopedStorageXFile].
   SecurityScopedDarwinScopedStorageXFile(super.params) : super._() {
-    finalizer.attach(this, params.uri, detach: this);
+    if (params.autoRevokeAccessToResource) {
+      finalizer.attach(this, params.uri, detach: this);
+    }
   }
 
   /// Handles revoking access to the resource pointed to by a security-scoped

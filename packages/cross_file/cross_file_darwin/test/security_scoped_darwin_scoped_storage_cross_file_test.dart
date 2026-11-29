@@ -92,6 +92,24 @@ void main() {
     expect(file.target, isNull);
   });
 
+  test('finalizer callback is not made when autoRevokeAccessToResource is false', () async {
+    SecurityScopedDarwinScopedStorageXFile.finalizer = Finalizer<String>(
+      expectAsync1((_) {}, count: 0),
+    );
+    addTearDown(
+      () => SecurityScopedDarwinScopedStorageXFile.finalizer =
+          SecurityScopedDarwinScopedStorageXFile.defaultFinalizer,
+    );
+
+    final WeakReference<SecurityScopedDarwinScopedStorageXFile> file = await _createAndDropFile(
+      autoRevokeAccessToResource: false,
+    );
+
+    await forceGC(fullGcCycles: defaultNumberOfGcCycles);
+    await pumpEventQueue();
+    expect(file.target, isNull);
+  });
+
   test(
     'finalizer callback is not made when file is garbage collected after being disposed',
     () async {
@@ -144,9 +162,13 @@ void main() {
 @pragma('vm:never-inline')
 Future<WeakReference<SecurityScopedDarwinScopedStorageXFile>> _createAndDropFile({
   bool dispose = false,
+  bool autoRevokeAccessToResource = true,
 }) async {
   final file = SecurityScopedDarwinScopedStorageXFile(
-    PlatformScopedStorageXFileCreationParams(uri: testFile.uri.toString()),
+    DarwinScopedStorageXFileCreationParams.securityScoped(
+      uri: testFile.uri.toString(),
+      autoRevokeAccessToResource: autoRevokeAccessToResource,
+    ),
   );
   if (dispose) {
     await file.dispose();

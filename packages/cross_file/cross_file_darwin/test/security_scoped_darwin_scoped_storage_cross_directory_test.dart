@@ -58,6 +58,23 @@ void main() {
     expect(dir.target, isNull);
   });
 
+  test('finalizer callback is not made when autoRevokeAccessToResource is false', () async {
+    SecurityScopedDarwinScopedStorageXDirectory.finalizer = Finalizer<String>(
+      expectAsync1((String uri) {}, count: 0),
+    );
+    addTearDown(
+      () => SecurityScopedDarwinScopedStorageXDirectory.finalizer =
+          SecurityScopedDarwinScopedStorageXDirectory.defaultFinalizer,
+    );
+
+    final WeakReference<SecurityScopedDarwinScopedStorageXDirectory> dir =
+        await _createAndDropDirectory(autoRevokeAccessToResource: false);
+
+    await forceGC(fullGcCycles: defaultNumberOfGcCycles);
+    await pumpEventQueue();
+    expect(dir.target, isNull);
+  });
+
   test(
     'finalizer callback is not made when directory is garbage collected after being disposed',
     () async {
@@ -109,9 +126,13 @@ void main() {
 @pragma('vm:never-inline')
 Future<WeakReference<SecurityScopedDarwinScopedStorageXDirectory>> _createAndDropDirectory({
   bool dispose = false,
+  bool autoRevokeAccessToResource = true,
 }) async {
   final dir = SecurityScopedDarwinScopedStorageXDirectory(
-    PlatformScopedStorageXDirectoryCreationParams(uri: testDirectory.uri.toString()),
+    DarwinScopedStorageXDirectoryCreationParams.securityScoped(
+      uri: testDirectory.uri.toString(),
+      autoRevokeAccessToResource: autoRevokeAccessToResource,
+    ),
   );
   if (dispose) {
     await dir.dispose();
