@@ -40,18 +40,14 @@ void main() {
   });
 
   test('finalizer callback is made when directory is garbage collected', () async {
-    SecurityScopedDarwinScopedStorageXDirectory.finalizer = Finalizer<String>(
+    final finalizer = Finalizer<String>(
       expectAsync1((String uri) {
         expect(uri, testDirectory.uri.toString());
       }),
     );
-    addTearDown(
-      () => SecurityScopedDarwinScopedStorageXDirectory.finalizer =
-          SecurityScopedDarwinScopedStorageXDirectory.defaultFinalizer,
-    );
 
     final WeakReference<SecurityScopedDarwinScopedStorageXDirectory> dir =
-        await _createAndDropDirectory();
+        await _createAndDropDirectory(finalizer);
 
     await forceGC(fullGcCycles: defaultNumberOfGcCycles);
     await pumpEventQueue();
@@ -59,16 +55,10 @@ void main() {
   });
 
   test('finalizer callback is not made when autoRevokeAccessToResource is false', () async {
-    SecurityScopedDarwinScopedStorageXDirectory.finalizer = Finalizer<String>(
-      expectAsync1((String uri) {}, count: 0),
-    );
-    addTearDown(
-      () => SecurityScopedDarwinScopedStorageXDirectory.finalizer =
-          SecurityScopedDarwinScopedStorageXDirectory.defaultFinalizer,
-    );
+    final finalizer = Finalizer<String>(expectAsync1((String uri) {}, count: 0));
 
     final WeakReference<SecurityScopedDarwinScopedStorageXDirectory> dir =
-        await _createAndDropDirectory(autoRevokeAccessToResource: false);
+        await _createAndDropDirectory(finalizer, autoRevokeAccessToResource: false);
 
     await forceGC(fullGcCycles: defaultNumberOfGcCycles);
     await pumpEventQueue();
@@ -78,16 +68,10 @@ void main() {
   test(
     'finalizer callback is not made when directory is garbage collected after being disposed',
     () async {
-      SecurityScopedDarwinScopedStorageXDirectory.finalizer = Finalizer<String>(
-        expectAsync1((_) {}, count: 0),
-      );
-      addTearDown(
-        () => SecurityScopedDarwinScopedStorageXDirectory.finalizer =
-            SecurityScopedDarwinScopedStorageXDirectory.defaultFinalizer,
-      );
+      final finalizer = Finalizer<String>(expectAsync1((_) {}, count: 0));
 
       final WeakReference<SecurityScopedDarwinScopedStorageXDirectory> dir =
-          await _createAndDropDirectory(dispose: true);
+          await _createAndDropDirectory(finalizer, dispose: true);
 
       await forceGC(fullGcCycles: defaultNumberOfGcCycles);
       await pumpEventQueue();
@@ -102,10 +86,6 @@ void main() {
     'finalizer is not detached after disposed is called once',
     () async {
       final finalizer = Finalizer<String>(expectAsync1((_) {}));
-      addTearDown(
-        () => SecurityScopedDarwinScopedStorageXDirectory.finalizer =
-            SecurityScopedDarwinScopedStorageXDirectory.defaultFinalizer,
-      );
 
       final WeakReference<SecurityScopedDarwinScopedStorageXDirectory> directory =
           await _createAndDisposeFileTwice(finalizer);
@@ -124,14 +104,16 @@ void main() {
 // async test frame does not retain a hidden stack/register reference to
 // the object across `await forceGC()`.
 @pragma('vm:never-inline')
-Future<WeakReference<SecurityScopedDarwinScopedStorageXDirectory>> _createAndDropDirectory({
+Future<WeakReference<SecurityScopedDarwinScopedStorageXDirectory>> _createAndDropDirectory(
+  Finalizer<String> finalizer, {
   bool dispose = false,
   bool autoRevokeAccessToResource = true,
 }) async {
   final dir = SecurityScopedDarwinScopedStorageXDirectory(
-    DarwinScopedStorageXDirectoryCreationParams.securityScoped(
+    SecurityScopedDarwinScopedStorageXDirectoryCreationParams(
       uri: testDirectory.uri.toString(),
       autoRevokeAccessToResource: autoRevokeAccessToResource,
+      finalizer: finalizer,
     ),
   );
   if (dispose) {
@@ -148,19 +130,16 @@ Future<WeakReference<SecurityScopedDarwinScopedStorageXDirectory>> _createAndDis
   Finalizer<String> finalizer,
 ) async {
   final directory = SecurityScopedDarwinScopedStorageXDirectory(
-    PlatformScopedStorageXDirectoryCreationParams(uri: testDirectory.uri.toString()),
+    SecurityScopedDarwinScopedStorageXDirectoryCreationParams(
+      uri: testDirectory.uri.toString(),
+      finalizer: finalizer,
+    ),
   );
   await directory.dispose();
 
-  SecurityScopedDarwinScopedStorageXDirectory.finalizer = finalizer;
-  addTearDown(
-    () => SecurityScopedDarwinScopedStorageXDirectory.finalizer =
-        SecurityScopedDarwinScopedStorageXDirectory.defaultFinalizer,
-  );
-
   // Attach finalizer to file again. This finalizer callback should trigger
   // because it isn't removed after the second dispose.
-  SecurityScopedDarwinScopedStorageXDirectory.finalizer.attach(directory, '', detach: directory);
+  finalizer.attach(directory, '', detach: directory);
   await directory.dispose();
 
   return WeakReference(directory);

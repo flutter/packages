@@ -26,6 +26,7 @@ dev_dependencies:
     sdk: flutter
   integration_test:
     sdk: flutter
+  leak_tracker: ^11.0.2
   path: ^1.9.1
   path_provider: ^2.1.6
 

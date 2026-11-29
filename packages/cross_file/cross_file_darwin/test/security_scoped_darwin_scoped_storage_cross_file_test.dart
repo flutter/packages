@@ -75,17 +75,15 @@ void main() {
   });
 
   test('finalizer callback is made when file is garbage collected', () async {
-    SecurityScopedDarwinScopedStorageXFile.finalizer = Finalizer<String>(
+    final finalizer = Finalizer<String>(
       expectAsync1((String uri) {
         expect(uri, testFile.uri.toString());
       }),
     );
-    addTearDown(
-      () => SecurityScopedDarwinScopedStorageXFile.finalizer =
-          SecurityScopedDarwinScopedStorageXFile.defaultFinalizer,
-    );
 
-    final WeakReference<SecurityScopedDarwinScopedStorageXFile> file = await _createAndDropFile();
+    final WeakReference<SecurityScopedDarwinScopedStorageXFile> file = await _createAndDropFile(
+      finalizer,
+    );
 
     await forceGC(fullGcCycles: defaultNumberOfGcCycles);
     await pumpEventQueue();
@@ -93,15 +91,10 @@ void main() {
   });
 
   test('finalizer callback is not made when autoRevokeAccessToResource is false', () async {
-    SecurityScopedDarwinScopedStorageXFile.finalizer = Finalizer<String>(
-      expectAsync1((_) {}, count: 0),
-    );
-    addTearDown(
-      () => SecurityScopedDarwinScopedStorageXFile.finalizer =
-          SecurityScopedDarwinScopedStorageXFile.defaultFinalizer,
-    );
+    final finalizer = Finalizer<String>(expectAsync1((_) {}, count: 0));
 
     final WeakReference<SecurityScopedDarwinScopedStorageXFile> file = await _createAndDropFile(
+      finalizer,
       autoRevokeAccessToResource: false,
     );
 
@@ -113,15 +106,10 @@ void main() {
   test(
     'finalizer callback is not made when file is garbage collected after being disposed',
     () async {
-      SecurityScopedDarwinScopedStorageXFile.finalizer = Finalizer<String>(
-        expectAsync1((_) {}, count: 0),
-      );
-      addTearDown(
-        () => SecurityScopedDarwinScopedStorageXFile.finalizer =
-            SecurityScopedDarwinScopedStorageXFile.defaultFinalizer,
-      );
+      final finalizer = Finalizer<String>(expectAsync1((_) {}, count: 0));
 
       final WeakReference<SecurityScopedDarwinScopedStorageXFile> file = await _createAndDropFile(
+        finalizer,
         dispose: true,
       );
 
@@ -138,10 +126,6 @@ void main() {
     'finalizer is not detached after disposed is called once',
     () async {
       final finalizer = Finalizer<String>(expectAsync1((_) {}));
-      addTearDown(
-        () => SecurityScopedDarwinScopedStorageXFile.finalizer =
-            SecurityScopedDarwinScopedStorageXFile.defaultFinalizer,
-      );
 
       final WeakReference<SecurityScopedDarwinScopedStorageXFile> file =
           await _createAndDisposeFileTwice(finalizer);
@@ -160,14 +144,16 @@ void main() {
 // async test frame does not retain a hidden stack/register reference to
 // the object across `await forceGC()`.
 @pragma('vm:never-inline')
-Future<WeakReference<SecurityScopedDarwinScopedStorageXFile>> _createAndDropFile({
+Future<WeakReference<SecurityScopedDarwinScopedStorageXFile>> _createAndDropFile(
+  Finalizer<String> finalizer, {
   bool dispose = false,
   bool autoRevokeAccessToResource = true,
 }) async {
   final file = SecurityScopedDarwinScopedStorageXFile(
-    DarwinScopedStorageXFileCreationParams.securityScoped(
+    SecurityScopedDarwinScopedStorageXFileCreationParams(
       uri: testFile.uri.toString(),
       autoRevokeAccessToResource: autoRevokeAccessToResource,
+      finalizer: finalizer,
     ),
   );
   if (dispose) {
@@ -184,19 +170,16 @@ Future<WeakReference<SecurityScopedDarwinScopedStorageXFile>> _createAndDisposeF
   Finalizer<String> finalizer,
 ) async {
   final file = SecurityScopedDarwinScopedStorageXFile(
-    PlatformScopedStorageXFileCreationParams(uri: testFile.uri.toString()),
+    SecurityScopedDarwinScopedStorageXFileCreationParams(
+      uri: testFile.uri.toString(),
+      finalizer: finalizer,
+    ),
   );
   await file.dispose();
 
-  SecurityScopedDarwinScopedStorageXFile.finalizer = finalizer;
-  addTearDown(
-    () => SecurityScopedDarwinScopedStorageXFile.finalizer =
-        SecurityScopedDarwinScopedStorageXFile.defaultFinalizer,
-  );
-
   // Attach finalizer to file again. This finalizer callback should trigger
   // because it isn't removed after the second dispose.
-  SecurityScopedDarwinScopedStorageXFile.finalizer.attach(file, '', detach: file);
+  finalizer.attach(file, '', detach: file);
   await file.dispose();
 
   return WeakReference(file);

@@ -41,10 +41,15 @@ sealed class DarwinScopedStorageXDirectoryCreationParams
 base class SecurityScopedDarwinScopedStorageXDirectoryCreationParams
     extends DarwinScopedStorageXDirectoryCreationParams {
   /// Constructs a [SecurityScopedDarwinScopedStorageXDirectoryCreationParams].
-  const SecurityScopedDarwinScopedStorageXDirectoryCreationParams({
+  SecurityScopedDarwinScopedStorageXDirectoryCreationParams({
     required super.uri,
     this.autoRevokeAccessToResource = true,
-  });
+    @visibleForTesting Finalizer<String>? finalizer,
+  }) : _finalizer = finalizer ?? SecurityScopedDarwinScopedStorageXDirectory._defaultFinalizer;
+
+  /// Handles revoking access to the resource pointed to by a security-scoped
+  /// URL.
+  final Finalizer<String> _finalizer;
 
   /// Whether the directory should revoke access to the URL when it is garbage
   /// collected.
@@ -71,22 +76,12 @@ base class SecurityScopedDarwinScopedStorageXDirectory extends DarwinScopedStora
   /// Constructs a [SecurityScopedDarwinScopedStorageXDirectory].
   SecurityScopedDarwinScopedStorageXDirectory(super.params) : super._() {
     if (params.autoRevokeAccessToResource) {
-      finalizer.attach(this, params.uri, detach: this);
+      params._finalizer.attach(this, params.uri, detach: this);
     }
   }
 
-  /// Handles revoking access to the resource pointed to by a security-scoped
-  /// URL.
-  ///
-  /// Only visible for testing purposes.
-  @visibleForTesting
-  static Finalizer<String> finalizer = defaultFinalizer;
-
-  /// Default [Finalizer] instance for [finalizer].
-  ///
-  /// Only visible for testing purposes.
-  @visibleForTesting
-  static final Finalizer<String> defaultFinalizer = Finalizer((String uri) {
+  /// Default [Finalizer] instance for [SecurityScopedDarwinScopedStorageXDirectoryCreationParams._finalizer].
+  static final Finalizer<String> _defaultFinalizer = Finalizer((String uri) {
     // Check that this is not called during a unit test.
     if (Platform.environment['FLUTTER_TEST'] != 'true') {
       final NSURL? url = NSURL.URLWithString(uri.toNSString());
@@ -154,7 +149,7 @@ base class SecurityScopedDarwinScopedStorageXDirectory extends DarwinScopedStora
   Future<void> dispose() async {
     if (!_isDisposed) {
       _isDisposed = true;
-      finalizer.detach(this);
+      params._finalizer.detach(this);
       await stopAccessingSecurityScopedResource();
     }
   }
