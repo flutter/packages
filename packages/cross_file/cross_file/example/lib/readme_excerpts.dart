@@ -16,11 +16,11 @@ Future<void> instantiateXFile() async {
   // #docregion Instantiate
   final file = XFile.fileSystem(path: 'assets/hello.txt');
 
-  debugPrint('File information:');
-  debugPrint('- URI: ${file.uri}');
-  debugPrint('- Name: ${await file.name()}');
-
   try {
+    debugPrint('File information:');
+    debugPrint('- URI: ${file.uri}');
+    debugPrint('- Name: ${await file.name()}');
+
     if (await file.exists()) {
       final String fileContent = await file.readAsString();
       debugPrint('Content of the file: $fileContent');
@@ -34,28 +34,27 @@ Future<void> instantiateXFile() async {
 /// Demonstrate accessing platform features.
 Future<void> accessPlatformFeatures() async {
   // #docregion platform_features
-  late final XFile file;
-
-  switch (CrossFile.implementation) {
-    case CrossFileWeb():
-      final params = WebScopedStorageXFileCreationParams.fromObjectUrl(
-        objectUrl: 'blob:https://some/url:for/file',
-      );
-      file = ScopedStorageXFile.fromCreationParams(params);
-    case CrossFileDarwin():
-      file = ScopedStorageXFile.fromUri(Uri.file('/my/file.txt'));
-    default:
-      file = XFile.fileSystem(path: '/my/file.txt');
-  }
-
+  XFile? file;
   try {
+    switch (CrossFile.implementation) {
+      case CrossFileWeb():
+        final params = WebScopedStorageXFileCreationParams.fromObjectUrl(
+          objectUrl: 'blob:https://some/url:for/file',
+        );
+        file = ScopedStorageXFile.fromCreationParams(params);
+      case CrossFileDarwin():
+        file = ScopedStorageXFile.fromUri(Uri.file('/my/file.txt'));
+      default:
+        file = XFile.fileSystem(path: '/my/file.txt');
+    }g
+
     await file
         .getExtension<SecurityScopedDarwinScopedStorageXFileExtension>()
         ?.startAccessingSecurityScopedResource();
 
     debugPrint(await file.readAsString());
   } finally {
-    await file.dispose();
+    await file?.dispose();
   }
   // #enddocregion platform_features
 }
