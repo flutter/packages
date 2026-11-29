@@ -22,7 +22,7 @@ void main() {
     });
 
     group('calling methods after dispose', () {
-      test('exists throws StateError', () async {
+      test('exists throws AssertionError', () async {
         final entity = XEntity(
           TestXEntity(
             const PlatformXFileCreationParams(uri: 'uri'),
@@ -33,7 +33,7 @@ void main() {
         await expectLater(() => entity.exists(), throwsAssertionError);
       });
 
-      test('getExtension throws StateError', () async {
+      test('getExtension throws AssertionError', () async {
         final entity = XEntity(
           TestXEntity(
             const PlatformXFileCreationParams(uri: 'uri'),

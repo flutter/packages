@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import 'package:cross_file_platform_interface/cross_file_platform_interface.dart';
-import 'package:flutter/foundation.dart' show internal, protected;
+import 'package:flutter/foundation.dart' show internal, mustCallSuper, protected;
 
 /// The common superclass for [XFile] and [XDirectory].
 base class XEntity {
@@ -19,7 +19,7 @@ base class XEntity {
   final PlatformXEntity platform;
 
   /// Asserts [dispose] has not been called for this entity.
-  @internal
+  @protected
   bool assertNotDisposed() {
     assert(() {
       if (_isDisposed) {
@@ -60,6 +60,7 @@ base class XEntity {
   /// to a resource referenced by [uri], even if it is used with a new instance.
   ///
   /// Once called, this instance can no longer be used.
+  @mustCallSuper
   Future<void> dispose() async {
     if (!_isDisposed) {
       _isDisposed = true;
@@ -68,16 +69,16 @@ base class XEntity {
   }
 
   @override
-  // This is required because this contains the `_isDisposed` variable.
-  // Since this class delegates to a platform implementation, an instance is
-  // always equal if the platform implementations are the same reference.
+  // Equality delegates to the final `platform` reference; `_isDisposed` is
+  // intentionally excluded so equality and hashCode remain stable after
+  // disposal.
   // ignore: avoid_equals_and_hash_code_on_mutable_classes
   bool operator ==(Object other) => other is XEntity && other.platform == platform;
 
   @override
-  // This is required because this contains the `_isDisposed` variable.
-  // Since this class delegates to a platform implementation, an instance is
-  // always equal if the platform implementations are the same reference.
+  // Equality delegates to the final `platform` reference; `_isDisposed` is
+  // intentionally excluded so equality and hashCode remain stable after
+  // disposal.
   // ignore: avoid_equals_and_hash_code_on_mutable_classes
   int get hashCode => platform.hashCode;
 
