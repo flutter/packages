@@ -1,0 +1,115 @@
+// Copyright 2013 The Flutter Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+import 'package:cross_file_darwin/src/darwin_scoped_storage_cross_directory.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:leak_tracker/leak_tracker.dart';
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('finalizer callback is made when directory is garbage collected', (_) async {
+    const testUri = 'my/dir/';
+    final finalizer = Finalizer<String>(
+      expectAsync1((String uri) {
+        expect(uri, testUri);
+      }),
+    );
+
+    final WeakReference<SecurityScopedDarwinScopedStorageXDirectory> dir =
+        await _createAndDropDirectory(finalizer, dirUri: testUri);
+
+    await forceGC(fullGcCycles: defaultNumberOfGcCycles);
+    await pumpEventQueue();
+    expect(dir.target, isNull);
+  });
+
+  testWidgets('finalizer callback is not made when autoRevokeAccessToResource is false', (_) async {
+    const testUri = 'my/dir/';
+    final finalizer = Finalizer<String>(expectAsync1((String uri) {}, count: 0));
+
+    final WeakReference<SecurityScopedDarwinScopedStorageXDirectory> dir =
+        await _createAndDropDirectory(
+          finalizer,
+          dirUri: testUri,
+          autoRevokeAccessToResource: false,
+        );
+
+    await forceGC(fullGcCycles: defaultNumberOfGcCycles);
+    await pumpEventQueue();
+    expect(dir.target, isNull);
+  });
+
+  testWidgets(
+    'finalizer callback is not made when directory is garbage collected after being disposed',
+    (_) async {
+      const testUri = 'my/dir/';
+      final finalizer = Finalizer<String>(expectAsync1((_) {}, count: 0));
+
+      final WeakReference<SecurityScopedDarwinScopedStorageXDirectory> dir =
+          await _createAndDropDirectory(finalizer, dirUri: testUri, dispose: true);
+
+      await forceGC(fullGcCycles: defaultNumberOfGcCycles);
+      await pumpEventQueue();
+      expect(dir.target, isNull);
+    },
+  );
+
+  testWidgets('finalizer is not detached after disposed is called once', (_) async {
+    const testUri = 'my/dir/';
+    final finalizer = Finalizer<String>(expectAsync1((_) {}));
+
+    final WeakReference<SecurityScopedDarwinScopedStorageXDirectory> directory =
+        await _createAndDisposeFileTwice(finalizer, dirUri: testUri);
+
+    await forceGC(fullGcCycles: defaultNumberOfGcCycles);
+    await pumpEventQueue();
+    expect(directory.target, isNull);
+  });
+}
+
+// Allocate and register the instance inside a non-inlined helper so the
+// async test frame does not retain a hidden stack/register reference to
+// the object across `await forceGC()`.
+@pragma('vm:never-inline')
+Future<WeakReference<SecurityScopedDarwinScopedStorageXDirectory>> _createAndDropDirectory(
+  Finalizer<String> finalizer, {
+  required String dirUri,
+  bool dispose = false,
+  bool autoRevokeAccessToResource = true,
+}) async {
+  final dir = SecurityScopedDarwinScopedStorageXDirectory(
+    SecurityScopedDarwinScopedStorageXDirectoryCreationParams(
+      uri: dirUri,
+      autoRevokeAccessToResource: autoRevokeAccessToResource,
+      finalizer: finalizer,
+    ),
+  );
+  if (dispose) {
+    await dir.dispose();
+  }
+  return WeakReference(dir);
+}
+
+// Allocate and register the instance inside a non-inlined helper so the
+// async test frame does not retain a hidden stack/register reference to
+// the object across `await forceGC()`.
+@pragma('vm:never-inline')
+Future<WeakReference<SecurityScopedDarwinScopedStorageXDirectory>> _createAndDisposeFileTwice(
+  Finalizer<String> finalizer, {
+  required String dirUri,
+}) async {
+  final directory = SecurityScopedDarwinScopedStorageXDirectory(
+    SecurityScopedDarwinScopedStorageXDirectoryCreationParams(uri: dirUri, finalizer: finalizer),
+  );
+  await directory.dispose();
+
+  // Attach finalizer to file again. This finalizer callback should trigger
+  // because it isn't removed after the second dispose.
+  finalizer.attach(directory, '', detach: directory);
+  await directory.dispose();
+
+  return WeakReference(directory);
+}
