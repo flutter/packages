@@ -12,7 +12,7 @@ base class XEntity {
   @protected
   XEntity(this.platform);
 
-  bool _isDisposed = false;
+  Future<void>? _disposeFuture;
 
   /// Implementation of [XEntity] for the current platform.
   @internal
@@ -22,7 +22,7 @@ base class XEntity {
   @protected
   bool assertNotDisposed() {
     assert(() {
-      if (_isDisposed) {
+      if (_disposeFuture != null) {
         throw AssertionError(
           'A $runtimeType was used after being disposed.\n'
           'Once you have called dispose() on a $runtimeType, it can no longer be used.',
@@ -62,10 +62,7 @@ base class XEntity {
   /// Once called, this instance can no longer be used.
   @mustCallSuper
   Future<void> dispose() async {
-    if (!_isDisposed) {
-      _isDisposed = true;
-      await platform.dispose();
-    }
+    return _disposeFuture ??= platform.dispose();
   }
 
   @override
