@@ -62,34 +62,17 @@ abstract base class XFile extends XEntity {
   ///
   /// Platforms may throw an exception if there is an error opening or reading
   /// the resource.
-  Stream<Uint8List> openRead([int? start, int? end]) {
+  Stream<Uint8List> openRead([int? start, int? end]) async* {
     assert(assertNotDisposed());
     if (start != null && start < 0) {
-      return Stream.error(RangeError('`start` must be >= 0. start: $start'));
+      throw RangeError('`start` must be >= 0. start: $start');
     } else if (end != null && end <= (start ?? 0)) {
-      return Stream.error(
-        RangeError(
-          '`end` must be greater than 0 and greater than `start`. start: $start, end: $end',
-        ),
+      throw RangeError(
+        '`end` must be greater than 0 and greater than `start`. start: $start, end: $end',
       );
     }
 
-    // Ensure `dispose` is not called before the listen event of the stream.
-    late final StreamController<Uint8List> controller;
-    controller = StreamController<Uint8List>(
-      onListen: () {
-        try {
-          assert(assertNotDisposed());
-          controller
-              .addStream(platform.openRead(start, end))
-              .then((_) => controller.close(), onError: controller.addError);
-        } catch (exception, stacktrace) {
-          controller.addError(exception, stacktrace);
-          controller.close();
-        }
-      },
-    );
-    return controller.stream;
+    yield* platform.openRead(start, end);
   }
 
   /// Reads the entire resource contents as a list of bytes.
