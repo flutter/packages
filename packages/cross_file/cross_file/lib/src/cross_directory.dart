@@ -38,10 +38,10 @@ abstract base class XDirectory extends XEntity {
   PlatformXDirectory get platform => super.platform as PlatformXDirectory;
 
   /// Lists the sub-directories and files of this directory.
-  Stream<XEntity> list() {
+  Stream<XEntity> list() async* {
     assert(assertNotDisposed());
     // Converts PlatformXEntities to XEntities.
-    return platform.list(const PlatformListParams()).map<XEntity>((PlatformXEntity entity) {
+    yield* platform.list(const PlatformListParams()).map<XEntity>((PlatformXEntity entity) {
       switch (entity) {
         case PlatformScopedStorageXFile():
           return ScopedStorageXFile.fromPlatform(entity);

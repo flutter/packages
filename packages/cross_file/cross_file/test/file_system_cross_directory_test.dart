@@ -57,10 +57,17 @@ void main() {
         );
       });
 
-      test('list throws StateError', () async {
+      test('list does not throw AssertionError', () async {
         final directory = FileSystemXDirectory('my/dir/');
         await directory.dispose();
-        expect(() => directory.list(), throwsAssertionError);
+        expect(() => directory.list(), isNot(throwsAssertionError));
+      });
+
+      test('listening to list stream after dispose throws AssertionError', () async {
+        final directory = FileSystemXDirectory('my/dir/');
+        final Stream<XEntity> stream = directory.list();
+        await directory.dispose();
+        await expectLater(stream.drain<void>(), throwsAssertionError);
       });
     });
   });
