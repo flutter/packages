@@ -263,7 +263,6 @@ class _MyHomePageState extends State<MyHomePage> {
           key: UniqueKey(),
           itemBuilder: (BuildContext context, int index) {
             final XFile image = _mediaFileList![index];
-            final String? mime = lookupMimeType((_mediaFileList![index] as FileSystemXFile).path);
             return Column(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
@@ -271,9 +270,18 @@ class _MyHomePageState extends State<MyHomePage> {
                   future: image.name(),
                   builder: (BuildContext context, AsyncSnapshot<String?> snapshot) {
                     if (snapshot.hasData) {
-                      return Text(
-                        snapshot.data!,
-                        key: const Key('image_picker_example_picked_image_name'),
+                      final String name = snapshot.data!;
+                      final String? mime = lookupMimeType(name);
+                      return Column(
+                        children: [
+                          Text(name, key: const Key('image_picker_example_picked_image_name')),
+                          Semantics(
+                            label: 'image_picker_example_picked_image',
+                            child: mime == null || mime.startsWith('image/')
+                                ? ImageBuilder(_mediaFileList![index])
+                                : _buildInlineVideoPlayer(index),
+                          ),
+                        ],
                       );
                     } else if (snapshot.hasError) {
                       return Center(
@@ -292,20 +300,6 @@ class _MyHomePageState extends State<MyHomePage> {
 
                     return const SizedBox.square(dimension: 60, child: CircularProgressIndicator());
                   },
-                ),
-                Semantics(
-                  label: 'image_picker_example_picked_image',
-                  child: mime == null || mime.startsWith('image/')
-                      ? Image.file(
-                          File((_mediaFileList![index] as FileSystemXFile).path),
-                          errorBuilder:
-                              (BuildContext context, Object error, StackTrace? stackTrace) {
-                                return const Center(
-                                  child: Text('This image type is not supported'),
-                                );
-                              },
-                        )
-                      : _buildInlineVideoPlayer(index),
                 ),
               ],
             );
@@ -680,4 +674,45 @@ class AspectRatioVideoState extends State<AspectRatioVideo> {
 
 T? _firstOrNull<T>(List<T> list) {
   return list.isEmpty ? null : list.first;
+}
+
+/// Widget that builds an [Image] from an XFile.
+class ImageBuilder extends StatelessWidget {
+  /// Default Constructor.
+  const ImageBuilder(this.file, {super.key});
+
+  /// The selected file.
+  final XFile file;
+
+  Future<Image> _getImage() async {
+    if (file case final FileSystemXFile file) {
+      return Image.file(File(file.path));
+    }
+
+    return Image.memory(await file.readAsBytes());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<Image>(
+      future: _getImage(),
+      builder: (_, AsyncSnapshot<Image> snapshot) {
+        if (snapshot.hasData) {
+          return snapshot.data!;
+        } else if (snapshot.hasError) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: .center,
+              children: <Widget>[
+                const Icon(Icons.error_outline, color: Colors.red, size: 60),
+                Padding(padding: const .only(top: 16), child: Text('Error: ${snapshot.error}')),
+              ],
+            ),
+          );
+        }
+
+        return const SizedBox.square(dimension: 60, child: CircularProgressIndicator());
+      },
+    );
+  }
 }

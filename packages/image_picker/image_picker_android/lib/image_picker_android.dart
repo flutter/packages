@@ -48,7 +48,8 @@ base class ImagePickerAndroid extends ImagePickerPlatform {
       ),
       GeneralOptions(allowMultiple: false, usePhotoPicker: useAndroidPhotoPicker),
     );
-    return paths.isEmpty ? null : XFile.fileSystem(path: paths.first);
+
+    return paths.isEmpty ? null : _toXFile(paths.first);
   }
 
   @override
@@ -76,7 +77,7 @@ base class ImagePickerAndroid extends ImagePickerPlatform {
       return <XFile>[];
     }
 
-    return paths.map((String path) => XFile.fileSystem(path: path)).toList();
+    return paths.map(_toXFile).toList();
   }
 
   @override
@@ -129,7 +130,7 @@ base class ImagePickerAndroid extends ImagePickerPlatform {
     return (await _hostApi.pickMedia(
       _mediaOptionsToMediaSelectionOptions(options),
       _mediaOptionsToGeneralOptions(options),
-    )).map((String? path) => XFile.fileSystem(path: path!)).toList();
+    )).map(_toXFile).toList();
   }
 
   MediaSelectionOptions _mediaOptionsToMediaSelectionOptions(MediaPickerOptions mediaOptions) {
@@ -178,7 +179,7 @@ base class ImagePickerAndroid extends ImagePickerPlatform {
     final CacheRetrievalResult? result = await _hostApi.retrieveLostResults();
 
     if (result == null) {
-      return LostDataResponse.empty();
+      return const LostDataResponse.empty();
     }
 
     // There must either be data or an error if the response wasn't null.
@@ -191,9 +192,7 @@ base class ImagePickerAndroid extends ImagePickerPlatform {
 
     // Entries are guaranteed not to be null, even though that's not currently
     // expressible in Pigeon.
-    final List<XFile> pickedFileList = result.paths
-        .map((String? path) => XFile.fileSystem(path: path!))
-        .toList();
+    final List<XFile> pickedFileList = result.paths.map(_toXFile).toList();
 
     return LostDataResponse(
       file: pickedFileList.isEmpty ? null : pickedFileList.last,
@@ -268,5 +267,12 @@ base class ImagePickerAndroid extends ImagePickerPlatform {
     if (options.maxHeight case final int maxHeight) {
       RangeError.checkNotNegative(maxHeight, 'maxHeight');
     }
+  }
+
+  // Returns a Scoped Storage XFile the path is a content URI.
+  XFile _toXFile(String path) {
+    return path.startsWith('content')
+        ? XFile.scopedStorage(uri: path)
+        : XFile.fileSystem(path: path);
   }
 }
