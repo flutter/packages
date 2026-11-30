@@ -113,7 +113,7 @@ try {
       file = ScopedStorageXFile.fromUri(Uri.file('/my/file.txt'));
     default:
       file = XFile.fileSystem(path: '/my/file.txt');
-  }g
+  }
 
   await file
       .getExtension<SecurityScopedDarwinScopedStorageXFileExtension>()
