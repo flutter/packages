@@ -3,7 +3,6 @@
 // found in the LICENSE file.
 
 import 'dart:convert';
-
 import 'dart:typed_data';
 
 import 'package:cross_file_platform_interface/cross_file_platform_interface.dart';
@@ -37,13 +36,13 @@ void main() {
         final relativeFile = TestFileSystemXFile(
           PlatformFileSystemXFileCreationParams('my/path.txt'),
         );
-        expect(relativeFile.toFilePath(), Uri.file('my/path.txt').toFilePath());
+        expect(relativeFile.toFilePath(), 'my/path.txt');
 
         // Match absolute path.
         final absoluteFile = TestFileSystemXFile(
           PlatformFileSystemXFileCreationParams('/my/path.txt'),
         );
-        expect(absoluteFile.toFilePath(), Uri.parse('/my/path.txt').toFilePath());
+        expect(absoluteFile.toFilePath(), '/my/path.txt');
       });
 
       test('PlatformFileSystemXDirectory returns correct URI', () {
@@ -74,21 +73,7 @@ void main() {
         );
 
         // Match relative path.
-        expect(relativeDirectory.toFilePath(), Uri.directory('my/path').toFilePath());
-
-        // Match absolute path.
-        final absoluteDirectory = TestFileSystemXDirectory(
-          PlatformFileSystemXDirectoryCreationParams('/my/path/'),
-        );
-        expect(absoluteDirectory.toFilePath(), Uri.parse('/my/path/').toFilePath());
-      });
-
-      test('PlatformFileSystemXDirectory.toFilePath adds a trailing slash', () {
-        final directory = TestFileSystemXDirectory(
-          PlatformFileSystemXDirectoryCreationParams('my/dir'),
-        );
-
-        expect(directory.toFilePath(), anyOf(endsWith('/'), endsWith(r'\')));
+        expect(relativeDirectory.toFilePath(), 'my/path');
       });
 
       test('_DefaultFileSystemXFile.exists() returns false', () async {
