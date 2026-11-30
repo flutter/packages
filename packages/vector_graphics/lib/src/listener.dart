@@ -325,9 +325,13 @@ class FlutterVectorGraphicsListener extends VectorGraphicsCodecListener {
     if (paintId != null) {
       paint = _paints[paintId];
     }
+    // Paints are shared between draws, so a pattern's shader is only set for
+    // this draw and the paint's own shader is restored after it.
+    Shader? paintShader;
     if (patternId != null) {
       if (paintId != null) {
-        paint!.shader = _patterns[patternId]!.shader;
+        paintShader = paint!.shader;
+        paint.shader = _patterns[patternId]!.shader;
       } else {
         final newPaint = Paint();
         newPaint.shader = _patterns[patternId]!.shader;
@@ -338,6 +342,9 @@ class FlutterVectorGraphicsListener extends VectorGraphicsCodecListener {
       _patterns[_currentPattern!._patternId]!.canvas!.drawPath(path, paint ?? _emptyPaint);
     } else {
       _canvas.drawPath(path, paint ?? _emptyPaint);
+    }
+    if (patternId != null && paintId != null) {
+      paint!.shader = paintShader;
     }
   }
 
@@ -697,6 +704,8 @@ class FlutterVectorGraphicsListener extends VectorGraphicsCodecListener {
     }
     Paragraph buildParagraph(int paintId) {
       final Paint paint = _paints[paintId];
+      // As in onDrawPath, the pattern's shader is only set for this text.
+      final Shader? paintShader = paint.shader;
       if (patternId != null) {
         paint.shader = _patterns[patternId]!.shader;
       }
@@ -720,6 +729,7 @@ class FlutterVectorGraphicsListener extends VectorGraphicsCodecListener {
         ),
       );
       builder.addText(textConfig.text);
+      paint.shader = paintShader;
       final Paragraph paragraph = builder.build();
       paragraph.layout(const ParagraphConstraints(width: double.infinity));
       return paragraph;
