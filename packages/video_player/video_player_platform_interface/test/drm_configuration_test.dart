@@ -7,7 +7,7 @@ import 'package:video_player_platform_interface/video_player_platform_interface.
 
 /// A stand-in for the DRM configuration subclasses that implementation packages
 /// provide.
-class _FakeDrmConfiguration extends VideoDrmConfiguration {
+final class _FakeDrmConfiguration extends VideoDrmConfiguration {
   const _FakeDrmConfiguration();
 }
 
