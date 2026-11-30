@@ -680,37 +680,38 @@ class _CircularProgressIndicatorPainter extends CustomPainter {
   _CircularProgressIndicatorPainter({
     this.trackColor,
     required this.valueColor,
+    this.valueColorAnimation,
     required this.value,
-    required this.headValue,
-    required this.tailValue,
-    required this.offsetValue,
-    required this.rotationValue,
+    this.animation,
+    this.headValue = 0.0,
+    this.tailValue = 0.0,
+    this.offsetValue = 0.0,
+    this.rotationValue = 0.0,
     required this.strokeWidth,
     required this.strokeAlign,
     this.strokeCap,
     this.trackGap,
     this.year2023 = true,
-  }) : arcStart = value != null
-           ? _startAngle
-           : _startAngle +
-                 tailValue * 3 / 2 * math.pi +
-                 rotationValue * math.pi * 2.0 +
-                 offsetValue * 0.5 * math.pi,
-       arcSweep = value != null
-           ? clampDouble(value, 0.0, 1.0) * _sweep
-           : math.max(headValue * 3 / 2 * math.pi - tailValue * 3 / 2 * math.pi, _epsilon);
+  }) : super(repaint: animation);
 
   final Color? trackColor;
   final Color valueColor;
+
+  // Read on every paint, so that an animated valueColor keeps updating while
+  // an indeterminate indicator only repaints.
+  final Animation<Color?>? valueColorAnimation;
   final double? value;
+
+  // When non-null, the indeterminate arc is computed from this animation on
+  // every paint instead of from the head, tail, offset and rotation values,
+  // so animation ticks repaint the indicator without rebuilding it.
+  final Animation<double>? animation;
   final double headValue;
   final double tailValue;
   final double offsetValue;
   final double rotationValue;
   final double strokeWidth;
   final double strokeAlign;
-  final double arcStart;
-  final double arcSweep;
   final StrokeCap? strokeCap;
   final double? trackGap;
   final bool year2023;
@@ -721,10 +722,38 @@ class _CircularProgressIndicatorPainter extends CustomPainter {
   static const double _sweep = _twoPi - _epsilon;
   static const double _startAngle = -math.pi / 2.0;
 
+  double _evaluate(Animatable<double> tween, double fixedValue) {
+    final Animation<double>? animation = this.animation;
+    return animation == null ? fixedValue : tween.evaluate(animation);
+  }
+
+  double get arcStart {
+    if (value != null) {
+      return _startAngle;
+    }
+    final double tail = _evaluate(_CircularProgressIndicatorState._strokeTailTween, tailValue);
+    final double offset = _evaluate(_CircularProgressIndicatorState._offsetTween, offsetValue);
+    final double rotation = _evaluate(
+      _CircularProgressIndicatorState._rotationTween,
+      rotationValue,
+    );
+    return _startAngle + tail * 3 / 2 * math.pi + rotation * math.pi * 2.0 + offset * 0.5 * math.pi;
+  }
+
+  double get arcSweep {
+    final double? value = this.value;
+    if (value != null) {
+      return clampDouble(value, 0.0, 1.0) * _sweep;
+    }
+    final double head = _evaluate(_CircularProgressIndicatorState._strokeHeadTween, headValue);
+    final double tail = _evaluate(_CircularProgressIndicatorState._strokeTailTween, tailValue);
+    return math.max(head * 3 / 2 * math.pi - tail * 3 / 2 * math.pi, _epsilon);
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = valueColor
+      ..color = valueColorAnimation?.value ?? valueColor
       ..strokeWidth = strokeWidth
       ..style = PaintingStyle.stroke;
 
@@ -784,7 +813,9 @@ class _CircularProgressIndicatorPainter extends CustomPainter {
   bool shouldRepaint(_CircularProgressIndicatorPainter oldPainter) {
     return oldPainter.trackColor != trackColor ||
         oldPainter.valueColor != valueColor ||
+        oldPainter.valueColorAnimation != valueColorAnimation ||
         oldPainter.value != value ||
+        oldPainter.animation != animation ||
         oldPainter.headValue != headValue ||
         oldPainter.tailValue != tailValue ||
         oldPainter.offsetValue != offsetValue ||
@@ -1151,13 +1182,7 @@ class _CircularProgressIndicatorState extends State<CircularProgressIndicator>
     );
   }
 
-  Widget _buildMaterialIndicator(
-    BuildContext context,
-    double headValue,
-    double tailValue,
-    double offsetValue,
-    double rotationValue,
-  ) {
+  Widget _buildMaterialIndicator(BuildContext context) {
     final ProgressIndicatorThemeData indicatorTheme = ProgressIndicatorTheme.of(context);
     final bool year2023 = widget.year2023 ?? indicatorTheme.year2023 ?? true;
     final ProgressIndicatorThemeData defaults = switch (Theme.of(context).useMaterial3) {
@@ -1197,12 +1222,9 @@ class _CircularProgressIndicatorState extends State<CircularProgressIndicator>
         painter: _CircularProgressIndicatorPainter(
           trackColor: trackColor,
           valueColor: widget._getValueColor(context, defaultColor: defaults.color),
+          valueColorAnimation: widget.valueColor,
           value: widget._effectiveValue, // may be null
-          headValue:
-              headValue, // remaining arguments are ignored if widget._effectiveValue is not null
-          tailValue: tailValue,
-          offsetValue: offsetValue,
-          rotationValue: rotationValue,
+          animation: widget._effectiveValue == null ? _controller : null,
           strokeWidth: strokeWidth,
           strokeAlign: strokeAlign,
           strokeCap: strokeCap,
@@ -1219,31 +1241,13 @@ class _CircularProgressIndicatorState extends State<CircularProgressIndicator>
     return widget._buildSemanticsWrapper(context: context, child: result);
   }
 
-  Widget _buildAnimation() {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (BuildContext context, Widget? child) {
-        return _buildMaterialIndicator(
-          context,
-          _strokeHeadTween.evaluate(_controller),
-          _strokeTailTween.evaluate(_controller),
-          _offsetTween.evaluate(_controller),
-          _rotationTween.evaluate(_controller),
-        );
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Builder(
       builder: (BuildContext context) {
         switch (widget._indicatorType) {
           case _ActivityIndicatorType.material:
-            if (widget._effectiveValue != null) {
-              return _buildMaterialIndicator(context, 0.0, 0.0, 0, 0.0);
-            }
-            return _buildAnimation();
+            return _buildMaterialIndicator(context);
           case _ActivityIndicatorType.adaptive:
             final ThemeData theme = Theme.of(context);
             switch (theme.platform) {
@@ -1254,10 +1258,7 @@ class _CircularProgressIndicatorState extends State<CircularProgressIndicator>
               case TargetPlatform.fuchsia:
               case TargetPlatform.linux:
               case TargetPlatform.windows:
-                if (widget._effectiveValue != null) {
-                  return _buildMaterialIndicator(context, 0.0, 0.0, 0, 0.0);
-                }
-                return _buildAnimation();
+                return _buildMaterialIndicator(context);
             }
         }
       },
@@ -1431,12 +1432,11 @@ class _RefreshProgressIndicatorState extends _CircularProgressIndicatorState {
     return _buildAnimation();
   }
 
-  @override
   Widget _buildAnimation() {
     return AnimatedBuilder(
       animation: _controller,
       builder: (BuildContext context, Widget? child) {
-        return _buildMaterialIndicator(
+        return _buildRefreshIndicator(
           context,
           // Lengthen the arc a little
           1.05 * _CircularProgressIndicatorState._strokeHeadTween.transform(_controller.value),
@@ -1448,8 +1448,7 @@ class _RefreshProgressIndicatorState extends _CircularProgressIndicatorState {
     );
   }
 
-  @override
-  Widget _buildMaterialIndicator(
+  Widget _buildRefreshIndicator(
     BuildContext context,
     double headValue,
     double tailValue,
