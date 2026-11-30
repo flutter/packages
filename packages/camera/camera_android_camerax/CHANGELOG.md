@@ -1,3 +1,12 @@
+## 0.7.6+3
+
+* Bumps com.google.guava:guava from 33.5.0-android to 33.8.0-android.
+
+## 0.7.6+2
+
+* Reduces `takePicture` latency by not setting the `ImageCapture` flash mode
+  again when it has not changed.
+
 ## 0.7.6+1
 
 * Fixes video recording duration discrepancy by waiting for the first recorded frame before completing `startVideoCapturing`, and validates errors on `stopVideoRecording`.
