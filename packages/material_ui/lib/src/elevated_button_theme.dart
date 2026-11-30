@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'button_style.dart';
+import 'style_variant_lookup.dart';
 import 'theme.dart';
 import 'theme_data.dart';
 
@@ -167,26 +168,11 @@ class ElevatedButtonTheme extends InheritedTheme {
   /// final StyleVariant variant = ElevatedButtonTheme.variantOf(context);
   /// ```
   static StyleVariant variantOf(BuildContext context) {
-    InheritedElement? element = context
-        .getElementForInheritedWidgetOfExactType<ElevatedButtonTheme>();
-    while (element != null) {
-      // Depend on every theme that is visited, so that a change to any of them
-      // rebuilds the dependent.
-      context.dependOnInheritedElement(element);
-      final StyleVariant? variant = (element.widget as ElevatedButtonTheme).data.variant;
-      if (variant != null) {
-        return variant;
-      }
-      // Calling getElementForInheritedWidgetOfExactType on the element itself
-      // would return the same element, so continue the search from its parent.
-      Element? parent;
-      element.visitAncestorElements((Element ancestor) {
-        parent = ancestor;
-        return false;
-      });
-      element = parent?.getElementForInheritedWidgetOfExactType<ElevatedButtonTheme>();
-    }
-    return Theme.of(context).elevatedButtonTheme.variant ?? StyleVariant.material3;
+    return resolveStyleVariant<ElevatedButtonTheme>(
+      context,
+      variantOf: (ElevatedButtonTheme theme) => theme.data.variant,
+      themeDataVariantOf: (ThemeData theme) => theme.elevatedButtonTheme.variant,
+    );
   }
 
   @override
