@@ -1,0 +1,3 @@
+changelog: |
+  - Shares one implementation between the `variantOf` methods of `IconButtonTheme`, `ElevatedButtonTheme`, `FilledButtonTheme`, and `OutlinedButtonTheme`. There is no change in behavior.
+version: patch

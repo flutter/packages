@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'button_style.dart';
+import 'style_variant_lookup.dart';
 import 'theme.dart';
 import 'theme_data.dart';
 
@@ -167,26 +168,11 @@ class OutlinedButtonTheme extends InheritedTheme {
   /// final StyleVariant variant = OutlinedButtonTheme.variantOf(context);
   /// ```
   static StyleVariant variantOf(BuildContext context) {
-    InheritedElement? element = context
-        .getElementForInheritedWidgetOfExactType<OutlinedButtonTheme>();
-    while (element != null) {
-      // Depend on every theme that is visited, so that a change to any of them
-      // rebuilds the dependent.
-      context.dependOnInheritedElement(element);
-      final StyleVariant? variant = (element.widget as OutlinedButtonTheme).data.variant;
-      if (variant != null) {
-        return variant;
-      }
-      // Calling getElementForInheritedWidgetOfExactType on the element itself
-      // would return the same element, so continue the search from its parent.
-      Element? parent;
-      element.visitAncestorElements((Element ancestor) {
-        parent = ancestor;
-        return false;
-      });
-      element = parent?.getElementForInheritedWidgetOfExactType<OutlinedButtonTheme>();
-    }
-    return Theme.of(context).outlinedButtonTheme.variant ?? StyleVariant.material3;
+    return resolveStyleVariant<OutlinedButtonTheme>(
+      context,
+      variantOf: (OutlinedButtonTheme theme) => theme.data.variant,
+      themeDataVariantOf: (ThemeData theme) => theme.outlinedButtonTheme.variant,
+    );
   }
 
   @override
