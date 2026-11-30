@@ -2287,6 +2287,6 @@ class FakeVideoPlayerPlatform extends VideoPlayerPlatform {
 }
 
 /// A stand-in for the DRM configurations that implementation packages provide.
-class _FakeDrmConfiguration extends VideoDrmConfiguration {
+final class _FakeDrmConfiguration extends VideoDrmConfiguration {
   const _FakeDrmConfiguration();
 }

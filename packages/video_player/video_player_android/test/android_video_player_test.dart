@@ -1257,6 +1257,6 @@ void main() {
 }
 
 /// A DRM configuration type that the Android implementation doesn't support.
-class _OtherDrmConfiguration extends VideoDrmConfiguration {
+final class _OtherDrmConfiguration extends VideoDrmConfiguration {
   const _OtherDrmConfiguration();
 }

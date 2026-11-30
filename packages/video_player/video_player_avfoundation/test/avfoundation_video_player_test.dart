@@ -732,6 +732,6 @@ void main() {
 
 /// A DRM configuration type that the AVFoundation implementation doesn't
 /// support.
-class _OtherDrmConfiguration extends VideoDrmConfiguration {
+final class _OtherDrmConfiguration extends VideoDrmConfiguration {
   const _OtherDrmConfiguration();
 }

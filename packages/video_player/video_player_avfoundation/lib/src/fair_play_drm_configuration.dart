@@ -22,7 +22,7 @@ import 'package:video_player_platform_interface/video_player_platform_interface.
 /// DRM is only supported for network sources; providing this configuration for
 /// any other source type throws an [ArgumentError].
 @immutable
-class FairPlayDrmConfiguration extends VideoDrmConfiguration {
+base class FairPlayDrmConfiguration extends VideoDrmConfiguration {
   /// Creates a configuration for FairPlay playback.
   const FairPlayDrmConfiguration({
     required this.certificateUri,
