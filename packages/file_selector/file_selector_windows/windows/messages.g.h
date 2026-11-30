@@ -92,9 +92,14 @@ class TypeGroup {
 // Generated class from Pigeon that represents data sent in messages.
 class SelectionOptions {
  public:
-  // Constructs an object setting all fields.
+  // Constructs an object setting all non-nullable fields.
   explicit SelectionOptions(bool allow_multiple, bool select_folders,
                             const ::flutter::EncodableList& allowed_types);
+
+  // Constructs an object setting all fields.
+  explicit SelectionOptions(bool allow_multiple, bool select_folders,
+                            const ::flutter::EncodableList& allowed_types,
+                            const int64_t* view_id);
 
   bool allow_multiple() const;
   void set_allow_multiple(bool value_arg);
@@ -104,6 +109,10 @@ class SelectionOptions {
 
   const ::flutter::EncodableList& allowed_types() const;
   void set_allowed_types(const ::flutter::EncodableList& value_arg);
+
+  const int64_t* view_id() const;
+  void set_view_id(const int64_t* value_arg);
+  void set_view_id(int64_t value_arg);
 
   bool operator==(const SelectionOptions& other) const;
   bool operator!=(const SelectionOptions& other) const;
@@ -123,6 +132,7 @@ class SelectionOptions {
   bool allow_multiple_;
   bool select_folders_;
   ::flutter::EncodableList allowed_types_;
+  std::optional<int64_t> view_id_;
 };
 
 // The result from an open or save dialog.

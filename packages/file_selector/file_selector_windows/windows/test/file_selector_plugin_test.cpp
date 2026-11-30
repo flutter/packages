@@ -56,7 +56,7 @@ TEST(FileSelectorPlugin, TestOpenSimple) {
   };
 
   FileSelectorPlugin plugin(
-      [fake_window] { return fake_window; },
+      [fake_window](const int64_t*) -> ErrorOr<HWND> { return fake_window; },
       std::make_unique<TestFileDialogControllerFactory>(show_validator));
   ErrorOr<FileDialogResult> result = plugin.ShowOpenDialog(
       SelectionOptions(/* allow multiple = */ false,
@@ -96,7 +96,7 @@ TEST(FileSelectorPlugin, TestOpenWithArguments) {
   };
 
   FileSelectorPlugin plugin(
-      [fake_window] { return fake_window; },
+      [fake_window](const int64_t*) -> ErrorOr<HWND> { return fake_window; },
       std::make_unique<TestFileDialogControllerFactory>(show_validator));
   // This directory must exist.
   std::string initial_directory("C:\\Program Files");
@@ -144,7 +144,7 @@ TEST(FileSelectorPlugin, TestOpenMultiple) {
   };
 
   FileSelectorPlugin plugin(
-      [fake_window] { return fake_window; },
+      [fake_window](const int64_t*) -> ErrorOr<HWND> { return fake_window; },
       std::make_unique<TestFileDialogControllerFactory>(show_validator));
   ErrorOr<FileDialogResult> result = plugin.ShowOpenDialog(
       SelectionOptions(/* allow multiple = */ true,
@@ -206,7 +206,7 @@ TEST(FileSelectorPlugin, TestOpenWithFilter) {
   };
 
   FileSelectorPlugin plugin(
-      [fake_window] { return fake_window; },
+      [fake_window](const int64_t*) -> ErrorOr<HWND> { return fake_window; },
       std::make_unique<TestFileDialogControllerFactory>(show_validator));
   ErrorOr<FileDialogResult> result =
       plugin.ShowOpenDialog(SelectionOptions(/* allow multiple = */ false,
@@ -242,7 +242,7 @@ TEST(FileSelectorPlugin, TestOpenCancel) {
   };
 
   FileSelectorPlugin plugin(
-      [fake_window] { return fake_window; },
+      [fake_window](const int64_t*) -> ErrorOr<HWND> { return fake_window; },
       std::make_unique<TestFileDialogControllerFactory>(show_validator));
   ErrorOr<FileDialogResult> result = plugin.ShowOpenDialog(
       SelectionOptions(/* allow multiple = */ false,
@@ -277,7 +277,7 @@ TEST(FileSelectorPlugin, TestSaveSimple) {
       };
 
   FileSelectorPlugin plugin(
-      [fake_window] { return fake_window; },
+      [fake_window](const int64_t*) -> ErrorOr<HWND> { return fake_window; },
       std::make_unique<TestFileDialogControllerFactory>(show_validator));
   ErrorOr<FileDialogResult> result = plugin.ShowSaveDialog(
       SelectionOptions(/* allow multiple = */ false,
@@ -316,7 +316,7 @@ TEST(FileSelectorPlugin, TestSaveWithArguments) {
       };
 
   FileSelectorPlugin plugin(
-      [fake_window] { return fake_window; },
+      [fake_window](const int64_t*) -> ErrorOr<HWND> { return fake_window; },
       std::make_unique<TestFileDialogControllerFactory>(show_validator));
   // This directory must exist.
   std::string initial_directory("C:\\Program Files");
@@ -373,7 +373,7 @@ TEST(FileSelectorPlugin, TestSaveWithFilter) {
       };
 
   FileSelectorPlugin plugin(
-      [fake_window] { return fake_window; },
+      [fake_window](const int64_t*) -> ErrorOr<HWND> { return fake_window; },
       std::make_unique<TestFileDialogControllerFactory>(show_validator));
   ErrorOr<FileDialogResult> result =
       plugin.ShowSaveDialog(SelectionOptions(/* allow multiple = */ false,
@@ -408,7 +408,7 @@ TEST(FileSelectorPlugin, TestSaveCancel) {
   };
 
   FileSelectorPlugin plugin(
-      [fake_window] { return fake_window; },
+      [fake_window](const int64_t*) -> ErrorOr<HWND> { return fake_window; },
       std::make_unique<TestFileDialogControllerFactory>(show_validator));
   ErrorOr<FileDialogResult> result = plugin.ShowSaveDialog(
       SelectionOptions(/* allow multiple = */ false,
@@ -449,7 +449,7 @@ TEST(FileSelectorPlugin, TestGetDirectorySimple) {
   };
 
   FileSelectorPlugin plugin(
-      [fake_window] { return fake_window; },
+      [fake_window](const int64_t*) -> ErrorOr<HWND> { return fake_window; },
       std::make_unique<TestFileDialogControllerFactory>(show_validator));
   ErrorOr<FileDialogResult> result = plugin.ShowOpenDialog(
       SelectionOptions(/* allow multiple = */ false,
@@ -496,7 +496,7 @@ TEST(FileSelectorPlugin, TestGetDirectoryMultiple) {
   };
 
   FileSelectorPlugin plugin(
-      [fake_window] { return fake_window; },
+      [fake_window](const int64_t*) -> ErrorOr<HWND> { return fake_window; },
       std::make_unique<TestFileDialogControllerFactory>(show_validator));
   ErrorOr<FileDialogResult> result = plugin.ShowOpenDialog(
       SelectionOptions(/* allow multiple = */ true, /* select folders = */ true,
@@ -526,7 +526,7 @@ TEST(FileSelectorPlugin, TestGetDirectoryCancel) {
   };
 
   FileSelectorPlugin plugin(
-      [fake_window] { return fake_window; },
+      [fake_window](const int64_t*) -> ErrorOr<HWND> { return fake_window; },
       std::make_unique<TestFileDialogControllerFactory>(show_validator));
   ErrorOr<FileDialogResult> result = plugin.ShowOpenDialog(
       SelectionOptions(/* allow multiple = */ false,
@@ -538,6 +538,88 @@ TEST(FileSelectorPlugin, TestGetDirectoryCancel) {
   const EncodableList& paths = result.value().paths();
   EXPECT_EQ(paths.size(), 0);
   EXPECT_EQ(result.value().type_group_index(), nullptr);
+}
+
+TEST(FileSelectorPlugin, TestOpenWithViewId) {
+  const HWND target_window = reinterpret_cast<HWND>(4242);
+  const int64_t view_id = 42;
+  ScopedTestShellItem fake_selected_file;
+  IShellItemArrayPtr fake_result_array;
+  ::SHCreateShellItemArrayFromShellItem(fake_selected_file.file(),
+                                        IID_PPV_ARGS(&fake_result_array));
+
+  bool shown = false;
+  MockShow show_validator = [&shown, fake_result_array, target_window](
+                                const TestFileDialogController& dialog,
+                                HWND parent) {
+    shown = true;
+    EXPECT_EQ(parent, target_window);
+    return MockShowResult(fake_result_array);
+  };
+
+  FileSelectorPlugin plugin(
+      [target_window](const int64_t* requested_view_id) -> ErrorOr<HWND> {
+        if (requested_view_id != nullptr && *requested_view_id == 42) {
+          return target_window;
+        }
+        return FlutterError("invalid_view_id", "Not found");
+      },
+      std::make_unique<TestFileDialogControllerFactory>(show_validator));
+  ErrorOr<FileDialogResult> result = plugin.ShowOpenDialog(
+      SelectionOptions(/* allow multiple = */ false,
+                       /* select folders = */ false, EncodableList(), &view_id),
+      nullptr, nullptr);
+
+  EXPECT_TRUE(shown);
+  ASSERT_FALSE(result.has_error());
+}
+
+TEST(FileSelectorPlugin, TestOpenWithInvalidViewId) {
+  const int64_t view_id = 999;
+  bool shown = false;
+  MockShow show_validator = [&shown](const TestFileDialogController& dialog,
+                                     HWND parent) {
+    shown = true;
+    return MockShowResult();
+  };
+
+  FileSelectorPlugin plugin(
+      [](const int64_t* requested_view_id) -> ErrorOr<HWND> {
+        return FlutterError("invalid_view_id", "No view found.");
+      },
+      std::make_unique<TestFileDialogControllerFactory>(show_validator));
+  ErrorOr<FileDialogResult> result = plugin.ShowOpenDialog(
+      SelectionOptions(/* allow multiple = */ false,
+                       /* select folders = */ false, EncodableList(), &view_id),
+      nullptr, nullptr);
+
+  EXPECT_FALSE(shown);
+  ASSERT_TRUE(result.has_error());
+  EXPECT_EQ(result.error().code(), "invalid_view_id");
+}
+
+TEST(FileSelectorPlugin, TestSaveWithInvalidViewId) {
+  const int64_t view_id = 999;
+  bool shown = false;
+  MockShow show_validator = [&shown](const TestFileDialogController& dialog,
+                                     HWND parent) {
+    shown = true;
+    return MockShowResult();
+  };
+
+  FileSelectorPlugin plugin(
+      [](const int64_t* requested_view_id) -> ErrorOr<HWND> {
+        return FlutterError("invalid_view_id", "No view found.");
+      },
+      std::make_unique<TestFileDialogControllerFactory>(show_validator));
+  ErrorOr<FileDialogResult> result = plugin.ShowSaveDialog(
+      SelectionOptions(/* allow multiple = */ false,
+                       /* select folders = */ false, EncodableList(), &view_id),
+      nullptr, nullptr, nullptr);
+
+  EXPECT_FALSE(shown);
+  ASSERT_TRUE(result.has_error());
+  EXPECT_EQ(result.error().code(), "invalid_view_id");
 }
 
 }  // namespace test
