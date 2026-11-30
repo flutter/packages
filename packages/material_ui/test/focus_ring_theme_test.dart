@@ -2,6 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -517,6 +518,44 @@ void main() {
       focusNode.unfocus();
       await tester.pumpAndSettle();
       expect(box, isNot(paints..rrect(style: PaintingStyle.stroke, strokeWidth: 3.0)));
+    });
+
+    testWidgets('Rebuilding on hover does not repaint the ring', (WidgetTester tester) async {
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+      await tester.pumpWidget(
+        buildApp(
+          focusRingTheme: visibleRing,
+          child: TextButton(focusNode: focusNode, onPressed: () {}, child: const Text('Submit')),
+        ),
+      );
+      focusNode.requestFocus();
+      await tester.pumpAndSettle();
+
+      CustomPainter ringPainter() {
+        return tester
+            .widget<CustomPaint>(
+              find
+                  .descendant(
+                    of: find.byType(TextButton),
+                    matching: find.byWidgetPredicate(
+                      (Widget widget) => widget is CustomPaint && widget.foregroundPainter != null,
+                    ),
+                  )
+                  .first,
+            )
+            .foregroundPainter!;
+      }
+
+      final CustomPainter before = ringPainter();
+      final TestGesture gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await gesture.addPointer(location: tester.getCenter(find.byType(TextButton)));
+      addTearDown(gesture.removePointer);
+      await tester.pumpAndSettle();
+
+      final CustomPainter after = ringPainter();
+      expect(after, isNot(same(before)));
+      expect(after.shouldRepaint(before), isFalse);
     });
 
     testWidgets('Navigation bar draws the ring on the focused destination', (
