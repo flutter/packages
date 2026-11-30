@@ -6148,6 +6148,94 @@ void main() {
     expect(tester.getSize(find.byType(NavigationRail)), Size.zero);
   });
 
+  for (final MainAxisAlignment alignment in MainAxisAlignment.values) {
+    testWidgets('NavigationRail distributes destinations for $alignment', (
+      WidgetTester tester,
+    ) async {
+      const icons = <IconData>[
+        Icons.favorite,
+        Icons.bookmark_border,
+        Icons.star_border,
+        Icons.hotel,
+      ];
+      await _pumpNavigationRail(
+        tester,
+        navigationRail: NavigationRail(selectedIndex: 0, destinations: _destinations()),
+      );
+      final Finder tabBar = find.byWidgetPredicate(
+        (Widget widget) => widget is Semantics && widget.properties.role == SemanticsRole.tabBar,
+      );
+      final Rect packedGroup = tester.getRect(tabBar);
+      final packedOffsets = <double>[
+        for (final IconData icon in icons) tester.getCenter(find.byIcon(icon)).dy - packedGroup.top,
+      ];
+
+      await _pumpNavigationRail(
+        tester,
+        navigationRail: NavigationRail(
+          mainAxisAlignment: alignment,
+          selectedIndex: 0,
+          destinations: _destinations(),
+        ),
+      );
+      final Rect rail = tester.getRect(find.byType(NavigationRail));
+      final double freeSpace = rail.height - 8.0 - packedGroup.height;
+      final (double leadingSpace, double betweenSpace) = switch (alignment) {
+        MainAxisAlignment.start => (0.0, 0.0),
+        MainAxisAlignment.end => (freeSpace, 0.0),
+        MainAxisAlignment.center => (freeSpace / 2, 0.0),
+        MainAxisAlignment.spaceBetween => (0.0, freeSpace / 3),
+        MainAxisAlignment.spaceAround => (freeSpace / 8, freeSpace / 4),
+        MainAxisAlignment.spaceEvenly => (freeSpace / 5, freeSpace / 5),
+      };
+      for (var i = 0; i < icons.length; i += 1) {
+        expect(
+          tester.getCenter(find.byIcon(icons[i])).dy,
+          closeTo(rail.top + 8.0 + leadingSpace + packedOffsets[i] + i * betweenSpace, 0.01),
+        );
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('Aligned destinations retain tab semantics', (WidgetTester tester) async {
+    final SemanticsHandle handle = tester.ensureSemantics();
+    try {
+      await _pumpNavigationRail(
+        tester,
+        navigationRail: NavigationRail(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          selectedIndex: 0,
+          destinations: _destinations(),
+        ),
+      );
+      final SemanticsNode tabBar = tester.getSemantics(
+        find.byWidgetPredicate(
+          (Widget widget) => widget is Semantics && widget.properties.role == SemanticsRole.tabBar,
+        ),
+      );
+      expect(tabBar.role, SemanticsRole.tabBar);
+      final tabs = <SemanticsNode>[];
+      tabBar.visitChildren((SemanticsNode node) {
+        tabs.add(node);
+        return true;
+      });
+      expect(tabs, hasLength(4));
+      const labels = <String>['Abc', 'Def', 'Ghi', 'Jkl'];
+      for (var i = 0; i < tabs.length; i += 1) {
+        final SemanticsData data = tabs[i].getSemanticsData();
+        expect(tabs[i].role, SemanticsRole.tab);
+        expect(data.label, '${labels[i]}${kIsWeb ? '' : '\nTab ${i + 1} of 4'}');
+        expect(data.hasFlag(SemanticsFlag.hasSelectedState), isTrue);
+        expect(data.hasFlag(SemanticsFlag.isSelected), i == 0);
+        expect(data.hasAction(SemanticsAction.tap), isTrue);
+        expect(data.hasAction(SemanticsAction.focus), isTrue);
+      }
+    } finally {
+      handle.dispose();
+    }
+  });
+
   testWidgets('NavigationRail respects mainAxisAlignment', (WidgetTester tester) async {
     await _pumpNavigationRail(
       tester,
