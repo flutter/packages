@@ -258,6 +258,19 @@ class Typography with Diagnosticable {
   /// style, so that emphasized text uses the same font family as its baseline
   /// counterpart.
   ///
+  /// The [typeface] replaces the platform's typeface entirely rather than
+  /// being merged with it, so any baseline style that is null in [typeface]
+  /// is also null in the resulting text themes. To override only some styles,
+  /// start from a platform typeface such as [mountainView]:
+  ///
+  /// ```dart
+  /// final Typography typography = Typography.material2025(
+  ///   typeface: Typography.mountainView.merge(
+  ///     const TextTheme(displayLarge: TextStyle(fontFamily: 'Brand')),
+  ///   ),
+  /// );
+  /// ```
+  ///
   /// If [typeface] is null, it defaults to the [platform]'s typeface:
   /// [cupertino] on iOS, [redwoodCity] on macOS, [redmond] on Windows,
   /// [helsinki] on Linux, and [mountainView] otherwise. If [platform] is null

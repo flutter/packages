@@ -681,8 +681,22 @@ void main() {
           color: Color(0xFFFF0000),
           decorationColor: Color(0xFF00FF00),
         ),
+        titleMedium: TextStyle(fontFamily: 'CustomTitle'),
         titleMediumEmphasized: TextStyle(fontFamily: 'CustomEmphasized'),
       );
+
+      // The typeface takes precedence over the platform's typeface.
+      for (final TargetPlatform platform in TargetPlatform.values) {
+        expect(
+          Typography.material2025(
+            platform: platform,
+            typeface: typeface,
+          ).black.bodyMedium!.fontFamily,
+          'Custom',
+          reason: '$platform',
+        );
+      }
+
       // The typeface is used even when platform is null.
       final typography = Typography.material2025(
         platform: null,
@@ -700,7 +714,9 @@ void main() {
       // A null emphasized style falls back to its baseline style.
       expect(typography.black.bodyMediumEmphasized!.fontFamily, 'Custom');
       expect(typography.black.bodyMediumEmphasized!.color, lightScheme.onSurface);
-      // A provided emphasized style is kept.
+      // A provided emphasized style is kept, even when its baseline style is
+      // also provided.
+      expect(typography.black.titleMedium!.fontFamily, 'CustomTitle');
       expect(typography.black.titleMediumEmphasized!.fontFamily, 'CustomEmphasized');
       expect(typography.black.titleMediumEmphasized!.color, lightScheme.onSurface);
       // Styles that are null in both the baseline and emphasized variants stay null.
@@ -731,6 +747,14 @@ void main() {
     test('is the default ThemeData typography and provides emphasized styles', () {
       final theme = ThemeData();
       expect(theme.typography, Typography.material2025(colorScheme: theme.colorScheme));
+      for (final TargetPlatform platform in TargetPlatform.values) {
+        final platformTheme = ThemeData(platform: platform);
+        expect(
+          platformTheme.typography,
+          Typography.material2025(platform: platform, colorScheme: platformTheme.colorScheme),
+          reason: '$platform',
+        );
+      }
 
       // Geometry is merged into the text theme when it is localized.
       final TextTheme textTheme = ThemeData.localize(theme, theme.typography.englishLike).textTheme;
