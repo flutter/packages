@@ -705,8 +705,9 @@ class FlutterVectorGraphicsListener extends VectorGraphicsCodecListener {
     Paragraph buildParagraph(int paintId) {
       final Paint paint = _paints[paintId];
       // As in onDrawPath, the pattern's shader is only set for this text.
-      final Shader? paintShader = paint.shader;
+      Shader? paintShader;
       if (patternId != null) {
+        paintShader = paint.shader;
         paint.shader = _patterns[patternId]!.shader;
       }
       final builder = ParagraphBuilder(
@@ -729,7 +730,9 @@ class FlutterVectorGraphicsListener extends VectorGraphicsCodecListener {
         ),
       );
       builder.addText(textConfig.text);
-      paint.shader = paintShader;
+      if (patternId != null) {
+        paint.shader = paintShader;
+      }
       final Paragraph paragraph = builder.build();
       paragraph.layout(const ParagraphConstraints(width: double.infinity));
       return paragraph;
