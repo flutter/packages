@@ -276,14 +276,13 @@ void main() {
         await controller.setImageFileFormat(fileFormat);
         final XFile file = await controller.takePicture();
         await controller.dispose();
-        final String expectedExtension;
-        if (fileFormat == ImageFileFormat.jpeg) {
-          expectedExtension = 'jpg';
-        } else if (fileFormat == ImageFileFormat.heif) {
-          expectedExtension = 'heif';
-        } else {
-          throw UnsupportedError('Unsupported image file format: $fileFormat');
-        }
+        final String expectedExtension = switch (fileFormat) {
+          ImageFileFormat.jpeg => 'jpg',
+          ImageFileFormat.heif => 'heif',
+          // Fallback for when ImageFileFormat becomes an extensible class.
+          // ignore: unreachable_switch_case
+          _ => throw UnsupportedError('Unsupported image file format: $fileFormat'),
+        };
         expect(file.path.endsWith(expectedExtension), true);
       }
     }
