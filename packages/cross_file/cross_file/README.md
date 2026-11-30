@@ -47,11 +47,11 @@ Example:
 ```dart
 final file = XFile.fileSystem(path: 'assets/hello.txt');
 
-debugPrint('File information:');
-debugPrint('- URI: ${file.uri}');
-debugPrint('- Name: ${await file.name()}');
-
 try {
+  debugPrint('File information:');
+  debugPrint('- URI: ${file.uri}');
+  debugPrint('- Name: ${await file.name()}');
+
   if (await file.exists()) {
     final String fileContent = await file.readAsString();
     debugPrint('Content of the file: $fileContent');
@@ -101,28 +101,27 @@ Below is an example of using additional iOS/macOS and Web features for a `XFile`
 
 <?code-excerpt "readme_excerpts.dart (platform_features)"?>
 ```dart
-late final XFile file;
-
-switch (CrossFile.implementation) {
-  case CrossFileWeb():
-    final params = WebScopedStorageXFileCreationParams.fromObjectUrl(
-      objectUrl: 'blob:https://some/url:for/file',
-    );
-    file = ScopedStorageXFile.fromCreationParams(params);
-  case CrossFileDarwin():
-    file = ScopedStorageXFile.fromUri(Uri.file('/my/file.txt'));
-  default:
-    file = XFile.fileSystem(path: '/my/file.txt');
-}
-
+XFile? file;
 try {
+  switch (CrossFile.implementation) {
+    case CrossFileWeb():
+      final params = WebScopedStorageXFileCreationParams.fromObjectUrl(
+        objectUrl: 'blob:https://some/url:for/file',
+      );
+      file = ScopedStorageXFile.fromCreationParams(params);
+    case CrossFileDarwin():
+      file = ScopedStorageXFile.fromUri(Uri.file('/my/file.txt'));
+    default:
+      file = XFile.fileSystem(path: '/my/file.txt');
+  }g
+
   await file
       .getExtension<SecurityScopedDarwinScopedStorageXFileExtension>()
       ?.startAccessingSecurityScopedResource();
 
   debugPrint(await file.readAsString());
 } finally {
-  await file.dispose();
+  await file?.dispose();
 }
 ```
 
