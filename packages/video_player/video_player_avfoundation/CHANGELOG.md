@@ -3,6 +3,10 @@
 * Adds `FairPlayDrmConfiguration`, allowing playback of FairPlay-protected
   network streams on iOS and macOS.
 
+## 2.12.5
+
+* Converts remaining Objective-C code to Swift.
+
 ## 2.12.4
 
 * Converts internal event channel implementation to Swift.

@@ -5,7 +5,6 @@
 import AVFoundation
 import Testing
 @preconcurrency @testable import video_player_avfoundation
-import video_player_avfoundation_objc
 
 #if os(iOS)
   import Flutter
@@ -55,7 +54,7 @@ private let hlsAudioTestURI =
 
   @Test func playerForPlatformViewDoesNotRegisterTexture() async throws {
     let textureRegistry = TestTextureRegistry()
-    let stubDisplayLinkFactory = StubFVPDisplayLinkFactory()
+    let stubDisplayLinkFactory = StubDisplayLinkFactory()
     let videoPlayerPlugin = try createInitializedPlugin(
       displayLinkFactory: stubDisplayLinkFactory,
       textureRegistry: textureRegistry)
@@ -90,21 +89,20 @@ private let hlsAudioTestURI =
           licenseHeaders: ["Authorization": "Bearer token"],
           contentId: "content-id")))
 
-    #expect(avFactory.lastResourceLoaderDelegate is FVPFairPlayResourceLoaderDelegate)
+    #expect(avFactory.lastResourceLoaderDelegate is FairPlayResourceLoaderDelegate)
   }
 
   @Test func fairPlayDelegateHandlesCancellation() {
     // AVFoundation cancels key requests on seek, item replacement and teardown; without this the
     // exchange would keep running and finish a request that is no longer valid.
-    let delegate = FVPFairPlayResourceLoaderDelegate(
+    let delegate = FairPlayResourceLoaderDelegate(
       certificateURL: URL(string: "https://example.com/certificate")!,
       licenseURL: URL(string: "https://example.com/license")!,
       licenseHeaders: [:],
       contentId: nil)
 
-    // Spelled as a raw selector because AVAssetResourceLoaderDelegate overloads didCancel: for
-    // both loading requests and authentication challenges.
-    #expect(delegate.responds(to: Selector("resourceLoader:didCancelLoadingRequest:")))
+    #expect(
+      delegate.responds(to: #selector(FairPlayResourceLoaderDelegate.resourceLoader(_:didCancel:))))
   }
 
   @Test func fairPlayConfigurationWithAnInvalidUriThrows() async throws {
@@ -123,7 +121,7 @@ private let hlsAudioTestURI =
   }
 
   @Test func seekToWhilePausedStartsDisplayLinkTemporarily() async throws {
-    let stubDisplayLinkFactory = StubFVPDisplayLinkFactory()
+    let stubDisplayLinkFactory = StubDisplayLinkFactory()
     let mockVideoOutput = TestPixelBufferSource()
     let url = hlsTestURI
     // Display link and frame updater wire-up is currently done in VideoPlayerPlugin, so create
@@ -157,7 +155,7 @@ private let hlsAudioTestURI =
   }
 
   @Test func initStartsDisplayLinkTemporarily() async throws {
-    let stubDisplayLinkFactory = StubFVPDisplayLinkFactory()
+    let stubDisplayLinkFactory = StubDisplayLinkFactory()
     let mockVideoOutput = TestPixelBufferSource()
     let url = hlsTestURI
     let videoPlayerPlugin = try createInitializedPlugin(
@@ -184,7 +182,7 @@ private let hlsAudioTestURI =
   }
 
   @Test func seekToWhilePlayingDoesNotStopDisplayLink() async throws {
-    let stubDisplayLinkFactory = StubFVPDisplayLinkFactory()
+    let stubDisplayLinkFactory = StubDisplayLinkFactory()
     let mockVideoOutput = TestPixelBufferSource()
     let url = hlsTestURI
     let videoPlayerPlugin = try createInitializedPlugin(
@@ -214,7 +212,7 @@ private let hlsAudioTestURI =
   }
 
   @Test func pauseWhileWaitingForFrameDoesNotStopDisplayLink() async throws {
-    let stubDisplayLinkFactory = StubFVPDisplayLinkFactory()
+    let stubDisplayLinkFactory = StubDisplayLinkFactory()
     // Display link and frame updater wire-up is currently done in VideoPlayerPlugin, so create
     // the player via the plugin instead of directly to include that logic in the test.
     let videoPlayerPlugin = try createInitializedPlugin(displayLinkFactory: stubDisplayLinkFactory)
@@ -233,7 +231,7 @@ private let hlsAudioTestURI =
   }
 
   @Test func disposeWhilePlayingStopsDisplayLink() async throws {
-    let stubDisplayLinkFactory = StubFVPDisplayLinkFactory()
+    let stubDisplayLinkFactory = StubDisplayLinkFactory()
     let mockVideoOutput = TestPixelBufferSource()
     let videoPlayerPlugin = try createInitializedPlugin(
       avFactory: StubAVFactory(pixelBufferSource: mockVideoOutput),
@@ -569,7 +567,7 @@ private let hlsAudioTestURI =
 
   @Test func playerShouldNotDropEverySecondFrame() async throws {
     let textureRegistry = TestTextureRegistry()
-    let stubDisplayLinkFactory = StubFVPDisplayLinkFactory()
+    let stubDisplayLinkFactory = StubDisplayLinkFactory()
     let mockVideoOutput = TestPixelBufferSource()
     let videoPlayerPlugin = try createInitializedPlugin(
       avFactory: StubAVFactory(pixelBufferSource: mockVideoOutput),
@@ -1028,11 +1026,11 @@ private let hlsAudioTestURI =
   /// then initializes it.
   private func createInitializedPlugin(
     avFactory: WrappedAVObjectFactory = StubAVFactory(),
-    displayLinkFactory: DisplayLinkFactory = StubFVPDisplayLinkFactory(),
+    displayLinkFactory: DisplayLinkFactory = StubDisplayLinkFactory(),
     binaryMessenger: FlutterBinaryMessenger = StubBinaryMessenger(),
     textureRegistry: FlutterTextureRegistry = TestTextureRegistry(),
-    viewProvider: FVPViewProvider = StubViewProvider(),
-    assetProvider: FVPAssetProvider = StubAssetProvider()
+    viewProvider: ViewProvider = StubViewProvider(),
+    assetProvider: AssetProvider = StubAssetProvider()
   ) throws -> VideoPlayerPlugin {
     let plugin = VideoPlayerPlugin(
       avFactory: avFactory,

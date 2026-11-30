@@ -18,7 +18,7 @@ dependencies:
     path: ../
   # The DRM demo constructs platform-specific DRM configurations, which are
   # provided by the implementation packages rather than by video_player.
-  video_player_android: ^2.13.0
+  video_player_android: ^2.14.0
   video_player_avfoundation: ^2.13.0
 
 dev_dependencies:
