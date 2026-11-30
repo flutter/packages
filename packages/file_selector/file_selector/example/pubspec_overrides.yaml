@@ -1,0 +1,5 @@
+dependency_overrides:
+  file_selector_platform_interface:
+    path: ../../file_selector_platform_interface
+  file_selector_macos:
+    path: ../../file_selector_macos
