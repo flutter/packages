@@ -25,6 +25,7 @@ ThemeData _buildTheme({required Brightness brightness, double contrastLevel = 0.
     colorScheme: scheme,
     appBarTheme: AppBarTheme(backgroundColor: scheme.primary, foregroundColor: scheme.onPrimary),
     focusRingTheme: const FocusRingThemeData(visible: true),
+    tooltipTheme: const TooltipThemeData(showOnFocus: true, ignorePointer: false),
     pageTransitionsTheme: PageTransitionsTheme(
       builders: <TargetPlatform, PageTransitionsBuilder>{
         for (final TargetPlatform platform in TargetPlatform.values)
