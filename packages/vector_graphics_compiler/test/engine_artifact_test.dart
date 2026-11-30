@@ -191,16 +191,20 @@ void main() {
       expect(resolved?.path, cacheDir.path);
     });
 
+    Directory createStandaloneDartSdk(List<String> relativeParts) {
+      final dartExeName = Platform.isWindows ? 'dart.exe' : 'dart';
+      final sdk = Directory(p.joinAll(<String>[tempDir.path, ...relativeParts]));
+      File(p.join(sdk.path, 'bin', dartExeName)).createSync(recursive: true);
+      File(p.join(sdk.path, 'lib', 'libraries.json')).createSync(recursive: true);
+      File(p.join(sdk.path, 'version')).createSync(recursive: true);
+      return sdk;
+    }
+
     test('falls back to flutter on PATH when standalone dart precedes flutter', () {
       final pathSeparator = Platform.isWindows ? ';' : ':';
-      final dartExeName = Platform.isWindows ? 'dart.exe' : 'dart';
       final flutterExeName = Platform.isWindows ? 'flutter.bat' : 'flutter';
 
-      final standaloneDartSdk = Directory(p.join(tempDir.path, 'standalone-dart-sdk'));
-      File(p.join(standaloneDartSdk.path, 'bin', dartExeName)).createSync(recursive: true);
-      File(p.join(standaloneDartSdk.path, 'lib', 'libraries.json')).createSync(recursive: true);
-      File(p.join(standaloneDartSdk.path, 'version')).createSync(recursive: true);
-
+      final Directory standaloneDartSdk = createStandaloneDartSdk(<String>['standalone-dart-sdk']);
       File(p.join(flutterRoot.path, 'bin', flutterExeName)).createSync(recursive: true);
 
       final String aotExe = p.join(tempDir.path, 'aot', 'bin', 'vector_graphics_compiler');
@@ -216,23 +220,18 @@ void main() {
           },
         },
       );
-      expect(resolved?.path, cacheDir.path);
+      expect(resolved?.resolveSymbolicLinksSync(), cacheDir.resolveSymbolicLinksSync());
     });
 
     test(
       'falls back to symlinked flutter on PATH when standalone dart precedes flutter',
       () {
         final pathSeparator = Platform.isWindows ? ';' : ':';
-        final dartExeName = Platform.isWindows ? 'dart.exe' : 'dart';
         final flutterExeName = Platform.isWindows ? 'flutter.bat' : 'flutter';
 
         // Place the standalone Dart SDK under a directory named `cache` to
         // verify it is not mistaken for `<flutter>/bin/cache`.
-        final standaloneDartSdk = Directory(p.join(tempDir.path, 'cache', 'dart-sdk'));
-        File(p.join(standaloneDartSdk.path, 'bin', dartExeName)).createSync(recursive: true);
-        File(p.join(standaloneDartSdk.path, 'lib', 'libraries.json')).createSync(recursive: true);
-        File(p.join(standaloneDartSdk.path, 'version')).createSync(recursive: true);
-
+        final Directory standaloneDartSdk = createStandaloneDartSdk(<String>['cache', 'dart-sdk']);
         final flutterExe = File(p.join(flutterRoot.path, 'bin', flutterExeName))
           ..createSync(recursive: true);
 
@@ -259,14 +258,9 @@ void main() {
     );
 
     test('falls back to FLUTTER_ROOT when standalone dart is on PATH', () {
-      final dartExeName = Platform.isWindows ? 'dart.exe' : 'dart';
       final flutterExeName = Platform.isWindows ? 'flutter.bat' : 'flutter';
 
-      final standaloneDartSdk = Directory(p.join(tempDir.path, 'standalone-dart-sdk'));
-      File(p.join(standaloneDartSdk.path, 'bin', dartExeName)).createSync(recursive: true);
-      File(p.join(standaloneDartSdk.path, 'lib', 'libraries.json')).createSync(recursive: true);
-      File(p.join(standaloneDartSdk.path, 'version')).createSync(recursive: true);
-
+      final Directory standaloneDartSdk = createStandaloneDartSdk(<String>['standalone-dart-sdk']);
       File(p.join(flutterRoot.path, 'bin', flutterExeName)).createSync(recursive: true);
 
       final String aotExe = p.join(tempDir.path, 'aot', 'bin', 'vector_graphics_compiler');
@@ -280,7 +274,7 @@ void main() {
           },
         },
       );
-      expect(resolved?.path, cacheDir.path);
+      expect(resolved?.resolveSymbolicLinksSync(), cacheDir.resolveSymbolicLinksSync());
     });
 
     test('returns null for AOT binary when no Flutter SDK is available', () {
