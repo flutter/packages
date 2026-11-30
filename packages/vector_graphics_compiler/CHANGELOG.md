@@ -1,3 +1,8 @@
+## 1.3.8
+
+* Falls back to `flutter` on `PATH` or `FLUTTER_ROOT` when resolving the Flutter
+  artifact cache if a standalone Dart SDK precedes Flutter on `PATH`.
+
 ## 1.3.7
 
 * Fixes the initial `stroke-width` not being scaled by transforms.
