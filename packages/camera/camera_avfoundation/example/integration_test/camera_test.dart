@@ -269,16 +269,21 @@ void main() {
       return;
     }
     for (final cameraDescription in cameras) {
-      for (final ImageFileFormat fileFormat in ImageFileFormat.values) {
+      const fileFormats = <ImageFileFormat>[ImageFileFormat.jpeg, ImageFileFormat.heif];
+      for (final fileFormat in fileFormats) {
         final controller = CameraController(cameraDescription, ResolutionPreset.low);
         await controller.initialize();
         await controller.setImageFileFormat(fileFormat);
         final XFile file = await controller.takePicture();
         await controller.dispose();
-        final String expectedExtension = switch (fileFormat) {
-          ImageFileFormat.jpeg => 'jpg',
-          ImageFileFormat.heif => 'heif',
-        };
+        final String expectedExtension;
+        if (fileFormat == ImageFileFormat.jpeg) {
+          expectedExtension = 'jpg';
+        } else if (fileFormat == ImageFileFormat.heif) {
+          expectedExtension = 'heif';
+        } else {
+          throw UnsupportedError('Unsupported image file format: $fileFormat');
+        }
         expect(file.path.endsWith(expectedExtension), true);
       }
     }
