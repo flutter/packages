@@ -174,6 +174,23 @@ void main() {
     expect(pixels[12 * 40 + 24], 0xFFFFFFFF);
   }, skip: kIsWeb);
 
+  test('A pattern fill on text does not carry over to a later path with the same paint', () async {
+    final Uint32List pixels = await renderPixels('''
+<svg width="40" height="20">
+  <defs>
+    <pattern id="p" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="5" height="5" fill="#ff0000"/>
+    </pattern>
+  </defs>
+  <text x="0" y="15" font-size="10" fill="url(#p)">A</text>
+  <rect x="20" width="10" height="10" fill="#ffffff"/>
+</svg>
+''');
+    expect(pixels[12 * 40 + 4], 0xFF0000FF, reason: 'the pattern draws');
+    expect(pixels[2 * 40 + 22], 0xFFFFFFFF);
+    expect(pixels[7 * 40 + 27], 0xFFFFFFFF);
+  }, skip: kIsWeb);
+
   test('Text position is respected', () async {
     final factory = TestPictureFactory();
     final listener = FlutterVectorGraphicsListener(pictureFactory: factory);
