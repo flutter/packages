@@ -98,7 +98,7 @@ class ImagePicker {
       preferredCameraDevice: preferredCameraDevice,
     );
 
-    return ImagePickerPlatform.instance!.pickImage(source: source, options: imagePickerOptions);
+    return platform.pickImage(source: source, options: imagePickerOptions);
   }
 
   /// Returns a [List<XFile>] object wrapping the images that were picked.
