@@ -4,6 +4,7 @@
 
 package io.flutter.plugins.camerax;
 
+import android.annotation.SuppressLint;
 import android.hardware.camera2.CameraCharacteristics;
 import androidx.annotation.NonNull;
 
@@ -33,5 +34,14 @@ class CameraCharacteristicsProxyApi extends PigeonApiCameraCharacteristics {
   @Override
   public CameraCharacteristics.Key<?> controlAvailableVideoStabilizationModes() {
     return CameraCharacteristics.CONTROL_AVAILABLE_VIDEO_STABILIZATION_MODES;
+  }
+
+  // This method should only be called on devices running API level 35 or above;
+  // callers must guard the call accordingly.
+  @SuppressLint("NewApi")
+  @NonNull
+  @Override
+  public CameraCharacteristics.Key<?> flashTorchStrengthMaxLevel() {
+    return CameraCharacteristics.FLASH_TORCH_STRENGTH_MAX_LEVEL;
   }
 }
