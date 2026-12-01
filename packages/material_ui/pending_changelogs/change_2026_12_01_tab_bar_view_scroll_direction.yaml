@@ -1,0 +1,3 @@
+changelog: |
+  - Adds `TabBarView.scrollDirection` so the pages of a `TabBarView` can be laid out and swiped vertically.
+version: minor
