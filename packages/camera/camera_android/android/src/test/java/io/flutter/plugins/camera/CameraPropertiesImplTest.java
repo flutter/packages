@@ -167,6 +167,19 @@ public class CameraPropertiesImplTest {
   }
 
   @Test
+  public void getTorchStrengthMaxLevelTest() {
+    int expectedMaxLevel = 4;
+    when(mockCharacteristics.get(CameraCharacteristics.FLASH_TORCH_STRENGTH_MAX_LEVEL))
+        .thenReturn(expectedMaxLevel);
+
+    Integer actualMaxLevel = cameraProperties.getTorchStrengthMaxLevel();
+
+    verify(mockCharacteristics, times(1))
+        .get(CameraCharacteristics.FLASH_TORCH_STRENGTH_MAX_LEVEL);
+    assertEquals(expectedMaxLevel, actualMaxLevel.intValue());
+  }
+
+  @Test
   public void getLensFacingTest() {
     int expectedFacing = 42;
     when(mockCharacteristics.get(CameraCharacteristics.LENS_FACING)).thenReturn(expectedFacing);

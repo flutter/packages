@@ -52,6 +52,7 @@ import io.flutter.plugins.camera.features.resolution.ResolutionFeature;
 import io.flutter.plugins.camera.features.resolution.ResolutionPreset;
 import io.flutter.plugins.camera.features.sensororientation.DeviceOrientationManager;
 import io.flutter.plugins.camera.features.sensororientation.SensorOrientationFeature;
+import io.flutter.plugins.camera.features.torchlevel.TorchStrengthFeature;
 import io.flutter.plugins.camera.features.zoomlevel.ZoomLevelFeature;
 import io.flutter.plugins.camera.media.ImageStreamReader;
 import io.flutter.plugins.camera.media.MediaRecorderBuilder;
@@ -674,6 +675,114 @@ public class CameraTest {
         .error(
             argThat(
                 new FlutterErrorMatcher("setZoomLevelFailed", "Could not set zoom level.", null)));
+  }
+
+  @Test
+  public void getMaxTorchLevel_shouldReturnMaximumTorchLevel() {
+    TorchStrengthFeature mockTorchStrengthFeature =
+        mockCameraFeatureFactory.createTorchStrengthFeature(mockCameraProperties);
+    double expectedMaxTorchLevel = 4.0;
+    when(mockTorchStrengthFeature.getMaximumTorchLevel()).thenReturn(expectedMaxTorchLevel);
+
+    double actualMaxTorchLevel = camera.getMaxTorchLevel();
+
+    verify(mockTorchStrengthFeature, times(1)).getMaximumTorchLevel();
+    assertEquals(expectedMaxTorchLevel, actualMaxTorchLevel, 0);
+  }
+
+  @Test
+  public void getTorchLevel_shouldReturnCurrentTorchLevel() {
+    TorchStrengthFeature mockTorchStrengthFeature =
+        mockCameraFeatureFactory.createTorchStrengthFeature(mockCameraProperties);
+    double expectedTorchLevel = 2.0;
+    when(mockTorchStrengthFeature.getValue()).thenReturn(expectedTorchLevel);
+
+    double actualTorchLevel = camera.getTorchLevel();
+
+    verify(mockTorchStrengthFeature, times(1)).getValue();
+    assertEquals(expectedTorchLevel, actualTorchLevel, 0);
+  }
+
+  @Test
+  public void setTorchLevel_shouldUpdateTorchStrengthFeature() throws CameraAccessException {
+    TorchStrengthFeature mockTorchStrengthFeature =
+        mockCameraFeatureFactory.createTorchStrengthFeature(mockCameraProperties);
+    Messages.VoidResult mockResult = mock(Messages.VoidResult.class);
+    double torchLevel = 2.0;
+
+    when(mockTorchStrengthFeature.getMaximumTorchLevel()).thenReturn(4.0);
+
+    camera.setTorchLevel(mockResult, torchLevel);
+
+    verify(mockTorchStrengthFeature, times(1)).setValue(torchLevel);
+    verify(mockResult, never()).error(any());
+    verify(mockResult, times(1)).success();
+  }
+
+  @Test
+  public void setTorchLevel_shouldClampToMaximumTorchLevel() throws CameraAccessException {
+    TorchStrengthFeature mockTorchStrengthFeature =
+        mockCameraFeatureFactory.createTorchStrengthFeature(mockCameraProperties);
+    Messages.VoidResult mockResult = mock(Messages.VoidResult.class);
+
+    when(mockTorchStrengthFeature.getMaximumTorchLevel()).thenReturn(4.0);
+
+    camera.setTorchLevel(mockResult, 10.0);
+
+    verify(mockTorchStrengthFeature, times(1)).setValue(4.0);
+    verify(mockResult, never()).error(any());
+    verify(mockResult, times(1)).success();
+  }
+
+  @Test
+  public void setTorchLevel_shouldClampToMinimumTorchLevel() throws CameraAccessException {
+    TorchStrengthFeature mockTorchStrengthFeature =
+        mockCameraFeatureFactory.createTorchStrengthFeature(mockCameraProperties);
+    Messages.VoidResult mockResult = mock(Messages.VoidResult.class);
+
+    when(mockTorchStrengthFeature.getMaximumTorchLevel()).thenReturn(4.0);
+
+    camera.setTorchLevel(mockResult, 0.5);
+
+    verify(mockTorchStrengthFeature, times(1)).setValue(1.0);
+    verify(mockResult, never()).error(any());
+    verify(mockResult, times(1)).success();
+  }
+
+  @Test
+  public void setTorchLevel_shouldUpdateBuilder() throws CameraAccessException {
+    TorchStrengthFeature mockTorchStrengthFeature =
+        mockCameraFeatureFactory.createTorchStrengthFeature(mockCameraProperties);
+    Messages.VoidResult mockResult = mock(Messages.VoidResult.class);
+    double torchLevel = 2.0;
+
+    when(mockTorchStrengthFeature.getMaximumTorchLevel()).thenReturn(4.0);
+
+    camera.setTorchLevel(mockResult, torchLevel);
+
+    verify(mockTorchStrengthFeature, times(1)).updateBuilder(any());
+  }
+
+  @Test
+  public void setTorchLevel_shouldCallErrorOnResultOnCameraAccessException()
+      throws CameraAccessException {
+    TorchStrengthFeature mockTorchStrengthFeature =
+        mockCameraFeatureFactory.createTorchStrengthFeature(mockCameraProperties);
+    Messages.VoidResult mockResult = mock(Messages.VoidResult.class);
+    double torchLevel = 2.0;
+
+    when(mockTorchStrengthFeature.getMaximumTorchLevel()).thenReturn(4.0);
+    when(mockCaptureSession.setRepeatingRequest(any(), any(), any()))
+        .thenThrow(new CameraAccessException(0, ""));
+
+    camera.setTorchLevel(mockResult, torchLevel);
+
+    verify(mockResult, never()).success();
+    verify(mockResult, times(1))
+        .error(
+            argThat(
+                new FlutterErrorMatcher(
+                    "setTorchLevelFailed", "Could not set torch level.", null)));
   }
 
   @Test
@@ -1627,6 +1736,7 @@ public class CameraTest {
     private final NoiseReductionFeature mockNoiseReductionFeature;
     private final ResolutionFeature mockResolutionFeature;
     private final SensorOrientationFeature mockSensorOrientationFeature;
+    private final TorchStrengthFeature mockTorchStrengthFeature;
     private final ZoomLevelFeature mockZoomLevelFeature;
 
     public TestCameraFeatureFactory(FpsRangeFeature fpsRangeFeature) {
@@ -1640,6 +1750,7 @@ public class CameraTest {
       this.mockNoiseReductionFeature = mock(NoiseReductionFeature.class);
       this.mockResolutionFeature = mock(ResolutionFeature.class);
       this.mockSensorOrientationFeature = mock(SensorOrientationFeature.class);
+      this.mockTorchStrengthFeature = mock(TorchStrengthFeature.class);
       this.mockZoomLevelFeature = mock(ZoomLevelFeature.class);
     }
 
@@ -1715,6 +1826,12 @@ public class CameraTest {
     @Override
     public JpegQualityFeature createJpegQualityFeature(@NonNull CameraProperties cameraProperties) {
       return new JpegQualityFeature(cameraProperties);
+    }
+
+    @Override
+    public TorchStrengthFeature createTorchStrengthFeature(
+        @NonNull CameraProperties cameraProperties) {
+      return mockTorchStrengthFeature;
     }
   }
 }
