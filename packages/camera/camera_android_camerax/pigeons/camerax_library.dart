@@ -1086,6 +1086,15 @@ abstract class CaptureRequest {
   /// This key is available on all devices.
   @static
   late CaptureRequestKey controlVideoStabilizationMode;
+
+  /// The desired flash strength level to be used when the flash unit is in
+  /// torch mode.
+  ///
+  /// Value is int.
+  ///
+  /// This key is available on devices running API level 35 and above.
+  @static
+  late CaptureRequestKey flashStrengthLevel;
 }
 
 /// A Key is used to do capture request field lookups with CaptureRequest.get or
@@ -1192,6 +1201,15 @@ abstract class CameraCharacteristics {
   /// This key is available on all devices.
   @static
   late CameraCharacteristicsKey controlAvailableVideoStabilizationModes;
+
+  /// The maximum level of torch strength that can be used.
+  ///
+  /// Value is int.
+  ///
+  /// This key is available on devices running API level 35 and above that
+  /// support [CaptureRequest.flashStrengthLevel]; it is absent otherwise.
+  @static
+  late CameraCharacteristicsKey flashTorchStrengthMaxLevel;
 }
 
 /// An interface for retrieving Camera2-related camera information.

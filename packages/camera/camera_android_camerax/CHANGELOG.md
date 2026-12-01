@@ -1,3 +1,9 @@
+## 0.8.0
+
+* Adds support for adjusting the camera torch (flashlight) strength via
+  `getMaxTorchLevel`, `getTorchLevel`, and `setTorchLevel` on devices running
+  API level 35 or above.
+
 ## 0.7.6+3
 
 * Bumps com.google.guava:guava from 33.5.0-android to 33.8.0-android.

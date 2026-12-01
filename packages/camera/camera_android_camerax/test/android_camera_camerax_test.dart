@@ -4419,7 +4419,7 @@ void main() {
     VerificationResult verificationResult = verify(
       mockCamera2CameraControl.addCaptureRequestOptions(captureAny),
     );
-    var capturedCaptureRequestOptions = verificationResult.captured.single as CaptureRequestOptions;
+    CaptureRequestOptions capturedCaptureRequestOptions = verificationResult.captured.single as CaptureRequestOptions;
     expect(
       await capturedCaptureRequestOptions.getCaptureRequestOption(controlVideoStabilizationModeKey),
       equals(0),
@@ -5019,7 +5019,7 @@ void main() {
     VerificationResult verificationResult = verify(
       mockCamera2CameraControl.addCaptureRequestOptions(captureAny),
     );
-    var capturedCaptureRequestOptions = verificationResult.captured.single as CaptureRequestOptions;
+    CaptureRequestOptions capturedCaptureRequestOptions = verificationResult.captured.single as CaptureRequestOptions;
     expect(await capturedCaptureRequestOptions.getCaptureRequestOption(controlAELockKey), isFalse);
 
     // Test locked mode.
@@ -5030,6 +5030,268 @@ void main() {
     capturedCaptureRequestOptions = verificationResult.captured.single as CaptureRequestOptions;
     expect(await capturedCaptureRequestOptions.getCaptureRequestOption(controlAELockKey), isTrue);
   });
+
+  test('getMaxTorchLevel returns maximum supported torch strength level', () async {
+    final camera = AndroidCameraCameraX();
+    const cameraId = 78;
+    const maxTorchStrengthLevel = 4;
+    final mockCameraInfo = MockCameraInfo();
+    final mockCamera2CameraInfo = MockCamera2CameraInfo();
+    final infoFlashStrengthMaximumLevelKey = MockCameraCharacteristicsKey();
+
+    // Set directly for test versus calling createCamera.
+    camera.cameraInfo = mockCameraInfo;
+    PigeonOverrides.camera2CameraInfo_from = ({required dynamic cameraInfo}) =>
+        cameraInfo == mockCameraInfo
+        ? mockCamera2CameraInfo
+        : Camera2CameraInfo.pigeon_detached();
+    PigeonOverrides.cameraCharacteristics_flashTorchStrengthMaxLevel =
+        infoFlashStrengthMaximumLevelKey;
+
+    when(
+      mockCamera2CameraInfo.getCameraCharacteristic(infoFlashStrengthMaximumLevelKey),
+    ).thenAnswer((_) async => maxTorchStrengthLevel);
+
+    expect(await camera.getMaxTorchLevel(cameraId), maxTorchStrengthLevel.toDouble());
+  });
+
+  test('getMaxTorchLevel returns 1.0 when camera characteristic is unavailable', () async {
+    final camera = AndroidCameraCameraX();
+    const cameraId = 78;
+    final mockCameraInfo = MockCameraInfo();
+    final mockCamera2CameraInfo = MockCamera2CameraInfo();
+    final infoFlashStrengthMaximumLevelKey = MockCameraCharacteristicsKey();
+
+    // Set directly for test versus calling createCamera.
+    camera.cameraInfo = mockCameraInfo;
+    PigeonOverrides.camera2CameraInfo_from = ({required dynamic cameraInfo}) =>
+        cameraInfo == mockCameraInfo
+        ? mockCamera2CameraInfo
+        : Camera2CameraInfo.pigeon_detached();
+    PigeonOverrides.cameraCharacteristics_flashTorchStrengthMaxLevel =
+        infoFlashStrengthMaximumLevelKey;
+
+    when(
+      mockCamera2CameraInfo.getCameraCharacteristic(infoFlashStrengthMaximumLevelKey),
+    ).thenAnswer((_) async => null);
+
+    expect(await camera.getMaxTorchLevel(cameraId), 1.0);
+  });
+
+  test('getMaxTorchLevel returns 1.0 when camera characteristic is unsupported', () async {
+    final camera = AndroidCameraCameraX();
+    const cameraId = 78;
+    final mockCameraInfo = MockCameraInfo();
+    final mockCamera2CameraInfo = MockCamera2CameraInfo();
+
+    // Set directly for test versus calling createCamera.
+    camera.cameraInfo = mockCameraInfo;
+    PigeonOverrides.camera2CameraInfo_from = ({required dynamic cameraInfo}) =>
+        cameraInfo == mockCameraInfo
+        ? mockCamera2CameraInfo
+        : Camera2CameraInfo.pigeon_detached();
+    PigeonOverrides.cameraCharacteristics_flashTorchStrengthMaxLevel =
+        MockCameraCharacteristicsKey();
+
+    // Devices running an API level below 35 will fail to retrieve this key.
+    when(
+      mockCamera2CameraInfo.getCameraCharacteristic(any),
+    ).thenThrow(PlatformException(code: 'unsupported'));
+
+    expect(await camera.getMaxTorchLevel(cameraId), 1.0);
+  });
+
+  test('getTorchLevel returns default torch strength level of 1.0', () async {
+    final camera = AndroidCameraCameraX();
+    const cameraId = 78;
+
+    expect(await camera.getTorchLevel(cameraId), 1.0);
+  });
+
+  test(
+    'setTorchLevel sets expected flashTorchStrength value via Camera2 interop when torch enabled',
+    () async {
+      final camera = AndroidCameraCameraX();
+      const cameraId = 78;
+      const maxTorchStrengthLevel = 4;
+      final mockCameraControl = MockCameraControl();
+      final mockCameraInfo = MockCameraInfo();
+      final mockCamera2CameraControl = MockCamera2CameraControl();
+      final mockCamera2CameraInfo = MockCamera2CameraInfo();
+      final infoFlashStrengthMaximumLevelKey = MockCameraCharacteristicsKey();
+
+      // Set directly for test versus calling createCamera.
+      camera.camera = MockCamera();
+      camera.cameraControl = mockCameraControl;
+      camera.cameraInfo = mockCameraInfo;
+      camera.torchEnabled = true;
+
+      final flashTorchStrengthKey = CaptureRequestKey.pigeon_detached();
+      PigeonOverrides.camera2CameraControl_from = ({required CameraControl cameraControl}) =>
+          cameraControl == mockCameraControl
+          ? mockCamera2CameraControl
+          : Camera2CameraControl.pigeon_detached();
+      PigeonOverrides.camera2CameraInfo_from = ({required dynamic cameraInfo}) =>
+          cameraInfo == mockCameraInfo
+          ? mockCamera2CameraInfo
+          : Camera2CameraInfo.pigeon_detached();
+      PigeonOverrides.captureRequestOptions_new = ({required Map<CaptureRequestKey, Object?> options}) {
+        final mockCaptureRequestOptions = MockCaptureRequestOptions();
+        options.forEach((CaptureRequestKey key, Object? value) {
+          when(
+            mockCaptureRequestOptions.getCaptureRequestOption(key),
+          ).thenAnswer((_) async => value);
+        });
+        return mockCaptureRequestOptions;
+      };
+      PigeonOverrides.captureRequest_flashStrengthLevel = flashTorchStrengthKey;
+      PigeonOverrides.cameraCharacteristics_flashTorchStrengthMaxLevel =
+          infoFlashStrengthMaximumLevelKey;
+
+      when(
+        mockCamera2CameraInfo.getCameraCharacteristic(infoFlashStrengthMaximumLevelKey),
+      ).thenAnswer((_) async => maxTorchStrengthLevel);
+
+      await camera.setTorchLevel(cameraId, 3.0);
+
+      final VerificationResult verificationResult = verify(
+        mockCamera2CameraControl.addCaptureRequestOptions(captureAny),
+      );
+      final capturedCaptureRequestOptions =
+          verificationResult.captured.single as CaptureRequestOptions;
+      expect(
+        await capturedCaptureRequestOptions.getCaptureRequestOption(flashTorchStrengthKey),
+        3,
+      );
+      expect(await camera.getTorchLevel(cameraId), 3.0);
+    },
+  );
+
+  test('setTorchLevel clamps level to the supported range', () async {
+    final camera = AndroidCameraCameraX();
+    const cameraId = 78;
+    const maxTorchStrengthLevel = 4;
+    final mockCameraControl = MockCameraControl();
+    final mockCameraInfo = MockCameraInfo();
+    final mockCamera2CameraControl = MockCamera2CameraControl();
+    final mockCamera2CameraInfo = MockCamera2CameraInfo();
+    final infoFlashStrengthMaximumLevelKey = MockCameraCharacteristicsKey();
+
+    // Set directly for test versus calling createCamera.
+    camera.camera = MockCamera();
+    camera.cameraControl = mockCameraControl;
+    camera.cameraInfo = mockCameraInfo;
+    camera.torchEnabled = true;
+
+    final flashTorchStrengthKey = CaptureRequestKey.pigeon_detached();
+    PigeonOverrides.camera2CameraControl_from = ({required CameraControl cameraControl}) =>
+        cameraControl == mockCameraControl
+        ? mockCamera2CameraControl
+        : Camera2CameraControl.pigeon_detached();
+    PigeonOverrides.camera2CameraInfo_from = ({required dynamic cameraInfo}) =>
+        cameraInfo == mockCameraInfo
+        ? mockCamera2CameraInfo
+        : Camera2CameraInfo.pigeon_detached();
+    PigeonOverrides.captureRequestOptions_new = ({required Map<CaptureRequestKey, Object?> options}) {
+      final mockCaptureRequestOptions = MockCaptureRequestOptions();
+      options.forEach((CaptureRequestKey key, Object? value) {
+        when(
+          mockCaptureRequestOptions.getCaptureRequestOption(key),
+        ).thenAnswer((_) async => value);
+      });
+      return mockCaptureRequestOptions;
+    };
+    PigeonOverrides.captureRequest_flashStrengthLevel = flashTorchStrengthKey;
+    PigeonOverrides.cameraCharacteristics_flashTorchStrengthMaxLevel =
+        infoFlashStrengthMaximumLevelKey;
+
+    when(
+      mockCamera2CameraInfo.getCameraCharacteristic(infoFlashStrengthMaximumLevelKey),
+    ).thenAnswer((_) async => maxTorchStrengthLevel);
+
+    await camera.setTorchLevel(cameraId, 10.0);
+
+    VerificationResult verificationResult = verify(mockCamera2CameraControl.addCaptureRequestOptions(captureAny));
+    CaptureRequestOptions capturedCaptureRequestOptions =
+        verificationResult.captured.single as CaptureRequestOptions;
+    expect(
+      await capturedCaptureRequestOptions.getCaptureRequestOption(flashTorchStrengthKey),
+      maxTorchStrengthLevel,
+    );
+
+    clearInteractions(mockCamera2CameraControl);
+    await camera.setTorchLevel(cameraId, 0.2);
+
+    verificationResult = verify(mockCamera2CameraControl.addCaptureRequestOptions(captureAny));
+    capturedCaptureRequestOptions = verificationResult.captured.single as CaptureRequestOptions;
+    expect(
+      await capturedCaptureRequestOptions.getCaptureRequestOption(flashTorchStrengthKey),
+      1,
+    );
+  });
+
+  test(
+    'setTorchLevel stores level without applying while torch is disabled and applies it when torch is enabled',
+    () async {
+      final camera = AndroidCameraCameraX();
+      const cameraId = 78;
+      const maxTorchStrengthLevel = 4;
+      final mockCameraControl = MockCameraControl();
+      final mockCameraInfo = MockCameraInfo();
+      final mockCamera2CameraControl = MockCamera2CameraControl();
+      final mockCamera2CameraInfo = MockCamera2CameraInfo();
+      final infoFlashStrengthMaximumLevelKey = MockCameraCharacteristicsKey();
+
+      // Set directly for test versus calling createCamera.
+      camera.camera = MockCamera();
+      camera.cameraControl = mockCameraControl;
+      camera.cameraInfo = mockCameraInfo;
+
+      final flashTorchStrengthKey = CaptureRequestKey.pigeon_detached();
+      PigeonOverrides.camera2CameraControl_from = ({required CameraControl cameraControl}) =>
+          cameraControl == mockCameraControl
+          ? mockCamera2CameraControl
+          : Camera2CameraControl.pigeon_detached();
+      PigeonOverrides.camera2CameraInfo_from = ({required dynamic cameraInfo}) =>
+          cameraInfo == mockCameraInfo
+          ? mockCamera2CameraInfo
+          : Camera2CameraInfo.pigeon_detached();
+      PigeonOverrides.captureRequestOptions_new = ({required Map<CaptureRequestKey, Object?> options}) {
+        final mockCaptureRequestOptions = MockCaptureRequestOptions();
+        options.forEach((CaptureRequestKey key, Object? value) {
+          when(
+            mockCaptureRequestOptions.getCaptureRequestOption(key),
+          ).thenAnswer((_) async => value);
+        });
+        return mockCaptureRequestOptions;
+      };
+      PigeonOverrides.captureRequest_flashStrengthLevel = flashTorchStrengthKey;
+      PigeonOverrides.cameraCharacteristics_flashTorchStrengthMaxLevel =
+          infoFlashStrengthMaximumLevelKey;
+
+      when(
+        mockCamera2CameraInfo.getCameraCharacteristic(infoFlashStrengthMaximumLevelKey),
+      ).thenAnswer((_) async => maxTorchStrengthLevel);
+
+      await camera.setTorchLevel(cameraId, 2.0);
+      verifyNever(mockCamera2CameraControl.addCaptureRequestOptions(captureAny));
+      expect(await camera.getTorchLevel(cameraId), 2.0);
+
+      await camera.setFlashMode(cameraId, FlashMode.torch);
+
+      verify(mockCameraControl.enableTorch(true));
+      final VerificationResult verificationResult = verify(
+        mockCamera2CameraControl.addCaptureRequestOptions(captureAny),
+      );
+      final capturedCaptureRequestOptions =
+          verificationResult.captured.single as CaptureRequestOptions;
+      expect(
+        await capturedCaptureRequestOptions.getCaptureRequestOption(flashTorchStrengthKey),
+        2,
+      );
+    },
+  );
+
 
   test('setExposurePoint clears current auto-exposure metering point as expected', () async {
     final camera = AndroidCameraCameraX();

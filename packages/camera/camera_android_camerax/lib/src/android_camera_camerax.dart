@@ -142,6 +142,17 @@ class AndroidCameraCameraX extends CameraPlatform {
   @visibleForTesting
   bool torchEnabled = false;
 
+  /// The currently configured torch strength level.
+  ///
+  /// This level is applied to the camera capture session only while torch
+  /// flash mode is enabled. 1.0 corresponds to the default torch strength.
+  double _currentTorchLevel = 1.0;
+
+  /// The cached maximum supported torch strength level for the [camera] in
+  /// use, as reported by the `FLASH_TORCH_STRENGTH_MAX_LEVEL` camera
+  /// characteristic. A value of 1 means torch strength control is unsupported.
+  int? _maxTorchStrengthLevel;
+
   /// The [ImageAnalysis] instance that can be configured to analyze individual
   /// frames.
   ImageAnalysis? imageAnalysis;
@@ -1095,6 +1106,108 @@ class AndroidCameraCameraX extends CameraPlatform {
 
         await _enableTorchMode(true);
         torchEnabled = true;
+
+        if (_currentTorchLevel > 1) {
+          await _applyTorchStrength(_currentTorchLevel.round());
+        }
+    }
+  }
+
+  /// Gets the maximum supported torch strength level for the selected camera.
+  ///
+  /// A return value of 1.0 means the camera only supports the default torch
+  /// strength, i.e. torch strength control is unsupported.
+  ///
+  /// [cameraId] is not used.
+  @override
+  Future<double> getMaxTorchLevel(int cameraId) async {
+    return (await _getMaxTorchStrengthLevel()).toDouble();
+  }
+
+  /// Gets the currently configured torch strength level for the selected
+  /// camera.
+  ///
+  /// The level only takes effect while [FlashMode.torch] is enabled; 1.0
+  /// corresponds to the default torch strength.
+  ///
+  /// [cameraId] is not used.
+  @override
+  Future<double> getTorchLevel(int cameraId) async {
+    return _currentTorchLevel;
+  }
+
+  /// Sets the torch strength level for the selected camera.
+  ///
+  /// The supplied [level] is clamped to the range from 1.0 (the default torch
+  /// strength) to the maximum supported torch level returned by
+  /// [getMaxTorchLevel]. The configured level is applied whenever
+  /// [FlashMode.torch] is enabled.
+  ///
+  /// This method uses Camera2 interop to set
+  /// `CaptureRequest.FLASH_STRENGTH_LEVEL`.
+  ///
+  /// [cameraId] is not used.
+  @override
+  Future<void> setTorchLevel(int cameraId, double level) async {
+    final int maxLevel = await _getMaxTorchStrengthLevel();
+    final int newLevel = level.round().clamp(1, maxLevel);
+    _currentTorchLevel = newLevel.toDouble();
+
+    if (torchEnabled && maxLevel > 1) {
+      await _applyTorchStrength(newLevel);
+    }
+  }
+
+  /// Returns the `FLASH_TORCH_STRENGTH_MAX_LEVEL` camera characteristic for
+  /// the [camera] in use, or 1 when it is unavailable (e.g. the device runs
+  /// an API level below 35 or the camera does not support torch strength
+  /// control).
+  Future<int> _getMaxTorchStrengthLevel() async {
+    if (_maxTorchStrengthLevel != null) {
+      return _maxTorchStrengthLevel!;
+    }
+
+    try {
+      final camera2CameraInfo = Camera2CameraInfo.from(
+        cameraInfo: cameraInfo!,
+      );
+      final maxLevel =
+          await camera2CameraInfo.getCameraCharacteristic(
+                CameraCharacteristics.flashTorchStrengthMaxLevel,
+              )
+              as int?;
+      _maxTorchStrengthLevel = maxLevel ?? 1;
+    } on PlatformException {
+      // `FLASH_TORCH_STRENGTH_MAX_LEVEL` is only defined on devices
+      // running API level 35 and above.
+      _maxTorchStrengthLevel = 1;
+    }
+
+    return _maxTorchStrengthLevel!;
+  }
+
+  /// Applies the torch strength [level] to the camera capture session via
+  /// Camera2 interop.
+  ///
+  /// This should only be called for cameras that report support via
+  /// [getMaxTorchLevel], which requires API level 35 or above.
+  Future<void> _applyTorchStrength(int level) async {
+    final camera2Control = Camera2CameraControl.from(
+      cameraControl: cameraControl,
+    );
+    final captureRequestOptions = CaptureRequestOptions(
+      options: <CaptureRequestKey, Object?>{
+        CaptureRequest.flashStrengthLevel: level,
+      },
+    );
+
+    try {
+      await camera2Control.addCaptureRequestOptions(captureRequestOptions);
+    } on PlatformException catch (e) {
+      cameraErrorStreamController.add(
+        e.message ??
+            'The camera was unable to set the torch strength level due to new options being unavailable or the camera being closed.',
+      );
     }
   }
 
