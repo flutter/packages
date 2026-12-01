@@ -21,7 +21,7 @@ void main() {
     group('#Single image/video', () {
       group('#pickImage', () {
         test('passes the image source argument correctly', () async {
-          final picker = ImagePicker();
+          const picker = ImagePicker();
 
           mockPlatform.onPickImage = expectAsync2((
             ImageSource source,
@@ -43,7 +43,7 @@ void main() {
         });
 
         test('passes the width and height arguments correctly', () async {
-          final picker = ImagePicker();
+          const picker = ImagePicker();
 
           mockPlatform.onPickImage = expectAsync2((
             ImageSource source,
@@ -129,7 +129,7 @@ void main() {
         });
 
         test('does not accept a negative width or height argument', () {
-          final picker = ImagePicker();
+          const picker = ImagePicker();
           expect(
             () => picker.pickImage(source: ImageSource.camera, maxWidth: -1),
             throwsArgumentError,
@@ -142,7 +142,7 @@ void main() {
         });
 
         test('handles a null image file response gracefully', () async {
-          final picker = ImagePicker();
+          const picker = ImagePicker();
           mockPlatform.onPickImage = expectAsync2(
             (ImageSource source, ImagePickerOptions options) async => null,
             count: 2,
@@ -153,7 +153,7 @@ void main() {
         });
 
         test('camera position defaults to back', () async {
-          final picker = ImagePicker();
+          const picker = ImagePicker();
           mockPlatform.onPickImage = expectAsync2((
             ImageSource source,
             ImagePickerOptions options,
@@ -166,7 +166,7 @@ void main() {
         });
 
         test('camera position can set to front', () async {
-          final picker = ImagePicker();
+          const picker = ImagePicker();
           mockPlatform.onPickImage = expectAsync2((
             ImageSource source,
             ImagePickerOptions options,
@@ -182,7 +182,7 @@ void main() {
         });
 
         test('full metadata argument defaults to true', () async {
-          final picker = ImagePicker();
+          const picker = ImagePicker();
           mockPlatform.onPickImage = expectAsync2((
             ImageSource source,
             ImagePickerOptions options,
@@ -195,7 +195,7 @@ void main() {
         });
 
         test('passes the full metadata argument correctly', () async {
-          final picker = ImagePicker();
+          const picker = ImagePicker();
           mockPlatform.onPickImage = expectAsync2((
             ImageSource source,
             ImagePickerOptions options,
@@ -210,7 +210,7 @@ void main() {
 
       group('#pickVideo', () {
         test('passes the image source argument correctly', () async {
-          final picker = ImagePicker();
+          const picker = ImagePicker();
 
           mockPlatform.onPickVideo = expectAsync2((
             ImageSource source,
@@ -232,7 +232,7 @@ void main() {
         });
 
         test('passes the duration argument correctly', () async {
-          final picker = ImagePicker();
+          const picker = ImagePicker();
 
           mockPlatform.onPickVideo = expectAsync2((
             ImageSource source,
@@ -257,7 +257,7 @@ void main() {
         });
 
         test('handles a null video file response gracefully', () async {
-          final picker = ImagePicker();
+          const picker = ImagePicker();
           mockPlatform.onPickVideo = expectAsync2(
             (ImageSource source, VideoPickerOptions options) async => null,
             count: 2,
@@ -268,7 +268,7 @@ void main() {
         });
 
         test('camera position defaults to back', () async {
-          final picker = ImagePicker();
+          const picker = ImagePicker();
           mockPlatform.onPickVideo = expectAsync2((
             ImageSource source,
             VideoPickerOptions options,
@@ -281,7 +281,7 @@ void main() {
         });
 
         test('camera position can set to front', () async {
-          final picker = ImagePicker();
+          const picker = ImagePicker();
           mockPlatform.onPickVideo = expectAsync2((
             ImageSource source,
             VideoPickerOptions options,
@@ -299,7 +299,7 @@ void main() {
 
       group('#retrieveLostData', () {
         test('retrieveLostData get success response', () async {
-          final picker = ImagePicker();
+          const picker = ImagePicker();
           final lostFile = FileSystemXFile('/example/path');
           mockPlatform.onGetLostData = expectAsync0(
             () async => LostDataResponse(
@@ -316,7 +316,7 @@ void main() {
         });
 
         test('retrieveLostData should successfully retrieve multiple files', () async {
-          final picker = ImagePicker();
+          const picker = ImagePicker();
           final lostFiles = <XFile>[
             FileSystemXFile('/example/path0'),
             FileSystemXFile('/example/path1'),
@@ -336,7 +336,7 @@ void main() {
         });
 
         test('retrieveLostData get error response', () async {
-          final picker = ImagePicker();
+          const picker = ImagePicker();
           mockPlatform.onGetLostData = expectAsync0(
             () async => LostDataResponse(
               exception: PlatformException(code: 'test_error_code', message: 'test_error_message'),
@@ -354,7 +354,7 @@ void main() {
 
       group('#pickMultiVideo', () {
         test('passes the arguments correctly', () async {
-          final picker = ImagePicker();
+          const picker = ImagePicker();
 
           mockPlatform.onPickMultiVideo = expectAsync1((MultiVideoPickerOptions options) async {
             expect(options.videoOptions.maxDuration, isNull);
@@ -383,7 +383,7 @@ void main() {
     group('#Multi images', () {
       group('#pickMultiImage', () {
         test('passes the width and height arguments correctly', () async {
-          final picker = ImagePicker();
+          const picker = ImagePicker();
 
           mockPlatform.onPickMultiImage = expectAsync1((MultiImagePickerOptions options) async {
             expect(options.imageOptions.maxWidth, isNull);
@@ -459,14 +459,14 @@ void main() {
         });
 
         test('does not accept a negative width or height argument', () {
-          final picker = ImagePicker();
+          const picker = ImagePicker();
           expect(() => picker.pickMultiImage(maxWidth: -1), throwsArgumentError);
 
           expect(() => picker.pickMultiImage(maxHeight: -1), throwsArgumentError);
         });
 
         test('does not accept a limit argument lower than 1', () {
-          final picker = ImagePicker();
+          const picker = ImagePicker();
           expect(() => picker.pickMultiImage(limit: -1), throwsArgumentError);
 
           expect(() => picker.pickMultiImage(limit: 0), throwsArgumentError);
@@ -481,7 +481,7 @@ void main() {
             return FileSystemXFile('test_path');
           });
 
-          final picker = ImagePicker();
+          const picker = ImagePicker();
           final List<XFile> result = await picker.pickMultiImage(limit: 1);
 
           expect(result, hasLength(1));
@@ -497,14 +497,14 @@ void main() {
             return null;
           });
 
-          final picker = ImagePicker();
+          const picker = ImagePicker();
           final List<XFile> result = await picker.pickMultiImage(limit: 1);
 
           expect(result, isEmpty);
         });
 
         test('handles an empty image file response gracefully', () async {
-          final picker = ImagePicker();
+          const picker = ImagePicker();
           mockPlatform.onPickMultiImage = expectAsync1(
             (MultiImagePickerOptions options) async => <XFile>[],
             count: 2,
@@ -515,7 +515,7 @@ void main() {
         });
 
         test('full metadata argument defaults to true', () async {
-          final picker = ImagePicker();
+          const picker = ImagePicker();
           mockPlatform.onPickMultiImage = expectAsync1((MultiImagePickerOptions options) async {
             expect(options.imageOptions.requestFullMetadata, isTrue);
             return <XFile>[];
@@ -525,7 +525,7 @@ void main() {
         });
 
         test('passes the full metadata argument correctly', () async {
-          final picker = ImagePicker();
+          const picker = ImagePicker();
           mockPlatform.onPickMultiImage = expectAsync1((MultiImagePickerOptions options) async {
             expect(options.imageOptions.requestFullMetadata, isFalse);
             return <XFile>[];
@@ -539,7 +539,7 @@ void main() {
     group('#Media', () {
       group('#pickMedia', () {
         test('passes the width and height arguments correctly', () async {
-          final picker = ImagePicker();
+          const picker = ImagePicker();
 
           mockPlatform.onPickMedia = expectAsync1((MediaPickerOptions options) async {
             expect(options.allowMultiple, isFalse);
@@ -606,14 +606,14 @@ void main() {
         });
 
         test('does not accept a negative width or height argument', () {
-          final picker = ImagePicker();
+          const picker = ImagePicker();
           expect(() => picker.pickMedia(maxWidth: -1), throwsArgumentError);
 
           expect(() => picker.pickMedia(maxHeight: -1), throwsArgumentError);
         });
 
         test('handles an empty image file response gracefully', () async {
-          final picker = ImagePicker();
+          const picker = ImagePicker();
           mockPlatform.onPickMedia = expectAsync1(
             (MediaPickerOptions options) async => <XFile>[],
             count: 2,
@@ -624,7 +624,7 @@ void main() {
         });
 
         test('full metadata argument defaults to true', () async {
-          final picker = ImagePicker();
+          const picker = ImagePicker();
           mockPlatform.onPickMedia = expectAsync1((MediaPickerOptions options) async {
             expect(options.imageOptions.requestFullMetadata, isTrue);
             return <XFile>[];
@@ -634,7 +634,7 @@ void main() {
         });
 
         test('passes the full metadata argument correctly', () async {
-          final picker = ImagePicker();
+          const picker = ImagePicker();
           mockPlatform.onPickMedia = expectAsync1((MediaPickerOptions options) async {
             expect(options.imageOptions.requestFullMetadata, isFalse);
             return <XFile>[];
@@ -646,7 +646,7 @@ void main() {
 
       group('#pickMultiMedia', () {
         test('passes the width and height arguments correctly', () async {
-          final picker = ImagePicker();
+          const picker = ImagePicker();
 
           mockPlatform.onPickMedia = expectAsync1((MediaPickerOptions options) async {
             expect(options.allowMultiple, isTrue);
@@ -730,14 +730,14 @@ void main() {
         });
 
         test('does not accept a negative width or height argument', () {
-          final picker = ImagePicker();
+          const picker = ImagePicker();
           expect(() => picker.pickMultiMedia(maxWidth: -1), throwsArgumentError);
 
           expect(() => picker.pickMultiMedia(maxHeight: -1), throwsArgumentError);
         });
 
         test('does not accept a limit argument lower than 1', () {
-          final picker = ImagePicker();
+          const picker = ImagePicker();
           expect(() => picker.pickMultiMedia(limit: -1), throwsArgumentError);
 
           expect(() => picker.pickMultiMedia(limit: 0), throwsArgumentError);
@@ -749,7 +749,7 @@ void main() {
             return <XFile>[FileSystemXFile('test_path')];
           });
 
-          final picker = ImagePicker();
+          const picker = ImagePicker();
           final List<XFile> result = await picker.pickMultiMedia(limit: 1);
 
           expect(result, hasLength(1));
@@ -762,14 +762,14 @@ void main() {
             return <XFile>[];
           });
 
-          final picker = ImagePicker();
+          const picker = ImagePicker();
           final List<XFile> result = await picker.pickMultiMedia(limit: 1);
 
           expect(result, isEmpty);
         });
 
         test('handles an empty image file response gracefully', () async {
-          final picker = ImagePicker();
+          const picker = ImagePicker();
           mockPlatform.onPickMedia = expectAsync1(
             (MediaPickerOptions options) async => <XFile>[],
             count: 2,
@@ -780,7 +780,7 @@ void main() {
         });
 
         test('full metadata argument defaults to true', () async {
-          final picker = ImagePicker();
+          const picker = ImagePicker();
           mockPlatform.onPickMedia = expectAsync1((MediaPickerOptions options) async {
             expect(options.imageOptions.requestFullMetadata, isTrue);
             return <XFile>[];
@@ -790,7 +790,7 @@ void main() {
         });
 
         test('passes the full metadata argument correctly', () async {
-          final picker = ImagePicker();
+          const picker = ImagePicker();
           mockPlatform.onPickMedia = expectAsync1((MediaPickerOptions options) async {
             expect(options.imageOptions.requestFullMetadata, isFalse);
             return <XFile>[];
@@ -800,7 +800,7 @@ void main() {
         });
       });
       test('supportsImageSource calls through to platform', () async {
-        final picker = ImagePicker();
+        const picker = ImagePicker();
         mockPlatform.onSupportsImageSource = expectAsync1((ImageSource source) {
           expect(source, ImageSource.camera);
           return true;
