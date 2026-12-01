@@ -1,3 +1,11 @@
+## 2.3.1
+
+* Bumps androidx.fragment:fragment from 1.8.9 to 1.9.1.
+
+## 2.3.0
+
+* Updates internal platform API from callbacks to `suspend`.
+
 ## 2.2.1
 
 * Updates Robolectric to 4.17 and adds the JVM arguments it requires for unit tests.

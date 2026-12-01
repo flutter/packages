@@ -28,7 +28,6 @@ abstract class TokenTemplateM3E extends TokenTemplate {
   _MaterialVersion get _version => _MaterialVersion.material3Expressive;
 }
 
-@visibleForTesting
 abstract class TokenTemplate {
   const TokenTemplate();
 
@@ -115,7 +114,13 @@ abstract class TokenTemplate {
   String number(num value) => value.toString();
 
   /// Generates a [ColorScheme] color expression for the given token.
-  String color(TokenColorRole role, [String prefix = '_colors']) {
+  ///
+  /// A null [role] means that the component has no token for this color, so
+  /// this returns `Colors.transparent`.
+  String color(TokenColorRole? role, [String prefix = '_colors']) {
+    if (role == null) {
+      return 'Colors.transparent';
+    }
     final String colorName = switch (role) {
       TokenColorRole.inverseOnSurface => 'onInverseSurface',
       _ => role.name,
@@ -124,7 +129,13 @@ abstract class TokenTemplate {
   }
 
   /// Generates a color expression with opacity applied.
-  String colorWithOpacity(TokenColorRole role, double opacity, [String prefix = '_colors']) {
+  ///
+  /// A null [role] means that the component has no token for this color, so
+  /// this returns `Colors.transparent`.
+  String colorWithOpacity(TokenColorRole? role, double opacity, [String prefix = '_colors']) {
+    if (role == null) {
+      return 'Colors.transparent';
+    }
     final String colorExpression = color(role, prefix);
     if (opacity == 1.0) {
       return colorExpression;

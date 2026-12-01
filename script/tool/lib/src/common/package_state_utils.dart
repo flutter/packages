@@ -46,13 +46,13 @@ class PackageChangeState {
 /// they are arguments mainly to allow for caching the changed paths for an
 /// entire command run.
 ///
-/// If [git] is provided, [changedPaths] must be repository-relative
-/// paths, and change type detection can use file diffs in addition to paths.
+/// [changedPaths] must be repository-relative paths, since change type
+/// detection uses file diffs from [git] in addition to paths.
 Future<PackageChangeState> checkPackageChangeState(
   RepositoryPackage package, {
   required List<String> changedPaths,
   required String relativePackagePath,
-  GitVersionFinder? git,
+  required GitVersionFinder git,
 }) async {
   final packagePrefix = relativePackagePath.endsWith('/')
       ? relativePackagePath
@@ -135,7 +135,9 @@ bool _isTestChange(List<String> pathComponents) {
       pathComponents.contains('Tests') ||
       pathComponents.last == 'dart_test.yaml' ||
       // Pigeon's custom platform tests.
-      pathComponents.first == 'platform_tests';
+      pathComponents.first == 'platform_tests' ||
+      // Standalone test apps within a package (e.g., material_ui/test_apps/).
+      pathComponents.first == 'test_apps';
 }
 
 // True if the given file is an example file other than the one that will be
@@ -187,8 +189,8 @@ bool _isUnpublishedExampleChange(List<String> pathComponents, RepositoryPackage 
 // True if the change is only relevant to people working on the package.
 Future<bool> _isDevChange(
   List<String> pathComponents, {
-  GitVersionFinder? git,
-  String? repoPath,
+  required GitVersionFinder git,
+  required String repoPath,
 }) async {
   return _isTestChange(pathComponents) ||
       // Agent directories (.agents/) are for developer-only utility tools (skills, scripts).
@@ -234,6 +236,7 @@ bool _isExampleBuildFile(List<String> pathComponents) {
   return pathComponents.contains('gradle-wrapper.properties') ||
       pathComponents.contains('gradle.properties') ||
       pathComponents.contains('build.gradle') ||
+      pathComponents.contains('build.gradle.kts') ||
       pathComponents.contains('Runner.xcodeproj') ||
       pathComponents.contains('Runner.xcscheme') ||
       pathComponents.contains('Runner.xcworkspace') ||
@@ -241,18 +244,16 @@ bool _isExampleBuildFile(List<String> pathComponents) {
       pathComponents.contains('CMakeLists.txt') ||
       pathComponents.contains('.pluginToolsConfig.yaml') ||
       pathComponents.contains('settings.gradle') ||
+      pathComponents.contains('settings.gradle.kts') ||
       pathComponents.contains('pubspec.yaml');
 }
 
 Future<bool> _isGradleTestDependencyChange(
   List<String> pathComponents, {
-  GitVersionFinder? git,
-  String? repoPath,
+  required GitVersionFinder git,
+  required String repoPath,
 }) async {
-  if (git == null) {
-    return false;
-  }
-  if (pathComponents.last != 'build.gradle') {
+  if (pathComponents.last != 'build.gradle' && pathComponents.last != 'build.gradle.kts') {
     return false;
   }
   final List<String> diff = await git.getDiffContents(targetPath: repoPath);
@@ -277,12 +278,9 @@ Future<bool> _isGradleTestDependencyChange(
 // implementation comments (i.e., not doc comments).
 Future<bool> _isDartImplementationCommentChange(
   List<String> pathComponents, {
-  GitVersionFinder? git,
-  String? repoPath,
+  required GitVersionFinder git,
+  required String repoPath,
 }) async {
-  if (git == null) {
-    return false;
-  }
   if (!pathComponents.last.endsWith('.dart')) {
     return false;
   }
