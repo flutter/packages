@@ -30,14 +30,15 @@ uniform sampler2D uTexture;  //      input (backdrop for pass 1, pass-1 out for 
 
 out vec4 fragColor;
 
-// Half-kernel taps per side. Taps are placed with a stride that covers ±3σ, and
-// the sampler's bilinear filtering smooths between them — enough for a clean
-// gaussian at the gentle sigmas we use.
+// Half-kernel taps per side. Taps are placed with a stride that covers ±3σ.
+// The input is sampled nearest-neighbor, so once the stride grows to several
+// pixels (large sigmas on high-density screens), fine detail can show through
+// as faint repeated copies near the strong edge:
+// https://github.com/flutter/flutter/issues/197664
 //
 // Phase 1 (perf): Reduced from 48 → 24. The stride formula
-// max(1, 3σ/kHalf) widens proportionally, keeping ±3σ coverage identical.
-// At max sigma ≈ 30px, 24 taps + bilinear gives equivalent quality to 48
-// taps at half the texture read cost.
+// max(1, 3σ/kHalf) widens proportionally, keeping ±3σ coverage identical
+// at half the texture read cost.
 const int kHalf = 24;
 
 void main() {

@@ -71,10 +71,17 @@ enum ProgressiveBlurDirection {
 /// On backends that can't run shader image filters (Skia, the web), and until
 /// the shader has loaded, the widget falls back to a uniform backdrop blur.
 ///
-/// Known limitation: the blur region is measured when this widget paints. If an
-/// ancestor moves it without repainting it (for example a route transition
-/// that translates a repaint boundary), the gradient stays aligned to the old
-/// position until the widget next repaints.
+/// Known limitations:
+///
+///  * The blur region is measured when this widget paints. If an ancestor
+///    moves it without repainting it (for example a route transition that
+///    translates a repaint boundary), the gradient stays aligned to the old
+///    position until the widget next repaints
+///    (https://github.com/flutter/flutter/issues/197654).
+///  * The region uses the widget's untransformed size, so under an ancestor
+///    scale transform the gradient is spread over the wrong extent. Scaled
+///    down, it can end on a hard edge
+///    (https://github.com/flutter/flutter/issues/197661).
 class ProgressiveBlur extends StatefulWidget {
   /// Creates a new [ProgressiveBlur].
   const ProgressiveBlur({
