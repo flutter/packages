@@ -27,9 +27,9 @@ void main() {
   group('#pickImage', () {
     test('calls the method correctly with default arguments', () async {
       api.returnValue = <String>['/foo.png'];
-      final PickedFile? result = await picker.pickImage(source: ImageSource.camera);
+      final XFile? result = await picker.pickImage(source: ImageSource.camera);
 
-      expect(result?.path, '/foo.png');
+      expect((result as FileSystemXFile?)?.path, '/foo.png');
       expect(api.passedSelectionType, _SelectionType.image);
       expect(api.passedMaxSize?.width, null);
       expect(api.passedMaxSize?.height, null);
