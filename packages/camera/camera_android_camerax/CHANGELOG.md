@@ -1,3 +1,21 @@
+## 0.7.6+3
+
+* Bumps com.google.guava:guava from 33.5.0-android to 33.8.0-android.
+
+## 0.7.6+2
+
+* Reduces `takePicture` latency by not setting the `ImageCapture` flash mode
+  again when it has not changed.
+
+## 0.7.6+1
+
+* Fixes video recording duration discrepancy by waiting for the first recorded frame before completing `startVideoCapturing`, and validates errors on `stopVideoRecording`.
+
+## 0.7.6
+
+* Adds support for zero-shutter-lag still image capture via
+  `isZeroShutterLagSupported` and `setZeroShutterLagEnabled`.
+
 ## 0.7.5+2
 
 * Updates Robolectric to 4.17 and adds the JVM arguments it requires for unit tests.

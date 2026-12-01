@@ -41,7 +41,7 @@ android {
     compileSdk = flutter.compileSdkVersion
 
     defaultConfig {
-        minSdk = 21
+        minSdk = 23
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -86,12 +86,12 @@ android {
 
 dependencies {
     implementation("androidx.annotation:annotation:1.10.0")
-    implementation("com.android.billingclient:billing:8.0.0")
+    implementation("com.android.billingclient:billing:9.1.0")
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.json:json:20251224")
-    testImplementation("org.mockito:mockito-core:5.23.0")
+    testImplementation("org.json:json:20260814")
+    testImplementation("org.mockito:mockito-core:5.24.0")
     testImplementation("androidx.test:core:1.7.0")
-    testImplementation("org.robolectric:robolectric:4.17")
+    testImplementation("org.robolectric:robolectric:4.18")
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
 }

@@ -32,6 +32,8 @@ import 'slider_theme.dart';
 import 'slider_value_indicator_shape.dart';
 import 'theme.dart';
 
+part 'generated/range_slider_defaults_m3.g.dart';
+
 // Examples can assume:
 // RangeValues _rangeValues = const RangeValues(0.3, 0.7);
 // RangeValues _dollarsRange = const RangeValues(50, 100);
@@ -206,21 +208,7 @@ class RangeSlider extends StatefulWidget {
   ///
   /// <callout-box>
   ///
-  // TODO(framework): Add unit tests to this code snippet.
-  // https://github.com/flutter/flutter/issues/188530
-  ///
-  /// ```dart
-  /// RangeSlider(
-  ///   values: _rangeValues,
-  ///   min: 1.0,
-  ///   max: 10.0,
-  ///   onChanged: (RangeValues newValues) {
-  ///     setState(() {
-  ///       _rangeValues = newValues;
-  ///     });
-  ///   },
-  /// )
-  /// ```
+  /// {@example /example/lib/range_slider/range_slider.on_changed.snippet.0.dart#body indent=strip}
   ///
   /// </callout-box>
   ///
@@ -242,24 +230,7 @@ class RangeSlider extends StatefulWidget {
   ///
   /// <callout-box>
   ///
-  // TODO(framework): Add unit tests to this code snippet.
-  // https://github.com/flutter/flutter/issues/188530
-  ///
-  /// ```dart
-  /// RangeSlider(
-  ///   values: _rangeValues,
-  ///   min: 1.0,
-  ///   max: 10.0,
-  ///   onChanged: (RangeValues newValues) {
-  ///     setState(() {
-  ///       _rangeValues = newValues;
-  ///     });
-  ///   },
-  ///   onChangeStart: (RangeValues startValues) {
-  ///     print('Started change at $startValues');
-  ///   },
-  /// )
-  /// ```
+  /// {@example /example/lib/range_slider/range_slider.on_change_start.snippet.0.dart#body indent=strip}
   ///
   /// </callout-box>
   ///
@@ -281,24 +252,7 @@ class RangeSlider extends StatefulWidget {
   ///
   /// <callout-box>
   ///
-  // TODO(framework): Add unit tests to this code snippet.
-  // https://github.com/flutter/flutter/issues/188530
-  ///
-  /// ```dart
-  /// RangeSlider(
-  ///   values: _rangeValues,
-  ///   min: 1.0,
-  ///   max: 10.0,
-  ///   onChanged: (RangeValues newValues) {
-  ///     setState(() {
-  ///       _rangeValues = newValues;
-  ///     });
-  ///   },
-  ///   onChangeEnd: (RangeValues endValues) {
-  ///     print('Ended change at $endValues');
-  ///   },
-  /// )
-  /// ```
+  /// {@example /example/lib/range_slider/range_slider.on_change_end.snippet.0.dart#body indent=strip}
   ///
   /// </callout-box>
   ///
@@ -398,27 +352,10 @@ class RangeSlider extends StatefulWidget {
   ///
   /// <callout-box>
   ///
-  // TODO(framework): Add unit tests to this code snippet.
-  // https://github.com/flutter/flutter/issues/188530
-  ///
   /// In the example below, a slider for currency values is configured to
   /// announce a value with a currency label.
   ///
-  /// ```dart
-  /// RangeSlider(
-  ///   values: _dollarsRange,
-  ///   min: 20.0,
-  ///   max: 330.0,
-  ///   onChanged: (RangeValues newValues) {
-  ///     setState(() {
-  ///       _dollarsRange = newValues;
-  ///     });
-  ///   },
-  ///   semanticFormatterCallback: (double newValue) {
-  ///     return '${newValue.round()} dollars';
-  ///   }
-  ///  )
-  /// ```
+  /// {@example /example/lib/range_slider/range_slider.semantic_formatter_callback.snippet.0.dart#body indent=strip}
   ///
   /// </callout-box>
   final SemanticFormatterCallback? semanticFormatterCallback;
@@ -1551,8 +1488,21 @@ class _RenderRangeSlider extends RenderBox with RelayoutWhenSystemFontsChangeMix
   }
 
   double _getValueFromGlobalPosition(Offset globalPosition) {
-    final double visualPosition =
-        (globalToLocal(globalPosition).dx - _trackRect.left) / _trackRect.width;
+    final double localDx = globalToLocal(globalPosition).dx;
+    final double visualPosition;
+    // Mirror the padded coordinate system used when painting tick marks and
+    // thumbs on discrete rounded tracks (see _RenderSlider._getValueFromGlobalPosition).
+    if (isDiscrete && _sliderTheme.rangeTrackShape!.isRounded) {
+      final double padding = _trackRect.height;
+      final double adjustedWidth = _trackRect.width - padding;
+      if (adjustedWidth <= 0.0) {
+        visualPosition = 0.5;
+      } else {
+        visualPosition = (localDx - _trackRect.left - padding / 2) / adjustedWidth;
+      }
+    } else {
+      visualPosition = (localDx - _trackRect.left) / _trackRect.width;
+    }
     return _getValueFromVisualPosition(visualPosition);
   }
 
@@ -2414,109 +2364,3 @@ enum _SliderAdjustmentType { right, left, up, down }
 class _ToggleRangeSliderEditModeIntent extends Intent {
   const _ToggleRangeSliderEditModeIntent();
 }
-
-// BEGIN GENERATED TOKEN PROPERTIES - RangeSlider
-
-// Do not edit by hand. The code between the "BEGIN GENERATED" and
-// "END GENERATED" comments are generated from data in the Material
-// Design token database by the script:
-//   dev/tools/gen_defaults/bin/gen_defaults.dart.
-
-// dart format off
-class _RangeSliderDefaultsM3 extends SliderThemeData {
-  _RangeSliderDefaultsM3(this.context)
-    : super(trackHeight: 16.0);
-
-  final BuildContext context;
-  late final ColorScheme _colors = Theme.of(context).colorScheme;
-
-  @override
-  Color? get activeTrackColor => _colors.primary;
-
-  @override
-  Color? get inactiveTrackColor => _colors.secondaryContainer;
-
-  @override
-  Color? get disabledActiveTrackColor => _colors.onSurface.withOpacity(0.38);
-
-  @override
-  Color? get disabledInactiveTrackColor => _colors.onSurface.withOpacity(0.12);
-
-  @override
-  Color? get activeTickMarkColor => _colors.onPrimary.withOpacity(1.0);
-
-  @override
-  Color? get inactiveTickMarkColor => _colors.onSecondaryContainer.withOpacity(1.0);
-
-  @override
-  Color? get disabledActiveTickMarkColor => _colors.onInverseSurface;
-
-  @override
-  Color? get disabledInactiveTickMarkColor => _colors.onSurface;
-
-  @override
-  Color? get thumbColor => _colors.primary;
-
-  @override
-  Color? get overlappingShapeStrokeColor => _colors.surface;
-
-  @override
-  Color? get disabledThumbColor => _colors.onSurface.withOpacity(0.38);
-
-  @override
-  Color? get overlayColor => _colors.primary.withOpacity(0.12);
-
-  @override
-  TextStyle? get valueIndicatorTextStyle => Theme.of(context).textTheme.labelLarge!.copyWith(
-    color: _colors.onInverseSurface,
-  );
-
-  @override
-  Color? get valueIndicatorColor => _colors.inverseSurface;
-
-  @override
-  RangeSliderTrackShape? get rangeTrackShape => const GappedRangeSliderTrackShape();
-
-  @override
-  RangeSliderTickMarkShape? get rangeTickMarkShape => const RoundRangeSliderTickMarkShape(tickMarkRadius: 4.0 / 2);
-
-  @override
-  RangeSliderThumbShape? get rangeThumbShape => const HandleRangeSliderThumbShape();
-
-  @override
-  SliderComponentShape? get overlayShape => const RoundSliderOverlayShape();
-
-  @override
-  RangeSliderValueIndicatorShape? get rangeValueIndicatorShape => const RoundedRectRangeSliderValueIndicatorShape();
-
-  @override
-  ShowValueIndicator? get showValueIndicator => ShowValueIndicator.onlyForDiscrete;
-
-  @override
-  double? get minThumbSeparation => 0;
-
-  @override
-  WidgetStateProperty<Size?>? get thumbSize {
-    return WidgetStateProperty.resolveWith((Set<WidgetState> states) {
-      if (states.contains(WidgetState.disabled)) {
-        return const Size(4.0, 44.0);
-      }
-      if (states.contains(WidgetState.hovered)) {
-        return const Size(4.0, 44.0);
-      }
-      if (states.contains(WidgetState.focused)) {
-        return const Size(2.0, 44.0);
-      }
-      if (states.contains(WidgetState.pressed)) {
-        return const Size(2.0, 44.0);
-      }
-      return const Size(4.0, 44.0);
-    });
-  }
-
-  @override
-  double? get trackGap => 6.0;
-}
-// dart format on
-
-// END GENERATED TOKEN PROPERTIES - RangeSlider
