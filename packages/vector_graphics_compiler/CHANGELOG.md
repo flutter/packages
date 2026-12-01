@@ -1,7 +1,11 @@
-## 1.3.8
+## 1.3.9
 
 * Falls back to `flutter` on `PATH` or `FLUTTER_ROOT` when resolving the Flutter
   artifact cache if a standalone Dart SDK precedes Flutter on `PATH`.
+
+## 1.3.8
+
+* Fixes an empty, self-closing `<defs/>` element being reported as unhandled, which threw when `warningsAsErrors` is set.
 
 ## 1.3.7
 
