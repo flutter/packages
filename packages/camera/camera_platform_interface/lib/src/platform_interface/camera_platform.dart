@@ -196,6 +196,33 @@ abstract class CameraPlatform extends PlatformInterface {
     throw UnimplementedError('setFlashMode() is not implemented.');
   }
 
+  /// Gets the maximum supported torch strength level for the selected camera.
+  ///
+  /// A return value of `1.0` means the camera only supports the default torch
+  /// strength, i.e. adjusting the torch level is not supported.
+  ///
+  /// The default implementation returns `1.0`.
+  Future<double> getMaxTorchLevel(int cameraId) => Future<double>.value(1.0);
+
+  /// Gets the currently configured torch strength level for the selected
+  /// camera.
+  ///
+  /// The level only takes effect while [FlashMode.torch] is the active flash
+  /// mode. A value of `1.0` represents the default torch strength.
+  ///
+  /// The default implementation returns `1.0`.
+  Future<double> getTorchLevel(int cameraId) => Future<double>.value(1.0);
+
+  /// Sets the torch strength level for the selected camera.
+  ///
+  /// The supplied [level] should be between `1.0` (default strength) and the
+  /// maximum supported torch level returned by [getMaxTorchLevel]; values
+  /// outside of that range are clamped to it. The level is applied while
+  /// [FlashMode.torch] is the active flash mode.
+  Future<void> setTorchLevel(int cameraId, double level) {
+    throw UnimplementedError('setTorchLevel() is not implemented.');
+  }
+
   /// Sets the exposure mode for taking pictures.
   Future<void> setExposureMode(int cameraId, ExposureMode mode) {
     throw UnimplementedError('setExposureMode() is not implemented.');

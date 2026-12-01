@@ -1,3 +1,8 @@
+## 2.16.0
+
+* Adds `getMaxTorchLevel`, `getTorchLevel`, and `setTorchLevel` to support
+  adjusting the camera torch (flashlight) strength.
+
 ## 2.15.1
 
 * Fixes `VideoRecordedEvent` equality and `hashCode` to compare the recorded file's path,
