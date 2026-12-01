@@ -882,6 +882,7 @@ class _CupertinoNavigationBarState extends State<CupertinoNavigationBar> {
             largeExpanded: widget.largeTitle != null,
             searchable: false,
             automaticBackgroundVisibility: widget.automaticBackgroundVisibility,
+            enableBackgroundFilterBlur: widget.enableBackgroundFilterBlur,
             child: navBar,
           ),
         );
@@ -1647,6 +1648,7 @@ class _LargeTitleNavigationBarSliverDelegate extends SliverPersistentHeaderDeleg
         largeExpanded: showLargeTitle,
         searchable: searchable,
         automaticBackgroundVisibility: automaticBackgroundVisibility,
+        enableBackgroundFilterBlur: enableBackgroundFilterBlur,
         child: navBar,
       ),
     );
@@ -2608,6 +2610,7 @@ class _TransitionableNavigationBar extends StatelessWidget {
     required this.largeExpanded,
     required this.searchable,
     required this.automaticBackgroundVisibility,
+    required this.enableBackgroundFilterBlur,
     required this.child,
   }) : assert(!largeExpanded || largeTitleTextStyle != null),
        super(key: componentsKeys.navBarBoxKey);
@@ -2622,6 +2625,7 @@ class _TransitionableNavigationBar extends StatelessWidget {
   final bool largeExpanded;
   final bool searchable;
   final bool automaticBackgroundVisibility;
+  final bool enableBackgroundFilterBlur;
   final Widget child;
 
   RenderBox get renderBox {
@@ -2785,6 +2789,8 @@ class _NavigationBarComponentsTransition {
        topLargeExpanded = topNavBar.largeExpanded,
        bottomBackgroundColor = bottomNavBar.backgroundColor,
        topBackgroundColor = topNavBar.backgroundColor,
+       bottomEnableBackgroundFilterBlur = bottomNavBar.enableBackgroundFilterBlur,
+       topEnableBackgroundFilterBlur = topNavBar.enableBackgroundFilterBlur,
        bottomBorder = bottomNavBar.border,
        topBorder = topNavBar.border,
        bottomAutomaticBackgroundVisibility = bottomNavBar.automaticBackgroundVisibility,
@@ -2826,6 +2832,8 @@ class _NavigationBarComponentsTransition {
 
   final Color? bottomBackgroundColor;
   final Color? topBackgroundColor;
+  final bool bottomEnableBackgroundFilterBlur;
+  final bool topEnableBackgroundFilterBlur;
   final Border? bottomBorder;
   final Border? topBorder;
 
@@ -2964,6 +2972,7 @@ class _NavigationBarComponentsTransition {
         updateSystemUiOverlay: false,
         backgroundColor: bottomBackgroundColor!,
         border: topBorder,
+        enableBackgroundFilterBlur: bottomEnableBackgroundFilterBlur,
         child: SizedBox(height: bottomNavBarBox.size.height, width: double.infinity),
       ),
     );
@@ -3218,6 +3227,7 @@ class _NavigationBarComponentsTransition {
         updateSystemUiOverlay: false,
         backgroundColor: topBackgroundColor!,
         border: topBorder,
+        enableBackgroundFilterBlur: topEnableBackgroundFilterBlur,
         child: SizedBox(height: topNavBarBox.size.height, width: double.infinity),
       ),
     );
