@@ -868,6 +868,14 @@ class DataTable extends StatelessWidget {
 
   static const Duration _sortArrowAnimationDuration = Duration(milliseconds: 150);
 
+  // The duration of the hover and focus highlight animations of a data row.
+  //
+  // Every cell of a row has its own TableRowInkWell, and each of them
+  // highlights the entire row. Animating those highlights would cross-fade two
+  // overlapping highlights whenever the pointer or the focus moves between
+  // cells of the same row, which momentarily dims the row and makes it flicker.
+  static const Duration _rowHighlightDuration = Duration.zero;
+
   Widget _buildCheckbox({
     required BuildContext context,
     required bool? checked,
@@ -905,6 +913,7 @@ class DataTable extends StatelessWidget {
         onTap: onRowTap,
         overlayColor: overlayColor,
         mouseCursor: rowMouseCursor,
+        hoverDuration: _rowHighlightDuration,
         child: contents,
       );
     }
@@ -1066,6 +1075,7 @@ class DataTable extends StatelessWidget {
         onHover: onRowHover,
         overlayColor: overlayColor,
         mouseCursor: mouseCursor,
+        hoverDuration: _rowHighlightDuration,
         child: label,
       );
     }
@@ -1318,9 +1328,10 @@ class DataTable extends StatelessWidget {
 /// Like other ink responses, [TableRowInkWell] paints its highlights and
 /// splashes on the nearest ancestor [Material], which is painted beneath the
 /// [Table]. A [TableRow.decoration] is painted by the [Table] itself, and
-/// opaque widgets inside the cells (such as a [Container] or [DecoratedBox])
-/// are painted above the [Table], so an opaque color in either place covers
-/// the ink effects, including those resolved from [InkResponse.overlayColor].
+/// opaque widgets between the [Material] and the [Table] or inside the cells
+/// (such as a [Container] or [DecoratedBox]) also paint above that
+/// [Material]. An opaque color in any of these places covers the ink effects,
+/// including those resolved from [InkResponse.overlayColor].
 ///
 /// To keep the ink effects visible, either use a translucent color in the
 /// [TableRow.decoration], or leave the decoration without a color and give
@@ -1337,7 +1348,8 @@ class DataTable extends StatelessWidget {
 ///
 ///  * [DataTable], which makes use of [TableRowInkWell] when
 ///    [DataRow.onSelectChanged] is defined and [DataCell.onTap]
-///    is not.
+///    is not, using a [hoverDuration] of [Duration.zero] so that moving hover
+///    or focus between cells of the same row does not flicker.
 ///  * [Ink], which paints decorations on a [Material] so that ink effects
 ///    remain visible on top of them.
 class TableRowInkWell extends InkResponse {
@@ -1354,6 +1366,7 @@ class TableRowInkWell extends InkResponse {
     super.onSecondaryTapDown,
     super.overlayColor,
     super.mouseCursor,
+    super.hoverDuration,
   }) : super(containedInkWell: true, highlightShape: BoxShape.rectangle);
 
   @override
