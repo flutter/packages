@@ -543,22 +543,22 @@ class TooltipState extends State<Tooltip> with SingleTickerProviderStateMixin {
   }
 
   void _handleHoverPointerEvent(PointerEvent event) {
-    if (event.device != _hoveringDevice) {
-      return;
-    }
     switch (event) {
-      case PointerHoverEvent() || PointerMoveEvent():
-        _lastHoverPosition = event.position;
-        _updateHoverKeepAlive();
-      case PointerScrollEvent():
-        // Scrolling can move the child and the tooltip under a pointer that
-        // does not move, so check again once the new layout is available.
+      // Scrolling can move the child and the tooltip under a pointer that does
+      // not move, so check again once the new layout is available. Trackpad
+      // scrolls are reported by a different device than the hovering mouse on
+      // some platforms, so these events are not filtered by device.
+      case PointerScrollEvent() || PointerPanZoomUpdateEvent() || PointerPanZoomEndEvent():
         WidgetsBinding.instance.addPostFrameCallback((Duration _) {
           if (mounted && _hoverRouteAdded) {
             _updateHoverKeepAlive();
           }
         });
-      case PointerRemovedEvent():
+        WidgetsBinding.instance.scheduleFrame();
+      case PointerHoverEvent() || PointerMoveEvent() when event.device == _hoveringDevice:
+        _lastHoverPosition = event.position;
+        _updateHoverKeepAlive();
+      case PointerRemovedEvent() when event.device == _hoveringDevice:
         _lastHoverPosition = null;
         _updateHoverKeepAlive();
       case _:

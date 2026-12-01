@@ -2322,6 +2322,76 @@ void main() {
     expect(find.text('Neighbor'), findsOneWidget);
   });
 
+  for (final useTrackpad in <bool>[false, true]) {
+    testWidgets(
+      'Hovered tooltip is dismissed when ${useTrackpad ? 'a trackpad' : 'the mouse wheel'} '
+      'scrolls it away from the pointer',
+      (WidgetTester tester) async {
+        final controller = ScrollController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(platform: TargetPlatform.macOS),
+            home: Scaffold(
+              body: ListView(
+                controller: controller,
+                padding: EdgeInsets.zero,
+                children: <Widget>[
+                  const SizedBox(height: 100),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: IconButton(
+                      tooltip: tooltipText,
+                      onPressed: () {},
+                      icon: const Icon(Icons.delete),
+                    ),
+                  ),
+                  for (int i = 0; i < 30; i++) SizedBox(height: 60, child: Text('Row $i')),
+                ],
+              ),
+            ),
+          ),
+        );
+
+        final TestGesture mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: const Offset(700, 500));
+        addTearDown(mouse.removePointer);
+
+        await mouse.moveTo(tester.getCenter(find.byType(IconButton)));
+        await tester.pumpAndSettle();
+        final Offset tooltipCenter = tester.getCenter(find.text(tooltipText));
+        await mouse.moveTo(tooltipCenter);
+        await tester.pumpAndSettle();
+        expect(find.text(tooltipText), findsOneWidget);
+
+        // Scroll the list a little, which moves the tooltip away from the
+        // pointer without moving the pointer, while its child stays visible.
+        if (useTrackpad) {
+          // Trackpad scrolls come from a different device than the mouse.
+          final TestGesture trackpad = await tester.createGesture(kind: PointerDeviceKind.trackpad);
+          await trackpad.panZoomStart(tooltipCenter);
+          await trackpad.panZoomUpdate(tooltipCenter, pan: const Offset(0, -40));
+          await trackpad.panZoomEnd();
+        } else {
+          await tester.sendEventToBinding(
+            PointerScrollEvent(
+              // The device of mouse gestures created by the tester.
+              device: 1,
+              position: tooltipCenter,
+              scrollDelta: const Offset(0, 40),
+            ),
+          );
+        }
+        await tester.pump();
+        expect(controller.offset, 40);
+
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pumpAndSettle();
+        expect(find.text(tooltipText), findsNothing);
+      },
+    );
+  }
+
   testWidgets('Hovered tooltip dismissed with the Escape key does not reappear', (
     WidgetTester tester,
   ) async {
