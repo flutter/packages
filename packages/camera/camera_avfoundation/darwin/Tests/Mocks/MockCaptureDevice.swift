@@ -13,6 +13,7 @@ class MockCaptureDevice: NSObject, CaptureDevice {
   var setActiveFormatStub: ((CaptureDeviceFormat) -> Void)?
   var getTorchModeStub: (() -> AVCaptureDevice.TorchMode)?
   var setTorchModeStub: ((AVCaptureDevice.TorchMode) -> Void)?
+  var setTorchModeOnWithLevelStub: ((Float) throws -> Void)?
   var isFocusModeSupportedStub: ((AVCaptureDevice.FocusMode) -> Bool)?
   var setFocusModeStub: ((AVCaptureDevice.FocusMode) -> Void)?
   var setFocusPointOfInterestStub: ((CGPoint) -> Void)?
@@ -52,6 +53,7 @@ class MockCaptureDevice: NSObject, CaptureDevice {
       setTorchModeStub?(newValue)
     }
   }
+  var maxAvailableTorchLevel = Float(1.0)
   var isFocusPointOfInterestSupported = false
   var maxAvailableVideoZoomFactor = CGFloat(0)
   var minAvailableVideoZoomFactor = CGFloat(0)
@@ -66,6 +68,10 @@ class MockCaptureDevice: NSObject, CaptureDevice {
   var maxExposureTargetBias = Float(0)
   var activeVideoMinFrameDuration = CMTime(value: 1, timescale: 1)
   var activeVideoMaxFrameDuration = CMTime(value: 1, timescale: 1)
+
+  func setTorchModeOnWithLevel(_ torchLevel: Float) throws {
+    try setTorchModeOnWithLevelStub?(torchLevel)
+  }
 
   func isFlashModeSupported(_ mode: AVCaptureDevice.FlashMode) -> Bool {
     return false

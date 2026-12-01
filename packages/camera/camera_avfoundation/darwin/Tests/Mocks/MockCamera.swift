@@ -37,6 +37,9 @@ final class MockCamera: NSObject, Camera {
   var setFocusPointStub: ((PlatformPoint?, @escaping (Result<Void, any Error>) -> Void) -> Void)?
   var setZoomLevelStub: ((CGFloat, @escaping (Result<Void, any Error>) -> Void) -> Void)?
   var setFlashModeStub: ((PlatformFlashMode, @escaping (Result<Void, any Error>) -> Void) -> Void)?
+  var getMaximumAvailableTorchLevelStub: (() -> CGFloat)?
+  var getCurrentTorchLevelStub: (() -> CGFloat)?
+  var setTorchLevelStub: ((CGFloat, @escaping (Result<Void, any Error>) -> Void) -> Void)?
   var pausePreviewStub: (() -> Void)?
   var resumePreviewStub: (() -> Void)?
   var setDescriptionWhileRecordingStub:
@@ -94,6 +97,14 @@ final class MockCamera: NSObject, Camera {
 
   var maximumAvailableZoomFactor: CGFloat {
     return getMaximumAvailableZoomFactorStub?() ?? 0
+  }
+
+  var maximumAvailableTorchLevel: CGFloat {
+    return getMaximumAvailableTorchLevelStub?() ?? 0
+  }
+
+  var currentTorchLevel: CGFloat {
+    return getCurrentTorchLevelStub?() ?? 0
   }
 
   func setUpCaptureSessionForAudioIfNeeded() {
@@ -196,6 +207,13 @@ final class MockCamera: NSObject, Camera {
     withCompletion completion: @escaping (Result<Void, any Error>) -> Void
   ) {
     setFlashModeStub?(mode, completion)
+  }
+
+  func setTorchLevel(
+    _ level: CGFloat,
+    withCompletion completion: @escaping (Result<Void, any Error>) -> Void
+  ) {
+    setTorchLevelStub?(level, completion)
   }
 
   func pausePreview() {
