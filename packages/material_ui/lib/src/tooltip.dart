@@ -10,7 +10,11 @@
 /// @docImport 'popup_menu.dart';
 library;
 
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -322,8 +326,19 @@ class Tooltip extends StatefulWidget {
 
   /// Whether this tooltip should be invisible to hit testing.
   ///
-  /// If no value is passed, pointer events are ignored unless the tooltip has a
-  /// [richMessage] instead of a [message].
+  /// If this property is null, then [TooltipThemeData.ignorePointer] is used.
+  /// If that is also null, pointer events are ignored unless the tooltip has a
+  /// [richMessage] instead of a [message]. A [message] tooltip that ignores
+  /// pointer events this way still stays visible while a mouse pointer moves
+  /// from [child] onto the tooltip and rests over it, as required by WCAG 2.2
+  /// Success Criterion 1.4.13 (Content on Hover or Focus), while clicks,
+  /// hovers, and scrolls still reach the widgets beneath the tooltip.
+  ///
+  /// If true, the tooltip is invisible to hit testing and is dismissed once the
+  /// mouse pointer leaves [child], even if the pointer moves onto the tooltip.
+  ///
+  /// If false, the tooltip absorbs pointer events, so it stays visible while
+  /// hovered but blocks interactions with the widgets beneath it.
   ///
   /// See also:
   ///
@@ -436,12 +451,30 @@ class TooltipState extends State<Tooltip> with SingleTickerProviderStateMixin {
   static const bool _defaultShowOnFocus = false;
 
   final GlobalKey<RawTooltipState> _tooltipKey = GlobalKey<RawTooltipState>();
+  final GlobalKey _tooltipBoxKey = GlobalKey();
 
   // Whether the child subtree currently has focus.
   bool _hasFocus = false;
 
   // Whether the tooltip was shown because the child gained keyboard focus.
   bool _shownForFocus = false;
+
+  // A plain-message tooltip is invisible to hit testing by default so that it
+  // never blocks the widgets beneath it. RawTooltip only learns about hovers
+  // through hit testing, so on its own it dismisses such a tooltip as soon as
+  // the mouse leaves the child, even when the mouse moves onto the tooltip.
+  // To satisfy WCAG 2.2 SC 1.4.13 (Hoverable), the hovering mouse is observed
+  // through a global pointer route, and the tooltip is kept open while the
+  // mouse is over the child, the tooltip, or the gap between them.
+  bool _keepOpenOnHover = false;
+  bool _hoverRouteAdded = false;
+  int? _hoveringDevice;
+  Offset? _lastHoverPosition;
+  // Whether the hover tracking cancelled RawTooltip's dismissal, which makes
+  // this state responsible for dismissing the tooltip.
+  bool _keptOpenByHover = false;
+  Timer? _hoverExitTimer;
+  Animation<double>? _overlayAnimation;
 
   // From InheritedWidgets
   late bool _visible;
@@ -478,6 +511,161 @@ class TooltipState extends State<Tooltip> with SingleTickerProviderStateMixin {
       }
     });
     WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  bool get _isTooltipShowing => _overlayAnimation?.status.isForwardOrCompleted ?? false;
+
+  void _handleChildMouseEnter(PointerEnterEvent event) {
+    if (!_keepOpenOnHover) {
+      return;
+    }
+    _hoverExitTimer?.cancel();
+    _hoverExitTimer = null;
+    _keptOpenByHover = false;
+    _hoveringDevice = event.device;
+    _lastHoverPosition = event.position;
+    if (!_hoverRouteAdded) {
+      GestureBinding.instance.pointerRouter.addGlobalRoute(_handleHoverPointerEvent);
+      _hoverRouteAdded = true;
+    }
+  }
+
+  void _stopHoverTracking() {
+    _hoverExitTimer?.cancel();
+    _hoverExitTimer = null;
+    _keptOpenByHover = false;
+    _hoveringDevice = null;
+    _lastHoverPosition = null;
+    if (_hoverRouteAdded) {
+      GestureBinding.instance.pointerRouter.removeGlobalRoute(_handleHoverPointerEvent);
+      _hoverRouteAdded = false;
+    }
+  }
+
+  void _handleHoverPointerEvent(PointerEvent event) {
+    if (event.device != _hoveringDevice) {
+      return;
+    }
+    switch (event) {
+      case PointerHoverEvent() || PointerMoveEvent():
+        _lastHoverPosition = event.position;
+        _updateHoverKeepAlive();
+      case PointerScrollEvent():
+        // Scrolling can move the child and the tooltip under a pointer that
+        // does not move, so check again once the new layout is available.
+        WidgetsBinding.instance.addPostFrameCallback((Duration _) {
+          if (mounted && _hoverRouteAdded) {
+            _updateHoverKeepAlive();
+          }
+        });
+      case PointerRemovedEvent():
+        _lastHoverPosition = null;
+        _updateHoverKeepAlive();
+      case _:
+        break;
+    }
+  }
+
+  void _updateHoverKeepAlive() {
+    if (!_keepOpenOnHover) {
+      _stopHoverTracking();
+      return;
+    }
+    final Offset? position = _lastHoverPosition;
+    switch (position == null ? _TooltipHoverRegion.outside : _hoverRegionAt(position)) {
+      case _TooltipHoverRegion.child:
+        // RawTooltip tracks the pointer while it is over the child.
+        _hoverExitTimer?.cancel();
+        _hoverExitTimer = null;
+        _keptOpenByHover = false;
+      case _TooltipHoverRegion.tooltip:
+        _hoverExitTimer?.cancel();
+        _hoverExitTimer = null;
+        if (_isTooltipShowing) {
+          // Cancels the dismissal that RawTooltip scheduled when the pointer
+          // left the child.
+          _tooltipKey.currentState?.ensureTooltipVisible();
+          _keptOpenByHover = true;
+        } else {
+          // The tooltip was dismissed by other means, such as the Escape key,
+          // a tap, or another tooltip being shown. Don't bring it back.
+          _keptOpenByHover = false;
+        }
+      case _TooltipHoverRegion.outside:
+        if (!_keptOpenByHover) {
+          _stopHoverTracking();
+          return;
+        }
+        _hoverExitTimer ??= Timer(
+          widget.exitDuration ?? _tooltipTheme.exitDuration ?? _defaultExitDuration,
+          _handleHoverExitTimeout,
+        );
+    }
+  }
+
+  void _handleHoverExitTimeout() {
+    _hoverExitTimer = null;
+    final bool keptOpenByHover = _keptOpenByHover;
+    _stopHoverTracking();
+    // If another tooltip was shown by hovering in the meantime, it already
+    // dismissed this one, so this does not hide the newly shown tooltip.
+    if (mounted && keptOpenByHover && _isTooltipShowing) {
+      Tooltip.dismissAllToolTips();
+    }
+  }
+
+  _TooltipHoverRegion _hoverRegionAt(Offset globalPosition) {
+    final Rect? childRect = _globalRectOf(context.findRenderObject());
+    if (childRect == null) {
+      return _TooltipHoverRegion.outside;
+    }
+    if (childRect.contains(globalPosition)) {
+      return _TooltipHoverRegion.child;
+    }
+    final Rect? tooltipRect = _globalRectOf(_tooltipBoxKey.currentContext?.findRenderObject());
+    if (tooltipRect == null) {
+      return _TooltipHoverRegion.outside;
+    }
+    if (tooltipRect.contains(globalPosition) ||
+        _verticalGapBetween(childRect, tooltipRect).contains(globalPosition)) {
+      return _TooltipHoverRegion.tooltip;
+    }
+    return _TooltipHoverRegion.outside;
+  }
+
+  static Rect? _globalRectOf(RenderObject? renderObject) {
+    if (renderObject is! RenderBox || !renderObject.attached || !renderObject.hasSize) {
+      return null;
+    }
+    return MatrixUtils.transformRect(
+      renderObject.getTransformTo(null),
+      Offset.zero & renderObject.size,
+    );
+  }
+
+  // The area between the child and a tooltip shown above or below it, limited
+  // to the horizontal range they share, so that the tooltip doesn't disappear
+  // while the pointer crosses the gap.
+  static Rect _verticalGapBetween(Rect child, Rect tooltip) {
+    final double left = math.max(child.left, tooltip.left);
+    final double right = math.min(child.right, tooltip.right);
+    if (left >= right) {
+      return Rect.zero;
+    }
+    if (tooltip.top >= child.bottom) {
+      return Rect.fromLTRB(left, child.bottom, right, tooltip.top);
+    }
+    if (tooltip.bottom <= child.top) {
+      return Rect.fromLTRB(left, tooltip.bottom, right, child.top);
+    }
+    return Rect.zero;
+  }
+
+  @protected
+  @override
+  void dispose() {
+    _stopHoverTracking();
+    super.dispose();
   }
 
   @protected
@@ -543,6 +731,7 @@ class TooltipState extends State<Tooltip> with SingleTickerProviderStateMixin {
     // to show an empty container. In this case, just return the wrapped child
     // as is, or SizedBox.shrink if a child is not provided.
     if (_tooltipMessage.isEmpty) {
+      _keepOpenOnHover = false;
       return widget.child ?? const SizedBox.shrink();
     }
     final (TextStyle defaultTextStyle, BoxDecoration defaultDecoration) = switch (Theme.of(
@@ -584,6 +773,7 @@ class TooltipState extends State<Tooltip> with SingleTickerProviderStateMixin {
     );
 
     final Widget tooltipBox = _TooltipBox(
+      key: _tooltipBoxKey,
       constraints: widget.constraints ?? _tooltipTheme.constraints ?? defaultConstraints,
       textStyle: widget.textStyle ?? _tooltipTheme.textStyle ?? defaultTextStyle,
       textAlign: widget.textAlign ?? _tooltipTheme.textAlign ?? _defaultTextAlign,
@@ -593,8 +783,12 @@ class TooltipState extends State<Tooltip> with SingleTickerProviderStateMixin {
       richMessage: widget.richMessage ?? TextSpan(text: widget.message),
     );
 
+    final bool? ignorePointer = widget.ignorePointer ?? _tooltipTheme.ignorePointer;
+    _keepOpenOnHover = _visible && ignorePointer == null && widget.message != null;
+
     Widget effectiveChild = MouseRegion(
       cursor: widget.mouseCursor ?? MouseCursor.defer,
+      onEnter: _handleChildMouseEnter,
       child: widget.child ?? const SizedBox.shrink(),
     );
 
@@ -618,8 +812,10 @@ class TooltipState extends State<Tooltip> with SingleTickerProviderStateMixin {
       effectiveChild = RawTooltip(
         key: _tooltipKey,
         semanticsTooltip: excludeFromSemantics ? null : _tooltipMessage,
-        tooltipBuilder: (BuildContext context, Animation<double> animation) =>
-            FadeTransition(opacity: animation, child: tooltipBox),
+        tooltipBuilder: (BuildContext context, Animation<double> animation) {
+          _overlayAnimation = animation;
+          return FadeTransition(opacity: animation, child: tooltipBox);
+        },
         touchDelay: widget.showDuration ?? _tooltipTheme.showDuration ?? _defaultShowDuration,
         triggerMode: widget.triggerMode ?? _tooltipTheme.triggerMode ?? _defaultTriggerMode,
         enableFeedback:
@@ -629,8 +825,7 @@ class TooltipState extends State<Tooltip> with SingleTickerProviderStateMixin {
         onTriggered: widget.onTriggered,
         dismissDelay: widget.exitDuration ?? _tooltipTheme.exitDuration ?? _defaultExitDuration,
         positionDelegate: _getDefaultPositionDelegate,
-        ignorePointer:
-            widget.ignorePointer ?? _tooltipTheme.ignorePointer ?? widget.message != null,
+        ignorePointer: ignorePointer ?? widget.message != null,
         child: effectiveChild,
       );
     }
@@ -639,8 +834,11 @@ class TooltipState extends State<Tooltip> with SingleTickerProviderStateMixin {
   }
 }
 
+enum _TooltipHoverRegion { child, tooltip, outside }
+
 class _TooltipBox extends StatelessWidget {
   const _TooltipBox({
+    super.key,
     required this.constraints,
     required this.textStyle,
     required this.textAlign,
