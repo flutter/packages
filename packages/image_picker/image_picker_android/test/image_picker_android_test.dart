@@ -37,6 +37,14 @@ void main() {
       expect(api.passedAllowMultiple, false);
     });
 
+    test('returns scoped storage image when a content uri is received', () async {
+      const fakePath = 'content://foo.jpg';
+      api.returnValue = <String>[fakePath];
+      final XFile? result = await picker.pickImage(source: ImageSource.camera);
+
+      expect(result, isA<ScopedStorageXFile>());
+    });
+
     test('passes the gallery image source argument correctly', () async {
       await picker.pickImage(source: ImageSource.camera);
 
