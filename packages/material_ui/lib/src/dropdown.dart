@@ -1568,12 +1568,27 @@ class _DropdownButtonState<T> extends State<DropdownButton<T>> with WidgetsBindi
   // Similarly, we don't reduce the height of the button so much that its icon
   // would be clipped.
   double get _denseButtonHeight {
+    final TextScaler textScaler = MediaQuery.textScalerOf(context);
     final double fontSize =
         _textStyle!.fontSize ?? Theme.of(context).textTheme.titleMedium!.fontSize!;
     final double lineHeight =
         _textStyle!.height ?? Theme.of(context).textTheme.titleMedium!.height ?? 1.0;
-    final double scaledFontSize = MediaQuery.textScalerOf(context).scale(fontSize * lineHeight);
-    return math.max(scaledFontSize, math.max(widget.iconSize, _kDenseButtonHeight));
+    final double scaledFontSize = textScaler.scale(fontSize * lineHeight);
+    // The estimate above can be smaller than the actual line height of the text,
+    // for example when the style does not define a height and the font is taller
+    // than its font size, or when the text scaler is nonlinear. Measure the line
+    // height of the text so that it is never clipped.
+    final textPainter = TextPainter(
+      text: TextSpan(style: _textStyle),
+      textDirection: Directionality.of(context),
+      textScaler: textScaler,
+    );
+    final double textLineHeight = textPainter.preferredLineHeight;
+    textPainter.dispose();
+    return math.max(
+      math.max(scaledFontSize, textLineHeight),
+      math.max(widget.iconSize, _kDenseButtonHeight),
+    );
   }
 
   Color get _iconColor {
