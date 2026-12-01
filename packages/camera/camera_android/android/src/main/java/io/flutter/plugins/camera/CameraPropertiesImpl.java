@@ -87,6 +87,13 @@ public class CameraPropertiesImpl implements CameraProperties {
     return cameraCharacteristics.get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
   }
 
+  @RequiresApi(api = VERSION_CODES.VANILLA_ICE_CREAM)
+  @Nullable
+  @Override
+  public Integer getTorchStrengthMaxLevel() {
+    return cameraCharacteristics.get(CameraCharacteristics.FLASH_TORCH_STRENGTH_MAX_LEVEL);
+  }
+
   @Override
   public int getLensFacing() {
     return cameraCharacteristics.get(CameraCharacteristics.LENS_FACING);
