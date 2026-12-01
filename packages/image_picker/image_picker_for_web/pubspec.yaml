@@ -17,6 +17,7 @@ flutter:
         fileName: image_picker_for_web.dart
 
 dependencies:
+  cross_file_web: ^1.1.0
   flutter:
     sdk: flutter
   flutter_web_plugins:

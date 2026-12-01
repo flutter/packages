@@ -7,7 +7,9 @@ import 'dart:js_interop';
 import 'dart:math';
 import 'dart:ui';
 
+import 'package:cross_file_web/cross_file_web.dart';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
+import 'package:mime/mime.dart';
 import 'package:web/web.dart' as web;
 
 import 'image_resizer_utils.dart';
@@ -19,19 +21,22 @@ class ImageResizer {
   /// (Does not support gif images)
   Future<XFile> resizeImageIfNeeded(
     XFile file,
-    double? maxWidth,
-    double? maxHeight,
+    int? maxWidth,
+    int? maxHeight,
     int? imageQuality,
   ) async {
-    if (!imageResizeNeeded(maxWidth, maxHeight, imageQuality) || file.mimeType == 'image/gif') {
+    final String? name = await file.name();
+    final String? mimeType = name != null && name.isNotEmpty ? lookupMimeType(name) : null;
+    if (!imageResizeNeeded(maxWidth, maxHeight, imageQuality) || mimeType == 'image/gif') {
       // Implement maxWidth and maxHeight for image/gif
       return file;
     }
     try {
-      final web.HTMLImageElement imageElement = await loadImage(file.path);
+      final web.HTMLImageElement imageElement = await loadImage(file.uri);
       final web.HTMLCanvasElement canvas = resizeImageElement(imageElement, maxWidth, maxHeight);
       final XFile resizedImage = await writeCanvasToFile(file, canvas, imageQuality);
-      web.URL.revokeObjectURL(file.path);
+
+      await (file as ScopedStorageXFile).dispose();
       return resizedImage;
     } catch (e) {
       return file;
@@ -58,8 +63,8 @@ class ImageResizer {
   /// Resizing the image in a canvas to fit the [maxWidth], [maxHeight] constraints.
   web.HTMLCanvasElement resizeImageElement(
     web.HTMLImageElement source,
-    double? maxWidth,
-    double? maxHeight,
+    int? maxWidth,
+    int? maxHeight,
   ) {
     final Size newImageSize = calculateSizeOfDownScaledImage(
       Size(source.width.toDouble(), source.height.toDouble()),
@@ -88,18 +93,23 @@ class ImageResizer {
   ) async {
     final double calculatedImageQuality = (min(imageQuality ?? 100, 100)) / 100.0;
     final completer = Completer<XFile>();
+    final String? originalFilename = await originalFile.name();
     final web.BlobCallback blobCallback = (web.Blob blob) {
       completer.complete(
-        XFile(
-          web.URL.createObjectURL(blob),
-          mimeType: originalFile.mimeType,
-          name: 'scaled_${originalFile.name}',
-          lastModified: DateTime.now(),
-          length: blob.size,
+        ScopedStorageXFile.fromCreationParams(
+          WebScopedStorageXFileCreationParams.fromBlob(
+            web.File(
+              [blob].toJS,
+              'scaled_${originalFilename ?? 'image'}',
+              web.FilePropertyBag(type: blob.type),
+            ),
+            autoRevokeObjectUrl: false,
+          ),
         ),
       );
     }.toJS;
-    canvas.toBlob(blobCallback, originalFile.mimeType ?? '', calculatedImageQuality.toJS);
+    final String? mimeType = originalFilename != null ? lookupMimeType(originalFilename) : null;
+    canvas.toBlob(blobCallback, mimeType ?? '', calculatedImageQuality.toJS);
     return completer.future;
   }
 }

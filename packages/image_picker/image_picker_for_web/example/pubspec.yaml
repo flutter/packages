@@ -6,6 +6,7 @@ environment:
   flutter: ">=3.44.0"
 
 dependencies:
+  cross_file_web: ^1.1.0
   flutter:
     sdk: flutter
   image_picker_for_web:
