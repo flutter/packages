@@ -31,7 +31,7 @@ class ImagePicker {
       'A platform implementation for `image_picker` has not been set. Please '
       'ensure that an implementation of `ImagePickerPlatform` has been set to '
       '`ImagePickerPlatform.instance` before use. For unit testing, '
-      'consider creating a mock of `ImagePicker` with the `mockito` package.',
+      'consider creating a mock or test implementation of `ImagePicker`.',
     );
     return ImagePickerPlatform.instance!;
   }

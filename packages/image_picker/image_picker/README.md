@@ -178,20 +178,3 @@ final XFile? media = await picker.pickMedia();
 // Pick multiple images and videos.
 final List<XFile> medias = await picker.pickMultiMedia();
 ```
-
-## Migrating to 1.0
-
-Starting with version 0.8.2 of the image_picker plugin, new methods were
-added that return `XFile` instances (from the
-[cross_file](https://pub.dev/packages/cross_file) package) rather than the
-plugin's own `PickedFile` instances. The previous methods were supported through
-0.8.9, and removed in 1.0.0.
-
-#### Call the new methods
-
-| Old API | New API |
-|---------|---------|
-| `PickedFile image = await _picker.getImage(...)` | `XFile image = await _picker.pickImage(...)` |
-| `List<PickedFile> images = await _picker.getMultiImage(...)` | `List<XFile> images = await _picker.pickMultiImage(...)` |
-| `PickedFile video = await _picker.getVideo(...)` | `XFile video = await _picker.pickVideo(...)` |
-| `LostData response = await _picker.getLostData()` | `LostDataResponse response = await _picker.retrieveLostData()` |
