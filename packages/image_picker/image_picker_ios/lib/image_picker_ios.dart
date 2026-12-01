@@ -165,6 +165,11 @@ base class ImagePickerIOS extends ImagePickerPlatform {
   Future<List<XFile>> pickMultiVideo({
     MultiVideoPickerOptions options = const MultiVideoPickerOptions(),
   }) async {
+    final int? limit = options.limit;
+    if (limit != null && limit < 2) {
+      throw RangeError.range(limit, 2, null, 'limit');
+    }
+
     return (await _hostApi.pickMultiVideo(
       options.videoOptions.maxDuration?.inSeconds,
       options.limit,
