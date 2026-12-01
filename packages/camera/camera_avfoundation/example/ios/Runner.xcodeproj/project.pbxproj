@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		335A7B032F6B061D005902FE /* CameraZoomTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 335A7AE82F6B061D005902FE /* CameraZoomTests.swift */; };
+		E1A5F5002DA0BC00005BA100 /* CameraTorchLevelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1A5F5012DA0BC00005BA100 /* CameraTorchLevelTests.swift */; };
 		335A7B042F6B061D005902FE /* AvailableCamerasTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 335A7AD72F6B061D005902FE /* AvailableCamerasTests.swift */; };
 		335A7B052F6B061D005902FE /* PhotoCaptureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 335A7AFE2F6B061D005902FE /* PhotoCaptureTests.swift */; };
 		3097B748B18C43AFBCA006FF /* CameraStartTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F0FB15D14F347278D8F9FB4 /* CameraStartTests.swift */; };
@@ -106,6 +107,7 @@
 		335A7AE62F6B061D005902FE /* CameraSetDeviceOrientationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraSetDeviceOrientationTests.swift; sourceTree = "<group>"; };
 		335A7AE72F6B061D005902FE /* CameraSetFlashModeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraSetFlashModeTests.swift; sourceTree = "<group>"; };
 		335A7AE82F6B061D005902FE /* CameraZoomTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraZoomTests.swift; sourceTree = "<group>"; };
+		E1A5F5012DA0BC00005BA100 /* CameraTorchLevelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraTorchLevelTests.swift; sourceTree = "<group>"; };
 		335A7AE92F6B061D005902FE /* MockAssetWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockAssetWriter.swift; sourceTree = "<group>"; };
 		335A7AEA2F6B061D005902FE /* MockAssetWriterInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockAssetWriterInput.swift; sourceTree = "<group>"; };
 		335A7AEB2F6B061D005902FE /* MockAssetWriterInputPixelBufferAdaptor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockAssetWriterInputPixelBufferAdaptor.swift; sourceTree = "<group>"; };
@@ -183,6 +185,7 @@
 				4F0FB15D14F347278D8F9FB4 /* CameraStartTests.swift */,
 				335A7AE32F6B061D005902FE /* CameraTestUtils.swift */,
 				335A7AE82F6B061D005902FE /* CameraZoomTests.swift */,
+				E1A5F5012DA0BC00005BA100 /* CameraTorchLevelTests.swift */,
 				335A7AFE2F6B061D005902FE /* PhotoCaptureTests.swift */,
 				335A7AFF2F6B061D005902FE /* QueueUtilsTests.swift */,
 				335A7B002F6B061D005902FE /* SampleBufferTests.swift */,
@@ -416,6 +419,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				335A7B032F6B061D005902FE /* CameraZoomTests.swift in Sources */,
+				E1A5F5002DA0BC00005BA100 /* CameraTorchLevelTests.swift in Sources */,
 				335A7B042F6B061D005902FE /* AvailableCamerasTests.swift in Sources */,
 				335A7B052F6B061D005902FE /* PhotoCaptureTests.swift in Sources */,
 				3097B748B18C43AFBCA006FF /* CameraStartTests.swift in Sources */,
