@@ -217,7 +217,7 @@ void main() {
       ),
     );
 
-    await tester.fling(find.text('X'), const Offset(0.0, 200.0), 1000.0);
+    await tester.fling(find.text('X'), const Offset(0.0, 100.0), 1000.0);
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
@@ -1258,6 +1258,90 @@ void main() {
         RefreshIndicatorStatus.canceled,
       ]);
     }, variant: TargetPlatformVariant.mobile());
+
+    testWidgets('dragging back down after disarming re-arms status and triggers onRefresh', (
+      WidgetTester tester,
+    ) async {
+      refreshCalled = false;
+      final statuses = <RefreshIndicatorStatus?>[];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: RefreshIndicator.noSpinner(
+            onStatusChange: statuses.add,
+            onRefresh: refresh,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: const <Widget>[
+                SizedBox(height: 200.0, child: Text('A')),
+                SizedBox(height: 1000.0),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      final Offset startLocation = tester.getCenter(find.text('A'));
+      final testPointer = TestPointer();
+      await tester.sendEventToBinding(testPointer.down(startLocation));
+      await tester.pump();
+
+      var dragDistance = 0.0;
+      while ((statuses.isEmpty || statuses.last != RefreshIndicatorStatus.armed) &&
+          dragDistance < 300.0) {
+        dragDistance += 5.0;
+        await tester.sendEventToBinding(
+          testPointer.move(startLocation + Offset(0.0, dragDistance)),
+        );
+        await tester.pump();
+      }
+
+      expect(statuses, <RefreshIndicatorStatus?>[
+        RefreshIndicatorStatus.drag,
+        RefreshIndicatorStatus.armed,
+      ]);
+
+      // Drag back up above the armed threshold to disarm.
+      dragDistance -= 20.0;
+      await tester.sendEventToBinding(testPointer.move(startLocation + Offset(0.0, dragDistance)));
+      await tester.pump();
+      expect(statuses, <RefreshIndicatorStatus?>[
+        RefreshIndicatorStatus.drag,
+        RefreshIndicatorStatus.armed,
+        RefreshIndicatorStatus.drag,
+      ]);
+
+      // Drag back down past the armed threshold to re-arm.
+      while (statuses.last != RefreshIndicatorStatus.armed && dragDistance < 400.0) {
+        dragDistance += 5.0;
+        await tester.sendEventToBinding(
+          testPointer.move(startLocation + Offset(0.0, dragDistance)),
+        );
+        await tester.pump();
+      }
+      expect(statuses, <RefreshIndicatorStatus?>[
+        RefreshIndicatorStatus.drag,
+        RefreshIndicatorStatus.armed,
+        RefreshIndicatorStatus.drag,
+        RefreshIndicatorStatus.armed,
+      ]);
+
+      await tester.sendEventToBinding(testPointer.up());
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(refreshCalled, isTrue);
+      expect(statuses, <RefreshIndicatorStatus?>[
+        RefreshIndicatorStatus.drag,
+        RefreshIndicatorStatus.armed,
+        RefreshIndicatorStatus.drag,
+        RefreshIndicatorStatus.armed,
+        RefreshIndicatorStatus.snap,
+        RefreshIndicatorStatus.done,
+      ]);
+    }, variant: TargetPlatformVariant.mobile());
   });
 
   testWidgets('RefreshIndicator manipulates value color opacity correctly', (
@@ -1319,65 +1403,77 @@ void main() {
     }
   });
 
-  testWidgets('RefreshIndicator with transparent color arms and disarms at the drag threshold', (
-    WidgetTester tester,
-  ) async {
-    refreshCalled = false;
-    final controller = ScrollController();
-    addTearDown(controller.dispose);
+  testWidgets(
+    'RefreshIndicator with transparent or translucent color arms and disarms at the drag threshold',
+    (WidgetTester tester) async {
+      const colors = <Color>[Colors.transparent, Color.fromARGB(1, 0, 0, 0)];
+      var nextPointerId = 1;
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: RefreshIndicator(
-          color: Colors.transparent,
-          onRefresh: refresh,
-          child: ListView(
-            controller: controller,
-            physics: const AlwaysScrollableScrollPhysics(),
-            children: const <Widget>[
-              SizedBox(height: 200.0, child: Text('X')),
-              SizedBox(height: 1000.0),
-            ],
+      for (final color in colors) {
+        refreshCalled = false;
+        final controller = ScrollController();
+        addTearDown(controller.dispose);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: RefreshIndicator(
+              color: color,
+              onRefresh: refresh,
+              child: ListView(
+                controller: controller,
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: const <Widget>[
+                  SizedBox(height: 200.0, child: Text('X')),
+                  SizedBox(height: 1000.0),
+                ],
+              ),
+            ),
           ),
-        ),
-      ),
-    );
+        );
 
-    final Offset startLocation = tester.getCenter(find.text('X'));
+        final Offset startLocation = tester.getCenter(find.text('X'));
 
-    // A small drag below the armed threshold must not arm or trigger refresh.
-    final testPointer1 = TestPointer();
-    await tester.sendEventToBinding(testPointer1.down(startLocation));
-    await tester.sendEventToBinding(testPointer1.move(startLocation + const Offset(0.0, 50.0)));
-    await tester.pump();
-    await tester.sendEventToBinding(testPointer1.up());
-    await tester.pumpAndSettle();
-    expect(refreshCalled, isFalse);
+        // A small drag below the armed threshold must not arm or trigger refresh.
+        final testPointer1 = TestPointer(nextPointerId++);
+        await tester.sendEventToBinding(testPointer1.down(startLocation));
+        await tester.sendEventToBinding(testPointer1.move(startLocation + const Offset(0.0, 50.0)));
+        await tester.pump();
+        await tester.sendEventToBinding(testPointer1.up());
+        await tester.pumpAndSettle();
+        expect(refreshCalled, isFalse);
 
-    // Dragging past the armed threshold and back above it must disarm and cancel.
-    final testPointer2 = TestPointer(2);
-    await tester.sendEventToBinding(testPointer2.down(startLocation));
-    await tester.sendEventToBinding(testPointer2.move(startLocation + const Offset(0.0, 175.0)));
-    await tester.pump();
-    await tester.sendEventToBinding(testPointer2.move(startLocation + const Offset(0.0, 99.0)));
-    await tester.pump();
-    await tester.sendEventToBinding(testPointer2.up());
-    await tester.pumpAndSettle();
-    expect(refreshCalled, isFalse);
+        // Dragging past the armed threshold and back above it must disarm and cancel.
+        final testPointer2 = TestPointer(nextPointerId++);
+        await tester.sendEventToBinding(testPointer2.down(startLocation));
+        await tester.sendEventToBinding(
+          testPointer2.move(startLocation + const Offset(0.0, 175.0)),
+        );
+        await tester.pump();
+        await tester.sendEventToBinding(testPointer2.move(startLocation + const Offset(0.0, 99.0)));
+        await tester.pump();
+        await tester.sendEventToBinding(testPointer2.up());
+        await tester.pumpAndSettle();
+        expect(refreshCalled, isFalse);
 
-    // Reset scroll offset to the top and verify releasing at the armed threshold triggers refresh.
-    controller.jumpTo(0.0);
-    await tester.pump();
-    final testPointer3 = TestPointer(3);
-    await tester.sendEventToBinding(testPointer3.down(startLocation));
-    await tester.sendEventToBinding(testPointer3.move(startLocation + const Offset(0.0, 175.0)));
-    await tester.pump();
-    await tester.sendEventToBinding(testPointer3.move(startLocation + const Offset(0.0, 100.0)));
-    await tester.pump();
-    await tester.sendEventToBinding(testPointer3.up());
-    await tester.pumpAndSettle();
-    expect(refreshCalled, isTrue);
-  });
+        // Reset scroll offset to the top and verify releasing at the armed threshold triggers refresh.
+        controller.jumpTo(0.0);
+        await tester.pump();
+        final testPointer3 = TestPointer(nextPointerId++);
+        await tester.sendEventToBinding(testPointer3.down(startLocation));
+        await tester.sendEventToBinding(
+          testPointer3.move(startLocation + const Offset(0.0, 175.0)),
+        );
+        await tester.pump();
+        await tester.sendEventToBinding(
+          testPointer3.move(startLocation + const Offset(0.0, 100.0)),
+        );
+        await tester.pump();
+        await tester.sendEventToBinding(testPointer3.up());
+        await tester.pumpAndSettle();
+        expect(refreshCalled, isTrue);
+      }
+    },
+  );
 
   testWidgets('RefreshIndicator passes the default elevation through correctly', (
     WidgetTester tester,
