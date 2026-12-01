@@ -517,7 +517,7 @@ this command.
           if (testTarget != null) '-only-testing:$testTarget',
           ...extraFlags,
           if (!_xcodeWarningsExceptions.contains(plugin.directory.basename))
-            ...xcodeWarningsAsErrorsFlags,
+            'GCC_TREAT_WARNINGS_AS_ERRORS=YES',
         ],
       );
 
