@@ -222,6 +222,30 @@ void main() {
       expect(() => cameraPlatform.setFlashMode(1, FlashMode.auto), throwsUnimplementedError);
     });
 
+    test('Default implementation of getMaxTorchLevel() should return 1.0', () {
+      // Arrange
+      final cameraPlatform = ExtendsCameraPlatform();
+
+      // Act & Assert
+      expect(cameraPlatform.getMaxTorchLevel(1), completion(1.0));
+    });
+
+    test('Default implementation of getTorchLevel() should return 1.0', () {
+      // Arrange
+      final cameraPlatform = ExtendsCameraPlatform();
+
+      // Act & Assert
+      expect(cameraPlatform.getTorchLevel(1), completion(1.0));
+    });
+
+    test('Default implementation of setTorchLevel() should throw unimplemented error', () {
+      // Arrange
+      final cameraPlatform = ExtendsCameraPlatform();
+
+      // Act & Assert
+      expect(() => cameraPlatform.setTorchLevel(1, 1.0), throwsUnimplementedError);
+    });
+
     test('Default implementation of setExposureMode() should throw unimplemented error', () {
       // Arrange
       final cameraPlatform = ExtendsCameraPlatform();
