@@ -826,4 +826,5 @@ final class InAppPurchase2PluginTests: XCTestCase {
 
     waitForExpectations(timeout: 1.0)
   }
+
 }
