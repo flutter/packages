@@ -418,6 +418,7 @@ class FilledButton extends ButtonStyleButton {
   /// ## Material 3 defaults
   ///
   // TODO(QuncCccccc): Clean up [ThemeData.useMaterial3] once useMaterial3 is removed.
+  // https://github.com/flutter/flutter/issues/197687
   /// When [ThemeData.useMaterial3] is true and [FilledButtonThemeData.variant]
   /// isn't [StyleVariant.material3Expressive], the following defaults will be
   /// used:
@@ -474,6 +475,7 @@ class FilledButton extends ButtonStyleButton {
   /// ## Material 3 Expressive defaults
   ///
   // TODO(QuncCccccc): Clean up [ThemeData.useMaterial3] once useMaterial3 is removed.
+  // https://github.com/flutter/flutter/issues/197687
   /// When [ThemeData.useMaterial3] is true and [FilledButtonThemeData.variant]
   /// is [StyleVariant.material3Expressive], the following defaults will be
   /// used. Values listed per size are for [ButtonSizeVariant.xSmall],
