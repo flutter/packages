@@ -214,7 +214,7 @@ extension XCTestCase {
       // A photo has already been added, don't add another.
       return
     }
-    let expectation = XCTestExpectation()
+    let expectation = expectation(description: "Seed photo library")
     PHPhotoLibrary.requestAuthorization(for: .addOnly) { _ in
       defer { expectation.fulfill() }
       do {
@@ -246,7 +246,6 @@ extension XCTestCase {
       }
     }
 
-    // Wait until photo is done being added so UserDefaults is ensured to be updated.
-    wait(for: [expectation], timeout: timeout)
+    waitForExpectations(timeout: timeout)
   }
 }
