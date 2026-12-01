@@ -67,6 +67,13 @@ const double _kDefaultHorizontalPadding = 12.0;
 
 const double _kInputStartGap = 4.0;
 
+// The padding on each side of the leading icon in the _DropdownMenuBody child that measures it.
+const double _kLeadingIconPadding = 8.0;
+
+// The horizontal space the text field reserves for the caret after its text: the caret gap (1.0)
+// plus the default cursor width (2.0). See RenderEditable._caretMargin.
+const double _kCaretMargin = 3.0;
+
 /// Defines a [DropdownMenu] menu button that represents one item view in the menu.
 ///
 /// See also:
@@ -275,9 +282,9 @@ class DropdownMenu<T> extends StatefulWidget {
 
   /// Determine the width of the [DropdownMenu].
   ///
-  /// If this is null, the width of the [DropdownMenu] will be the same as the width of the widest
-  /// menu item plus the width of the leading/trailing icon. The width is also large enough for the
-  /// text field to display the label of the selected entry.
+  /// If this is null, the width of the [DropdownMenu] will be at least the width of the widest
+  /// menu item plus the width of the leading/trailing icon, and large enough for the text field to
+  /// display the label of the selected entry.
   final double? width;
 
   /// Determine the height of the menu.
@@ -1359,58 +1366,60 @@ class _DropdownMenuState<T> extends State<DropdownMenu<T>> {
             effectiveDecoration.label ??
             (effectiveDecoration.labelText != null ? Text(effectiveDecoration.labelText!) : null);
 
-        // The entry labels as displayed by the text field, used in _DropdownMenuBody to compute
-        // the preferred width. Measuring the menu items is not enough because the menu items
-        // and the text field use different text styles, so the text field could be too narrow
-        // to display the selected label. See https://github.com/flutter/flutter/issues/170780.
+        // The entry labels are measured by _DropdownMenuBody to compute the preferred width.
+        // Measuring the menu items is not enough because the menu items and the text field use
+        // different text styles, so the text field could be too narrow to display the selected
+        // label. See https://github.com/flutter/flutter/issues/170780.
         //
         // The preferred width is not used when the width is fixed by [DropdownMenu.width] or
         // when the text field is expanded with [DropdownMenu.expandedInsets], so the entry labels
-        // are only built when both are null.
-        Widget? entryLabels;
+        // are only measured when both are null.
+        var entryLabels = const <String>[];
+        TextStyle? entryLabelStyle;
+        double? minLeadingIconWidth;
+        double? minTrailingIconWidth;
         if (widget.width == null &&
             widget.expandedInsets == null &&
             widget.dropdownMenuEntries.isNotEmpty) {
-          // The text style used by the text field, see TextField.build.
-          final TextStyle? textFieldStyle =
-              (useMaterial3 ? themeData.textTheme.bodyLarge : themeData.textTheme.titleMedium)
-                  ?.merge(effectiveTextStyle) ??
-              effectiveTextStyle;
+          entryLabels = <String>[
+            for (final DropdownMenuEntry<T> entry in widget.dropdownMenuEntries) entry.label,
+          ];
 
-          // The leading and trailing children of _DropdownMenuBody already account for most of
-          // the horizontal space the text field adds around its text. This padding mimics the
-          // remaining space. It won't be correct if non default values are used.
-          //
-          // 4 pixels on each side cover the caret and the gap between the text and the
-          // trailing icon. See RenderEditable.floatingCursorAddedMargin.
-          var startPadding = 4.0;
-          var endPadding = 4.0;
-          if (effectiveDecoration.prefixIcon != null) {
-            // The text field reserves at least kMinInteractiveDimension pixels for the leading
-            // icon and adds a 4 pixels gap, while the leading child only adds 8 pixels on each
-            // side of the icon, which is 24 pixels wide by default.
-            startPadding += kMinInteractiveDimension + 4.0 - (24.0 + 2 * 8.0);
-          }
-          if (effectiveDecoration.suffixIcon == null) {
-            // Without a trailing icon, the text field adds its end content padding.
-            endPadding += 12.0;
-          }
-
-          entryLabels = ExcludeSemantics(
-            child: Padding(
-              padding: EdgeInsetsDirectional.only(start: startPadding, end: endPadding),
-              // Fill the available width, like the menu items do, so that _DropdownMenuBody is
-              // as wide as the text field even when the menu items do not contribute to its
-              // width, for instance when dropdownMenuEntries was initially empty.
-              child: Stack(
-                fit: StackFit.expand,
-                children: <Widget>[
-                  for (final DropdownMenuEntry<T> entry in widget.dropdownMenuEntries)
-                    Text(entry.label, style: textFieldStyle, maxLines: 1),
-                ],
-              ),
-            ),
+          // The text style used by the text field, see TextField.build and EditableText.
+          final TextStyle? textStyle = WidgetStateProperty.resolveAs<TextStyle?>(
+            effectiveTextStyle,
+            <WidgetState>{if (!widget.enabled) WidgetState.disabled},
           );
+          entryLabelStyle =
+              (useMaterial3 ? themeData.textTheme.bodyLarge : themeData.textTheme.titleMedium)
+                  ?.merge(textStyle) ??
+              textStyle;
+          if (MediaQuery.boldTextOf(context)) {
+            entryLabelStyle = (entryLabelStyle ?? const TextStyle()).merge(
+              const TextStyle(fontWeight: FontWeight.bold),
+            );
+          }
+
+          // The minimum widths of the leading and trailing icons in the text field, see
+          // InputDecorator.
+          final InputDecoration decoration = effectiveDecoration.applyDefaults(
+            themeData.inputDecorationTheme,
+          );
+          final BoxConstraints defaultIconConstraints =
+              (decoration.visualDensity ?? themeData.visualDensity).effectiveConstraints(
+                const BoxConstraints(
+                  minWidth: kMinInteractiveDimension,
+                  minHeight: kMinInteractiveDimension,
+                ),
+              );
+          if (decoration.prefixIcon != null) {
+            minLeadingIconWidth =
+                (decoration.prefixIconConstraints ?? defaultIconConstraints).minWidth;
+          }
+          if (decoration.suffixIcon != null) {
+            minTrailingIconWidth =
+                (decoration.suffixIconConstraints ?? defaultIconConstraints).minWidth;
+          }
         }
 
         // If [expandedInsets] is not null, the width of the text field should depend
@@ -1420,6 +1429,14 @@ class _DropdownMenuState<T> extends State<DropdownMenu<T>> {
             ? textField
             : _DropdownMenuBody(
                 width: widget.width,
+                entryLabels: entryLabels,
+                entryLabelStyle: entryLabelStyle,
+                textDirection: textDirection,
+                textScaler: MediaQuery.textScalerOf(context),
+                locale: Localizations.maybeLocaleOf(context),
+                minLeadingIconWidth: minLeadingIconWidth,
+                minTrailingIconWidth: minTrailingIconWidth,
+                useMaterial3: useMaterial3,
                 // The children, except the text field, are used to compute the preferred width,
                 // which is the width of the longest children, plus the width of trailingButton
                 // and leadingButton.
@@ -1433,7 +1450,6 @@ class _DropdownMenuState<T> extends State<DropdownMenu<T>> {
                 children: <Widget>[
                   textField,
                   ..._initialMenu!,
-                  ?entryLabels,
                   if (effectiveLabel != null)
                     ExcludeSemantics(
                       child: Padding(
@@ -1447,7 +1463,7 @@ class _DropdownMenuState<T> extends State<DropdownMenu<T>> {
                     // TODO(bleroux): find a more accurate way to get the correct width.
                     // This padding is used to mimic default input decorator padding.
                     // It won't be correct if non default values are used.
-                    padding: const EdgeInsets.all(8.0),
+                    padding: const EdgeInsets.all(_kLeadingIconPadding),
                     child: effectiveDecoration.prefixIcon ?? const SizedBox.shrink(),
                   ),
                 ],
@@ -1575,18 +1591,70 @@ class _EnterIntent extends Intent {
 }
 
 class _DropdownMenuBody extends MultiChildRenderObjectWidget {
-  const _DropdownMenuBody({super.children, this.width});
+  const _DropdownMenuBody({
+    super.children,
+    this.width,
+    required this.entryLabels,
+    required this.entryLabelStyle,
+    required this.textDirection,
+    required this.textScaler,
+    required this.locale,
+    required this.minLeadingIconWidth,
+    required this.minTrailingIconWidth,
+    required this.useMaterial3,
+  });
 
   final double? width;
 
+  // The labels of the entries, measured to make the text field wide enough to display the label
+  // of the selected entry. Empty when the preferred width is not needed.
+  final List<String> entryLabels;
+
+  // The text style used by the text field to display the label of the selected entry.
+  final TextStyle? entryLabelStyle;
+
+  final TextDirection textDirection;
+
+  final TextScaler textScaler;
+
+  final Locale? locale;
+
+  // The minimum width of the leading icon in the text field, or null if there is no leading icon.
+  final double? minLeadingIconWidth;
+
+  // The minimum width of the trailing icon in the text field, or null if there is no trailing
+  // icon.
+  final double? minTrailingIconWidth;
+
+  final bool useMaterial3;
+
   @override
   _RenderDropdownMenuBody createRenderObject(BuildContext context) {
-    return _RenderDropdownMenuBody(width: width);
+    return _RenderDropdownMenuBody(
+      width: width,
+      entryLabels: entryLabels,
+      entryLabelStyle: entryLabelStyle,
+      textDirection: textDirection,
+      textScaler: textScaler,
+      locale: locale,
+      minLeadingIconWidth: minLeadingIconWidth,
+      minTrailingIconWidth: minTrailingIconWidth,
+      useMaterial3: useMaterial3,
+    );
   }
 
   @override
   void updateRenderObject(BuildContext context, _RenderDropdownMenuBody renderObject) {
-    renderObject.width = width;
+    renderObject
+      ..width = width
+      ..entryLabels = entryLabels
+      ..entryLabelStyle = entryLabelStyle
+      ..textDirection = textDirection
+      ..textScaler = textScaler
+      ..locale = locale
+      ..minLeadingIconWidth = minLeadingIconWidth
+      ..minTrailingIconWidth = minTrailingIconWidth
+      ..useMaterial3 = useMaterial3;
   }
 }
 
@@ -1595,8 +1663,19 @@ class _DropdownMenuBodyParentData extends ContainerBoxParentData<RenderBox> {}
 class _RenderDropdownMenuBody extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _DropdownMenuBodyParentData>,
-        RenderBoxContainerDefaultsMixin<RenderBox, _DropdownMenuBodyParentData> {
-  _RenderDropdownMenuBody({this._width});
+        RenderBoxContainerDefaultsMixin<RenderBox, _DropdownMenuBodyParentData>,
+        RelayoutWhenSystemFontsChangeMixin {
+  _RenderDropdownMenuBody({
+    this._width,
+    required this._entryLabels,
+    required this._entryLabelStyle,
+    required this._textDirection,
+    required this._textScaler,
+    required this._locale,
+    required this._minLeadingIconWidth,
+    required this._minTrailingIconWidth,
+    required this._useMaterial3,
+  });
 
   double? get width => _width;
   double? _width;
@@ -1606,6 +1685,157 @@ class _RenderDropdownMenuBody extends RenderBox
     }
     _width = value;
     markNeedsLayout();
+  }
+
+  List<String> get entryLabels => _entryLabels;
+  List<String> _entryLabels;
+  set entryLabels(List<String> value) {
+    if (listEquals(_entryLabels, value)) {
+      return;
+    }
+    _entryLabels = value;
+    _markNeedsEntryLabelsLayout();
+  }
+
+  TextStyle? get entryLabelStyle => _entryLabelStyle;
+  TextStyle? _entryLabelStyle;
+  set entryLabelStyle(TextStyle? value) {
+    if (_entryLabelStyle == value) {
+      return;
+    }
+    _entryLabelStyle = value;
+    _markNeedsEntryLabelsLayout();
+  }
+
+  TextDirection get textDirection => _textDirection;
+  TextDirection _textDirection;
+  set textDirection(TextDirection value) {
+    if (_textDirection == value) {
+      return;
+    }
+    _textDirection = value;
+    _markNeedsEntryLabelsLayout();
+  }
+
+  TextScaler get textScaler => _textScaler;
+  TextScaler _textScaler;
+  set textScaler(TextScaler value) {
+    if (_textScaler == value) {
+      return;
+    }
+    _textScaler = value;
+    _markNeedsEntryLabelsLayout();
+  }
+
+  Locale? get locale => _locale;
+  Locale? _locale;
+  set locale(Locale? value) {
+    if (_locale == value) {
+      return;
+    }
+    _locale = value;
+    _markNeedsEntryLabelsLayout();
+  }
+
+  double? get minLeadingIconWidth => _minLeadingIconWidth;
+  double? _minLeadingIconWidth;
+  set minLeadingIconWidth(double? value) {
+    if (_minLeadingIconWidth == value) {
+      return;
+    }
+    _minLeadingIconWidth = value;
+    markNeedsLayout();
+  }
+
+  double? get minTrailingIconWidth => _minTrailingIconWidth;
+  double? _minTrailingIconWidth;
+  set minTrailingIconWidth(double? value) {
+    if (_minTrailingIconWidth == value) {
+      return;
+    }
+    _minTrailingIconWidth = value;
+    markNeedsLayout();
+  }
+
+  bool get useMaterial3 => _useMaterial3;
+  bool _useMaterial3;
+  set useMaterial3(bool value) {
+    if (_useMaterial3 == value) {
+      return;
+    }
+    _useMaterial3 = value;
+    markNeedsLayout();
+  }
+
+  final TextPainter _entryLabelPainter = TextPainter(maxLines: 1);
+
+  // The width of the widest entry label, computed lazily by _measureEntryLabels.
+  double? _entryLabelsWidth;
+
+  void _markNeedsEntryLabelsLayout() {
+    _entryLabelsWidth = null;
+    markNeedsLayout();
+  }
+
+  double _measureEntryLabels() {
+    _entryLabelPainter
+      ..textDirection = textDirection
+      ..textScaler = textScaler
+      ..locale = locale;
+    var maxWidth = 0.0;
+    for (final String label in entryLabels) {
+      _entryLabelPainter
+        ..text = TextSpan(text: label, style: entryLabelStyle)
+        ..layout();
+      maxWidth = math.max(maxWidth, _entryLabelPainter.maxIntrinsicWidth);
+    }
+    return maxWidth;
+  }
+
+  // The width the text field needs to display the widest entry label without clipping it.
+  //
+  // This mimics the horizontal space that the text field adds around its text (see
+  // InputDecorator and RenderEditable) using the actual widths of the leading child (the leading
+  // icon padded by _kLeadingIconPadding on each side) and of the trailing child (the trailing
+  // icon). It won't be correct if non default content padding is used.
+  double _computeEntryLabelsWidth(double height) {
+    if (entryLabels.isEmpty) {
+      return 0.0;
+    }
+    final double labelWidth = _entryLabelsWidth ??= _measureEntryLabels();
+    final RenderBox leadingChild = lastChild!;
+    final RenderBox trailingChild = childBefore(leadingChild)!;
+    // The gap between the text and the leading or trailing icon, see InputDecorator.
+    final iconGap = useMaterial3 ? 4.0 : 0.0;
+    // The default horizontal content padding, plus the outline gap in Material 3, used when
+    // there is no leading or trailing icon. See InputDecorator.
+    final contentPadding = useMaterial3 ? 16.0 : 12.0;
+    final double leadingWidth = switch (minLeadingIconWidth) {
+      final double minWidth =>
+        math.max(minWidth, leadingChild.getMaxIntrinsicWidth(height) - 2 * _kLeadingIconPadding) +
+            iconGap,
+      null => contentPadding,
+    };
+    final double trailingWidth = switch (minTrailingIconWidth) {
+      final double minWidth =>
+        math.max(minWidth, trailingChild.getMaxIntrinsicWidth(height)) + iconGap,
+      null => contentPadding,
+    };
+    // Rounded up so that floating-point rounding errors can't clip the label.
+    return (leadingWidth + labelWidth + _kCaretMargin + trailingWidth).ceilToDouble();
+  }
+
+  @override
+  void systemFontsDidChange() {
+    super.systemFontsDidChange();
+    _entryLabelPainter.markNeedsLayout();
+    _entryLabelsWidth = null;
+  }
+
+  @override
+  void dispose() {
+    _entryLabelPainter.dispose();
+    super.dispose();
   }
 
   @override
@@ -1647,6 +1877,13 @@ class _RenderDropdownMenuBody extends RenderBox
     }
 
     assert(maxHeight != null);
+    // The menu items fill the available width, but there might be no menu items, for instance
+    // when dropdownMenuEntries was initially empty (see _initialMenu). Make sure that this is as
+    // wide as the text field when the entry labels determine the preferred width.
+    maxWidth = math.max(
+      maxWidth,
+      math.min(_computeEntryLabelsWidth(constraints.maxHeight), widthConstraint),
+    );
     maxWidth = math.max(_kMinimumWidth, maxWidth);
     size = constraints.constrain(Size(width ?? maxWidth, maxHeight!));
   }
@@ -1687,6 +1924,11 @@ class _RenderDropdownMenuBody extends RenderBox
     }
 
     assert(maxHeight != null);
+    // See performLayout.
+    maxWidth = math.max(
+      maxWidth,
+      math.min(_computeEntryLabelsWidth(constraints.maxHeight), widthConstraint),
+    );
     maxWidth = math.max(_kMinimumWidth, maxWidth);
     return constraints.constrain(Size(width ?? maxWidth, maxHeight!));
   }
@@ -1742,6 +1984,7 @@ class _RenderDropdownMenuBody extends RenderBox
       child = childParentData.nextSibling;
     }
 
+    width = math.max(width, _computeEntryLabelsWidth(height));
     return math.max(width, _kMinimumWidth);
   }
 

@@ -839,6 +839,18 @@ void main() {
       expect(renderEditable.maxScrollExtent, 0.0);
     }
 
+    void expectSelectedLabelFitsWithoutExtraSpace(WidgetTester tester) {
+      expectSelectedLabelIsNotClipped(tester);
+      final RenderEditable renderEditable = tester
+          .state<EditableTextState>(find.byType(EditableText))
+          .renderEditable;
+      // The preferred width is rounded up to the nearest pixel.
+      expect(
+        renderEditable.size.width - renderEditable.getMaxIntrinsicWidth(double.infinity),
+        lessThan(1.0),
+      );
+    }
+
     testWidgets('with default configuration', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
@@ -848,7 +860,7 @@ void main() {
         ),
       );
 
-      expectSelectedLabelIsNotClipped(tester);
+      expectSelectedLabelFitsWithoutExtraSpace(tester);
     });
 
     testWidgets('when the entry is selected from the menu', (WidgetTester tester) async {
@@ -879,7 +891,56 @@ void main() {
         ),
       );
 
-      expectSelectedLabelIsNotClipped(tester);
+      expectSelectedLabelFitsWithoutExtraSpace(tester);
+    });
+
+    testWidgets('with a small leading icon', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: DropdownMenu<int>(
+              initialSelection: 1,
+              leadingIcon: Icon(Icons.search, size: 16.0),
+              dropdownMenuEntries: entries,
+            ),
+          ),
+        ),
+      );
+
+      expectSelectedLabelFitsWithoutExtraSpace(tester);
+    });
+
+    testWidgets('with a wide leading widget', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: DropdownMenu<int>(
+              initialSelection: 1,
+              leadingIcon: IconButton(onPressed: null, icon: Icon(Icons.search)),
+              dropdownMenuEntries: entries,
+            ),
+          ),
+        ),
+      );
+
+      expectSelectedLabelFitsWithoutExtraSpace(tester);
+    });
+
+    testWidgets('with a leading icon and compact visual density', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(visualDensity: VisualDensity.compact),
+          home: const Scaffold(
+            body: DropdownMenu<int>(
+              initialSelection: 1,
+              leadingIcon: Icon(Icons.search),
+              dropdownMenuEntries: entries,
+            ),
+          ),
+        ),
+      );
+
+      expectSelectedLabelFitsWithoutExtraSpace(tester);
     });
 
     testWidgets('without a trailing icon', (WidgetTester tester) async {
@@ -922,6 +983,24 @@ void main() {
             body: DropdownMenu<int>(
               initialSelection: 1,
               textStyle: TextStyle(fontSize: 20.0),
+              dropdownMenuEntries: entries,
+            ),
+          ),
+        ),
+      );
+
+      expectSelectedLabelIsNotClipped(tester);
+    });
+
+    testWidgets('with a WidgetStateTextStyle', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: DropdownMenu<int>(
+              initialSelection: 1,
+              textStyle: WidgetStateTextStyle.resolveWith(
+                (Set<WidgetState> states) => const TextStyle(fontSize: 20.0),
+              ),
               dropdownMenuEntries: entries,
             ),
           ),
@@ -990,6 +1069,23 @@ void main() {
       await tester.pumpAndSettle();
 
       expectSelectedLabelIsNotClipped(tester);
+    });
+
+    testWidgets('without adding the entry labels to the widget tree', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: DropdownMenu<int>(
+              dropdownMenuEntries: <DropdownMenuEntry<int>>[
+                DropdownMenuEntry<int>(value: 0, label: longLabel, labelWidget: Text('Item')),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      // The entry label is only displayed once the entry is selected.
+      expect(find.text(longLabel), findsNothing);
     });
   });
 
