@@ -1595,9 +1595,6 @@ This is called by the generated Dart code and is not intended for direct use.'''
     final params = baseParams.isEmpty
         ? 'pigeonCallback: $callbackType'
         : '$baseParams, pigeonCallback: $callbackType';
-    final List<Parameter> encodedParameters = hybrid
-        ? nativeInteropEncodedParameters(method.parameters)
-        : const <Parameter>[];
 
     indent.writeln('@Keep');
     indent.writeScoped('fun ${method.name}($params): $handleType {', '}', () {
@@ -1605,33 +1602,9 @@ This is called by the generated Dart code and is not intended for direct use.'''
         'val ${varNamePrefix}api = this.api ?: throw $errorClassName("unregistered-instance", "${api.name} has not been registered.")',
       );
       indent.writeScoped('try {', '}', () {
-        final arguments = <String>[];
-        if (hybrid) {
-          if (encodedParameters.isNotEmpty) {
-            indent.writeln(
-              'val ${varNamePrefix}decodedArgs = $codec.decodeArguments($nativeInteropArgsParameterName)',
-            );
-          }
-          var encodedIndex = 0;
-          for (final (int index, Parameter parameter) in method.parameters.indexed) {
-            if (isNativeInteropDirectType(parameter.type)) {
-              arguments.add(
-                _hybridDirectToKotlin(_getArgumentName(index, parameter), parameter.type),
-              );
-            } else {
-              final argName = '${varNamePrefix}arg_${_getArgumentName(index, parameter)}';
-              indent.writeln(
-                'val $argName = ${_cast(indent, '${varNamePrefix}decodedArgs[$encodedIndex]', type: parameter.type)}',
-              );
-              encodedIndex++;
-              arguments.add(argName);
-            }
-          }
-        } else {
-          for (final Parameter parameter in method.parameters) {
-            arguments.add(parameter.name);
-          }
-        }
+        final List<String> arguments = hybrid
+            ? _writeJniHybridDecodeArguments(indent, method.parameters, codec)
+            : <String>[for (final Parameter parameter in method.parameters) parameter.name];
 
         if (method.isAsynchronousCallback) {
           final String elementType = _nullSafeKotlinTypeForDartType(method.returnType);
@@ -1679,6 +1652,38 @@ This is called by the generated Dart code and is not intended for direct use.'''
     });
   }
 
+  /// Decodes hybrid JNI parameters into local variables and returns the Kotlin
+  /// argument expressions for invoking the host API implementation.
+  List<String> _writeJniHybridDecodeArguments(
+    Indent indent,
+    List<Parameter> parameters,
+    String codec,
+  ) {
+    final List<Parameter> encodedParameters = nativeInteropEncodedParameters(parameters);
+    if (encodedParameters.isNotEmpty) {
+      indent.writeln(
+        'val ${varNamePrefix}decodedArgs = $codec.decodeArguments($nativeInteropArgsParameterName)',
+      );
+    }
+    var encodedIndex = 0;
+    final arguments = <String>[];
+    for (final (int index, Parameter parameter) in parameters.indexed) {
+      if (isNativeInteropDirectType(parameter.type)) {
+        arguments.add(_hybridDirectToKotlin(_getArgumentName(index, parameter), parameter.type));
+      } else {
+        // Prefixed so that it can't shadow a directly passed parameter,
+        // such as `itemsArg` alongside an encoded `items`.
+        final argName = '${varNamePrefix}arg_${_getArgumentName(index, parameter)}';
+        indent.writeln(
+          'val $argName = ${_cast(indent, '${varNamePrefix}decodedArgs[$encodedIndex]', type: parameter.type)}',
+        );
+        encodedIndex++;
+        arguments.add(argName);
+      }
+    }
+    return arguments;
+  }
+
   /// Writes the hybrid transport entry point for the host API [method].
   ///
   /// Direct values are passed as their own arguments and return values. All
@@ -1692,7 +1697,6 @@ This is called by the generated Dart code and is not intended for direct use.'''
   ) {
     final String codec = _interopCodecName(generatorOptions);
     final String errorClassName = _getErrorClassName(generatorOptions);
-    final List<Parameter> encodedParameters = nativeInteropEncodedParameters(method.parameters);
     final suspend = method.isAsynchronous ? 'suspend ' : '';
     indent.writeScoped(
       '${suspend}fun ${method.name}(${_hybridEntryPointParameters(method.parameters)})${_hybridEntryPointReturnType(method.returnType)} {',
@@ -1702,29 +1706,11 @@ This is called by the generated Dart code and is not intended for direct use.'''
           'val ${varNamePrefix}api = this.api ?: throw $errorClassName("unregistered-instance", "${api.name} has not been registered.")',
         );
         indent.writeScoped('try {', '}', () {
-          if (encodedParameters.isNotEmpty) {
-            indent.writeln(
-              'val ${varNamePrefix}decodedArgs = $codec.decodeArguments($nativeInteropArgsParameterName)',
-            );
-          }
-          var encodedIndex = 0;
-          final arguments = <String>[];
-          for (final (int index, Parameter parameter) in method.parameters.indexed) {
-            if (isNativeInteropDirectType(parameter.type)) {
-              arguments.add(
-                _hybridDirectToKotlin(_getArgumentName(index, parameter), parameter.type),
-              );
-            } else {
-              // Prefixed so that it can't shadow a directly passed parameter,
-              // such as `itemsArg` alongside an encoded `items`.
-              final argName = '${varNamePrefix}arg_${_getArgumentName(index, parameter)}';
-              indent.writeln(
-                'val $argName = ${_cast(indent, '${varNamePrefix}decodedArgs[$encodedIndex]', type: parameter.type)}',
-              );
-              encodedIndex++;
-              arguments.add(argName);
-            }
-          }
+          final List<String> arguments = _writeJniHybridDecodeArguments(
+            indent,
+            method.parameters,
+            codec,
+          );
           final call = '${varNamePrefix}api.${method.name}(${arguments.join(', ')})';
           if (method.returnType.isVoid) {
             indent.writeln(call);

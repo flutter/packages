@@ -343,6 +343,7 @@ void _errorOnJniPropertyCollisions(List<Error> errors, Root root) {
     for (final Method method in api.methods) {
       final bool isGetter =
           !method.isAsynchronous &&
+          !method.isStream &&
           method.parameters.isEmpty &&
           !method.returnType.isVoid &&
           RegExp(r'^get[A-Z]').hasMatch(method.name);

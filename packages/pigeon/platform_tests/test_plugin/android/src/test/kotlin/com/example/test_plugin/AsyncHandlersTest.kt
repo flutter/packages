@@ -4,6 +4,8 @@
 
 package com.example.test_plugin
 
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.embedding.engine.dart.DartExecutor
 import io.flutter.plugin.common.BinaryMessenger
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -12,6 +14,9 @@ import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
 import java.nio.ByteBuffer
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -567,9 +572,9 @@ internal class AsyncHandlersTest {
     assertTrue(callbackClosed)
   }
 
-  private fun mockInteropStreamEngine(id: Long): io.flutter.embedding.engine.FlutterEngine {
-    val executor = mockk<io.flutter.embedding.engine.dart.DartExecutor>()
-    val engine = mockk<io.flutter.embedding.engine.FlutterEngine>()
+  private fun mockInteropStreamEngine(id: Long): FlutterEngine {
+    val executor = mockk<DartExecutor>()
+    val engine = mockk<FlutterEngine>()
     every { engine.engineId } returns id
     every { engine.dartExecutor } returns executor
     return engine
@@ -592,8 +597,8 @@ internal class AsyncHandlersTest {
   @Test
   fun testJniHostStreamUnregisterCancelsActiveFlowAndCallbackStreams() {
     val api = mockk<NativeInteropStreamHostApi>()
-    val flowDataLatch = java.util.concurrent.CountDownLatch(1)
-    val flowCancelledLatch = java.util.concurrent.CountDownLatch(1)
+    val flowDataLatch = CountDownLatch(1)
+    val flowCancelledLatch = CountDownLatch(1)
     var callbackClosed = false
     every { api.streamNumbers(99L, 0L) } returns
         flow {
@@ -619,7 +624,7 @@ internal class AsyncHandlersTest {
         NativeInteropStreamHostApiRegistrar.pigeonResolveInstance(9001L, Long.MIN_VALUE, name)
     assertNotNull(resolved)
 
-    val dataCount = java.util.concurrent.atomic.AtomicInteger(0)
+    val dataCount = AtomicInteger(0)
     val flowCallback =
         jniStreamCallback(
             onData = {
@@ -631,13 +636,13 @@ internal class AsyncHandlersTest {
 
     resolved!!.streamNumbers(99L, 0L, flowCallback)
     resolved.streamViaCallback("cb", 1L, cbCallback)
-    assertTrue(flowDataLatch.await(5, java.util.concurrent.TimeUnit.SECONDS))
+    assertTrue(flowDataLatch.await(5, TimeUnit.SECONDS))
     assertEquals(2, dataCount.get())
     assertEquals(1L, flowCancelledLatch.count)
     assertFalse(callbackClosed)
 
     registrar.unregister(api, engine, name)
-    assertTrue(flowCancelledLatch.await(5, java.util.concurrent.TimeUnit.SECONDS))
+    assertTrue(flowCancelledLatch.await(5, TimeUnit.SECONDS))
     assertTrue(callbackClosed)
   }
 
@@ -693,10 +698,10 @@ internal class AsyncHandlersTest {
   }
 
   @Test
-  fun testJniEventSinkErrorAndEndOfStreamAreIdempotentWithoutAttachOnClosed() {
-    val dataCount = java.util.concurrent.atomic.AtomicInteger(0)
+  fun testJniEventSinkErrorIsIdempotentWithoutAttachOnClosed() {
+    val dataCount = AtomicInteger(0)
     val errorCodes = mutableListOf<String>()
-    val doneCount = java.util.concurrent.atomic.AtomicInteger(0)
+    val doneCount = AtomicInteger(0)
     val callback =
         jniStreamCallback(
             onData = { dataCount.incrementAndGet() },
@@ -717,13 +722,28 @@ internal class AsyncHandlersTest {
     assertEquals(1, dataCount.get())
     assertEquals(listOf("err_code"), errorCodes)
     assertEquals(0, doneCount.get())
+  }
+
+  @Test
+  fun testJniEventSinkEndOfStreamIsIdempotentWithoutAttachOnClosed() {
+    val dataCount = AtomicInteger(0)
+    val errorCount = AtomicInteger(0)
+    val doneCount = AtomicInteger(0)
+    val callback =
+        jniStreamCallback(
+            onData = { dataCount.incrementAndGet() },
+            onError = { _, _, _ -> errorCount.incrementAndGet() },
+            onDone = { doneCount.incrementAndGet() },
+        )
 
     // Direct sink without attachOnClosed() must still deliver onDone and ignore subsequent calls.
     val doneSink = NativeInteropTestsPigeonEventSink<String>(callback)
     doneSink.endOfStream()
     doneSink.success("ignored")
+    doneSink.error("ignored_err", null, null)
     doneSink.endOfStream()
-    assertEquals(1, dataCount.get())
+    assertEquals(0, dataCount.get())
+    assertEquals(0, errorCount.get())
     assertEquals(1, doneCount.get())
   }
 
@@ -737,13 +757,16 @@ internal class AsyncHandlersTest {
   }
 
   @Test
-  fun testJniCancelHandleIsIdempotentAndReencodesFlutterErrorDetails() {
+  fun testJniCancelHandleIsIdempotent() {
     var cancelCalls = 0
     val handle = NativeInteropTestsPigeonStreamCancelHandle { cancelCalls++ }
     handle.cancel()
     handle.cancel()
     assertEquals(1, cancelCalls)
+  }
 
+  @Test
+  fun testJniCancelHandleReencodesFlutterErrorDetails() {
     val throwingHandle = NativeInteropTestsPigeonStreamCancelHandle {
       throw NativeInteropTestsError("close_err", "close msg", "raw_details")
     }
@@ -779,7 +802,7 @@ internal class AsyncHandlersTest {
         NativeInteropStreamHostApiRegistrar.pigeonResolveInstance(9003L, Long.MIN_VALUE, name)
     assertNotNull(resolved)
 
-    val dataCount = java.util.concurrent.atomic.AtomicInteger(0)
+    val dataCount = AtomicInteger(0)
     val callback = jniStreamCallback(onData = { dataCount.incrementAndGet() })
 
     var thrown: NativeInteropTestsError? = null

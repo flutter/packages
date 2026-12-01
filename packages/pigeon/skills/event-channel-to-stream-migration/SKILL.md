@@ -184,5 +184,5 @@ func streamEvents(
 
 - [ ] No remaining `@EventChannelApi`, `KotlinEventChannelOptions`, `SwiftEventChannelOptions`, `*StreamHandler.register`, or unprefixed `PigeonEventSink` references.
 - [ ] All multi-listener Dart call sites either intentionally open independent subscriptions or use `.asBroadcastStream()`.
-- [ ] Plugin detach calls `setUp(messenger, null)` / `setUp(binaryMessenger: ..., api: nil)` to cancel active streams.
+- [ ] Plugin detach calls `setUp(messenger, null)` / `setUp(binaryMessenger: ..., api: nil)` (or `unregister(...)` under Native Interop `useJni`/`useFfi`) to cancel active streams.
 - [ ] `dart analyze`, Dart unit tests, Android Gradle build/tests, and iOS/macOS Xcode build/tests pass.

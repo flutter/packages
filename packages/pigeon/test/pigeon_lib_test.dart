@@ -3155,6 +3155,54 @@ abstract class Api {
       expect(errors[0].message, contains('Parameter "pigeonCallback" in streaming method "watch"'));
     });
 
+    test('Kotlin JNI allows zero-arg get* Stream<T> alongside matching method name', () {
+      final Directory tempDir = Directory.systemTemp.createTempSync('pigeon_stream_collision_');
+      try {
+        File('${tempDir.path}/pubspec.yaml').writeAsStringSync('''
+name: my_package
+dependencies:
+  jni: ^1.0.0
+dev_dependencies:
+  jnigen: ^1.0.0
+''');
+        final root = Root(
+          apis: <Api>[
+            AstHostApi(
+              name: 'Api',
+              methods: <Method>[
+                Method(
+                  name: 'getEvents',
+                  returnType: const TypeDeclaration(baseName: 'int', isNullable: false),
+                  parameters: <Parameter>[],
+                  location: ApiLocation.host,
+                  isStream: true,
+                ),
+                Method(
+                  name: 'events',
+                  returnType: const TypeDeclaration(baseName: 'int', isNullable: false),
+                  parameters: <Parameter>[],
+                  location: ApiLocation.host,
+                ),
+              ],
+            ),
+          ],
+          classes: <Class>[],
+          enums: <Enum>[],
+        );
+        final InternalPigeonOptions options = InternalPigeonOptions.fromPigeonOptions(
+          PigeonOptions(
+            dartOut: '${tempDir.path}/lib/messages.g.dart',
+            kotlinOut: '${tempDir.path}/android/Messages.g.kt',
+            kotlinOptions: const KotlinOptions(useJni: true),
+            dartPackageName: 'my_package',
+          ),
+        );
+        expect(const JnigenConfigGeneratorAdapter().validate(options, root), isEmpty);
+      } finally {
+        tempDir.deleteSync(recursive: true);
+      }
+    });
+
     test('Kotlin without JNI allows Stream return types', () {
       final List<Error> errors = validate(
         const KotlinGeneratorAdapter(),

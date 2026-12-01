@@ -2979,45 +2979,28 @@ if (wrapped == nil) {
       () {
         indent.writeScoped('do {', '}', () {
           indent.writeln('let activeApi = try resolveApi()');
-          final argumentValues = <String>[];
+          final String arguments;
           if (hybrid) {
-            if (encodedParameters.isNotEmpty) {
-              indent.writeln(
-                'var reader = ${prefix}PigeonInteropReader($nativeInteropArgsParameterName)',
-              );
-              indent.writeln('reader.readListHeader()');
-            }
-            for (final (int index, Parameter parameter) in method.parameters.indexed) {
-              if (isNativeInteropDirectType(parameter.type)) {
-                argumentValues.add(
-                  _hybridSwiftParameterToSwift(
-                    _hybridSwiftParameterName(parameter),
-                    parameter.type,
-                    codec,
-                  ),
-                );
-              } else {
-                final String argName = _getSafeArgumentName(index, parameter);
-                indent.writeln(
-                  'let $argName = ${_swiftInteropRead(parameter.type, reader: 'reader')}',
-                );
-                argumentValues.add(argName);
-              }
-            }
+            arguments = _writeFfiHybridDecodeArguments(
+              indent,
+              method.parameters,
+              components,
+              prefix,
+              codec,
+            );
           } else {
-            for (final (int index, Parameter parameter) in method.parameters.indexed) {
-              argumentValues.add(
+            final argumentValues = <String>[
+              for (final (int index, Parameter parameter) in method.parameters.indexed)
                 _varToSwift(_getSafeArgumentName(index, parameter), parameter.type),
-              );
-            }
+            ];
+            arguments = indexMap(components.arguments, (
+              int index,
+              _SwiftFunctionArgument argument,
+            ) {
+              final label = argument.label == '_' ? '' : '${argument.label ?? argument.name}: ';
+              return '$label${argumentValues[index]}';
+            }).join(', ');
           }
-          final String arguments = indexMap(components.arguments, (
-            int index,
-            _SwiftFunctionArgument argument,
-          ) {
-            final label = argument.label == '_' ? '' : '${argument.label ?? argument.name}: ';
-            return '$label${argumentValues[index]}';
-          }).join(', ');
           final String elementType = _nullSafeSwiftTypeForDartType(
             method.returnType,
             ffiTypedData: true,
@@ -3069,6 +3052,38 @@ if (wrapped == nil) {
   }
 
   /// Writes the hybrid transport entry point for the host API [method].
+  /// Decodes hybrid FFI parameters into Swift local variables and returns the
+  /// formatted Swift argument list for invoking the host API implementation.
+  String _writeFfiHybridDecodeArguments(
+    Indent indent,
+    List<Parameter> parameters,
+    _SwiftFunctionComponents components,
+    String prefix,
+    String codec,
+  ) {
+    final List<Parameter> encodedParameters = nativeInteropEncodedParameters(parameters);
+    if (encodedParameters.isNotEmpty) {
+      indent.writeln('var reader = ${prefix}PigeonInteropReader($nativeInteropArgsParameterName)');
+      indent.writeln('reader.readListHeader()');
+    }
+    final argumentValues = <String>[];
+    for (final (int index, Parameter parameter) in parameters.indexed) {
+      if (isNativeInteropDirectType(parameter.type)) {
+        argumentValues.add(
+          _hybridSwiftParameterToSwift(_hybridSwiftParameterName(parameter), parameter.type, codec),
+        );
+      } else {
+        final String argName = _getSafeArgumentName(index, parameter);
+        indent.writeln('let $argName = ${_swiftInteropRead(parameter.type, reader: 'reader')}');
+        argumentValues.add(argName);
+      }
+    }
+    return indexMap(components.arguments, (int index, _SwiftFunctionArgument argument) {
+      final label = argument.label == '_' ? '' : '${argument.label ?? argument.name}: ';
+      return '$label${argumentValues[index]}';
+    }).join(', ');
+  }
+
   void _writeFfiHybridHostEntryPoint(
     InternalSwiftOptions generatorOptions,
     Indent indent,
@@ -3099,37 +3114,13 @@ if (wrapped == nil) {
       () {
         indent.writeScoped('do {', '}', () {
           indent.writeln('let activeApi = try resolveApi()');
-          if (encodedParameters.isNotEmpty) {
-            indent.writeln(
-              'var reader = ${_classNamePrefix}PigeonInteropReader($nativeInteropArgsParameterName)',
-            );
-            indent.writeln('reader.readListHeader()');
-          }
-          final argumentValues = <String>[];
-          for (final (int index, Parameter parameter) in method.parameters.indexed) {
-            if (isNativeInteropDirectType(parameter.type)) {
-              argumentValues.add(
-                _hybridSwiftParameterToSwift(
-                  _hybridSwiftParameterName(parameter),
-                  parameter.type,
-                  codec,
-                ),
-              );
-            } else {
-              final String argName = _getSafeArgumentName(index, parameter);
-              indent.writeln(
-                'let $argName = ${_swiftInteropRead(parameter.type, reader: 'reader')}',
-              );
-              argumentValues.add(argName);
-            }
-          }
-          final String arguments = indexMap(components.arguments, (
-            int index,
-            _SwiftFunctionArgument argument,
-          ) {
-            final label = argument.label == '_' ? '' : '${argument.label ?? argument.name}: ';
-            return '$label${argumentValues[index]}';
-          }).join(', ');
+          final String arguments = _writeFfiHybridDecodeArguments(
+            indent,
+            method.parameters,
+            components,
+            _classNamePrefix,
+            codec,
+          );
           final bool returnsValue = !method.returnType.isVoid;
           final String swiftReturnType = returnsValue
               ? _nullSafeSwiftTypeForDartType(method.returnType, ffiTypedData: true)

@@ -3882,6 +3882,13 @@ name: foobar
               returnType: const TypeDeclaration(baseName: 'int', isNullable: false),
               isStream: true,
             ),
+            Method(
+              name: 'getEvents',
+              location: ApiLocation.host,
+              parameters: <Parameter>[],
+              returnType: const TypeDeclaration(baseName: 'int', isNullable: false),
+              isStream: true,
+            ),
           ],
         ),
       ],
@@ -3927,6 +3934,8 @@ name: foobar
     expect(jniOnlyCode, contains('_pigeonJniStream<int>('));
     expect(jniOnlyCode, contains('JniStreamsPigeonStreamCallback'));
     expect(jniOnlyCode, contains('JniStreamsPigeonStreamCancelHandle'));
+    expect(jniOnlyCode, contains('_jniApi.getEvents(pigeonVar_callback)'));
+    expect(jniOnlyCode, isNot(contains('_jniApi.events')));
     expect(jniOnlyCode, isNot(contains('_pigeonFfiStream')));
 
     final ffiOnlySink = StringBuffer();
@@ -4043,6 +4052,8 @@ name: foobar
         dartPackageName: DEFAULT_PACKAGE_NAME,
       );
       final objectsCode = objectsSink.toString();
+      expect(objectsCode, contains('class _PigeonJniBuffers'));
+      expect(objectsCode, contains('class _PigeonFfiBuffers'));
       expect(objectsCode, contains('ffi_bridge.StreamMode.values[mode.index]'));
       expect(objectsCode, contains('filter.toFfi()'));
       expect(objectsCode, contains('filter.toJni()'));

@@ -2478,58 +2478,13 @@ return ${generatorOptions.useJni ? 'await ' : ''}$completerVar.future;
                 '},',
                 () {
                   if (generatorOptions.useJniHybrid) {
-                    const String argsVar = nativeInteropArgsParameterName;
-                    final temporaries = <(String, bool)>[];
-                    final callArguments = <String>[];
-                    final List<Parameter> encodedParameters = nativeInteropEncodedParameters(
-                      method.parameters,
-                    );
-                    if (encodedParameters.isNotEmpty) {
-                      indent.writeln(
-                        'final JByteArray $argsVar = _PigeonJniBuffers.encode(<Object?>[${encodedParameters.map((Parameter p) => p.name).join(', ')}]);',
-                      );
-                      temporaries.add((argsVar, false));
-                    }
-                    for (final Parameter parameter in method.parameters) {
-                      final TypeDeclaration type = parameter.type;
-                      if (!isNativeInteropDirectType(type)) {
-                        continue;
-                      }
-                      if (type.isEnum) {
-                        callArguments.add(
-                          type.isNullable
-                              ? '${parameter.name}?.index ?? $nativeInteropNullEnumIndex'
-                              : '${parameter.name}.index',
-                        );
-                      } else if (isPrimitiveType(type) && !type.isNullable) {
-                        callArguments.add(parameter.name);
-                      } else {
-                        final _JniType jniType = _JniType.fromTypeDeclaration(type);
-                        final local = '${varNamePrefix}arg_${parameter.name}';
-                        indent.writeln(
-                          'final ${jniType.getJniCallReturnType(true)} $local = ${_dartToJniDirect(parameter.name, type)};',
-                        );
-                        temporaries.add((local, type.isNullable));
-                        callArguments.add(local);
-                      }
-                    }
-                    if (encodedParameters.isNotEmpty) {
-                      callArguments.add(argsVar);
-                    }
+                    final (:List<String> callArguments, :List<(String, bool)> temporaries) =
+                        _writeJniHybridHostArguments(indent, method.parameters);
                     callArguments.add('${varNamePrefix}callback');
                     final String call = jniMember.access('_jniApi', callArguments.join(', '));
-                    if (temporaries.isEmpty) {
+                    _writeWithJniTemporaries(indent, temporaries, () {
                       indent.writeln('return $call;');
-                    } else {
-                      indent.writeScoped('try {', '}', () {
-                        indent.writeln('return $call;');
-                      }, addTrailingNewline: false);
-                      indent.addScoped(' finally {', '}', () {
-                        for (final (String local, bool isNullable) in temporaries) {
-                          indent.writeln('$local${isNullable ? '?' : ''}.release();');
-                        }
-                      });
-                    }
+                    });
                   } else {
                     final String baseArgs = _getJniMethodCallArguments(method.parameters);
                     final allArgs = baseArgs.isEmpty
@@ -2550,57 +2505,43 @@ return ${generatorOptions.useJni ? 'await ' : ''}$completerVar.future;
             const onDataVar = '${varNamePrefix}onData';
             const onErrorVar = '${varNamePrefix}onError';
             const onDoneVar = '${varNamePrefix}onDone';
-            const String argsVar = nativeInteropArgsParameterName;
             indent.writeScoped('return _pigeonFfiStream<$returnTypeString>(', ');', () {
-              indent.writeScoped('start: ($onDataVar, $onErrorVar, $onDoneVar, $errorVar) {', '},', () {
-                final arguments = <(String, String)>[];
-                if (generatorOptions.useFfiHybrid) {
-                  final List<Parameter> encodedParameters = nativeInteropEncodedParameters(
-                    method.parameters,
-                  );
-                  if (encodedParameters.isNotEmpty) {
-                    indent.writeln(
-                      'final NSData $argsVar = _PigeonFfiBuffers.encode(<Object?>[${encodedParameters.map((Parameter p) => p.name).join(', ')}]);',
-                    );
-                  }
-                  for (final Parameter parameter in method.parameters) {
-                    if (isNativeInteropDirectType(parameter.type)) {
+              indent.writeScoped(
+                'start: ($onDataVar, $onErrorVar, $onDoneVar, $errorVar) {',
+                '},',
+                () {
+                  final List<(String, String)> arguments;
+                  if (generatorOptions.useFfiHybrid) {
+                    arguments = _writeFfiHybridHostArguments(indent, method.parameters);
+                  } else {
+                    arguments = <(String, String)>[];
+                    for (final Parameter parameter in method.parameters) {
+                      final _FfiType ffiType = _FfiType.fromTypeDeclaration(parameter.type);
+                      final paramExpr =
+                          '${parameter.name}${(parameter.type.isEnum && !parameter.type.isNullable) ? '.index' : ''}';
                       arguments.add((
                         parameter.name,
-                        _dartToFfiDirect(parameter.name, parameter.type),
+                        ffiType.getToFfiCall(parameter.type, paramExpr, ffiType),
                       ));
                     }
                   }
-                  if (encodedParameters.isNotEmpty) {
-                    arguments.add((argsVar, argsVar));
-                  }
-                } else {
-                  for (final Parameter parameter in method.parameters) {
-                    final _FfiType ffiType = _FfiType.fromTypeDeclaration(parameter.type);
-                    final paramExpr =
-                        '${parameter.name}${(parameter.type.isEnum && !parameter.type.isNullable) ? '.index' : ''}';
-                    arguments.add((
-                      parameter.name,
-                      ffiType.getToFfiCall(parameter.type, paramExpr, ffiType),
-                    ));
-                  }
-                }
-                arguments.addAll(const <(String, String)>[
-                  ('pigeonOnData', onDataVar),
-                  ('pigeonOnError', onErrorVar),
-                  ('pigeonOnDone', onDoneVar),
-                  ('wrappedError', errorVar),
-                ]);
-                final String methodCallName = _swiftObjcSelectorFirstPiece(
-                  method.name,
-                  arguments.first.$1,
-                );
-                final values = <String>[
-                  for (final (int index, (String label, String value)) in arguments.indexed)
-                    if (index == 0) value else '$label: $value',
-                ];
-                indent.writeln('return _ffiApi.$methodCallName(${values.join(', ')});');
-              });
+                  arguments.addAll(const <(String, String)>[
+                    ('pigeonOnData', onDataVar),
+                    ('pigeonOnError', onErrorVar),
+                    ('pigeonOnDone', onDoneVar),
+                    ('wrappedError', errorVar),
+                  ]);
+                  final String methodCallName = _swiftObjcSelectorFirstPiece(
+                    method.name,
+                    arguments.first.$1,
+                  );
+                  final values = <String>[
+                    for (final (int index, (String label, String value)) in arguments.indexed)
+                      if (index == 0) value else '$label: $value',
+                  ];
+                  indent.writeln('return _ffiApi.$methodCallName(${values.join(', ')});');
+                },
+              );
               indent.writeln('decodeEvent: (Object? event) => $eventCast,');
             });
           }
@@ -2629,21 +2570,23 @@ return ${generatorOptions.useJni ? 'await ' : ''}$completerVar.future;
     );
   }
 
-  /// Writes the body of the JNI branch of a host API [method] for the hybrid
-  /// transport.
-  void _writeJniHybridHostCall(Indent indent, Method method, _JniMember jniMember) {
+  /// Emits hybrid JNI argument locals for [parameters] and returns the
+  /// argument expressions and JNI temporaries to release after the call.
+  ({List<String> callArguments, List<(String, bool)> temporaries}) _writeJniHybridHostArguments(
+    Indent indent,
+    List<Parameter> parameters,
+  ) {
     const String argsVar = nativeInteropArgsParameterName;
-    const resultVar = '${varNamePrefix}res';
     final temporaries = <(String, bool)>[];
     final callArguments = <String>[];
-    final List<Parameter> encodedParameters = nativeInteropEncodedParameters(method.parameters);
+    final List<Parameter> encodedParameters = nativeInteropEncodedParameters(parameters);
     if (encodedParameters.isNotEmpty) {
       indent.writeln(
         'final JByteArray $argsVar = _PigeonJniBuffers.encode(<Object?>[${encodedParameters.map((Parameter p) => p.name).join(', ')}]);',
       );
       temporaries.add((argsVar, false));
     }
-    for (final Parameter parameter in method.parameters) {
+    for (final parameter in parameters) {
       final TypeDeclaration type = parameter.type;
       if (!isNativeInteropDirectType(type)) {
         continue;
@@ -2669,6 +2612,52 @@ return ${generatorOptions.useJni ? 'await ' : ''}$completerVar.future;
     if (encodedParameters.isNotEmpty) {
       callArguments.add(argsVar);
     }
+    return (callArguments: callArguments, temporaries: temporaries);
+  }
+
+  /// Emits [writeBody], wrapping it in `try`/`finally` to release [temporaries]
+  /// if any were allocated.
+  void _writeWithJniTemporaries(
+    Indent indent,
+    List<(String, bool)> temporaries,
+    void Function() writeBody,
+  ) {
+    if (temporaries.isEmpty) {
+      writeBody();
+      return;
+    }
+    indent.writeScoped('try {', '}', writeBody, addTrailingNewline: false);
+    indent.addScoped(' finally {', '}', () {
+      for (final (String name, bool isNullable) in temporaries) {
+        indent.writeln('$name${isNullable ? '?' : ''}.release();');
+      }
+    });
+  }
+
+  /// Emits hybrid FFI argument encoding for [parameters] and returns the
+  /// `(label, expr)` pairs for the Objective-C call.
+  List<(String, String)> _writeFfiHybridHostArguments(Indent indent, List<Parameter> parameters) {
+    const String argsVar = nativeInteropArgsParameterName;
+    final List<Parameter> encodedParameters = nativeInteropEncodedParameters(parameters);
+    if (encodedParameters.isNotEmpty) {
+      indent.writeln(
+        'final NSData $argsVar = _PigeonFfiBuffers.encode(<Object?>[${encodedParameters.map((Parameter p) => p.name).join(', ')}]);',
+      );
+    }
+    return <(String, String)>[
+      for (final Parameter parameter in parameters)
+        if (isNativeInteropDirectType(parameter.type))
+          (parameter.name, _dartToFfiDirect(parameter.name, parameter.type)),
+      if (encodedParameters.isNotEmpty) (argsVar, argsVar),
+    ];
+  }
+
+  /// Writes the body of the JNI branch of a host API [method] for the hybrid
+  /// transport.
+  void _writeJniHybridHostCall(Indent indent, Method method, _JniMember jniMember) {
+    const resultVar = '${varNamePrefix}res';
+    final (:List<String> callArguments, :List<(String, bool)> temporaries) =
+        _writeJniHybridHostArguments(indent, method.parameters);
     final await = method.isAsynchronous ? 'await ' : '';
     final call = '$await${jniMember.access('_jniApi', callArguments.join(', '))}';
 
@@ -2699,16 +2688,7 @@ return ${generatorOptions.useJni ? 'await ' : ''}$completerVar.future;
       }
     }
 
-    if (temporaries.isEmpty) {
-      writeCallAndReturn();
-      return;
-    }
-    indent.writeScoped('try {', '}', writeCallAndReturn, addTrailingNewline: false);
-    indent.addScoped(' finally {', '}', () {
-      for (final (String name, bool isNullable) in temporaries) {
-        indent.writeln('$name${isNullable ? '?' : ''}.release();');
-      }
-    });
+    _writeWithJniTemporaries(indent, temporaries, writeCallAndReturn);
   }
 
   /// Writes the Dart implementation of the hybrid transport bridge method
@@ -2822,19 +2802,9 @@ return ${generatorOptions.useJni ? 'await ' : ''}$completerVar.future;
     const errorVar = '${varNamePrefix}error';
     const resultVar = '${varNamePrefix}res';
     const completerVar = '${varNamePrefix}completer';
-    const String argsVar = nativeInteropArgsParameterName;
     indent.writeln('final $errorVar = $_ffiBridgePrefix.${generatorOptions.ffiErrorClassName}();');
-    final List<Parameter> encodedParameters = nativeInteropEncodedParameters(method.parameters);
-    if (encodedParameters.isNotEmpty) {
-      indent.writeln(
-        'final NSData $argsVar = _PigeonFfiBuffers.encode(<Object?>[${encodedParameters.map((Parameter p) => p.name).join(', ')}]);',
-      );
-    }
     final arguments = <(String, String)>[
-      for (final Parameter parameter in method.parameters)
-        if (isNativeInteropDirectType(parameter.type))
-          (parameter.name, _dartToFfiDirect(parameter.name, parameter.type)),
-      if (encodedParameters.isNotEmpty) (argsVar, argsVar),
+      ..._writeFfiHybridHostArguments(indent, method.parameters),
       ('wrappedError', errorVar),
     ];
     final String methodCallName = _swiftObjcSelectorFirstPiece(method.name, arguments.first.$1);
