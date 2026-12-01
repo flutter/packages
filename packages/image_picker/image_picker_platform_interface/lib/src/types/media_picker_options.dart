@@ -5,7 +5,6 @@
 import 'package:flutter/foundation.dart' show immutable;
 
 import 'image_options.dart';
-import 'video_options.dart';
 
 /// Specifies options for selecting items when using
 /// [ImagePickerPlatform.pickMedia].
@@ -14,7 +13,6 @@ base class MediaPickerOptions {
   /// Construct a new MediaPickerOptions instance.
   const MediaPickerOptions({
     this.imageOptions = const ImageOptions(),
-    this.videoOptions = const VideoOptions(),
     required this.allowMultiple,
     this.limit,
   });
@@ -25,7 +23,6 @@ base class MediaPickerOptions {
   /// or allowMultiple is false and limit is not null.
   MediaPickerOptions.createAndValidate({
     this.imageOptions = const ImageOptions(),
-    this.videoOptions = const VideoOptions(),
     required this.allowMultiple,
     this.limit,
   }) {
@@ -34,9 +31,6 @@ base class MediaPickerOptions {
 
   /// Options that will apply to images upon selection.
   final ImageOptions imageOptions;
-
-  /// Options that will apply to video upon selection.
-  final VideoOptions videoOptions;
 
   /// Whether to allow for selecting multiple media.
   final bool allowMultiple;
