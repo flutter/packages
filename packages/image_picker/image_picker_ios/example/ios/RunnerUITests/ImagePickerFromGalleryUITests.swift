@@ -20,6 +20,9 @@ class ImagePickerFromGalleryUITests: XCTestCase {
     // Reset the authorization status for Photos to test permission popups.
     app.resetAuthorizationStatus(for: .photos)
     app.launch()
+
+    seedPhotoLibraryIfNeeded(timeout: elementWaitingTime)
+
     interceptedPermissionInterruption = false
     addUIInterruptionMonitor(withDescription: "Permission popups") {
       [weak self] interruptingElement in
@@ -73,7 +76,7 @@ class ImagePickerFromGalleryUITests: XCTestCase {
       }
 
       let springboardApp = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-      let allowButton = springboardApp.buttons[allowAccessPermissionText].firstMatch
+      let allowButton = springboardApp.alerts.buttons[allowAccessPermissionText].firstMatch
       if !allowButton.waitForExistence(timeout: elementWaitingTime) {
         os_log(.error, "%{public}@", app.debugDescription)
         XCTFail(
@@ -212,8 +215,9 @@ extension XCTestCase {
       // A photo has already been added, don't add another.
       return
     }
-
+    let expectation = expectation(description: "Seed photo library")
     PHPhotoLibrary.requestAuthorization(for: .addOnly) { _ in
+      defer { expectation.fulfill() }
       do {
         try PHPhotoLibrary.shared().performChangesAndWait {
           PHAssetChangeRequest.creationRequestForAssetFromImage(atFileURL: jpgImageTall)
@@ -228,9 +232,21 @@ extension XCTestCase {
     // shows on the first request, which should be gated by the UserDefaults check above.
     // Just in case, make this check non-fatal.
     let springboardApp = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-    let allowButton = springboardApp.buttons["Allow"].firstMatch
+    // Dialog may have option "Allow" (iOS 27) or "Allow Full Access" (iOS 26) depending on iOS version.
+    let predicate = NSPredicate(format: "label BEGINSWITH 'Allow'")
+    let allowButton = springboardApp.alerts.buttons.matching(predicate).firstMatch
     if allowButton.waitForExistence(timeout: timeout) {
-      allowButton.tap()
+      // Keep trying to tap the button until the dialog is dismissed, in case tapping during the
+      // transition animation fails to dismiss it.
+      let deadline = Date().addingTimeInterval(timeout)
+      while allowButton.exists && Date() < deadline {
+        allowButton.tap()
+        if allowButton.waitForNonExistence(timeout: 1) {
+          break
+        }
+      }
     }
+
+    waitForExpectations(timeout: timeout)
   }
 }
