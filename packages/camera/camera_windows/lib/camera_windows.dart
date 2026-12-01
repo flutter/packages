@@ -230,6 +230,11 @@ class CameraWindows extends CameraPlatform {
   }
 
   @override
+  Future<void> setTorchLevel(int cameraId, double level) {
+    throw UnimplementedError('setTorchLevel() is not implemented.');
+  }
+
+  @override
   Future<void> setExposureMode(int cameraId, ExposureMode mode) async {
     // TODO(jokerttu): Implement explosure mode support, https://github.com/flutter/flutter/issues/97537.
     throw UnimplementedError('setExposureMode() is not implemented.');

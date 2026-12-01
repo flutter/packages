@@ -55,6 +55,15 @@ class FakeController extends ValueNotifier<CameraValue> implements CameraControl
   Future<double> getMinZoomLevel() async => 1.0;
 
   @override
+  Future<double> getMaxTorchLevel() async => 1.0;
+
+  @override
+  Future<double> getTorchLevel() async => 1.0;
+
+  @override
+  Future<void> setTorchLevel(double level) async {}
+
+  @override
   ImageFormatGroup? get imageFormatGroup => null;
 
   @override
