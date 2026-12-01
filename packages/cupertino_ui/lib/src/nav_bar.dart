@@ -2963,7 +2963,7 @@ class _NavigationBarComponentsTransition {
         // Don't update the system status bar color mid-flight.
         updateSystemUiOverlay: false,
         backgroundColor: bottomBackgroundColor!,
-        border: topBorder,
+        border: bottomBorder,
         child: SizedBox(height: bottomNavBarBox.size.height, width: double.infinity),
       ),
     );
