@@ -279,10 +279,10 @@ public class ImagePickerDelegate
       if (path.startsWith(ContentResolver.SCHEME_CONTENT)) {
         newPathList.add(path);
       } else {
-       Double maxWidth = (Double) cacheMap.get(ImagePickerCache.MAP_KEY_MAX_WIDTH);
-       Double maxHeight = (Double) cacheMap.get(ImagePickerCache.MAP_KEY_MAX_HEIGHT);
-       Integer boxedImageQuality = (Integer) cacheMap.get(ImagePickerCache.MAP_KEY_IMAGE_QUALITY);
-       int imageQuality = boxedImageQuality == null ? 100 : boxedImageQuality;
+        Double maxWidth = (Double) cacheMap.get(ImagePickerCache.MAP_KEY_MAX_WIDTH);
+        Double maxHeight = (Double) cacheMap.get(ImagePickerCache.MAP_KEY_MAX_HEIGHT);
+        Integer boxedImageQuality = (Integer) cacheMap.get(ImagePickerCache.MAP_KEY_IMAGE_QUALITY);
+        int imageQuality = boxedImageQuality == null ? 100 : boxedImageQuality;
 
         newPathList.add(imageResizer.resizeImageIfNeeded(path, maxWidth, maxHeight, imageQuality));
       }
@@ -721,7 +721,8 @@ public class ImagePickerDelegate
   }
 
   @Nullable
-  private ArrayList<MediaPath> getPathsFromIntent(@NonNull Intent data, boolean includeMimeType, boolean copyFilesToTempDirectories) {
+  private ArrayList<MediaPath> getPathsFromIntent(
+      @NonNull Intent data, boolean includeMimeType, boolean copyFilesToTempDirectories) {
     ArrayList<MediaPath> paths = new ArrayList<>();
 
     Uri uri = data.getData();
@@ -937,7 +938,9 @@ public class ImagePickerDelegate
     }
 
     if (localImageOptions != null) {
-      return localImageOptions.getMaxWidth() != null || localImageOptions.getMaxHeight() != null || localImageOptions.getQuality() < 100;
+      return localImageOptions.getMaxWidth() != null
+          || localImageOptions.getMaxHeight() != null
+          || localImageOptions.getQuality() < 100;
     }
 
     return false;

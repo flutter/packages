@@ -538,8 +538,7 @@ public class ImagePickerDelegateTest {
                 reply -> {
                   callbackCalled[0] = true;
                   assertTrue(reply.isSuccess());
-                  assertEquals(
-                      "content://media/external/images/media/1", reply.getOrNull().get(0));
+                  assertEquals("content://media/external/images/media/1", reply.getOrNull().get(0));
                   return null;
                 }),
             DEFAULT_IMAGE_OPTIONS,
@@ -573,8 +572,7 @@ public class ImagePickerDelegateTest {
                 reply -> {
                   callbackCalled[0] = true;
                   assertTrue(reply.isSuccess());
-                  assertEquals(
-                      "content://media/external/images/media/1", reply.getOrNull().get(0));
+                  assertEquals("content://media/external/images/media/1", reply.getOrNull().get(0));
                   return null;
                 }),
             DEFAULT_IMAGE_OPTIONS,
@@ -608,8 +606,7 @@ public class ImagePickerDelegateTest {
                 reply -> {
                   callbackCalled[0] = true;
                   assertTrue(reply.isSuccess());
-                  assertEquals(
-                      "content://media/external/images/media/1", reply.getOrNull().get(0));
+                  assertEquals("content://media/external/images/media/1", reply.getOrNull().get(0));
                   return null;
                 }),
             null,
@@ -708,8 +705,7 @@ public class ImagePickerDelegateTest {
     @SuppressWarnings("unchecked")
     ArgumentCaptor<ArrayList<String>> pathListCapture = ArgumentCaptor.forClass(ArrayList.class);
     verify(cache, times(1)).saveResult(pathListCapture.capture(), any(), any());
-    assertEquals(
-        "content://media/external/images/media/1", pathListCapture.getValue().get(0));
+    assertEquals("content://media/external/images/media/1", pathListCapture.getValue().get(0));
   }
 
   @Test
@@ -1214,8 +1210,7 @@ public class ImagePickerDelegateTest {
                 reply -> {
                   callbackCalled[0] = true;
                   assertTrue(reply.isSuccess());
-                  assertEquals(
-                      "content://media/external/images/media/1", reply.getOrNull().get(0));
+                  assertEquals("content://media/external/images/media/1", reply.getOrNull().get(0));
                   return null;
                 }),
             DEFAULT_IMAGE_OPTIONS,
@@ -1289,17 +1284,14 @@ public class ImagePickerDelegateTest {
                 reply -> {
                   callbackCalled[0] = true;
                   assertTrue(reply.isSuccess());
-                  assertEquals(
-                      "content://media/external/images/media/1", reply.getOrNull().get(0));
+                  assertEquals("content://media/external/images/media/1", reply.getOrNull().get(0));
                   return null;
                 }),
             DEFAULT_IMAGE_OPTIONS,
             null);
 
     delegate.onActivityResult(
-        ImagePickerDelegate.REQUEST_CODE_CHOOSE_MEDIA_FROM_GALLERY,
-        Activity.RESULT_OK,
-        mockIntent);
+        ImagePickerDelegate.REQUEST_CODE_CHOOSE_MEDIA_FROM_GALLERY, Activity.RESULT_OK, mockIntent);
 
     assertTrue(callbackCalled[0]);
     verify(mockFileUtils, never()).getPathFromUri(any(), any());
@@ -1333,8 +1325,7 @@ public class ImagePickerDelegateTest {
         .thenReturn("imagePathFromUri");
     when(mockFileUtils.getPathFromUri(any(Context.class), eq(mockUri2)))
         .thenReturn("videoPathFromUri");
-    when(mockImageResizer.resizeImageIfNeeded(
-            eq("imagePathFromUri"), eq(WIDTH), eq(null), eq(100)))
+    when(mockImageResizer.resizeImageIfNeeded(eq("imagePathFromUri"), eq(WIDTH), eq(null), eq(100)))
         .thenReturn("scaledImagePath");
 
     Mockito.doAnswer(
@@ -1361,9 +1352,7 @@ public class ImagePickerDelegateTest {
             null);
 
     delegate.onActivityResult(
-        ImagePickerDelegate.REQUEST_CODE_CHOOSE_MEDIA_FROM_GALLERY,
-        Activity.RESULT_OK,
-        mockIntent);
+        ImagePickerDelegate.REQUEST_CODE_CHOOSE_MEDIA_FROM_GALLERY, Activity.RESULT_OK, mockIntent);
 
     assertTrue(callbackCalled[0]);
   }
