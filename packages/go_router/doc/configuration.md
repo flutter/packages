@@ -16,6 +16,11 @@ GoRouter(
 );
 ```
 
+Create the GoRouter once and reuse it, for example as a top-level `final`
+variable or as a field of a `State` object (dispose it in `State.dispose`). Do
+not create it inside a `build` method: every rebuild would then create a new
+router, and the app can lose its current navigation state.
+
 # GoRoute
 To configure a GoRoute, a path template and builder must be provided. Specify a
 path template to handle by providing a `path` parameter, and a builder by
