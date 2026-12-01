@@ -60,7 +60,7 @@ application. Since the data is never returned to the original call use the
 <?code-excerpt "readme_excerpts.dart (LostData)"?>
 ```dart
 Future<void> getLostData() async {
-  final picker = ImagePicker();
+  const picker = ImagePicker();
   final LostDataResponse response = await picker.retrieveLostData();
   if (response.isEmpty) {
     return;
@@ -120,25 +120,21 @@ implementations allow delegating to a camera handler by setting a
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 
 // ···
-class MyCameraDelegate extends ImagePickerCameraDelegate {
+base class MyCameraDelegate extends ImagePickerCameraDelegate {
   @override
-  Future<XFile?> takePhoto({
-    ImagePickerCameraDelegateOptions options = const ImagePickerCameraDelegateOptions(),
-  }) async {
+  Future<XFile?> takePhoto({ImagePickerOptions options = const ImagePickerOptions()}) async {
     return _takeAPhoto(options.preferredCameraDevice);
   }
 
   @override
-  Future<XFile?> takeVideo({
-    ImagePickerCameraDelegateOptions options = const ImagePickerCameraDelegateOptions(),
-  }) async {
+  Future<XFile?> takeVideo({VideoPickerOptions options = const VideoPickerOptions()}) async {
     return _takeAVideo(options.preferredCameraDevice);
   }
 }
 
 // ···
 void setUpCameraDelegate() {
-  final ImagePickerPlatform instance = ImagePickerPlatform.instance;
+  final ImagePickerPlatform instance = ImagePickerPlatform.instance!;
   if (instance is CameraDelegatingImagePickerPlatform) {
     instance.cameraDelegate = MyCameraDelegate();
   }
@@ -166,7 +162,7 @@ add a filesystem access
 
 <?code-excerpt "readme_excerpts.dart (Pick)"?>
 ```dart
-final picker = ImagePicker();
+const picker = ImagePicker();
 // Pick an image.
 final XFile? image = await picker.pickImage(source: ImageSource.gallery);
 // Capture a photo.
@@ -180,7 +176,7 @@ final List<XFile> images = await picker.pickMultiImage();
 // Pick singe image or video.
 final XFile? media = await picker.pickMedia();
 // Pick multiple images and videos.
-final List<XFile> medias = await picker.pickMultipleMedia();
+final List<XFile> medias = await picker.pickMultiMedia();
 ```
 
 ## Migrating to 1.0
