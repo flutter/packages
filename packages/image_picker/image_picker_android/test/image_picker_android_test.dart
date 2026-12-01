@@ -37,10 +37,10 @@ void main() {
       expect(api.passedAllowMultiple, false);
     });
 
-    test('returns scoped storage image when a content uri is received', () async {
+    test('returns ScopedStorageXFile when a content uri is received', () async {
       const fakePath = 'content://foo.jpg';
       api.returnValue = <String>[fakePath];
-      final XFile? result = await picker.pickImage(source: ImageSource.camera);
+      final XFile? result = await picker.pickImage(source: ImageSource.gallery);
 
       expect(result, isA<ScopedStorageXFile>());
     });
@@ -180,6 +180,16 @@ void main() {
       expect((files[1] as FileSystemXFile).path, fakePaths[1]);
     });
 
+    test('returns correct file type based on path', () async {
+      const fakePaths = <String>['content://foo.jpg', 'bar.jpg'];
+      api.returnValue = fakePaths;
+
+      final List<XFile> files = await picker.pickMultiImage();
+
+      expect(files[0], isA<ScopedStorageXFile>());
+      expect(files[1], isA<FileSystemXFile>());
+    });
+
     test('passes default image options', () async {
       await picker.pickMultiImage();
 
@@ -264,6 +274,14 @@ void main() {
       expect(api.passedAllowMultiple, false);
     });
 
+    test('returns ScopedStorageXFile when a content uri is received', () async {
+      const fakePath = 'content://foo.jpg';
+      api.returnValue = <String>[fakePath];
+      final XFile? result = await picker.pickVideo(source: ImageSource.camera);
+
+      expect(result, isA<ScopedStorageXFile>());
+    });
+
     test('passes the gallery image source argument correctly', () async {
       await picker.pickVideo(source: ImageSource.camera);
 
@@ -342,6 +360,15 @@ void main() {
       expect(api.passedAllowMultiple, true);
     });
 
+    test('returns correct file type based on path', () async {
+      const fakePaths = <String>['content://foo.mp4', 'bar.mp4'];
+      api.returnValue = fakePaths;
+      final List<XFile> result = await picker.pickMultiVideo();
+
+      expect(result[0], isA<ScopedStorageXFile>());
+      expect(result[1], isA<FileSystemXFile>());
+    });
+
     test('passes the arguments correctly', () async {
       api.returnValue = <String>[];
       await picker.pickMultiVideo(
@@ -368,6 +395,27 @@ void main() {
       expect(response.type, RetrieveType.image);
       expect(response.file, isNotNull);
       expect((response.file! as FileSystemXFile).path, '/example/path');
+    });
+
+    test('getLostData returns ScopedStorageXFile when a content uri is received', () async {
+      api.returnValue = CacheRetrievalResult(
+        type: CacheRetrievalType.image,
+        paths: <String>['content://example/path'],
+      );
+
+      final LostDataResponse response = await picker.getLostData();
+      expect(response.file, isA<ScopedStorageXFile>());
+    });
+
+    test('getLostData return correct file type with multiple files', () async {
+      api.returnValue = CacheRetrievalResult(
+        type: CacheRetrievalType.image,
+        paths: <String>['content://example/path', '/example/path1'],
+      );
+
+      final LostDataResponse response = await picker.getLostData();
+      expect(response.files![0], isA<ScopedStorageXFile>());
+      expect(response.files![1], isA<FileSystemXFile>());
     });
 
     test('getLostData should successfully retrieve multiple files', () async {
@@ -416,7 +464,7 @@ void main() {
   });
 
   group('#pickMedia', () {
-    test('calls the method correctly', () async {
+    test('returns correct file type based on path', () async {
       const fakePaths = <String>['/foo.jgp', 'bar.jpg'];
       api.returnValue = fakePaths;
 
@@ -428,6 +476,18 @@ void main() {
       expect(files.length, 2);
       expect((files[0] as FileSystemXFile).path, fakePaths[0]);
       expect((files[1] as FileSystemXFile).path, fakePaths[1]);
+    });
+
+    test('returns correct file type based on path', () async {
+      const fakePaths = <String>['content://foo.jgp', 'bar.jpg'];
+      api.returnValue = fakePaths;
+
+      final List<XFile> files = await picker.pickMedia(
+        options: const MediaPickerOptions(allowMultiple: true),
+      );
+
+      expect(files[0], isA<ScopedStorageXFile>());
+      expect(files[1], isA<FileSystemXFile>());
     });
 
     test('passes default image options', () async {
