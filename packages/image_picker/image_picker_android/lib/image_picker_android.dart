@@ -269,7 +269,7 @@ base class ImagePickerAndroid extends ImagePickerPlatform {
     }
   }
 
-  // Returns a Scoped Storage XFile the path is a content URI.
+  // Returns a ScopedStorageXFile if the path is a content URI.
   XFile _toXFile(String path) {
     return path.startsWith('content:')
         ? XFile.scopedStorage(uri: path)
