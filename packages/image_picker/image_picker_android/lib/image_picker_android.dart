@@ -95,7 +95,7 @@ base class ImagePickerAndroid extends ImagePickerPlatform {
       VideoSelectionOptions(maxDurationSeconds: maxDuration?.inSeconds),
       GeneralOptions(allowMultiple: false, usePhotoPicker: useAndroidPhotoPicker),
     );
-    return paths.isEmpty ? null : XFile.fileSystem(path: paths.first);
+    return paths.isEmpty ? null : _toXFile(paths.first);
   }
 
   @override
@@ -122,7 +122,7 @@ base class ImagePickerAndroid extends ImagePickerPlatform {
       return <XFile>[];
     }
 
-    return paths.map((String path) => XFile.fileSystem(path: path)).toList();
+    return paths.map(_toXFile).toList();
   }
 
   @override
