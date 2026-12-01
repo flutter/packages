@@ -173,7 +173,7 @@ final XFile? galleryVideo = await picker.pickVideo(source: ImageSource.gallery);
 final XFile? cameraVideo = await picker.pickVideo(source: ImageSource.camera);
 // Pick multiple images.
 final List<XFile> images = await picker.pickMultiImage();
-// Pick singe image or video.
+// Pick single image or video.
 final XFile? media = await picker.pickMedia();
 // Pick multiple images and videos.
 final List<XFile> medias = await picker.pickMultiMedia();
