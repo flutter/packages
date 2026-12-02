@@ -1,6 +1,10 @@
-## 4.5.4
+## 4.5.5
 
 * Fixes `location` for a child route whose path starts with `/`; it is now nested under its parent, as go_router does at runtime.
+
+## 4.5.4
+
+* Fixes path parameter regex parsing to support nested parentheses, grouping constructs, and lookahead assertions in `TypedGoRoute` paths. **Requires go_router >= 18.1.3** for these paths to be parsed correctly at runtime.
 
 ## 4.5.3
 
