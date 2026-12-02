@@ -98,7 +98,7 @@ base class SecurityScopedDarwinScopedStorageXFile extends DarwinScopedStorageXFi
   SecurityScopedDarwinScopedStorageXFileExtension? get extension => this;
 
   @override
-  String toFilePath() => _file.uri.toFilePath();
+  String toFilePath() => _file.path;
 
   @override
   Future<DateTime?> lastModified() async {

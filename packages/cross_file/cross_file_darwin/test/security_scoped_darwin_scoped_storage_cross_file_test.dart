@@ -72,15 +72,23 @@ void main() {
     expect(await file.name(), 'test_file.txt');
   });
 
-  test('toFilePath', () async {
+  test('toFilePath', () {
     final file = PlatformScopedStorageXFile(
       PlatformScopedStorageXFileCreationParams(uri: testFile.uri.toString()),
     );
 
-    expect(file.toFilePath(), testFile.uri.toFilePath());
+    expect(file.toFilePath(), testFile.path);
   });
 
-  test('toFilePath path does not contain a scheme', () async {
+  test('toFilePath with a path with spaces', () {
+    final file = PlatformScopedStorageXFile(
+      const PlatformScopedStorageXFileCreationParams(uri: 'dir/my file.txt'),
+    );
+
+    expect(file.toFilePath(), 'dir/my file.txt');
+  });
+
+  test('toFilePath path does not contain a scheme', () {
     final file = PlatformScopedStorageXFile(
       PlatformScopedStorageXFileCreationParams(uri: testFile.uri.toString()),
     );

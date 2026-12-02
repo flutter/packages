@@ -40,10 +40,18 @@ void main() {
 
   test('toFilePath', () {
     final directory = PlatformScopedStorageXDirectory(
-      PlatformScopedStorageXDirectoryCreationParams(uri: testDirectory.uri.toString()),
+      PlatformScopedStorageXDirectoryCreationParams(uri: testDirectory.path),
     );
 
-    expect(directory.toFilePath(), testDirectory.uri.toFilePath());
+    expect(directory.toFilePath(), testDirectory.path);
+  });
+
+  test('toFilePath with a path with spaces', () {
+    final directory = PlatformScopedStorageXDirectory(
+      const PlatformScopedStorageXDirectoryCreationParams(uri: 'my/dir name/'),
+    );
+
+    expect(directory.toFilePath(), 'my/dir name/');
   });
 
   test('toFilePath path does not contain a scheme', () {
@@ -52,19 +60,5 @@ void main() {
     );
 
     expect(directory.toFilePath(), isNot(startsWith('file:')));
-  });
-
-  test('toFilePath adds trailing slash', () {
-    final directoryWithoutScheme = PlatformScopedStorageXDirectory(
-      const PlatformScopedStorageXDirectoryCreationParams(uri: 'my/dir'),
-    );
-
-    expect(directoryWithoutScheme.toFilePath(), anyOf(endsWith('/'), endsWith(r'\')));
-
-    final directoryWithScheme = PlatformScopedStorageXDirectory(
-      const PlatformScopedStorageXDirectoryCreationParams(uri: 'file:///my/dir'),
-    );
-
-    expect(directoryWithScheme.toFilePath(), anyOf(endsWith('/'), endsWith(r'\')));
   });
 }

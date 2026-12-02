@@ -74,7 +74,7 @@ base class SecurityScopedDarwinScopedStorageXDirectory extends DarwinScopedStora
   SecurityScopedDarwinScopedStorageXDirectoryExtension? get extension => this;
 
   @override
-  String toFilePath() => _directory.uri.toFilePath();
+  String toFilePath() => _directory.path;
 
   @override
   Future<bool> exists() async => _directory.existsSync();
