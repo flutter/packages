@@ -1833,13 +1833,150 @@ packages/package/pubspec.yaml
           containsAllInOrder(<Matcher>[
             allOf(
               contains(
-                'Using {{NEXT_VERSION}} is only allowed in PRs with a pending changelog entry.',
+                'This is a batch release PR, so {{NEXT_VERSION}} placeholders should '
+                'have already been replaced by the batch release tooling. To '
+                'resolve, replace {{NEXT_VERSION}} with 1.1.0.',
               ),
               contains('  lib/package.dart'),
             ),
             contains('Unreplaced {{NEXT_VERSION}} placeholder.'),
           ]),
         );
+        expect(output, isNot(contains(contains('create a pending changelog entry'))));
+      });
+
+      test('fails for version placeholders in lib/ without pending changelogs', () async {
+        final RepositoryPackage package = createFakePackage(
+          'package',
+          packagesDir,
+          version: '1.0.0',
+        );
+        package.ciConfigFile.writeAsStringSync('''
+release:
+  batch: true
+''');
+        package.pendingChangelogsDirectory.createSync();
+        package.libDirectory.childFile('package.dart').writeAsStringSync('''
+@Deprecated('Deprecated in v{{NEXT_VERSION}}.')
+void foo() {}
+''');
+        gitProcessRunner.mockProcessesForExecutable['git-show'] = <FakeProcessInfo>[
+          FakeProcessInfo(MockProcess(stdout: 'version: 1.0.0')),
+        ];
+
+        Error? commandError;
+        final List<String> output = await runCapturingPrint(
+          runner,
+          <String>['validate', '--base-sha=main'],
+          errorHandler: (Error e) {
+            commandError = e;
+          },
+        );
+
+        expect(commandError, isA<ToolExit>());
+        expect(
+          output,
+          containsAllInOrder(<Matcher>[
+            allOf(
+              contains(
+                'Using {{NEXT_VERSION}} is only allowed in PRs with a pending '
+                'changelog entry. To resolve, create a pending changelog entry or '
+                'remove {{NEXT_VERSION}} instead.',
+              ),
+              contains('  lib/package.dart'),
+            ),
+            contains('Unreplaced {{NEXT_VERSION}} placeholder.'),
+          ]),
+        );
+      });
+
+      test('reports version placeholders outside lib/ as unsupported without pending '
+          'changelogs', () async {
+        final RepositoryPackage package = createFakePackage(
+          'package',
+          packagesDir,
+          version: '1.0.0',
+        );
+        package.ciConfigFile.writeAsStringSync('''
+release:
+  batch: true
+''');
+        package.pendingChangelogsDirectory.createSync();
+        package.libDirectory.childFile('package.dart').writeAsStringSync('''
+@Deprecated('Deprecated in v{{NEXT_VERSION}}.')
+void foo() {}
+''');
+        package.directory.childFile('README.md').writeAsStringSync('Since {{NEXT_VERSION}}.');
+        gitProcessRunner.mockProcessesForExecutable['git-show'] = <FakeProcessInfo>[
+          FakeProcessInfo(MockProcess(stdout: 'version: 1.0.0')),
+        ];
+
+        Error? commandError;
+        final List<String> output = await runCapturingPrint(
+          runner,
+          <String>['validate', '--base-sha=main'],
+          errorHandler: (Error e) {
+            commandError = e;
+          },
+        );
+
+        expect(commandError, isA<ToolExit>());
+        expect(
+          output,
+          containsAllInOrder(<Matcher>[
+            allOf(
+              contains('{{NEXT_VERSION}} placeholders are only supported in Dart files in lib/.'),
+              contains('  README.md'),
+              isNot(contains('lib/package.dart')),
+            ),
+            allOf(
+              contains(
+                'Using {{NEXT_VERSION}} is only allowed in PRs with a pending changelog entry.',
+              ),
+              contains('  lib/package.dart'),
+              isNot(contains('README.md')),
+            ),
+            contains('Unreplaced {{NEXT_VERSION}} placeholder.'),
+          ]),
+        );
+      });
+
+      test('does not report version placeholders in lib/ when pending changelogs are '
+          'invalid', () async {
+        final RepositoryPackage package = createFakePackage(
+          'package',
+          packagesDir,
+          version: '1.0.0',
+        );
+        package.ciConfigFile.writeAsStringSync('''
+release:
+  batch: true
+''');
+        package.pendingChangelogsDirectory.createSync();
+        package.pendingChangelogsDirectory.childFile('a.yaml').writeAsStringSync('''
+changelog: Deprecates foo.
+version: not-a-version
+''');
+        package.libDirectory.childFile('package.dart').writeAsStringSync('''
+@Deprecated('Deprecated in v{{NEXT_VERSION}}.')
+void foo() {}
+''');
+        gitProcessRunner.mockProcessesForExecutable['git-show'] = <FakeProcessInfo>[
+          FakeProcessInfo(MockProcess(stdout: 'version: 1.0.0')),
+        ];
+
+        Error? commandError;
+        final List<String> output = await runCapturingPrint(
+          runner,
+          <String>['validate', '--base-sha=main'],
+          errorHandler: (Error e) {
+            commandError = e;
+          },
+        );
+
+        expect(commandError, isA<ToolExit>());
+        expect(output, containsAllInOrder(<Matcher>[contains('Malformed pending changelog file')]));
+        expect(output, isNot(contains(contains('{{NEXT_VERSION}}'))));
       });
 
       test('allows version placeholders in lib/ in batch release sync PR with pending '

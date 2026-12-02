@@ -63,7 +63,6 @@ void main() {
 
     return <ProcessCall>[
       ProcessCall('git-branch', <String>['release-a_package-$version'], null),
-      ProcessCall('git-push', <String>['origin', 'release-a_package-$version'], null),
       const ProcessCall('git-checkout', <String>['-b', 'release-branch'], null),
       ProcessCall('git-rm', rmFiles, null),
       const ProcessCall('git-add', <String>[
@@ -74,8 +73,17 @@ void main() {
         '-m',
         '[a_package] Prepare for batch release',
       ], null),
+      ProcessCall('git-push', <String>['origin', 'release-a_package-$version'], null),
       const ProcessCall('git-push', <String>['origin', 'release-branch'], null),
     ];
+  }
+
+  /// Expects that no branches were pushed to the remote.
+  void expectNoPush() {
+    expect(
+      gitProcessRunner.recordedCalls.map((ProcessCall call) => call.executable),
+      isNot(contains('git-push')),
+    );
   }
 
   setUp(() {
@@ -690,6 +698,84 @@ version: minor
 
       expect(processRunner.recordedCalls, isEmpty);
     });
+
+    test('does not format hand-formatted files', () async {
+      final RepositoryPackage package = createTestPackage();
+      addTearDown(() {
+        package.directory.deleteSync(recursive: true);
+      });
+      final File handFormattedFile = package.libDirectory.childFile('hand_formatted.dart')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('// This file is hand-formatted.\n// Since {{NEXT_VERSION}}.\n');
+      final File formattedFile = package.libDirectory.childFile('a_package.dart')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('// Since {{NEXT_VERSION}}.\n');
+      createPendingChangelogFile(package, 'a.yaml', '''
+changelog: A change.
+version: minor
+''');
+
+      await runBatchCommand();
+
+      expect(
+        handFormattedFile.readAsStringSync(),
+        '// This file is hand-formatted.\n// Since 1.1.0.\n',
+      );
+      expect(formattedFile.readAsStringSync(), '// Since 1.1.0.\n');
+      expect(
+        gitProcessRunner.recordedCalls,
+        contains(
+          const ProcessCall('git-add', <String>[
+            '/packages/a_package/pubspec.yaml',
+            '/packages/a_package/CHANGELOG.md',
+            '/packages/a_package/lib/a_package.dart',
+            '/packages/a_package/lib/hand_formatted.dart',
+          ], null),
+        ),
+      );
+      expect(
+        processRunner.recordedCalls,
+        orderedEquals(<ProcessCall>[
+          ProcessCall('dart', const <String>['pub', 'get'], package.path),
+          ProcessCall('dart', const <String>[
+            'format',
+            '/packages/a_package/lib/a_package.dart',
+          ], package.path),
+        ]),
+      );
+    });
+
+    test('does not run the formatter when all modified files are hand-formatted', () async {
+      final RepositoryPackage package = createTestPackage();
+      addTearDown(() {
+        package.directory.deleteSync(recursive: true);
+      });
+      final File handFormattedFile = package.libDirectory.childFile('a_package.dart')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('// This file is hand-formatted.\r\n// Since {{NEXT_VERSION}}.\r\n');
+      createPendingChangelogFile(package, 'a.yaml', '''
+changelog: A change.
+version: minor
+''');
+
+      await runBatchCommand();
+
+      expect(
+        handFormattedFile.readAsStringSync(),
+        '// This file is hand-formatted.\r\n// Since 1.1.0.\r\n',
+      );
+      expect(
+        gitProcessRunner.recordedCalls,
+        contains(
+          const ProcessCall('git-add', <String>[
+            '/packages/a_package/pubspec.yaml',
+            '/packages/a_package/CHANGELOG.md',
+            '/packages/a_package/lib/a_package.dart',
+          ], null),
+        ),
+      );
+      expect(processRunner.recordedCalls, isEmpty);
+    });
   });
 
   group('error handling', () {
@@ -722,6 +808,38 @@ version: minor
         output,
         containsAllInOrder(<Matcher>[contains('Failed to format files: format error')]),
       );
+      expectNoPush();
+    });
+
+    test('throws when fetching dependencies for formatting fails', () async {
+      final RepositoryPackage package = createTestPackage();
+      addTearDown(() {
+        package.directory.deleteSync(recursive: true);
+      });
+      package.libDirectory.childFile('a_package.dart')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('// Since {{NEXT_VERSION}}.\n');
+      createPendingChangelogFile(package, 'a.yaml', '''
+changelog: A change.
+version: minor
+''');
+      processRunner.mockProcessesForExecutable['dart'] = <FakeProcessInfo>[
+        FakeProcessInfo(MockProcess(exitCode: 1), <String>['pub', 'get']),
+      ];
+
+      Error? commandError;
+      final List<String> output = await runBatchCommand(
+        errorHandler: (Error e) {
+          commandError = e;
+        },
+      );
+
+      expect(commandError, isA<ToolExit>());
+      expect(
+        output,
+        containsAllInOrder(<Matcher>[contains('Unable to fetch dependencies for a_package.')]),
+      );
+      expectNoPush();
     });
 
     test('throw when git-checkout fails', () async {
@@ -744,6 +862,7 @@ version: major
       );
 
       expect(output.last, contains('Failed to create branch release-branch: error'));
+      expectNoPush();
     });
 
     test('throw when git-rm fails', () async {
@@ -769,6 +888,7 @@ version: major
         output.last,
         contains('Failed to rm /packages/a_package/pending_changelogs/a.yaml: error'),
       );
+      expectNoPush();
     });
 
     test('throw when git-add fails', () async {
@@ -791,6 +911,7 @@ version: major
       );
 
       expect(output.last, contains('Failed to git add: error'));
+      expectNoPush();
     });
 
     test('throw when git-commit fails', () async {
@@ -813,6 +934,7 @@ version: major
       );
 
       expect(output.last, contains('Failed to commit: error'));
+      expectNoPush();
     });
 
     test('throw when git-push fails', () async {

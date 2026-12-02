@@ -6,6 +6,21 @@ import 'package:file/file.dart';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
+/// A line that opts a Dart file out of auto-formatting.
+///
+/// This was added because Hixie hurts when dealing with what dartfmt does to
+/// artisanally-formatted Dart, while Stuart gets really frustrated when
+/// dealing with PRs from newer contributors who don't know how to make Dart
+/// readable. After much discussion, it was decided that files in the plugins
+/// and packages repos that really benefit from hand-formatting (e.g. files
+/// with large blobs of hex literals) could be opted-out of the requirement
+/// that they be autoformatted, so long as the code's owner was willing to
+/// bear the cost of this during code reviews.
+/// In the event that code ownership moves to someone who does not hold the
+/// same views as the original owner, the pragma can be removed and the file
+/// auto-formatted.
+const String handFormattedPragma = '// This file is hand-formatted.';
+
 /// Returns a [File] created by appending all but the last item in [components]
 /// to [base] as subdirectories, then appending the last as a file.
 ///

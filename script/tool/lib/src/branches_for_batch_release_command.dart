@@ -2,6 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'dart:convert';
 import 'dart:io' as io;
 import 'dart:math' as math;
 
@@ -98,12 +99,10 @@ class BranchesForBatchReleaseCommand extends PackageCommand {
 
     final releaseBranchName = 'release-${package.directory.basename}-${releaseInfo.newVersion}';
 
-    await _createAndPushReleaseBranch(
-      git: repository,
-      releaseBranchName: releaseBranchName,
-      remoteName: remoteName,
-    );
-
+    // Do all of the local work before pushing anything, so that a failure
+    // doesn't leave a pushed release branch without a corresponding PR (which
+    // would block future batch releases for the package).
+    await _createReleaseBranch(git: repository, releaseBranchName: releaseBranchName);
     await _createHeadBranchAndCommit(
       git: repository,
       package: package,
@@ -112,8 +111,11 @@ class BranchesForBatchReleaseCommand extends PackageCommand {
           .map<File>((PendingChangelogEntry e) => e.file)
           .toList(),
       releaseInfo: releaseInfo,
-      remoteName: remoteName,
     );
+
+    await _pushBranch(repository, remoteName, releaseBranchName);
+    writeGitHubActionsOutput('release_branch', releaseBranchName);
+    await _pushBranch(repository, remoteName, branchName);
   }
 
   /// Returns the release info for the given package.
@@ -166,16 +168,12 @@ class BranchesForBatchReleaseCommand extends PackageCommand {
     }
   }
 
-  /// Creates a branch with a commit contains the changes for the release.
+  /// Creates a local release branch at the current HEAD.
   ///
-  /// This method will create a new branch, update the pubspec.yaml, update the changelog,
-  /// remove the pending changelog files, stage the changes, and commit them.
-  ///
-  /// Throws a [ToolExit] if any of the steps fail.
-  Future<void> _createAndPushReleaseBranch({
+  /// Throws a [ToolExit] if creating the branch fails.
+  Future<void> _createReleaseBranch({
     required GitDir git,
     required String releaseBranchName,
-    required String remoteName,
   }) async {
     print('  Creating release branch "$releaseBranchName"...');
     final io.ProcessResult releaseBranchResult = await git.runCommand(<String>[
@@ -188,19 +186,21 @@ class BranchesForBatchReleaseCommand extends PackageCommand {
       );
       throw ToolExit(_kGitFailedToPush);
     }
-
-    await _pushBranch(git, remoteName, releaseBranchName);
-
-    writeGitHubActionsOutput('release_branch', releaseBranchName);
   }
 
+  /// Creates a branch with a commit that contains the changes for the release.
+  ///
+  /// This method will create a new branch, update the pubspec.yaml, update the
+  /// changelog, replace version placeholders, remove the pending changelog
+  /// files, stage the changes, and commit them.
+  ///
+  /// Throws a [ToolExit] if any of the steps fail.
   Future<void> _createHeadBranchAndCommit({
     required GitDir git,
     required RepositoryPackage package,
     required String branchName,
     required List<File> pendingChangelogFiles,
     required _ReleaseInfo releaseInfo,
-    required String remoteName,
   }) async {
     print('  Creating new branch "$branchName"...');
     final io.ProcessResult checkoutResult = await git.runCommand(<String>[
@@ -225,7 +225,6 @@ class BranchesForBatchReleaseCommand extends PackageCommand {
       pendingChangelogFiles,
       additionalFiles: filesWithPlaceholders,
     );
-    await _pushBranch(git, remoteName, branchName);
   }
 
   /// Replaces every occurrence of [nextVersionPlaceholder] in the Dart files in
@@ -234,11 +233,15 @@ class BranchesForBatchReleaseCommand extends PackageCommand {
   ///
   /// This allows contributors to reference the not-yet-known release version
   /// (e.g., in deprecation messages) before the batch release determines it.
+  ///
+  /// Modified files are then formatted, except for those with
+  /// [handFormattedPragma].
   Future<List<File>> _replaceVersionPlaceholders(
     RepositoryPackage package,
     Version newVersion,
   ) async {
     final modifiedFiles = <File>[];
+    final filesToFormat = <File>[];
     for (final (:File file, :String content) in await findVersionPlaceholderFiles(
       package.directory,
       getFilesForPackage(package),
@@ -246,13 +249,18 @@ class BranchesForBatchReleaseCommand extends PackageCommand {
     )) {
       file.writeAsStringSync(content.replaceAll(nextVersionPlaceholder, newVersion.toString()));
       modifiedFiles.add(file);
+      if (!LineSplitter.split(content).contains(handFormattedPragma)) {
+        filesToFormat.add(file);
+      }
     }
     if (modifiedFiles.isNotEmpty) {
       print('  Replaced $nextVersionPlaceholder with $newVersion in:');
       for (final file in modifiedFiles) {
         print('    ${relativePosixPath(file, from: package.directory, platformContext: path)}');
       }
-      await _formatDartFiles(package, modifiedFiles);
+    }
+    if (filesToFormat.isNotEmpty) {
+      await _formatDartFiles(package, filesToFormat);
     }
     return modifiedFiles;
   }
