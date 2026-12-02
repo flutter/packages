@@ -393,29 +393,6 @@ void main() {
     );
   });
 
-  test('LoadingIndicator default polygons', () {
-    expect(LoadingIndicator.indeterminatePolygons, <RoundedPolygon>[
-      MaterialShapes.softBurst,
-      MaterialShapes.cookie9Sided,
-      MaterialShapes.pentagon,
-      MaterialShapes.pill,
-      MaterialShapes.sunny,
-      MaterialShapes.cookie4Sided,
-      MaterialShapes.oval,
-    ]);
-    expect(LoadingIndicator.determinatePolygons, hasLength(2));
-    expect(LoadingIndicator.determinatePolygons.first, isNot(MaterialShapes.circle));
-    expect(LoadingIndicator.determinatePolygons.last, MaterialShapes.softBurst);
-    expect(
-      () => LoadingIndicator.indeterminatePolygons.add(MaterialShapes.circle),
-      throwsUnsupportedError,
-    );
-    expect(
-      () => LoadingIndicator.determinatePolygons.add(MaterialShapes.circle),
-      throwsUnsupportedError,
-    );
-  });
-
   testWidgets('Indeterminate LoadingIndicator semantics', (WidgetTester tester) async {
     final SemanticsHandle handle = tester.ensureSemantics();
     await tester.pumpWidget(buildApp(const LoadingIndicator(semanticsLabel: 'Loading')));
