@@ -387,14 +387,16 @@ void main() {
       expect(
         contents,
         contains(
-          'WidgetState.pressed: (_foregroundColor ?? _colors.onPrimaryContainer).withValues(alpha: 0.1),',
+          'final Color? foreground = WidgetStateProperty.resolveAs<Color?>(_foregroundColor, states);',
         ),
       );
       expect(
         contents,
-        contains(
-          'WidgetState.hovered: (_foregroundColor ?? _colors.onPrimaryContainer).withValues(alpha: 0.08),',
-        ),
+        contains('return (foreground ?? _colors.onPrimaryContainer).withValues(alpha: 0.1);'),
+      );
+      expect(
+        contents,
+        contains('return (foreground ?? _colors.onPrimaryContainer).withValues(alpha: 0.08);'),
       );
       expect(contents, contains('_FloatingActionButtonType.regular  => const Size(56.0, 56.0)'));
       expect(contents, contains('_FloatingActionButtonType.small    => const Size(40.0, 40.0)'));
