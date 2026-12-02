@@ -51,6 +51,22 @@ void main() {
       expect(await file.openRead().toList(), data);
     });
 
+    test('calling openRead with invalid range throws error on stream', () async {
+      CrossFilePlatform.instance = TestCrossFilePlatform(
+        onCreatePlatformFileSystemXFile: (PlatformFileSystemXFileCreationParams params) =>
+            TestFileSystemXFile(params),
+      );
+      addTearDown(() => CrossFilePlatform.instance = null);
+
+      final file = FileSystemXFile('to/myFile.txt');
+
+      final Stream<Uint8List> stream = file.openRead(-4);
+      await expectLater(stream.drain<void>(), throwsRangeError);
+
+      final Stream<Uint8List> stream2 = file.openRead(1, 1);
+      await expectLater(stream2.drain<void>(), throwsRangeError);
+    });
+
     test('readAsBytes', () async {
       final bytes = Uint8List.fromList(<int>[1, 2, 3]);
       CrossFilePlatform.instance = TestCrossFilePlatform(
