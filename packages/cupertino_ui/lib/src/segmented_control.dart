@@ -379,6 +379,12 @@ class _SegmentedControlState<T extends Object> extends State<CupertinoSegmentedC
   void didUpdateWidget(CupertinoSegmentedControl<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
 
+    if (_pressedKey != null &&
+        (widget.disabledChildren.contains(_pressedKey) ||
+            !widget.children.containsKey(_pressedKey))) {
+      _pressedKey = null;
+    }
+
     if (_updateColors() || oldWidget.children.length != widget.children.length) {
       _updateAnimationControllers();
     }
@@ -414,10 +420,12 @@ class _SegmentedControlState<T extends Object> extends State<CupertinoSegmentedC
     }
   }
 
-  void _onTapCancel() {
-    setState(() {
-      _pressedKey = null;
-    });
+  void _onTapCancel(T currentKey) {
+    if (_pressedKey == currentKey) {
+      setState(() {
+        _pressedKey = null;
+      });
+    }
   }
 
   void _onTap(T currentKey) {
@@ -502,7 +510,7 @@ class _SegmentedControlState<T extends Object> extends State<CupertinoSegmentedC
                     _onTapDown(currentKey);
                   }
                 : null,
-            onTapCancel: isEnabled ? _onTapCancel : null,
+            onTapCancel: isEnabled ? () => _onTapCancel(currentKey) : null,
             onTap: isEnabled
                 ? () {
                     _segmentKeys[currentKey]?.currentState?.requestFocus();

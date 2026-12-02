@@ -366,6 +366,14 @@ class _CupertinoButtonState extends State<CupertinoButton> with SingleTickerProv
   void didUpdateWidget(CupertinoButton old) {
     super.didUpdateWidget(old);
     _setTween();
+
+    if (!widget.enabled) {
+      _tapInProgress = false;
+      if (_buttonHeldDown) {
+        _buttonHeldDown = false;
+        _animate();
+      }
+    }
   }
 
   void _setTween() {
@@ -407,9 +415,11 @@ class _CupertinoButtonState extends State<CupertinoButton> with SingleTickerProv
   }
 
   void _handleTapCancel() {
-    setState(() {
-      _tapInProgress = false;
-    });
+    if (_tapInProgress) {
+      setState(() {
+        _tapInProgress = false;
+      });
+    }
     if (_buttonHeldDown) {
       _buttonHeldDown = false;
       _animate();

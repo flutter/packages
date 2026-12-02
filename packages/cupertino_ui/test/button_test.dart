@@ -415,6 +415,45 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('Disabling CupertinoButton while pressed does not throw and resets opacity', (
+    WidgetTester tester,
+  ) async {
+    var enabled = true;
+    var taps = 0;
+    late StateSetter setOuterState;
+
+    await tester.pumpWidget(
+      boilerplate(
+        child: StatefulBuilder(
+          builder: (BuildContext context, StateSetter setState) {
+            setOuterState = setState;
+            return CupertinoButton(
+              onPressed: enabled ? () => taps += 1 : null,
+              child: const Text('Button'),
+            );
+          },
+        ),
+      ),
+    );
+
+    final TestGesture gesture = await tester.startGesture(tester.getCenter(find.text('Button')));
+    await tester.pump(const Duration(milliseconds: 200));
+
+    setOuterState(() {
+      enabled = false;
+    });
+    await tester.pump();
+
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(taps, 0);
+    final FadeTransition fade = tester.widget<FadeTransition>(
+      find.descendant(of: find.byType(CupertinoButton), matching: find.byType(FadeTransition)),
+    );
+    expect(fade.opacity.value, 1.0);
+  });
+
   testWidgets('Can specify colors', (WidgetTester tester) async {
     await tester.pumpWidget(
       boilerplate(
