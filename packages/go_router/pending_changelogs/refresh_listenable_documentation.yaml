@@ -1,0 +1,3 @@
+changelog: |
+  - Documents `refreshListenable`, explicit refreshes, and listenable ownership.
+version: patch
