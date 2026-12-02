@@ -2052,6 +2052,11 @@ void main() {
           type: const TypeDeclaration(baseName: 'String', isNullable: false),
           value: r'\\$',
         ),
+        Constant(
+          name: 'minIntConst',
+          type: const TypeDeclaration(baseName: 'int', isNullable: false),
+          value: -9223372036854775808,
+        ),
       ],
     );
     final sink = StringBuffer();
@@ -2061,6 +2066,7 @@ void main() {
     final code = sink.toString();
     expect(code, contains('const val stringConst: String = "hello"'));
     expect(code, contains('const val intConst: Long = 42L'));
+    expect(code, contains('const val minIntConst: Long = Long.MIN_VALUE'));
     expect(code, contains('const val doubleConst: Double = 3.14'));
     expect(code, contains('const val boolConst: Boolean = true'));
     expect(code, contains(r'const val stringWithBackslashDollar: String = "\\\$"'));

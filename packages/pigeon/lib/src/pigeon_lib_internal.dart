@@ -2035,66 +2035,34 @@ class RootBuilder extends dart_ast_visitor.RecursiveAstVisitor<Object?> {
     return null;
   }
 
+  /// The value of a top-level constant's initializer, or null after adding an
+  /// error when it is not a literal Pigeon can generate.
   Object? _evaluateExpression(dart_ast.Expression expression) {
-    if (expression is dart_ast.SimpleStringLiteral) {
-      return expression.value;
-    } else if (expression is dart_ast.IntegerLiteral) {
-      return expression.value!;
-    } else if (expression is dart_ast.DoubleLiteral) {
-      return expression.value;
-    } else if (expression is dart_ast.BooleanLiteral) {
-      return expression.value;
-    } else if (expression is dart_ast.PrefixExpression) {
-      final Object? operandValue = _evaluateExpression(expression.operand);
-      if (operandValue == null) {
+    switch (_readLiteral(expression)) {
+      case _Literal(:final Object value):
+        return value;
+      case final _NotLiteral notLiteral:
+        _errors.add(
+          Error(
+            message: switch (notLiteral) {
+              _StringInterpolation() =>
+                'String interpolation is not supported in Pigeon constants.',
+              _UnsupportedPrefix(
+                :final dart_ast.PrefixExpression prefix,
+                :final Object operandValue,
+              ) =>
+                'Unsupported prefix operator "${prefix.operator.lexeme}" on type "${operandValue.runtimeType}".',
+              _IntOutOfRange(:final dart_ast.Expression expression) =>
+                'The int constant value "$expression" does not fit in 64 bits.',
+              _DoubleOutOfRange(:final dart_ast.Expression expression) =>
+                'The double constant value "$expression" is too large for a double.',
+              _UnsupportedExpression(:final dart_ast.Expression expression) =>
+                'Unsupported expression type ${expression.runtimeType} for constant initializer.',
+            },
+            lineNumber: calculateLineNumber(source, notLiteral.expression.offset),
+          ),
+        );
         return null;
-      }
-      final String operator = expression.operator.lexeme;
-      if (operator == '-') {
-        if (operandValue is int) {
-          return -operandValue;
-        } else if (operandValue is double) {
-          return -operandValue;
-        }
-      } else if (operator == '!') {
-        if (operandValue is bool) {
-          return !operandValue;
-        }
-      }
-      _errors.add(
-        Error(
-          message: 'Unsupported prefix operator "$operator" on type "${operandValue.runtimeType}".',
-          lineNumber: calculateLineNumber(source, expression.offset),
-        ),
-      );
-      return null;
-    } else if (expression is dart_ast.AdjacentStrings) {
-      final buffer = StringBuffer();
-      for (final dart_ast.StringLiteral literal in expression.strings) {
-        final Object? val = _evaluateExpression(literal);
-        if (val is! String) {
-          return null;
-        }
-        buffer.write(val);
-      }
-      return buffer.toString();
-    } else if (expression is dart_ast.StringInterpolation) {
-      _errors.add(
-        Error(
-          message: 'String interpolation is not supported in Pigeon constants.',
-          lineNumber: calculateLineNumber(source, expression.offset),
-        ),
-      );
-      return null;
-    } else {
-      _errors.add(
-        Error(
-          message:
-              'Unsupported expression type ${expression.runtimeType} for constant initializer.',
-          lineNumber: calculateLineNumber(source, expression.offset),
-        ),
-      );
-      return null;
     }
   }
 
@@ -2705,7 +2673,10 @@ class RootBuilder extends dart_ast_visitor.RecursiveAstVisitor<Object?> {
       case dart_ast.DotShorthandPropertyAccess(:final dart_ast.SimpleIdentifier propertyName):
         return EnumMember(name: propertyName.name);
     }
-    final Object? value = _literalValue(defaultValue);
+    final Object? value = switch (_readLiteral(defaultValue)) {
+      _Literal(:final Object value) => value,
+      _NotLiteral() => null,
+    };
     return switch (value) {
       bool() when typeName == 'bool' => value,
       int() when typeName == 'int' => value,
@@ -2715,29 +2686,39 @@ class RootBuilder extends dart_ast_visitor.RecursiveAstVisitor<Object?> {
     };
   }
 
-  /// The value of a bool, int, double or String literal, including a negative
-  /// number. Null for any other expression.
-  static Object? _literalValue(dart_ast.Expression expression) {
-    return switch (expression) {
-      dart_ast.BooleanLiteral(:final bool value) => value,
-      dart_ast.IntegerLiteral(:final int? value) => value,
-      dart_ast.DoubleLiteral(:final double value) => value,
-      dart_ast.StringLiteral(:final String? stringValue) => stringValue,
-      dart_ast.PrefixExpression(:final dart_ast.Expression operand)
-          when expression.operator.lexeme == '-' =>
-        switch (operand) {
-          // The minimum int only fits once it is negated, so the unnegated
-          // literal has no value and is parsed with its sign.
-          dart_ast.IntegerLiteral(value: null, :final Token literal) => int.tryParse(
-            '-${literal.lexeme.replaceAll('_', '')}',
-          ),
-          _ => switch (_literalValue(operand)) {
-            final num value => -value,
-            _ => null,
-          },
-        },
-      _ => null,
-    };
+  /// Reads [expression] as a bool, int, double or String literal, with a
+  /// leading `-` or `!` applied. Shared by top-level constants, where anything
+  /// else is an error, and data class default values, where anything else is
+  /// left to the Dart generator.
+  static _LiteralRead _readLiteral(dart_ast.Expression expression) {
+    switch (expression) {
+      case dart_ast.BooleanLiteral(:final bool value):
+        return _Literal(value);
+      case dart_ast.IntegerLiteral(:final int? value):
+        return value == null ? _IntOutOfRange(expression) : _Literal(value);
+      case dart_ast.DoubleLiteral(:final double value):
+        // A literal too large for a double, such as 1e309, reads as infinity,
+        // which Kotlin and Swift have no literal for.
+        return value.isFinite ? _Literal(value) : _DoubleOutOfRange(expression);
+      case dart_ast.StringLiteral(:final String? stringValue):
+        return stringValue == null ? _StringInterpolation(expression) : _Literal(stringValue);
+      case dart_ast.PrefixExpression(:final dart_ast.Expression operand):
+        final String operator = expression.operator.lexeme;
+        // The minimum int only fits once it is negated, so the unnegated
+        // literal has no value and is parsed with its sign.
+        if (operator == '-' && operand is dart_ast.IntegerLiteral && operand.value == null) {
+          final int? value = int.tryParse('-${operand.literal.lexeme.replaceAll('_', '')}');
+          return value == null ? _IntOutOfRange(expression) : _Literal(value);
+        }
+        return switch ((operator, _readLiteral(operand))) {
+          (_, final _NotLiteral notLiteral) => notLiteral,
+          ('-', _Literal(value: final num value)) => _Literal(-value),
+          ('!', _Literal(value: final bool value)) => _Literal(!value),
+          (_, _Literal(:final Object value)) => _UnsupportedPrefix(expression, value),
+        };
+      default:
+        return _UnsupportedExpression(expression);
+    }
   }
 
   static String _getNamedTypeQualifiedName(dart_ast.NamedType node) {
@@ -3114,4 +3095,46 @@ List<Error> _validateDependencies({
   }
 
   return errors;
+}
+
+/// What [RootBuilder._readLiteral] found in an expression.
+sealed class _LiteralRead {
+  const _LiteralRead();
+}
+
+final class _Literal extends _LiteralRead {
+  const _Literal(this.value);
+
+  final Object value;
+}
+
+/// Why an expression is not a literal. [expression] is the part that stopped
+/// the reading, which can be inside the expression that was read.
+sealed class _NotLiteral extends _LiteralRead {
+  const _NotLiteral(this.expression);
+
+  final dart_ast.Expression expression;
+}
+
+final class _StringInterpolation extends _NotLiteral {
+  const _StringInterpolation(super.expression);
+}
+
+final class _UnsupportedPrefix extends _NotLiteral {
+  const _UnsupportedPrefix(this.prefix, this.operandValue) : super(prefix);
+
+  final dart_ast.PrefixExpression prefix;
+  final Object operandValue;
+}
+
+final class _IntOutOfRange extends _NotLiteral {
+  const _IntOutOfRange(super.expression);
+}
+
+final class _DoubleOutOfRange extends _NotLiteral {
+  const _DoubleOutOfRange(super.expression);
+}
+
+final class _UnsupportedExpression extends _NotLiteral {
+  const _UnsupportedExpression(super.expression);
 }

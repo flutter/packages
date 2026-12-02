@@ -8,6 +8,9 @@
   is declared after the fields. A nullable field in such a class now gets its default value instead
   of `null` when the argument is omitted. Pass `null` explicitly to keep the previous value.
 * Reports an error when a data class default value names a member that its enum doesn't have.
+* Fixes the parser crashing on a top-level `int` constant of `-9223372036854775808` or one that
+  does not fit in 64 bits. The first is now supported and the second is an error, as is a `double`
+  constant too large to be finite, which generated `Infinity` before.
 
 ## 30.0.4
 

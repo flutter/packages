@@ -1013,6 +1013,8 @@ class Foo {
     this.aNullableInt,
     this.aMinInt = -9223372036854775808,
     this.anInfiniteDouble = double.infinity,
+    this.aTooLargeDouble = 1e309,
+    this.aTooSmallDouble = -1e309,
   });
 
   int anInt;
@@ -1026,6 +1028,8 @@ class Foo {
   int? aNullableInt;
   int aMinInt;
   double anInfiniteDouble;
+  double aTooLargeDouble;
+  double aTooSmallDouble;
 }
 
 enum Color { red, darkBlue }
@@ -1058,6 +1062,10 @@ abstract class Api {
     expect(fields[9].literalDefaultValue, -9223372036854775808);
     expect(fields[10].defaultValue, 'double.infinity');
     expect(fields[10].literalDefaultValue, isNull);
+    expect(fields[11].defaultValue, '1e309');
+    expect(fields[11].literalDefaultValue, isNull);
+    expect(fields[12].defaultValue, '-1e309');
+    expect(fields[12].literalDefaultValue, isNull);
   });
 
   test('data class default value that is not a member of its enum', () {
@@ -3448,6 +3456,45 @@ const String myConst = 'hello ${1 + 2}';
       expect(
         parseResult.errors[0].message,
         contains('String interpolation is not supported in Pigeon constants.'),
+      );
+    });
+
+    test('the minimum int and a negated bool', () {
+      const code = '''
+const int minInt = -9223372036854775808;
+const bool notTrue = !true;
+''';
+      final ParseResults parseResult = parseSource(code);
+      expect(parseResult.errors, isEmpty);
+      expect(parseResult.root.constants.map((Constant c) => c.value), <Object>[
+        -9223372036854775808,
+        false,
+      ]);
+    });
+
+    test('numbers out of range are errors', () {
+      const code = '''
+const int tooLarge = 9223372036854775808;
+const int tooSmall = -9223372036854775809;
+const double huge = 1e309;
+''';
+      final ParseResults parseResult = parseSource(code);
+      expect(parseResult.errors.map((Error e) => e.message), <Matcher>[
+        contains('"9223372036854775808" does not fit in 64 bits'),
+        contains('"-9223372036854775809" does not fit in 64 bits'),
+        contains('"1e309" is too large for a double'),
+      ]);
+      expect(parseResult.errors.map((Error e) => e.lineNumber), <int>[1, 2, 3]);
+    });
+
+    test('an unsupported prefix operator is an error', () {
+      const code = '''
+const int myConst = -true;
+''';
+      final ParseResults parseResult = parseSource(code);
+      expect(
+        parseResult.errors.single.message,
+        contains('Unsupported prefix operator "-" on type "bool".'),
       );
     });
   });
