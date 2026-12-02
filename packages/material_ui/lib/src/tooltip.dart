@@ -567,7 +567,7 @@ class TooltipState extends State<Tooltip> with SingleTickerProviderStateMixin {
   }
 
   void _updateHoverKeepAlive() {
-    if (!_keepOpenOnHover) {
+    if (!mounted || !_keepOpenOnHover) {
       _stopHoverTracking();
       return;
     }
