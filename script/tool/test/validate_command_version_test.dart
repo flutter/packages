@@ -301,7 +301,7 @@ void main() {
       final List<String> output = await runCapturingPrint(runner, <String>[
         'validate',
         '--base-sha=main',
-        '--ignore-platform-interface-breaks',
+        '--ignore-breaking-changes',
       ]);
 
       expect(
@@ -1928,6 +1928,266 @@ packages/package/pending_changelogs/some_change.yaml
 
         expect(output, containsAllInOrder(<Matcher>[contains('No issues found!')]));
       });
+
+      test('disallows breaking changes to batch release packages by default', () async {
+        final RepositoryPackage package = createFakePackage(
+          'package',
+          packagesDir,
+          version: '1.0.0',
+        );
+        package.ciConfigFile.writeAsStringSync('''
+release:
+  batch: true
+''');
+        package.libDirectory.childFile('foo.dart').writeAsStringSync('void foo() {}');
+        final Directory pendingChangelogs = package.directory.childDirectory('pending_changelogs');
+        pendingChangelogs.createSync();
+        pendingChangelogs.childFile('breaking_change.yaml').writeAsStringSync('''
+changelog: "Breaking change"
+version: major
+''');
+
+        gitProcessRunner.mockProcessesForExecutable['git-diff'] = <FakeProcessInfo>[
+          FakeProcessInfo(
+            MockProcess(
+              stdout: '''
+packages/package/lib/foo.dart
+packages/package/pending_changelogs/breaking_change.yaml
+''',
+            ),
+          ),
+        ];
+        gitProcessRunner.mockProcessesForExecutable['git-show'] = <FakeProcessInfo>[
+          FakeProcessInfo(MockProcess(stdout: 'version: 1.0.0')),
+        ];
+
+        Error? commandError;
+        final List<String> output = await runCapturingPrint(
+          runner,
+          <String>['validate', '--base-sha=main', '--check-for-missing-changes'],
+          errorHandler: (Error e) {
+            commandError = e;
+          },
+        );
+
+        expect(commandError, isA<ToolExit>());
+        expect(
+          output,
+          containsAllInOrder(<Matcher>[
+            contains(
+              'Breaking change detected in batch-release package.\n'
+              '  Batch-release packages bundle breaking changes into '
+              'the next scheduled major release. Add (or ask a reviewer to add) '
+              'the "override: allow breaking change" label once the breaking '
+              'change is scheduled.\n'
+              '  See '
+              'https://github.com/flutter/flutter/blob/master/docs/ecosystem/contributing/README.md#batched-release-packages '
+              'for more information.',
+            ),
+            contains('Detected breaking change in batch-release package.'),
+          ]),
+        );
+      });
+
+      test('allows breaking changes to batch release packages with override label', () async {
+        final RepositoryPackage package = createFakePackage(
+          'package',
+          packagesDir,
+          version: '1.0.0',
+        );
+        package.ciConfigFile.writeAsStringSync('''
+release:
+  batch: true
+''');
+        package.libDirectory.childFile('foo.dart').writeAsStringSync('void foo() {}');
+        final Directory pendingChangelogs = package.directory.childDirectory('pending_changelogs');
+        pendingChangelogs.createSync();
+        pendingChangelogs.childFile('breaking_change.yaml').writeAsStringSync('''
+changelog: "Breaking change"
+version: major
+''');
+
+        gitProcessRunner.mockProcessesForExecutable['git-diff'] = <FakeProcessInfo>[
+          FakeProcessInfo(
+            MockProcess(
+              stdout: '''
+packages/package/lib/foo.dart
+packages/package/pending_changelogs/breaking_change.yaml
+''',
+            ),
+          ),
+        ];
+        gitProcessRunner.mockProcessesForExecutable['git-show'] = <FakeProcessInfo>[
+          FakeProcessInfo(MockProcess(stdout: 'version: 1.0.0')),
+        ];
+
+        final List<String> output = await runCapturingPrint(runner, <String>[
+          'validate',
+          '--base-sha=main',
+          '--check-for-missing-changes',
+          '--pr-labels=some label,override: allow breaking change,another-label',
+        ]);
+
+        expect(
+          output,
+          containsAllInOrder(<Matcher>[
+            contains(
+              'Allowing breaking change to package '
+              'due to the "override: allow breaking change" label.',
+            ),
+            contains('(1 with warnings)'),
+          ]),
+        );
+      });
+
+      test('allows breaking changes to batch release packages with bypass flag', () async {
+        final RepositoryPackage package = createFakePackage(
+          'package',
+          packagesDir,
+          version: '1.0.0',
+        );
+        package.ciConfigFile.writeAsStringSync('''
+release:
+  batch: true
+''');
+        package.libDirectory.childFile('foo.dart').writeAsStringSync('void foo() {}');
+        final Directory pendingChangelogs = package.directory.childDirectory('pending_changelogs');
+        pendingChangelogs.createSync();
+        pendingChangelogs.childFile('breaking_change.yaml').writeAsStringSync('''
+changelog: "Breaking change"
+version: major
+''');
+
+        gitProcessRunner.mockProcessesForExecutable['git-diff'] = <FakeProcessInfo>[
+          FakeProcessInfo(
+            MockProcess(
+              stdout: '''
+packages/package/lib/foo.dart
+packages/package/pending_changelogs/breaking_change.yaml
+''',
+            ),
+          ),
+        ];
+        gitProcessRunner.mockProcessesForExecutable['git-show'] = <FakeProcessInfo>[
+          FakeProcessInfo(MockProcess(stdout: 'version: 1.0.0')),
+        ];
+
+        final List<String> output = await runCapturingPrint(runner, <String>[
+          'validate',
+          '--base-sha=main',
+          '--ignore-breaking-changes',
+        ]);
+
+        expect(
+          output,
+          containsAllInOrder(<Matcher>[
+            contains('Ignoring breaking change to package due to command configuration.'),
+            contains('(1 with warnings)'),
+          ]),
+        );
+      });
+
+      test(
+        'passes for batch release package with existing major changelog when PR adds patch changelog',
+        () async {
+          final RepositoryPackage package = createFakePackage(
+            'package',
+            packagesDir,
+            version: '1.0.0',
+          );
+          package.ciConfigFile.writeAsStringSync('''
+release:
+  batch: true
+''');
+          package.libDirectory.childFile('foo.dart').writeAsStringSync('void foo() {}');
+          final Directory pendingChangelogs = package.directory.childDirectory(
+            'pending_changelogs',
+          );
+          pendingChangelogs.createSync();
+          pendingChangelogs.childFile('existing_breaking.yaml').writeAsStringSync('''
+changelog: "Existing breaking change"
+version: major
+''');
+          pendingChangelogs.childFile('patch_change.yaml').writeAsStringSync('''
+changelog: "Patch change"
+version: patch
+''');
+
+          gitProcessRunner.mockProcessesForExecutable['git-diff'] = <FakeProcessInfo>[
+            FakeProcessInfo(
+              MockProcess(
+                stdout: '''
+packages/package/lib/foo.dart
+packages/package/pending_changelogs/patch_change.yaml
+''',
+              ),
+            ),
+          ];
+          gitProcessRunner.mockProcessesForExecutable['git-show'] = <FakeProcessInfo>[
+            FakeProcessInfo(MockProcess(stdout: 'version: 1.0.0')),
+          ];
+
+          final List<String> output = await runCapturingPrint(runner, <String>[
+            'validate',
+            '--base-sha=main',
+            '--check-for-missing-changes',
+          ]);
+
+          expect(output, containsAllInOrder(<Matcher>[contains('No issues found!')]));
+        },
+      );
+
+      test(
+        'allows major version bump for batch release PR with override: batch-<package> label',
+        () async {
+          final RepositoryPackage package = createFakePackage(
+            'package',
+            packagesDir,
+            version: '2.0.0',
+          );
+          package.ciConfigFile.writeAsStringSync('''
+release:
+  batch: true
+''');
+          package.changelogFile.writeAsStringSync('''
+## 2.0.0
+
+* Breaking change.
+''');
+          final Directory pendingChangelogs = package.directory.childDirectory(
+            'pending_changelogs',
+          );
+          pendingChangelogs.createSync();
+          pendingChangelogs.childFile('breaking_change.yaml').writeAsStringSync('''
+changelog: "Breaking change"
+version: major
+''');
+
+          gitProcessRunner.mockProcessesForExecutable['git-diff'] = <FakeProcessInfo>[
+            FakeProcessInfo(
+              MockProcess(
+                stdout: '''
+packages/package/CHANGELOG.md
+packages/package/pubspec.yaml
+packages/package/pending_changelogs/breaking_change.yaml
+''',
+              ),
+            ),
+          ];
+          gitProcessRunner.mockProcessesForExecutable['git-show'] = <FakeProcessInfo>[
+            FakeProcessInfo(MockProcess(stdout: 'version: 1.0.0')),
+          ];
+
+          final List<String> output = await runCapturingPrint(runner, <String>[
+            'validate',
+            '--base-sha=main',
+            '--check-for-missing-changes',
+            '--pr-labels=override: batch-package',
+          ]);
+
+          expect(output, containsAllInOrder(<Matcher>[contains('No issues found!')]));
+        },
+      );
     });
   });
 
