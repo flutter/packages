@@ -189,9 +189,10 @@ class GoRouter implements RouterConfig<RouteMatchList> {
   /// The `routes` must not be null and must contain an [GoRouter] to match `/`.
   ///
   /// Create the router once, for example in a top-level variable or in a
-  /// [State] object, and reuse it across rebuilds. Do not create it in a
-  /// `build` method, because each rebuild would create a new router and can
-  /// reset navigation.
+  /// [State] object (and dispose it in [State.dispose]), and reuse it across
+  /// rebuilds. Do not create it in a `build` method, because each rebuild
+  /// would create a new router and the app can lose its current navigation
+  /// state.
   factory GoRouter({
     required List<RouteBase> routes,
     OnEnter? onEnter,
