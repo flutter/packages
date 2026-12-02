@@ -117,6 +117,7 @@ class PopupMenuThemeData with Diagnosticable {
   ///
   /// If [PopupMenuButton.dismissOnScrollOutside] or the `dismissOnScrollOutside`
   /// argument of [showMenu] is provided, [dismissOnScrollOutside] is ignored.
+  /// If all of them are null, defaults to false.
   final bool? dismissOnScrollOutside;
 
   /// Creates a copy of this object with the given fields replaced with the
