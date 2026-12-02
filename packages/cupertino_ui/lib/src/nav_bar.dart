@@ -458,6 +458,21 @@ class CupertinoNavigationBar extends StatefulWidget implements ObstructingPrefer
   ///
   /// If null and [automaticallyImplyLeading] is true, an appropriate button
   /// will be automatically created.
+  ///
+  /// When using a [CupertinoButton] as the leading widget, the button's default
+  /// padding can leave too little room for its child within the navigation bar,
+  /// causing the child to be clipped or not vertically centered. In that case,
+  /// use a smaller [CupertinoButton.padding], or even [EdgeInsets.zero]. The
+  /// navigation bar's [padding] already insets the leading widget from the
+  /// start edge of the navigation bar. For example:
+  ///
+  /// ```dart
+  /// CupertinoButton(
+  ///   padding: EdgeInsets.zero,
+  ///   onPressed: () {},
+  ///   child: const Text('Cancel'),
+  /// )
+  /// ```
   /// {@endtemplate}
   final Widget? leading;
 
@@ -517,6 +532,21 @@ class CupertinoNavigationBar extends StatefulWidget implements ObstructingPrefer
   /// {@template cupertino_ui.CupertinoNavigationBar.trailing}
   /// Widget to place at the end of the navigation bar. Normally additional actions
   /// taken on the page such as a search or edit function.
+  ///
+  /// When using a [CupertinoButton] as the trailing widget, the button's
+  /// default padding can leave too little room for its child within the
+  /// navigation bar, causing the child to be clipped or not vertically
+  /// centered. In that case, use a smaller [CupertinoButton.padding], or even
+  /// [EdgeInsets.zero]. The navigation bar's [padding] already insets the
+  /// trailing widget from the end edge of the navigation bar. For example:
+  ///
+  /// ```dart
+  /// CupertinoButton(
+  ///   padding: EdgeInsets.zero,
+  ///   onPressed: () {},
+  ///   child: const Icon(CupertinoIcons.add),
+  /// )
+  /// ```
   /// {@endtemplate}
   final Widget? trailing;
 
