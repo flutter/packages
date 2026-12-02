@@ -70,18 +70,6 @@ enum ProgressiveBlurDirection {
 ///
 /// On backends that can't run shader image filters (Skia, the web), and until
 /// the shader has loaded, the widget falls back to a uniform backdrop blur.
-///
-/// Known limitations:
-///
-///  * The blur region is measured when this widget paints. If an ancestor
-///    moves it without repainting it (for example a route transition that
-///    translates a repaint boundary), the gradient stays aligned to the old
-///    position until the widget next repaints
-///    (https://github.com/flutter/flutter/issues/197654).
-///  * The region uses the widget's untransformed size, so under an ancestor
-///    scale transform the gradient is spread over the wrong extent. Scaled
-///    down, it can end on a hard edge
-///    (https://github.com/flutter/flutter/issues/197661).
 class ProgressiveBlur extends StatefulWidget {
   /// Creates a new [ProgressiveBlur].
   const ProgressiveBlur({
@@ -214,8 +202,7 @@ class _ProgressiveBlurState extends State<ProgressiveBlur> {
 
     // The bound texture (and thus uSize, float indices 0,1) is the WHOLE
     // backdrop, not this widget — so the shader needs this widget's own
-    // device-pixel rectangle to normalise the gradient over. Both halves of
-    // that rectangle are resolved at PAINT time; see [_RenderProgressiveBlur].
+    // device-pixel rectangle to normalise the gradient over.
     //
     // The ClipRect bounds what the filter WRITES — a backdrop filter otherwise
     // reaches up to the nearest ancestor clip, and the shader clamps its
@@ -274,20 +261,8 @@ List<double> progressiveBlurUniforms({
 
 /// Applies the two-pass shader as a backdrop filter.
 ///
-/// A render object rather than a [BackdropFilter] under a [LayoutBuilder]
-/// because the region rectangle is only knowable — and only stays current — at
-/// paint time. Two consequences fall out of that:
-///
-///  * The widget's offset within the backdrop layer changes whenever an
-///    ancestor moves it: a sheet being dragged, a scroll, an animated inset.
-///    When the move repaints this widget, an offset read at paint time is
-///    current, while one read during build would be stale. When an ancestor
-///    moves it by re-compositing a repaint boundary instead (route transitions
-///    do this), paint doesn't run and the region stays at its old position;
-///    see the known limitation on [ProgressiveBlur].
-///  * Dropping the [LayoutBuilder] also lets a [ProgressiveBlur] sit under a
-///    parent that asks for intrinsic dimensions, which LayoutBuilder refuses to
-///    answer.
+/// The shader needs the blur's bounds in the backdrop, even when an ancestor
+/// moves a retained layer without painting this render object again.
 class _ProgressiveBlurLayer extends SingleChildRenderObjectWidget {
   const _ProgressiveBlurLayer({
     required this.hShader,
@@ -344,6 +319,8 @@ class _RenderProgressiveBlur extends RenderProxyBox {
   double _falloff;
   ProgressiveBlurDirection _direction;
   double _devicePixelRatio;
+  final LayerHandle<BackdropFilterLayer> _backdrop = LayerHandle<BackdropFilterLayer>();
+  Rect? _lastRegion;
 
   /// One setter for the lot: every field arrives from the same widget on the
   /// same rebuild, so a single comparison is all the change detection this
@@ -371,6 +348,7 @@ class _RenderProgressiveBlur extends RenderProxyBox {
     _falloff = falloff;
     _direction = direction;
     _devicePixelRatio = devicePixelRatio;
+    _lastRegion = null;
     markNeedsPaint();
   }
 
@@ -378,33 +356,44 @@ class _RenderProgressiveBlur extends RenderProxyBox {
   bool get alwaysNeedsCompositing => true;
 
   @override
-  BackdropFilterLayer? get layer => super.layer as BackdropFilterLayer?;
+  void dispose() {
+    _backdrop.layer = null;
+    super.dispose();
+  }
 
   @override
   void paint(PaintingContext context, Offset offset) {
     if (child == null) {
       layer = null;
+      _backdrop.layer = null;
+      _lastRegion = null;
       return;
     }
-    // The offset in the backdrop layer's own coordinate space — which is what
-    // the shader's FlutterFragCoord() is expressed in.
-    final ui.Offset origin = localToGlobal(Offset.zero);
-    _configure(_hShader, 0, origin);
-    _configure(_vShader, 1, origin);
+    final ContainerLayer regionLayer = layer ??= _BlurRegionLayer(_updateFilter);
+    final BackdropFilterLayer backdrop = _backdrop.layer ??= BackdropFilterLayer();
+    context.pushLayer(regionLayer, (PaintingContext context, Offset offset) {
+      context.pushLayer(backdrop, super.paint, offset);
+    }, offset);
+  }
 
-    // Separable 2-pass: horizontal (inner) then vertical (outer) = a clean
-    // 2-D gaussian.
-    (layer ??= BackdropFilterLayer()).filter = ui.ImageFilter.compose(
+  void _updateFilter() {
+    final Rect region = MatrixUtils.transformRect(getTransformTo(null), Offset.zero & size);
+    if (region == _lastRegion) {
+      return;
+    }
+    _lastRegion = region;
+    _configure(_hShader, 0, region);
+    _configure(_vShader, 1, region);
+    _backdrop.layer!.filter = ui.ImageFilter.compose(
       outer: ui.ImageFilter.shader(_vShader),
       inner: ui.ImageFilter.shader(_hShader),
     );
-    context.pushLayer(layer!, super.paint, offset);
   }
 
-  void _configure(ui.FragmentShader shader, double axis, Offset origin) {
+  void _configure(ui.FragmentShader shader, double axis, Rect region) {
     final List<double> uniforms = progressiveBlurUniforms(
-      origin: origin,
-      size: size,
+      origin: region.topLeft,
+      size: region.size,
       devicePixelRatio: _devicePixelRatio,
       maxSigma: _maxSigma,
       falloff: _falloff,
@@ -414,6 +403,23 @@ class _RenderProgressiveBlur extends RenderProxyBox {
     for (var i = 0; i < uniforms.length; i++) {
       shader.setFloat(2 + i, uniforms[i]);
     }
+  }
+}
+
+class _BlurRegionLayer extends ContainerLayer {
+  _BlurRegionLayer(this.updateFilter);
+
+  final VoidCallback updateFilter;
+
+  // An ancestor transform can move the gradient without repainting its child.
+  // Check the region before the backdrop is added to this frame's scene.
+  @override
+  bool get alwaysNeedsAddToScene => true;
+
+  @override
+  void addToScene(ui.SceneBuilder builder) {
+    updateFilter();
+    super.addToScene(builder);
   }
 }
 // coverage:ignore-end

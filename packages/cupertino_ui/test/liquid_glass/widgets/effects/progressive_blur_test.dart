@@ -8,7 +8,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:cupertino_ui/src/liquid_glass/widgets/effects/progressive_blur.dart'
     show ProgressiveBlur, ProgressiveBlurDirection, progressiveBlurUniforms;
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/rendering.dart' show BackdropFilterLayer;
+import 'package:flutter/rendering.dart' show BackdropFilterLayer, RenderRepaintBoundary;
 import 'package:flutter_test/flutter_test.dart';
 
 /// Tests for [ProgressiveBlur].
@@ -144,6 +144,15 @@ void main() {
 
   group('rendering path', () {
     final bool shaderFilters = ui.ImageFilter.isShaderFilterSupported;
+    Widget stripes() => Column(
+      children: List<Widget>.generate(
+        32,
+        (int i) => ColoredBox(
+          color: i.isEven ? CupertinoColors.black : CupertinoColors.white,
+          child: const SizedBox(width: 96, height: 4),
+        ),
+      ),
+    );
 
     testWidgets(
       'uses the shader filter once the program has loaded',
@@ -162,6 +171,120 @@ void main() {
         expect(layers.single.filter.toString(), contains('ImageFilter.compose'));
       },
       skip: !shaderFilters, // [intended] Needs shader image filters: run with --enable-impeller.
+    );
+
+    testWidgets(
+      'a retained blur matches a fresh paint on each frame of a scroll and fade',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(96, 128);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final scroll = ScrollController();
+        addTearDown(scroll.dispose);
+        const surface = ValueKey<String>('surface');
+        Widget scene({Key? blurKey}) => RepaintBoundary(
+          key: surface,
+          child: AnimatedBuilder(
+            animation: scroll,
+            builder: (BuildContext context, Widget? child) =>
+                Opacity(opacity: scroll.hasClients ? 1 - scroll.offset / 100 : 1, child: child),
+            child: Stack(
+              alignment: Alignment.topLeft,
+              children: <Widget>[
+                stripes(),
+                SingleChildScrollView(
+                  controller: scroll,
+                  child: Column(
+                    children: <Widget>[
+                      const SizedBox(height: 64),
+                      RepaintBoundary(
+                        key: blurKey,
+                        child: const SizedBox(width: 96, height: 48, child: ProgressiveBlur()),
+                      ),
+                      const SizedBox(height: 112),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+
+        await tester.pumpWidget(scene());
+        final RenderRepaintBoundary boundary = tester.renderObject(find.byKey(surface));
+        for (final offset in <double>[12, 24, 48, 24, 0]) {
+          scroll.jumpTo(offset);
+          await tester.pump();
+          final ui.Image moved = boundary.toImageSync();
+          addTearDown(moved.dispose);
+
+          // Repainting at this offset and opacity must produce exactly the same pixels.
+          await tester.pumpWidget(scene(blurKey: UniqueKey()));
+          await expectLater(
+            find.byKey(surface),
+            matchesReferenceImage(moved),
+            reason: 'scroll offset $offset',
+          );
+        }
+      },
+      skip: !shaderFilters, // [intended] Only the shader uses the blur region.
+    );
+
+    testWidgets(
+      'scaling a retained blur uses its on-screen extent',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(96, 128);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+
+        const surface = ValueKey<String>('surface');
+        Widget scene(double scale, double height) => RepaintBoundary(
+          key: surface,
+          child: Stack(
+            alignment: Alignment.topLeft,
+            children: <Widget>[
+              stripes(),
+              Transform.scale(
+                scaleY: scale,
+                alignment: Alignment.topLeft,
+                child: RepaintBoundary(
+                  child: SizedBox(width: 96, height: height, child: const ProgressiveBlur()),
+                ),
+              ),
+            ],
+          ),
+        );
+
+        await tester.pumpWidget(scene(1, 96));
+        await tester.pumpWidget(scene(0.5, 96));
+        final RenderRepaintBoundary boundary = tester.renderObject(find.byKey(surface));
+        final ui.Image scaled = boundary.toImageSync();
+        addTearDown(scaled.dispose);
+        await tester.pumpWidget(scene(1, 48));
+        await expectLater(find.byKey(surface), matchesReferenceImage(scaled));
+      },
+      skip: !shaderFilters, // [intended] Only the shader uses the blur region.
+    );
+
+    testWidgets(
+      'updates blur strength at a fixed position and reuses the filter while idle',
+      (tester) async {
+        ui.ImageFilter filter() => tester.layers.whereType<BackdropFilterLayer>().single.filter!;
+        await tester.pumpWidget(host(const ProgressiveBlur(maxSigma: 4)));
+        final ui.ImageFilter initial = filter();
+
+        await tester.pumpWidget(host(const ProgressiveBlur(maxSigma: 12)));
+        final ui.ImageFilter updated = filter();
+        expect(updated, isNot(same(initial)));
+
+        await tester.pump();
+        expect(filter(), same(updated));
+        expect(tester.binding.hasScheduledFrame, isFalse);
+      },
+      skip: !shaderFilters, // [intended] Only the shader caches its region and filter.
     );
 
     testWidgets(
