@@ -1882,6 +1882,125 @@ void main() {
       expect(overlayColor.resolve(<WidgetState>{WidgetState.focused}), focusColor);
     });
 
+    group('WidgetStateProperty foregroundColor and shape resolve per state', () {
+      const pressedColor = Color(0xFFFF0000);
+      const hoveredColor = Color(0xFF00FF00);
+      const defaultColor = Color(0xFF0000FF);
+      const pressedShape = RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(4.0)),
+      );
+      const hoveredShape = BeveledRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(4.0)),
+      );
+      const defaultShape = StadiumBorder();
+
+      final color = WidgetStateColor.resolveWith((Set<WidgetState> states) {
+        if (states.contains(WidgetState.pressed)) {
+          return pressedColor;
+        }
+        if (states.contains(WidgetState.hovered)) {
+          return hoveredColor;
+        }
+        return defaultColor;
+      });
+      final shape = WidgetStateOutlinedBorder.resolveWith((Set<WidgetState> states) {
+        if (states.contains(WidgetState.pressed)) {
+          return pressedShape;
+        }
+        if (states.contains(WidgetState.hovered)) {
+          return hoveredShape;
+        }
+        return defaultShape;
+      });
+
+      Future<void> expectStates(WidgetTester tester) async {
+        expect(getIconColor(tester), defaultColor);
+        expect(getMaterial(tester).shape, defaultShape);
+
+        final TestGesture gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await gesture.addPointer();
+        addTearDown(gesture.removePointer);
+        await gesture.moveTo(tester.getCenter(find.byType(FloatingActionButton)));
+        await tester.pumpAndSettle();
+        expect(getIconColor(tester), hoveredColor);
+        expect(getMaterial(tester).shape, hoveredShape);
+
+        await gesture.down(tester.getCenter(find.byType(FloatingActionButton)));
+        await tester.pumpAndSettle();
+        expect(getIconColor(tester), pressedColor);
+        expect(getMaterial(tester).shape, pressedShape);
+        await gesture.up();
+      }
+
+      testWidgets('From the widget', (WidgetTester tester) async {
+        await pumpFab(
+          tester,
+          FloatingActionButton(
+            onPressed: () {},
+            foregroundColor: color,
+            shape: shape,
+            child: const Icon(Icons.add),
+          ),
+        );
+        await expectStates(tester);
+      });
+
+      testWidgets('From the theme', (WidgetTester tester) async {
+        await pumpFab(
+          tester,
+          FloatingActionButton(onPressed: () {}, child: const Icon(Icons.add)),
+          theme: m3eTheme.copyWith(
+            floatingActionButtonTheme: m3eTheme.floatingActionButtonTheme.copyWith(
+              foregroundColor: color,
+              shape: shape,
+            ),
+          ),
+        );
+        await expectStates(tester);
+      });
+
+      testWidgets('The default state layer follows the foregroundColor of each state', (
+        WidgetTester tester,
+      ) async {
+        await pumpFab(
+          tester,
+          FloatingActionButton(
+            onPressed: () {},
+            foregroundColor: color,
+            child: const Icon(Icons.add),
+          ),
+        );
+
+        final WidgetStateProperty<Color?> overlayColor = getInkWell(tester).overlayColor!;
+        expect(
+          overlayColor.resolve(<WidgetState>{WidgetState.pressed}),
+          pressedColor.withValues(alpha: 0.1),
+        );
+        expect(
+          overlayColor.resolve(<WidgetState>{WidgetState.hovered}),
+          hoveredColor.withValues(alpha: 0.08),
+        );
+        expect(
+          overlayColor.resolve(<WidgetState>{WidgetState.focused}),
+          defaultColor.withValues(alpha: 0.1),
+        );
+      });
+
+      testWidgets('In Material 3', (WidgetTester tester) async {
+        await pumpFab(
+          tester,
+          FloatingActionButton(
+            onPressed: () {},
+            foregroundColor: color,
+            shape: shape,
+            child: const Icon(Icons.add),
+          ),
+          theme: ThemeData(),
+        );
+        await expectStates(tester);
+      });
+    });
+
     testWidgets('Material 3 state layer does not follow foregroundColor', (
       WidgetTester tester,
     ) async {

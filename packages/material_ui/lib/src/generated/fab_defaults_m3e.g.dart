@@ -45,14 +45,20 @@ class _FABDefaultsM3E extends ButtonStyle {
       });
 
   @override
-  WidgetStateProperty<Color?>? get overlayColor => WidgetStateProperty<Color?>.fromMap(
-    <WidgetStatesConstraint, Color?>{
-      WidgetState.pressed: (_foregroundColor ?? _colors.onPrimaryContainer).withValues(alpha: 0.1),
-      WidgetState.hovered: (_foregroundColor ?? _colors.onPrimaryContainer).withValues(alpha: 0.08),
-      WidgetState.focused: (_foregroundColor ?? _colors.onPrimaryContainer).withValues(alpha: 0.1),
-      WidgetState.any: null,
-    },
-  );
+  WidgetStateProperty<Color?>? get overlayColor =>
+      WidgetStateProperty.resolveWith((Set<WidgetState> states) {
+        final Color? foreground = WidgetStateProperty.resolveAs<Color?>(_foregroundColor, states);
+        if (states.contains(WidgetState.pressed)) {
+          return (foreground ?? _colors.onPrimaryContainer).withValues(alpha: 0.1);
+        }
+        if (states.contains(WidgetState.hovered)) {
+          return (foreground ?? _colors.onPrimaryContainer).withValues(alpha: 0.08);
+        }
+        if (states.contains(WidgetState.focused)) {
+          return (foreground ?? _colors.onPrimaryContainer).withValues(alpha: 0.1);
+        }
+        return null;
+      });
 
   @override
   WidgetStateProperty<Color>? get shadowColor => WidgetStatePropertyAll<Color>(_colors.shadow);
@@ -63,7 +69,7 @@ class _FABDefaultsM3E extends ButtonStyle {
 
   @override
   WidgetStateProperty<double>? get elevation =>
-      WidgetStateProperty<double>.fromMap(<WidgetStatesConstraint, double>{
+      const WidgetStateProperty<double>.fromMap(<WidgetStatesConstraint, double>{
         // There is no disabled elevation token, so a disabled floating action
         // button keeps its resting elevation.
         WidgetState.disabled: 6.0,

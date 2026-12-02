@@ -102,10 +102,10 @@ class FabTemplateM3E extends TokenTemplateM3E {
 
   String _size(double width, double height) => 'const Size(${number(width)}, ${number(height)})';
 
-  // The state layer follows the effective foreground color, if one was
-  // specified on the widget or in the theme.
+  // The state layer follows the effective foreground color, resolved for the
+  // current states, if one was specified on the widget or in the theme.
   String _stateLayer(TokenColorRole role, double opacity) =>
-      '(_foregroundColor ?? ${color(role)}).withValues(alpha: ${number(opacity)})';
+      '(foreground ?? ${color(role)}).withValues(alpha: ${number(opacity)})';
 
   @override
   String generateContents(String className) =>
@@ -149,11 +149,18 @@ class $className extends ButtonStyle {
 
   @override
   WidgetStateProperty<Color?>? get overlayColor =>
-      WidgetStateProperty<Color?>.fromMap(<WidgetStatesConstraint, Color?>{
-        WidgetState.pressed: ${_stateLayer(TokenFabPrimaryContainer.pressedStateLayerColor, TokenFabPrimaryContainer.pressedStateLayerOpacity)},
-        WidgetState.hovered: ${_stateLayer(TokenFabPrimaryContainer.hoveredStateLayerColor, TokenFabPrimaryContainer.hoveredStateLayerOpacity)},
-        WidgetState.focused: ${_stateLayer(TokenFabPrimaryContainer.focusedStateLayerColor, TokenFabPrimaryContainer.focusedStateLayerOpacity)},
-        WidgetState.any: null,
+      WidgetStateProperty.resolveWith((Set<WidgetState> states) {
+        final Color? foreground = WidgetStateProperty.resolveAs<Color?>(_foregroundColor, states);
+        if (states.contains(WidgetState.pressed)) {
+          return ${_stateLayer(TokenFabPrimaryContainer.pressedStateLayerColor, TokenFabPrimaryContainer.pressedStateLayerOpacity)};
+        }
+        if (states.contains(WidgetState.hovered)) {
+          return ${_stateLayer(TokenFabPrimaryContainer.hoveredStateLayerColor, TokenFabPrimaryContainer.hoveredStateLayerOpacity)};
+        }
+        if (states.contains(WidgetState.focused)) {
+          return ${_stateLayer(TokenFabPrimaryContainer.focusedStateLayerColor, TokenFabPrimaryContainer.focusedStateLayerOpacity)};
+        }
+        return null;
       });
 
   @override
@@ -166,7 +173,7 @@ class $className extends ButtonStyle {
 
   @override
   WidgetStateProperty<double>? get elevation =>
-      WidgetStateProperty<double>.fromMap(<WidgetStatesConstraint, double>{
+      const WidgetStateProperty<double>.fromMap(<WidgetStatesConstraint, double>{
         // There is no disabled elevation token, so a disabled floating action
         // button keeps its resting elevation.
         WidgetState.disabled: ${number(TokenFabPrimaryContainer.containerElevation)},

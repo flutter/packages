@@ -522,9 +522,9 @@ class FloatingActionButton extends StatelessWidget {
   /// The text style for an extended [FloatingActionButton]'s label.
   ///
   /// If null, [FloatingActionButtonThemeData.extendedTextStyle] is used. If
-  /// that is also null, then [TextTheme.labelLarge] with a letter spacing of 1.2
-  /// is used. In Material 3, [TextTheme.labelLarge] is used. In Material 3
-  /// Expressive, [TextTheme.titleMedium] is used.
+  /// that is also null, then in Material 2, [TextTheme.labelLarge] with a
+  /// letter spacing of 1.2 is used. In Material 3, [TextTheme.labelLarge] is
+  /// used. In Material 3 Expressive, [TextTheme.titleMedium] is used.
   final TextStyle? extendedTextStyle;
 
   final _FloatingActionButtonType _floatingActionButtonType;
@@ -790,7 +790,12 @@ ButtonStyle _styleM3E({
       disabledElevation != null;
   return ButtonStyle(
     backgroundColor: ButtonStyleButton.allOrNull<Color>(backgroundColor),
-    foregroundColor: ButtonStyleButton.allOrNull<Color>(foregroundColor),
+    foregroundColor: foregroundColor == null
+        ? null
+        : WidgetStateProperty.resolveWith(
+            (Set<WidgetState> states) =>
+                WidgetStateProperty.resolveAs<Color?>(foregroundColor, states),
+          ),
     overlayColor: hasOverlayColor
         ? WidgetStateProperty.resolveWith((Set<WidgetState> states) {
             if (states.contains(WidgetState.pressed)) {
@@ -822,7 +827,12 @@ ButtonStyle _styleM3E({
             return elevation;
           })
         : null,
-    shape: ButtonStyleButton.allOrNull<OutlinedBorder>(shape is OutlinedBorder ? shape : null),
+    shape: shape is OutlinedBorder
+        ? WidgetStateProperty.resolveWith(
+            (Set<WidgetState> states) =>
+                WidgetStateProperty.resolveAs<OutlinedBorder?>(shape, states),
+          )
+        : null,
     iconSize: ButtonStyleButton.allOrNull<double>(iconSize),
     minimumSize: ButtonStyleButton.allOrNull<Size>(sizeConstraints?.smallest),
     maximumSize: ButtonStyleButton.allOrNull<Size>(sizeConstraints?.biggest),
@@ -855,6 +865,10 @@ class _FloatingActionButtonM3E extends ButtonStyleButton {
 
   @override
   ButtonStyle defaultStyleOf(BuildContext context) {
+    // The default state layer colors are derived from the effective foreground
+    // color here, rather than in _styleM3E, so that explicit splashColor,
+    // hoverColor, and focusColor values from the theme still take precedence
+    // over a foregroundColor specified on the widget.
     return _FABDefaultsM3E(
       context,
       type,
