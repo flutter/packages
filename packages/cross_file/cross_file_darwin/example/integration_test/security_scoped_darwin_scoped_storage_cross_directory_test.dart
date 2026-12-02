@@ -24,6 +24,10 @@ void main() {
     await forceGC(fullGcCycles: defaultNumberOfGcCycles);
     await pumpEventQueue();
     expect(dir.target, isNull);
+
+    // Maintain a reference to finalizer to prevent it from getting garbage
+    // collected in AOT compilation.
+    finalizer.detach(Object());
   });
 
   testWidgets('finalizer callback is not made when autoRevokeAccessToResource is false', (_) async {
@@ -40,6 +44,10 @@ void main() {
     await forceGC(fullGcCycles: defaultNumberOfGcCycles);
     await pumpEventQueue();
     expect(dir.target, isNull);
+
+    // Maintain a reference to finalizer to prevent it from getting garbage
+    // collected in AOT compilation.
+    finalizer.detach(Object());
   });
 
   testWidgets(
@@ -54,6 +62,10 @@ void main() {
       await forceGC(fullGcCycles: defaultNumberOfGcCycles);
       await pumpEventQueue();
       expect(dir.target, isNull);
+
+      // Maintain a reference to finalizer to prevent it from getting garbage
+      // collected in AOT compilation.
+      finalizer.detach(Object());
     },
   );
 
@@ -67,6 +79,10 @@ void main() {
     await forceGC(fullGcCycles: defaultNumberOfGcCycles);
     await pumpEventQueue();
     expect(directory.target, isNull);
+
+    // Maintain a reference to finalizer to prevent it from getting garbage
+    // collected in AOT compilation.
+    finalizer.detach(Object());
   });
 }
 
