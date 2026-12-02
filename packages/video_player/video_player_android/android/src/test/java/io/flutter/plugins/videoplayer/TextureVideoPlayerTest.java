@@ -19,6 +19,9 @@ import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
 import io.flutter.plugins.videoplayer.texture.TextureVideoPlayer;
 import io.flutter.view.TextureRegistry;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -235,6 +238,7 @@ public final class TextureVideoPlayerTest {
   public void create_enablesDecoderFallback() {
     android.content.Context mockContext = mock(android.content.Context.class);
     VideoPlayerOptions options = new VideoPlayerOptions();
+    List<Object> builderArguments = new ArrayList<>();
 
     try (MockedConstruction<DefaultRenderersFactory> mockedFactory =
             mockConstruction(
@@ -245,6 +249,7 @@ public final class TextureVideoPlayerTest {
             mockConstruction(
                 ExoPlayer.Builder.class,
                 (mock, context) -> {
+                  builderArguments.addAll(context.arguments());
                   when(mock.setLoadControl(any())).thenReturn(mock);
                   when(mock.setTrackSelector(any())).thenReturn(mock);
                   when(mock.setMediaSourceFactory(any())).thenReturn(mock);
@@ -255,9 +260,12 @@ public final class TextureVideoPlayerTest {
           TextureVideoPlayer.Companion.create(
               mockContext, mockEvents, mockProducer, fakeVideoAsset, options);
 
-      assertEquals(1, mockedBuilder.constructed().size());
       assertEquals(1, mockedFactory.constructed().size());
-      verify(mockedFactory.constructed().get(0)).setEnableDecoderFallback(true);
+      DefaultRenderersFactory factory = mockedFactory.constructed().get(0);
+      verify(factory).setEnableDecoderFallback(true);
+      // The builder must use the fallback-enabled factory, not its default renderers.
+      assertEquals(1, mockedBuilder.constructed().size());
+      assertEquals(Arrays.asList(mockContext, factory), builderArguments);
       player.dispose();
     }
   }
