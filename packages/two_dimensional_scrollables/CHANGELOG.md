@@ -1,3 +1,12 @@
+## 0.5.8
+
+* Deprecates `cacheExtent` in favor of `scrollCacheExtent` on `TableView`, `TreeView`,
+  and their viewports and render objects (with `dart fix` support and `ScrollCacheExtent`
+  re-exported).
+* Fixes missing leading cache extent in `TreeView`.
+* Clamps negative and `NaN` resolved `scrollCacheExtent` values to `0.0` in
+  `RenderTableViewport` and `RenderTreeViewport`.
+
 ## 0.5.7
 
 * Fixes `RenderTableViewport` and `RenderTreeViewport` to resolve viewport-relative `scrollCacheExtent` values against `viewportDimension` instead of treating `cacheExtent` as pixels.
