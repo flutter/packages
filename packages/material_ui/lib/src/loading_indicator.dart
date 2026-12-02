@@ -167,10 +167,10 @@ class LoadingIndicator extends StatefulWidget {
   ///
   /// When the value changes to null, the indicator starts morphing from its
   /// first indeterminate shape at the rotation it was last drawn at. The
-  /// default [determinatePolygons] end on the first of the default
-  /// [indeterminatePolygons], so a determinate indicator that reaches 1.0 can
-  /// turn into an indeterminate one without a visible seam, for example when a
-  /// pull to refresh is released.
+  /// default determinate shapes end on the first of the default indeterminate
+  /// shapes, so a determinate indicator that reaches 1.0 can turn into an
+  /// indeterminate one without a visible seam, for example when a pull to
+  /// refresh is released.
   final double? value;
 
   /// The color of the active indicator, the morphing shape.
@@ -202,17 +202,20 @@ class LoadingIndicator extends StatefulWidget {
   ///
   /// The shapes don't need to be normalized, as the loading indicator
   /// normalizes them and scales them to fit its size, leaving enough room for
-  /// them to rotate without being clipped. The default [indeterminatePolygons]
-  /// and [determinatePolygons] are scaled together, so they are drawn at the
-  /// same size.
+  /// them to rotate without being clipped.
   ///
   /// Must contain at least two shapes.
   ///
   /// When the shapes change, the indicator starts over from the first of the
   /// new shapes, at the rotation it was last drawn at.
   ///
-  /// If null, then [indeterminatePolygons] is used for an indeterminate
-  /// loading indicator, and [determinatePolygons] for a determinate one.
+  /// If null, then an indeterminate loading indicator morphs between
+  /// [MaterialShapes.softBurst], [MaterialShapes.cookie9Sided],
+  /// [MaterialShapes.pentagon], [MaterialShapes.pill], [MaterialShapes.sunny],
+  /// [MaterialShapes.cookie4Sided], and [MaterialShapes.oval]. A determinate
+  /// one morphs from [MaterialShapes.circle] to [MaterialShapes.softBurst], so
+  /// that it can turn into an indeterminate one without a jump in shape. These
+  /// default shapes are scaled together, so they are drawn at the same size.
   final List<RoundedPolygon>? polygons;
 
   /// Defines minimum and maximum sizes for this loading indicator.
@@ -237,7 +240,7 @@ class LoadingIndicator extends StatefulWidget {
 
   /// The default sequence of shapes that an indeterminate loading indicator
   /// morphs between.
-  static final List<RoundedPolygon> indeterminatePolygons = List<RoundedPolygon>.unmodifiable(
+  static final List<RoundedPolygon> _indeterminatePolygons = List<RoundedPolygon>.unmodifiable(
     <RoundedPolygon>[
       MaterialShapes.softBurst,
       MaterialShapes.cookie9Sided,
@@ -253,9 +256,9 @@ class LoadingIndicator extends StatefulWidget {
   /// morphs between as its [value] goes from 0.0 to 1.0.
   ///
   /// It ends on [MaterialShapes.softBurst], the first shape of
-  /// [indeterminatePolygons], so a determinate loading indicator that completes
-  /// can turn into an indeterminate one without a jump in shape. See [value].
-  static final List<RoundedPolygon> determinatePolygons = List<RoundedPolygon>.unmodifiable(
+  /// [_indeterminatePolygons], so a determinate loading indicator that
+  /// completes can turn into an indeterminate one without a jump in shape.
+  static final List<RoundedPolygon> _determinatePolygons = List<RoundedPolygon>.unmodifiable(
     <RoundedPolygon>[
       // Rotating the circle by half the angle between two of its vertices
       // lines them up with the soft burst's, so it morphs into the soft burst
@@ -368,8 +371,8 @@ class _LoadingIndicatorState extends State<LoadingIndicator> with SingleTickerPr
   /// Compose scales each sequence on its own instead, which draws its
   /// determinate shapes larger than its indeterminate ones.
   static final double _defaultScaleFactor = _calculateScaleFactor(<RoundedPolygon>[
-    ...LoadingIndicator.determinatePolygons,
-    ...LoadingIndicator.indeterminatePolygons,
+    ...LoadingIndicator._determinatePolygons,
+    ...LoadingIndicator._indeterminatePolygons,
   ]);
 
   /// The morphs between the default indeterminate shapes.
@@ -377,7 +380,7 @@ class _LoadingIndicatorState extends State<LoadingIndicator> with SingleTickerPr
   /// Building morphs is the most expensive part of setting up an indicator, so
   /// the morphs between the default shapes are built once and shared.
   static final List<Morph> _defaultIndeterminateMorphs = _buildMorphs(
-    LoadingIndicator.indeterminatePolygons,
+    LoadingIndicator._indeterminatePolygons,
     loops: true,
   );
 
@@ -385,7 +388,7 @@ class _LoadingIndicatorState extends State<LoadingIndicator> with SingleTickerPr
   ///
   /// See [_defaultIndeterminateMorphs] for why they are shared.
   static final List<Morph> _defaultDeterminateMorphs = _buildMorphs(
-    LoadingIndicator.determinatePolygons,
+    LoadingIndicator._determinatePolygons,
     loops: false,
   );
 
@@ -426,8 +429,8 @@ class _LoadingIndicatorState extends State<LoadingIndicator> with SingleTickerPr
   List<RoundedPolygon> get _effectivePolygons {
     return widget.polygons ??
         (widget._effectiveValue == null
-            ? LoadingIndicator.indeterminatePolygons
-            : LoadingIndicator.determinatePolygons);
+            ? LoadingIndicator._indeterminatePolygons
+            : LoadingIndicator._determinatePolygons);
   }
 
   void _updateMorphs() {
