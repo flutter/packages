@@ -66,14 +66,14 @@ base class XEntity {
   }
 
   @override
-  // Equality delegates to the final `platform` reference; `_isDisposed` is
+  // Equality delegates to the final `platform` reference; `_disposeFuture` is
   // intentionally excluded so equality and hashCode remain stable after
   // disposal.
   // ignore: avoid_equals_and_hash_code_on_mutable_classes
   bool operator ==(Object other) => other is XEntity && other.platform == platform;
 
   @override
-  // Equality delegates to the final `platform` reference; `_isDisposed` is
+  // Equality delegates to the final `platform` reference; `_disposeFuture` is
   // intentionally excluded so equality and hashCode remain stable after
   // disposal.
   // ignore: avoid_equals_and_hash_code_on_mutable_classes
