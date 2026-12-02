@@ -19,17 +19,17 @@ base class XEntity {
   final PlatformXEntity platform;
 
   /// Asserts [dispose] has not been called for this entity.
+  ///
+  /// This should only be called inside of an `assert`.
   @protected
-  bool assertNotDisposed() {
-    assert(() {
-      if (_disposeFuture != null) {
-        throw AssertionError(
-          'A $runtimeType was used after being disposed.\n'
-          'Once you have called dispose() on a $runtimeType, it can no longer be used.',
-        );
-      }
-      return true;
-    }());
+  bool debugAssertNotDisposed() {
+    if (_disposeFuture != null) {
+      throw AssertionError(
+        'A $runtimeType was used after being disposed.\n'
+        'Once you have called dispose() on a $runtimeType, it can no longer be used.',
+      );
+    }
+
     return true;
   }
 
@@ -37,7 +37,7 @@ base class XEntity {
   ///
   /// Returns null if the specified platform extension cannot be retrieved.
   S? getExtension<S extends PlatformXEntityExtension>() {
-    assert(assertNotDisposed());
+    assert(debugAssertNotDisposed());
     return platform.extension is S ? platform.extension! as S : null;
   }
 
@@ -46,7 +46,7 @@ base class XEntity {
 
   /// Whether the resource represented by this reference exists.
   Future<bool> exists() {
-    assert(assertNotDisposed());
+    assert(debugAssertNotDisposed());
     return platform.exists();
   }
 

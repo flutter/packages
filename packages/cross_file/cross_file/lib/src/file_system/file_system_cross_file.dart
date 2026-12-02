@@ -85,7 +85,7 @@ base class FileSystemXFile extends XFile {
   /// Platforms may throw an exception if there is an error opening or writing
   /// to the file.
   Future<XFile> writeAsBytes(Uint8List bytes) async {
-    assert(assertNotDisposed());
+    assert(debugAssertNotDisposed());
     final PlatformFileSystemXFile platformFile = await platform.writeAsBytes(
       PlatformWriteAsBytesParams(bytes),
     );

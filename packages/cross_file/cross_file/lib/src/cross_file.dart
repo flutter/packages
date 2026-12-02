@@ -40,7 +40,7 @@ abstract base class XFile extends XEntity {
   /// Date and time when the resource was last modified, if the information is
   /// available.
   Future<DateTime?> lastModified() {
-    assert(assertNotDisposed());
+    assert(debugAssertNotDisposed());
     return platform.lastModified();
   }
 
@@ -48,7 +48,7 @@ abstract base class XFile extends XEntity {
   ///
   /// Returns null if the information is not available.
   Future<int?> length() {
-    assert(assertNotDisposed());
+    assert(debugAssertNotDisposed());
     return platform.length();
   }
 
@@ -63,7 +63,7 @@ abstract base class XFile extends XEntity {
   /// Platforms may throw an exception if there is an error opening or reading
   /// the resource.
   Stream<Uint8List> openRead([int? start, int? end]) async* {
-    assert(assertNotDisposed());
+    assert(debugAssertNotDisposed());
     if (start != null && start < 0) {
       throw RangeError('`start` must be >= 0. start: $start');
     } else if (end != null && end <= (start ?? 0)) {
@@ -80,7 +80,7 @@ abstract base class XFile extends XEntity {
   /// Platforms may throw an exception if there is an error opening or reading
   /// the resource.
   Future<Uint8List> readAsBytes() {
-    assert(assertNotDisposed());
+    assert(debugAssertNotDisposed());
     return platform.readAsBytes();
   }
 
@@ -89,7 +89,7 @@ abstract base class XFile extends XEntity {
   /// Platforms may throw an exception if there is an error opening or reading
   /// the resource.
   Future<String> readAsString({Encoding encoding = utf8}) {
-    assert(assertNotDisposed());
+    assert(debugAssertNotDisposed());
     return platform.readAsString(encoding: encoding);
   }
 
@@ -99,7 +99,7 @@ abstract base class XFile extends XEntity {
   /// If the file is identified by a path, only the base name of the file will
   /// be included in the name.
   Future<String?> name() {
-    assert(assertNotDisposed());
+    assert(debugAssertNotDisposed());
     return platform.name();
   }
 }
