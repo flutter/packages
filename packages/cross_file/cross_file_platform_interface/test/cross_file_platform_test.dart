@@ -43,6 +43,12 @@ void main() {
           PlatformFileSystemXFileCreationParams('/my/path.txt'),
         );
         expect(absoluteFile.toFilePath(), '/my/path.txt');
+
+        // Match paths with .. and ..
+        final dotsFile = TestFileSystemXFile(
+          PlatformFileSystemXFileCreationParams('/my/path/../and/./dir/go.txt'),
+        );
+        expect(dotsFile.toFilePath(), '/my/path/../and/./dir/go.txt');
       });
 
       test('PlatformFileSystemXDirectory returns correct URI', () {
@@ -68,12 +74,23 @@ void main() {
       });
 
       test('PlatformFileSystemXDirectory.toFilePath returns correct path', () {
+        // Match relative path.
         final relativeDirectory = TestFileSystemXDirectory(
           PlatformFileSystemXDirectoryCreationParams('my/path'),
         );
-
-        // Match relative path.
         expect(relativeDirectory.toFilePath(), 'my/path');
+
+        // Match absolute path.
+        final absoluteDirectory = TestFileSystemXDirectory(
+          PlatformFileSystemXDirectoryCreationParams('/my/path/'),
+        );
+        expect(absoluteDirectory.toFilePath(), '/my/path/');
+
+        // Match paths with .. and ..
+        final dotsDirectory = TestFileSystemXDirectory(
+          PlatformFileSystemXDirectoryCreationParams('/my/path/../and/./dir/'),
+        );
+        expect(dotsDirectory.toFilePath(), '/my/path/../and/./dir/');
       });
 
       test('_DefaultFileSystemXFile.exists() returns false', () async {
