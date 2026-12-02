@@ -5,6 +5,7 @@
 import 'dart:io';
 
 import 'package:cross_file_darwin/cross_file_darwin.dart';
+import 'package:cross_file_darwin/src/darwin_scoped_storage_cross_file.dart';
 import 'package:cross_file_platform_interface/cross_file_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as path;
@@ -71,4 +72,37 @@ void main() {
 
     expect(await file.name(), 'test_file.txt');
   });
+
+  test(
+    'DarwinScopedStorageXFileCreationParams.securityScoped defaults autoRevokeAccessToResource to true',
+    () async {
+      final file = PlatformScopedStorageXFile(
+        DarwinScopedStorageXFileCreationParams.securityScoped(uri: 'uri'),
+      );
+
+      expect(
+        (file.params as SecurityScopedDarwinScopedStorageXFileCreationParams)
+            .autoRevokeAccessToResource,
+        true,
+      );
+    },
+  );
+
+  test(
+    'DarwinScopedStorageXFileCreationParams.securityScoped passes autoRevokeAccessToResource set to false correctly',
+    () async {
+      final file = PlatformScopedStorageXFile(
+        DarwinScopedStorageXFileCreationParams.securityScoped(
+          uri: 'uri',
+          autoRevokeAccessToResource: false,
+        ),
+      );
+
+      expect(
+        (file.params as SecurityScopedDarwinScopedStorageXFileCreationParams)
+            .autoRevokeAccessToResource,
+        false,
+      );
+    },
+  );
 }

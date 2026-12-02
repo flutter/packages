@@ -23,8 +23,17 @@ sealed class DarwinScopedStorageXDirectoryCreationParams
 
   /// Constructs a [DarwinScopedStorageXDirectoryCreationParams] with a security
   /// scoped uri.
-  factory DarwinScopedStorageXDirectoryCreationParams.securityScoped({required String uri}) =>
-      SecurityScopedDarwinScopedStorageXDirectoryCreationParams(uri: uri);
+  ///
+  /// `autoRevokeAccessToResource`: Whether the directory should revoke access
+  /// to the URL when it is garbage collected. See
+  /// [NSURL.stopAccessingSecurityScopedResource](https://developer.apple.com/documentation/foundation/nsurl/stopaccessingsecurityscopedresource()).
+  factory DarwinScopedStorageXDirectoryCreationParams.securityScoped({
+    required String uri,
+    bool autoRevokeAccessToResource = true,
+  }) => SecurityScopedDarwinScopedStorageXDirectoryCreationParams(
+    uri: uri,
+    autoRevokeAccessToResource: autoRevokeAccessToResource,
+  );
 }
 
 /// Creation parameters for [SecurityScopedDarwinScopedStorageXDirectory].
@@ -32,7 +41,22 @@ sealed class DarwinScopedStorageXDirectoryCreationParams
 base class SecurityScopedDarwinScopedStorageXDirectoryCreationParams
     extends DarwinScopedStorageXDirectoryCreationParams {
   /// Constructs a [SecurityScopedDarwinScopedStorageXDirectoryCreationParams].
-  const SecurityScopedDarwinScopedStorageXDirectoryCreationParams({required super.uri});
+  SecurityScopedDarwinScopedStorageXDirectoryCreationParams({
+    required super.uri,
+    this.autoRevokeAccessToResource = true,
+    @visibleForTesting Finalizer<String>? finalizer,
+  }) : _finalizer = finalizer ?? SecurityScopedDarwinScopedStorageXDirectory._defaultFinalizer;
+
+  /// Handles revoking access to the resource pointed to by a security-scoped
+  /// URL.
+  final Finalizer<String> _finalizer;
+
+  /// Whether the directory should revoke access to the URL when it is garbage
+  /// collected.
+  ///
+  /// See
+  /// [NSURL.stopAccessingSecurityScopedResource](https://developer.apple.com/documentation/foundation/nsurl/stopaccessingsecurityscopedresource()).
+  final bool autoRevokeAccessToResource;
 }
 
 /// Base implementation of [PlatformScopedStorageXDirectory] for iOS and macOS.
@@ -51,16 +75,21 @@ base class SecurityScopedDarwinScopedStorageXDirectory extends DarwinScopedStora
     with SecurityScopedDarwinScopedStorageXDirectoryExtension {
   /// Constructs a [SecurityScopedDarwinScopedStorageXDirectory].
   SecurityScopedDarwinScopedStorageXDirectory(super.params) : super._() {
-    _finalizer.attach(this, params.uri);
+    if (params.autoRevokeAccessToResource) {
+      params._finalizer.attach(this, params.uri, detach: this);
+    }
   }
 
-  static final Finalizer<String> _finalizer = Finalizer((String uri) {
+  /// Default [Finalizer] instance for [SecurityScopedDarwinScopedStorageXDirectoryCreationParams._finalizer].
+  static final Finalizer<String> _defaultFinalizer = Finalizer((String uri) {
     // Check that this is not called during a unit test.
     if (Platform.environment['FLUTTER_TEST'] != 'true') {
-      final NSURL? url = NSURL.URLWithString(NSString(uri));
+      final NSURL? url = NSURL.URLWithString(uri.toNSString());
       url?.stopAccessingSecurityScopedResource();
     }
   });
+
+  bool _isDisposed = false;
 
   late final _directory = Directory.fromUri(Uri.parse(params.uri));
 
@@ -117,7 +146,13 @@ base class SecurityScopedDarwinScopedStorageXDirectory extends DarwinScopedStora
   }
 
   @override
-  Future<void> dispose() => stopAccessingSecurityScopedResource();
+  Future<void> dispose() async {
+    if (!_isDisposed) {
+      _isDisposed = true;
+      params._finalizer.detach(this);
+      await stopAccessingSecurityScopedResource();
+    }
+  }
 }
 
 /// Provides platform-specific features for

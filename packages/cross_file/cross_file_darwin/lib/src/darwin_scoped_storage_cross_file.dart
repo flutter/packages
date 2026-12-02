@@ -27,8 +27,17 @@ sealed class DarwinScopedStorageXFileCreationParams
 
   /// Constructs a [DarwinScopedStorageXFileCreationParams] with a security
   /// scoped uri.
-  factory DarwinScopedStorageXFileCreationParams.securityScoped({required String uri}) =>
-      SecurityScopedDarwinScopedStorageXFileCreationParams(uri: uri);
+  ///
+  /// `autoRevokeAccessToResource`: Whether the file should revoke access
+  /// to the URL when it is garbage collected. See
+  /// [NSURL.stopAccessingSecurityScopedResource](https://developer.apple.com/documentation/foundation/nsurl/stopaccessingsecurityscopedresource()).
+  factory DarwinScopedStorageXFileCreationParams.securityScoped({
+    required String uri,
+    bool autoRevokeAccessToResource = true,
+  }) => SecurityScopedDarwinScopedStorageXFileCreationParams(
+    uri: uri,
+    autoRevokeAccessToResource: autoRevokeAccessToResource,
+  );
 
   /// Constructs a [DarwinScopedStorageXFileCreationParams] with an asset
   /// identifier from the Photos Library.
@@ -41,7 +50,22 @@ sealed class DarwinScopedStorageXFileCreationParams
 base class SecurityScopedDarwinScopedStorageXFileCreationParams
     extends DarwinScopedStorageXFileCreationParams {
   /// Constructs a [SecurityScopedDarwinScopedStorageXFileCreationParams].
-  const SecurityScopedDarwinScopedStorageXFileCreationParams({required super.uri});
+  SecurityScopedDarwinScopedStorageXFileCreationParams({
+    required super.uri,
+    this.autoRevokeAccessToResource = true,
+    @visibleForTesting Finalizer<String>? finalizer,
+  }) : _finalizer = finalizer ?? SecurityScopedDarwinScopedStorageXFile._defaultFinalizer;
+
+  /// Handles revoking access to the resource pointed to by a security-scoped
+  /// URL.
+  final Finalizer<String> _finalizer;
+
+  /// Whether the file should revoke access to the URL when it is garbage
+  /// collected.
+  ///
+  /// See
+  /// [NSURL.stopAccessingSecurityScopedResource](https://developer.apple.com/documentation/foundation/nsurl/stopaccessingsecurityscopedresource()).
+  final bool autoRevokeAccessToResource;
 }
 
 /// Creation parameters for [PhotoKitDarwinScopedStorageXFile].
@@ -75,16 +99,21 @@ base class SecurityScopedDarwinScopedStorageXFile extends DarwinScopedStorageXFi
     with SecurityScopedDarwinScopedStorageXFileExtension {
   /// Constructs a [SecurityScopedDarwinScopedStorageXFile].
   SecurityScopedDarwinScopedStorageXFile(super.params) : super._() {
-    _finalizer.attach(this, params.uri);
+    if (params.autoRevokeAccessToResource) {
+      params._finalizer.attach(this, params.uri, detach: this);
+    }
   }
 
-  static final Finalizer<String> _finalizer = Finalizer((String uri) {
+  /// Default [Finalizer] instance for [SecurityScopedDarwinScopedStorageXFileCreationParams._finalizer].
+  static final Finalizer<String> _defaultFinalizer = Finalizer((String uri) {
     // Check that this is not called during a unit test.
     if (Platform.environment['FLUTTER_TEST'] != 'true') {
       final NSURL? url = NSURL.URLWithString(uri.toNSString());
       url?.stopAccessingSecurityScopedResource();
     }
   });
+
+  bool _isDisposed = false;
 
   late final _file = File.fromUri(Uri.parse(params.uri));
 
@@ -153,7 +182,13 @@ base class SecurityScopedDarwinScopedStorageXFile extends DarwinScopedStorageXFi
   }
 
   @override
-  Future<void> dispose() => stopAccessingSecurityScopedResource();
+  Future<void> dispose() async {
+    if (!_isDisposed) {
+      _isDisposed = true;
+      params._finalizer.detach(this);
+      await stopAccessingSecurityScopedResource();
+    }
+  }
 }
 
 /// Implementation of [DarwinScopedStorageXFile] as a representation of a
