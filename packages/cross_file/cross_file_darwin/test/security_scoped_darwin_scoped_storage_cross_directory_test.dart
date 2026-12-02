@@ -54,6 +54,14 @@ void main() {
     expect(directory.toFilePath(), 'my/dir name/');
   });
 
+  test('toFilePath with a path with uri encoded spaces', () {
+    final directory = PlatformScopedStorageXDirectory(
+      const PlatformScopedStorageXDirectoryCreationParams(uri: 'my/dir%20name/'),
+    );
+
+    expect(directory.toFilePath(), 'my/dir name/');
+  });
+
   test('toFilePath path does not contain a scheme', () {
     final directory = PlatformScopedStorageXDirectory(
       PlatformScopedStorageXDirectoryCreationParams(uri: testDirectory.uri.toString()),
