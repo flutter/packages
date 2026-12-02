@@ -1,3 +1,7 @@
+## 18.1.6
+
+- Documents how `refreshListenable` and `refresh()` re-evaluate redirects when application state changes.
+
 ## 18.1.5
 
 - Documents when `GoRouterState.name` and `GoRouterState.path` are null.
