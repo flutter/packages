@@ -753,6 +753,10 @@ final class DefaultCamera: NSObject, Camera {
     }
 
     isRecording = false
+    // Frames are no longer written, so the current orientation can be applied now. Do it here on
+    // the capture session queue rather than in the `finishWriting` completion handler, which
+    // AVAssetWriter calls on a queue of its own.
+    updateOrientation()
 
     // When `isRecording` is true `startWriting` was already called so `videoWriter.status`
     // is always either `.writing` or `.failed` and `finishWriting` does not throw exceptions so
@@ -761,7 +765,6 @@ final class DefaultCamera: NSObject, Camera {
       guard let strongSelf = self else { return }
 
       if strongSelf.videoWriter?.status == .completed {
-        strongSelf.updateOrientation()
         completion(.success(strongSelf.videoRecordingPath!))
         strongSelf.videoRecordingPath = nil
       } else {
