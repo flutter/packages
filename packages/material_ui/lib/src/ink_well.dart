@@ -13,6 +13,7 @@ library;
 
 import 'dart:async';
 import 'dart:collection';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -20,6 +21,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import 'debug.dart';
+import 'focus_ring_theme.dart';
 import 'ink_highlight.dart';
 import 'material.dart';
 import 'material_state.dart';
@@ -315,6 +317,9 @@ class InkResponse extends StatelessWidget {
     this.onSecondaryTapUp,
     this.onSecondaryTapDown,
     this.onSecondaryTapCancel,
+    this.onTertiaryTapUp,
+    this.onTertiaryTapDown,
+    this.onTertiaryTapCancel,
     this.onHighlightChanged,
     this.onHover,
     this.mouseCursor,
@@ -337,6 +342,7 @@ class InkResponse extends StatelessWidget {
     this.autofocus = false,
     this.statesController,
     this.hoverDuration,
+    this.focusRingOffset,
   });
 
   /// The widget below this widget in the tree.
@@ -409,6 +415,35 @@ class InkResponse extends StatelessWidget {
   ///
   ///  * [kSecondaryButton], the button this callback responds to.
   final GestureTapCallback? onSecondaryTapCancel;
+
+  /// Called when the user taps down on this part of the material with a
+  /// tertiary button.
+  ///
+  /// A common use case for the tertiary button is opening a link in a new tab
+  /// or window with a middle click of a mouse.
+  ///
+  /// See also:
+  ///
+  ///  * [kTertiaryButton], the button this callback responds to.
+  final GestureTapDownCallback? onTertiaryTapDown;
+
+  /// Called when the user releases a tertiary button tap that was started on
+  /// this part of the material.
+  ///
+  /// See also:
+  ///
+  ///  * [onTertiaryTapDown], which is called when the tertiary button tap
+  ///    starts.
+  ///  * [kTertiaryButton], the button this callback responds to.
+  final GestureTapUpCallback? onTertiaryTapUp;
+
+  /// Called when the user cancels a tertiary button tap that was started on
+  /// this part of the material.
+  ///
+  /// See also:
+  ///
+  ///  * [kTertiaryButton], the button this callback responds to.
+  final GestureTapCancelCallback? onTertiaryTapCancel;
 
   /// Called when this part of the material either becomes highlighted or stops
   /// being highlighted.
@@ -654,10 +689,26 @@ class InkResponse extends StatelessWidget {
   /// {@endtemplate}
   final MaterialStatesController? statesController;
 
-  /// The duration of the animation that animates the hover effect.
+  /// The duration of the animation that animates the hover and focus effects.
   ///
   /// The default is 50ms.
   final Duration? hoverDuration;
+
+  /// Where the keyboard focus ring sits relative to the edge of the highlight
+  /// shape, in logical pixels.
+  ///
+  /// The ring is only drawn when [FocusRingThemeData.visible] is true. This
+  /// value is the distance from the highlight shape's edge to the ring's inner
+  /// edge, like the CSS `outline-offset` property. Positive values draw the
+  /// ring outside the shape and negative values draw it inside.
+  ///
+  /// Material widgets pass the Material 3 `focus.indicator.outline.offset`
+  /// token for their component, for example 2.0 for buttons and -3.0 for list
+  /// items.
+  ///
+  /// If null, the ring is drawn just inside the highlight shape, so its outer
+  /// edge follows the shape's edge.
+  final double? focusRingOffset;
 
   @override
   Widget build(BuildContext context) {
@@ -674,6 +725,9 @@ class InkResponse extends StatelessWidget {
       onSecondaryTapUp: onSecondaryTapUp,
       onSecondaryTapDown: onSecondaryTapDown,
       onSecondaryTapCancel: onSecondaryTapCancel,
+      onTertiaryTapUp: onTertiaryTapUp,
+      onTertiaryTapDown: onTertiaryTapDown,
+      onTertiaryTapCancel: onTertiaryTapCancel,
       onHighlightChanged: onHighlightChanged,
       onHover: onHover,
       mouseCursor: mouseCursor,
@@ -699,6 +753,7 @@ class InkResponse extends StatelessWidget {
       debugCheckContext: debugCheckContext,
       statesController: statesController,
       hoverDuration: hoverDuration,
+      focusRingOffset: focusRingOffset,
       child: child,
     );
   }
@@ -732,6 +787,9 @@ class _InkResponseStateWidget extends StatefulWidget {
     this.onSecondaryTapUp,
     this.onSecondaryTapDown,
     this.onSecondaryTapCancel,
+    this.onTertiaryTapUp,
+    this.onTertiaryTapDown,
+    this.onTertiaryTapCancel,
     this.onHighlightChanged,
     this.onHover,
     this.mouseCursor,
@@ -757,6 +815,7 @@ class _InkResponseStateWidget extends StatefulWidget {
     required this.debugCheckContext,
     this.statesController,
     this.hoverDuration,
+    this.focusRingOffset,
   });
 
   final Widget? child;
@@ -771,6 +830,9 @@ class _InkResponseStateWidget extends StatefulWidget {
   final GestureTapUpCallback? onSecondaryTapUp;
   final GestureTapDownCallback? onSecondaryTapDown;
   final GestureTapCallback? onSecondaryTapCancel;
+  final GestureTapUpCallback? onTertiaryTapUp;
+  final GestureTapDownCallback? onTertiaryTapDown;
+  final GestureTapCancelCallback? onTertiaryTapCancel;
   final ValueChanged<bool>? onHighlightChanged;
   final ValueChanged<bool>? onHover;
   final MouseCursor? mouseCursor;
@@ -796,6 +858,7 @@ class _InkResponseStateWidget extends StatefulWidget {
   final _CheckContext debugCheckContext;
   final MaterialStatesController? statesController;
   final Duration? hoverDuration;
+  final double? focusRingOffset;
 
   @override
   _InkResponseState createState() => _InkResponseState();
@@ -815,6 +878,9 @@ class _InkResponseStateWidget extends StatefulWidget {
       if (onSecondaryTapUp != null) 'secondary tap up',
       if (onSecondaryTapDown != null) 'secondary tap down',
       if (onSecondaryTapCancel != null) 'secondary tap cancel',
+      if (onTertiaryTapUp != null) 'tertiary tap up',
+      if (onTertiaryTapDown != null) 'tertiary tap down',
+      if (onTertiaryTapCancel != null) 'tertiary tap cancel',
     ];
     properties.add(IterableProperty<String>('gestures', gestures, ifEmpty: '<none>'));
     properties.add(DiagnosticsProperty<MouseCursor>('mouseCursor', mouseCursor));
@@ -848,6 +914,10 @@ class _InkResponseState extends State<_InkResponseStateWidget>
     ButtonActivateIntent: CallbackAction<ButtonActivateIntent>(onInvoke: activateOnIntent),
   };
   MaterialStatesController? internalStatesController;
+
+  // Whether the keyboard focus ring should be painted. Drives the repaint of
+  // the focus ring painter without rebuilding this widget.
+  final ValueNotifier<bool> _focusRingVisible = ValueNotifier<bool>(false);
 
   bool get highlightsExist =>
       _highlights.values.where((InkHighlight? highlight) => highlight != null).isNotEmpty;
@@ -978,6 +1048,7 @@ class _InkResponseState extends State<_InkResponseStateWidget>
     FocusManager.instance.removeHighlightModeListener(handleFocusHighlightModeChange);
     statesController.removeListener(handleStatesControllerChange);
     internalStatesController?.dispose();
+    _focusRingVisible.dispose();
     _activationTimer?.cancel();
     _activationTimer = null;
     super.dispose();
@@ -1143,6 +1214,7 @@ class _InkResponseState extends State<_InkResponseStateWidget>
       FocusHighlightMode.touch => false,
       FocusHighlightMode.traditional => _shouldShowFocus,
     };
+    _focusRingVisible.value = showFocus;
     updateHighlight(_HighlightType.focus, value: showFocus);
   }
 
@@ -1181,6 +1253,25 @@ class _InkResponseState extends State<_InkResponseStateWidget>
 
   void handleSecondaryTapUp(TapUpDetails details) {
     widget.onSecondaryTapUp?.call(details);
+  }
+
+  void handleTertiaryTapDown(TapDownDetails details) {
+    handleAnyTapDown(details);
+    widget.onTertiaryTapDown?.call(details);
+  }
+
+  void handleTertiaryTapUp(TapUpDetails details) {
+    _currentSplash?.confirm();
+    _currentSplash = null;
+    updateHighlight(_HighlightType.pressed, value: false);
+    widget.onTertiaryTapUp?.call(details);
+  }
+
+  void handleTertiaryTapCancel() {
+    _currentSplash?.cancel();
+    _currentSplash = null;
+    widget.onTertiaryTapCancel?.call();
+    updateHighlight(_HighlightType.pressed, value: false);
   }
 
   void _startNewSplash({TapDownDetails? details, BuildContext? context}) {
@@ -1284,7 +1375,9 @@ class _InkResponseState extends State<_InkResponseStateWidget>
   }
 
   bool isWidgetEnabled(_InkResponseStateWidget widget) {
-    return _primaryButtonEnabled(widget) || _secondaryButtonEnabled(widget);
+    return _primaryButtonEnabled(widget) ||
+        _secondaryButtonEnabled(widget) ||
+        _tertiaryButtonEnabled(widget);
   }
 
   bool _primaryButtonEnabled(_InkResponseStateWidget widget) {
@@ -1302,9 +1395,14 @@ class _InkResponseState extends State<_InkResponseStateWidget>
         widget.onSecondaryTapDown != null;
   }
 
+  bool _tertiaryButtonEnabled(_InkResponseStateWidget widget) {
+    return widget.onTertiaryTapUp != null || widget.onTertiaryTapDown != null;
+  }
+
   bool get enabled => isWidgetEnabled(widget);
   bool get _primaryEnabled => _primaryButtonEnabled(widget);
   bool get _secondaryEnabled => _secondaryButtonEnabled(widget);
+  bool get _tertiaryEnabled => _tertiaryButtonEnabled(widget);
 
   void handleMouseEnter(PointerEnterEvent event) {
     _hovering = true;
@@ -1377,48 +1475,234 @@ class _InkResponseState extends State<_InkResponseStateWidget>
       statesController.value,
     );
 
-    return _ParentInkResponseProvider(
-      state: this,
-      child: Actions(
-        actions: _actionMap,
-        child: Focus(
-          focusNode: widget.focusNode,
-          canRequestFocus: _canRequestFocus,
-          onFocusChange: handleFocusUpdate,
-          autofocus: widget.autofocus,
-          child: MouseRegion(
-            cursor: effectiveMouseCursor,
-            onEnter: handleMouseEnter,
-            onExit: handleMouseExit,
-            child: DefaultSelectionStyle.merge(
-              mouseCursor: effectiveMouseCursor,
-              child: Semantics(
-                onTap: widget.excludeFromSemantics || widget.onTap == null ? null : simulateTap,
-                onLongPress: widget.excludeFromSemantics || widget.onLongPress == null
-                    ? null
-                    : simulateLongPress,
-                child: GestureDetector(
-                  onTapDown: _primaryEnabled ? handleTapDown : null,
-                  onTapUp: _primaryEnabled ? handleTapUp : null,
-                  onTap: _primaryEnabled ? handleTap : null,
-                  onTapCancel: _primaryEnabled ? handleTapCancel : null,
-                  onDoubleTap: widget.onDoubleTap != null ? handleDoubleTap : null,
-                  onLongPress: widget.onLongPress != null ? handleLongPress : null,
-                  onLongPressUp: widget.onLongPressUp != null ? handleLongPressUp : null,
-                  onSecondaryTapDown: _secondaryEnabled ? handleSecondaryTapDown : null,
-                  onSecondaryTapUp: _secondaryEnabled ? handleSecondaryTapUp : null,
-                  onSecondaryTap: _secondaryEnabled ? handleSecondaryTap : null,
-                  onSecondaryTapCancel: _secondaryEnabled ? handleSecondaryTapCancel : null,
-                  behavior: HitTestBehavior.opaque,
-                  excludeFromSemantics: true,
-                  child: widget.child,
-                ),
+    Widget result = Actions(
+      actions: _actionMap,
+      child: Focus(
+        focusNode: widget.focusNode,
+        canRequestFocus: _canRequestFocus,
+        onFocusChange: handleFocusUpdate,
+        autofocus: widget.autofocus,
+        child: MouseRegion(
+          cursor: effectiveMouseCursor,
+          onEnter: handleMouseEnter,
+          onExit: handleMouseExit,
+          child: DefaultSelectionStyle.merge(
+            mouseCursor: effectiveMouseCursor,
+            child: Semantics(
+              onTap: widget.excludeFromSemantics || widget.onTap == null ? null : simulateTap,
+              onLongPress: widget.excludeFromSemantics || widget.onLongPress == null
+                  ? null
+                  : simulateLongPress,
+              child: GestureDetector(
+                onTapDown: _primaryEnabled ? handleTapDown : null,
+                onTapUp: _primaryEnabled ? handleTapUp : null,
+                onTap: _primaryEnabled ? handleTap : null,
+                onTapCancel: _primaryEnabled ? handleTapCancel : null,
+                onDoubleTap: widget.onDoubleTap != null ? handleDoubleTap : null,
+                onLongPress: widget.onLongPress != null ? handleLongPress : null,
+                onLongPressUp: widget.onLongPressUp != null ? handleLongPressUp : null,
+                onSecondaryTapDown: _secondaryEnabled ? handleSecondaryTapDown : null,
+                onSecondaryTapUp: _secondaryEnabled ? handleSecondaryTapUp : null,
+                onSecondaryTap: _secondaryEnabled ? handleSecondaryTap : null,
+                onSecondaryTapCancel: _secondaryEnabled ? handleSecondaryTapCancel : null,
+                onTertiaryTapDown: _tertiaryEnabled ? handleTertiaryTapDown : null,
+                onTertiaryTapUp: _tertiaryEnabled ? handleTertiaryTapUp : null,
+                onTertiaryTapCancel: _tertiaryEnabled ? handleTertiaryTapCancel : null,
+                behavior: HitTestBehavior.opaque,
+                excludeFromSemantics: true,
+                child: widget.child,
               ),
             ),
           ),
         ),
       ),
     );
+
+    final FocusRingThemeData focusRingTheme = FocusRingTheme.of(context);
+    if (focusRingTheme.visible ?? false) {
+      final double ringWidth = focusRingTheme.width ?? _kDefaultFocusRingWidth;
+      final double? ringOffset = FocusRingInsetScope.isInset(context)
+          ? null
+          : widget.focusRingOffset;
+      result = CustomPaint(
+        foregroundPainter: _FocusRingPainter(
+          visible: _focusRingVisible,
+          color: focusRingTheme.color ?? theme.colorScheme.secondary,
+          innerColor: focusRingTheme.innerColor ?? theme.colorScheme.onSecondary,
+          width: ringWidth,
+          offset: ringOffset ?? -ringWidth,
+          highlightShape: widget.highlightShape,
+          radius: widget.radius,
+          borderRadius: widget.borderRadius,
+          customBorder: widget.customBorder,
+          textDirection: Directionality.of(context),
+          rectForSize: _focusRingRect,
+        ),
+        child: result,
+      );
+    }
+
+    return _ParentInkResponseProvider(state: this, child: result);
+  }
+
+  // The rectangle the focus ring follows, in the coordinates of this widget's
+  // render box.
+  Rect _focusRingRect(Size size) {
+    final RenderObject? referenceBox = context.findRenderObject();
+    final RectCallback? rectCallback = referenceBox is RenderBox
+        ? widget.getRectCallback?.call(referenceBox)
+        : null;
+    return rectCallback?.call() ?? Offset.zero & size;
+  }
+}
+
+// md.sys.state.focus-indicator.thickness
+const double _kDefaultFocusRingWidth = 3.0;
+
+// Paints the keyboard focus ring along the highlight shape of an InkResponse.
+class _FocusRingPainter extends CustomPainter {
+  _FocusRingPainter({
+    required this.visible,
+    required this.color,
+    required this.innerColor,
+    required this.width,
+    required this.offset,
+    required this.highlightShape,
+    required this.radius,
+    required this.borderRadius,
+    required this.customBorder,
+    required this.textDirection,
+    required this.rectForSize,
+  }) : super(repaint: visible);
+
+  final ValueListenable<bool> visible;
+  final Color color;
+  final Color? innerColor;
+  final double width;
+  final double offset;
+  final BoxShape highlightShape;
+  final double? radius;
+  final BorderRadius? borderRadius;
+  final ShapeBorder? customBorder;
+  final TextDirection textDirection;
+  final Rect Function(Size size) rectForSize;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (!visible.value) {
+      return;
+    }
+    final Rect rect = rectForSize(size);
+    // The ring spans from `offset` to `offset + width` outside the shape's
+    // edge, so its stroke is centered half a width further out.
+    final double delta = offset + width / 2;
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width;
+    final Color? inner = innerColor;
+    if (inner != null && inner.a > 0) {
+      // The inner band sits directly inside the ring, one width closer to the
+      // shape.
+      _strokeShape(canvas, rect, delta - width, paint..color = inner);
+    }
+    _strokeShape(canvas, rect, delta, paint..color = color);
+  }
+
+  // Strokes the highlight shape grown by `delta` on every side.
+  void _strokeShape(Canvas canvas, Rect rect, double delta, Paint paint) {
+    final ShapeBorder? border = customBorder;
+    if (border == null && highlightShape == BoxShape.circle) {
+      final double ringRadius = (radius ?? Material.defaultSplashRadius) + delta;
+      if (ringRadius > 0) {
+        canvas.drawCircle(rect.center, ringRadius, paint);
+      }
+      return;
+    }
+    // A negative delta on a very small widget would invert the rectangle.
+    if (rect.width + 2 * delta <= 0 || rect.height + 2 * delta <= 0) {
+      return;
+    }
+    if (border == null) {
+      final RRect rrect = (borderRadius ?? BorderRadius.zero).toRRect(rect);
+      canvas.drawRRect(_inflateRRect(rrect, delta), paint);
+      return;
+    }
+    switch (border) {
+      case RoundedRectangleBorder(:final BorderRadiusGeometry borderRadius):
+        final RRect rrect = borderRadius.resolve(textDirection).toRRect(rect);
+        canvas.drawRRect(_inflateRRect(rrect, delta), paint);
+      case StadiumBorder():
+        final rrect = RRect.fromRectAndRadius(rect, Radius.circular(rect.shortestSide / 2));
+        canvas.drawRRect(_inflateRRect(rrect, delta), paint);
+      case CircleBorder(eccentricity: 0.0):
+        final double ringRadius = rect.shortestSide / 2 + delta;
+        canvas.drawCircle(rect.center, ringRadius, paint);
+      case BeveledRectangleBorder(:final BorderRadiusGeometry borderRadius):
+        // Moving a 45 degree bevel out by `delta` while the rectangle grows by
+        // `delta` on each side lengthens its corner cut by
+        // `delta * (2 - sqrt(2))`.
+        final double grow = delta * (2 - math.sqrt2);
+        Radius bevel(Radius radius) {
+          if (radius == Radius.zero) {
+            return Radius.zero;
+          }
+          return Radius.elliptical(math.max(0, radius.x + grow), math.max(0, radius.y + grow));
+        }
+        final BorderRadius resolved = borderRadius.resolve(textDirection);
+        canvas.drawPath(
+          BeveledRectangleBorder(
+            borderRadius: BorderRadius.only(
+              topLeft: bevel(resolved.topLeft),
+              topRight: bevel(resolved.topRight),
+              bottomLeft: bevel(resolved.bottomLeft),
+              bottomRight: bevel(resolved.bottomRight),
+            ),
+          ).getOuterPath(rect.inflate(delta), textDirection: textDirection),
+          paint,
+        );
+      default:
+        canvas.drawPath(
+          border.getOuterPath(rect.inflate(delta), textDirection: textDirection),
+          paint,
+        );
+    }
+  }
+
+  // Grows or shrinks a rounded rectangle by `delta` on every side, keeping the
+  // ring concentric with the shape. Square corners stay square.
+  static RRect _inflateRRect(RRect rrect, double delta) {
+    Radius grow(Radius radius) {
+      if (radius == Radius.zero) {
+        return Radius.zero;
+      }
+      return Radius.elliptical(math.max(0, radius.x + delta), math.max(0, radius.y + delta));
+    }
+
+    return RRect.fromLTRBAndCorners(
+      rrect.left - delta,
+      rrect.top - delta,
+      rrect.right + delta,
+      rrect.bottom + delta,
+      topLeft: grow(rrect.tlRadius),
+      topRight: grow(rrect.trRadius),
+      bottomLeft: grow(rrect.blRadius),
+      bottomRight: grow(rrect.brRadius),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_FocusRingPainter oldDelegate) {
+    return oldDelegate.visible != visible ||
+        oldDelegate.color != color ||
+        oldDelegate.innerColor != innerColor ||
+        oldDelegate.width != width ||
+        oldDelegate.offset != offset ||
+        oldDelegate.highlightShape != highlightShape ||
+        oldDelegate.radius != radius ||
+        oldDelegate.borderRadius != borderRadius ||
+        oldDelegate.customBorder != customBorder ||
+        oldDelegate.textDirection != textDirection ||
+        oldDelegate.rectForSize != rectForSize;
   }
 }
 
@@ -1524,6 +1808,9 @@ class InkWell extends InkResponse {
     super.onSecondaryTapUp,
     super.onSecondaryTapDown,
     super.onSecondaryTapCancel,
+    super.onTertiaryTapUp,
+    super.onTertiaryTapDown,
+    super.onTertiaryTapCancel,
     super.onHighlightChanged,
     super.onHover,
     super.mouseCursor,
@@ -1544,5 +1831,6 @@ class InkWell extends InkResponse {
     super.autofocus,
     super.statesController,
     super.hoverDuration,
+    super.focusRingOffset,
   }) : super(containedInkWell: true, highlightShape: BoxShape.rectangle);
 }

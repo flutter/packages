@@ -1,3 +1,13 @@
+## NEXT
+
+* Exempts `test_apps/` from requiring version and changelog changes.
+* Applies the `build.gradle` version and changelog exemptions to `build.gradle.kts`.
+* Applies the diff-based version exemptions in `update-release-info --version=minimal`.
+* Fixes `dart-test --package-tags` not matching any packages when the
+  repository is checked out into a directory named `packages`, as it is in CI.
+* Runs `chromedriver` for `drive-examples --run-chromedriver` on an
+  OS-assigned port, and waits for it to exit before starting the next example.
+
 ## 0.14.4+4
 
 * Uses `flutter pub` instead of `dart pub` for non-Flutter packages that depend

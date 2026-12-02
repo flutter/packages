@@ -1,6 +1,14 @@
-## 2.12.4
+## 2.13.1
 
 * Enables ExoPlayer decoder fallback so that playback continues on a lower-priority decoder when the preferred decoder fails to initialize.
+
+## 2.13.0
+
+* Converts native implementation code to Kotlin.
+
+## 2.12.4
+
+* Fixes a minor native object leak when disposing a player instance.
 
 ## 2.12.3
 

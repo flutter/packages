@@ -1,3 +1,16 @@
+## 2.20.0
+
+* Updates the default iOS implementation to `google_maps_flutter_ios_sdk9`.
+  Clients with apps that do not support iOS 15 should opt in to using
+  `google_maps_flutter_ios_sdk10` instead, as described in the README.
+
+## 2.19.0
+
+* Adds support for tapping points of interest on the map.
+  On iOS, this requires `google_maps_flutter_ios_sdk9` or
+  `google_maps_flutter_ios_sdk10` (the default `google_maps_flutter_ios`
+  package does not receive new features).
+
 ## 2.18.2
 
 * Updates README to indicate that `google_maps_flutter_ios` is a legacy
