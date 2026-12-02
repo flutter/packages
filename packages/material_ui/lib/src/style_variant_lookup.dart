@@ -11,12 +11,12 @@ import 'theme_data.dart';
 /// Returns the [StyleVariant] that applies at [context] for the component
 /// theme widget of type [T].
 ///
-/// The closest enclosing [T] whose variant, as returned by [variantOf], is
-/// non-null determines the variant, so a [T] that doesn't specify a variant
-/// inherits it from its ancestors. If none of the enclosing [T]s specify a
-/// variant, the variant returned by [themeDataVariantOf] for the closest
-/// [Theme] is used. If that is also null, [StyleVariant.material3] is
-/// returned.
+/// The closest enclosing [T] whose variant, as returned by
+/// [inheritedComponentVariant], is non-null determines the variant, so a [T]
+/// that doesn't specify a variant inherits it from its ancestors. If none of
+/// the enclosing [T]s specify a variant, the variant returned by
+/// [themeDataComponentVariant] for the closest [Theme] is used. If that is also
+/// null, [StyleVariant.material3] is returned.
 ///
 /// The [context] depends on every [T] that is visited, so that a change to any
 /// of them rebuilds the dependent.
@@ -26,13 +26,13 @@ import 'theme_data.dart';
 @internal
 StyleVariant resolveStyleVariant<T extends InheritedWidget>(
   BuildContext context, {
-  required StyleVariant? Function(T theme) variantOf,
-  required StyleVariant? Function(ThemeData theme) themeDataVariantOf,
+  required StyleVariant? Function(T theme) inheritedComponentVariant,
+  required StyleVariant? Function(ThemeData theme) themeDataComponentVariant,
 }) {
   InheritedElement? element = context.getElementForInheritedWidgetOfExactType<T>();
   while (element != null) {
     context.dependOnInheritedElement(element);
-    final StyleVariant? variant = variantOf(element.widget as T);
+    final StyleVariant? variant = inheritedComponentVariant(element.widget as T);
     if (variant != null) {
       return variant;
     }
@@ -45,5 +45,5 @@ StyleVariant resolveStyleVariant<T extends InheritedWidget>(
     });
     element = parent?.getElementForInheritedWidgetOfExactType<T>();
   }
-  return themeDataVariantOf(Theme.of(context)) ?? StyleVariant.material3;
+  return themeDataComponentVariant(Theme.of(context)) ?? StyleVariant.material3;
 }

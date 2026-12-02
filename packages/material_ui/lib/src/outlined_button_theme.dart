@@ -170,8 +170,8 @@ class OutlinedButtonTheme extends InheritedTheme {
   static StyleVariant variantOf(BuildContext context) {
     return resolveStyleVariant<OutlinedButtonTheme>(
       context,
-      variantOf: (OutlinedButtonTheme theme) => theme.data.variant,
-      themeDataVariantOf: (ThemeData theme) => theme.outlinedButtonTheme.variant,
+      inheritedComponentVariant: (OutlinedButtonTheme theme) => theme.data.variant,
+      themeDataComponentVariant: (ThemeData theme) => theme.outlinedButtonTheme.variant,
     );
   }
 
