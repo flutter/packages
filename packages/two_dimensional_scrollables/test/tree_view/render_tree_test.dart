@@ -640,6 +640,34 @@ void main() {
         expect(find.text('gamma'), findsNothing); // outside of cacheExtent
       });
 
+      testWidgets('resolves viewport-relative scrollCacheExtent into pixels', (
+        WidgetTester tester,
+      ) async {
+        final nodes = List<TreeViewNode<String>>.generate(
+          15,
+          (int index) => TreeViewNode<String>('Row $index'),
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            home: TreeView<String>(
+              treeRowBuilder: (_) => const TreeRow(extent: FixedTreeRowExtent(100)),
+              tree: nodes,
+            ),
+          ),
+        );
+
+        final RenderTreeViewport viewport = tester.renderObject<RenderTreeViewport>(
+          find.byType(TreeViewport),
+        );
+        // Viewport is 800x600. A 0.5 viewport cache extent resolves to 300px
+        // vertically, so rows 0..8 (900px total) are built and row 9 is not.
+        viewport.scrollCacheExtent = const ScrollCacheExtent.viewport(0.5);
+        await tester.pump();
+
+        expect(find.text('Row 8'), findsOneWidget);
+        expect(find.text('Row 9'), findsNothing);
+      });
+
       testWidgets('paints decorations correctly', (WidgetTester tester) async {
         final verticalController = ScrollController();
         final horizontalController = ScrollController();

@@ -1,5 +1,6 @@
-## NEXT
+## 0.5.7
 
+* Fixes `RenderTableViewport` and `RenderTreeViewport` to resolve viewport-relative `scrollCacheExtent` values against `viewportDimension` instead of treating `cacheExtent` as pixels.
 * Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
 
 ## 0.5.6
