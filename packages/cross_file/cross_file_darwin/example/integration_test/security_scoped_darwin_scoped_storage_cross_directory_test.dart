@@ -74,7 +74,7 @@ void main() {
     final finalizer = Finalizer<String>(expectAsync1((_) {}));
 
     final WeakReference<SecurityScopedDarwinScopedStorageXDirectory> directory =
-        await _createAndDisposeFileTwice(finalizer, dirUri: testUri);
+        await _createAndDisposeDirectoryTwice(finalizer, dirUri: testUri);
 
     await forceGC(fullGcCycles: defaultNumberOfGcCycles);
     await pumpEventQueue();
@@ -113,7 +113,7 @@ Future<WeakReference<SecurityScopedDarwinScopedStorageXDirectory>> _createAndDro
 // async test frame does not retain a hidden stack/register reference to
 // the object across `await forceGC()`.
 @pragma('vm:never-inline')
-Future<WeakReference<SecurityScopedDarwinScopedStorageXDirectory>> _createAndDisposeFileTwice(
+Future<WeakReference<SecurityScopedDarwinScopedStorageXDirectory>> _createAndDisposeDirectoryTwice(
   Finalizer<String> finalizer, {
   required String dirUri,
 }) async {
