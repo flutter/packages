@@ -166,8 +166,8 @@ class FilledButtonTheme extends InheritedTheme {
   static StyleVariant variantOf(BuildContext context) {
     return resolveStyleVariant<FilledButtonTheme>(
       context,
-      variantOf: (FilledButtonTheme theme) => theme.data.variant,
-      themeDataVariantOf: (ThemeData theme) => theme.filledButtonTheme.variant,
+      inheritedComponentVariant: (FilledButtonTheme theme) => theme.data.variant,
+      themeDataComponentVariant: (ThemeData theme) => theme.filledButtonTheme.variant,
     );
   }
 

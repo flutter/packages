@@ -162,8 +162,8 @@ class IconButtonTheme extends InheritedTheme {
   static StyleVariant variantOf(BuildContext context) {
     return resolveStyleVariant<IconButtonTheme>(
       context,
-      variantOf: (IconButtonTheme theme) => theme.data.variant,
-      themeDataVariantOf: (ThemeData theme) => theme.iconButtonTheme.variant,
+      inheritedComponentVariant: (IconButtonTheme theme) => theme.data.variant,
+      themeDataComponentVariant: (ThemeData theme) => theme.iconButtonTheme.variant,
     );
   }
 

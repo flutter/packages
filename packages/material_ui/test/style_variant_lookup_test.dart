@@ -23,8 +23,8 @@ void main() {
       builder: (BuildContext context) {
         resolved = resolveStyleVariant<_TestTheme>(
           context,
-          variantOf: (_TestTheme theme) => theme.variant,
-          themeDataVariantOf: (ThemeData theme) => theme.iconButtonTheme.variant,
+          inheritedComponentVariant: (_TestTheme theme) => theme.variant,
+          themeDataComponentVariant: (ThemeData theme) => theme.iconButtonTheme.variant,
         );
         return const SizedBox();
       },
@@ -146,8 +146,8 @@ class _Probe extends StatelessWidget {
   Widget build(BuildContext context) {
     lastResolved = resolveStyleVariant<_TestTheme>(
       context,
-      variantOf: (_TestTheme theme) => theme.variant,
-      themeDataVariantOf: (ThemeData theme) => theme.iconButtonTheme.variant,
+      inheritedComponentVariant: (_TestTheme theme) => theme.variant,
+      themeDataComponentVariant: (ThemeData theme) => theme.iconButtonTheme.variant,
     );
     return const SizedBox();
   }

@@ -170,8 +170,8 @@ class ElevatedButtonTheme extends InheritedTheme {
   static StyleVariant variantOf(BuildContext context) {
     return resolveStyleVariant<ElevatedButtonTheme>(
       context,
-      variantOf: (ElevatedButtonTheme theme) => theme.data.variant,
-      themeDataVariantOf: (ThemeData theme) => theme.elevatedButtonTheme.variant,
+      inheritedComponentVariant: (ElevatedButtonTheme theme) => theme.data.variant,
+      themeDataComponentVariant: (ThemeData theme) => theme.elevatedButtonTheme.variant,
     );
   }
 
