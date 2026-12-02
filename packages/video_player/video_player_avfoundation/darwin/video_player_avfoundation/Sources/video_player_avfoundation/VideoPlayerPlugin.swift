@@ -29,10 +29,10 @@ final class DefaultDisplayLinkFactory: DisplayLinkFactory {
     #if os(iOS)
       return CoreAnimationDisplayLink(viewProvider: viewProvider, callback: callback)
     #elseif os(macOS)
-      if #available(macOS 14.0, *) {
-        return CoreAnimationDisplayLink(viewProvider: viewProvider, callback: callback)
+      return if #available(macOS 14.0, *) {
+        CoreAnimationDisplayLink(viewProvider: viewProvider, callback: callback)
       } else {
-        return CoreVideoDisplayLink(viewProvider: viewProvider, callback: callback)
+        CoreVideoDisplayLink(viewProvider: viewProvider, callback: callback)
       }
     #endif
   }
