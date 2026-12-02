@@ -134,13 +134,53 @@ void main() {
     expect(find.text('Continue step 0').hitTestable(), findsNothing);
     expect(find.text('Continue step 1').hitTestable(), findsOneWidget);
 
+    await pumpStepper(currentStep: 2);
+    expect(find.text('First content').hitTestable(), findsOneWidget);
+    expect(find.text('Second content').hitTestable(), findsOneWidget);
+    expect(find.text('Third content').hitTestable(), findsOneWidget);
+    expect(find.text('Continue step 0').hitTestable(), findsNothing);
+    expect(find.text('Continue step 1').hitTestable(), findsNothing);
+    expect(find.text('Continue step 2').hitTestable(), findsOneWidget);
+
     await pumpStepper(currentStep: 0);
     expect(find.text('Second content').hitTestable(), findsNothing);
+    expect(find.text('Third content').hitTestable(), findsNothing);
 
     await pumpStepper(currentStep: 1, type: StepperType.horizontal);
     expect(find.text('First content').hitTestable(), findsNothing);
     expect(find.text('Second content').hitTestable(), findsOneWidget);
     expect(find.text('Continue step 1').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('keepPreviousStepsExpanded shows one pair of default controls', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Material(
+          child: Stepper(
+            currentStep: 2,
+            keepPreviousStepsExpanded: true,
+            onStepContinue: () {},
+            onStepCancel: () {},
+            steps: const <Step>[
+              Step(title: Text('Step 1'), content: Text('First content')),
+              Step(title: Text('Step 2'), content: Text('Second content')),
+              Step(title: Text('Step 3'), content: Text('Third content')),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('First content').hitTestable(), findsOneWidget);
+    expect(find.text('Second content').hitTestable(), findsOneWidget);
+    expect(find.text('Third content').hitTestable(), findsOneWidget);
+    expect(find.text('Continue'), findsOneWidget);
+    expect(find.text('Cancel'), findsOneWidget);
+    expect(find.text('Continue').hitTestable(), findsOneWidget);
+    expect(find.text('Cancel').hitTestable(), findsOneWidget);
   });
 
   test('Stepper reports keepPreviousStepsExpanded in diagnostics', () {

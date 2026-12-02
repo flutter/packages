@@ -861,7 +861,11 @@ class _StepperState extends State<Stepper> with TickerProviderStateMixin {
             child: Column(
               children: <Widget>[
                 ClipRect(clipBehavior: widget.clipBehavior, child: widget.steps[index].content),
-                if (!keepExpanded) _buildVerticalControls(index),
+                AnimatedSize(
+                  duration: kThemeAnimationDuration,
+                  curve: Curves.fastOutSlowIn,
+                  child: keepExpanded ? const SizedBox.shrink() : _buildVerticalControls(index),
+                ),
               ],
             ),
           ),
