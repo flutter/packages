@@ -1,3 +1,16 @@
+## 0.7.6+4
+
+* Fixes camera preview rotating 90 degrees when recording video while streaming
+  images.
+* Fixes front camera preview being mirrored incorrectly when recording video
+  while streaming images.
+* Fixes camera preview freezing when starting a video recording with image
+  streaming after a recording without it.
+
+## 0.7.6+3
+
+* Bumps com.google.guava:guava from 33.5.0-android to 33.8.0-android.
+
 ## 0.7.6+2
 
 * Reduces `takePicture` latency by not setting the `ImageCapture` flash mode
