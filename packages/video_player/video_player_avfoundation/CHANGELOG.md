@@ -1,3 +1,7 @@
+## 2.12.6
+
+* Fixes a spurious paused event when playback starts immediately after initialization.
+
 ## 2.12.5
 
 * Converts remaining Objective-C code to Swift.
