@@ -586,7 +586,7 @@ ${_indentation}The first version listed in CHANGELOG.md is $fromChangeLog.
   }) async {
     final String relativePackagePath = await _getRelativePackagePath(package);
     final List<String> changedFilesInPackage = changedFiles
-        .where((String path) => path.startsWith(relativePackagePath))
+        .where((String path) => path.startsWith('$relativePackagePath/'))
         .toList();
 
     // For batch release, only check pending changelog files.
@@ -600,8 +600,8 @@ ${_indentation}The first version listed in CHANGELOG.md is $fromChangeLog.
 
     final List<PendingChangelogEntry> newEntries = allChangelogs
         .where(
-          (PendingChangelogEntry entry) => changedFilesInPackage.any(
-            (String path) => path.endsWith(entry.file.path.split('/').last),
+          (PendingChangelogEntry entry) => changedFilesInPackage.contains(
+            relativePosixPath(entry.file, from: _repoRoot, platformContext: _path),
           ),
         )
         .toList();

@@ -293,6 +293,29 @@ void main() {
       );
     });
 
+    test('allows breaking changes to platform interfaces with deprecated bypass flag', () async {
+      createFakePlugin('plugin_platform_interface', packagesDir, version: '2.0.0');
+      gitProcessRunner.mockProcessesForExecutable['git-show'] = <FakeProcessInfo>[
+        FakeProcessInfo(MockProcess(stdout: 'version: 1.0.0')),
+      ];
+      final List<String> output = await runCapturingPrint(runner, <String>[
+        'validate',
+        '--base-sha=main',
+        '--ignore-platform-interface-breaks',
+      ]);
+
+      expect(
+        output,
+        containsAllInOrder(<Matcher>[
+          contains(
+            'Ignoring breaking change to plugin_platform_interface due '
+            'to command configuration',
+          ),
+          contains('(1 with warnings)'),
+        ]),
+      );
+    });
+
     test('allows breaking changes to platform interfaces with bypass flag', () async {
       createFakePlugin('plugin_platform_interface', packagesDir, version: '2.0.0');
       gitProcessRunner.mockProcessesForExecutable['git-show'] = <FakeProcessInfo>[
@@ -2188,6 +2211,115 @@ packages/package/pending_changelogs/breaking_change.yaml
           expect(output, containsAllInOrder(<Matcher>[contains('No issues found!')]));
         },
       );
+
+      test(
+        'does not falsely match existing major changelog with suffix-matching filename',
+        () async {
+          final RepositoryPackage package = createFakePackage(
+            'package',
+            packagesDir,
+            version: '1.0.0',
+          );
+          package.ciConfigFile.writeAsStringSync('''
+release:
+  batch: true
+''');
+          package.libDirectory.childFile('foo.dart').writeAsStringSync('void foo() {}');
+          final Directory pendingChangelogs = package.directory.childDirectory(
+            'pending_changelogs',
+          );
+          pendingChangelogs.createSync();
+          pendingChangelogs.childFile('breaking_change.yaml').writeAsStringSync('''
+changelog: "Existing breaking change"
+version: major
+''');
+          pendingChangelogs.childFile('non_breaking_change.yaml').writeAsStringSync('''
+changelog: "Patch change"
+version: patch
+''');
+
+          gitProcessRunner.mockProcessesForExecutable['git-diff'] = <FakeProcessInfo>[
+            FakeProcessInfo(
+              MockProcess(
+                stdout: '''
+packages/package/lib/foo.dart
+packages/package/pending_changelogs/non_breaking_change.yaml
+''',
+              ),
+            ),
+          ];
+          gitProcessRunner.mockProcessesForExecutable['git-show'] = <FakeProcessInfo>[
+            FakeProcessInfo(MockProcess(stdout: 'version: 1.0.0')),
+          ];
+
+          final List<String> output = await runCapturingPrint(runner, <String>[
+            'validate',
+            '--base-sha=main',
+            '--check-for-missing-changes',
+          ]);
+
+          expect(output, containsAllInOrder(<Matcher>[contains('No issues found!')]));
+        },
+      );
+
+      test('does not match changed files from sibling package with shared name prefix', () async {
+        final RepositoryPackage package = createFakePackage(
+          'package',
+          packagesDir,
+          version: '1.0.0',
+        );
+        package.ciConfigFile.writeAsStringSync('''
+release:
+  batch: true
+''');
+        package.libDirectory.childFile('foo.dart').writeAsStringSync('void foo() {}');
+        final Directory pendingChangelogs = package.directory.childDirectory('pending_changelogs');
+        pendingChangelogs.createSync();
+        pendingChangelogs.childFile('breaking_change.yaml').writeAsStringSync('''
+changelog: "Existing breaking change"
+version: major
+''');
+
+        final RepositoryPackage siblingPackage = createFakePackage(
+          'package_builder',
+          packagesDir,
+          version: '1.0.0',
+        );
+        siblingPackage.ciConfigFile.writeAsStringSync('''
+release:
+  batch: true
+''');
+        final Directory siblingPendingChangelogs = siblingPackage.directory.childDirectory(
+          'pending_changelogs',
+        );
+        siblingPendingChangelogs.createSync();
+        siblingPendingChangelogs.childFile('breaking_change.yaml').writeAsStringSync('''
+changelog: "Sibling patch"
+version: patch
+''');
+
+        gitProcessRunner.mockProcessesForExecutable['git-diff'] = <FakeProcessInfo>[
+          FakeProcessInfo(
+            MockProcess(
+              stdout: '''
+packages/package_builder/pending_changelogs/breaking_change.yaml
+''',
+            ),
+          ),
+        ];
+        gitProcessRunner.mockProcessesForExecutable['git-show'] = <FakeProcessInfo>[
+          FakeProcessInfo(MockProcess(stdout: 'version: 1.0.0')),
+          FakeProcessInfo(MockProcess(stdout: 'version: 1.0.0')),
+        ];
+
+        final List<String> output = await runCapturingPrint(runner, <String>[
+          'validate',
+          '--base-sha=main',
+          '--check-for-missing-changes',
+        ]);
+
+        expect(output, containsAllInOrder(<Matcher>[contains('No issues found!')]));
+      });
     });
   });
 

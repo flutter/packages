@@ -81,11 +81,17 @@ class ValidateCommand extends PackageLoopingCommand {
           '--$_prLabelsArg instead.',
       hide: true,
     );
+    argParser.addFlag(
+      _ignorePlatformInterfaceBreaks,
+      help: 'Deprecated alias for --$_ignoreBreakingChanges.',
+      hide: true,
+    );
   }
 
   static const String _prLabelsArg = 'pr-labels';
   static const String _checkForMissingChanges = 'check-for-missing-changes';
   static const String _ignoreBreakingChanges = 'ignore-breaking-changes';
+  static const String _ignorePlatformInterfaceBreaks = 'ignore-platform-interface-breaks';
 
   /// The validators to run.
   ///
@@ -298,7 +304,8 @@ class ValidateCommand extends PackageLoopingCommand {
     return validator.validateChangelogAndVersion(
       package,
       checkForMissingChanges: getBoolArg(_checkForMissingChanges),
-      ignoreBreakingChanges: getBoolArg(_ignoreBreakingChanges),
+      ignoreBreakingChanges:
+          getBoolArg(_ignoreBreakingChanges) || getBoolArg(_ignorePlatformInterfaceBreaks),
     );
   }
 
