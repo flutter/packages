@@ -441,8 +441,24 @@ class DataCell {
 ///
 /// [DataTable] can be sorted on the basis of any column in [columns] in
 /// ascending or descending order. If [sortColumnIndex] is non-null, then the
-/// table will be sorted by the values in the specified column. The boolean
-/// [sortAscending] flag controls the sort order.
+/// specified column shows a sort indicator, and the boolean [sortAscending]
+/// flag controls its direction. [DataTable] does not reorder [rows] itself; the
+/// [DataColumn.onSort] callback is expected to sort the data and rebuild the
+/// table with the new [sortColumnIndex] and [sortAscending] values.
+///
+/// <callout-box>
+///
+/// This sample shows how to sort a [DataTable] by a single column. Tapping the
+/// "Name" or "Age" heading sorts the rows by that column, and tapping the same
+/// heading again reverses the order. The "Role" column is not sortable.
+///
+// TODO(framework): Replace the following block with a @dartpad directive
+// when it's supported. https://github.com/dart-lang/dartdoc/issues/4123
+/// {@macro material_ui.dartpad_guide}
+///
+/// {@example /example/lib/data_table/data_table.2.dart#body}
+///
+/// </callout-box>
 ///
 /// See also:
 ///
