@@ -2162,15 +2162,21 @@ void main() {
     expect(
       code,
       contains(
-        'let res: String = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String, Error>) in',
+        '@objc func later(value valueArg: NSString, wrappedError: PigeonError, completionHandler: @escaping (NSString?) -> Void) {',
       ),
     );
     expect(
       code,
       contains(
-        r'activeApi.later(value: valueArg as String, completion: { continuation.resume(with: $0) })',
+        'activeApi.later(value: valueArg as String, completion: { (result: Result<String, Error>) in',
       ),
     );
+    expect(code, contains('case .success(let res):'));
+    expect(code, contains('case .failure(let error as PigeonError):'));
+    expect(code, contains('case .failure(let error):'));
+    expect(code, contains('completionHandler(res as NSString?)'));
+    expect(code, contains('completionHandler(nil)'));
+    expect(code, isNot(contains('withCheckedThrowingContinuation')));
     expect(code, contains(r'wrappedError.message = "\(Swift.type(of: error))"'));
   });
 
@@ -2266,7 +2272,28 @@ void main() {
     String generate({required bool hybrid}) {
       final root = Root(
         apis: <Api>[
-          AstHostApi(name: 'HostApi', methods: methods(ApiLocation.host)),
+          AstHostApi(
+            name: 'HostApi',
+            methods: <Method>[
+              ...methods(ApiLocation.host),
+              Method(
+                name: 'echoCallbackData',
+                location: ApiLocation.host,
+                isAsynchronous: true,
+                isAsynchronousCallback: true,
+                parameters: <Parameter>[Parameter(name: 'data', type: dataType)],
+                returnType: dataType,
+              ),
+              Method(
+                name: 'callbackVoid',
+                location: ApiLocation.host,
+                isAsynchronous: true,
+                isAsynchronousCallback: true,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration(baseName: 'void', isNullable: false),
+              ),
+            ],
+          ),
           AstFlutterApi(name: 'FlutterApi', methods: methods(ApiLocation.flutter)),
         ],
         classes: <Class>[dataClass],
@@ -2326,6 +2353,30 @@ void main() {
           '@objc func echoAsyncData(pigeonVar_args: NSData, wrappedError: PigeonError) async -> NSData? {',
         ),
       );
+    });
+
+    test('host callbacks accept a completion block and preserve transport conversions', () {
+      final String code = generate(hybrid: true);
+      expect(
+        code,
+        contains(
+          '@objc func echoCallbackData(pigeonVar_args: NSData, wrappedError: PigeonError, completionHandler: @escaping (NSData?) -> Void) {',
+        ),
+      );
+      expect(code, contains('completionHandler(FooPigeonInteropCodec.encodeOrNil(res))'));
+      expect(code, contains('completionHandler(nil)'));
+      expect(
+        code,
+        contains(
+          '@objc func callbackVoid(wrappedError: PigeonError, completionHandler: @escaping () -> Void) {',
+        ),
+      );
+      expect(
+        code,
+        contains('activeApi.callbackVoid(completion: { (result: Result<Void, Error>) in'),
+      );
+      expect(code, contains('case .success:\n'));
+      expect(code, contains('completionHandler()'));
     });
 
     test('flutter api protocol takes and returns buffers', () {

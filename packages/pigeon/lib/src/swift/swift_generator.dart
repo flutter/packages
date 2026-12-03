@@ -2734,6 +2734,7 @@ if (wrapped == nil) {
             errorTypeName: _getErrorClassName(generatorOptions),
             ffiBridgeApi: generatorOptions.useFfi,
             isAsynchronous: method.isAsynchronous,
+            isAsynchronousCallback: method.isAsynchronousCallback,
             swiftFunction: method.swiftFunction,
             components: components,
             getParameterName: _getSafeArgumentName,
@@ -2754,37 +2755,35 @@ if (wrapped == nil) {
               ? _nullSafeSwiftTypeForDartType(method.returnType, ffiTypedData: true)
               : 'Void';
           final resultDeclaration = returnsValue ? 'let res: $swiftReturnType = ' : '';
-          indent.writeScoped('do {', '}', () {
-            indent.writeln('let activeApi = try resolveApi()');
-            if (method.isAsynchronousCallback) {
-              final completion =
-                  '${arguments.isEmpty ? '' : ', '}completion: { continuation.resume(with: \$0) }';
-              indent.writeScoped(
-                '${resultDeclaration}try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<$swiftReturnType, Error>) in',
-                '}',
-                () {
-                  indent.writeln('activeApi.${components.name}($arguments$completion)');
-                },
-              );
-            } else {
-              indent.writeln(
-                '${resultDeclaration}try ${method.isAsynchronous ? 'await ' : ''}activeApi.${components.name}($arguments)',
-              );
-            }
-            if (!returnsValue) {
-              indent.writeln('return');
-            } else if ((method.returnType.isNullable && method.returnType.isEnum) ||
+          String resultToObjc() {
+            if ((method.returnType.isNullable && method.returnType.isEnum) ||
                 method.returnType.baseName == 'Uint8List' ||
                 method.returnType.baseName == 'Int32List' ||
                 method.returnType.baseName == 'Int64List' ||
                 method.returnType.baseName == 'Float32List' ||
                 method.returnType.baseName == 'Float64List') {
-              indent.writeln(
-                'return ${_classNamePrefix}PigeonInternal.isNullish(res) ? nil : ${method.returnType.isEnum ? 'NSNumber(value: res!.rawValue)' : '${_classNamePrefix}PigeonTypedData(res${method.returnType.isNullable ? '!' : ''})'}',
-              );
-            } else {
-              indent.writeln('return ${_varToObjc('res', method.returnType, forceNullable: true)}');
+              return '${_classNamePrefix}PigeonInternal.isNullish(res) ? nil : ${method.returnType.isEnum ? 'NSNumber(value: res!.rawValue)' : '${_classNamePrefix}PigeonTypedData(res${method.returnType.isNullable ? '!' : ''})'}';
             }
+            return _varToObjc('res', method.returnType, forceNullable: true);
+          }
+
+          indent.writeScoped('do {', '}', () {
+            indent.writeln('let activeApi = try resolveApi()');
+            if (method.isAsynchronousCallback) {
+              _writeFfiHostCallback(
+                indent,
+                components.name,
+                arguments,
+                swiftReturnType,
+                _getErrorClassName(generatorOptions),
+                result: returnsValue ? resultToObjc() : null,
+              );
+              return;
+            }
+            indent.writeln(
+              '${resultDeclaration}try ${method.isAsynchronous ? 'await ' : ''}activeApi.${components.name}($arguments)',
+            );
+            indent.writeln(returnsValue ? 'return ${resultToObjc()}' : 'return');
           }, addTrailingNewline: false);
           indent.addScoped(
             ' catch let error as ${_getErrorClassName(generatorOptions)} {',
@@ -2801,7 +2800,11 @@ if (wrapped == nil) {
             indent.writeln(r'wrappedError.message = "\(Swift.type(of: error))"');
             indent.writeln(r'wrappedError.details = "Stacktrace: \(Thread.callStackSymbols)"');
           });
-          indent.writeln('return${method.returnType.isVoid ? '' : ' nil'}');
+          indent.writeln(
+            method.isAsynchronousCallback
+                ? 'completionHandler(${method.returnType.isVoid ? '' : 'nil'})'
+                : 'return${method.returnType.isVoid ? '' : ' nil'}',
+          );
         });
       }
     });
@@ -2827,13 +2830,19 @@ if (wrapped == nil) {
       errorLabel: 'wrappedError',
       errorType: errorClassName,
     );
-    final async = method.isAsynchronous ? ' async' : '';
+    final entryPointParameters = method.isAsynchronousCallback
+        ? '$parameters, ${_ffiHostCompletionParameter(_hybridSwiftEntryPointType(method.returnType))}'
+        : parameters;
+    final async = method.isAsynchronous && !method.isAsynchronousCallback ? ' async' : '';
+    final String returnTypeSuffix = method.isAsynchronousCallback
+        ? ''
+        : _hybridSwiftEntryPointReturnType(method.returnType);
     addDocumentationComments(indent, method.documentationComments, _docCommentSpec);
     if (encodedParameters.isNotEmpty) {
       indent.writeln('// swift-format-ignore: AlwaysUseLowerCamelCase');
     }
     indent.writeScoped(
-      '@objc func ${method.name}($parameters)$async${_hybridSwiftEntryPointReturnType(method.returnType)} {',
+      '@objc func ${method.name}($entryPointParameters)$async$returnTypeSuffix {',
       '}',
       () {
         indent.writeScoped('do {', '}', () {
@@ -2875,20 +2884,23 @@ if (wrapped == nil) {
               : 'Void';
           final resultDeclaration = returnsValue ? 'let res: $swiftReturnType = ' : '';
           if (method.isAsynchronousCallback) {
-            final completion =
-                '${arguments.isEmpty ? '' : ', '}completion: { continuation.resume(with: \$0) }';
-            indent.writeScoped(
-              '${resultDeclaration}try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<$swiftReturnType, Error>) in',
-              '}',
-              () {
-                indent.writeln('activeApi.${components.name}($arguments$completion)');
-              },
+            _writeFfiHostCallback(
+              indent,
+              components.name,
+              arguments,
+              swiftReturnType,
+              errorClassName,
+              result: !returnsValue
+                  ? null
+                  : nativeInteropReturnsBuffer(method.returnType)
+                  ? _swiftInteropEncode('res', method.returnType, codec)
+                  : _swiftToHybridReturn('res', method.returnType, codec),
             );
-          } else {
-            indent.writeln(
-              '${resultDeclaration}try ${method.isAsynchronous ? 'await ' : ''}activeApi.${components.name}($arguments)',
-            );
+            return;
           }
+          indent.writeln(
+            '${resultDeclaration}try ${method.isAsynchronous ? 'await ' : ''}activeApi.${components.name}($arguments)',
+          );
           if (!returnsValue) {
             indent.writeln('return');
           } else if (nativeInteropReturnsBuffer(method.returnType)) {
@@ -2907,9 +2919,53 @@ if (wrapped == nil) {
           indent.writeln(r'wrappedError.message = "\(Swift.type(of: error))"');
           indent.writeln(r'wrappedError.details = "Stacktrace: \(Thread.callStackSymbols)"');
         });
-        indent.writeln('return${method.returnType.isVoid ? '' : ' nil'}');
+        indent.writeln(
+          method.isAsynchronousCallback
+              ? 'completionHandler(${method.returnType.isVoid ? '' : 'nil'})'
+              : 'return${method.returnType.isVoid ? '' : ' nil'}',
+        );
       },
     );
+  }
+
+  /// Writes the synchronous call to the handler and forwards its eventual result.
+  void _writeFfiHostCallback(
+    Indent indent,
+    String methodName,
+    String arguments,
+    String swiftReturnType,
+    String errorClassName, {
+    required String? result,
+  }) {
+    final separator = arguments.isEmpty ? '' : ', ';
+    final failure = 'completionHandler(${result == null ? '' : 'nil'})';
+    indent.writeScoped(
+      'activeApi.$methodName($arguments${separator}completion: { (result: Result<$swiftReturnType, Error>) in',
+      '})',
+      () {
+        indent.writeScoped('switch result {', '}', () {
+          indent.writeln(result == null ? 'case .success:' : 'case .success(let res):');
+          indent.nest(1, () {
+            indent.writeln('completionHandler(${result ?? ''})');
+          });
+          indent.writeln('case .failure(let error as $errorClassName):');
+          indent.nest(1, () {
+            indent.writeln('wrappedError.code = error.code');
+            indent.writeln('wrappedError.message = error.message');
+            indent.writeln('wrappedError.details = error.details');
+            indent.writeln(failure);
+          });
+          indent.writeln('case .failure(let error):');
+          indent.nest(1, () {
+            indent.writeln(r'wrappedError.code = "\(error)"');
+            indent.writeln(r'wrappedError.message = "\(Swift.type(of: error))"');
+            indent.writeln(r'wrappedError.details = "Stacktrace: \(Thread.callStackSymbols)"');
+            indent.writeln(failure);
+          });
+        }, nestCount: 0);
+      },
+    );
+    indent.writeln('return');
   }
 
   /// Write the swift code that represents a host [Api], [api].
@@ -5502,6 +5558,10 @@ String _getMethodSignature({
   final String methodName = ffiBridgeApi ? name : components.name;
 
   if (ffiBridgeApi) {
+    if (isAsynchronousCallback) {
+      final String completion = _ffiHostCompletionParameter(returnTypeString);
+      return '${objc}func $methodName($parameterSignature$errorParam, $completion)';
+    }
     if (isAsynchronous) {
       return '${objc}func $methodName($parameterSignature$errorParam)$asyncString';
     } else {
@@ -5865,8 +5925,18 @@ String _hybridSwiftEntryPointArguments(
 /// The return type suffix of a hybrid transport entry point for [returnType],
 /// including the leading ` -> `, or an empty string for `void`.
 String _hybridSwiftEntryPointReturnType(TypeDeclaration returnType) {
-  if (returnType.isVoid) {
-    return '';
-  }
-  return ' -> ${nativeInteropReturnsBuffer(returnType) ? 'NSData?' : _hybridSwiftDirectReturnType(returnType)}';
+  return returnType.isVoid ? '' : ' -> ${_hybridSwiftEntryPointType(returnType)}';
 }
+
+String _hybridSwiftEntryPointType(TypeDeclaration returnType) {
+  return returnType.isVoid
+      ? ''
+      : nativeInteropReturnsBuffer(returnType)
+      ? 'NSData?'
+      : _hybridSwiftDirectReturnType(returnType);
+}
+
+// Match the block parameter emitted by Swift for @objc async entry points so
+// both forms use the same Objective-C selector and ffigen calling convention.
+String _ffiHostCompletionParameter(String returnType) =>
+    'completionHandler: @escaping ($returnType) -> Void';
