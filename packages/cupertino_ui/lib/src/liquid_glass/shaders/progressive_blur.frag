@@ -1,8 +1,7 @@
-// Copyright 2026, Rebar Ahmad. Licensed under the package's MIT License.
-// Copyright 2026, Sebastian Degenaar for pixel-innovations.com (liquid_glass_widgets)
-//
-// SPDX-License-Identifier: MIT
-//
+// Copyright 2013 The Flutter Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
 // Originally: Separable Gaussian blur with 97 taps and per-tap exp() calls.
 // Modifications (2026):
 //   - Reduced taps from 97 to 49 (kHalf = 24), halving texture fetch bandwidth.

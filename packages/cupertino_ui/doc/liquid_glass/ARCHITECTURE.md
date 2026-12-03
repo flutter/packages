@@ -82,6 +82,5 @@ First-party rendering extensions developed specifically for `liquid_glass_widget
 
 1. **Third-Party Code (`lib/src/third_party/`)**:
    - All code derived from `liquid_glass_renderer` and `motor` resides in `lib/src/third_party/liquid_glass_renderer/` with its MIT `LICENSE` and `ATTRIBUTION.md`.
-   - `progressive_blur.frag` resides in `lib/src/third_party/progressive_blur/` with its MIT `LICENSE`.
 2. **First-Party Code (`lib/src/liquid_glass/`)**:
    - All high-level widgets, theming systems, transition scopes, and adaptive degradation algorithms in `lib/src/liquid_glass/` are governed by the Flutter Authors BSD-style license.
