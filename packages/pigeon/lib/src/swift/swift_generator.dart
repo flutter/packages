@@ -2831,7 +2831,11 @@ if (wrapped == nil) {
       errorType: errorClassName,
     );
     final entryPointParameters = method.isAsynchronousCallback
-        ? '$parameters, ${_ffiHostCompletionParameter(_hybridSwiftEntryPointType(method.returnType))}'
+        ? '$parameters, ${_ffiHostCompletionParameter(method.returnType.isVoid
+              ? ''
+              : nativeInteropReturnsBuffer(method.returnType)
+              ? 'NSData?'
+              : _hybridSwiftDirectReturnType(method.returnType))}'
         : parameters;
     final async = method.isAsynchronous && !method.isAsynchronousCallback ? ' async' : '';
     final String returnTypeSuffix = method.isAsynchronousCallback
@@ -5925,15 +5929,10 @@ String _hybridSwiftEntryPointArguments(
 /// The return type suffix of a hybrid transport entry point for [returnType],
 /// including the leading ` -> `, or an empty string for `void`.
 String _hybridSwiftEntryPointReturnType(TypeDeclaration returnType) {
-  return returnType.isVoid ? '' : ' -> ${_hybridSwiftEntryPointType(returnType)}';
-}
-
-String _hybridSwiftEntryPointType(TypeDeclaration returnType) {
-  return returnType.isVoid
-      ? ''
-      : nativeInteropReturnsBuffer(returnType)
-      ? 'NSData?'
-      : _hybridSwiftDirectReturnType(returnType);
+  if (returnType.isVoid) {
+    return '';
+  }
+  return ' -> ${nativeInteropReturnsBuffer(returnType) ? 'NSData?' : _hybridSwiftDirectReturnType(returnType)}';
 }
 
 // Match the block parameter emitted by Swift for @objc async entry points so
