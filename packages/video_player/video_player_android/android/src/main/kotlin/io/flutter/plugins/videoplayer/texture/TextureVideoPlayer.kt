@@ -10,6 +10,7 @@ import androidx.annotation.VisibleForTesting
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import io.flutter.plugins.videoplayer.ExoPlayerEventListener
@@ -111,6 +112,9 @@ constructor(
     ): TextureVideoPlayer {
       return TextureVideoPlayer(events, surfaceProducer, asset.mediaItem, options) {
         val builder = ExoPlayer.Builder(context)
+        // Falls back to the next decoder (often a software one) when the device's
+        // preferred decoder fails to initialize, instead of failing playback.
+        builder.setRenderersFactory(DefaultRenderersFactory(context).setEnableDecoderFallback(true))
         val backBufferDurationMs = options.backBufferDurationMs
         if (backBufferDurationMs != null) {
           require(backBufferDurationMs >= 0) { "backBufferDurationMs must be at least 0" }

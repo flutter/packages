@@ -6,6 +6,7 @@ package io.flutter.plugins.videoplayer;
 
 import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.verify;
@@ -14,6 +15,7 @@ import static org.mockito.Mockito.when;
 import android.content.Context;
 import androidx.annotation.OptIn;
 import androidx.media3.common.util.UnstableApi;
+import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
 import io.flutter.plugins.videoplayer.platformview.PlatformViewVideoPlayer;
 import org.junit.Before;
@@ -65,6 +67,38 @@ public final class PlatformViewVideoPlayerTest {
       assertEquals(1, mockedBuilder.constructed().size());
       ExoPlayer.Builder builderMock = mockedBuilder.constructed().get(0);
       verify(builderMock).setLoadControl(any());
+      player.dispose();
+    }
+  }
+
+  @OptIn(markerClass = UnstableApi.class)
+  @Test
+  public void create_enablesDecoderFallback() {
+    Context mockContext = mock(Context.class);
+
+    try (MockedConstruction<DefaultRenderersFactory> mockedRenderersFactory =
+            mockConstruction(
+                DefaultRenderersFactory.class,
+                (mock, context) ->
+                    when(mock.setEnableDecoderFallback(anyBoolean())).thenReturn(mock));
+        MockedConstruction<ExoPlayer.Builder> mockedBuilder =
+            mockConstruction(
+                ExoPlayer.Builder.class,
+                (mock, context) -> {
+                  when(mock.setRenderersFactory(any())).thenReturn(mock);
+                  when(mock.setTrackSelector(any())).thenReturn(mock);
+                  when(mock.setMediaSourceFactory(any())).thenReturn(mock);
+                  when(mock.build()).thenReturn(mockExoPlayer);
+                })) {
+
+      PlatformViewVideoPlayer player =
+          PlatformViewVideoPlayer.Companion.create(
+              mockContext, mockEvents, fakeVideoAsset, new VideoPlayerOptions());
+
+      assertEquals(1, mockedRenderersFactory.constructed().size());
+      DefaultRenderersFactory renderersFactory = mockedRenderersFactory.constructed().get(0);
+      verify(renderersFactory).setEnableDecoderFallback(true);
+      verify(mockedBuilder.constructed().get(0)).setRenderersFactory(renderersFactory);
       player.dispose();
     }
   }

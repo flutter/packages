@@ -1,3 +1,8 @@
+## 2.13.1
+
+* Enables ExoPlayer decoder fallback, so playback falls back to the next available decoder
+  (often a software one) when the device's preferred decoder fails to initialize.
+
 ## 2.13.0
 
 * Converts native implementation code to Kotlin.

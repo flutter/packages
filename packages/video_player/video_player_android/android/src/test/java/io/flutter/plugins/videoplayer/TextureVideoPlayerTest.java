@@ -14,6 +14,7 @@ import androidx.media3.common.C;
 import androidx.media3.common.PlaybackParameters;
 import androidx.media3.common.Player;
 import androidx.media3.common.VideoSize;
+import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
 import io.flutter.plugins.videoplayer.texture.TextureVideoPlayer;
 import io.flutter.view.TextureRegistry;
@@ -225,6 +226,37 @@ public final class TextureVideoPlayerTest {
       assertEquals(1, mockedBuilder.constructed().size());
       ExoPlayer.Builder builderMock = mockedBuilder.constructed().get(0);
       verify(builderMock).setLoadControl(any());
+      player.dispose();
+    }
+  }
+
+  @Test
+  public void create_enablesDecoderFallback() {
+    android.content.Context mockContext = mock(android.content.Context.class);
+
+    try (MockedConstruction<DefaultRenderersFactory> mockedRenderersFactory =
+            mockConstruction(
+                DefaultRenderersFactory.class,
+                (mock, context) ->
+                    when(mock.setEnableDecoderFallback(anyBoolean())).thenReturn(mock));
+        MockedConstruction<ExoPlayer.Builder> mockedBuilder =
+            mockConstruction(
+                ExoPlayer.Builder.class,
+                (mock, context) -> {
+                  when(mock.setRenderersFactory(any())).thenReturn(mock);
+                  when(mock.setTrackSelector(any())).thenReturn(mock);
+                  when(mock.setMediaSourceFactory(any())).thenReturn(mock);
+                  when(mock.build()).thenReturn(mockExoPlayer);
+                })) {
+
+      TextureVideoPlayer player =
+          TextureVideoPlayer.Companion.create(
+              mockContext, mockEvents, mockProducer, fakeVideoAsset, new VideoPlayerOptions());
+
+      assertEquals(1, mockedRenderersFactory.constructed().size());
+      DefaultRenderersFactory renderersFactory = mockedRenderersFactory.constructed().get(0);
+      verify(renderersFactory).setEnableDecoderFallback(true);
+      verify(mockedBuilder.constructed().get(0)).setRenderersFactory(renderersFactory);
       player.dispose();
     }
   }
