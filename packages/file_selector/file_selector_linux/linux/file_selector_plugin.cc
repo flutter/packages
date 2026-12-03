@@ -25,8 +25,10 @@ using FlPluginRegistrarGetViewByIdFunc = FlView* (*)(FlPluginRegistrar*,
 // Dynamically resolves fl_plugin_registrar_get_view_by_id so the plugin builds
 // and runs on Flutter versions that predate multi-view support.
 static FlPluginRegistrarGetViewByIdFunc resolve_get_view_by_id() {
-  return reinterpret_cast<FlPluginRegistrarGetViewByIdFunc>(
-      dlsym(RTLD_DEFAULT, "fl_plugin_registrar_get_view_by_id"));
+  static const FlPluginRegistrarGetViewByIdFunc func =
+      reinterpret_cast<FlPluginRegistrarGetViewByIdFunc>(
+          dlsym(RTLD_DEFAULT, "fl_plugin_registrar_get_view_by_id"));
+  return func;
 }
 
 struct _FlFileSelectorPlugin {
