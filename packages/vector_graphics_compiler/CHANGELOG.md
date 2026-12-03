@@ -1,3 +1,7 @@
+## 1.3.9
+
+* Fixes optimizers filling in holes of paths that use the even-odd fill rule.
+
 ## 1.3.8
 
 * Fixes an empty, self-closing `<defs/>` element being reported as unhandled, which threw when `warningsAsErrors` is set.
