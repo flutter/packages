@@ -68,12 +68,10 @@ class _PigeonChannelStreamRouter {
   static int register({
     required String eventsChannelName,
     required MessageCodec<Object?> codec,
-    required BinaryMessenger? binaryMessenger,
+    required BinaryMessenger binaryMessenger,
     required _PigeonStreamSubscriptionHandler handler,
   }) {
-    final BinaryMessenger resolvedMessenger =
-        binaryMessenger ?? ServicesBinding.instance.defaultBinaryMessenger;
-    final (BinaryMessenger, String) key = (resolvedMessenger, eventsChannelName);
+    final (BinaryMessenger, String) key = (binaryMessenger, eventsChannelName);
     final _PigeonChannelStreamRouter router = _routers.putIfAbsent(key, () {
       final _PigeonChannelStreamRouter created = _PigeonChannelStreamRouter(
         BasicMessageChannel<Object?>(eventsChannelName, codec, binaryMessenger: binaryMessenger),
@@ -88,12 +86,10 @@ class _PigeonChannelStreamRouter {
 
   static bool unregister({
     required String eventsChannelName,
-    required BinaryMessenger? binaryMessenger,
+    required BinaryMessenger binaryMessenger,
     required int subscriptionId,
   }) {
-    final BinaryMessenger resolvedMessenger =
-        binaryMessenger ?? ServicesBinding.instance.defaultBinaryMessenger;
-    final (BinaryMessenger, String) key = (resolvedMessenger, eventsChannelName);
+    final (BinaryMessenger, String) key = (binaryMessenger, eventsChannelName);
     final _PigeonChannelStreamRouter? router = _routers[key];
     if (router == null) {
       return false;
@@ -156,7 +152,7 @@ Stream<T> _pigeonChannelStream<T>({
       final int id = _PigeonChannelStreamRouter.register(
         eventsChannelName: eventsChannelName,
         codec: codec,
-        binaryMessenger: binaryMessenger,
+        binaryMessenger: controlChannel.binaryMessenger,
         handler: _PigeonStreamSubscriptionHandler(
           onData: (Object? event) {
             if (controller.isClosed) {
@@ -194,7 +190,7 @@ Stream<T> _pigeonChannelStream<T>({
         } catch (e, st) {
           final bool wasActive = _PigeonChannelStreamRouter.unregister(
             eventsChannelName: eventsChannelName,
-            binaryMessenger: binaryMessenger,
+            binaryMessenger: controlChannel.binaryMessenger,
             subscriptionId: id,
           );
           if (wasActive && !controller.isClosed) {
@@ -213,7 +209,7 @@ Stream<T> _pigeonChannelStream<T>({
       }
       _PigeonChannelStreamRouter.unregister(
         eventsChannelName: eventsChannelName,
-        binaryMessenger: binaryMessenger,
+        binaryMessenger: controlChannel.binaryMessenger,
         subscriptionId: id,
       );
       final List<Object?>? replyList =

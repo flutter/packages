@@ -3812,6 +3812,8 @@ name: foobar
       contains('decodeEvent: (Object? event) => (event! as List<Object?>).cast<double>(),'),
     );
     expect(code, contains('class _PigeonChannelStreamRouter {'));
+    expect(code, contains('binaryMessenger: controlChannel.binaryMessenger,'));
+    expect(code, isNot(contains('ServicesBinding.instance.defaultBinaryMessenger')));
     expect(code, contains('static const int _dataFrameKind = 0;'));
     expect(code, contains('static const int _errorFrameKind = 1;'));
     expect(code, contains('static const int _doneFrameKind = 2;'));
@@ -3862,6 +3864,43 @@ name: foobar
     final code = sink.toString();
     expect(code, isNot(contains('_PigeonChannelStreamRouter')));
     expect(code, isNot(contains('_pigeonChannelStream')));
+  });
+
+  test('omits _testBinaryMessengerBinding for stream-only dartHostTestHandler', () {
+    final root = Root(
+      apis: <Api>[
+        AstHostApi(
+          name: 'StreamOnlyApi',
+          dartHostTestHandler: 'TestStreamOnlyApi',
+          methods: <Method>[
+            Method(
+              name: 'ticks',
+              location: ApiLocation.host,
+              isStream: true,
+              parameters: <Parameter>[],
+              returnType: const TypeDeclaration(baseName: 'int', isNullable: false),
+            ),
+          ],
+        ),
+      ],
+      classes: <Class>[],
+      enums: <Enum>[],
+    );
+    final testSink = StringBuffer();
+    const DartGenerator().generateTest(
+      const InternalDartOptions(
+        ignoreLints: false,
+        dartOut: 'lib/stream_only.g.dart',
+        testOut: 'test/stream_only_test.g.dart',
+      ),
+      root,
+      testSink,
+      dartPackageName: DEFAULT_PACKAGE_NAME,
+      dartOutputPackageName: DEFAULT_PACKAGE_NAME,
+    );
+    final testCode = testSink.toString();
+    expect(testCode, contains('abstract class TestStreamOnlyApi {'));
+    expect(testCode, isNot(contains('_testBinaryMessengerBinding')));
   });
 }
 

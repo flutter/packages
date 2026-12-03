@@ -2438,6 +2438,20 @@ void runPigeonIntegrationTests(TargetGenerator targetGenerator) {
       expect(await api.streamViaCallback('cut', 200).take(2).toList(), <String>['cut:0', 'cut:1']);
       expect(await waitForCancelledCount(api), greaterThanOrEqualTo(1));
     }, skip: !streamSupported.contains(targetGenerator));
+
+    testWidgets('streams nullable enum map parameter for null and non-null maps', (
+      WidgetTester _,
+    ) async {
+      final api = StreamHostTestApi();
+      expect(await api.streamNullableEnumMap(null).toList(), <String?>[null]);
+      expect(
+        await api.streamNullableEnumMap(<EventEnum?, String?>{
+          EventEnum.one: 'a',
+          EventEnum.two: null,
+        }).toList(),
+        <String?>['count:2'],
+      );
+    }, skip: !streamSupported.contains(targetGenerator));
   });
 
   testWidgets('constants are generated correctly', (WidgetTester _) async {

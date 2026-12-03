@@ -16,6 +16,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
@@ -279,6 +280,97 @@ private class EventChannelMessagesPigeonStreamRegistry {
       invokeCancelSafely(entry.onCancel)
     }
   }
+
+  fun setUpControlChannel(
+      binaryMessenger: BinaryMessenger,
+      channelName: String,
+      codec: MessageCodec<Any?>,
+      onListen:
+          ((
+              eventsChannel: BasicMessageChannel<Any?>,
+              eventsChannelName: String,
+              subscriptionId: Long,
+              request: List<Any?>,
+          ) -> Unit)?,
+  ) {
+    val eventsChannelName = "$channelName.events"
+    val controlChannel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
+    cancelAll(binaryMessenger, eventsChannelName)
+    if (onListen == null) {
+      controlChannel.setMessageHandler(null)
+      return
+    }
+    val eventsChannel = BasicMessageChannel<Any?>(binaryMessenger, eventsChannelName, codec)
+    controlChannel.setMessageHandler { message, reply ->
+      val request = message as List<Any?>
+      val action = request[0] as String
+      val subscriptionId = (request[1] as Number).toLong()
+      if (action == "cancel") {
+        val wrapped: List<Any?> =
+            try {
+              cancel(binaryMessenger, eventsChannelName, subscriptionId)
+              listOf(null)
+            } catch (exception: Throwable) {
+              EventChannelMessagesPigeonUtils.wrapError(exception)
+            }
+        reply.reply(wrapped)
+        return@setMessageHandler
+      }
+      if (action != "listen") {
+        reply.reply(
+            EventChannelMessagesPigeonUtils.wrapError(
+                FlutterError("invalid-action", "Unknown stream control action: $action", null)))
+        return@setMessageHandler
+      }
+      try {
+        onListen(eventsChannel, eventsChannelName, subscriptionId, request)
+        reply.reply(listOf(null))
+      } catch (exception: Throwable) {
+        reply.reply(EventChannelMessagesPigeonUtils.wrapError(exception))
+      }
+    }
+  }
+
+  fun <T> collectFlow(
+      binaryMessenger: BinaryMessenger,
+      eventsChannel: BasicMessageChannel<Any?>,
+      eventsChannelName: String,
+      subscriptionId: Long,
+      flowProvider: () -> Flow<T>,
+  ) {
+    val flow = flowProvider()
+    lateinit var registrationToken: Any
+    // CoroutineStart.LAZY ensures register completes before immediate/unconfined Flow collection,
+    // and completion or cancellation calls remove.
+    val job =
+        CoroutineScope(Dispatchers.Main).launch(start = CoroutineStart.LAZY) {
+          try {
+            flow.collect { event ->
+              ensureActive()
+              eventsChannel.send(listOf(subscriptionId, DATA_FRAME_KIND, event))
+            }
+            if (remove(binaryMessenger, eventsChannelName, subscriptionId, registrationToken)) {
+              eventsChannel.send(listOf(subscriptionId, DONE_FRAME_KIND))
+            }
+          } catch (e: CancellationException) {
+            if (remove(binaryMessenger, eventsChannelName, subscriptionId, registrationToken)) {
+              eventsChannel.send(
+                  listOf(subscriptionId, ERROR_FRAME_KIND) +
+                      EventChannelMessagesPigeonUtils.wrapError(e))
+            }
+            throw e
+          } catch (exception: Throwable) {
+            if (remove(binaryMessenger, eventsChannelName, subscriptionId, registrationToken)) {
+              eventsChannel.send(
+                  listOf(subscriptionId, ERROR_FRAME_KIND) +
+                      EventChannelMessagesPigeonUtils.wrapError(exception))
+            }
+          }
+        }
+    registrationToken =
+        register(binaryMessenger, eventsChannelName, subscriptionId) { job.cancel() }
+    job.start()
+  }
 }
 
 /**
@@ -408,93 +500,19 @@ interface EventStreamHostApi {
     ) {
       val separatedMessageChannelSuffix =
           if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
-      run {
-        val controlChannelName =
-            "dev.flutter.pigeon.pigeon_example_package.EventStreamHostApi.streamEvents$separatedMessageChannelSuffix"
-        val eventsChannelName = "$controlChannelName.events"
-        val controlChannel = BasicMessageChannel<Any?>(binaryMessenger, controlChannelName, codec)
-        streamRegistry.cancelAll(binaryMessenger, eventsChannelName)
-        if (api != null) {
-          val eventsChannel = BasicMessageChannel<Any?>(binaryMessenger, eventsChannelName, codec)
-          controlChannel.setMessageHandler { message, reply ->
-            val request = message as List<Any?>
-            val action = request[0] as String
-            val subscriptionId = (request[1] as Number).toLong()
-            if (action == "cancel") {
-              val wrapped: List<Any?> =
-                  try {
-                    streamRegistry.cancel(binaryMessenger, eventsChannelName, subscriptionId)
-                    listOf(null)
-                  } catch (exception: Throwable) {
-                    EventChannelMessagesPigeonUtils.wrapError(exception)
-                  }
-              reply.reply(wrapped)
-              return@setMessageHandler
-            }
-            if (action != "listen") {
-              reply.reply(
-                  EventChannelMessagesPigeonUtils.wrapError(
-                      FlutterError(
-                          "invalid-action", "Unknown stream control action: $action", null)))
-              return@setMessageHandler
-            }
-            val flow =
-                try {
-                  api.streamEvents()
-                } catch (exception: Throwable) {
-                  reply.reply(EventChannelMessagesPigeonUtils.wrapError(exception))
-                  return@setMessageHandler
-                }
-            lateinit var registrationToken: Any
-            val job =
-                CoroutineScope(Dispatchers.Main).launch(start = CoroutineStart.LAZY) {
-                  try {
-                    flow.collect { event ->
-                      eventsChannel.send(
-                          listOf(
-                              subscriptionId,
-                              EventChannelMessagesPigeonStreamRegistry.DATA_FRAME_KIND,
-                              event))
+      streamRegistry.setUpControlChannel(
+          binaryMessenger,
+          "dev.flutter.pigeon.pigeon_example_package.EventStreamHostApi.streamEvents$separatedMessageChannelSuffix",
+          codec,
+          if (api == null) null
+          else
+              { eventsChannel, eventsChannelName, subscriptionId, _ ->
+                streamRegistry.collectFlow(
+                    binaryMessenger, eventsChannel, eventsChannelName, subscriptionId) {
+                      api.streamEvents()
                     }
-                    if (streamRegistry.remove(
-                        binaryMessenger, eventsChannelName, subscriptionId, registrationToken)) {
-                      eventsChannel.send(
-                          listOf(
-                              subscriptionId,
-                              EventChannelMessagesPigeonStreamRegistry.DONE_FRAME_KIND))
-                    }
-                  } catch (e: CancellationException) {
-                    if (streamRegistry.remove(
-                        binaryMessenger, eventsChannelName, subscriptionId, registrationToken)) {
-                      eventsChannel.send(
-                          listOf(
-                              subscriptionId,
-                              EventChannelMessagesPigeonStreamRegistry.ERROR_FRAME_KIND) +
-                              EventChannelMessagesPigeonUtils.wrapError(e))
-                    }
-                    throw e
-                  } catch (exception: Throwable) {
-                    if (streamRegistry.remove(
-                        binaryMessenger, eventsChannelName, subscriptionId, registrationToken)) {
-                      eventsChannel.send(
-                          listOf(
-                              subscriptionId,
-                              EventChannelMessagesPigeonStreamRegistry.ERROR_FRAME_KIND) +
-                              EventChannelMessagesPigeonUtils.wrapError(exception))
-                    }
-                  }
-                }
-            registrationToken =
-                streamRegistry.register(binaryMessenger, eventsChannelName, subscriptionId) {
-                  job.cancel()
-                }
-            job.start()
-            reply.reply(listOf(null))
-          }
-        } else {
-          controlChannel.setMessageHandler(null)
-        }
-      }
+              },
+      )
     }
   }
 }

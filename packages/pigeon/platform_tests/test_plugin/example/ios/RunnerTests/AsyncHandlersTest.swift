@@ -81,7 +81,6 @@ struct AsyncHandlersTest {
 
     let finiteReply = try await sendStreamControl(
       messenger,
-      codec: codec,
       channel: Self.streamNumbersChannel,
       args: ["listen", Int64(1), Int64(2), Int64(10)])
     #expect(finiteReply?.count == 1)
@@ -105,7 +104,6 @@ struct AsyncHandlersTest {
 
     let unknownReply = try await sendStreamControl(
       messenger,
-      codec: codec,
       channel: Self.streamNumbersChannel,
       args: ["bogus", Int64(99)])
     try #require(unknownReply?.count == 3)
@@ -113,7 +111,7 @@ struct AsyncHandlersTest {
   }
 
   @Test
-  func hostStreamMultiEngineIsolationSupersedeAndExplicitCancel() async throws {
+  func hostStreamMultiEngineIsolation() async throws {
     let codec = EventChannelTestsPigeonCodec.shared
     let messengerA = StreamRecordingBinaryMessenger(codec: codec)
     let messengerB = StreamRecordingBinaryMessenger(codec: codec)
@@ -134,12 +132,10 @@ struct AsyncHandlersTest {
 
     try await sendStreamControl(
       messengerA,
-      codec: codec,
       channel: Self.streamNumbersChannel,
       args: ["listen", Int64(0), Int64(99), Int64(1)])
     try await sendStreamControl(
       messengerB,
-      codec: codec,
       channel: Self.streamNumbersChannel,
       args: ["listen", Int64(0), Int64(99), Int64(2)])
     await messengerA.waitForFrames(count: 1)
@@ -152,41 +148,73 @@ struct AsyncHandlersTest {
     await cancelledB.wait()
     #expect(cancelledB.isSignaled)
     #expect(!cancelledA.isSignaled)
-
-    // Superseding subscriptionId = 0 cancels old stream without removing replacement registration.
-    let replacedCancelledA = StreamCancelSignal()
-    apiA.onNumbersCancelled = { replacedCancelledA.signal() }
-    try await sendStreamControl(
-      messengerA,
-      codec: codec,
-      channel: Self.streamNumbersChannel,
-      args: ["listen", Int64(0), Int64(99), Int64(1)])
-    await cancelledA.wait()
-    #expect(cancelledA.isSignaled)
-    #expect(!replacedCancelledA.isSignaled)
-
-    // Explicit "cancel" control message cancels the replacement stream.
-    try await sendStreamControl(
-      messengerA,
-      codec: codec,
-      channel: Self.streamNumbersChannel,
-      args: ["cancel", Int64(0)])
-    await replacedCancelledA.wait()
-    #expect(replacedCancelledA.isSignaled)
   }
 
   @Test
-  func hostStreamErrorAndHostCancellationError() async throws {
+  func hostStreamSupersedingSubscriptionCancelsOldStream() async throws {
+    let codec = EventChannelTestsPigeonCodec.shared
+    let messenger = StreamRecordingBinaryMessenger(codec: codec)
+    let api = MockStreamHostTestApi()
+
+    StreamHostTestApiSetup.setUp(binaryMessenger: messenger, api: api)
+    defer { StreamHostTestApiSetup.setUp(binaryMessenger: messenger, api: nil) }
+
+    let oldCancelled = StreamCancelSignal()
+    let replacementCancelled = StreamCancelSignal()
+    api.onNumbersCancelled = { oldCancelled.signal() }
+
+    try await sendStreamControl(
+      messenger,
+      channel: Self.streamNumbersChannel,
+      args: ["listen", Int64(0), Int64(99), Int64(1)])
+    await messenger.waitForFrames(count: 1)
+
+    api.onNumbersCancelled = { replacementCancelled.signal() }
+    try await sendStreamControl(
+      messenger,
+      channel: Self.streamNumbersChannel,
+      args: ["listen", Int64(0), Int64(99), Int64(1)])
+    await oldCancelled.wait()
+    #expect(oldCancelled.isSignaled)
+    #expect(!replacementCancelled.isSignaled)
+  }
+
+  @Test
+  func hostStreamExplicitCancelCancelsStream() async throws {
+    let codec = EventChannelTestsPigeonCodec.shared
+    let messenger = StreamRecordingBinaryMessenger(codec: codec)
+    let api = MockStreamHostTestApi()
+
+    StreamHostTestApiSetup.setUp(binaryMessenger: messenger, api: api)
+    defer { StreamHostTestApiSetup.setUp(binaryMessenger: messenger, api: nil) }
+
+    let cancelled = StreamCancelSignal()
+    api.onNumbersCancelled = { cancelled.signal() }
+
+    try await sendStreamControl(
+      messenger,
+      channel: Self.streamNumbersChannel,
+      args: ["listen", Int64(0), Int64(99), Int64(1)])
+    await messenger.waitForFrames(count: 1)
+
+    try await sendStreamControl(
+      messenger,
+      channel: Self.streamNumbersChannel,
+      args: ["cancel", Int64(0)])
+    await cancelled.wait()
+    #expect(cancelled.isSignaled)
+  }
+
+  @Test
+  func hostStreamErrorForwardsErrorFrame() async throws {
     let codec = EventChannelTestsPigeonCodec.shared
     let messenger = StreamRecordingBinaryMessenger(codec: codec)
     let api = MockStreamHostTestApi()
     StreamHostTestApiSetup.setUp(binaryMessenger: messenger, api: api)
     defer { StreamHostTestApiSetup.setUp(binaryMessenger: messenger, api: nil) }
 
-    // 1. Custom EventChannelTestsError from AsyncThrowingStream wraps code/message/details.
     try await sendStreamControl(
       messenger,
-      codec: codec,
       channel: Self.streamErrorChannel,
       args: ["listen", Int64(4), true])
     await messenger.waitForFrames(count: 1)
@@ -197,13 +225,19 @@ struct AsyncHandlersTest {
     #expect(errFrames[0][2] as? String == "e")
     #expect(errFrames[0][3] as? String == "m")
     #expect(errFrames[0][4] as? String == "d")
+  }
 
-    // 2. Host-thrown CancellationError propagates an error frame instead of hanging Dart.
-    messenger.clearFrames()
+  @Test
+  func hostStreamHostCancellationErrorForwardsErrorFrame() async throws {
+    let codec = EventChannelTestsPigeonCodec.shared
+    let messenger = StreamRecordingBinaryMessenger(codec: codec)
+    let api = MockStreamHostTestApi()
     api.throwCancellationError = true
+    StreamHostTestApiSetup.setUp(binaryMessenger: messenger, api: api)
+    defer { StreamHostTestApiSetup.setUp(binaryMessenger: messenger, api: nil) }
+
     try await sendStreamControl(
       messenger,
-      codec: codec,
       channel: Self.streamNumbersChannel,
       args: ["listen", Int64(5), Int64(1), Int64(0)])
     await messenger.waitForFrames(count: 1)
@@ -211,6 +245,62 @@ struct AsyncHandlersTest {
     try #require(cancelErrFrames.count == 1)
     #expect(cancelErrFrames[0][0] as? Int64 == 5)
     #expect(cancelErrFrames[0][1] as? Int64 == 1)
+  }
+
+  @Test
+  func hostStreamNullableEnumMapHandlesNilAndNonNilMaps() async throws {
+    let codec = EventChannelTestsPigeonCodec.shared
+    let messenger = StreamRecordingBinaryMessenger(codec: codec)
+    let api = MockStreamHostTestApi()
+    StreamHostTestApiSetup.setUp(binaryMessenger: messenger, api: api)
+    defer { StreamHostTestApiSetup.setUp(binaryMessenger: messenger, api: nil) }
+
+    try await sendStreamControl(
+      messenger,
+      channel: Self.streamNullableEnumMapChannel,
+      args: ["listen", Int64(1), NSNull()])
+    await messenger.waitForFrames(count: 2)
+
+    let filter: [EventEnum?: String?] = [EventEnum.one: "a", EventEnum.two: nil]
+    try await sendStreamControl(
+      messenger,
+      channel: Self.streamNullableEnumMapChannel,
+      args: ["listen", Int64(2), filter])
+    await messenger.waitForFrames(count: 4)
+
+    let frames = messenger.sentFrames.map(\.1)
+    try #require(frames.count == 4)
+    #expect(frames[0][0] as? Int64 == 1)
+    #expect(frames[0][1] as? Int64 == 0)
+    #expect(frames[0][2] is NSNull)
+    #expect(frames[1][1] as? Int64 == 2)
+    #expect(frames[2][0] as? Int64 == 2)
+    #expect(frames[2][1] as? Int64 == 0)
+    #expect(frames[2][2] as? String == "count:2")
+    #expect(frames[3][1] as? Int64 == 2)
+  }
+
+  @Test
+  func hostApiNullableEnumMapHandlesNil() async throws {
+    let codec = CoreTestsPigeonCodec.shared
+    let messenger = StreamRecordingBinaryMessenger(codec: codec)
+    let plugin = TestPlugin(binaryMessenger: messenger, registrar: StubPluginRegistrar())
+    HostIntegrationCoreApiSetup.setUp(binaryMessenger: messenger, api: plugin)
+    defer { HostIntegrationCoreApiSetup.setUp(binaryMessenger: messenger, api: nil) }
+
+    let channel =
+      "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoNullableEnumMap"
+    let reply = try await sendStreamControl(messenger, channel: channel, args: [NSNull()])
+    try #require(reply?.count == 1)
+    #expect(reply?[0] is NSNull)
+  }
+
+  @Test
+  func flutterApiNullableEnumMapHandlesNil() async throws {
+    let messenger = EchoBinaryMessenger(codec: CoreTestsPigeonCodec.shared)
+    let api = FlutterIntegrationCoreApi(binaryMessenger: messenger)
+    let result = try await api.echoNullable(enumMap: nil)
+    #expect(result == nil)
   }
 
   @Test
@@ -223,7 +313,6 @@ struct AsyncHandlersTest {
 
     try await sendStreamControl(
       messenger,
-      codec: codec,
       channel: Self.streamCallbackChannel,
       args: ["listen", Int64(6), "cb", Int64(1)])
     let errorSink = try #require(api.capturedSink)
@@ -248,7 +337,6 @@ struct AsyncHandlersTest {
 
     try await sendStreamControl(
       messenger,
-      codec: codec,
       channel: Self.streamCallbackChannel,
       args: ["listen", Int64(8), "cb", Int64(1)])
     let doneSink = try #require(api.capturedSink)
@@ -271,7 +359,6 @@ struct AsyncHandlersTest {
     api.onCallbackCancelled = { syncDoneCancelled.signal() }
     try await sendStreamControl(
       messenger,
-      codec: codec,
       channel: Self.streamCallbackChannel,
       args: ["listen", Int64(9), "sync-done", Int64(1)])
     let syncDoneFrames = messenger.sentFrames.map(\.1)
@@ -301,7 +388,6 @@ struct AsyncHandlersTest {
     }
     try await sendStreamControl(
       messenger,
-      codec: codec,
       channel: Self.streamCallbackChannel,
       args: ["listen", Int64(11), "cb", Int64(1)])
     #expect(cancelled.isSignaled)
@@ -319,13 +405,11 @@ struct AsyncHandlersTest {
     api.onCallbackCancelled = { explicitCancelled.signal() }
     try await sendStreamControl(
       messenger,
-      codec: codec,
       channel: Self.streamCallbackChannel,
       args: ["listen", Int64(10), "cb", Int64(1)])
     let explicitCancelSink = try #require(api.capturedSink)
     try await sendStreamControl(
       messenger,
-      codec: codec,
       channel: Self.streamCallbackChannel,
       args: ["cancel", Int64(10)])
     #expect(explicitCancelled.isSignaled)
@@ -344,7 +428,6 @@ struct AsyncHandlersTest {
     api.onCallbackCancelled = { teardownCancelled.signal() }
     try await sendStreamControl(
       messenger,
-      codec: codec,
       channel: Self.streamCallbackChannel,
       args: ["listen", Int64(7), "cb", Int64(1)])
     let teardownSink = try #require(api.capturedSink)
@@ -358,6 +441,8 @@ struct AsyncHandlersTest {
     "dev.flutter.pigeon.pigeon_integration_tests.StreamHostTestApi.streamNumbers"
   private static let streamErrorChannel =
     "dev.flutter.pigeon.pigeon_integration_tests.StreamHostTestApi.streamError"
+  private static let streamNullableEnumMapChannel =
+    "dev.flutter.pigeon.pigeon_integration_tests.StreamHostTestApi.streamNullableEnumMap"
   private static let streamCallbackChannel =
     "dev.flutter.pigeon.pigeon_integration_tests.StreamHostTestApi.streamViaCallback"
 }
@@ -531,6 +616,14 @@ private final class MockStreamHostTestApi: StreamHostTestApi, @unchecked Sendabl
     }
   }
 
+  func streamNullableEnumMap(filter: [EventEnum?: String?]?) -> AsyncThrowingStream<String?, Error>
+  {
+    AsyncThrowingStream { continuation in
+      continuation.yield(filter.map { "count:\($0.count)" })
+      continuation.finish()
+    }
+  }
+
   func streamViaCallback(
     prefix: String,
     count: Int64,
@@ -553,17 +646,16 @@ private final class MockStreamHostTestApi: StreamHostTestApi, @unchecked Sendabl
 @discardableResult
 private func sendStreamControl(
   _ messenger: StreamRecordingBinaryMessenger,
-  codec: FlutterMessageCodec,
   channel: String,
   args: [Any?]
 ) async throws -> [Any?]? {
   let handler = try #require(messenger.handlers[channel])
-  let encoded = codec.encode(args)
+  let encoded = messenger.codec.encode(args)
   let replyData: Data? = await withCheckedContinuation {
     (continuation: CheckedContinuation<Data?, Never>) in
     handler(encoded) { data in
       continuation.resume(returning: data)
     }
   }
-  return replyData.flatMap { codec.decode($0) as? [Any?] }
+  return replyData.flatMap { messenger.codec.decode($0) as? [Any?] }
 }

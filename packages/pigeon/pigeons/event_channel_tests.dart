@@ -137,6 +137,7 @@ abstract class StreamHostTestApi {
   Stream<PlatformEvent> streamPlatformEvents();
   Stream<int?> streamNullableInts();
   Stream<int> streamError(bool customError);
+  Stream<String?> streamNullableEnumMap(Map<EventEnum?, String?>? filter);
 
   @asyncCallback
   Stream<String> streamViaCallback(String prefix, int count);
