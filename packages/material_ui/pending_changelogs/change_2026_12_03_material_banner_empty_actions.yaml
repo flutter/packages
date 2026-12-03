@@ -1,0 +1,3 @@
+changelog: |
+  - Improves the error reported when a `MaterialBanner` has an empty `actions` list, and reports it from `ScaffoldMessengerState.showMaterialBanner` so that the stack trace points to the caller.
+version: patch

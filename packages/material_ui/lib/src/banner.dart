@@ -4,9 +4,11 @@
 
 /// @docImport 'dart:ui';
 ///
+/// @docImport 'snack_bar.dart';
 /// @docImport 'text_button.dart';
 library;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'banner_theme.dart';
@@ -106,9 +108,10 @@ enum MaterialBannerClosedReason {
 /// If there isn't sufficient room to display everything, they are laid out
 /// in a column instead.
 ///
-/// The [actions] and [content] must be provided. An optional leading widget
-/// (typically an [Image]) can also be provided. The [contentTextStyle] and
-/// [backgroundColor] can be provided to customize the banner.
+/// The [actions] and [content] must be provided, and [actions] must not be
+/// empty. An optional leading widget (typically an [Image]) can also be
+/// provided. The [contentTextStyle] and [backgroundColor] can be provided to
+/// customize the banner.
 ///
 /// This widget is unrelated to the widgets library [Banner] widget.
 class MaterialBanner extends StatefulWidget {
@@ -152,6 +155,10 @@ class MaterialBanner extends StatefulWidget {
   /// the [MaterialBanner].
   ///
   /// Typically this is a list of [TextButton] widgets.
+  ///
+  /// This list must contain at least one action, so that the user can address
+  /// or dismiss the banner. To show a brief message that does not require any
+  /// user action, consider using a [SnackBar] instead.
   ///
   /// When a [MaterialBanner] is shown by a [ScaffoldMessenger] above the
   /// [Navigator], such as the one created by [MaterialApp], it stays visible
@@ -361,7 +368,31 @@ class _MaterialBannerState extends State<MaterialBanner> {
     assert(debugCheckHasMediaQuery(context));
     final bool accessibleNavigation = MediaQuery.accessibleNavigationOf(context);
 
-    assert(widget.actions.isNotEmpty);
+    assert(() {
+      if (widget.actions.isEmpty) {
+        throw FlutterError.fromParts(<DiagnosticsNode>[
+          ErrorSummary('MaterialBanner was built with an empty actions list.'),
+          ErrorDescription(
+            'A MaterialBanner must have at least one action, so that the user can '
+            'address or dismiss the banner.',
+          ),
+          widget.content.toDiagnosticsNode(
+            name: 'The content of the offending MaterialBanner was',
+            style: DiagnosticsTreeStyle.errorProperty,
+          ),
+          ErrorHint(
+            'Add at least one widget to MaterialBanner.actions, for example a '
+            'TextButton that calls ScaffoldMessengerState.hideCurrentMaterialBanner '
+            'to dismiss the banner.',
+          ),
+          ErrorHint(
+            'To show a brief message that does not require any user action, '
+            'consider using a SnackBar instead.',
+          ),
+        ]);
+      }
+      return true;
+    }());
 
     final ThemeData theme = Theme.of(context);
     final MaterialBannerThemeData bannerTheme = MaterialBannerTheme.of(context);
