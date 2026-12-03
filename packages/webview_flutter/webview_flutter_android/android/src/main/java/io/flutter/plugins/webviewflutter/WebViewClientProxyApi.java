@@ -25,6 +25,7 @@ public class WebViewClientProxyApi extends PigeonApiWebViewClient {
   public static class WebViewClientImpl extends WebViewClient {
     private final WebViewClientProxyApi api;
     private boolean returnValueForShouldOverrideUrlLoading = false;
+    private boolean createWindowEnabled = false;
 
     /**
      * Creates a {@link WebViewClient} that passes arguments of callbacks methods to Dart.
@@ -33,6 +34,21 @@ public class WebViewClientProxyApi extends PigeonApiWebViewClient {
      */
     public WebViewClientImpl(@NonNull WebViewClientProxyApi api) {
       this.api = api;
+    }
+
+    /** Notifies Dart that the page requested a new window (`target=_blank` / `window.open`). */
+    public void notifyCreateWindow(@NonNull String url) {
+      api.getPigeonRegistrar().runOnMainThread(() -> api.onCreateWindow(this, url, reply -> null));
+    }
+
+    /** Whether new-window requests are forwarded to Dart via {@link #notifyCreateWindow}. */
+    public boolean isCreateWindowEnabled() {
+      return createWindowEnabled;
+    }
+
+    /** Sets whether new-window requests are forwarded to Dart via {@link #notifyCreateWindow}. */
+    public void setCreateWindowEnabled(boolean value) {
+      createWindowEnabled = value;
     }
 
     @Override
@@ -186,6 +202,16 @@ public class WebViewClientProxyApi extends PigeonApiWebViewClient {
     } else {
       throw new IllegalStateException(
           "This WebViewClient doesn't support setting the returnValueForShouldOverrideUrlLoading.");
+    }
+  }
+
+  @Override
+  public void setCreateWindowEnabled(@NonNull WebViewClient pigeon_instance, boolean value) {
+    if (pigeon_instance instanceof WebViewClientImpl) {
+      ((WebViewClientImpl) pigeon_instance).setCreateWindowEnabled(value);
+    } else {
+      throw new IllegalStateException(
+          "This WebViewClient doesn't support setting createWindowEnabled.");
     }
   }
 
