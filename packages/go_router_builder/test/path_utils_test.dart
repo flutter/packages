@@ -138,4 +138,44 @@ void main() {
       );
     });
   });
+
+  group('joinRoutePaths', () {
+    test('It should nest a child path that starts with a slash', () {
+      expect(joinRoutePaths(<String>['/profile', '/setting']), '/profile/setting');
+      expect(
+        joinRoutePaths(<String>['/profile', '/setting', '/detail']),
+        '/profile/setting/detail',
+      );
+      expect(joinRoutePaths(<String>['/profile', '//setting']), '/profile/setting');
+    });
+
+    test('It should join relative child paths', () {
+      expect(joinRoutePaths(<String>['/profile', 'setting']), '/profile/setting');
+      expect(joinRoutePaths(<String>['/', 'home']), '/home');
+      expect(joinRoutePaths(<String>['/', '/home']), '/home');
+    });
+
+    test('It should keep the parameters of every segment', () {
+      expect(
+        joinRoutePaths(<String>['/users/:userId', '/settings/:settingId']),
+        '/users/:userId/settings/:settingId',
+      );
+    });
+
+    test('It should not treat a segment with a colon as a URL scheme', () {
+      expect(joinRoutePaths(<String>['/profile', '/item-:id']), '/profile/item-:id');
+      expect(joinRoutePaths(<String>['/users', 'users:search']), '/users/users:search');
+    });
+
+    test('It should skip a child path made only of slashes', () {
+      expect(joinRoutePaths(<String>['/profile', '/']), '/profile');
+      expect(joinRoutePaths(<String>['/', '/']), '/');
+    });
+
+    test('It should keep trailing slashes and a root path without a slash', () {
+      expect(joinRoutePaths(<String>['/profile/', 'setting/']), '/profile/setting/');
+      expect(joinRoutePaths(<String>['profile', 'setting']), 'profile/setting');
+      expect(joinRoutePaths(<String>['/profile']), '/profile');
+    });
+  });
 }

@@ -12,7 +12,6 @@ import 'package:analyzer/dart/element/type.dart';
 import 'package:build/build.dart';
 import 'package:collection/collection.dart';
 import 'package:meta/meta.dart';
-import 'package:path/path.dart' as p;
 import 'package:source_gen/source_gen.dart';
 import 'package:source_helper/source_helper.dart';
 
@@ -218,16 +217,7 @@ mixin _GoRouteMixin on RouteBaseConfig {
       config = config.parent;
     }
 
-    // At runtime go_router nests a child path under its parent even when the
-    // child starts with `/` (see `concatenatePaths`), but `p.url.joinAll`
-    // would drop everything before an absolute segment. Strip the leading `/`
-    // from child segments so they are joined onto their parent.
-    final List<String> segments = pathSegments.reversed.toList();
-    final leadingSlashes = RegExp('^/+');
-    for (var i = 1; i < segments.length; i++) {
-      segments[i] = segments[i].replaceFirst(leadingSlashes, '');
-    }
-    return p.url.joinAll(segments);
+    return joinRoutePaths(pathSegments.reversed);
   }
 
   late final Set<String> _pathParams = pathParametersFromPattern(_basePathForLocation);
