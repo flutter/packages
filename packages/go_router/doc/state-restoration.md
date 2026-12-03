@@ -51,11 +51,12 @@ For a `GoRoute` that uses `pageBuilder`, supply a `restorationId` to the page:
 
 ```dart
 GoRoute(
+  path: '/details',
   pageBuilder: (context, state) {
-    return MaterialPage(
+    return MaterialPage<void>(
+      key: state.pageKey,
       restorationId: 'detailsPage',
-      path: '/details',
-      child: DetailsPage(),
+      child: const DetailsPage(),
     );
   },
 )
