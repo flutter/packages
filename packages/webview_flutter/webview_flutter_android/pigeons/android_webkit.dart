@@ -542,6 +542,15 @@ abstract class WebViewClient {
   ///
   /// Defaults to false.
   void setSynchronousReturnValueForShouldOverrideUrlLoading(bool value);
+
+  /// Sets whether new-window requests (`target=_blank` / `window.open`) are
+  /// forwarded to [onCreateWindow].
+  ///
+  /// When false, new-window requests are passed to [requestLoading] or
+  /// [urlLoading] and loaded in the current [WebView].
+  ///
+  /// Defaults to false.
+  void setCreateWindowEnabled(bool value);
 }
 
 /// Handles notifications that a file should be downloaded.

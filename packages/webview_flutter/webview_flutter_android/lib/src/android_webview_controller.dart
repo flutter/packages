@@ -1520,13 +1520,7 @@ class AndroidNavigationDelegate extends PlatformNavigationDelegate {
             );
           },
       onCreateWindow: (_, String url) {
-        final CreateWindowCallback? callback = weakThis.target?._onCreateWindow;
-        if (callback != null) {
-          callback(url);
-        } else {
-          // Upstream default: load new-window URLs in the same WebView.
-          weakThis.target?._handleNavigation(url, isForMainFrame: true);
-        }
+        weakThis.target?._onCreateWindow?.call(url);
       },
       urlLoading: (_, android_webview.WebView webView, String url) {
         weakThis.target?._handleNavigation(url, isForMainFrame: true);
@@ -1685,6 +1679,7 @@ class AndroidNavigationDelegate extends PlatformNavigationDelegate {
   @override
   Future<void> setOnCreateWindow(CreateWindowCallback onCreateWindow) async {
     _onCreateWindow = onCreateWindow;
+    return _webViewClient.setCreateWindowEnabled(true);
   }
 
   @override
