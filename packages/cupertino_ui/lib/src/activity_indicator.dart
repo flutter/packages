@@ -256,24 +256,34 @@ class CupertinoLinearActivityIndicator extends StatelessWidget {
     return ConstrainedBox(
       constraints: BoxConstraints(minHeight: height, minWidth: double.infinity),
       child: CustomPaint(
-        painter: _CupertinoLinearActivityIndicator(progress: progress, color: color),
+        painter: _CupertinoLinearActivityIndicator(
+          progress: progress,
+          trackColor: CupertinoDynamicColor.resolve(CupertinoColors.systemFill, context),
+          progressColor: CupertinoDynamicColor.resolve(
+            color ?? CupertinoColors.activeBlue,
+            context,
+          ),
+        ),
       ),
     );
   }
 }
 
 class _CupertinoLinearActivityIndicator extends CustomPainter {
-  _CupertinoLinearActivityIndicator({required this.progress, this.color})
-    : _backgroundPaint = Paint()
-        ..color = CupertinoColors.systemFill
-        ..style = PaintingStyle.fill,
-      _progressPaint = Paint()
-        ..color = color ?? CupertinoColors.activeBlue
-        ..style = PaintingStyle.fill;
+  _CupertinoLinearActivityIndicator({
+    required this.progress,
+    required this.trackColor,
+    required this.progressColor,
+  }) : _backgroundPaint = Paint()
+         ..color = trackColor
+         ..style = PaintingStyle.fill,
+       _progressPaint = Paint()
+         ..color = progressColor
+         ..style = PaintingStyle.fill;
 
   final double progress;
-
-  final Color? color;
+  final Color trackColor;
+  final Color progressColor;
 
   /// The background paint used to draw the full width of the progress bar.
   ///
@@ -306,5 +316,7 @@ class _CupertinoLinearActivityIndicator extends CustomPainter {
 
   @override
   bool shouldRepaint(_CupertinoLinearActivityIndicator old) =>
-      old.progress != progress || old.color != color;
+      old.progress != progress ||
+      old.trackColor != trackColor ||
+      old.progressColor != progressColor;
 }
