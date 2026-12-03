@@ -1298,6 +1298,50 @@ void main() {
       ]);
     });
 
+    testWidgets('on pop does not keep query parameters of the popped route', (
+      WidgetTester tester,
+    ) async {
+      final routes = <RouteBase>[
+        ShellRoute(
+          builder: (_, _, Widget child) => child,
+          routes: <RouteBase>[
+            GoRoute(
+              path: '/',
+              builder: (_, _) => const DummyScreen(),
+              routes: <RouteBase>[
+                GoRoute(
+                  path: 'page2',
+                  builder: (_, _) => const DummyScreen(),
+                  routes: <RouteBase>[
+                    GoRoute(path: 'page3', builder: (_, _) => const DummyScreen()),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+      ];
+
+      final GoRouter router = await createRouter(
+        routes,
+        tester,
+        initialLocation: '/page2/page3?b=ball#section',
+      );
+      final codec = RouteMatchListCodec(router.configuration);
+      log.clear();
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(router.routerDelegate.currentConfiguration.uri.toString(), '/page2');
+      expect(log, <Object>[
+        isMethodCall('selectMultiEntryHistory', arguments: null),
+        IsRouteUpdateCall(
+          '/page2',
+          false,
+          codec.encode(router.routerDelegate.currentConfiguration),
+        ),
+      ]);
+    });
+
     testWidgets('Can manually pop root navigator and display correct url', (
       WidgetTester tester,
     ) async {
