@@ -13,7 +13,7 @@
 - [ ] I [linked to at least one issue that this PR fixes] in the description above.
 - [ ] I followed [the version and CHANGELOG instructions], using [semantic versioning] and the [repository CHANGELOG style], or I have commented below to indicate which documented exception this PR falls under[^1].
 - [ ] I updated/added any relevant documentation (doc comments with `///`).
-- [ ] If this PR changes anything visual, I added before/after screenshots or a video to the description above, or explained there why I couldn't.
+- [ ] I added any relevant before/after screenshots or videos to the description above, or this PR makes no visual changes.
 - [ ] I added new tests to check the change I am making, or I have commented below to indicate which [test exemption] this PR falls under[^1].
 - [ ] All existing and new tests are passing.
 
