@@ -2,6 +2,9 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:cross_file_platform_interface/cross_file_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -28,6 +31,26 @@ void main() {
         );
       });
 
+      test('PlatformFileSystemXFile.toFilePath returns correct path', () {
+        // Match relative path.
+        final relativeFile = TestFileSystemXFile(
+          PlatformFileSystemXFileCreationParams('my/path.txt'),
+        );
+        expect(relativeFile.toFilePath(), 'my/path.txt');
+
+        // Match absolute path.
+        final absoluteFile = TestFileSystemXFile(
+          PlatformFileSystemXFileCreationParams('/my/path.txt'),
+        );
+        expect(absoluteFile.toFilePath(), '/my/path.txt');
+
+        // Match paths with .. and ..
+        final dotsFile = TestFileSystemXFile(
+          PlatformFileSystemXFileCreationParams('/my/path/../and/./dir/go.txt'),
+        );
+        expect(dotsFile.toFilePath(), '/my/path/../and/./dir/go.txt');
+      });
+
       test('PlatformFileSystemXDirectory returns correct URI', () {
         final platform = TestCrossFilePlatform();
 
@@ -50,6 +73,26 @@ void main() {
         );
       });
 
+      test('PlatformFileSystemXDirectory.toFilePath returns correct path', () {
+        // Match relative path.
+        final relativeDirectory = TestFileSystemXDirectory(
+          PlatformFileSystemXDirectoryCreationParams('my/path'),
+        );
+        expect(relativeDirectory.toFilePath(), 'my/path');
+
+        // Match absolute path.
+        final absoluteDirectory = TestFileSystemXDirectory(
+          PlatformFileSystemXDirectoryCreationParams('/my/path/'),
+        );
+        expect(absoluteDirectory.toFilePath(), '/my/path/');
+
+        // Match paths with .. and ..
+        final dotsDirectory = TestFileSystemXDirectory(
+          PlatformFileSystemXDirectoryCreationParams('/my/path/../and/./dir/'),
+        );
+        expect(dotsDirectory.toFilePath(), '/my/path/../and/./dir/');
+      });
+
       test('_DefaultFileSystemXFile.exists() returns false', () async {
         final platform = TestCrossFilePlatform();
 
@@ -70,6 +113,17 @@ void main() {
 
         // Ensures the error is caught and added to the stream.
         await expectLater(file.openRead().drain, throwsUnsupportedError);
+      });
+
+      test('_DefaultFileSystemXFile.toFilePath returns null', () {
+        final platform = TestCrossFilePlatform();
+
+        expect(
+          platform
+              .createPlatformFileSystemXFile(PlatformFileSystemXFileCreationParams('my/path.txt'))
+              .toFilePath(),
+          null,
+        );
       });
 
       test('_DefaultFileSystemXDirectory.exists() returns false', () async {
@@ -95,9 +149,31 @@ void main() {
         // Ensures the error is caught and added to the stream.
         await expectLater(dir.list(const PlatformListParams()).drain, throwsUnsupportedError);
       });
+
+      test('_DefaultFileSystemXDirectory.toFilePath returns null', () {
+        final platform = TestCrossFilePlatform();
+
+        expect(
+          platform
+              .createPlatformFileSystemXDirectory(
+                PlatformFileSystemXDirectoryCreationParams('my/dir/'),
+              )
+              .toFilePath(),
+          null,
+        );
+      });
     });
 
     group('ScopedStorage', () {
+      test('_DefaultScopedStorageXFile.toFilePath returns null by default', () {
+        final platform = TestCrossFilePlatform();
+        final PlatformScopedStorageXFile file = platform.createPlatformScopedStorageXFile(
+          const PlatformScopedStorageXFileCreationParams(uri: 'test'),
+        );
+
+        expect(file.toFilePath(), null);
+      });
+
       test('_DefaultScopedStorageXFile.exists() returns false', () async {
         final platform = TestCrossFilePlatform();
 
@@ -124,6 +200,16 @@ void main() {
           await expectLater(file.openRead().drain, throwsUnsupportedError);
         },
       );
+
+      test('_DefaultScopedStorageXDirectory.toFilePath returns null by default', () {
+        final platform = TestCrossFilePlatform();
+        final PlatformScopedStorageXDirectory directory = platform
+            .createPlatformScopedStorageXDirectory(
+              const PlatformScopedStorageXDirectoryCreationParams(uri: 'test'),
+            );
+
+        expect(directory.toFilePath(), null);
+      });
 
       test('_DefaultScopedStorageXDirectory.exists() returns false', () async {
         final platform = TestCrossFilePlatform();
@@ -157,3 +243,61 @@ void main() {
 }
 
 final class TestCrossFilePlatform extends CrossFilePlatform {}
+
+final class TestFileSystemXFile extends PlatformFileSystemXFile {
+  TestFileSystemXFile(super.params) : super.implementation();
+
+  @override
+  Future<bool> exists() {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<DateTime?> lastModified() {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<int?> length() {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<String?> name() {
+    throw UnimplementedError();
+  }
+
+  @override
+  Stream<Uint8List> openRead([int? start, int? end]) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<Uint8List> readAsBytes() {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<String> readAsString({Encoding encoding = utf8}) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<PlatformFileSystemXFile> writeAsBytes(PlatformWriteAsBytesParams params) {
+    throw UnimplementedError();
+  }
+}
+
+final class TestFileSystemXDirectory extends PlatformFileSystemXDirectory {
+  TestFileSystemXDirectory(super.params) : super.implementation();
+
+  @override
+  Future<bool> exists() {
+    throw UnimplementedError();
+  }
+
+  @override
+  Stream<PlatformXEntity> list(PlatformListParams params) {
+    throw UnimplementedError();
+  }
+}

@@ -9,7 +9,8 @@ import 'package:cross_file_platform_interface/cross_file_platform_interface.dart
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as path;
 
-final Directory testDirectory = Directory(path.join(Directory.current.path, 'test'));
+final String testPath = path.join(Directory.current.path, 'test');
+final Directory testDirectory = Directory(testPath);
 
 void main() {
   setUp(() {
@@ -35,5 +36,37 @@ void main() {
       ),
       (await testDirectory.list().toList()).map((FileSystemEntity entity) => entity.uri.toString()),
     );
+  });
+
+  test('toFilePath', () {
+    final directory = PlatformScopedStorageXDirectory(
+      PlatformScopedStorageXDirectoryCreationParams(uri: testDirectory.path),
+    );
+
+    expect(directory.toFilePath(), testDirectory.path);
+  });
+
+  test('toFilePath with a path with spaces', () {
+    final directory = PlatformScopedStorageXDirectory(
+      const PlatformScopedStorageXDirectoryCreationParams(uri: 'my/dir name/'),
+    );
+
+    expect(directory.toFilePath(), testDirectory.path);
+  });
+
+  test('toFilePath with a path with uri encoded spaces', () {
+    final directory = PlatformScopedStorageXDirectory(
+      const PlatformScopedStorageXDirectoryCreationParams(uri: 'my/dir%20name/'),
+    );
+
+    expect(directory.toFilePath(), testDirectory.path);
+  });
+
+  test('toFilePath path does not contain a scheme', () {
+    final directory = PlatformScopedStorageXDirectory(
+      PlatformScopedStorageXDirectoryCreationParams(uri: testDirectory.uri.toString()),
+    );
+
+    expect(directory.toFilePath(), isNot(startsWith('file:')));
   });
 }
