@@ -21,7 +21,6 @@ import 'package:flutter/widgets.dart';
 
 import 'debug.dart';
 import 'ink_highlight.dart';
-import 'ink_response_press_registry.dart';
 import 'material.dart';
 import 'material_state.dart';
 import 'theme.dart';
@@ -897,7 +896,6 @@ class _InkResponseState extends State<_InkResponseStateWidget>
   Offset? _trackedPointerDownPosition;
   Offset? _trackedPointerPosition;
   double _trackedPointerSlop = kTouchSlop;
-  InkResponsePressRegistry? _pressRegistry;
   DeviceGestureSettings? _gestureSettings;
 
   // Whether the splash and pressed highlight are being held after the tap was
@@ -1021,10 +1019,13 @@ class _InkResponseState extends State<_InkResponseStateWidget>
     if (widget.customBorder != oldWidget.customBorder) {
       _updateHighlightsAndSplashes();
     }
+    if (!_primaryEnabled && _primaryButtonEnabled(oldWidget)) {
+      _stopTrackingPointer();
+      _releaseHeldPress(canceled: true);
+    }
     if (enabled != isWidgetEnabled(oldWidget)) {
       statesController.update(WidgetState.disabled, !enabled);
       if (!enabled) {
-        _releaseHeldPress(canceled: true);
         statesController.update(WidgetState.pressed, false);
         // Remove the existing hover highlight immediately when enabled is false.
         // Do not rely on updateHighlight or InkHighlight.deactivate to not break
@@ -1308,7 +1309,8 @@ class _InkResponseState extends State<_InkResponseStateWidget>
   }
 
   void handleTapCancel() {
-    if (_isTrackedPointerWithinSlop) {
+    if (_isTrackedPointerWithinSlop &&
+        (_currentSplash != null || (_highlights[_HighlightType.pressed]?.active ?? false))) {
       // The tap lost the gesture arena to a gesture that did not move the
       // pointer, such as a long press. Keep the press visible until release.
       _holdingPress = true;
@@ -1355,7 +1357,6 @@ class _InkResponseState extends State<_InkResponseStateWidget>
     // The route sees the end of the pointer even when it is not delivered
     // through hit testing, such as a PointerRemovedEvent.
     GestureBinding.instance.pointerRouter.addRoute(event.pointer, _handleTrackedPointerEvent);
-    _pressRegistry = InkResponsePressScope.maybeOf(context)?..add(event.pointer, event.position);
   }
 
   // Called through hit testing, before gesture recognizers see the event, so
@@ -1390,8 +1391,6 @@ class _InkResponseState extends State<_InkResponseStateWidget>
       return;
     }
     GestureBinding.instance.pointerRouter.removeRoute(pointer, _handleTrackedPointerEvent);
-    _pressRegistry?.remove(pointer);
-    _pressRegistry = null;
     _trackedPointer = null;
     _trackedPointerDownPosition = null;
     _trackedPointerPosition = null;
