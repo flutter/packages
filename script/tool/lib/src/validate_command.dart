@@ -81,6 +81,8 @@ class ValidateCommand extends PackageLoopingCommand {
           '--$_prLabelsArg instead.',
       hide: true,
     );
+    // TODO(elliette): Remove once flutter/core-packages migrates to
+    // --ignore-breaking-changes.
     argParser.addFlag(
       _ignorePlatformInterfaceBreaks,
       help: 'Deprecated alias for --$_ignoreBreakingChanges.',
