@@ -155,10 +155,6 @@ class AndroidWebkitLibraryPigeonInstanceManager(
    */
   fun <T> remove(identifier: Long): T? {
     logWarningIfFinalizationListenerHasStopped()
-    val instance: Any? = getInstance(identifier)
-    if (instance is WebViewProxyApi.WebViewPlatformView) {
-      instance.destroy()
-    }
     return strongInstances.remove(identifier) as T?
   }
 
@@ -3179,6 +3175,17 @@ abstract class PigeonApiWebViewClient(
       value: Boolean
   )
 
+  /**
+   * Sets whether new-window requests (`target=_blank` / `window.open`) are forwarded to
+   * [onCreateWindow].
+   *
+   * When false, new-window requests are passed to [requestLoading] or [urlLoading] and loaded in
+   * the current [WebView].
+   *
+   * Defaults to false.
+   */
+  abstract fun setCreateWindowEnabled(pigeon_instance: android.webkit.WebViewClient, value: Boolean)
+
   companion object {
     @Suppress("LocalVariableName")
     fun setUpMessageHandlers(binaryMessenger: BinaryMessenger, api: PigeonApiWebViewClient?) {
@@ -3222,6 +3229,30 @@ abstract class PigeonApiWebViewClient(
                 try {
                   api.setSynchronousReturnValueForShouldOverrideUrlLoading(
                       pigeon_instanceArg, valueArg)
+                  listOf(null)
+                } catch (exception: Throwable) {
+                  AndroidWebkitLibraryPigeonUtils.wrapError(exception)
+                }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel =
+            BasicMessageChannel<Any?>(
+                binaryMessenger,
+                "dev.flutter.pigeon.webview_flutter_android.WebViewClient.setCreateWindowEnabled",
+                codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val pigeon_instanceArg = args[0] as android.webkit.WebViewClient
+            val valueArg = args[1] as Boolean
+            val wrapped: List<Any?> =
+                try {
+                  api.setCreateWindowEnabled(pigeon_instanceArg, valueArg)
                   listOf(null)
                 } catch (exception: Throwable) {
                   AndroidWebkitLibraryPigeonUtils.wrapError(exception)

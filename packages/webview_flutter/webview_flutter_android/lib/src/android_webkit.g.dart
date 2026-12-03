@@ -3992,6 +3992,29 @@ class WebViewClient extends PigeonInternalProxyApiBaseClass {
     _extractReplyValueOrThrow(pigeonVar_replyList, pigeonVar_channelName, isNullValid: true);
   }
 
+  /// Sets whether new-window requests (`target=_blank` / `window.open`) are
+  /// forwarded to [onCreateWindow].
+  ///
+  /// When false, new-window requests are passed to [requestLoading] or
+  /// [urlLoading] and loaded in the current [WebView].
+  ///
+  /// Defaults to false.
+  Future<void> setCreateWindowEnabled(bool value) async {
+    final _PigeonInternalProxyApiBaseCodec pigeonChannelCodec = _pigeonVar_codecWebViewClient;
+    final BinaryMessenger? pigeonVar_binaryMessenger = pigeon_binaryMessenger;
+    const pigeonVar_channelName =
+        'dev.flutter.pigeon.webview_flutter_android.WebViewClient.setCreateWindowEnabled';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[this, value]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(pigeonVar_replyList, pigeonVar_channelName, isNullValid: true);
+  }
+
   @override
   WebViewClient pigeon_copy() {
     return WebViewClient.pigeon_detached(
