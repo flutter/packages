@@ -115,7 +115,13 @@ class CupertinoExpansionTile extends StatefulWidget {
 
 class _CupertinoExpansionTileState extends State<CupertinoExpansionTile> {
   final GlobalKey _headerKey = GlobalKey();
-  final OverlayPortalController _fadeController = OverlayPortalController();
+  // The portal is shown from the start and never hidden, so the fading copy of
+  // the child is available however the tile is toggled (by tapping the header
+  // or through the controller). Calling show() in response to the controller
+  // isn't safe: the controller can notify during build or layout, where show()
+  // asserts once the portal is attached. The overlay child builder decides
+  // when there is anything to draw.
+  final OverlayPortalController _fadeController = OverlayPortalController()..show();
   static final Animatable<double> _quarterTween = Tween<double>(begin: 0.0, end: 0.25);
 
   late ExpansibleController _tileController;
@@ -125,37 +131,33 @@ class _CupertinoExpansionTileState extends State<CupertinoExpansionTile> {
   void initState() {
     super.initState();
     _tileController = widget.controller ?? ExpansibleController();
-    _tileController.addListener(_handleExpansionChanged);
   }
 
   @override
   void didUpdateWidget(CupertinoExpansionTile oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller) {
-      _tileController.removeListener(_handleExpansionChanged);
       if (oldWidget.controller == null) {
         _tileController.dispose();
       }
       _tileController = widget.controller ?? ExpansibleController();
-      _tileController.addListener(_handleExpansionChanged);
+    }
+    // Scroll mode doesn't build an OverlayPortal, and the portal that fade mode
+    // had built took its "showing" state with it when it was disposed. No
+    // portal is attached here, so show() only marks the next one to mount
+    // already showing, which is safe during build.
+    if (oldWidget.transitionMode != widget.transitionMode &&
+        widget.transitionMode == ExpansionTileTransitionMode.fade) {
+      _fadeController.show();
     }
   }
 
   @override
   void dispose() {
-    _tileController.removeListener(_handleExpansionChanged);
     if (widget.controller == null) {
       _tileController.dispose();
     }
     super.dispose();
-  }
-
-  // Shows the faded clone of the child whenever the tile expands or collapses,
-  // whether that was triggered by tapping the header or by the controller.
-  void _handleExpansionChanged() {
-    if (widget.transitionMode == ExpansionTileTransitionMode.fade) {
-      _fadeController.show();
-    }
   }
 
   Widget? _buildIcon(BuildContext context, Animation<double> animation) {
@@ -240,6 +242,18 @@ class _CupertinoExpansionTileState extends State<CupertinoExpansionTile> {
         return OverlayPortal(
           controller: _fadeController,
           overlayChildBuilder: (BuildContext context) {
+            // Only build the fading copy while the fade is running. At rest,
+            // including on the first layout and when Expansible restores an
+            // expanded tile from PageStorage, the header may not have been laid
+            // out and positioned yet, so localToGlobal below isn't safe.
+            //
+            // When tickers are muted (inside a collapsed outer tile, or on an
+            // inactive tab), the animation can't advance and the fade would
+            // freeze. The copy paints in the nearest Overlay, outside whatever
+            // Offstage hides this tile, so it would cover the visible screen.
+            if (!animation.isAnimating || !TickerMode.valuesOf(context).enabled) {
+              return const SizedBox.shrink();
+            }
             final BuildContext headerContext = _headerKey.currentContext!;
             final overlay = Overlay.of(headerContext).context.findRenderObject()! as RenderBox;
             final headerBox = headerContext.findRenderObject()! as RenderBox;
@@ -249,10 +263,7 @@ class _CupertinoExpansionTileState extends State<CupertinoExpansionTile> {
               left: headerOffset.dx,
               child: ConstrainedBox(
                 constraints: constraints,
-                child: Visibility(
-                  visible: animation.isAnimating,
-                  child: FadeTransition(opacity: animation, child: widget.child),
-                ),
+                child: FadeTransition(opacity: animation, child: widget.child),
               ),
             );
           },
