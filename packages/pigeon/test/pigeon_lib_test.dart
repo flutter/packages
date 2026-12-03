@@ -3472,6 +3472,15 @@ const bool notTrue = !true;
       ]);
     });
 
+    test('the minimum int with digit separators', () {
+      const code = '''
+const int minInt = -9_223_372_036_854_775_808;
+''';
+      final ParseResults parseResult = parseSource(code);
+      expect(parseResult.errors, isEmpty);
+      expect(parseResult.root.constants.single.value, -9223372036854775808);
+    });
+
     test('numbers out of range are errors', () {
       const code = '''
 const int tooLarge = 9223372036854775808;

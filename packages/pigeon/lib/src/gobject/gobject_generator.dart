@@ -221,6 +221,10 @@ class GObjectHeaderGenerator extends StructuredGenerator<InternalGObjectOptions>
         valueStr = '"$escaped"';
       } else if (type == 'bool') {
         valueStr = (constant.value as bool) ? 'TRUE' : 'FALSE';
+      } else if (type == 'int' && constant.value == -9223372036854775808) {
+        // `-9223372036854775808` is the negation of a literal that is too large
+        // for `long long`.
+        valueStr = 'G_MININT64';
       } else {
         valueStr = constant.value.toString();
       }
