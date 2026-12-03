@@ -17,7 +17,7 @@ base class MediaPickerOptions {
     this.limit,
   });
 
-  /// Construct a new MediaOptions instance.
+  /// Construct a new MediaPickerOptions instance.
   ///
   /// Throws if limit is lower than 2,
   /// or allowMultiple is false and limit is not null.

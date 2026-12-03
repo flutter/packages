@@ -14,7 +14,8 @@ import 'video_options.dart';
 /// It exists solely to avoid breaking changes.
 @immutable
 base class VideoPickerOptions {
-  /// Creates an instance with the given [maxDuration].
+  /// Creates an instance with the given [videoOptions] and
+  /// [preferredCameraDevice].
   const VideoPickerOptions({
     this.videoOptions = const VideoOptions(),
     this.preferredCameraDevice = CameraDevice.rear,

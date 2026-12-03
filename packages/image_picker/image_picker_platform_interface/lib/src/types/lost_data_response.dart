@@ -34,17 +34,17 @@ base class LostDataResponse {
   /// An empty response should have [file], [exception] and [type] to be null.
   bool get isEmpty => _empty;
 
-  /// The file that was lost in a previous [getImage], [getMultiImage],
-  /// [getVideo] or [getMedia] call due to MainActivity being destroyed.
+  /// The file that was lost in a previous [pickImage], [pickMultiImage],
+  /// [pickVideo] or [pickMedia] call due to MainActivity being destroyed.
   ///
   /// Can be null if [exception] exists.
   final XFile? file;
 
-  /// The exception of the last [getImage], [getMultiImage] or [getVideo].
+  /// The exception of the last [pickImage], [pickMultiImage], [pickVideo] or [pickMedia].
   ///
-  /// If the last [getImage], [getMultiImage] or [getVideo] threw some exception before the MainActivity destruction,
+  /// If the last [pickImage], [pickMultiImage], [pickVideo] or [pickMedia] threw some exception before the MainActivity destruction,
   /// this variable keeps that exception.
-  /// You should handle this exception as if the [getImage], [getMultiImage] or [getVideo] got an exception when
+  /// You should handle this exception as if the [pickImage], [pickMultiImage], [pickVideo] or [pickMedia] got an exception when
   /// the MainActivity was not destroyed.
   ///
   /// Note that it is not the exception that caused the destruction of the MainActivity.
@@ -57,7 +57,7 @@ base class LostDataResponse {
 
   final bool _empty;
 
-  /// The list of files that were lost in a previous [getMultiImage] call due to MainActivity being destroyed.
+  /// The list of files that were lost in a previous [pickMultiImage] call due to MainActivity being destroyed.
   ///
   /// When [files] is populated, [file] will refer to the last item in the [files] list.
   ///

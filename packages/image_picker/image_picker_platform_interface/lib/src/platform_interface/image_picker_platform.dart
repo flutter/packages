@@ -31,20 +31,17 @@ abstract base class ImagePickerPlatform {
 
   /// Returns a [XFile] containing the video that was picked.
   ///
-  /// The [source] argument controls where the video comes from. This can
+  /// The `source` argument controls where the video comes from. This can
   /// be either [ImageSource.camera] or [ImageSource.gallery].
   ///
-  /// The [maxDuration] argument specifies the maximum duration of the captured video. If no [maxDuration] is specified,
-  /// the maximum duration will be infinite.
+  /// The `options` argument controls additional settings that can be used when
+  /// picking a video. See [VideoPickerOptions] for more details.
   ///
-  /// Use `preferredCameraDevice` to specify the camera to use when the `source` is [ImageSource.camera].
-  /// The `preferredCameraDevice` is ignored when `source` is [ImageSource.gallery]. It is also ignored if the chosen camera is not supported on the device.
-  /// Defaults to [CameraDevice.rear].
+  /// In Android, the MainActivity can be destroyed for various reasons. If that
+  /// happens, the result will be lost in this call. You can then call [getLostData]
+  /// when your app relaunches to retrieve the lost data.
   ///
-  /// In Android, the MainActivity can be destroyed for various reasons. If that happens, the result will be lost
-  /// in this call. You can then call [getLostData] when your app relaunches to retrieve the lost data.
-  ///
-  /// If no images were picked, the return value is null.
+  /// If no video was picked, the return value is null.
   Future<XFile?> pickVideo({
     required ImageSource source,
     VideoPickerOptions options = const VideoPickerOptions(),
