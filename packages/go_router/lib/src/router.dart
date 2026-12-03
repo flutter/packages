@@ -158,7 +158,7 @@ class RoutingConfig {
 ///
 /// To re-run redirects when app state changes without a navigation, such as
 /// when the user signs out, pass a `refreshListenable`. Each time it notifies
-/// its listeners, the current location is processed again, so [OnEnter],
+/// its listeners, the current location is processed again, so [RoutingConfig.onEnter],
 /// [RoutingConfig.redirect] and [GoRoute.redirect] are called again. GoRouter does not
 /// dispose the `refreshListenable`. See
 /// [Redirection](https://pub.dev/documentation/go_router/latest/topics/Redirection-topic.html)
