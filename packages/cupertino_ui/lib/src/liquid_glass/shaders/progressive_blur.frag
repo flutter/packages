@@ -54,6 +54,8 @@ void main() {
   // Screen-normalised sampling UV.
   vec2 uv = FlutterFragCoord().xy / uSize;
 
+  // Single exit from main(): early returns next to texture samplers can break
+  // shader compilation on Windows (https://github.com/flutter/flutter/issues/190809).
   if (sigma < 0.5) {
     fragColor = texture(uTexture, uv);
   } else {
