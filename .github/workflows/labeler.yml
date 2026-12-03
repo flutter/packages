@@ -354,6 +354,16 @@ jobs:
             REASONS+=("$(printf -- '- **Unreplaced placeholder text:** Please replace the template placeholder text at the top of the PR description with your actual description and linked issue(s):\n%s' "$PLACEHOLDER_LIST")")
           fi
 
+          # Note: For simplicity, this only checks that the title starts with a
+          # bracketed tag. It does not check that the bracketed tag contains a
+          # real package name. This catches the most common mistake: no
+          # bracketed tag at all.
+          TITLE=$(jq -r '.title // ""' "$RUNNER_TEMP/pr.json")
+          TITLE_TAG_PATTERN='^[[:space:]]*\[[^]]+\]'
+          if ! [[ "$TITLE" =~ $TITLE_TAG_PATTERN ]]; then
+            REASONS+=('- **Missing package name in title:** The PR title must start with the name of the package surrounded by square brackets, e.g. `[shared_preferences] Fix a bug`.')
+          fi
+
           if [ "${#REASONS[@]}" -eq 0 ]; then
             echo "::notice::PR #$PR_NUMBER passed template validation."
             exit 0
@@ -373,7 +383,7 @@ jobs:
           # 5. Post or update the nudge comment.
           MARKER="<!-- pr-template-check -->"
           REASONS_TEXT=$(printf '%s\n' "${REASONS[@]}")
-          COMMENT_BODY=$(printf '%s\n\nHi @%s, thank you for your contribution!\n\nThis pull request has been converted to a **draft** because it does not appear to follow our [pull request template](https://github.com/flutter/packages/blob/main/.github/PULL_REQUEST_TEMPLATE.md):\n\n%s\n\n### How to fix this\n\n1. Click the **`...`** menu in the top-right corner of your PR description above and select **Edit**.\n2. Address the issues listed above. Make sure every item in the **Pre-Review Checklist** is present without modifications and checked off (`- [x]`).\n3. Save your changes, then click the **"Ready for review"** button at the bottom of the PR.\n\n<details>\n<summary>Click here for the raw Markdown of the Pre-Review Checklist to copy and paste</summary>\n\n````markdown\n%s\n````\n\n</details>\n' \
+          COMMENT_BODY=$(printf '%s\n\nHi @%s, thank you for your contribution!\n\nThis pull request has been converted to a **draft** because its title or description does not appear to follow our [pull request template](https://github.com/flutter/packages/blob/main/.github/PULL_REQUEST_TEMPLATE.md):\n\n%s\n\n### How to fix this\n\n1. Edit the PR title and/or description to address the issues listed above. To edit the title, click **Edit** next to it at the top of the PR. To edit the description, click the **`...`** menu in the top-right corner of the description and select **Edit**.\n2. Make sure every item in the **Pre-Review Checklist** is present without modifications and checked off (`- [x]`).\n3. Save your changes, then click the **"Ready for review"** button at the bottom of the PR.\n\n<details>\n<summary>Click here for the raw Markdown of the Pre-Review Checklist to copy and paste</summary>\n\n````markdown\n%s\n````\n\n</details>\n' \
             "$MARKER" "$AUTHOR" "$REASONS_TEXT" "$CHECKLIST_MARKDOWN")
 
           EXISTING_COMMENT_ID=$(gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments" |
