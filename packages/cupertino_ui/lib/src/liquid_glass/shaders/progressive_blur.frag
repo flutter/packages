@@ -17,7 +17,6 @@
 // normalised over the widget's own device-pixel rectangle passed from Dart.
 
 #include <flutter/runtime_effect.glsl>
-#include "gles_compat.glsl"
 
 uniform vec2 uSize;          // 0,1  bound-texture size, device px (engine)
 uniform float uMaxSigma;     // 2    sigma at the strong edge, device px
@@ -30,14 +29,15 @@ uniform sampler2D uTexture;  //      input (backdrop for pass 1, pass-1 out for 
 
 out vec4 fragColor;
 
-// Half-kernel taps per side. Taps are placed with a stride that covers ±3σ, and
-// the sampler's bilinear filtering smooths between them — enough for a clean
-// gaussian at the gentle sigmas we use.
+// Half-kernel taps per side. Taps are placed with a stride that covers ±3σ.
+// The input is sampled nearest-neighbor, so once the stride grows to several
+// pixels (large sigmas on high-density screens), fine detail can show through
+// as faint repeated copies near the strong edge:
+// https://github.com/flutter/flutter/issues/197664
 //
 // Phase 1 (perf): Reduced from 48 → 24. The stride formula
-// max(1, 3σ/kHalf) widens proportionally, keeping ±3σ coverage identical.
-// At max sigma ≈ 30px, 24 taps + bilinear gives equivalent quality to 48
-// taps at half the texture read cost.
+// max(1, 3σ/kHalf) widens proportionally, keeping ±3σ coverage identical
+// at half the texture read cost.
 const int kHalf = 24;
 
 void main() {
@@ -51,13 +51,8 @@ void main() {
   else                       g = 1.0 - rn.x;  // strong RIGHT
   float sigma = uMaxSigma * pow(1.0 - g, uFalloff);
 
-  // Screen-normalised sampling UV. Pre-3.46 GLES captured the backdrop
-  // y-flipped; 3.46+ stores it top-down like every other backend. See
-  // gles_compat.glsl.
+  // Screen-normalised sampling UV.
   vec2 uv = FlutterFragCoord().xy / uSize;
-#ifdef LGR_GLES_FLIP_SAMPLE_Y
-  uv.y = 1.0 - uv.y;
-#endif
 
   if (sigma < 0.5) {
     fragColor = texture(uTexture, uv);
