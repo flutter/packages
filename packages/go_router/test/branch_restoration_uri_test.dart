@@ -350,6 +350,10 @@ class _TestRouter {
   final bool withOuterShell;
   final GlobalKey<NavigatorState> rootKey = GlobalKey<NavigatorState>();
   final GlobalKey<NavigatorState> outerKey = GlobalKey<NavigatorState>();
+  final GlobalKey<StatefulNavigationShellState> shellKey =
+      GlobalKey<StatefulNavigationShellState>();
+  final GlobalKey<NavigatorState> branchAKey = GlobalKey<NavigatorState>();
+  final GlobalKey<NavigatorState> branchBKey = GlobalKey<NavigatorState>();
   late StatefulNavigationShell shell;
   int branchBuildCount = 0;
 
@@ -382,6 +386,7 @@ class _TestRouter {
   ];
 
   StatefulShellRoute _shellRoute() => StatefulShellRoute.indexedStack(
+    key: shellKey,
     restorationScopeId: 'shell',
     builder: (BuildContext context, GoRouterState state, StatefulNavigationShell shell) {
       this.shell = shell;
@@ -389,6 +394,7 @@ class _TestRouter {
     },
     branches: <StatefulShellBranch>[
       StatefulShellBranch(
+        navigatorKey: branchAKey,
         restorationScopeId: 'a',
         routes: <RouteBase>[
           GoRoute(
@@ -398,6 +404,7 @@ class _TestRouter {
         ],
       ),
       StatefulShellBranch(
+        navigatorKey: branchBKey,
         initialLocation: '/b/17',
         restorationScopeId: 'b',
         routes: <RouteBase>[

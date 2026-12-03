@@ -840,10 +840,11 @@ class RouteMatchList with Diagnosticable {
       if (match is! ShellRouteMatch) {
         return matches.sublist(0, index + 1);
       }
-      return <RouteMatchBase>[
-        ...matches.sublist(0, index),
-        match.copyWith(matches: _removeTrailingRedirectOnlyMatches(match.matches)),
-      ];
+      final List<RouteMatchBase> newSubMatches = _removeTrailingRedirectOnlyMatches(match.matches);
+      if (newSubMatches.isEmpty) {
+        continue;
+      }
+      return <RouteMatchBase>[...matches.sublist(0, index), match.copyWith(matches: newSubMatches)];
     }
     return <RouteMatchBase>[];
   }
