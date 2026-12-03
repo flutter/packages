@@ -46,7 +46,24 @@ class _RepeatTapTabScaffoldExampleState
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _tabController.addListener(_handleTabControllerTick);
+  }
+
+  void _handleTabControllerTick() {
+    // Update the last selected index in a microtask so synchronous tab bar
+    // tap callbacks still see the previous index before it updates.
+    Future<void>.microtask(() {
+      if (mounted) {
+        _lastSelectedIndex = _tabController.index;
+      }
+    });
+  }
+
+  @override
   void dispose() {
+    _tabController.removeListener(_handleTabControllerTick);
     _tabController.dispose();
     for (final ScrollController controller in _scrollControllers) {
       controller.dispose();
