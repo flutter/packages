@@ -104,14 +104,14 @@ ErrorOr<bool> UrlLauncherPlugin::LaunchUrl(const std::string& url) {
   std::string url_to_open;
   if (url.find("file:") == 0) {
     // ShellExecuteW does not process %-encoded UTF8 strings in file URLs.
-    DWORD unescaped_len = 0;
     std::string unescaped_url = url;
     if (FAILED(::UrlUnescapeA(unescaped_url.data(), /*pszUnescaped=*/nullptr,
-                              &unescaped_len, URL_UNESCAPE_INPLACE))) {
+                              /*pcchUnescaped=*/nullptr,
+                              URL_UNESCAPE_INPLACE))) {
       return FlutterError("open_error", "Failed to unescape file URL");
     }
     // UrlUnescapeA with URL_UNESCAPE_INPLACE null-terminates the buffer in
-    // place without updating unescaped_len or std::string's length.
+    // place without updating std::string's length.
     unescaped_url.resize(std::strlen(unescaped_url.c_str()));
     url_to_open = std::move(unescaped_url);
   } else {
