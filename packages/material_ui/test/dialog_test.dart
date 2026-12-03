@@ -826,6 +826,42 @@ void main() {
     expect(actionsSize.width, dialogSize.width - (30.0 * 2));
   });
 
+  testWidgets('AlertDialog with only actions uses the provided actionsPadding as is', (
+    WidgetTester tester,
+  ) async {
+    const actionsPadding = EdgeInsets.fromLTRB(10.0, 20.0, 30.0, 40.0);
+    final dialog = AlertDialog(
+      actions: <Widget>[TextButton(onPressed: () {}, child: const Text('button'))],
+      actionsPadding: actionsPadding,
+    );
+
+    await tester.pumpWidget(_buildAppWithDialog(dialog));
+    await tester.tap(find.text('X'));
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<Padding>(_findOverflowBar()).padding, actionsPadding);
+  });
+
+  testWidgets('AlertDialog with only actions uses DialogThemeData.actionsPadding as is', (
+    WidgetTester tester,
+  ) async {
+    const actionsPadding = EdgeInsets.fromLTRB(10.0, 20.0, 30.0, 40.0);
+    final dialog = AlertDialog(
+      actions: <Widget>[TextButton(onPressed: () {}, child: const Text('button'))],
+    );
+
+    await tester.pumpWidget(
+      _buildAppWithDialog(
+        dialog,
+        theme: ThemeData(dialogTheme: const DialogThemeData(actionsPadding: actionsPadding)),
+      ),
+    );
+    await tester.tap(find.text('X'));
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<Padding>(_findOverflowBar()).padding, actionsPadding);
+  });
+
   testWidgets('Material2 - AlertDialog.buttonPadding defaults', (WidgetTester tester) async {
     final GlobalKey key1 = GlobalKey();
     final GlobalKey key2 = GlobalKey();
@@ -1118,6 +1154,26 @@ void main() {
     ];
 
     for (final textScaleFactor in textScaleFactors) {
+      for (final isM3 in <bool>[true, false]) {
+        testWidgets(
+          'AlertDialog padding is correct when only actions are specified [textScaleFactor]=$textScaleFactor [isM3]=$isM3',
+          (WidgetTester tester) async {
+            final dialog = AlertDialog(actions: actions);
+
+            await openDialog(tester, dialog, textScaleFactor, isM3: isM3);
+
+            final Rect dialogRect = tester.getRect(dialogFinder);
+            final Rect overflowBarRect = tester.getRect(find.byType(OverflowBar));
+            final double topInset = isM3 ? 24.0 * paddingScaleFactors[textScaleFactor]! : 8.0;
+            final edgeInset = isM3 ? 24.0 : 8.0;
+            expect(overflowBarRect.top - dialogRect.top, moreOrLessEquals(topInset));
+            expect(overflowBarRect.left - dialogRect.left, moreOrLessEquals(edgeInset));
+            expect(dialogRect.right - overflowBarRect.right, moreOrLessEquals(edgeInset));
+            expect(dialogRect.bottom - overflowBarRect.bottom, moreOrLessEquals(edgeInset));
+          },
+        );
+      }
+
       testWidgets(
         'AlertDialog padding is correct when only icon and actions are specified [textScaleFactor]=$textScaleFactor',
         (WidgetTester tester) async {
