@@ -58,16 +58,18 @@ protected constructor(@JvmField protected val assetUrl: String?) {
      * @param remoteUrl remote asset, i.e. typically beginning with `https://` or similar.
      * @param streamingFormat which streaming format, provided as a hint if able.
      * @param httpHeaders HTTP headers to set for a request.
+     * @param widevineDrm Widevine DRM configuration, or null for unprotected content.
      * @return the asset.
      */
     fun fromRemoteUrl(
         remoteUrl: String?,
         streamingFormat: StreamingFormat,
         httpHeaders: Map<String, String>,
-        userAgent: String?
+        userAgent: String?,
+        widevineDrm: WidevineDrmConfiguration?
     ): VideoAsset {
       return HttpVideoAsset(
-          remoteUrl, streamingFormat, HashMap<String, String>(httpHeaders), userAgent)
+          remoteUrl, streamingFormat, HashMap<String, String>(httpHeaders), userAgent, widevineDrm)
     }
 
     /**

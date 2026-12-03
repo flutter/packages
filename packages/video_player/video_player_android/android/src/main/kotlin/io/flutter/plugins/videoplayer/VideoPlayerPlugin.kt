@@ -167,7 +167,10 @@ class VideoPlayerPlugin
             PlatformVideoFormat.HLS -> VideoAsset.StreamingFormat.HTTP_LIVE
             null -> VideoAsset.StreamingFormat.UNKNOWN
           }
-      return VideoAsset.fromRemoteUrl(uri, streamingFormat, options.httpHeaders, options.userAgent)
+      val widevineDrm =
+          options.widevineDrm?.let { WidevineDrmConfiguration(it.licenseUri, it.licenseHeaders) }
+      return VideoAsset.fromRemoteUrl(
+          uri, streamingFormat, options.httpHeaders, options.userAgent, widevineDrm)
     }
   }
 

@@ -4,8 +4,10 @@
 package io.flutter.plugins.videoplayer
 
 import android.content.Context
+import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.annotation.VisibleForTesting
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
@@ -19,7 +21,8 @@ internal class HttpVideoAsset(
     assetUrl: String?,
     private val streamingFormat: StreamingFormat,
     private val httpHeaders: Map<String, String>,
-    private val userAgent: String?
+    private val userAgent: String?,
+    private val widevineDrm: WidevineDrmConfiguration?
 ) : VideoAsset(assetUrl) {
   override val mediaItem: MediaItem
     get() {
@@ -33,6 +36,13 @@ internal class HttpVideoAsset(
           }
       if (mimeType != null) {
         builder.setMimeType(mimeType)
+      }
+      if (widevineDrm != null) {
+        builder.setDrmConfiguration(
+            MediaItem.DrmConfiguration.Builder(C.WIDEVINE_UUID)
+                .setLicenseUri(Uri.parse(widevineDrm.licenseUri))
+                .setLicenseRequestHeaders(widevineDrm.licenseHeaders)
+                .build())
       }
       return builder.build()
     }
