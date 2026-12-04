@@ -5,7 +5,11 @@
     `0.4.0`. See its breaking changes in its [CHANGELOG](https://pub.dev/packages/cross_file/changelog#040).
   * Changes `maxWidth` and `maxHeight` parameters to be `int`s.
   * Replaces `ImagePicker.pickMultipleMedia` to `ImagePicker.pickMultiMedia`.
-  * Changes `pickMultiVideo` to support setting a limit of 1.
+  * Removes `LostData`, `PickedFile`, `kTypeImage`, and `kTypeVideo`.
+  * Changes `ImagePicker.pickMultiVideo` to throw `RangeError` when `limit` is less than 1.
+  * Changes `pickVideo` and `pickMultiVideo` now throw `ArgumentError`s for non-positive
+    maxDurations.
+* Changes `ImagePicker.pickMultiVideo` to support setting a limit of 1.
 * Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
 * Updates README to reflect that the latest version of `image_picker_ios`
   requires iOS 15.
