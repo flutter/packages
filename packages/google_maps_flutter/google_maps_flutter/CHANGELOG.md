@@ -1,6 +1,17 @@
-## 2.20.0
+## 2.21.0
 
 * Adds a `GoogleMap.backgroundColor` option for the color displayed behind unloaded map tiles.
+
+## 2.20.1
+
+* Updates README to include `google_maps_flutter_ios_sdk11` as an implementation
+  option on iOS.
+
+## 2.20.0
+
+* Updates the default iOS implementation to `google_maps_flutter_ios_sdk9`.
+  Clients with apps that do not support iOS 15 should opt in to using
+  `google_maps_flutter_ios_sdk10` instead, as described in the README.
 
 ## 2.19.0
 

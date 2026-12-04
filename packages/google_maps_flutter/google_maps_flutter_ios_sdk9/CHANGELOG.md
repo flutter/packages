@@ -1,6 +1,10 @@
 ## 2.20.0
 
 * Adds support for configuring the color displayed behind unloaded map tiles.
+
+## 2.19.1
+
+* Updates README to reflect that this is now the default endorsed iOS implementation.
 * Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
 
 ## 2.19.0
