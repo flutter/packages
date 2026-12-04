@@ -1,5 +1,6 @@
-## NEXT
+## 2.8.0
 
+* Adds `viewId` to `FileDialogOptions`, and adds `openFileWithOptions` and `openFilesWithOptions` to `FileSelectorPlatform`.
 * Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
 
 ## 2.7.0
