@@ -323,9 +323,15 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 
   Widget _buildInlineVideoPlayer(int index) {
-    final controller = VideoPlayerController.file(
-      File((_mediaFileList![index] as FileSystemXFile).path),
-    );
+    late final VideoPlayerController controller;
+    switch (_mediaFileList![index]) {
+      case final ScopedStorageXFile file:
+        controller = VideoPlayerController.contentUri(Uri.parse(file.uri));
+      case final FileSystemXFile file:
+        controller = VideoPlayerController.file(File(file.path));
+      case final Object? file:
+        throw ArgumentError('Unrecognized file type: ${file.runtimeType}: $file');
+    }
     controller.setVolume(1.0);
     controller.initialize();
     controller.setLooping(true);
