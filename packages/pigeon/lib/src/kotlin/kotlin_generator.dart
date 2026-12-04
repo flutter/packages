@@ -1549,7 +1549,6 @@ This is called by the generated Dart code and is not intended for direct use.'''
             if (method.isStream) {
               _writeHostStreamMessageHandler(
                 indent,
-                generatorOptions: generatorOptions,
                 name: method.name,
                 channelName: channelName,
                 parameters: method.parameters,
@@ -2358,7 +2357,7 @@ fun cancelAll(messenger: BinaryMessenger, channelName: String) {
   }
 }
 
-fun setUpControlChannel(
+private fun setUpControlChannel(
     binaryMessenger: BinaryMessenger,
     channelName: String,
     codec: MessageCodec<Any?>,
@@ -2410,7 +2409,27 @@ fun setUpControlChannel(
       if (hasFlowStreams) {
         indent.newln();
         indent.format('''
-fun <T> collectFlow(
+fun <T> setUpFlowChannel(
+    binaryMessenger: BinaryMessenger,
+    channelName: String,
+    codec: MessageCodec<Any?>,
+    flowProvider: ((List<Any?>) -> Flow<T>)?,
+) {
+  setUpControlChannel(
+      binaryMessenger,
+      channelName,
+      codec,
+      flowProvider?.let { provider ->
+        { eventsChannel, eventsChannelName, subscriptionId, request ->
+          collectFlow(binaryMessenger, eventsChannel, eventsChannelName, subscriptionId) {
+            provider(request)
+          }
+        }
+      },
+  )
+}
+
+private fun <T> collectFlow(
     binaryMessenger: BinaryMessenger,
     eventsChannel: BasicMessageChannel<Any?>,
     eventsChannelName: String,
@@ -2451,7 +2470,27 @@ fun <T> collectFlow(
       if (hasCallbackStreams) {
         indent.newln();
         indent.format('''
-fun <T> listenCallback(
+fun <T> setUpCallbackChannel(
+    binaryMessenger: BinaryMessenger,
+    channelName: String,
+    codec: MessageCodec<Any?>,
+    starter: ((List<Any?>, ${prefix}PigeonEventSink<T>) -> AutoCloseable?)?,
+) {
+  setUpControlChannel(
+      binaryMessenger,
+      channelName,
+      codec,
+      starter?.let { handler ->
+        { eventsChannel, eventsChannelName, subscriptionId, request ->
+          listenCallback<T>(binaryMessenger, eventsChannel, eventsChannelName, subscriptionId) { sink ->
+            handler(request, sink)
+          }
+        }
+      },
+  )
+}
+
+private fun <T> listenCallback(
     binaryMessenger: BinaryMessenger,
     eventsChannel: BasicMessageChannel<Any?>,
     eventsChannelName: String,
@@ -2475,7 +2514,6 @@ fun <T> listenCallback(
     });
     if (hasCallbackStreams) {
       indent.newln();
-      // Catch RuntimeException around Looper.getMainLooper() so non-Robolectric JVM unit tests work.
       indent.format('''
 /** Sink passed to `@asyncCallback` stream methods to emit typed events, errors, or completion. */
 class ${prefix}PigeonEventSink<T>
@@ -2487,8 +2525,8 @@ internal constructor(
   private var onClosed: (() -> Unit)? = null
   private val cancelLock = Any()
   private var closeable: AutoCloseable? = null
-  private var closed = false
   @Volatile private var terminated = false
+  // Catch RuntimeException around Looper.getMainLooper() so non-Robolectric JVM unit tests work.
   private val mainLooper: Looper? =
       try {
         Looper.getMainLooper()
@@ -2500,7 +2538,7 @@ internal constructor(
 
   internal fun attachOnClosed(onClosed: () -> Unit) {
     kotlin.synchronized(cancelLock) {
-      if (!closed && !terminated) {
+      if (!terminated) {
         this.onClosed = onClosed
       }
     }
@@ -2510,12 +2548,10 @@ internal constructor(
     if (handle == null) return
     val shouldClose =
         kotlin.synchronized(cancelLock) {
-          if (closed) {
+          if (terminated) {
             true
           } else {
-            if (!terminated) {
-              closeable = handle
-            }
+            closeable = handle
             false
           }
         }
@@ -2534,7 +2570,7 @@ internal constructor(
     }
   }
 
-  fun error(code: String, message: String?, details: Any?) {
+  fun error(code: String, message: String? = null, details: Any? = null) {
     terminate(
         listOf(
             subscriptionId,
@@ -2550,29 +2586,33 @@ internal constructor(
   }
 
   private fun terminate(frame: List<Any?>) {
-    val closedCallback =
-        kotlin.synchronized(cancelLock) {
-          if (terminated) return@synchronized null
-          terminated = true
-          closeable = null
-          val current = onClosed
-          onClosed = null
-          current
-        } ?: return
-    closedCallback.invoke()
-    val ch = channelRef.get() ?: return
-    dispatchToMain {
-      if (channelRef.getAndSet(null) != null) {
-        ch.send(frame)
+    var closedCallback: (() -> Unit)? = null
+    var toClose: AutoCloseable? = null
+    kotlin.synchronized(cancelLock) {
+      if (terminated) return
+      terminated = true
+      closedCallback = onClosed
+      onClosed = null
+      toClose = closeable
+      closeable = null
+    }
+    closedCallback?.invoke()
+    val ch = channelRef.get()
+    if (ch != null) {
+      dispatchToMain {
+        if (channelRef.getAndSet(null) != null) {
+          ch.send(frame)
+        }
       }
     }
+    toClose?.close()
   }
 
   internal fun close() {
     val toClose =
         kotlin.synchronized(cancelLock) {
+          if (terminated) return
           terminated = true
-          closed = true
           onClosed = null
           val current = closeable
           closeable = null
@@ -2672,7 +2712,6 @@ internal constructor(
 
   void _writeHostStreamMessageHandler(
     Indent indent, {
-    required InternalKotlinOptions generatorOptions,
     required String name,
     required String channelName,
     required List<Parameter> parameters,
@@ -2681,41 +2720,29 @@ internal constructor(
   }) {
     final String returnTypeString = _nullSafeKotlinTypeForDartType(returnType);
     final requestParam = parameters.isEmpty ? '_' : 'request';
-    indent.writeScoped('streamRegistry.setUpControlChannel(', ')', () {
+    final setUpCall = isAsynchronousCallback
+        ? 'streamRegistry.setUpCallbackChannel<$returnTypeString>('
+        : 'streamRegistry.setUpFlowChannel(';
+    final lambdaHeader = isAsynchronousCallback
+        ? 'if (api == null) null else { $requestParam, sink ->'
+        : 'if (api == null) null else { $requestParam ->';
+    indent.writeScoped(setUpCall, ')', () {
       indent.writeln('binaryMessenger,');
       indent.writeln('"$channelName",');
       indent.writeln('codec,');
-      indent.writeScoped(
-        'if (api == null) null else { eventsChannel, eventsChannelName, subscriptionId, $requestParam ->',
-        '},',
-        () {
-          final methodArguments = <String>[];
-          enumerate(parameters, (int index, NamedType arg) {
-            final String argName = _getSafeArgumentName(index, arg);
-            final argIndex = 'request[${index + 2}]';
-            indent.writeln('val $argName = ${_castForceUnwrap(argIndex, arg.type, indent)}');
-            methodArguments.add(argName);
-          });
-          if (isAsynchronousCallback) {
-            final callArgs = <String>[...methodArguments, 'sink'];
-            indent.writeScoped(
-              'streamRegistry.listenCallback<$returnTypeString>(binaryMessenger, eventsChannel, eventsChannelName, subscriptionId) { sink ->',
-              '}',
-              () {
-                indent.writeln('api.$name(${callArgs.join(', ')})');
-              },
-            );
-          } else {
-            indent.writeScoped(
-              'streamRegistry.collectFlow(binaryMessenger, eventsChannel, eventsChannelName, subscriptionId) {',
-              '}',
-              () {
-                indent.writeln('api.$name(${methodArguments.join(', ')})');
-              },
-            );
-          }
-        },
-      );
+      indent.writeScoped(lambdaHeader, '},', () {
+        final methodArguments = <String>[];
+        enumerate(parameters, (int index, NamedType arg) {
+          final String argName = _getSafeArgumentName(index, arg);
+          final argIndex = 'request[${index + 2}]';
+          indent.writeln('val $argName = ${_castForceUnwrap(argIndex, arg.type, indent)}');
+          methodArguments.add(argName);
+        });
+        if (isAsynchronousCallback) {
+          methodArguments.add('sink');
+        }
+        indent.writeln('api.$name(${methodArguments.join(', ')})');
+      });
     });
   }
 

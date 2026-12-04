@@ -4426,7 +4426,7 @@ if (wrapped == null) {
     final String returnTypeString = addGenericTypes(returnType);
     final String? arguments = _getArgumentsForMethodCall(parameters);
     final listArgs = arguments == null ? 'const <Object?>[]' : '<Object?>[$arguments]';
-    final String eventCast = _castValue('event', returnType);
+    final String eventCast = _castValue('${varNamePrefix}event', returnType);
     indent.writeScoped('Stream<$returnTypeString> $name($argSignature) {', '}', () {
       indent.writeln("final ${varNamePrefix}channelName = '$channelName\$$_suffixVarName';");
       indent.writeScoped('return _pigeonChannelStream<$returnTypeString>(', ');', () {
@@ -4434,7 +4434,7 @@ if (wrapped == null) {
         indent.writeln('codec: $pigeonChannelCodec,');
         indent.writeln('binaryMessenger: ${varNamePrefix}binaryMessenger,');
         indent.writeln('arguments: $listArgs,');
-        indent.writeln('decodeEvent: (Object? event) => $eventCast,');
+        indent.writeln('decodeEvent: (Object? ${varNamePrefix}event) => $eventCast,');
       });
     });
   }
@@ -4499,15 +4499,19 @@ class _PigeonChannelStreamRouter {
   }) {
     final (BinaryMessenger, String) key = (binaryMessenger, eventsChannelName);
     final _PigeonChannelStreamRouter? router = _routers[key];
-    if (router == null) {
-      return false;
-    }
-    final bool removed = router._subscriptions.remove(subscriptionId) != null;
-    if (router._subscriptions.isEmpty) {
+    return router?._removeSubscription(key, subscriptionId) != null;
+  }
+
+  _PigeonStreamSubscriptionHandler? _removeSubscription(
+    (BinaryMessenger, String) key,
+    int subscriptionId,
+  ) {
+    final _PigeonStreamSubscriptionHandler? handler = _subscriptions.remove(subscriptionId);
+    if (_subscriptions.isEmpty) {
       _routers.remove(key);
-      router.channel.setMessageHandler(null);
+      channel.setMessageHandler(null);
     }
-    return removed;
+    return handler;
   }
 
   void _attach((BinaryMessenger, String) key) {
@@ -4520,22 +4524,20 @@ class _PigeonChannelStreamRouter {
           final _PigeonStreamSubscriptionHandler? handler = _subscriptions[subscriptionId];
           handler?.onData(frame[2]);
         case _errorFrameKind:
-          final _PigeonStreamSubscriptionHandler? handler = _subscriptions.remove(subscriptionId);
-          if (_subscriptions.isEmpty) {
-            _routers.remove(key);
-            channel.setMessageHandler(null);
-          }
+          final _PigeonStreamSubscriptionHandler? handler = _removeSubscription(
+            key,
+            subscriptionId,
+          );
           handler?.onError(
             frame[2]! as String,
             frame[3] as String?,
             frame[4],
           );
         case _doneFrameKind:
-          final _PigeonStreamSubscriptionHandler? handler = _subscriptions.remove(subscriptionId);
-          if (_subscriptions.isEmpty) {
-            _routers.remove(key);
-            channel.setMessageHandler(null);
-          }
+          final _PigeonStreamSubscriptionHandler? handler = _removeSubscription(
+            key,
+            subscriptionId,
+          );
           handler?.onDone();
       }
       return null;
@@ -4560,7 +4562,7 @@ Stream<T> _pigeonChannelStream<T>({
   int? subscriptionId;
   bool terminatedFromHost = false;
   controller = StreamController<T>(
-    onListen: () {
+    onListen: () async {
       final int id = _PigeonChannelStreamRouter.register(
         eventsChannelName: eventsChannelName,
         codec: codec,
@@ -4594,28 +4596,26 @@ Stream<T> _pigeonChannelStream<T>({
         ),
       );
       subscriptionId = id;
-      () async {
-        try {
-          final List<Object?>? replyList =
-              await controlChannel.send(<Object?>['listen', id, ...arguments]) as List<Object?>?;
-          _extractReplyValueOrThrow(
-            replyList,
-            controlChannelName,
-            isNullValid: true,
-          );
-        } catch (e, st) {
-          final bool wasActive = _PigeonChannelStreamRouter.unregister(
-            eventsChannelName: eventsChannelName,
-            binaryMessenger: controlChannel.binaryMessenger,
-            subscriptionId: id,
-          );
-          if (wasActive && !controller.isClosed) {
-            terminatedFromHost = true;
-            controller.addError(e, st);
-            unawaited(controller.close());
-          }
+      try {
+        final List<Object?>? replyList =
+            await controlChannel.send(<Object?>['listen', id, ...arguments]) as List<Object?>?;
+        _extractReplyValueOrThrow(
+          replyList,
+          controlChannelName,
+          isNullValid: true,
+        );
+      } catch (e, st) {
+        final bool wasActive = _PigeonChannelStreamRouter.unregister(
+          eventsChannelName: eventsChannelName,
+          binaryMessenger: controlChannel.binaryMessenger,
+          subscriptionId: id,
+        );
+        if (wasActive && !controller.isClosed) {
+          terminatedFromHost = true;
+          controller.addError(e, st);
+          unawaited(controller.close());
         }
-      }();
+      }
     },
     onCancel: () async {
       final int? id = subscriptionId;

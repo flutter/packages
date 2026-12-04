@@ -49,7 +49,8 @@ class _Static {
 const Object async = _Asynchronous();
 
 /// Metadata to annotate an Api method as asynchronous using callback-based completions,
-/// or (on `Stream<T>` `@HostApi` methods) using a callback-based event sink and cancellation handle.
+/// or (on `Stream<T>` `@HostApi` methods) using a callback-based event sink and cleanup handle
+/// (invoked on Dart cancel, API teardown, `endOfStream`, or `error`).
 const Object asyncCallback = _Asynchronous(useCallback: true);
 
 /// Metadata to annotate the field of a ProxyApi as an Attached Field.
@@ -99,10 +100,10 @@ class ConfigurePigeon {
 /// generated host-platform interface.
 ///
 /// Methods on a [HostApi] can return synchronous/asynchronous values (exposed
-/// as `Future`s in Dart) or `Stream<T>` (supported in the Dart, Kotlin, and
-/// Swift generators, generating `Flow<T>` in Kotlin and
-/// `AsyncThrowingStream<T, Error>` in Swift, or an event sink when annotated
-/// with [asyncCallback]).
+/// as `Future`s in Dart) or `Stream<T>` (supported on the platform-channel
+/// Dart, Kotlin, and Swift generators—not Native Interop `useFfi`/`useJni`—
+/// generating `Flow<T>` in Kotlin and `AsyncThrowingStream<T, Error>` in Swift,
+/// or an event sink when annotated with [asyncCallback]).
 class HostApi {
   /// Parametric constructor for [HostApi].
   const HostApi({

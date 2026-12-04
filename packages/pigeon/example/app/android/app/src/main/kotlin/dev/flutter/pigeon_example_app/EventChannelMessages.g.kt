@@ -281,7 +281,7 @@ private class EventChannelMessagesPigeonStreamRegistry {
     }
   }
 
-  fun setUpControlChannel(
+  private fun setUpControlChannel(
       binaryMessenger: BinaryMessenger,
       channelName: String,
       codec: MessageCodec<Any?>,
@@ -331,7 +331,27 @@ private class EventChannelMessagesPigeonStreamRegistry {
     }
   }
 
-  fun <T> collectFlow(
+  fun <T> setUpFlowChannel(
+      binaryMessenger: BinaryMessenger,
+      channelName: String,
+      codec: MessageCodec<Any?>,
+      flowProvider: ((List<Any?>) -> Flow<T>)?,
+  ) {
+    setUpControlChannel(
+        binaryMessenger,
+        channelName,
+        codec,
+        flowProvider?.let { provider ->
+          { eventsChannel, eventsChannelName, subscriptionId, request ->
+            collectFlow(binaryMessenger, eventsChannel, eventsChannelName, subscriptionId) {
+              provider(request)
+            }
+          }
+        },
+    )
+  }
+
+  private fun <T> collectFlow(
       binaryMessenger: BinaryMessenger,
       eventsChannel: BasicMessageChannel<Any?>,
       eventsChannelName: String,
@@ -500,18 +520,11 @@ interface EventStreamHostApi {
     ) {
       val separatedMessageChannelSuffix =
           if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
-      streamRegistry.setUpControlChannel(
+      streamRegistry.setUpFlowChannel(
           binaryMessenger,
           "dev.flutter.pigeon.pigeon_example_package.EventStreamHostApi.streamEvents$separatedMessageChannelSuffix",
           codec,
-          if (api == null) null
-          else
-              { eventsChannel, eventsChannelName, subscriptionId, _ ->
-                streamRegistry.collectFlow(
-                    binaryMessenger, eventsChannel, eventsChannelName, subscriptionId) {
-                      api.streamEvents()
-                    }
-              },
+          if (api == null) null else { _ -> api.streamEvents() },
       )
     }
   }

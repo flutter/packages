@@ -456,10 +456,11 @@ internal class AsyncHandlersTest {
     val api = mockk<StreamHostTestApi>()
 
     var capturedSink: EventChannelTestsPigeonEventSink<String>? = null
+    var closeCount = 0
     every { api.streamViaCallback("cb", 1L, any()) } answers
         {
           capturedSink = arg(2)
-          AutoCloseable {}
+          AutoCloseable { closeCount++ }
         }
 
     StreamHostTestApi.setUp(messenger, api)
@@ -475,8 +476,10 @@ internal class AsyncHandlersTest {
         listOf(listOf(6L, 0L, "first"), listOf(6L, 1L, "err_code", "err_msg", "err_det")),
         frames,
     )
+    assertEquals(1, closeCount)
 
     StreamHostTestApi.setUp(messenger, null)
+    assertEquals(1, closeCount)
   }
 
   @Test
@@ -486,10 +489,11 @@ internal class AsyncHandlersTest {
     val api = mockk<StreamHostTestApi>()
 
     var capturedSink: EventChannelTestsPigeonEventSink<String>? = null
+    var closeCount = 0
     every { api.streamViaCallback("cb", 1L, any()) } answers
         {
           capturedSink = arg(2)
-          AutoCloseable {}
+          AutoCloseable { closeCount++ }
         }
 
     StreamHostTestApi.setUp(messenger, api)
@@ -500,22 +504,24 @@ internal class AsyncHandlersTest {
     doneSink.endOfStream()
     doneSink.success("ignored-after-done")
     assertEquals(listOf(listOf(7L, 2L)), frames)
+    assertEquals(1, closeCount)
 
     StreamHostTestApi.setUp(messenger, null)
+    assertEquals(1, closeCount)
   }
 
   @Test
-  fun testHostStreamCallbackSyncEndOfStreamDoesNotInvokeCloseable() {
+  fun testHostStreamCallbackSyncEndOfStreamInvokesCloseableOnce() {
     val frames = mutableListOf<List<Any?>>()
     val (messenger, slots) = mockStreamMessenger(listOf(STREAM_CALLBACK_CHANNEL), frames)
     val api = mockk<StreamHostTestApi>()
 
-    var syncClosed = false
+    var closeCount = 0
     every { api.streamViaCallback("sync-done", 1L, any()) } answers
         {
           val sink = arg<EventChannelTestsPigeonEventSink<String>>(2)
           sink.endOfStream()
-          AutoCloseable { syncClosed = true }
+          AutoCloseable { closeCount++ }
         }
 
     StreamHostTestApi.setUp(messenger, api)
@@ -523,12 +529,11 @@ internal class AsyncHandlersTest {
 
     assertEquals(listOf(null), sendStreamControl(handler, listOf("listen", 11L, "sync-done", 1L)))
     assertEquals(listOf(listOf(11L, 2L)), frames)
-    assertFalse(syncClosed)
+    assertEquals(1, closeCount)
 
-    // Teardown must also not invoke the closeable, verifying synchronous endOfStream() cleared the
-    // registration.
+    // Teardown must not invoke the closeable a second time.
     StreamHostTestApi.setUp(messenger, null)
-    assertFalse(syncClosed)
+    assertEquals(1, closeCount)
   }
 
   @Test

@@ -57,9 +57,10 @@ If asynchronous methods are needed, two annotations are available:
 
 ### Streaming Data (`Stream<T>`)
 
-`@HostApi()` methods can return `Stream<T>` (supported on the Dart, Kotlin, and Swift generators)
-to stream sequences of values from the host platform to Flutter, with full support for typed
-method arguments and per-subscription cancellation:
+`@HostApi()` methods can return `Stream<T>` (supported on the platform-channel Dart, Kotlin, and
+Swift generators; not yet supported with Native Interop `useFfi`/`useJni`) to stream sequences of
+values from the host platform to Flutter, with full support for typed method arguments and
+per-subscription cancellation:
 
 * **Default (Structured Concurrency)**: Generates `Flow<T>` in Kotlin and
   `AsyncThrowingStream<T, Error>` in Swift. Cancelling the Dart `StreamSubscription` cancels the
@@ -67,9 +68,9 @@ method arguments and per-subscription cancellation:
 * **`@asyncCallback` (Callback Event Sink)**: Generates a `<FilePrefix>PigeonEventSink<T>`
   (`success`, `error`, `endOfStream`) parameter—prefixed with `fileSpecificClassNameComponent`
   (which defaults to the output filename, e.g., `MessagesPigeonEventSink<T>`)—and returns an
-  optional cancellation handle (`AutoCloseable?` in Kotlin, `(() -> Void)?` in Swift) that runs
-  when the Dart `StreamSubscription` is cancelled — useful when bridging callback- or
-  listener-based platform SDKs.
+  optional cleanup handle (`AutoCloseable?` in Kotlin, `(() -> Void)?` in Swift) that runs
+  once when the stream is cancelled, torn down, completed, or errored — useful when bridging
+  callback- or listener-based platform SDKs.
 
 [Example](./example/README.md#event-channel-example) | [Migrating from `@EventChannelApi`](./skills/event-channel-to-stream-migration/SKILL.md).
 

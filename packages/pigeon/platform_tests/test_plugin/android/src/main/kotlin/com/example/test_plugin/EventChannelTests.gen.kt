@@ -300,7 +300,7 @@ private class EventChannelTestsPigeonStreamRegistry {
     }
   }
 
-  fun setUpControlChannel(
+  private fun setUpControlChannel(
       binaryMessenger: BinaryMessenger,
       channelName: String,
       codec: MessageCodec<Any?>,
@@ -351,7 +351,27 @@ private class EventChannelTestsPigeonStreamRegistry {
     }
   }
 
-  fun <T> collectFlow(
+  fun <T> setUpFlowChannel(
+      binaryMessenger: BinaryMessenger,
+      channelName: String,
+      codec: MessageCodec<Any?>,
+      flowProvider: ((List<Any?>) -> Flow<T>)?,
+  ) {
+    setUpControlChannel(
+        binaryMessenger,
+        channelName,
+        codec,
+        flowProvider?.let { provider ->
+          { eventsChannel, eventsChannelName, subscriptionId, request ->
+            collectFlow(binaryMessenger, eventsChannel, eventsChannelName, subscriptionId) {
+              provider(request)
+            }
+          }
+        },
+    )
+  }
+
+  private fun <T> collectFlow(
       binaryMessenger: BinaryMessenger,
       eventsChannel: BasicMessageChannel<Any?>,
       eventsChannelName: String,
@@ -392,7 +412,28 @@ private class EventChannelTestsPigeonStreamRegistry {
     job.start()
   }
 
-  fun <T> listenCallback(
+  fun <T> setUpCallbackChannel(
+      binaryMessenger: BinaryMessenger,
+      channelName: String,
+      codec: MessageCodec<Any?>,
+      starter: ((List<Any?>, EventChannelTestsPigeonEventSink<T>) -> AutoCloseable?)?,
+  ) {
+    setUpControlChannel(
+        binaryMessenger,
+        channelName,
+        codec,
+        starter?.let { handler ->
+          { eventsChannel, eventsChannelName, subscriptionId, request ->
+            listenCallback<T>(binaryMessenger, eventsChannel, eventsChannelName, subscriptionId) {
+                sink ->
+              handler(request, sink)
+            }
+          }
+        },
+    )
+  }
+
+  private fun <T> listenCallback(
       binaryMessenger: BinaryMessenger,
       eventsChannel: BasicMessageChannel<Any?>,
       eventsChannelName: String,
@@ -426,8 +467,8 @@ internal constructor(
   private var onClosed: (() -> Unit)? = null
   private val cancelLock = Any()
   private var closeable: AutoCloseable? = null
-  private var closed = false
   @Volatile private var terminated = false
+  // Catch RuntimeException around Looper.getMainLooper() so non-Robolectric JVM unit tests work.
   private val mainLooper: Looper? =
       try {
         Looper.getMainLooper()
@@ -439,7 +480,7 @@ internal constructor(
 
   internal fun attachOnClosed(onClosed: () -> Unit) {
     kotlin.synchronized(cancelLock) {
-      if (!closed && !terminated) {
+      if (!terminated) {
         this.onClosed = onClosed
       }
     }
@@ -449,12 +490,10 @@ internal constructor(
     if (handle == null) return
     val shouldClose =
         kotlin.synchronized(cancelLock) {
-          if (closed) {
+          if (terminated) {
             true
           } else {
-            if (!terminated) {
-              closeable = handle
-            }
+            closeable = handle
             false
           }
         }
@@ -474,7 +513,7 @@ internal constructor(
     }
   }
 
-  fun error(code: String, message: String?, details: Any?) {
+  fun error(code: String, message: String? = null, details: Any? = null) {
     terminate(
         listOf(
             subscriptionId,
@@ -490,29 +529,33 @@ internal constructor(
   }
 
   private fun terminate(frame: List<Any?>) {
-    val closedCallback =
-        kotlin.synchronized(cancelLock) {
-          if (terminated) return@synchronized null
-          terminated = true
-          closeable = null
-          val current = onClosed
-          onClosed = null
-          current
-        } ?: return
-    closedCallback.invoke()
-    val ch = channelRef.get() ?: return
-    dispatchToMain {
-      if (channelRef.getAndSet(null) != null) {
-        ch.send(frame)
+    var closedCallback: (() -> Unit)? = null
+    var toClose: AutoCloseable? = null
+    kotlin.synchronized(cancelLock) {
+      if (terminated) return
+      terminated = true
+      closedCallback = onClosed
+      onClosed = null
+      toClose = closeable
+      closeable = null
+    }
+    closedCallback?.invoke()
+    val ch = channelRef.get()
+    if (ch != null) {
+      dispatchToMain {
+        if (channelRef.getAndSet(null) != null) {
+          ch.send(frame)
+        }
       }
     }
+    toClose?.close()
   }
 
   internal fun close() {
     val toClose =
         kotlin.synchronized(cancelLock) {
+          if (terminated) return
           terminated = true
-          closed = true
           onClosed = null
           val current = closeable
           closeable = null
@@ -1214,88 +1257,62 @@ interface StreamHostTestApi {
     ) {
       val separatedMessageChannelSuffix =
           if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
-      streamRegistry.setUpControlChannel(
+      streamRegistry.setUpFlowChannel(
           binaryMessenger,
           "dev.flutter.pigeon.pigeon_integration_tests.StreamHostTestApi.streamNumbers$separatedMessageChannelSuffix",
           codec,
           if (api == null) null
           else
-              { eventsChannel, eventsChannelName, subscriptionId, request ->
+              { request ->
                 val countArg = request[2] as Long
                 val startArg = request[3] as Long
-                streamRegistry.collectFlow(
-                    binaryMessenger, eventsChannel, eventsChannelName, subscriptionId) {
-                      api.streamNumbers(countArg, startArg)
-                    }
+                api.streamNumbers(countArg, startArg)
               },
       )
-      streamRegistry.setUpControlChannel(
+      streamRegistry.setUpFlowChannel(
           binaryMessenger,
           "dev.flutter.pigeon.pigeon_integration_tests.StreamHostTestApi.streamPlatformEvents$separatedMessageChannelSuffix",
           codec,
-          if (api == null) null
-          else
-              { eventsChannel, eventsChannelName, subscriptionId, _ ->
-                streamRegistry.collectFlow(
-                    binaryMessenger, eventsChannel, eventsChannelName, subscriptionId) {
-                      api.streamPlatformEvents()
-                    }
-              },
+          if (api == null) null else { _ -> api.streamPlatformEvents() },
       )
-      streamRegistry.setUpControlChannel(
+      streamRegistry.setUpFlowChannel(
           binaryMessenger,
           "dev.flutter.pigeon.pigeon_integration_tests.StreamHostTestApi.streamNullableInts$separatedMessageChannelSuffix",
           codec,
-          if (api == null) null
-          else
-              { eventsChannel, eventsChannelName, subscriptionId, _ ->
-                streamRegistry.collectFlow(
-                    binaryMessenger, eventsChannel, eventsChannelName, subscriptionId) {
-                      api.streamNullableInts()
-                    }
-              },
+          if (api == null) null else { _ -> api.streamNullableInts() },
       )
-      streamRegistry.setUpControlChannel(
+      streamRegistry.setUpFlowChannel(
           binaryMessenger,
           "dev.flutter.pigeon.pigeon_integration_tests.StreamHostTestApi.streamError$separatedMessageChannelSuffix",
           codec,
           if (api == null) null
           else
-              { eventsChannel, eventsChannelName, subscriptionId, request ->
+              { request ->
                 val customErrorArg = request[2] as Boolean
-                streamRegistry.collectFlow(
-                    binaryMessenger, eventsChannel, eventsChannelName, subscriptionId) {
-                      api.streamError(customErrorArg)
-                    }
+                api.streamError(customErrorArg)
               },
       )
-      streamRegistry.setUpControlChannel(
+      streamRegistry.setUpFlowChannel(
           binaryMessenger,
           "dev.flutter.pigeon.pigeon_integration_tests.StreamHostTestApi.streamNullableEnumMap$separatedMessageChannelSuffix",
           codec,
           if (api == null) null
           else
-              { eventsChannel, eventsChannelName, subscriptionId, request ->
+              { request ->
                 val filterArg = request[2] as Map<EventEnum?, String?>?
-                streamRegistry.collectFlow(
-                    binaryMessenger, eventsChannel, eventsChannelName, subscriptionId) {
-                      api.streamNullableEnumMap(filterArg)
-                    }
+                api.streamNullableEnumMap(filterArg)
               },
       )
-      streamRegistry.setUpControlChannel(
+      streamRegistry.setUpCallbackChannel<String>(
           binaryMessenger,
           "dev.flutter.pigeon.pigeon_integration_tests.StreamHostTestApi.streamViaCallback$separatedMessageChannelSuffix",
           codec,
           if (api == null) null
           else
-              { eventsChannel, eventsChannelName, subscriptionId, request ->
+              { request, sink ->
                 val prefixArg = request[2] as String
                 val countArg = request[3] as Long
-                streamRegistry.listenCallback<String>(
-                    binaryMessenger, eventsChannel, eventsChannelName, subscriptionId) { sink ->
-                      api.streamViaCallback(prefixArg, countArg, sink)
-                    }
+                api.streamViaCallback(prefixArg, countArg, sink)
               },
       )
       run {

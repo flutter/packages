@@ -3755,6 +3755,36 @@ abstract class Api {
         contains('Dart native interop does not support Stream return types'),
       );
     });
+
+    test('parses multiple @HostApi classes with colliding Stream method names', () {
+      const code = '''
+@HostApi()
+abstract class FirstStreamApi {
+  Stream<int> watch();
+  @asyncCallback
+  Stream<String> events(String filter);
+}
+
+@HostApi()
+abstract class SecondStreamApi {
+  Stream<String> watch();
+  @asyncCallback
+  Stream<int> events(int limit);
+}
+''';
+      final ParseResults results = parseSource(code);
+      expect(results.errors, isEmpty);
+      expect(results.root.apis.length, 2);
+      expect(results.root.containsHostStream, isTrue);
+      final first = results.root.apis[0] as AstHostApi;
+      final second = results.root.apis[1] as AstHostApi;
+      expect(first.name, 'FirstStreamApi');
+      expect(second.name, 'SecondStreamApi');
+      expect(first.methods.map((Method m) => m.name), <String>['watch', 'events']);
+      expect(second.methods.map((Method m) => m.name), <String>['watch', 'events']);
+      expect(first.methods.every((Method m) => m.isStream), isTrue);
+      expect(second.methods.every((Method m) => m.isStream), isTrue);
+    });
   });
 
   group('JNIgen execution and error reporting', () {

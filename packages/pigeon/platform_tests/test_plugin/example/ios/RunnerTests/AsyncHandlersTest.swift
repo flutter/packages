@@ -177,6 +177,13 @@ struct AsyncHandlersTest {
     await oldCancelled.wait()
     #expect(oldCancelled.isSignaled)
     #expect(!replacementCancelled.isSignaled)
+
+    try await sendStreamControl(
+      messenger,
+      channel: Self.streamNumbersChannel,
+      args: ["cancel", Int64(0)])
+    await replacementCancelled.wait()
+    #expect(replacementCancelled.isSignaled)
   }
 
   @Test
@@ -308,6 +315,8 @@ struct AsyncHandlersTest {
     let codec = EventChannelTestsPigeonCodec.shared
     let messenger = StreamRecordingBinaryMessenger(codec: codec)
     let api = MockStreamHostTestApi()
+    let errorCleanup = StreamCancelSignal()
+    api.onCallbackCancelled = { errorCleanup.signal() }
     StreamHostTestApiSetup.setUp(binaryMessenger: messenger, api: api)
     defer { StreamHostTestApiSetup.setUp(binaryMessenger: messenger, api: nil) }
 
@@ -325,6 +334,7 @@ struct AsyncHandlersTest {
     #expect(cbErrFrames[0][2] as? String == "first")
     #expect(cbErrFrames[1][1] as? Int64 == 1)
     #expect(cbErrFrames[1][2] as? String == "err_code")
+    #expect(errorCleanup.isSignaled)
   }
 
   @Test
@@ -332,6 +342,8 @@ struct AsyncHandlersTest {
     let codec = EventChannelTestsPigeonCodec.shared
     let messenger = StreamRecordingBinaryMessenger(codec: codec)
     let api = MockStreamHostTestApi()
+    let doneCleanup = StreamCancelSignal()
+    api.onCallbackCancelled = { doneCleanup.signal() }
     StreamHostTestApiSetup.setUp(binaryMessenger: messenger, api: api)
     defer { StreamHostTestApiSetup.setUp(binaryMessenger: messenger, api: nil) }
 
@@ -346,10 +358,11 @@ struct AsyncHandlersTest {
     try #require(cbDoneFrames.count == 1)
     #expect(cbDoneFrames[0][0] as? Int64 == 8)
     #expect(cbDoneFrames[0][1] as? Int64 == 2)
+    #expect(doneCleanup.isSignaled)
   }
 
   @Test
-  func hostStreamCallbackSyncEndOfStreamDoesNotInvokeCancel() async throws {
+  func hostStreamCallbackSyncEndOfStreamInvokesCancelOnce() async throws {
     let codec = EventChannelTestsPigeonCodec.shared
     let messenger = StreamRecordingBinaryMessenger(codec: codec)
     let api = MockStreamHostTestApi()
@@ -365,11 +378,11 @@ struct AsyncHandlersTest {
     try #require(syncDoneFrames.count == 1)
     #expect(syncDoneFrames[0][0] as? Int64 == 9)
     #expect(syncDoneFrames[0][1] as? Int64 == 2)
-    #expect(!syncDoneCancelled.isSignaled)
+    #expect(syncDoneCancelled.signalCount == 1)
 
-    // Teardown must also not fire cancel, verifying synchronous endOfStream() cleared registration.
+    // Teardown must not fire cancel a second time.
     StreamHostTestApiSetup.setUp(binaryMessenger: messenger, api: nil)
-    #expect(!syncDoneCancelled.isSignaled)
+    #expect(syncDoneCancelled.signalCount == 1)
   }
 
   @Test
@@ -532,22 +545,24 @@ private final class StreamRecordingBinaryMessenger: NSObject, FlutterBinaryMesse
 
 private final class StreamCancelSignal: @unchecked Sendable {
   private let lock = NSLock()
-  private var _signaled = false
+  private var _signalCount = 0
   private var waiters: [CheckedContinuation<Void, Never>] = []
 
   var isSignaled: Bool {
-    lock.lock()
-    defer { lock.unlock() }
-    return _signaled
+    lock.withLock { _signalCount > 0 }
+  }
+
+  var signalCount: Int {
+    lock.withLock { _signalCount }
   }
 
   func signal() {
-    var toResume: [CheckedContinuation<Void, Never>] = []
-    lock.lock()
-    _signaled = true
-    toResume = waiters
-    waiters.removeAll()
-    lock.unlock()
+    let toResume = lock.withLock { () -> [CheckedContinuation<Void, Never>] in
+      _signalCount += 1
+      let pending = waiters
+      waiters.removeAll()
+      return pending
+    }
     for continuation in toResume {
       continuation.resume()
     }
@@ -555,14 +570,13 @@ private final class StreamCancelSignal: @unchecked Sendable {
 
   func wait() async {
     await withCheckedContinuation { continuation in
-      var alreadySignaled = false
-      lock.lock()
-      if _signaled {
-        alreadySignaled = true
-      } else {
+      let alreadySignaled = lock.withLock { () -> Bool in
+        if _signalCount > 0 {
+          return true
+        }
         waiters.append(continuation)
+        return false
       }
-      lock.unlock()
       if alreadySignaled {
         continuation.resume()
       }

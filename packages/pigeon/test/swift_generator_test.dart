@@ -2671,9 +2671,9 @@ void main() {
           ),
         );
         expect(code, contains('api.listenEvents(for: topicArg, sink: sink)'));
-        expect(code, contains('streamRegistry.setUpControlChannel('));
+        expect(code, contains('streamRegistry.setUpCallbackChannel('));
         expect(code, contains('controlChannel.setMessageHandler { message, reply in'));
-        expect(code, contains('streamRegistry.listenCallback('));
+        expect(code, contains('self.listenCallback('));
         expect(code, isNot(contains('PigeonStreamBox')));
         expect(code, isNot(contains('PigeonStreamTaskHandle')));
         expect(code, isNot(contains('func sendOnMain(')));
@@ -2759,7 +2759,7 @@ void main() {
         final code = sink.toString();
         expect(
           code,
-          contains('stream: api.watch(filter: filterArg, requiredFilter: requiredFilterArg!)'),
+          contains('return api.watch(filter: filterArg, requiredFilter: requiredFilterArg!)'),
         );
         expect(code, contains('let result = try api.echoFilter(filter: filterArg)'));
         expect(code, isNot(contains('filterArg!')));
@@ -2767,5 +2767,66 @@ void main() {
         expect(code, isNot(contains('continuation.resume(returning: result!)')));
       },
     );
+
+    test('generates multiple @HostApi protocols with colliding Stream method names', () {
+      final root = Root(
+        apis: <Api>[
+          AstHostApi(
+            name: 'FirstStreamApi',
+            methods: <Method>[
+              Method(
+                name: 'watch',
+                location: ApiLocation.host,
+                isStream: true,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration(baseName: 'int', isNullable: false),
+              ),
+            ],
+          ),
+          AstHostApi(
+            name: 'SecondStreamApi',
+            methods: <Method>[
+              Method(
+                name: 'watch',
+                location: ApiLocation.host,
+                isStream: true,
+                isAsynchronousCallback: true,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration(baseName: 'String', isNullable: false),
+              ),
+            ],
+          ),
+        ],
+        classes: <Class>[],
+        enums: <Enum>[],
+        containsHostApi: true,
+      );
+      final sink = StringBuffer();
+      const SwiftGenerator().generate(
+        const InternalSwiftOptions(
+          swiftOut: 'MultiStreams.g.swift',
+          fileSpecificClassNameComponent: 'MultiStreams',
+        ),
+        root,
+        sink,
+        dartPackageName: DEFAULT_PACKAGE_NAME,
+      );
+      final code = sink.toString();
+      expect(code, contains('protocol FirstStreamApi {'));
+      expect(code, contains('protocol SecondStreamApi {'));
+      expect(code, contains('func watch() -> AsyncThrowingStream<Int64, Error>'));
+      expect(
+        code,
+        contains('func watch(sink: MultiStreamsPigeonEventSink<String>) -> (() -> Void)?'),
+      );
+      expect(
+        code,
+        contains('final class MultiStreamsPigeonEventSink<ReturnType>: @unchecked Sendable'),
+      );
+      expect(code, contains('dev.flutter.pigeon.$DEFAULT_PACKAGE_NAME.FirstStreamApi.watch'));
+      expect(code, contains('dev.flutter.pigeon.$DEFAULT_PACKAGE_NAME.SecondStreamApi.watch'));
+      expect('class MultiStreamsPigeonStreamRegistry'.allMatches(code).length, 1);
+      expect('class MultiStreamsPigeonEventSink'.allMatches(code).length, 1);
+    });
   });
 }

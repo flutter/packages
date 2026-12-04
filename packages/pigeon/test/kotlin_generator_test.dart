@@ -2834,5 +2834,62 @@ void main() {
       expect(code, contains('class CallbackOnlyPigeonEventSink<T>'));
       expect(code, isNot(contains('kotlinx.coroutines')));
     });
+
+    test('generates multiple @HostApi interfaces with colliding Stream method names', () {
+      final root = Root(
+        apis: <Api>[
+          AstHostApi(
+            name: 'FirstStreamApi',
+            methods: <Method>[
+              Method(
+                name: 'watch',
+                location: ApiLocation.host,
+                isStream: true,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration(baseName: 'int', isNullable: false),
+              ),
+            ],
+          ),
+          AstHostApi(
+            name: 'SecondStreamApi',
+            methods: <Method>[
+              Method(
+                name: 'watch',
+                location: ApiLocation.host,
+                isStream: true,
+                isAsynchronousCallback: true,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration(baseName: 'String', isNullable: false),
+              ),
+            ],
+          ),
+        ],
+        classes: <Class>[],
+        enums: <Enum>[],
+        containsHostApi: true,
+      );
+      final sink = StringBuffer();
+      const KotlinGenerator().generate(
+        const InternalKotlinOptions(
+          kotlinOut: 'MultiStreams.g.kt',
+          fileSpecificClassNameComponent: 'MultiStreams',
+        ),
+        root,
+        sink,
+        dartPackageName: DEFAULT_PACKAGE_NAME,
+      );
+      final code = sink.toString();
+      expect(code, contains('interface FirstStreamApi {'));
+      expect(code, contains('interface SecondStreamApi {'));
+      expect(code, contains('fun watch(): Flow<Long>'));
+      expect(
+        code,
+        contains('fun watch(sink: MultiStreamsPigeonEventSink<String>): AutoCloseable?'),
+      );
+      expect(code, contains('dev.flutter.pigeon.$DEFAULT_PACKAGE_NAME.FirstStreamApi.watch'));
+      expect(code, contains('dev.flutter.pigeon.$DEFAULT_PACKAGE_NAME.SecondStreamApi.watch'));
+      expect('class MultiStreamsPigeonStreamRegistry'.allMatches(code).length, 1);
+      expect('class MultiStreamsPigeonEventSink<T>'.allMatches(code).length, 1);
+    });
   });
 }

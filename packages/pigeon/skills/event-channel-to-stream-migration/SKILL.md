@@ -115,32 +115,19 @@ override fun streamInts(count: Long): Flow<Long> = flow {
 override fun streamEvents(
     sink: MessagesPigeonEventSink<PlatformEvent>,
 ): AutoCloseable {
-  val cleanedUp = AtomicBoolean(false)
-  lateinit var listener: MyListener
-  fun cleanup() {
-    if (cleanedUp.compareAndSet(false, true)) {
-      sdk.unregister(listener)
-    }
-  }
-  listener = MyListener(
+  val listener = MyListener(
       onEvent = { sink.success(it) },
-      onError = {
-        cleanup()
-        sink.error("ERR_CODE", it.message, null)
-      },
-      onComplete = {
-        cleanup()
-        sink.endOfStream()
-      },
+      onError = { sink.error("ERR_CODE", it.message) },
+      onComplete = { sink.endOfStream() },
   )
   sdk.register(listener)
-  return AutoCloseable { cleanup() }
+  return AutoCloseable { sdk.unregister(listener) }
 }
 ```
 - **File-prefixed sink name**: The sink type is `<FilePrefix>PigeonEventSink<T>` (using `fileSpecificClassNameComponent`, which defaults to the PascalCase output filename, e.g. `MessagesPigeonEventSink<T>`).
-- **Renamed `error` parameters**: Kotlin's `sink.error(code, message, details)` replaces the old `(errorCode, errorMessage, errorDetails)` parameter names—update any named arguments.
+- **Renamed `error` parameters**: Kotlin's `sink.error(code, message = null, details = null)` replaces the old `(errorCode, errorMessage, errorDetails)` parameter names—update any named arguments.
 - **Thread safety**: `success`, `error`, and `endOfStream` marshal to the main `Looper` automatically and ignore calls after termination/cancellation.
-- **Cancellation handle**: The returned `AutoCloseable?` is invoked only on Dart cancel or `setUp(..., null)` teardown—not on normal `endOfStream()` or `error(...)` (unlike legacy `@EventChannelApi`, where `onCancel` also ran after `endOfStream()`). Unregister listeners in `onError`/`onComplete` as well as in the `AutoCloseable` to avoid leaks.
+- **Cleanup handle**: The returned `AutoCloseable?` is guaranteed to run at most once when the stream terminates via Dart cancel, `setUp(..., null)` teardown, `sink.endOfStream()`, or `sink.error(...)`.
 
 ---
 
@@ -175,34 +162,19 @@ func streamInts(count: Int64) -> AsyncThrowingStream<Int64, Error> {
 func streamEvents(
   sink: MessagesPigeonEventSink<PlatformEvent>
 ) -> (() -> Void)? {
-  let lock = NSLock()
-  var token: ObservationToken?
-  let cleanup: () -> Void = { [weak self] in
-    lock.lock()
-    let currentToken = token
-    token = nil
-    lock.unlock()
-    if let currentToken {
-      self?.sdk.removeObserver(currentToken)
-    }
-  }
-  token = sdk.observe(
+  let token = sdk.observe(
     onEvent: { sink.success($0) },
-    onError: {
-      cleanup()
-      sink.error(code: "ERR_CODE", message: $0.localizedDescription, details: nil)
-    },
-    onComplete: {
-      cleanup()
-      sink.endOfStream()
-    }
+    onError: { sink.error(code: "ERR_CODE", message: $0.localizedDescription) },
+    onComplete: { sink.endOfStream() }
   )
-  return cleanup
+  return { [weak self] in
+    self?.sdk.removeObserver(token)
+  }
 }
 ```
 - **File-prefixed sink name**: `<FilePrefix>PigeonEventSink<T>` (defaulting to the PascalCase output filename).
 - **Thread safety**: `success`, `error`, and `endOfStream` dispatch to `DispatchQueue.main` when called off-main and ignore calls after termination/cancellation.
-- **Cancellation closure**: The returned `(() -> Void)?` closure runs only on Dart cancel or `setUp(..., api: nil)` teardown—not on normal `endOfStream()` or `error(...)` (unlike legacy `@EventChannelApi`, where `onCancel` also ran after `endOfStream()`). Remove observers in `onError`/`onComplete` as well as in the returned closure to avoid leaks.
+- **Cleanup closure**: The returned `(() -> Void)?` closure is guaranteed to run at most once when the stream terminates via Dart cancel, `setUp(..., api: nil)` teardown, `sink.endOfStream()`, or `sink.error(...)`.
 
 ---
 
