@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes query parameters and fragment of a popped route leaking into the parent route's location.
+version: minor
