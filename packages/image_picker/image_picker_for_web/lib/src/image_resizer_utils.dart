@@ -8,7 +8,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 ///a function that checks if an image needs to be resized or not
-bool imageResizeNeeded(double? maxWidth, double? maxHeight, int? imageQuality) {
+bool imageResizeNeeded(int? maxWidth, int? maxHeight, int? imageQuality) {
   return imageQuality != null
       ? isImageQualityValid(imageQuality)
       : (maxWidth != null || maxHeight != null);
@@ -24,7 +24,7 @@ bool isImageQualityValid(int imageQuality) {
 /// imageHeight is the height of  the image
 /// maxWidth is the maximum width of the scaled image
 /// maxHeight is the maximum height of the scaled image
-Size calculateSizeOfDownScaledImage(Size imageSize, double? maxWidth, double? maxHeight) {
+Size calculateSizeOfDownScaledImage(Size imageSize, int? maxWidth, int? maxHeight) {
   final double widthFactor = maxWidth != null ? imageSize.width / maxWidth : 1;
   final double heightFactor = maxHeight != null ? imageSize.height / maxHeight : 1;
   final double resizeFactor = max(widthFactor, heightFactor);

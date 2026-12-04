@@ -43,7 +43,7 @@ SourceCamera _convertCamera(CameraDevice camera) {
 }
 
 /// An implementation of [ImagePickerPlatform] for iOS.
-class ImagePickerIOS extends ImagePickerPlatform {
+base class ImagePickerIOS extends ImagePickerPlatform {
   /// Creates a new plugin implementation instance.
   ImagePickerIOS({@visibleForTesting ImagePickerApi? api}) : _hostApi = api ?? ImagePickerApi();
 
@@ -55,163 +55,58 @@ class ImagePickerIOS extends ImagePickerPlatform {
   }
 
   @override
-  Future<PickedFile?> pickImage({
-    required ImageSource source,
-    double? maxWidth,
-    double? maxHeight,
-    int? imageQuality,
-    CameraDevice preferredCameraDevice = CameraDevice.rear,
-  }) async {
-    final String? path = await _pickImageAsPath(
-      source: source,
-      options: ImagePickerOptions(
-        maxWidth: maxWidth,
-        maxHeight: maxHeight,
-        imageQuality: imageQuality,
-        preferredCameraDevice: preferredCameraDevice,
-      ),
-    );
-    return path != null ? PickedFile(path) : null;
-  }
-
-  @override
-  Future<XFile?> getImageFromSource({
+  Future<XFile?> pickImage({
     required ImageSource source,
     ImagePickerOptions options = const ImagePickerOptions(),
   }) async {
-    final String? path = await _pickImageAsPath(source: source, options: options);
-    return path != null ? XFile(path) : null;
-  }
+    _verifyImageOptions(options.imageOptions);
 
-  @override
-  Future<List<PickedFile>?> pickMultiImage({
-    double? maxWidth,
-    double? maxHeight,
-    int? imageQuality,
-  }) async {
-    final List<String> paths = await _pickMultiImageAsPath(
-      options: MultiImagePickerOptions(
-        imageOptions: ImageOptions(
-          maxWidth: maxWidth,
-          maxHeight: maxHeight,
-          imageQuality: imageQuality,
-        ),
-      ),
-    );
-    // Convert an empty list to a null return since that was the legacy behavior
-    // of this method.
-    if (paths.isEmpty) {
-      return null;
-    }
-
-    return paths.map((String path) => PickedFile(path)).toList();
-  }
-
-  @override
-  Future<List<XFile>> getMultiImageWithOptions({
-    MultiImagePickerOptions options = const MultiImagePickerOptions(),
-  }) async {
-    final List<String> paths = await _pickMultiImageAsPath(options: options);
-    return paths.map((String path) => XFile(path)).toList();
-  }
-
-  Future<List<String>> _pickMultiImageAsPath({
-    MultiImagePickerOptions options = const MultiImagePickerOptions(),
-  }) async {
-    final int? imageQuality = options.imageOptions.imageQuality;
-    if (imageQuality != null && (imageQuality < 0 || imageQuality > 100)) {
-      throw ArgumentError.value(imageQuality, 'imageQuality', 'must be between 0 and 100');
-    }
-
-    final double? maxWidth = options.imageOptions.maxWidth;
-    if (maxWidth != null && maxWidth < 0) {
-      throw ArgumentError.value(maxWidth, 'maxWidth', 'cannot be negative');
-    }
-
-    final double? maxHeight = options.imageOptions.maxHeight;
-    if (maxHeight != null && maxHeight < 0) {
-      throw ArgumentError.value(maxHeight, 'maxHeight', 'cannot be negative');
-    }
-
-    final int? limit = options.limit;
-    if (limit != null && limit < 2) {
-      throw ArgumentError.value(limit, 'limit', 'cannot be lower than 2');
-    }
-
-    return _hostApi.pickMultiImage(
-      MaxSize(width: maxWidth, height: maxHeight),
-      imageQuality,
-      options.imageOptions.requestFullMetadata,
-      limit,
-    );
-  }
-
-  Future<String?> _pickImageAsPath({
-    required ImageSource source,
-    ImagePickerOptions options = const ImagePickerOptions(),
-  }) {
-    final int? imageQuality = options.imageQuality;
-    if (imageQuality != null && (imageQuality < 0 || imageQuality > 100)) {
-      throw ArgumentError.value(imageQuality, 'imageQuality', 'must be between 0 and 100');
-    }
-
-    final double? maxHeight = options.maxHeight;
-    final double? maxWidth = options.maxWidth;
-    if (maxWidth != null && maxWidth < 0) {
-      throw ArgumentError.value(maxWidth, 'maxWidth', 'cannot be negative');
-    }
-
-    if (maxHeight != null && maxHeight < 0) {
-      throw ArgumentError.value(maxHeight, 'maxHeight', 'cannot be negative');
-    }
-
-    return _hostApi.pickImage(
+    final String? path = await _hostApi.pickImage(
       SourceSpecification(
         type: _convertSource(source),
         camera: _convertCamera(options.preferredCameraDevice),
       ),
-      MaxSize(width: maxWidth, height: maxHeight),
-      imageQuality,
-      options.requestFullMetadata,
+      MaxSize(
+        width: options.imageOptions.maxWidth?.toDouble(),
+        height: options.imageOptions.maxHeight?.toDouble(),
+      ),
+      options.imageOptions.imageQuality,
+      options.imageOptions.requestFullMetadata,
     );
+
+    return path != null ? _toXFile(path) : null;
   }
 
   @override
-  Future<List<XFile>> getMedia({required MediaOptions options}) async {
-    final MediaSelectionOptions mediaSelectionOptions = _mediaOptionsToMediaSelectionOptions(
-      options,
+  Future<List<XFile>> pickMultiImage({
+    MultiImagePickerOptions options = const MultiImagePickerOptions(),
+  }) async {
+    _verifyImageOptions(options.imageOptions);
+
+    final int? limit = options.limit;
+    if (limit != null && limit < 2) {
+      throw RangeError.range(limit, 2, null, 'limit');
+    }
+
+    final List<String> paths = await _hostApi.pickMultiImage(
+      MaxSize(
+        width: options.imageOptions.maxWidth?.toDouble(),
+        height: options.imageOptions.maxHeight?.toDouble(),
+      ),
+      options.imageOptions.imageQuality,
+      options.imageOptions.requestFullMetadata,
+      limit,
     );
 
-    return (await _hostApi.pickMedia(mediaSelectionOptions))
-        .map((String? path) => XFile(path!))
-        .toList();
+    return paths.map(_toXFile).toList();
   }
 
-  MaxSize _imageOptionsToMaxSizeWithValidation(ImageOptions imageOptions) {
-    final double? maxHeight = imageOptions.maxHeight;
-    final double? maxWidth = imageOptions.maxWidth;
-    final int? imageQuality = imageOptions.imageQuality;
+  @override
+  Future<List<XFile>> pickMedia({required MediaPickerOptions options}) async {
+    _verifyImageOptions(options.imageOptions);
 
-    if (imageQuality != null && (imageQuality < 0 || imageQuality > 100)) {
-      throw ArgumentError.value(imageQuality, 'imageQuality', 'must be between 0 and 100');
-    }
-
-    if (maxWidth != null && maxWidth < 0) {
-      throw ArgumentError.value(maxWidth, 'maxWidth', 'cannot be negative');
-    }
-
-    if (maxHeight != null && maxHeight < 0) {
-      throw ArgumentError.value(maxHeight, 'maxHeight', 'cannot be negative');
-    }
-
-    return MaxSize(width: maxWidth, height: maxHeight);
-  }
-
-  MediaSelectionOptions _mediaOptionsToMediaSelectionOptions(MediaOptions mediaOptions) {
-    final MaxSize maxSize = _imageOptionsToMaxSizeWithValidation(mediaOptions.imageOptions);
-
-    final bool allowMultiple = mediaOptions.allowMultiple;
-    final int? limit = mediaOptions.limit;
+    final bool allowMultiple = options.allowMultiple;
+    final int? limit = options.limit;
 
     if (!allowMultiple && limit != null) {
       throw ArgumentError.value(
@@ -225,108 +120,63 @@ class ImagePickerIOS extends ImagePickerPlatform {
       throw ArgumentError.value(limit, 'limit', 'cannot be lower than 2');
     }
 
-    return MediaSelectionOptions(
-      maxSize: maxSize,
-      imageQuality: mediaOptions.imageOptions.imageQuality,
-      requestFullMetadata: mediaOptions.imageOptions.requestFullMetadata,
-      allowMultiple: mediaOptions.allowMultiple,
-      limit: mediaOptions.limit,
+    final selectionOptions = MediaSelectionOptions(
+      maxSize: MaxSize(
+        width: options.imageOptions.maxWidth?.toDouble(),
+        height: options.imageOptions.maxHeight?.toDouble(),
+      ),
+      imageQuality: options.imageOptions.imageQuality,
+      requestFullMetadata: options.imageOptions.requestFullMetadata,
+      allowMultiple: options.allowMultiple,
+      limit: options.limit,
     );
+
+    return (await _hostApi.pickMedia(selectionOptions)).map(_toXFile).toList();
+  }
+
+  void _verifyImageOptions(ImageOptions options) {
+    if (options.imageQuality case final int imageQuality) {
+      RangeError.checkValueInInterval(imageQuality, 0, 100, 'imageQuality');
+    }
+    if (options.maxWidth case final int maxWidth) {
+      RangeError.checkNotNegative(maxWidth, 'maxWidth');
+    }
+    if (options.maxHeight case final int maxHeight) {
+      RangeError.checkNotNegative(maxHeight, 'maxHeight');
+    }
   }
 
   @override
-  Future<PickedFile?> pickVideo({
+  Future<XFile?> pickVideo({
     required ImageSource source,
-    CameraDevice preferredCameraDevice = CameraDevice.rear,
-    Duration? maxDuration,
+    VideoPickerOptions options = const VideoPickerOptions(),
   }) async {
-    final String? path = await _pickVideoAsPath(
-      source: source,
-      maxDuration: maxDuration,
-      preferredCameraDevice: preferredCameraDevice,
-    );
-    return path != null ? PickedFile(path) : null;
-  }
-
-  Future<String?> _pickVideoAsPath({
-    required ImageSource source,
-    CameraDevice preferredCameraDevice = CameraDevice.rear,
-    Duration? maxDuration,
-  }) {
-    return _hostApi.pickVideo(
+    final String? path = await _hostApi.pickVideo(
       SourceSpecification(
         type: _convertSource(source),
-        camera: _convertCamera(preferredCameraDevice),
+        camera: _convertCamera(options.preferredCameraDevice),
       ),
-      maxDuration?.inSeconds,
+      options.videoOptions.maxDuration?.inSeconds,
     );
+    return path != null ? _toXFile(path) : null;
   }
 
   @override
-  Future<XFile?> getImage({
-    required ImageSource source,
-    double? maxWidth,
-    double? maxHeight,
-    int? imageQuality,
-    CameraDevice preferredCameraDevice = CameraDevice.rear,
-  }) async {
-    final String? path = await _pickImageAsPath(
-      source: source,
-      options: ImagePickerOptions(
-        maxWidth: maxWidth,
-        maxHeight: maxHeight,
-        imageQuality: imageQuality,
-        preferredCameraDevice: preferredCameraDevice,
-      ),
-    );
-    return path != null ? XFile(path) : null;
-  }
-
-  @override
-  Future<List<XFile>?> getMultiImage({
-    double? maxWidth,
-    double? maxHeight,
-    int? imageQuality,
-  }) async {
-    final List<String> paths = await _pickMultiImageAsPath(
-      options: MultiImagePickerOptions(
-        imageOptions: ImageOptions(
-          maxWidth: maxWidth,
-          maxHeight: maxHeight,
-          imageQuality: imageQuality,
-        ),
-      ),
-    );
-    // Convert an empty list to a null return since that was the legacy behavior
-    // of this method.
-    if (paths.isEmpty) {
-      return null;
-    }
-
-    return paths.map((String path) => XFile(path)).toList();
-  }
-
-  @override
-  Future<XFile?> getVideo({
-    required ImageSource source,
-    CameraDevice preferredCameraDevice = CameraDevice.rear,
-    Duration? maxDuration,
-  }) async {
-    final String? path = await _pickVideoAsPath(
-      source: source,
-      maxDuration: maxDuration,
-      preferredCameraDevice: preferredCameraDevice,
-    );
-    return path != null ? XFile(path) : null;
-  }
-
-  @override
-  Future<List<XFile>> getMultiVideoWithOptions({
+  Future<List<XFile>> pickMultiVideo({
     MultiVideoPickerOptions options = const MultiVideoPickerOptions(),
   }) async {
+    final int? limit = options.limit;
+    if (limit != null && limit < 2) {
+      throw RangeError.range(limit, 2, null, 'limit');
+    }
+
     return (await _hostApi.pickMultiVideo(
-      options.maxDuration?.inSeconds,
+      options.videoOptions.maxDuration?.inSeconds,
       options.limit,
-    )).map((String path) => XFile(path)).toList();
+    )).map(_toXFile).toList();
+  }
+
+  XFile _toXFile(String path) {
+    return XFile.fileSystem(path: path);
   }
 }
