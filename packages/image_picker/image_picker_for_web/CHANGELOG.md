@@ -1,5 +1,7 @@
-## NEXT
+## 3.1.2
 
+* Clears the file input target with `replaceChildren()` instead of passing an
+  empty `JSArray`, which `replaceChildren` would insert as a child.
 * Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
 
 ## 3.1.1
