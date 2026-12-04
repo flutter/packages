@@ -745,10 +745,10 @@ public class ImagePickerDelegate
           return null;
         }
         final String path;
-        if (copyFilesToTempDirectories) {
-          path = fileUtils.getPathFromUri(activity, uri);
-        } else {
+        if (ContentResolver.SCHEME_CONTENT.equals(uri.getScheme()) && !copyFilesToTempDirectories) {
           path = uri.toString();
+        } else {
+          path = fileUtils.getPathFromUri(activity, uri);
         }
 
         // Again, same error state as above.
@@ -760,10 +760,10 @@ public class ImagePickerDelegate
       }
     } else {
       final String path;
-      if (copyFilesToTempDirectories) {
-        path = fileUtils.getPathFromUri(activity, uri);
-      } else {
+      if (ContentResolver.SCHEME_CONTENT.equals(uri.getScheme()) && !copyFilesToTempDirectories) {
         path = uri.toString();
+      } else {
+        path = fileUtils.getPathFromUri(activity, uri);
       }
       if (path == null) {
         return null;

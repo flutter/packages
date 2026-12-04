@@ -131,6 +131,7 @@ public class ImagePickerDelegateTest {
 
     Uri mockUri = mock(Uri.class);
     when(mockUri.toString()).thenReturn("content://media/external/images/media/1");
+      when(mockUri.getScheme()).thenReturn("content");
     when(mockIntent.getData()).thenReturn(mockUri);
   }
 
@@ -1112,6 +1113,7 @@ public class ImagePickerDelegateTest {
     ClipData.Item mockItem = mock(ClipData.Item.class);
     Uri mockUri = mock(Uri.class);
     when(mockUri.toString()).thenReturn("content://media/external/images/media/1");
+      when(mockUri.getScheme()).thenReturn("content");
     when(mockItem.getUri()).thenReturn(mockUri);
     when(mockClipData.getItemCount()).thenReturn(1);
     when(mockClipData.getItemAt(0)).thenReturn(mockItem);
