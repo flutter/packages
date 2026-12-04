@@ -521,10 +521,21 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
 
   int? _columnNullTerminatedIndex;
   bool get _columnsAreInfinite => delegate.columnCount == null;
+
+  double get _horizontalCacheExtent => switch (scrollCacheExtent.style) {
+    CacheExtentStyle.pixel => scrollCacheExtent.value,
+    CacheExtentStyle.viewport => scrollCacheExtent.value * viewportDimension.width,
+  };
+
+  double get _verticalCacheExtent => switch (scrollCacheExtent.style) {
+    CacheExtentStyle.pixel => scrollCacheExtent.value,
+    CacheExtentStyle.viewport => scrollCacheExtent.value * viewportDimension.height,
+  };
+
   // Where column layout begins, potentially outside of the visible area.
   double get _targetLeadingColumnPixel {
     return clampDouble(
-      horizontalOffset.pixels - math.max(_leadingPinnedColumnsExtent, cacheExtent),
+      horizontalOffset.pixels - math.max(_leadingPinnedColumnsExtent, _horizontalCacheExtent),
       0,
       double.infinity,
     );
@@ -532,7 +543,10 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
 
   // How far columns should be laid out in a given frame.
   double get _targetTrailingColumnPixel {
-    return cacheExtent + horizontalOffset.pixels + viewportDimension.width - _pinnedColumnsExtent;
+    return _horizontalCacheExtent +
+        horizontalOffset.pixels +
+        viewportDimension.width -
+        _pinnedColumnsExtent;
   }
 
   int? _rowNullTerminatedIndex;
@@ -540,7 +554,7 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
   // Where row layout begins, potentially outside of the visible area.
   double get _targetLeadingRowPixel {
     return clampDouble(
-      verticalOffset.pixels - math.max(_leadingPinnedRowsExtent, cacheExtent),
+      verticalOffset.pixels - math.max(_leadingPinnedRowsExtent, _verticalCacheExtent),
       0,
       double.infinity,
     );
@@ -548,7 +562,10 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
 
   // How far rows should be laid out in a given frame.
   double get _targetTrailingRowPixel {
-    return cacheExtent + verticalOffset.pixels + viewportDimension.height - _pinnedRowsExtent;
+    return _verticalCacheExtent +
+        verticalOffset.pixels +
+        viewportDimension.height -
+        _pinnedRowsExtent;
   }
 
   TableVicinity? get _firstNonPinnedCell {

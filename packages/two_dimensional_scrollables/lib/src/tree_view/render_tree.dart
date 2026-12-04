@@ -129,9 +129,14 @@ class RenderTreeViewport extends RenderTwoDimensionalViewport {
   int? _firstRow;
   int? _lastRow;
   double _furthestHorizontalExtent = 0.0;
+  double get _verticalCacheExtent => switch (scrollCacheExtent.style) {
+    CacheExtentStyle.pixel => scrollCacheExtent.value,
+    CacheExtentStyle.viewport => scrollCacheExtent.value * viewportDimension.height,
+  };
+
   // How far rows should be laid out in a given frame.
   double get _targetRowPixel {
-    return cacheExtent + verticalOffset.pixels + viewportDimension.height;
+    return _verticalCacheExtent + verticalOffset.pixels + viewportDimension.height;
   }
 
   // Whether or not there is visual overflow in the viewport.
