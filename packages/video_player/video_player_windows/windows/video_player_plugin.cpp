@@ -45,6 +45,7 @@ struct EventDispatcher {
 };
 
 struct PlayerEntry {
+  FlutterDesktopMessengerRef messenger;
   flutter::TextureRegistrar* textures;
   int64_t id;
   std::shared_ptr<FrameBuffer> frames;
@@ -55,7 +56,9 @@ struct PlayerEntry {
 
   ~PlayerEntry() {
     player.reset();
-    channel->SetStreamHandler(nullptr);
+    if (FlutterDesktopMessengerIsAvailable(messenger)) {
+      channel->SetStreamHandler(nullptr);
+    }
     channel.reset();
     // Flutter may still invoke the texture callback until unregistration
     // completes.
@@ -76,14 +79,18 @@ struct PlayerEntry {
 };
 
 void VideoPlayerPlugin::RegisterWithRegistrar(
-    flutter::PluginRegistrarWindows* registrar) {
-  auto plugin = std::make_unique<VideoPlayerPlugin>(registrar);
+    flutter::PluginRegistrarWindows* registrar,
+    FlutterDesktopMessengerRef messenger) {
+  auto plugin = std::make_unique<VideoPlayerPlugin>(registrar, messenger);
   WindowsVideoPlayerApi::SetUp(registrar->messenger(), plugin.get());
   registrar->AddPlugin(std::move(plugin));
 }
 
-VideoPlayerPlugin::VideoPlayerPlugin(flutter::PluginRegistrarWindows* registrar)
-    : registrar_(registrar), dispatcher_(std::make_shared<EventDispatcher>()) {
+VideoPlayerPlugin::VideoPlayerPlugin(flutter::PluginRegistrarWindows* registrar,
+                                     FlutterDesktopMessengerRef messenger)
+    : registrar_(registrar),
+      messenger_(messenger),
+      dispatcher_(std::make_shared<EventDispatcher>()) {
   WNDCLASSW window_class = {};
   window_class.lpfnWndProc = WindowProc;
   window_class.hInstance = GetModuleHandle(nullptr);
@@ -95,7 +102,10 @@ VideoPlayerPlugin::VideoPlayerPlugin(flutter::PluginRegistrarWindows* registrar)
 }
 
 VideoPlayerPlugin::~VideoPlayerPlugin() {
-  WindowsVideoPlayerApi::SetUp(registrar_->messenger(), nullptr);
+  // Engine shutdown can detach the messenger before destroying its plugins.
+  if (FlutterDesktopMessengerIsAvailable(messenger_)) {
+    WindowsVideoPlayerApi::SetUp(registrar_->messenger(), nullptr);
+  }
 
   // Workers can still emit events while being joined during player disposal.
   // Disable posting before tearing down players and the dispatch window.
@@ -166,6 +176,7 @@ ErrorOr<int64_t> VideoPlayerPlugin::Create(const std::string& source,
   }
 
   auto entry = std::make_shared<PlayerEntry>();
+  entry->messenger = messenger_;
   entry->textures = textures;
   entry->id = id;
   entry->frames = frames;

@@ -1,3 +1,7 @@
+## 0.1.1
+
+* Fixes a crash when closing a Windows application that uses the video player.
+
 ## 0.1.0
 
 * Adds Media Foundation playback on Windows, with texture rendering, local and

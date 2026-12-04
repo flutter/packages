@@ -12,5 +12,6 @@ void VideoPlayerWindowsRegisterWithRegistrar(
     FlutterDesktopPluginRegistrarRef registrar) {
   video_player_windows::VideoPlayerPlugin::RegisterWithRegistrar(
       flutter::PluginRegistrarManager::GetInstance()
-          ->GetRegistrar<flutter::PluginRegistrarWindows>(registrar));
+          ->GetRegistrar<flutter::PluginRegistrarWindows>(registrar),
+      FlutterDesktopPluginRegistrarGetMessenger(registrar));
 }

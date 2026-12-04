@@ -24,8 +24,10 @@ struct PlayerEntry;
 
 class VideoPlayerPlugin : public flutter::Plugin, public WindowsVideoPlayerApi {
  public:
-  static void RegisterWithRegistrar(flutter::PluginRegistrarWindows* registrar);
-  explicit VideoPlayerPlugin(flutter::PluginRegistrarWindows* registrar);
+  static void RegisterWithRegistrar(flutter::PluginRegistrarWindows* registrar,
+                                    FlutterDesktopMessengerRef messenger);
+  VideoPlayerPlugin(flutter::PluginRegistrarWindows* registrar,
+                    FlutterDesktopMessengerRef messenger);
   ~VideoPlayerPlugin() override;
 
   std::optional<FlutterError> Initialize() override;
@@ -58,6 +60,7 @@ class VideoPlayerPlugin : public flutter::Plugin, public WindowsVideoPlayerApi {
   std::optional<FlutterError> WithPlayer(
       int64_t id, std::function<HRESULT(MediaPlayer&)> operation);
   flutter::PluginRegistrarWindows* registrar_;
+  FlutterDesktopMessengerRef messenger_;
   std::shared_ptr<EventDispatcher> dispatcher_;
   std::map<int64_t, std::shared_ptr<PlayerEntry>> players_;
   HWND window_ = nullptr;
