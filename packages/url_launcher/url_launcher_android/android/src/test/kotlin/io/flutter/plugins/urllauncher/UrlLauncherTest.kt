@@ -83,7 +83,7 @@ class UrlLauncherTest {
 
     val exception =
         assertThrows(FlutterError::class.java) {
-          api.launchUrl("https://flutter.dev", emptyMap(), false)
+          api.launchUrl("https://flutter.dev", emptyMap(), false, false)
         }
     assertEquals("NO_ACTIVITY", exception.code)
   }
@@ -96,7 +96,7 @@ class UrlLauncherTest {
     api.setActivity(activity)
     doThrow(ActivityNotFoundException()).whenever(activity).startActivity(any())
 
-    api.launchUrl("https://flutter.dev", emptyMap(), false)
+    api.launchUrl("https://flutter.dev", emptyMap(), false, false)
 
     val intentCaptor = argumentCaptor<Intent>()
     verify(activity).startActivity(intentCaptor.capture())
@@ -112,7 +112,7 @@ class UrlLauncherTest {
     api.setActivity(activity)
     doThrow(ActivityNotFoundException()).whenever(activity).startActivity(any())
 
-    api.launchUrl("https://flutter.dev", emptyMap(), true)
+    api.launchUrl("https://flutter.dev", emptyMap(), true, false)
 
     val intentCaptor = argumentCaptor<Intent>()
     verify(activity).startActivity(intentCaptor.capture())
@@ -128,7 +128,7 @@ class UrlLauncherTest {
     api.setActivity(activity)
     doThrow(ActivityNotFoundException()).whenever(activity).startActivity(any())
 
-    val result = api.launchUrl("https://flutter.dev", emptyMap(), false)
+    val result = api.launchUrl("https://flutter.dev", emptyMap(), false, false)
 
     assertFalse(result)
   }
@@ -139,9 +139,37 @@ class UrlLauncherTest {
     val api = UrlLauncher(ApplicationProvider.getApplicationContext())
     api.setActivity(activity)
 
-    val result = api.launchUrl("https://flutter.dev", emptyMap(), false)
+    val result = api.launchUrl("https://flutter.dev", emptyMap(), false, false)
 
     assertTrue(result)
+  }
+
+  @Test
+  fun launch_setsNewTaskFlagWhenRequested() {
+    val activity = mock<Activity>()
+    val api = UrlLauncher(ApplicationProvider.getApplicationContext())
+    api.setActivity(activity)
+
+    val result = api.launchUrl("https://flutter.dev", emptyMap(), false, true)
+
+    val intentCaptor = argumentCaptor<Intent>()
+    verify(activity).startActivity(intentCaptor.capture())
+    assertTrue(result)
+    assertTrue((intentCaptor.firstValue.flags and Intent.FLAG_ACTIVITY_NEW_TASK) != 0)
+  }
+
+  @Test
+  fun launch_doesNotSetNewTaskFlagByDefault() {
+    val activity = mock<Activity>()
+    val api = UrlLauncher(ApplicationProvider.getApplicationContext())
+    api.setActivity(activity)
+
+    val result = api.launchUrl("https://flutter.dev", emptyMap(), false, false)
+
+    val intentCaptor = argumentCaptor<Intent>()
+    verify(activity).startActivity(intentCaptor.capture())
+    assertTrue(result)
+    assertEquals(0, intentCaptor.firstValue.flags and Intent.FLAG_ACTIVITY_NEW_TASK)
   }
 
   @Test

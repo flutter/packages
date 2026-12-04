@@ -22,6 +22,14 @@ InAppBrowserConfiguration convertBrowserConfiguration(BrowserConfiguration confi
   return InAppBrowserConfiguration(showTitle: config.showTitle);
 }
 
+/// Converts an (app-facing) [ExternalApplicationConfiguration] to a (platform
+/// interface) [ExternalAppConfiguration].
+ExternalAppConfiguration convertExternalApplicationConfiguration(
+  ExternalApplicationConfiguration config,
+) {
+  return ExternalAppConfiguration(launchInNewTask: config.launchInNewTask);
+}
+
 /// Converts an (app-facing) [LaunchMode] to a (platform interface)
 /// [PreferredLaunchMode].
 PreferredLaunchMode convertLaunchMode(LaunchMode mode) {

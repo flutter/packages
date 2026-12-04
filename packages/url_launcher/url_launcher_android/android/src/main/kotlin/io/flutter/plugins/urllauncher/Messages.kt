@@ -320,7 +320,12 @@ interface UrlLauncherApi {
   /** Returns true if the URL can definitely be launched. */
   fun canLaunchUrl(url: String): Boolean
   /** Opens the URL externally, returning true if successful. */
-  fun launchUrl(url: String, headers: Map<String, String>, requireNonBrowser: Boolean): Boolean
+  fun launchUrl(
+      url: String,
+      headers: Map<String, String>,
+      requireNonBrowser: Boolean,
+      launchInNewTask: Boolean
+  ): Boolean
   /** Opens the URL in an in-app Custom Tab or WebView, returning true if it opens successfully. */
   fun openUrlInApp(
       url: String,
@@ -379,9 +384,11 @@ interface UrlLauncherApi {
             val urlArg = args[0] as String
             val headersArg = args[1] as Map<String, String>
             val requireNonBrowserArg = args[2] as Boolean
+            val launchInNewTaskArg = args[3] as Boolean
             val wrapped: List<Any?> =
                 try {
-                  listOf(api.launchUrl(urlArg, headersArg, requireNonBrowserArg))
+                  listOf(
+                      api.launchUrl(urlArg, headersArg, requireNonBrowserArg, launchInNewTaskArg))
                 } catch (exception: Throwable) {
                   MessagesPigeonUtils.wrapError(exception)
                 }

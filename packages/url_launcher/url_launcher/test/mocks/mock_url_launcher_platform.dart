@@ -16,6 +16,7 @@ class MockUrlLauncher extends Fake with MockPlatformInterfaceMixin implements Ur
   bool? enableDomStorage;
   bool? universalLinksOnly;
   bool? showTitle;
+  bool? launchInNewTask;
   Map<String, String>? headers;
   String? webOnlyWindowName;
 
@@ -42,6 +43,7 @@ class MockUrlLauncher extends Fake with MockPlatformInterfaceMixin implements Ur
     required Map<String, String> headers,
     required String? webOnlyWindowName,
     required bool showTitle,
+    bool launchInNewTask = false,
   }) {
     this.url = url;
     this.launchMode = launchMode;
@@ -53,6 +55,7 @@ class MockUrlLauncher extends Fake with MockPlatformInterfaceMixin implements Ur
     this.headers = headers;
     this.webOnlyWindowName = webOnlyWindowName;
     this.showTitle = showTitle;
+    this.launchInNewTask = launchInNewTask;
   }
 
   // ignore: use_setters_to_change_properties
@@ -107,6 +110,7 @@ class MockUrlLauncher extends Fake with MockPlatformInterfaceMixin implements Ur
     expect(options.webViewConfiguration.enableDomStorage, enableDomStorage);
     expect(options.webViewConfiguration.headers, headers);
     expect(options.browserConfiguration.showTitle, showTitle);
+    expect(options.externalAppConfiguration.launchInNewTask, launchInNewTask);
     expect(options.webOnlyWindowName, webOnlyWindowName);
     launchCalled = true;
     return launchResponse!;
