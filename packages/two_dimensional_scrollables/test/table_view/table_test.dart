@@ -222,6 +222,8 @@ void main() {
         int pinnedRowCount = 0,
       }) {
         return TableView.builder(
+          // Pin cacheExtent so assertions do not depend on the framework default.
+          cacheExtent: 250.0,
           verticalDetails: ScrollableDetails.vertical(controller: verticalController),
           horizontalDetails: ScrollableDetails.horizontal(controller: horizontalController),
           columnCount: columnCount,
@@ -2473,6 +2475,8 @@ void main() {
       // Check with gradually accrued paddings
       // Column-wise
       var tableView = TableView.builder(
+        // Pin cacheExtent so assertions do not depend on the framework default.
+        cacheExtent: 250.0,
         rowCount: 50,
         columnCount: 50,
         columnBuilder: (_) => const TableSpan(extent: FixedTableSpanExtent(200)),
@@ -2500,6 +2504,8 @@ void main() {
       expect(find.text('Row: 0 Column: 6'), findsNothing);
 
       tableView = TableView.builder(
+        // Pin cacheExtent so assertions do not depend on the framework default.
+        cacheExtent: 250.0,
         rowCount: 50,
         columnCount: 50,
         columnBuilder: (_) => const TableSpan(
@@ -2531,6 +2537,8 @@ void main() {
 
       // Row-wise
       tableView = TableView.builder(
+        // Pin cacheExtent so assertions do not depend on the framework default.
+        cacheExtent: 250.0,
         rowCount: 50,
         columnCount: 50,
         rowBuilder: (_) => const TableSpan(extent: FixedTableSpanExtent(200)),
@@ -2557,6 +2565,8 @@ void main() {
       expect(find.text('Row: 5 Column: 0'), findsNothing);
 
       tableView = TableView.builder(
+        // Pin cacheExtent so assertions do not depend on the framework default.
+        cacheExtent: 250.0,
         rowCount: 50,
         columnCount: 50,
         rowBuilder: (_) => const TableSpan(
@@ -2598,6 +2608,8 @@ void main() {
         horizontalController.dispose();
       });
       final Widget tableView = TableView.builder(
+        // Pin cacheExtent so assertions do not depend on the framework default.
+        cacheExtent: 250.0,
         rowCount: 50,
         columnCount: 50,
         columnBuilder: (_) => span,
@@ -2677,6 +2689,8 @@ void main() {
         horizontalController.dispose();
       });
       Widget tableView = TableView.builder(
+        // Pin cacheExtent so assertions do not depend on the framework default.
+        cacheExtent: 250.0,
         rowCount: 50,
         pinnedRowCount: 1,
         columnCount: 50,
@@ -2753,6 +2767,8 @@ void main() {
       verticalController.jumpTo(0.0);
       horizontalController.jumpTo(0.0);
       tableView = TableView.builder(
+        // Pin cacheExtent so assertions do not depend on the framework default.
+        cacheExtent: 250.0,
         rowCount: 50,
         pinnedColumnCount: 1,
         columnCount: 50,
@@ -2829,6 +2845,8 @@ void main() {
       verticalController.jumpTo(0.0);
       horizontalController.jumpTo(0.0);
       tableView = TableView.builder(
+        // Pin cacheExtent so assertions do not depend on the framework default.
+        cacheExtent: 250.0,
         rowCount: 50,
         pinnedColumnCount: 1,
         pinnedRowCount: 1,
@@ -2911,6 +2929,8 @@ void main() {
         horizontalController.dispose();
       });
       final Widget tableView = TableView.builder(
+        // Pin cacheExtent so assertions do not depend on the framework default.
+        cacheExtent: 250.0,
         rowCount: 50,
         columnCount: 50,
         columnBuilder: (_) => span,
@@ -5039,6 +5059,38 @@ void main() {
         );
       },
     );
+  });
+
+  testWidgets('RenderTableViewport resolves viewport-relative scrollCacheExtent into pixels', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TableView.builder(
+          columnCount: 20,
+          rowCount: 20,
+          columnBuilder: (_) => const TableSpan(extent: FixedTableSpanExtent(100)),
+          rowBuilder: (_) => const TableSpan(extent: FixedTableSpanExtent(100)),
+          cellBuilder: (_, TableVicinity vicinity) {
+            return TableViewCell(child: Text('R${vicinity.row}:C${vicinity.column}'));
+          },
+        ),
+      ),
+    );
+
+    final RenderTableViewport viewport = tester.renderObject<RenderTableViewport>(
+      find.byType(TableViewport),
+    );
+    // Viewport is 800x600. A 0.5 viewport cache extent resolves to 400px
+    // horizontally (cols 0..11, 1200px total) and 300px vertically (rows
+    // 0..8, 900px total).
+    viewport.scrollCacheExtent = const ScrollCacheExtent.viewport(0.5);
+    await tester.pump();
+
+    expect(find.text('R0:C11'), findsOneWidget);
+    expect(find.text('R0:C12'), findsNothing);
+    expect(find.text('R8:C0'), findsOneWidget);
+    expect(find.text('R9:C0'), findsNothing);
   });
 }
 
