@@ -1,3 +1,7 @@
+## 0.6.0
+
+* Adds interactive `WidgetState` (`hovered`, `pressed`), state transition animations (`animationStyle`), and tap ripple animations (`splashColor`, `splashAnimationStyle`) support to `SpanDecoration` (`TableSpanDecoration` and `TreeRowDecoration`).
+
 ## 0.5.7
 
 * Fixes `RenderTableViewport` and `RenderTreeViewport` to resolve viewport-relative `scrollCacheExtent` values against `viewportDimension` instead of treating `cacheExtent` as pixels.
