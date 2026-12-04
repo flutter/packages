@@ -3577,7 +3577,9 @@ class _MenuLayout extends SingleChildLayoutDelegate {
     // edge of the screen by the button padding. If the menu is off of the screen,
     // move the menu to the other side of the button first, and then if it
     // doesn't fit there, then just move it over as much as needed to make it
-    // fit.
+    // fit. Both edges are checked on the other side, because the attachment
+    // rectangle can be outside of allowedRect, for example when a menu is opened
+    // at a position inside the padding or behind the keyboard.
     if (childSize.width >= allowedRect.width) {
       // It just doesn't fit, so put as much on the screen as possible.
       x = allowedRect.left;
@@ -3589,7 +3591,7 @@ class _MenuLayout extends SingleChildLayoutDelegate {
           x = allowedRect.left;
         } else {
           final double newX = attachmentRect.right + attachmentOffset.dx;
-          if (!offRightSide(newX)) {
+          if (!offLeftSide(newX) && !offRightSide(newX)) {
             x = newX;
           } else {
             x = allowedRect.left;
@@ -3600,7 +3602,7 @@ class _MenuLayout extends SingleChildLayoutDelegate {
           x = allowedRect.right - childSize.width;
         } else {
           final double newX = attachmentRect.left - childSize.width - attachmentOffset.dx;
-          if (!offLeftSide(newX)) {
+          if (!offLeftSide(newX) && !offRightSide(newX)) {
             x = newX;
           } else {
             x = allowedRect.right - childSize.width;
@@ -3614,14 +3616,14 @@ class _MenuLayout extends SingleChildLayoutDelegate {
     } else {
       if (offTop(y)) {
         final double newY = attachmentRect.bottom;
-        if (!offBottom(newY)) {
+        if (!offTop(newY) && !offBottom(newY)) {
           y = newY;
         } else {
           y = allowedRect.top;
         }
       } else if (offBottom(y)) {
         final double newY = attachmentRect.top - childSize.height;
-        if (!offTop(newY)) {
+        if (!offTop(newY) && !offBottom(newY)) {
           // Only move the menu up if its parent is horizontal (MenuAnchor/MenuBar).
           if (parentOrientation == Axis.horizontal) {
             y = newY - attachmentOffset.dy;
