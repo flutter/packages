@@ -179,6 +179,11 @@ abstract class CalendarDelegate<T extends DateTime> {
 ///
 /// This delegate is the default calendar system for [CalendarDatePicker].
 ///
+/// The dates it returns are in local time, even when they are made from a
+/// UTC [DateTime]: [dateOnly], [addDaysToDate] and [addMonthsToMonthDate]
+/// keep the year, month and day of their argument. [DateUtils] keeps a UTC
+/// date in UTC.
+///
 /// See also:
 /// * [CalendarDelegate], the base class for defining custom calendars.
 /// * [CalendarDatePicker], which uses this delegate for date selection.
@@ -190,19 +195,26 @@ class GregorianCalendarDelegate extends CalendarDelegate<DateTime> {
   @override
   DateTime now() => DateTime.now();
 
+  // The date pickers build their days with getDay and getMonth, which return
+  // local dates. So unlike DateUtils, these keep returning local dates for a
+  // UTC argument: a UTC firstDate or lastDate must compare equal to, not
+  // hours before or after, the local day built for it.
+
   @override
-  DateTime dateOnly(DateTime date) => DateUtils.dateOnly(date);
+  DateTime dateOnly(DateTime date) => DateTime(date.year, date.month, date.day);
 
   @override
   int monthDelta(DateTime startDate, DateTime endDate) => DateUtils.monthDelta(startDate, endDate);
 
   @override
   DateTime addMonthsToMonthDate(DateTime monthDate, int monthsToAdd) {
-    return DateUtils.addMonthsToMonthDate(monthDate, monthsToAdd);
+    return DateTime(monthDate.year, monthDate.month + monthsToAdd);
   }
 
   @override
-  DateTime addDaysToDate(DateTime date, int days) => DateUtils.addDaysToDate(date, days);
+  DateTime addDaysToDate(DateTime date, int days) {
+    return DateTime(date.year, date.month, date.day + days);
+  }
 
   @override
   int firstDayOffset(int year, int month, MaterialLocalizations localizations) {
@@ -266,7 +278,12 @@ abstract final class DateUtils {
   /// Returns a [DateTime] with the date of the original, but time set to
   /// midnight.
   /// {@endtemplate}
+  ///
+  /// The result is in UTC if [date] is in UTC, and in local time otherwise.
   static DateTime dateOnly(DateTime date) {
+    if (date.isUtc) {
+      return DateTime.utc(date.year, date.month, date.day);
+    }
     return DateTime(date.year, date.month, date.day);
   }
 
@@ -285,6 +302,11 @@ abstract final class DateUtils {
   /// Returns true if the two [DateTime] objects have the same day, month, and
   /// year, or are both null.
   /// {@endtemplate}
+  ///
+  /// Each date is read in its own time zone: if one is in UTC and the other
+  /// in local time, their year, month and day are compared as they are,
+  /// without converting either one. To ask whether two moments fall on the
+  /// same local day, convert both first, for example with [DateTime.toLocal].
   static bool isSameDay(DateTime? dateA, DateTime? dateB) {
     return dateA?.year == dateB?.year && dateA?.month == dateB?.month && dateA?.day == dateB?.day;
   }
@@ -293,6 +315,8 @@ abstract final class DateUtils {
   /// Returns true if the two [DateTime] objects have the same month and
   /// year, or are both null.
   /// {@endtemplate}
+  ///
+  /// As with [isSameDay], each date is read in its own time zone.
   static bool isSameMonth(DateTime? dateA, DateTime? dateB) {
     return dateA?.year == dateB?.year && dateA?.month == dateB?.month;
   }
@@ -328,7 +352,13 @@ abstract final class DateUtils {
   /// `date` would be January 15, 2019.
   /// `futureDate` would be April 1, 2019 since it adds 3 months.
   /// {@endtemplate}
+  ///
+  /// The result is in UTC if [monthDate] is in UTC, and in local time
+  /// otherwise.
   static DateTime addMonthsToMonthDate(DateTime monthDate, int monthsToAdd) {
+    if (monthDate.isUtc) {
+      return DateTime.utc(monthDate.year, monthDate.month + monthsToAdd);
+    }
     return DateTime(monthDate.year, monthDate.month + monthsToAdd);
   }
 
@@ -336,7 +366,12 @@ abstract final class DateUtils {
   /// Returns a [DateTime] with the added number of days and time set to
   /// midnight.
   /// {@endtemplate}
+  ///
+  /// The result is in UTC if [date] is in UTC, and in local time otherwise.
   static DateTime addDaysToDate(DateTime date, int days) {
+    if (date.isUtc) {
+      return DateTime.utc(date.year, date.month, date.day + days);
+    }
     return DateTime(date.year, date.month, date.day + days);
   }
 
