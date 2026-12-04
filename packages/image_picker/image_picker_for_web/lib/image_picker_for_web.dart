@@ -118,8 +118,17 @@ base class ImagePickerPlugin extends ImagePickerPlatform {
       accept: '$_kAcceptImageMimeType,$_kAcceptVideoMimeType',
       multiple: options.allowMultiple,
     );
-    final Iterable<Future<XFile>> resized = images.map((XFile media) {
-      if (mime.lookupMimeType(media.uri)?.startsWith('image/') ?? false) {
+    final Iterable<Future<XFile>> resized = images.map((XFile media) async {
+      late final String? mimeType;
+      if (await media.name() case final String name) {
+        mimeType = mime.lookupMimeType(name);
+      } else if (media.getExtension<WebScopedStorageXFileExtension>()?.getBlob()
+          case final web.Blob blob) {
+        mimeType = blob.type;
+      } else {
+        mimeType = null;
+      }
+      if (mimeType?.startsWith('image/') ?? false) {
         return _imageResizer.resizeImageIfNeeded(
           media,
           options.imageOptions.maxWidth,
