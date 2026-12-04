@@ -224,9 +224,9 @@ void main() {
         FakeProcessInfo(
           MockProcess(
             stdout: '''
-skip/a
+repo_skip/a
 other
-skip/b
+packages/a/package_skip/b
 ''',
           ),
         ),
@@ -248,8 +248,8 @@ skip/b
         FakeProcessInfo(
           MockProcess(
             stdout: '''
-skip/a
-skip/b
+repo_skip/a
+packages/a/package_skip/b
 ''',
           ),
         ),
@@ -264,6 +264,50 @@ skip/b
         containsAllInOrder(<String>[
           '${_startSkipColor}SKIPPING ALL PACKAGES: No changed files affect this command$_endColor',
         ]),
+      );
+    });
+
+    test('does not apply package level file skipping to repo level files', () async {
+      createFakePackage('package_a', packagesDir);
+
+      gitProcessRunner.mockProcessesForExecutable['git-diff'] = <FakeProcessInfo>[
+        FakeProcessInfo(
+          MockProcess(
+            stdout: '''
+package_skip/a
+''',
+          ),
+        ),
+      ];
+
+      final TestPackageLoopingCommand command = createTestCommand(hasLongOutput: false);
+      final List<String> output = await runCommand(command);
+
+      expect(
+        output,
+        containsAllInOrder(<String>['${_startHeadingColor}Running for package_a...$_endColor']),
+      );
+    });
+
+    test('does not apply repo level file skipping to package level files', () async {
+      createFakePackage('package_a', packagesDir);
+
+      gitProcessRunner.mockProcessesForExecutable['git-diff'] = <FakeProcessInfo>[
+        FakeProcessInfo(
+          MockProcess(
+            stdout: '''
+packages/a/repo_skip/a
+''',
+          ),
+        ),
+      ];
+
+      final TestPackageLoopingCommand command = createTestCommand(hasLongOutput: false);
+      final List<String> output = await runCommand(command);
+
+      expect(
+        output,
+        containsAllInOrder(<String>['${_startHeadingColor}Running for package_a...$_endColor']),
       );
     });
   });
@@ -981,9 +1025,10 @@ class TestPackageLoopingCommand extends PackageLoopingCommand {
   final String description = 'sample package looping command';
 
   @override
-  bool shouldIgnoreFile(String path) {
-    return path.startsWith('skip/');
-  }
+  bool shouldIgnoreRepoLevelFile(String path) => path.contains('repo_skip/');
+
+  @override
+  bool shouldIgnorePackageLevelFile(String path) => path.contains('package_skip/');
 
   @override
   Future<void> initializeRun() async {
