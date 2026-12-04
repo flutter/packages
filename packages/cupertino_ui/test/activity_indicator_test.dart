@@ -156,6 +156,29 @@ void main() {
     );
   });
 
+  testWidgets('Activity indicator resolves a custom dynamic color when brightness changes', (
+    WidgetTester tester,
+  ) async {
+    const color = CupertinoDynamicColor.withBrightness(
+      color: Color(0xFF007AFF),
+      darkColor: Color(0xFFFF9500),
+    );
+
+    Widget buildIndicator(Brightness brightness) {
+      return CupertinoTheme(
+        data: CupertinoThemeData(brightness: brightness),
+        child: const Center(child: CupertinoActivityIndicator(animating: false, color: color)),
+      );
+    }
+
+    final Finder indicator = find.byType(CupertinoActivityIndicator);
+    await tester.pumpWidget(buildIndicator(Brightness.light));
+    expect(indicator, paints..rrect(color: color.color.withAlpha(47)));
+
+    await tester.pumpWidget(buildIndicator(Brightness.dark));
+    expect(indicator, paints..rrect(color: color.darkColor.withAlpha(47)));
+  });
+
   group('CupertinoLinearActivityIndicator', () {
     testWidgets('draws the linear activity indicator', (WidgetTester tester) async {
       await tester.pumpWidget(const Center(child: CupertinoLinearActivityIndicator(progress: 0.2)));
