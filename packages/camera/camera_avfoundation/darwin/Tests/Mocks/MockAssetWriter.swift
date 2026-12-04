@@ -11,7 +11,7 @@ import AVFoundation
 final class MockAssetWriter: NSObject, AssetWriter {
   var statusStub: (() -> AVAssetWriter.Status)?
   var startWritingStub: (() -> Bool)?
-  var finishWritingStub: ((() -> Void) -> Void)?
+  var finishWritingStub: ((@escaping () -> Void) -> Void)?
 
   var status: AVAssetWriter.Status {
     return statusStub?() ?? .unknown
