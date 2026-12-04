@@ -6,6 +6,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
+import 'src/drm/video_drm_configuration.dart';
+
+export 'src/drm/video_drm_configuration.dart';
+export 'src/drm/widevine_drm_configuration.dart';
+
 /// The interface that implementations of video_player must implement.
 ///
 /// Platform implementations should extend this class rather than implement it as `video_player`
@@ -222,6 +227,7 @@ class DataSource {
     this.asset,
     this.package,
     this.httpHeaders = const <String, String>{},
+    this.drmConfiguration,
   });
 
   /// The way in which the video was originally loaded.
@@ -244,6 +250,14 @@ class DataSource {
   /// Only for [DataSourceType.network] videos.
   /// Always empty for other video types.
   Map<String, String> httpHeaders;
+
+  /// DRM configuration for the video.
+  ///
+  /// Only supported for [DataSourceType.network] videos. Implementations
+  /// should throw an [ArgumentError] if a configuration is provided for
+  /// another source type, and an [UnsupportedError] if it is a subclass of
+  /// [VideoDrmConfiguration] that the implementation does not support.
+  final VideoDrmConfiguration? drmConfiguration;
 
   /// The name of the asset. Only set for [DataSourceType.asset] videos.
   final String? asset;
