@@ -862,6 +862,28 @@ void main() {
     expect(tester.widget<Padding>(_findOverflowBar()).padding, actionsPadding);
   });
 
+  group('Material3 - AlertDialog actions have no top padding when something is above them', () {
+    final actions = <Widget>[TextButton(onPressed: () {}, child: const Text('button'))];
+    final dialogs = <(String, AlertDialog)>[
+      ('icon', AlertDialog(icon: const Icon(Icons.ac_unit), actions: actions)),
+      ('title', AlertDialog(title: const Text('title'), actions: actions)),
+      ('content', AlertDialog(content: const Text('content'), actions: actions)),
+    ];
+
+    for (final (String above, AlertDialog dialog) in dialogs) {
+      testWidgets('with only $above and actions', (WidgetTester tester) async {
+        await tester.pumpWidget(_buildAppWithDialog(dialog, theme: ThemeData(useMaterial3: true)));
+        await tester.tap(find.text('X'));
+        await tester.pumpAndSettle();
+
+        expect(
+          tester.widget<Padding>(_findOverflowBar()).padding,
+          const EdgeInsets.only(left: 24.0, right: 24.0, bottom: 24.0),
+        );
+      });
+    }
+  });
+
   testWidgets('Material2 - AlertDialog.buttonPadding defaults', (WidgetTester tester) async {
     final GlobalKey key1 = GlobalKey();
     final GlobalKey key2 = GlobalKey();
@@ -1164,12 +1186,11 @@ void main() {
 
             final Rect dialogRect = tester.getRect(dialogFinder);
             final Rect overflowBarRect = tester.getRect(find.byType(OverflowBar));
-            final double topInset = isM3 ? 24.0 * paddingScaleFactors[textScaleFactor]! : 8.0;
-            final edgeInset = isM3 ? 24.0 : 8.0;
-            expect(overflowBarRect.top - dialogRect.top, moreOrLessEquals(topInset));
-            expect(overflowBarRect.left - dialogRect.left, moreOrLessEquals(edgeInset));
-            expect(dialogRect.right - overflowBarRect.right, moreOrLessEquals(edgeInset));
-            expect(dialogRect.bottom - overflowBarRect.bottom, moreOrLessEquals(edgeInset));
+            final inset = isM3 ? 24.0 : 8.0;
+            expect(overflowBarRect.top - dialogRect.top, moreOrLessEquals(inset));
+            expect(overflowBarRect.left - dialogRect.left, moreOrLessEquals(inset));
+            expect(dialogRect.right - overflowBarRect.right, moreOrLessEquals(inset));
+            expect(dialogRect.bottom - overflowBarRect.bottom, moreOrLessEquals(inset));
           },
         );
       }

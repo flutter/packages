@@ -642,7 +642,8 @@ class AlertDialog extends StatelessWidget {
   ///
   /// If there are no [actions], then no padding will be included.
   ///
-  /// If [ThemeData.useMaterial3] is true, this property defaults to providing
+  /// If null, [DialogThemeData.actionsPadding] is used. If that is also null
+  /// and [ThemeData.useMaterial3] is true, this property defaults to providing
   /// 24 pixels on the left, right, and bottom of the [actions]. If there is no
   /// [icon], [title], or [content] above the [actions], then 24 pixels of top
   /// padding is also provided, so that the [actions] are inset from every edge
@@ -899,9 +900,7 @@ class AlertDialog extends StatelessWidget {
       final bool isFirst = icon == null && title == null && content == null;
       final EdgeInsetsGeometry defaultActionsPadding = switch ((theme.useMaterial3, isFirst)) {
         // With nothing above them, the actions provide the dialog's top inset.
-        (true, true) => defaults.actionsPadding!.add(
-          EdgeInsets.only(top: 24.0 * paddingScaleFactor),
-        ),
+        (true, true) => defaults.actionsPadding!.add(const EdgeInsets.only(top: 24.0)),
         (true, false) => defaults.actionsPadding!,
         (false, _) => defaults.actionsPadding!.add(EdgeInsets.all(spacing)),
       };
