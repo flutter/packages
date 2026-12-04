@@ -1,6 +1,6 @@
 ---
 name: run-on-emulator
-description: Use to boot an Android emulator and then run the camera_android_camerax integration tests, launch the example app on it, or verify changes on it, including "manual verification" steps and the pre-push-skill integration test step.
+description: Use to boot an Android emulator and then run the camera_android_camerax integration tests, launch the example app on it, or verify changes on it, including "manual verification" steps and the pre-push-skill integration test step. Only for a local emulator; not for tests on remote or cloud-hosted devices, on physical devices, or run by another build system.
 metadata:
   internal: true
 ---
@@ -9,11 +9,15 @@ metadata:
 Run all commands from the `camera_android_camerax` package root. Work through
 the sections in order.
 
+This skill is only for a local emulator. If the task targets a physical
+device, a remote or cloud-hosted device (e.g., Firebase Test Lab), or tests run
+by another build system, do not use it.
+
 ## 1. Should you use an emulator for this?
 
 Yes, unless the behavior depends on specific hardware. The emulator's cameras
-run the real CameraX stack: the back camera (`virtualscene`) shows a 3D room,
-and the front camera (`emulated`) shows a test pattern that changes over time.
+run the real CameraX stack: an `emulated` camera shows a test pattern that
+changes over time, and a `virtualscene` camera shows a 3D room.
 The examples below are not exhaustive.
 
 The emulator can verify, for example:
@@ -34,16 +38,17 @@ It cannot verify behavior that depends on specific hardware, for example:
   cameras, or camera extensions.
 - Exact resolution preset sizes (emulated cameras do not support every preset).
 - Device-specific sensor orientations, OEM quirks, or performance.
-- On Apple silicon hosts, video recording on API 28: the arm64 API 28 images'
-  video encoder crashes as soon as recording starts. To cover the
-  `SurfaceTexture` preview backend that API 28 uses, see 3b.
+- Video recording on some older system images, whose video encoders crash or
+  never produce a frame (seen on arm64 images on Apple silicon hosts). To
+  cover the `SurfaceTexture` preview backend that older API levels use, see
+  3b.
 
 If the behavior depends on specific hardware, it needs a physical device: tell
 the user, and do not claim it was verified (you may still run the example app
 to check that the change does not crash). Otherwise, verify it yourself, even
-plan steps labeled "manual" or addressed to the user, and write
-implementation plans that way. If you are not sure whether the emulator can
-reproduce a bug, try it on the emulator before deciding.
+plan steps labeled "manual" or addressed to the user. If you are not sure
+whether the emulator can reproduce a bug, try it on the emulator before
+deciding.
 
 ## 2. Start an emulator
 
@@ -54,14 +59,13 @@ for these: they change the user's machine and can download gigabytes. If a
 step fails, report it instead of working around it with other tools, so the
 user learns about the broken setup.
 
-1. **Check the Android CLI:** run `android --version`. It must print version
-   1.1 or newer, which added the `android install --install-options`,
-   `android screen capture --device`, and `android input` commands this skill
-   uses. If the command is not found or prints no version, stop: the
-   [Android CLI](https://developer.android.com/tools/agents) is required. If
-   the version is older, stop and ask the user to run `android update`.
+1. **Check the Android CLI** with the
+   [check-readiness](../check-readiness/SKILL.md) script:
+   `dart run .agents/skills/check-readiness/tool/check.dart --android-cli-only`.
+   If it fails, stop and tell the user what it printed.
 2. **Reuse a running emulator:** run `adb devices` (if `adb` is not on the
-   PATH, use `"$(android info sdk)/platform-tools/adb"`). If it lists
+   PATH, use `"$ANDROID_HOME/platform-tools/adb"`; if `ANDROID_HOME` is not
+   set, `android info sdk` prints the SDK path). If it lists
    `emulator-<port>    device`, note that serial, get its AVD name with
    `adb -s <serial> emu avd name`, run step 4 for that AVD, and then skip to 3a
    or 3b.
@@ -70,16 +74,8 @@ user learns about the broken setup.
    the user named, or the one with the highest API level. To test the
    `SurfaceTexture` preview backend, you do not need an older API level (see
    3b). If the task needs an API level that no AVD has, stop and ask the user
-   to approve creating one. Once they approve, run (for example, for API 30):
-
-   ```bash
-   android sdk install system-images/android-30/google_apis/arm64-v8a
-   "$(android info sdk)/cmdline-tools/latest/bin/avdmanager" create avd -n Pixel_API_30 -k "system-images;android-30;google_apis;arm64-v8a" -d pixel_6
-   ```
-
-   Use `x86_64` instead of `arm64-v8a` on Intel hosts. Then set
-   `hw.camera.back` and `hw.camera.front` to `emulated` in the new AVD's
-   `config.ini` (see step 4).
+   to create one (e.g., in Android Studio's Device Manager). A new AVD needs
+   `hw.camera.back` and `hw.camera.front` set to `emulated` (see step 4).
 4. **Check that the AVD has a camera:** run
    `grep hw.camera ~/.android/avd/<avd>.avd/config.ini`. If `hw.camera.back`
    and `hw.camera.front` are both `none`, stop: camera tests would pass without
@@ -88,7 +84,7 @@ user learns about the broken setup.
    (step 3). (A missing `hw.camera.back` means `emulated`.)
 5. **Start it:** run `android emulator start --headless <avd>` (omit
    `--headless` if the user wants to watch) and note the serial it prints. If
-   it fails, stop and suggest `android emulator start --cold <avd>`.
+   it fails, see [Troubleshooting](#4-troubleshooting).
 
 Keep the emulator running while you work. When your task is finished, stop it
 with `android emulator stop <serial>` if you started it.
@@ -101,7 +97,7 @@ Continue with the subsection that matches your task:
   test, or to run the full suite before pushing. Prefer this when the behavior
   can be asserted in a test.
 - **3b. Run the example app** to check behavior that a test cannot assert
-  (e.g., a visual change), or to confirm that a change does not crash.
+  (e.g., a visual change), or to confirm that a change does not crash at runtime.
 
 ### 3a. Run the integration tests
 
@@ -116,30 +112,25 @@ Continue with the subsection that matches your task:
    android install --apks=example/build/app/outputs/flutter-apk/app-debug.apk --device=<serial> --install-options=-g
    ```
 
-   On older API levels, `android install` may log a crash from its on-device
-   installer before falling back to a standard install. That is harmless if
-   the command succeeds.
-
 2. **Run the tests.** The repo's tooling runs these tests with `flutter test`,
-   not `flutter drive`, so use these commands rather than the `flutter drive`
-   command in the flutter-add-integration-test skill.
+   not `flutter drive`, which it uses only for web (see `_runTests` in
+   [drive_examples_command.dart](../../../../../../script/tool/lib/src/drive_examples_command.dart)),
+   so use these commands rather than the `flutter drive` command in the
+   flutter-add-integration-test skill.
    - While iterating, run only the relevant tests:
      `(cd example && flutter test integration_test/integration_test.dart -d <serial> --plain-name "<test name>")`
    - For the full suite (e.g., before pushing), use the same tool as CI. It
      runs on the first Android device, so make sure the emulator is the only
      device in `adb devices`:
-     `dart pub global run flutter_plugin_tools drive-examples --android --packages camera_android_camerax`.
+     `dart run ../../../script/tool/bin/flutter_plugin_tools.dart drive-examples --android --packages camera_android_camerax`.
      If another device is attached, run
      `(cd example && flutter test integration_test -d <serial>)` instead.
 
-   The full suite takes several minutes, so run it in the background. If it
-   stops making progress, take a screenshot (3b) to see what is
-   blocking the app. If you kill a test run, delete `example/build/test/`
-   afterwards: the generated test files left there fail the repo's
-   pre-commit analysis. If logcat shows
-   `Failed to close CameraDevice ... The camera is likely in a bad state`,
-   the emulator's camera service is stuck, not the code under test: stop and
-   start the emulator again (section 2, step 5), grant permissions, and rerun.
+   The full suite takes several minutes, so run it in the background and
+   check its output every 2 minutes. If no new test has started for 3
+   minutes, it is stuck: stop waiting and see
+   [Troubleshooting](#4-troubleshooting). Also see Troubleshooting if you
+   kill a run.
 3. **Report** each failing test and its error. Re-run each failure once with
    `--plain-name` to tell flakes (common right after a cold boot) from real
    failures, and report both results. Failures in the two resolution preset
@@ -168,7 +159,7 @@ for CameraX errors: run `adb -s <serial> logcat -c` before the test and search
 
    Confirm it is still running with
    `adb -s <serial> shell pidof io.flutter.plugins.cameraxexample`. If that
-   prints nothing, the app crashed; read `adb -s <serial> logcat -d -b crash`.
+   prints nothing, see [Troubleshooting](#4-troubleshooting).
 2. **Interact with it** using the `android-cli` skill
    (`android layout`, `android input`). Flutter widgets appear in
    `android layout` through their accessibility semantics, so a widget only has
@@ -184,12 +175,15 @@ for CameraX errors: run `adb -s <serial> logcat -c` before the test and search
    - **Second row (5 buttons):** flash mode, exposure mode, focus mode, audio
      on/off, and orientation lock.
    - **Bottom row:** one radio button per camera, in `availableCameras()`
-     order. On the `Pixel_9` AVD, the first is the front camera.
+     order, which depends on the AVD. To tell them apart, select one and take
+     a screenshot (step 3): an `emulated` camera shows a test pattern, and a
+     `virtualscene` camera shows a 3D room (see `hw.camera.front` and
+     `hw.camera.back` in the AVD's `config.ini`).
 
    If the check needs more than a few taps, or you will need to repeat it,
    write an integration test instead so it is repeatable. Do not add Flutter
    Driver to the example app.
-3. **For visual changes, include a screenshot as evidence** in your report:
+3. **Take screenshots** to check what is on screen:
    `android screen capture --device=<serial> -o <file>.png`, saved to a scratch
    directory outside the repository. A screenshot can show that the preview is
    visible (not black), that it is rotated by 90° or 180°, or that a control or
@@ -241,3 +235,31 @@ for CameraX errors: run `adb -s <serial> logcat -c` before the test and search
    prints a match. This covers the backend, not other API-level differences.
    If those matter, ask the user to approve an AVD with the API level you need
    (section 2, step 3).
+
+## 4. Troubleshooting
+
+- **`android emulator start` fails:** stop and suggest
+  `android emulator start --cold <avd>` to the user.
+- **A video recording test hangs, and logcat repeats
+  `Recorder: Cached audio data while we wait for video keyframe`:** the
+  emulator image's video encoder is not producing frames (see section 1), not
+  the code under test. Kill the run, stop the emulator if you started it,
+  and rerun on an AVD with a newer API level (section 2, step 3). If there is
+  none, stop and ask the user to create one.
+- **A test run stops making progress:** take a screenshot (3b, step 3) to see
+  what is blocking the app. A permission dialog means permissions were not
+  granted before the run (3a, step 1).
+- **logcat shows
+  `Failed to close CameraDevice ... The camera is likely in a bad state`:**
+  the emulator's camera service is stuck, not the code under test. Stop and
+  start the emulator again (section 2, step 5), grant permissions, and rerun.
+- **You killed a test run, or the pre-commit analysis fails on files in
+  `example/build/test/`:** delete `example/build/test/`. A killed run leaves
+  generated test files there.
+- **`android install` logs a crash from its on-device installer:** on older
+  API levels it falls back to a standard install. That is harmless if the
+  command succeeds.
+- **The app only shows a splash screen:** the APK is an integration test
+  build. Rebuild it (3b, step 1).
+- **`pidof` prints nothing after launching the app:** the app crashed. Read
+  `adb -s <serial> logcat -d -b crash`.

@@ -7,6 +7,8 @@ metadata:
 
 # Pre-Push Skill Checks to Verify
 
+Run all commands from the `camera_android_camerax` package root.
+
 ## Prerequisites
 
 - `gh` (GitHub CLI) must be installed and authenticated. If not in your PATH, check common locations like `/opt/homebrew/bin/gh` on macOS or `C:\Program Files\GitHub CLI\gh.exe` on Windows.
@@ -83,7 +85,7 @@ All unit tests (both Dart and native Android) must pass before code can be merge
 Command to run:
 
 ```bash
-dart pub global run flutter_plugin_tools \
+dart run ../../../script/tool/bin/flutter_plugin_tools.dart \
   dart-test --packages camera_android_camerax
 ```
 
@@ -91,7 +93,7 @@ dart pub global run flutter_plugin_tools \
 Command to run:
 
 ```bash
-dart pub global run flutter_plugin_tools \
+dart run ../../../script/tool/bin/flutter_plugin_tools.dart \
   native-test --android --packages camera_android_camerax --no-integration
 ```
 
@@ -125,7 +127,7 @@ and add a corresponding entry describing the change in `CHANGELOG.md`.
 Command to run:
 
 ```bash
-dart pub global run flutter_plugin_tools \
+dart run ../../../script/tool/bin/flutter_plugin_tools.dart \
   publish-check --packages camera_android_camerax
 ```
 
@@ -142,7 +144,7 @@ the standard copyright and license header.
 Command to run:
 
 ```bash
-dart pub global run flutter_plugin_tools license-check --packages camera_android_camerax
+dart run ../../../script/tool/bin/flutter_plugin_tools.dart license-check --packages camera_android_camerax
 ```
 
 If this command fails, the code WAS NOT ready to push.

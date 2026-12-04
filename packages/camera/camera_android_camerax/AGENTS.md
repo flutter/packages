@@ -12,7 +12,7 @@
 - **Verify Tests**: All tests must pass before landing. Add or update tests for
   any new logic.
   - **Dart Unit Tests**: See [dart-add-unit-test](.agents/skills/dart-add-unit-test/SKILL.md).
-  - **Native Unit Tests**: Run `dart pub global run flutter_plugin_tools native-test --android --packages camera_android_camerax --no-integration`.
+  - **Native Unit Tests**: Run `dart run ../../../script/tool/bin/flutter_plugin_tools.dart native-test --android --packages camera_android_camerax --no-integration`.
   - **Integration Tests**: See [flutter-add-integration-test](.agents/skills/flutter-add-integration-test/SKILL.md)
     to write them and [run-on-emulator](.agents/skills/run-on-emulator/SKILL.md)
     to run them.
@@ -27,7 +27,8 @@
     state why.
   - Otherwise, verify it yourself with run-on-emulator. Write implementation
     plans (e.g., with `/plan`) this way, and carry out plan steps this way,
-    even ones labeled "Manual Verification".
+    even ones labeled "Manual Verification". For visual changes, include
+    screenshots in your report as evidence.
   - If you are not sure whether the emulator can reproduce a bug, do not
     assign it to the user up front. Plan to reproduce it on the emulator first,
     and assign it to the user only if that fails.
