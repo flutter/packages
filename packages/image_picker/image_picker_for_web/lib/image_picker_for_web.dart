@@ -9,10 +9,10 @@ import 'package:cross_file_web/cross_file_web.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_web_plugins/flutter_web_plugins.dart';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
-import 'package:mime/mime.dart' as mime;
 import 'package:web/web.dart' as web;
 
 import 'src/image_resizer.dart';
+import 'src/image_resizer_utils.dart';
 import 'src/pkg_web_tweaks.dart';
 
 const String _kImagePickerInputsDomId = '__image_picker_web-file-input';
@@ -119,15 +119,7 @@ base class ImagePickerPlugin extends ImagePickerPlatform {
       multiple: options.allowMultiple,
     );
     final Iterable<Future<XFile>> resized = images.map((XFile media) async {
-      late final String? mimeType;
-      if (await media.name() case final String name) {
-        mimeType = mime.lookupMimeType(name);
-      } else if (media.getExtension<WebScopedStorageXFileExtension>()?.getBlob()
-          case final web.Blob blob) {
-        mimeType = blob.type;
-      } else {
-        mimeType = null;
-      }
+      final String? mimeType = await tryGetMimeType(media);
       if (mimeType?.startsWith('image/') ?? false) {
         return _imageResizer.resizeImageIfNeeded(
           media,

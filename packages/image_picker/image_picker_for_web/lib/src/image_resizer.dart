@@ -25,8 +25,7 @@ class ImageResizer {
     int? maxHeight,
     int? imageQuality,
   ) async {
-    final String? name = await file.name();
-    final String? mimeType = name != null && name.isNotEmpty ? lookupMimeType(name) : null;
+    final String? mimeType = await tryGetMimeType(file);
     if (!imageResizeNeeded(maxWidth, maxHeight, imageQuality) || mimeType == 'image/gif') {
       // Implement maxWidth and maxHeight for image/gif
       return file;
