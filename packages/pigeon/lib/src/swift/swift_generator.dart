@@ -2948,19 +2948,20 @@ if (wrapped == nil) {
       '})',
       () {
         indent.writeScoped('switch result {', '}', () {
-          indent.writeln(result == null ? 'case .success:' : 'case .success(let res):');
-          indent.nest(1, () {
-            indent.writeln('completionHandler(${result ?? ''})');
-          });
-          indent.writeln('case .failure(let error as $errorClassName):');
-          indent.nest(1, () {
+          indent.writeScoped(
+            result == null ? 'case .success:' : 'case .success(let res):',
+            null,
+            () {
+              indent.writeln('completionHandler(${result ?? ''})');
+            },
+          );
+          indent.writeScoped('case .failure(let error as $errorClassName):', null, () {
             indent.writeln('wrappedError.code = error.code');
             indent.writeln('wrappedError.message = error.message');
             indent.writeln('wrappedError.details = error.details');
             indent.writeln(failure);
           });
-          indent.writeln('case .failure(let error):');
-          indent.nest(1, () {
+          indent.writeScoped('case .failure(let error):', null, () {
             indent.writeln(r'wrappedError.code = "\(error)"');
             indent.writeln(r'wrappedError.message = "\(Swift.type(of: error))"');
             indent.writeln(r'wrappedError.details = "Stacktrace: \(Thread.callStackSymbols)"');

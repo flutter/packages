@@ -4593,6 +4593,229 @@ class _NativeInteropHostIntegrationCoreApiForNativeInterop
   }
 
   @override
+  Future<void> noopCallback() async {
+    try {
+      if (_jniApi != null) {
+        await _jniApi.noopCallback();
+        return;
+      } else if (_ffiApi != null) {
+        final pigeonVar_error = ffi_bridge.NativeInteropTestsError();
+        final Completer<void> pigeonVar_completer = Completer<void>();
+        _ffiApi.noopCallbackWithWrappedError(
+          pigeonVar_error,
+          completionHandler: ffi_bridge.ObjCBlock_ffiVoid.listener(() {
+            if (pigeonVar_error.code != null) {
+              pigeonVar_completer.completeError(_wrapFfiError(pigeonVar_error));
+            } else {
+              pigeonVar_completer.complete();
+            }
+          }),
+        );
+        return await pigeonVar_completer.future;
+      } else {
+        throw Exception('No JNI or FFI api available');
+      }
+    } on JThrowable catch (e) {
+      throw _wrapJniException(e);
+    }
+  }
+
+  @override
+  Future<int> echoCallbackInt(int value) async {
+    try {
+      if (_jniApi != null) {
+        final JLong pigeonVar_res = await _jniApi.echoCallbackInt(value);
+        return pigeonVar_res.toDartInt(releaseOriginal: true);
+      } else if (_ffiApi != null) {
+        final pigeonVar_error = ffi_bridge.NativeInteropTestsError();
+        final Completer<int> pigeonVar_completer = Completer<int>();
+        _ffiApi.echoCallbackIntWithValue(
+          value,
+          wrappedError: pigeonVar_error,
+          completionHandler: ffi_bridge.ObjCBlock_ffiVoid_NSNumber.listener((
+            NSNumber? pigeonVar_res,
+          ) {
+            if (pigeonVar_error.code != null) {
+              pigeonVar_completer.completeError(_wrapFfiError(pigeonVar_error));
+            } else {
+              pigeonVar_completer.complete(pigeonVar_res!.longValue);
+            }
+          }),
+        );
+        return await pigeonVar_completer.future;
+      } else {
+        throw Exception('No JNI or FFI api available');
+      }
+    } on JThrowable catch (e) {
+      throw _wrapJniException(e);
+    }
+  }
+
+  @override
+  Future<String?> echoCallbackNullableString(String? value) async {
+    try {
+      if (_jniApi != null) {
+        final JString? pigeonVar_arg_value = value?.toJString();
+        try {
+          final JString? pigeonVar_res = await _jniApi.echoCallbackNullableString(
+            pigeonVar_arg_value,
+          );
+          return pigeonVar_res?.toDartString(releaseOriginal: true);
+        } finally {
+          pigeonVar_arg_value?.release();
+        }
+      } else if (_ffiApi != null) {
+        final pigeonVar_error = ffi_bridge.NativeInteropTestsError();
+        final Completer<String?> pigeonVar_completer = Completer<String?>();
+        _ffiApi.echoCallbackNullableStringWithValue(
+          value == null ? null : NSString(value),
+          wrappedError: pigeonVar_error,
+          completionHandler: ffi_bridge.ObjCBlock_ffiVoid_NSString.listener((
+            NSString? pigeonVar_res,
+          ) {
+            if (pigeonVar_error.code != null) {
+              pigeonVar_completer.completeError(_wrapFfiError(pigeonVar_error));
+            } else {
+              pigeonVar_completer.complete(pigeonVar_res?.toDartString());
+            }
+          }),
+        );
+        return await pigeonVar_completer.future;
+      } else {
+        throw Exception('No JNI or FFI api available');
+      }
+    } on JThrowable catch (e) {
+      throw _wrapJniException(e);
+    }
+  }
+
+  @override
+  Future<NativeInteropAllTypes> echoCallbackAllTypes(NativeInteropAllTypes value) async {
+    try {
+      if (_jniApi != null) {
+        final JByteArray pigeonVar_args = _PigeonJniBuffers.encode(<Object?>[value]);
+        try {
+          final JByteArray? pigeonVar_res = await _jniApi.echoCallbackAllTypes(pigeonVar_args);
+          return _PigeonJniBuffers.decode(pigeonVar_res)! as NativeInteropAllTypes;
+        } finally {
+          pigeonVar_args.release();
+        }
+      } else if (_ffiApi != null) {
+        final pigeonVar_error = ffi_bridge.NativeInteropTestsError();
+        final NSData pigeonVar_args = _PigeonFfiBuffers.encode(<Object?>[value]);
+        final Completer<NativeInteropAllTypes> pigeonVar_completer =
+            Completer<NativeInteropAllTypes>();
+        _ffiApi.echoCallbackAllTypesWithPigeonVar_args(
+          pigeonVar_args,
+          wrappedError: pigeonVar_error,
+          completionHandler: ffi_bridge.ObjCBlock_ffiVoid_NSData.listener((NSData? pigeonVar_res) {
+            if (pigeonVar_error.code != null) {
+              pigeonVar_completer.completeError(_wrapFfiError(pigeonVar_error));
+            } else {
+              pigeonVar_completer.complete(
+                _PigeonFfiBuffers.decode(pigeonVar_res)! as NativeInteropAllTypes,
+              );
+            }
+          }),
+        );
+        return await pigeonVar_completer.future;
+      } else {
+        throw Exception('No JNI or FFI api available');
+      }
+    } on JThrowable catch (e) {
+      throw _wrapJniException(e);
+    }
+  }
+
+  @override
+  Future<void> throwCallbackError() async {
+    try {
+      if (_jniApi != null) {
+        await _jniApi.throwCallbackError();
+        return;
+      } else if (_ffiApi != null) {
+        final pigeonVar_error = ffi_bridge.NativeInteropTestsError();
+        final Completer<void> pigeonVar_completer = Completer<void>();
+        _ffiApi.throwCallbackErrorWithWrappedError(
+          pigeonVar_error,
+          completionHandler: ffi_bridge.ObjCBlock_ffiVoid.listener(() {
+            if (pigeonVar_error.code != null) {
+              pigeonVar_completer.completeError(_wrapFfiError(pigeonVar_error));
+            } else {
+              pigeonVar_completer.complete();
+            }
+          }),
+        );
+        return await pigeonVar_completer.future;
+      } else {
+        throw Exception('No JNI or FFI api available');
+      }
+    } on JThrowable catch (e) {
+      throw _wrapJniException(e);
+    }
+  }
+
+  @override
+  Future<bool> callbackEnteredOnMainThread() async {
+    try {
+      if (_jniApi != null) {
+        final JBoolean pigeonVar_res = await _jniApi.callbackEnteredOnMainThread();
+        return pigeonVar_res.toDartBool(releaseOriginal: true);
+      } else if (_ffiApi != null) {
+        final pigeonVar_error = ffi_bridge.NativeInteropTestsError();
+        final Completer<bool> pigeonVar_completer = Completer<bool>();
+        _ffiApi.callbackEnteredOnMainThreadWithWrappedError(
+          pigeonVar_error,
+          completionHandler: ffi_bridge.ObjCBlock_ffiVoid_NSNumber.listener((
+            NSNumber? pigeonVar_res,
+          ) {
+            if (pigeonVar_error.code != null) {
+              pigeonVar_completer.completeError(_wrapFfiError(pigeonVar_error));
+            } else {
+              pigeonVar_completer.complete(pigeonVar_res!.boolValue);
+            }
+          }),
+        );
+        return await pigeonVar_completer.future;
+      } else {
+        throw Exception('No JNI or FFI api available');
+      }
+    } on JThrowable catch (e) {
+      throw _wrapJniException(e);
+    }
+  }
+
+  @override
+  Future<int> callbackEntryIndex() async {
+    try {
+      if (_jniApi != null) {
+        final JLong pigeonVar_res = await _jniApi.callbackEntryIndex();
+        return pigeonVar_res.toDartInt(releaseOriginal: true);
+      } else if (_ffiApi != null) {
+        final pigeonVar_error = ffi_bridge.NativeInteropTestsError();
+        final Completer<int> pigeonVar_completer = Completer<int>();
+        _ffiApi.callbackEntryIndexWithWrappedError(
+          pigeonVar_error,
+          completionHandler: ffi_bridge.ObjCBlock_ffiVoid_NSNumber.listener((
+            NSNumber? pigeonVar_res,
+          ) {
+            if (pigeonVar_error.code != null) {
+              pigeonVar_completer.completeError(_wrapFfiError(pigeonVar_error));
+            } else {
+              pigeonVar_completer.complete(pigeonVar_res!.longValue);
+            }
+          }),
+        );
+        return await pigeonVar_completer.future;
+      } else {
+        throw Exception('No JNI or FFI api available');
+      }
+    } on JThrowable catch (e) {
+      throw _wrapJniException(e);
+    }
+  }
+
+  @override
   Future<void> noopAsync() async {
     try {
       if (_jniApi != null) {

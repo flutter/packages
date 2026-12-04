@@ -773,6 +773,31 @@ abstract class NativeInteropHostIntegrationCoreApi {
   @SwiftFunction('echoNamed(_:)')
   String? echoNamedNullableString({String? aNullableString});
 
+  // ========== Asynchronous callback method tests ==========
+
+  @asyncCallback
+  void noopCallback();
+
+  @asyncCallback
+  int echoCallbackInt(int value);
+
+  @asyncCallback
+  String? echoCallbackNullableString(String? value);
+
+  @asyncCallback
+  NativeInteropAllTypes echoCallbackAllTypes(NativeInteropAllTypes value);
+
+  @asyncCallback
+  void throwCallbackError();
+
+  /// Reports whether the handler entered on the main thread.
+  @asyncCallback
+  bool callbackEnteredOnMainThread();
+
+  /// Returns the entry index once three calls have entered, replying in reverse.
+  @asyncCallback
+  int callbackEntryIndex();
+
   // ========== Asynchronous method tests ==========
 
   /// A no-op function taking no arguments and returning no value, to sanity

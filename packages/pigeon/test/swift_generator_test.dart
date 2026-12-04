@@ -25,6 +25,12 @@ final Enum emptyEnum = Enum(
   members: <EnumMember>[EnumMember(name: 'enumMemberName')],
 );
 
+RegExp outerCallbackCatchTail(String argument) => RegExp(
+  r'} catch let error \{\n(?:[^\n]*\n){3}[ ]*\}\n[ ]*completionHandler\('
+  '$argument'
+  r'\)\n',
+);
+
 void main() {
   test('gen one class', () {
     final classDefinition = Class(
@@ -2127,6 +2133,14 @@ void main() {
               parameters: <Parameter>[Parameter(name: 'value', type: string)],
               returnType: string,
             ),
+            Method(
+              name: 'laterVoid',
+              location: ApiLocation.host,
+              isAsynchronous: true,
+              isAsynchronousCallback: true,
+              parameters: <Parameter>[],
+              returnType: const TypeDeclaration(baseName: 'void', isNullable: false),
+            ),
           ],
         ),
       ],
@@ -2175,7 +2189,8 @@ void main() {
     expect(code, contains('case .failure(let error as PigeonError):'));
     expect(code, contains('case .failure(let error):'));
     expect(code, contains('completionHandler(res as NSString?)'));
-    expect(code, contains('completionHandler(nil)'));
+    expect(code, contains(outerCallbackCatchTail('nil')));
+    expect(code, contains(outerCallbackCatchTail('')));
     expect(code, isNot(contains('withCheckedThrowingContinuation')));
     expect(code, contains(r'wrappedError.message = "\(Swift.type(of: error))"'));
   });
@@ -2285,6 +2300,14 @@ void main() {
                 returnType: dataType,
               ),
               Method(
+                name: 'echoCallbackInt',
+                location: ApiLocation.host,
+                isAsynchronous: true,
+                isAsynchronousCallback: true,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration(baseName: 'int', isNullable: false),
+              ),
+              Method(
                 name: 'callbackVoid',
                 location: ApiLocation.host,
                 isAsynchronous: true,
@@ -2364,7 +2387,14 @@ void main() {
         ),
       );
       expect(code, contains('completionHandler(FooPigeonInteropCodec.encodeOrNil(res))'));
-      expect(code, contains('completionHandler(nil)'));
+      expect(outerCallbackCatchTail('nil').allMatches(code), hasLength(2));
+      expect(
+        code,
+        contains(
+          '@objc func echoCallbackInt(wrappedError: PigeonError, completionHandler: @escaping (NSNumber?) -> Void) {',
+        ),
+      );
+      expect(code, contains('completionHandler(NSNumber(value: res))'));
       expect(
         code,
         contains(
@@ -2376,7 +2406,7 @@ void main() {
         contains('activeApi.callbackVoid(completion: { (result: Result<Void, Error>) in'),
       );
       expect(code, contains('case .success:\n'));
-      expect(code, contains('completionHandler()'));
+      expect(code, contains(outerCallbackCatchTail('')));
     });
 
     test('flutter api protocol takes and returns buffers', () {
