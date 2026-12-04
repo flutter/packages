@@ -3,6 +3,7 @@
 // found in the LICENSE file.
 
 import 'dart:async';
+import 'dart:js_interop';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -282,6 +283,21 @@ void main() {
         await tester.pump();
         expect(readyEvents, isEmpty);
 
+        final mapLaidOut = Completer<void>();
+        final observer = web.ResizeObserver(
+          (JSArray<web.ResizeObserverEntry> entries, web.ResizeObserver observer) {
+            if (!mapLaidOut.isCompleted &&
+                mapDiv.isConnected &&
+                mapDiv.offsetWidth > 0 &&
+                mapDiv.offsetHeight > 0) {
+              observer.disconnect();
+              mapLaidOut.complete();
+            }
+          }.toJS,
+        );
+        observer.observe(mapDiv);
+        addTearDown(() => observer.disconnect());
+
         await tester.pumpWidget(
           Center(child: SizedBox(width: 100, height: 100, child: controller.widget)),
         );
@@ -289,17 +305,14 @@ void main() {
         // DOM is committed after rasterization completes. Wait until the map
         // div is attached and laid out in the DOM.
         await tester.pumpAndSettle();
-        final stopwatch = Stopwatch()..start();
-        while (!mapDiv.isConnected || mapDiv.offsetWidth == 0 || mapDiv.offsetHeight == 0) {
-          if (stopwatch.elapsed > const Duration(seconds: 5)) {
-            fail(
-              'Map div was not laid out within 5 seconds '
-              '(connected=${mapDiv.isConnected}, '
-              'size=${mapDiv.offsetWidth}x${mapDiv.offsetHeight}).',
-            );
-          }
-          await tester.pump();
-        }
+        await mapLaidOut.future.timeout(
+          const Duration(seconds: 5),
+          onTimeout: () => fail(
+            'Map div was not laid out within 5 seconds '
+            '(connected=${mapDiv.isConnected}, '
+            'size=${mapDiv.offsetWidth}x${mapDiv.offsetHeight}).',
+          ),
+        );
         gmaps.event.trigger(map, 'idle');
         await tester.pump();
         expect(readyEvents, hasLength(1));
