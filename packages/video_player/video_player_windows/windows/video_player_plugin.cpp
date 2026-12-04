@@ -14,11 +14,38 @@
 #include <utility>
 #include <vector>
 
+extern "C" IMAGE_DOS_HEADER __ImageBase;
+
 namespace video_player_windows {
 namespace {
 using flutter::EncodableValue;
 constexpr UINT kDispatchEvents = WM_APP + 1;
 constexpr wchar_t kWindowClass[] = L"FlutterVideoPlayerWindowsEvents";
+const HINSTANCE kPluginModule = reinterpret_cast<HINSTANCE>(&__ImageBase);
+std::mutex window_class_mutex;
+size_t window_class_users = 0;
+
+bool AcquireWindowClass(WNDPROC procedure) {
+  std::lock_guard<std::mutex> lock(window_class_mutex);
+  if (window_class_users == 0) {
+    WNDCLASSW window_class = {};
+    window_class.lpfnWndProc = procedure;
+    window_class.hInstance = kPluginModule;
+    window_class.lpszClassName = kWindowClass;
+    if (!RegisterClassW(&window_class)) {
+      return false;
+    }
+  }
+  ++window_class_users;
+  return true;
+}
+
+void ReleaseWindowClass() {
+  std::lock_guard<std::mutex> lock(window_class_mutex);
+  if (--window_class_users == 0) {
+    UnregisterClassW(kWindowClass, kPluginModule);
+  }
+}
 
 FlutterError NativeError(HRESULT result) {
   std::ostringstream message;
@@ -91,13 +118,15 @@ VideoPlayerPlugin::VideoPlayerPlugin(flutter::PluginRegistrarWindows* registrar,
     : registrar_(registrar),
       messenger_(messenger),
       dispatcher_(std::make_shared<EventDispatcher>()) {
-  WNDCLASSW window_class = {};
-  window_class.lpfnWndProc = WindowProc;
-  window_class.hInstance = GetModuleHandle(nullptr);
-  window_class.lpszClassName = kWindowClass;
-  RegisterClassW(&window_class);
+  // Keep the class registered while another engine is creating its window.
+  if (!AcquireWindowClass(WindowProc)) {
+    return;
+  }
   window_ = CreateWindowExW(0, kWindowClass, L"", 0, 0, 0, 0, 0, HWND_MESSAGE,
-                            nullptr, window_class.hInstance, this);
+                            nullptr, kPluginModule, this);
+  if (!window_) {
+    ReleaseWindowClass();
+  }
   dispatcher_->window = window_;
 }
 
@@ -118,6 +147,7 @@ VideoPlayerPlugin::~VideoPlayerPlugin() {
   players_.clear();
   if (window_) {
     DestroyWindow(window_);
+    ReleaseWindowClass();
   }
 }
 

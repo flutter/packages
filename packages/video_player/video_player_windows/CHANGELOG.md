@@ -1,3 +1,8 @@
+## 0.1.2
+
+* Unregisters the event window class when the last plugin instance is destroyed,
+  allowing the Windows plugin DLL to be unloaded and loaded again.
+
 ## 0.1.1
 
 * Fixes a crash when closing a Windows application that uses the video player.
