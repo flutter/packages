@@ -22,6 +22,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
@@ -253,13 +254,12 @@ internal constructor(
   private val callbackRef = AtomicReference<NativeInteropTestsPigeonStreamCallback?>(callback)
   private val cancelLock = Any()
   @Volatile private var terminated = false
-  private var closed = false
   private var onClosed: (() -> Unit)? = null
   private var closeable: AutoCloseable? = null
 
   internal fun attachOnClosed(onClosed: () -> Unit) {
     kotlin.synchronized(cancelLock) {
-      if (!closed && !terminated) {
+      if (!terminated) {
         this.onClosed = onClosed
       }
     }
@@ -269,12 +269,10 @@ internal constructor(
     if (handle == null) return
     val shouldClose =
         kotlin.synchronized(cancelLock) {
-          if (closed) {
+          if (terminated) {
             true
           } else {
-            if (!terminated) {
-              closeable = handle
-            }
+            closeable = handle
             false
           }
         }
@@ -289,7 +287,7 @@ internal constructor(
     callback.onData(NativeInteropTestsPigeonInteropCodec.encode(value))
   }
 
-  fun error(code: String, message: String?, details: Any?) {
+  fun error(code: String, message: String? = null, details: Any? = null) {
     terminate { callback ->
       callback.onError(code, message, NativeInteropTestsPigeonInteropCodec.encodeOrNull(details))
     }
@@ -302,23 +300,26 @@ internal constructor(
   private inline fun terminate(send: (NativeInteropTestsPigeonStreamCallback) -> Unit) {
     var callback: NativeInteropTestsPigeonStreamCallback? = null
     var closedHook: (() -> Unit)? = null
+    var toClose: AutoCloseable? = null
     kotlin.synchronized(cancelLock) {
       if (terminated) return
       terminated = true
       callback = callbackRef.getAndSet(null)
       closedHook = onClosed
       onClosed = null
+      toClose = closeable
       closeable = null
     }
     closedHook?.invoke()
     callback?.let(send)
+    toClose?.close()
   }
 
   internal fun close() {
     val toClose =
         kotlin.synchronized(cancelLock) {
+          if (terminated) return
           terminated = true
-          closed = true
           callbackRef.set(null)
           onClosed = null
           val current = closeable
@@ -9856,6 +9857,7 @@ class NativeInteropStreamHostApiRegistrar private constructor(private val engine
         CoroutineScope(Dispatchers.Default).launch(start = CoroutineStart.LAZY) {
           try {
             flow.collect { value ->
+              ensureActive()
               if (active.get()) {
                 callback.onData(NativeInteropTestsPigeonInteropCodec.encode(value))
               }

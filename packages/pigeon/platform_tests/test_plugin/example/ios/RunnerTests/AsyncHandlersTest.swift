@@ -534,6 +534,8 @@ struct AsyncHandlersTest {
     var errorCodes: [String] = []
     var dataCount = 0
     var doneCount = 0
+    let cleanupSignal = StreamCancelSignal()
+    api.onCallbackCancelled = { cleanupSignal.signal() }
     let error = NativeInteropTestsError(code: "", message: nil, details: nil)
     let handle = setup.streamViaCallback(
       prefix: "cb",
@@ -547,11 +549,13 @@ struct AsyncHandlersTest {
     sink.success("first")
     sink.error(code: "err_code", message: "err_msg", details: "err_details")
     sink.success("ignored")
-    sink.error(code: "ignored_err", message: nil, details: nil)
+    sink.error(code: "ignored_err")
     sink.endOfStream()
+    handle?.cancel()
     #expect(dataCount == 1)
     #expect(errorCodes == ["err_code"])
     #expect(doneCount == 0)
+    #expect(cleanupSignal.isSignaled)
   }
 
   @Test
@@ -570,6 +574,8 @@ struct AsyncHandlersTest {
     var dataCount = 0
     var errorCount = 0
     var doneCount = 0
+    let cleanupSignal = StreamCancelSignal()
+    api.onCallbackCancelled = { cleanupSignal.signal() }
     let error = NativeInteropTestsError(code: "", message: nil, details: nil)
     let handle = setup.streamViaCallback(
       prefix: "cb",
@@ -582,11 +588,13 @@ struct AsyncHandlersTest {
     let sink = try #require(api.capturedSink)
     sink.endOfStream()
     sink.success("ignored-after-done")
-    sink.error(code: "ignored", message: nil, details: nil)
+    sink.error(code: "ignored")
     sink.endOfStream()
+    handle?.cancel()
     #expect(dataCount == 0)
     #expect(errorCount == 0)
     #expect(doneCount == 1)
+    #expect(cleanupSignal.isSignaled)
   }
 
   @Test

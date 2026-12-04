@@ -489,7 +489,7 @@ private final class NativeInteropTestsPigeonFfiStreamCallbacks: @unchecked Senda
 
 /// Sink used by `@asyncCallback` streaming `@HostApi` methods to push values,
 /// errors, or completion back to Dart over FFI.
-class NativeInteropTestsPigeonEventSink<ReturnType>: @unchecked Sendable {
+final class NativeInteropTestsPigeonEventSink<ReturnType>: @unchecked Sendable {
   private let lock = NSLock()
   private let encode: (ReturnType) -> NSData?
   private var onData: ((NSData?) -> Void)?
@@ -498,7 +498,6 @@ class NativeInteropTestsPigeonEventSink<ReturnType>: @unchecked Sendable {
   private var onClosed: (() -> Void)?
   private var cancelCallback: (() -> Void)?
   private var terminated = false
-  private var cancelled = false
 
   fileprivate init(
     onData: @escaping (NSData?) -> Void,
@@ -515,7 +514,7 @@ class NativeInteropTestsPigeonEventSink<ReturnType>: @unchecked Sendable {
   fileprivate func attachOnClosed(_ onClosed: @escaping () -> Void) {
     lock.lock()
     defer { lock.unlock() }
-    if !cancelled && !terminated {
+    if !terminated {
       self.onClosed = onClosed
     }
   }
@@ -526,12 +525,10 @@ class NativeInteropTestsPigeonEventSink<ReturnType>: @unchecked Sendable {
     do {
       lock.lock()
       defer { lock.unlock() }
-      if cancelled {
+      if terminated {
         shouldCancel = true
       } else {
-        if !terminated {
-          cancelCallback = cancel
-        }
+        cancelCallback = cancel
         shouldCancel = false
       }
     }
@@ -551,7 +548,7 @@ class NativeInteropTestsPigeonEventSink<ReturnType>: @unchecked Sendable {
     callback?(encode(value))
   }
 
-  func error(code: String, message: String?, details: Any?) {
+  func error(code: String, message: String? = nil, details: Any? = nil) {
     terminate { onError, _ in
       onError?(code, message, NativeInteropTestsPigeonInteropCodec.encodeOrNil(details))
     }
@@ -567,7 +564,8 @@ class NativeInteropTestsPigeonEventSink<ReturnType>: @unchecked Sendable {
     let capturedError: ((String, String?, NSData?) -> Void)?
     let capturedDone: (() -> Void)?
     let closedAction: (() -> Void)?
-    let displaced: (((NSData?) -> Void)?, (() -> Void)?)
+    let cancel: (() -> Void)?
+    let displaced: ((NSData?) -> Void)?
     do {
       lock.lock()
       defer { lock.unlock() }
@@ -576,7 +574,8 @@ class NativeInteropTestsPigeonEventSink<ReturnType>: @unchecked Sendable {
       capturedError = onError
       capturedDone = onDone
       closedAction = onClosed
-      displaced = (onData, cancelCallback)
+      cancel = cancelCallback
+      displaced = onData
       onData = nil
       onError = nil
       onDone = nil
@@ -585,6 +584,7 @@ class NativeInteropTestsPigeonEventSink<ReturnType>: @unchecked Sendable {
     }
     closedAction?()
     deliver(capturedError, capturedDone)
+    cancel?()
     // Keep cleared closures alive past lock.unlock() so deallocation cannot re-enter lock.
     withExtendedLifetime(displaced) {}
   }
@@ -596,8 +596,8 @@ class NativeInteropTestsPigeonEventSink<ReturnType>: @unchecked Sendable {
     do {
       lock.lock()
       defer { lock.unlock() }
+      guard !terminated else { return }
       terminated = true
-      cancelled = true
       cancel = cancelCallback
       displaced = (onData, onError, onDone, onClosed)
       onData = nil

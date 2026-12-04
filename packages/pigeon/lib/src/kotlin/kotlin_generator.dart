@@ -1488,6 +1488,7 @@ This is called by the generated Dart code and is not intended for direct use.'''
                   () {
                     indent.writeScoped('try {', '}', () {
                       indent.writeScoped('flow.collect { value ->', '}', () {
+                        indent.writeln('ensureActive()');
                         indent.writeScoped('if (active.get()) {', '}', () {
                           indent.writeln('callback.onData($codec.encode(value))');
                         });
@@ -2590,13 +2591,12 @@ class ${prefix}PigeonEventSink<T> internal constructor(
   private val callbackRef = AtomicReference<${prefix}PigeonStreamCallback?>(callback)
   private val cancelLock = Any()
   @Volatile private var terminated = false
-  private var closed = false
   private var onClosed: (() -> Unit)? = null
   private var closeable: AutoCloseable? = null
 
   internal fun attachOnClosed(onClosed: () -> Unit) {
     kotlin.synchronized(cancelLock) {
-      if (!closed && !terminated) {
+      if (!terminated) {
         this.onClosed = onClosed
       }
     }
@@ -2606,12 +2606,10 @@ class ${prefix}PigeonEventSink<T> internal constructor(
     if (handle == null) return
     val shouldClose =
         kotlin.synchronized(cancelLock) {
-          if (closed) {
+          if (terminated) {
             true
           } else {
-            if (!terminated) {
-              closeable = handle
-            }
+            closeable = handle
             false
           }
         }
@@ -2626,7 +2624,7 @@ class ${prefix}PigeonEventSink<T> internal constructor(
     callback.onData($codec.encode(value))
   }
 
-  fun error(code: String, message: String?, details: Any?) {
+  fun error(code: String, message: String? = null, details: Any? = null) {
     terminate { callback -> callback.onError(code, message, $codec.encodeOrNull(details)) }
   }
 
@@ -2637,23 +2635,26 @@ class ${prefix}PigeonEventSink<T> internal constructor(
   private inline fun terminate(send: (${prefix}PigeonStreamCallback) -> Unit) {
     var callback: ${prefix}PigeonStreamCallback? = null
     var closedHook: (() -> Unit)? = null
+    var toClose: AutoCloseable? = null
     kotlin.synchronized(cancelLock) {
       if (terminated) return
       terminated = true
       callback = callbackRef.getAndSet(null)
       closedHook = onClosed
       onClosed = null
+      toClose = closeable
       closeable = null
     }
     closedHook?.invoke()
     callback?.let(send)
+    toClose?.close()
   }
 
   internal fun close() {
     val toClose =
         kotlin.synchronized(cancelLock) {
+          if (terminated) return
           terminated = true
-          closed = true
           callbackRef.set(null)
           onClosed = null
           val current = closeable

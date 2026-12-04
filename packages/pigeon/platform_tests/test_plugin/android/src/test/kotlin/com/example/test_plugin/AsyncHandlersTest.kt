@@ -804,16 +804,21 @@ internal class AsyncHandlersTest {
             onDone = { doneCount.incrementAndGet() },
         )
 
-    // Direct sink without attachOnClosed() must still deliver onError and ignore subsequent calls.
+    // Direct sink without attachOnClosed() must still deliver onError, invoke cleanup once, and
+    // ignore subsequent calls.
+    val closeCount = AtomicInteger(0)
     val errorSink = NativeInteropTestsPigeonEventSink<String>(callback)
+    errorSink.attachCloseable(AutoCloseable { closeCount.incrementAndGet() })
     errorSink.success("first")
     errorSink.error("err_code", "err_msg", "err_details")
     errorSink.success("ignored")
-    errorSink.error("ignored_err", null, null)
+    errorSink.error("ignored_err")
     errorSink.endOfStream()
+    errorSink.close()
     assertEquals(1, dataCount.get())
     assertEquals(listOf("err_code"), errorCodes)
     assertEquals(0, doneCount.get())
+    assertEquals(1, closeCount.get())
   }
 
   @Test
@@ -828,15 +833,20 @@ internal class AsyncHandlersTest {
             onDone = { doneCount.incrementAndGet() },
         )
 
-    // Direct sink without attachOnClosed() must still deliver onDone and ignore subsequent calls.
+    // Direct sink without attachOnClosed() must still deliver onDone, invoke cleanup once, and
+    // ignore subsequent calls.
+    val closeCount = AtomicInteger(0)
     val doneSink = NativeInteropTestsPigeonEventSink<String>(callback)
+    doneSink.attachCloseable(AutoCloseable { closeCount.incrementAndGet() })
     doneSink.endOfStream()
     doneSink.success("ignored")
-    doneSink.error("ignored_err", null, null)
+    doneSink.error("ignored_err")
     doneSink.endOfStream()
+    doneSink.close()
     assertEquals(0, dataCount.get())
     assertEquals(0, errorCount.get())
     assertEquals(1, doneCount.get())
+    assertEquals(1, closeCount.get())
   }
 
   @Test
