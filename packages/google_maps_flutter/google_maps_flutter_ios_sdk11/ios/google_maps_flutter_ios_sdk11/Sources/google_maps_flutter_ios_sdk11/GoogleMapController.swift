@@ -135,7 +135,7 @@ public class GoogleMapController: NSObject, GMSMapViewDelegate, FlutterPlatformV
     )
   }
 
-  /// Creates the immutable options used to initialize a Google map view.
+  /// Creates the options used to initialize a Google map view.
   static func mapViewOptions(
     frame: CGRect,
     creationParameters: PlatformMapViewCreationParams

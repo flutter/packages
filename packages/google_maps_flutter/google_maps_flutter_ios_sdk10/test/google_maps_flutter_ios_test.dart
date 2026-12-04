@@ -277,11 +277,16 @@ void main() {
       'compassEnabled': true,
       'mapType': MapType.terrain.index,
       'cameraTargetBounds': cameraBounds.toJson(),
+      'backgroundColor': 0x80123456,
     };
     await maps.updateMapOptions(config, mapId: mapId);
 
     final VerificationResult verification = verify(api.updateMapConfiguration(captureAny));
     final passedConfig = verification.captured[0] as PlatformMapConfiguration;
+    expect(
+      passedConfig.backgroundColor,
+      PlatformColor(red: 0x12 / 0xFF, green: 0x34 / 0xFF, blue: 0x56 / 0xFF, alpha: 0x80 / 0xFF),
+    );
     // Each set option should be present.
     expect(passedConfig.compassEnabled, true);
     expect(passedConfig.mapType, PlatformMapType.terrain);

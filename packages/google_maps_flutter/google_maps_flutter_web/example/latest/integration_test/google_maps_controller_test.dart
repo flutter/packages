@@ -500,6 +500,7 @@ void main() {
           );
           expect(capturedOptions!.rotateControl, false);
           expect(capturedOptions!.tilt, 0);
+          expect(capturedOptions!.backgroundColor, isNull);
         });
 
         testWidgets('translates fortyFiveDegreeImageryEnabled option', (WidgetTester tester) async {

@@ -6,6 +6,7 @@ package io.flutter.plugins.googlemaps;
 
 import android.content.Context;
 import android.graphics.Rect;
+import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
@@ -83,9 +84,9 @@ class GoogleMapBuilder implements GoogleMapOptionsSink {
   /**
    * Sets the color shown behind unloaded map tiles.
    *
-   * @param backgroundColor an opaque ARGB color int (0xFFRRGGBB)
+   * @param backgroundColor an ARGB color int. The Maps SDK requires an opaque color (0xFFRRGGBB).
    */
-  public void setBackgroundColor(int backgroundColor) {
+  public void setBackgroundColor(@ColorInt int backgroundColor) {
     options.backgroundColor(backgroundColor);
   }
 

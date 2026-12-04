@@ -127,6 +127,15 @@ class StubPluginRegistrar: NSObject, FlutterPluginRegistrar {
         == UIColor(red: 0x12 / 0xFF, green: 0x34 / 0xFF, blue: 0x56 / 0xFF, alpha: 1))
   }
 
+  @Test func mapViewOptionsKeepDefaultBackgroundColorWhenNil() {
+    let options = GoogleMapController.mapViewOptions(
+      frame: .zero,
+      creationParameters: emptyCreationParameters()
+    )
+
+    #expect(options.backgroundColor == GMSMapViewOptions().backgroundColor)
+  }
+
   @Test func handleResultTileDownsamplesWideGamutImages() throws {
     let controller = TileProviderController(
       tileOverlayIdentifier: "test",

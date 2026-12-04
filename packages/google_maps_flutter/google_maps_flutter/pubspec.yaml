@@ -24,7 +24,7 @@ dependencies:
   google_maps_flutter_android: ^2.22.0
   google_maps_flutter_ios_sdk9: ^2.20.0
   google_maps_flutter_platform_interface: ^2.18.0
-  google_maps_flutter_web: ^0.7.0
+  google_maps_flutter_web: ^0.6.6
 
 dev_dependencies:
   flutter_test:

@@ -171,10 +171,14 @@ class GoogleMap extends StatefulWidget {
 
   /// The color displayed behind the map while map tiles load.
   ///
+  /// If null, the platform's default background color is used. Alpha support
+  /// varies by platform. Android requires an opaque color, while web supports
+  /// alpha.
+  ///
   /// This option can only be set when the map is initialized; setting this
   /// option after the map is created will have no effect.
   ///
-  /// May not be supported on all platforms.
+  /// May not be supported on all implementations.
   final Color? backgroundColor;
 
   /// True if the map should show a compass when rotated.
