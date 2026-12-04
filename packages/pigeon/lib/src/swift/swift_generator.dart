@@ -1845,7 +1845,7 @@ if (wrapped == nil) {
                 type.typeArguments.last.baseName != 'Map'
             ? ', type2: "${type.typeArguments.last.baseName}"'
             : '';
-        return '_PigeonFfiCodec.readValue(value: $varName as NSObject$nullable$typeArg$type2Arg) as${type.isNullable || forceNullable ? '?' : '!'} ${_swiftTypeForBuiltinDartType(type)}';
+        return '_PigeonFfiCodec.readValue(value: $varName as NSObject$nullable$typeArg$type2Arg) as${type.isNullable || forceNullable ? '?' : '!'} ${_swiftTypeForBuiltinDartType(type, ffiTypedData: true)}';
       default:
         if (type.isEnum) {
           return type.isNullable || forceNullable
@@ -5267,7 +5267,11 @@ String _flattenSwiftTypeArguments(List<TypeDeclaration> args, {bool useFfi = fal
   return args.map((TypeDeclaration e) => _swiftTypeForDartType(e, useFfi: useFfi)).join(', ');
 }
 
-String _swiftTypeForBuiltinGenericDartType(TypeDeclaration type, {bool useFfi = false}) {
+String _swiftTypeForBuiltinGenericDartType(
+  TypeDeclaration type, {
+  bool useFfi = false,
+  bool ffiTypedData = false,
+}) {
   if (useFfi) {
     return _ffiTypeForBuiltinGenericDartType(type);
   }
@@ -5281,9 +5285,9 @@ String _swiftTypeForBuiltinGenericDartType(TypeDeclaration type, {bool useFfi = 
     }
   } else {
     if (type.baseName == 'List') {
-      return '[${_nullSafeSwiftTypeForDartType(type.typeArguments.first)}]';
+      return '[${_nullSafeSwiftTypeForDartType(type.typeArguments.first, ffiTypedData: ffiTypedData)}]';
     } else if (type.baseName == 'Map') {
-      return '[${_nullSafeSwiftTypeForDartType(type.typeArguments.first, mapKey: true)}: ${_nullSafeSwiftTypeForDartType(type.typeArguments.last)}]';
+      return '[${_nullSafeSwiftTypeForDartType(type.typeArguments.first, mapKey: true, ffiTypedData: ffiTypedData)}: ${_nullSafeSwiftTypeForDartType(type.typeArguments.last, ffiTypedData: ffiTypedData)}]';
     } else {
       return '${type.baseName}<${_flattenSwiftTypeArguments(type.typeArguments)}>';
     }
@@ -5341,7 +5345,7 @@ String? _swiftTypeForBuiltinDartType(
     }
     return useFfi ? _ffiTypeForBuiltinDartType(type) : swiftTypeForDartTypeMap[type.baseName];
   } else if (type.baseName == 'List' || type.baseName == 'Map') {
-    return _swiftTypeForBuiltinGenericDartType(type, useFfi: useFfi);
+    return _swiftTypeForBuiltinGenericDartType(type, useFfi: useFfi, ffiTypedData: ffiTypedData);
   } else {
     return null;
   }
