@@ -18,7 +18,6 @@
     and `ImagePickerOptions.requestFullMetadata`. Replaced by fields in `ImageOptions` with same names.
   * Changes all data classes to `base` classes.
   * Replaces `MediaOptions` with `MediaPickerOptions`.
-
 * Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
 
 ## 2.11.2
