@@ -2993,6 +2993,14 @@ void runPigeonNativeInteropIntegrationTests(TargetGenerator targetGenerator) {
         await expectLater(cachedDirectApi.noopAsync(), throwsA(isUnregisteredInstanceException()));
         await expectLater(cachedWrappedApi.noop(), throwsA(isUnregisteredInstanceException()));
         await expectLater(cachedWrappedApi.noopAsync(), throwsA(isUnregisteredInstanceException()));
+        await expectLater(
+          cachedDirectApi.noopCallback(),
+          throwsA(isUnregisteredInstanceException()),
+        );
+        await expectLater(
+          cachedDirectApi.echoCallbackInt(42),
+          throwsA(isUnregisteredInstanceException()),
+        );
       },
     );
 
@@ -3308,6 +3316,62 @@ void runPigeonNativeInteropIntegrationTests(TargetGenerator targetGenerator) {
       expect(api.callFlutterGetReference(), 'reference');
       expect(api.callFlutterRegister('register'), 'register');
       expect(api.callFlutterDartApi(), 'dartApi');
+    });
+  });
+
+  group('Async callback tests', () {
+    testWidgets('round-trips void, direct, nullable, and encoded results', (WidgetTester _) async {
+      final api = NativeInteropHostIntegrationCoreApiForNativeInterop.getInstance()!;
+      await api.noopCallback();
+      expect(await api.echoCallbackInt(42), 42);
+      expect(await api.echoCallbackNullableString('value'), 'value');
+      expect(await api.echoCallbackNullableString(null), isNull);
+      expect(
+        await api.echoCallbackAllTypes(genericNativeInteropAllTypes),
+        genericNativeInteropAllTypes,
+      );
+    });
+
+    testWidgets('propagates a callback failure', (WidgetTester _) async {
+      final api = NativeInteropHostIntegrationCoreApiForNativeInterop.getInstance()!;
+      await expectLater(
+        api.throwCallbackError(),
+        throwsA(
+          isA<PlatformException>()
+              .having((PlatformException error) => error.code, 'code', 'code')
+              .having((PlatformException error) => error.message, 'message', 'message')
+              .having((PlatformException error) => error.details, 'details', 'details'),
+        ),
+      );
+    });
+
+    testWidgets('enters on the calling isolate thread', (WidgetTester _) async {
+      final api = NativeInteropHostIntegrationCoreApiForNativeInterop.getInstance()!;
+      expect(await api.callbackEnteredOnMainThread(), isTrue);
+      expect(
+        await Isolate.run(() {
+          return NativeInteropHostIntegrationCoreApiForNativeInterop.getInstance()!
+              .callbackEnteredOnMainThread();
+        }),
+        isFalse,
+      );
+    });
+
+    testWidgets('enters in invocation order and replies in reverse', (WidgetTester _) async {
+      final api = NativeInteropHostIntegrationCoreApiForNativeInterop.getInstance()!;
+      // Run twice to verify that the native batch is reset after completion.
+      for (var batch = 0; batch < 2; batch++) {
+        final replies = <int>[];
+        final calls = <Future<int>>[
+          for (var invocation = 0; invocation < 3; invocation++)
+            api.callbackEntryIndex().then((int entryIndex) {
+              replies.add(invocation);
+              return entryIndex;
+            }),
+        ];
+        expect(await Future.wait(calls), <int>[0, 1, 2]);
+        expect(replies, <int>[2, 1, 0]);
+      }
     });
   });
 

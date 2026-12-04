@@ -1349,6 +1349,41 @@ SWIFT_CLASS("_TtC11test_plugin40NativeInteropHostIntegrationCoreApiSetup")
 + (int64_t)pigeonEngineKeyOf:
     (NativeInteropHostIntegrationCoreApiSetup* _Nonnull)instance
     SWIFT_WARN_UNUSED_RESULT;
+- (void)noopCallbackWithWrappedError:
+            (NativeInteropTestsError* _Nonnull)wrappedError
+                   completionHandler:(void (^_Nonnull)(void))completionHandler;
+- (void)echoCallbackIntWithValue:(int64_t)valueArg
+                    wrappedError:(NativeInteropTestsError* _Nonnull)wrappedError
+               completionHandler:
+                   (void (^_Nonnull)(NSNumber* _Nullable))completionHandler;
+- (void)echoCallbackNullableStringWithValue:(NSString* _Nullable)valueArg
+                               wrappedError:(NativeInteropTestsError* _Nonnull)
+                                                wrappedError
+                          completionHandler:
+                              (void (^_Nonnull)(NSString* _Nullable))
+                                  completionHandler;
+- (void)
+    echoCallbackAllTypesWithPigeonVar_args:(NSData* _Nonnull)pigeonVar_args
+                              wrappedError:(NativeInteropTestsError* _Nonnull)
+                                               wrappedError
+                         completionHandler:(void (^_Nonnull)(NSData* _Nullable))
+                                               completionHandler;
+- (void)throwCallbackErrorWithWrappedError:
+            (NativeInteropTestsError* _Nonnull)wrappedError
+                         completionHandler:
+                             (void (^_Nonnull)(void))completionHandler;
+/// Reports whether the handler entered on the main thread.
+- (void)callbackEnteredOnMainThreadWithWrappedError:
+            (NativeInteropTestsError* _Nonnull)wrappedError
+                                  completionHandler:
+                                      (void (^_Nonnull)(NSNumber* _Nullable))
+                                          completionHandler;
+/// Returns the entry index once three calls have entered, replying in reverse.
+- (void)callbackEntryIndexWithWrappedError:
+            (NativeInteropTestsError* _Nonnull)wrappedError
+                         completionHandler:
+                             (void (^_Nonnull)(NSNumber* _Nullable))
+                                 completionHandler;
 /// A no-op function taking no arguments and returning no value, to sanity
 /// test basic calling.
 - (void)noopWithWrappedError:(NativeInteropTestsError* _Nonnull)wrappedError;

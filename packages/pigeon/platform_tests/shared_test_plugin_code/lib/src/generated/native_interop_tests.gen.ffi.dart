@@ -16644,6 +16644,38 @@ extension NativeInteropHostIntegrationCoreApiSetup$Methods
     );
   }
 
+  /// Reports whether the handler entered on the main thread.
+  void callbackEnteredOnMainThreadWithWrappedError(
+    NativeInteropTestsError wrappedError, {
+    required objc.ObjCBlock<ffi.Void Function(objc.NSNumber?)> completionHandler,
+  }) {
+    final _$$ref = object$.ref;
+    final _$$ref$1 = wrappedError.ref;
+    final _$$ref$2 = completionHandler.ref;
+    _objc_msgSend_o762yo(
+      _$$ref.pointer,
+      _sel_callbackEnteredOnMainThreadWithWrappedError_completionHandler_,
+      _$$ref$1.pointer,
+      _$$ref$2.pointer,
+    );
+  }
+
+  /// Returns the entry index once three calls have entered, replying in reverse.
+  void callbackEntryIndexWithWrappedError(
+    NativeInteropTestsError wrappedError, {
+    required objc.ObjCBlock<ffi.Void Function(objc.NSNumber?)> completionHandler,
+  }) {
+    final _$$ref = object$.ref;
+    final _$$ref$1 = wrappedError.ref;
+    final _$$ref$2 = completionHandler.ref;
+    _objc_msgSend_o762yo(
+      _$$ref.pointer,
+      _sel_callbackEntryIndexWithWrappedError_completionHandler_,
+      _$$ref$1.pointer,
+      _$$ref$2.pointer,
+    );
+  }
+
   /// Returns the inner <code>aString</code> value from the wrapped object, to test
   /// sending of nested objects.
   objc.NSData? createNestedNullableStringWithNullableString(
@@ -17580,6 +17612,62 @@ extension NativeInteropHostIntegrationCoreApiSetup$Methods
       _$$ref$1.pointer,
     );
     return $ret.address == 0 ? null : objc.NSNumber.fromPointer($ret, retain: true, release: true);
+  }
+
+  /// echoCallbackAllTypesWithPigeonVar_args:wrappedError:completionHandler:
+  void echoCallbackAllTypesWithPigeonVar_args(
+    objc.NSData pigeonVar_args, {
+    required NativeInteropTestsError wrappedError,
+    required objc.ObjCBlock<ffi.Void Function(objc.NSData?)> completionHandler,
+  }) {
+    final _$$ref = object$.ref;
+    final _$$ref$1 = pigeonVar_args.ref;
+    final _$$ref$2 = wrappedError.ref;
+    final _$$ref$3 = completionHandler.ref;
+    _objc_msgSend_18qun1e(
+      _$$ref.pointer,
+      _sel_echoCallbackAllTypesWithPigeonVar_args_wrappedError_completionHandler_,
+      _$$ref$1.pointer,
+      _$$ref$2.pointer,
+      _$$ref$3.pointer,
+    );
+  }
+
+  /// echoCallbackIntWithValue:wrappedError:completionHandler:
+  void echoCallbackIntWithValue(
+    int valueArg, {
+    required NativeInteropTestsError wrappedError,
+    required objc.ObjCBlock<ffi.Void Function(objc.NSNumber?)> completionHandler,
+  }) {
+    final _$$ref = object$.ref;
+    final _$$ref$1 = wrappedError.ref;
+    final _$$ref$2 = completionHandler.ref;
+    _objc_msgSend_1bf2hie(
+      _$$ref.pointer,
+      _sel_echoCallbackIntWithValue_wrappedError_completionHandler_,
+      valueArg,
+      _$$ref$1.pointer,
+      _$$ref$2.pointer,
+    );
+  }
+
+  /// echoCallbackNullableStringWithValue:wrappedError:completionHandler:
+  void echoCallbackNullableStringWithValue(
+    objc.NSString? valueArg, {
+    required NativeInteropTestsError wrappedError,
+    required objc.ObjCBlock<ffi.Void Function(objc.NSString?)> completionHandler,
+  }) {
+    final _$$ref = object$.ref;
+    final _$$ref$1 = valueArg?.ref;
+    final _$$ref$2 = wrappedError.ref;
+    final _$$ref$3 = completionHandler.ref;
+    _objc_msgSend_18qun1e(
+      _$$ref.pointer,
+      _sel_echoCallbackNullableStringWithValue_wrappedError_completionHandler_,
+      _$$ref$1?.pointer ?? ffi.nullptr,
+      _$$ref$2.pointer,
+      _$$ref$3.pointer,
+    );
   }
 
   /// Returns the passed list, to test serialization and deserialization.
@@ -18706,6 +18794,22 @@ extension NativeInteropHostIntegrationCoreApiSetup$Methods
     );
   }
 
+  /// noopCallbackWithWrappedError:completionHandler:
+  void noopCallbackWithWrappedError(
+    NativeInteropTestsError wrappedError, {
+    required objc.ObjCBlock<ffi.Void Function()> completionHandler,
+  }) {
+    final _$$ref = object$.ref;
+    final _$$ref$1 = wrappedError.ref;
+    final _$$ref$2 = completionHandler.ref;
+    _objc_msgSend_o762yo(
+      _$$ref.pointer,
+      _sel_noopCallbackWithWrappedError_completionHandler_,
+      _$$ref$1.pointer,
+      _$$ref$2.pointer,
+    );
+  }
+
   /// A no-op function taking no arguments and returning no value, to sanity
   /// test basic calling.
   void noopWithWrappedError(NativeInteropTestsError wrappedError) {
@@ -18963,6 +19067,22 @@ extension NativeInteropHostIntegrationCoreApiSetup$Methods
     _objc_msgSend_o762yo(
       _$$ref.pointer,
       _sel_throwAsyncFlutterErrorWithWrappedError_completionHandler_,
+      _$$ref$1.pointer,
+      _$$ref$2.pointer,
+    );
+  }
+
+  /// throwCallbackErrorWithWrappedError:completionHandler:
+  void throwCallbackErrorWithWrappedError(
+    NativeInteropTestsError wrappedError, {
+    required objc.ObjCBlock<ffi.Void Function()> completionHandler,
+  }) {
+    final _$$ref = object$.ref;
+    final _$$ref$1 = wrappedError.ref;
+    final _$$ref$2 = completionHandler.ref;
+    _objc_msgSend_o762yo(
+      _$$ref.pointer,
+      _sel_throwCallbackErrorWithWrappedError_completionHandler_,
       _$$ref$1.pointer,
       _$$ref$2.pointer,
     );
@@ -29978,6 +30098,12 @@ late final _sel_callFlutterThrowFlutterErrorAsyncWithWrappedError_completionHand
 late final _sel_callFlutterTypeWithWrappedError_ = objc.registerName(
   "callFlutterTypeWithWrappedError:",
 );
+late final _sel_callbackEnteredOnMainThreadWithWrappedError_completionHandler_ = objc.registerName(
+  "callbackEnteredOnMainThreadWithWrappedError:completionHandler:",
+);
+late final _sel_callbackEntryIndexWithWrappedError_completionHandler_ = objc.registerName(
+  "callbackEntryIndexWithWrappedError:completionHandler:",
+);
 late final _sel_certificates = objc.registerName("certificates");
 late final _sel_classList = objc.registerName("classList");
 late final _sel_classMap = objc.registerName("classMap");
@@ -30250,6 +30376,13 @@ late final _sel_echoBoolWithABool_error_ = objc.registerName("echoBoolWithABool:
 late final _sel_echoBoolWithABool_wrappedError_ = objc.registerName(
   "echoBoolWithABool:wrappedError:",
 );
+late final _sel_echoCallbackAllTypesWithPigeonVar_args_wrappedError_completionHandler_ = objc
+    .registerName("echoCallbackAllTypesWithPigeonVar_args:wrappedError:completionHandler:");
+late final _sel_echoCallbackIntWithValue_wrappedError_completionHandler_ = objc.registerName(
+  "echoCallbackIntWithValue:wrappedError:completionHandler:",
+);
+late final _sel_echoCallbackNullableStringWithValue_wrappedError_completionHandler_ = objc
+    .registerName("echoCallbackNullableStringWithValue:wrappedError:completionHandler:");
 late final _sel_echoClassListWithPigeonVar_args_error_ = objc.registerName(
   "echoClassListWithPigeonVar_args:error:",
 );
@@ -30676,6 +30809,9 @@ late final _sel_noopAsyncWithError_completionHandler_ = objc.registerName(
 late final _sel_noopAsyncWithWrappedError_completionHandler_ = objc.registerName(
   "noopAsyncWithWrappedError:completionHandler:",
 );
+late final _sel_noopCallbackWithWrappedError_completionHandler_ = objc.registerName(
+  "noopCallbackWithWrappedError:completionHandler:",
+);
 late final _sel_noopWithError_ = objc.registerName("noopWithError:");
 late final _sel_noopWithWrappedError_ = objc.registerName("noopWithWrappedError:");
 late final _sel_notifyConcurrentIsolateResolvedWithWrappedError_ = objc.registerName(
@@ -30848,6 +30984,9 @@ late final _sel_throwAsyncErrorWithWrappedError_completionHandler_ = objc.regist
 );
 late final _sel_throwAsyncFlutterErrorWithWrappedError_completionHandler_ = objc.registerName(
   "throwAsyncFlutterErrorWithWrappedError:completionHandler:",
+);
+late final _sel_throwCallbackErrorWithWrappedError_completionHandler_ = objc.registerName(
+  "throwCallbackErrorWithWrappedError:completionHandler:",
 );
 late final _sel_throwErrorFromVoidWithError_ = objc.registerName("throwErrorFromVoidWithError:");
 late final _sel_throwErrorFromVoidWithWrappedError_ = objc.registerName(

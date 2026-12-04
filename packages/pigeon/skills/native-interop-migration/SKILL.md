@@ -68,11 +68,11 @@ In your Pigeon Dart definition file (`pigeons/<messages_file>.dart`), update `@C
 - **`kotlinOptions: KotlinOptions(useJni: true)`**: Enables Kotlin JNI code generation.
 
 > [!WARNING]
-> **Unsupported Features & Threading**: Native Interop calls execute directly on the calling isolate's OS thread (the main UI thread when called from the root isolate, unless the application developer has opted out of thread merging, which [is still possible on macOS](https://github.com/flutter/flutter/issues/181874)).
+> **Unsupported Features & Threading**: Native Interop host methods enter directly on the calling isolate's OS thread, except Swift FFI `@async` methods (the main UI thread when called from the root isolate, unless the application developer has opted out of thread merging, which [is still possible on macOS](https://github.com/flutter/flutter/issues/181874)). Swift FFI `@asyncCallback` handlers enter in invocation order for calls from the same isolate, and replies may complete in a different order. Swift FFI `@async` handlers run as Swift concurrency tasks: Swift chooses the executor, and unawaited calls have no guaranteed handler entry order.
 > - **`@EventChannelApi` and `@ProxyApi` are unsupported**: Move any `@EventChannelApi` or `@ProxyApi` definitions into a separate Pigeon file without `useFfi` / `useJni`. Swift FFI also requires `SwiftOptions.includeErrorClass: true` (use a distinct `errorClassName` per file if multiple Swift FFI files share a module).
 > - **`@TaskQueue` is unsupported**: Because calls do not use Flutter Engine message queues, `@TaskQueue` annotations must be removed from the Pigeon file.
 > - **Migrating background work**:
->   - *Option A (Native Concurrency)*: Replace `@TaskQueue` with `@async` in the Pigeon definition file, and implement the generated Swift `async` or Kotlin `suspend` function on a background queue or coroutine dispatcher.
+>   - *Option A (Native Concurrency)*: Replace `@TaskQueue` with `@async` in the Pigeon definition file and implement the generated Swift `async` or Kotlin `suspend` function. In Swift FFI, use `@asyncCallback` and schedule work from the callback handler if the plugin requires calling-thread entry or invocation order for unawaited calls.
 >   - *Option B (Dart Isolates)*: Keep the method synchronous and call it from a worker isolate using `await Isolate.run(() => api.doSomething())`. Unlike platform channels, Native Interop Host API calls work out of the box in background isolates without `BackgroundIsolateBinaryMessenger`. Callers must ensure the isolate stays alive while there are pending asynchronous calls, as attempting to execute a callback after the isolate has terminated will cause a crash.
 
 ---
@@ -179,14 +179,14 @@ When implementing Native Interop host APIs directly in an application target (su
    ```
    *Note: iOS only calls `detachFromEngine(for:)` on instances published with `registrar.publish(instance)`. On macOS, `FlutterMacOS`'s `FlutterPlugin` protocol has no detach callback, so macOS registrations currently outlive their engine; plugins with engine-specific state on macOS should stay on platform channels for now.*
 
-2. **Async Method Signatures**: Replace completion-handler callbacks with Swift `async/await`:
+2. **Async Method Signatures**: With `@asyncCallback`, keep the completion-handler signature when the plugin requires calling-thread entry or invocation order for unawaited calls from the same isolate. Use `@async` for Swift `async/await` when Swift can choose the executor and unawaited calls may enter out of order.
    ```swift
-   // BEFORE (Callback style):
+   // @asyncCallback:
    func fetchData(id: String, completion: @escaping (Result<Data, Error>) -> Void) {
      completion(.success(data))
    }
 
-   // AFTER (Native Interop async/await style):
+   // @async:
    func fetchData(id: String) async throws -> Data {
      return data
    }

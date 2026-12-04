@@ -900,6 +900,59 @@ class NativeInteropTestsClass: NSObject, NativeInteropHostIntegrationCoreApi {
     super.init()
   }
 
+  func noopCallback(completion: @escaping (Result<Void, Error>) -> Void) {
+    completion(.success(()))
+  }
+
+  func echoCallbackInt(value: Int64, completion: @escaping (Result<Int64, Error>) -> Void) {
+    completion(.success(value))
+  }
+
+  func echoCallbackNullableString(
+    value: String?, completion: @escaping (Result<String?, Error>) -> Void
+  ) {
+    completion(.success(value))
+  }
+
+  func echoCallbackAllTypes(
+    value: NativeInteropAllTypes,
+    completion: @escaping (Result<NativeInteropAllTypes, Error>) -> Void
+  ) {
+    completion(.success(value))
+  }
+
+  func throwCallbackError(completion: @escaping (Result<Void, Error>) -> Void) {
+    completion(
+      .failure(NativeInteropTestsError(code: "code", message: "message", details: "details")))
+  }
+
+  func callbackEnteredOnMainThread(completion: @escaping (Result<Bool, Error>) -> Void) {
+    let enteredOnMainThread = Thread.isMainThread
+    DispatchQueue.global().async {
+      completion(.success(enteredOnMainThread))
+    }
+  }
+
+  private let callbackEntryLock = NSLock()
+  private var callbackEntries: [(Result<Int64, Error>) -> Void] = []
+
+  func callbackEntryIndex(completion: @escaping (Result<Int64, Error>) -> Void) {
+    callbackEntryLock.lock()
+    callbackEntries.append(completion)
+    guard callbackEntries.count == 3 else {
+      callbackEntryLock.unlock()
+      return
+    }
+    let entries = callbackEntries
+    callbackEntries.removeAll()
+    callbackEntryLock.unlock()
+    DispatchQueue.global().async {
+      for (index, reply) in entries.enumerated().reversed() {
+        reply(.success(Int64(index)))
+      }
+    }
+  }
+
   private var effectiveRegistrar: FlutterPluginRegistrar {
     return registrar ?? detachedRegistrar
   }
