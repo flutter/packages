@@ -722,7 +722,7 @@ public class ImagePickerDelegate
 
   @Nullable
   private ArrayList<MediaPath> getPathsFromIntent(
-      @NonNull Intent data, boolean includeMimeType, boolean copyFilesToTempDirectories) {
+      @NonNull Intent data, boolean includeMimeType, boolean copyImagesToTempDirectories) {
     ArrayList<MediaPath> paths = new ArrayList<>();
 
     Uri uri = data.getData();
@@ -740,12 +740,14 @@ public class ImagePickerDelegate
 
       for (int i = 0; i < data.getClipData().getItemCount(); i++) {
         uri = data.getClipData().getItemAt(i).getUri();
+        final String mimeType = includeMimeType ? activity.getContentResolver().getType(uri) : null;
+        boolean isVideo = mimeType != null && mimeType.startsWith("video/");
         // Same error state as above.
         if (uri == null) {
           return null;
         }
         final String path;
-        if (ContentResolver.SCHEME_CONTENT.equals(uri.getScheme()) && !copyFilesToTempDirectories) {
+        if (ContentResolver.SCHEME_CONTENT.equals(uri.getScheme()) && (isVideo || !copyImagesToTempDirectories)) {
           path = uri.toString();
         } else {
           path = fileUtils.getPathFromUri(activity, uri);
@@ -755,12 +757,14 @@ public class ImagePickerDelegate
         if (path == null) {
           return null;
         }
-        String mimeType = includeMimeType ? activity.getContentResolver().getType(uri) : null;
         paths.add(new MediaPath(path, mimeType));
       }
     } else {
+      final String mimeType = includeMimeType ? activity.getContentResolver().getType(uri) : null;
+      boolean isVideo = mimeType != null && mimeType.startsWith("video/");
+
       final String path;
-      if (ContentResolver.SCHEME_CONTENT.equals(uri.getScheme()) && !copyFilesToTempDirectories) {
+      if (ContentResolver.SCHEME_CONTENT.equals(uri.getScheme()) && (isVideo || !copyImagesToTempDirectories)) {
         path = uri.toString();
       } else {
         path = fileUtils.getPathFromUri(activity, uri);
@@ -792,7 +796,7 @@ public class ImagePickerDelegate
 
   private void handleChooseMultiVideoResult(int resultCode, Intent intent) {
     if (resultCode == Activity.RESULT_OK && intent != null) {
-      ArrayList<MediaPath> paths = getPathsFromIntent(intent, false, shouldResizeImages());
+      ArrayList<MediaPath> paths = getPathsFromIntent(intent, false, false);
       // If there's no valid Uri, return an error
       if (paths == null) {
         finishWithError(
@@ -863,7 +867,7 @@ public class ImagePickerDelegate
 
   private void handleChooseVideoResult(int resultCode, Intent data) {
     if (resultCode == Activity.RESULT_OK && data != null) {
-      ArrayList<MediaPath> paths = getPathsFromIntent(data, false, shouldResizeImages());
+      ArrayList<MediaPath> paths = getPathsFromIntent(data, false, false);
       // If there's no valid Uri, return an error
       if (paths == null || paths.size() < 1) {
         finishWithError("no_valid_video_uri", "Cannot find the selected video.");

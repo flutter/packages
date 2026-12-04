@@ -741,7 +741,7 @@ public class ImagePickerDelegateTest {
 
   @Test
   public void
-      onActivityResult_whenVideoPickedFromGallery_andResizeParametersSupplied_finishesWithFilePath() {
+      onActivityResult_whenVideoPickedFromGallery_andResizeParametersSupplied_finishesWithUri() {
     Mockito.doAnswer(
             invocation -> {
               ((Runnable) invocation.getArgument(0)).run();
@@ -756,7 +756,7 @@ public class ImagePickerDelegateTest {
                 reply -> {
                   callbackCalled[0] = true;
                   assertTrue(reply.isSuccess());
-                  assertEquals("pathFromUri", reply.getOrNull().get(0));
+                  assertEquals("content://media/external/images/media/1", reply.getOrNull().get(0));
                   return null;
                 }),
             RESIZE_TRIGGERING_IMAGE_OPTIONS,
