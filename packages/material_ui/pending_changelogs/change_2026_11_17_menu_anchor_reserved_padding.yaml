@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes `MenuAnchor` (and `DropdownMenu`) menus ignoring `reservedPadding` when positioned, and growing taller than the safe area. Menus now stay inside the safe area inset by `reservedPadding`, so by default a menu near the edge of the screen is positioned 8 pixels away from it.
+version: minor

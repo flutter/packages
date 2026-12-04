@@ -989,6 +989,37 @@ void main() {
     expect(dropdownWidth, menuWidth);
   });
 
+  // Regression test for https://github.com/flutter/flutter/issues/130491.
+  testWidgets('Menu panel stays within the safe area', (WidgetTester tester) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(402, 874);
+    tester.view.padding = const FakeViewPadding(top: 62, bottom: 34);
+    addTearDown(tester.view.reset);
+    const safeArea = Rect.fromLTRB(0, 62, 402, 840);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          appBar: AppBar(),
+          body: Center(
+            child: DropdownMenu<int>(
+              dropdownMenuEntries: <DropdownMenuEntry<int>>[
+                for (int i = 0; i < 100; i++) DropdownMenuEntry<int>(value: i, label: 'Item $i'),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byType(DropdownMenu<int>));
+    await tester.pumpAndSettle();
+
+    final Rect menu = tester.getRect(findMenuPanel());
+    expect(menu.top, greaterThanOrEqualTo(safeArea.top));
+    expect(menu.bottom, lessThanOrEqualTo(safeArea.bottom));
+  });
+
   // Regression test for https://github.com/flutter/flutter/issues/176501
   testWidgets('_RenderDropdownMenuBody.computeDryLayout does not access this.constraints', (
     WidgetTester tester,
