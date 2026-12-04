@@ -394,16 +394,12 @@ private final class NativeInteropTestsPigeonStreamTaskHandle: @unchecked Sendabl
   private var cancelled = false
 
   func attach(_ task: Task<Void, Never>) {
-    let shouldCancel: Bool
-    do {
-      lock.lock()
-      defer { lock.unlock() }
+    let shouldCancel = lock.withLock { () -> Bool in
       if cancelled {
-        shouldCancel = true
-      } else {
-        self.task = task
-        shouldCancel = false
+        return true
       }
+      self.task = task
+      return false
     }
     if shouldCancel {
       task.cancel()
@@ -411,13 +407,11 @@ private final class NativeInteropTestsPigeonStreamTaskHandle: @unchecked Sendabl
   }
 
   func cancel() {
-    var currentTask: Task<Void, Never>?
-    do {
-      lock.lock()
-      defer { lock.unlock() }
+    let currentTask = lock.withLock { () -> Task<Void, Never>? in
       cancelled = true
-      currentTask = task
+      let existing = task
       task = nil
+      return existing
     }
     currentTask?.cancel()
     // Keep currentTask alive past lock.unlock() so deallocation never runs while holding lock.

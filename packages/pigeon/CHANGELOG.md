@@ -4,6 +4,7 @@
   * Generated Dart streams are now single-subscription `@HostApi` methods using `messageChannelSuffix` (use `.asBroadcastStream()` to share a subscription; replaces top-level broadcast stream functions and `instanceName`).
   * Generated native `*StreamHandler`, `*EventChannel`, and unprefixed `PigeonEventSink` classes are replaced by `Flow<T>` (Kotlin) / `AsyncThrowingStream<T, Error>` (Swift) by default, or `@asyncCallback` with `<FilePrefix>PigeonEventSink<T>` (Kotlin `error(code, message, details)`) and optional cancellation handles (`AutoCloseable?` / `(() -> Void)?`).
   * See the [Event Channel example](./example/README.md#event-channel-example) and the [migration skill](./skills/event-channel-to-stream-migration/SKILL.md) for updated usage and step-by-step migration guidance.
+* Fixes Swift code generation to avoid force-unwrapping nullable `Map` parameters and return values with enum keys or values in `@HostApi` and `@FlutterApi`.
 
 ## 30.0.4
 

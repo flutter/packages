@@ -2458,7 +2458,7 @@ class RootBuilder extends dart_ast_visitor.RecursiveAstVisitor<Object?> {
               ),
             );
           }
-          if (hasAsync && !isAsynchronousCallback) {
+          if (hasAsync) {
             _errors.add(
               Error(
                 message:

@@ -91,7 +91,7 @@ void main() {
     expect(messenger.incomingHandlers, isNot(contains(eventsChannel)));
   });
 
-  test('sends cancel on mid-stream cancellation and omits cancel on terminal host error', () async {
+  test('sends cancel on mid-stream cancellation', () async {
     final messenger = _FakeBinaryMessenger();
     final cancelledIds = <int>[];
     late int activeSubId;
@@ -114,9 +114,11 @@ void main() {
     expect(taken, <int>[42]);
     expect(cancelledIds, <int>[activeSubId]);
     expect(messenger.incomingHandlers, isNot(contains(eventsChannel)));
+  });
 
-    // Now test terminal error frame: no cancel call should be emitted.
-    cancelledIds.clear();
+  test('omits cancel and detaches handler on terminal host error', () async {
+    final messenger = _FakeBinaryMessenger();
+    final cancelledIds = <int>[];
     const errorControl =
         'dev.flutter.pigeon.pigeon_integration_tests.StreamHostTestApi.streamError';
     const errorEvents = '$errorControl.events';
@@ -138,6 +140,7 @@ void main() {
       return codec.encodeMessage(<Object?>[null]);
     };
 
+    final api = StreamHostTestApi(binaryMessenger: messenger);
     await expectLater(
       api.streamError(true).toList(),
       throwsA(
@@ -194,8 +197,7 @@ void main() {
     await sub2.cancel();
   });
 
-  test('propagates listen failure (channel-error and host error) and detaches handler', () async {
-    // 1. Unregistered host channel returns null -> channel-error PlatformException.
+  test('propagates channel-error when host listen channel is unregistered', () async {
     final unregisteredMessenger = _FakeBinaryMessenger();
     final unregisteredApi = StreamHostTestApi(binaryMessenger: unregisteredMessenger);
     await expectLater(
@@ -205,8 +207,9 @@ void main() {
       ),
     );
     expect(unregisteredMessenger.incomingHandlers, isNot(contains(eventsChannel)));
+  });
 
-    // 2. Host error reply on listen -> PlatformException and no cancel message sent.
+  test('propagates host error reply on listen without sending cancel', () async {
     final errorMessenger = _FakeBinaryMessenger();
     final actions = <String>[];
     errorMessenger.outgoingHandlers[controlChannel] = (ByteData? raw) async {
@@ -227,16 +230,15 @@ void main() {
     expect(errorMessenger.incomingHandlers, isNot(contains(eventsChannel)));
   });
 
-  test('propagates cancel error reply and decodeEvent cast errors', () async {
+  test('routes decodeEvent cast errors to stream error listener', () async {
     final messenger = _FakeBinaryMessenger();
     late int activeSubId;
     messenger.outgoingHandlers[controlChannel] = (ByteData? raw) async {
       final request = codec.decodeMessage(raw)! as List<Object?>;
       if (request[0] == 'listen') {
         activeSubId = request[1]! as int;
-        return codec.encodeMessage(<Object?>[null]);
       }
-      return codec.encodeMessage(<Object?>['cancel-failed', 'close error', 'info']);
+      return codec.encodeMessage(<Object?>[null]);
     };
 
     final api = StreamHostTestApi(binaryMessenger: messenger);
@@ -244,15 +246,29 @@ void main() {
     final StreamSubscription<int> sub = api.streamNumbers().listen((_) {}, onError: errors.add);
 
     await Future<void>.microtask(() {});
-    // Emit a wrong-typed event (String instead of int) to exercise decodeEvent error routing.
     await messenger.emitToDart(
       eventsChannel,
       codec.encodeMessage(<Object?>[activeSubId, 0, 'not-an-int']),
     );
     expect(errors, hasLength(1));
     expect(errors.single, isA<TypeError>());
+    await sub.cancel();
+  });
 
-    // Cancelling propagates the host's error reply from 'cancel'.
+  test('propagates host error reply on cancel and detaches handler', () async {
+    final messenger = _FakeBinaryMessenger();
+    messenger.outgoingHandlers[controlChannel] = (ByteData? raw) async {
+      final request = codec.decodeMessage(raw)! as List<Object?>;
+      if (request[0] == 'listen') {
+        return codec.encodeMessage(<Object?>[null]);
+      }
+      return codec.encodeMessage(<Object?>['cancel-failed', 'close error', 'info']);
+    };
+
+    final api = StreamHostTestApi(binaryMessenger: messenger);
+    final StreamSubscription<int> sub = api.streamNumbers().listen((_) {});
+    await Future<void>.microtask(() {});
+
     await expectLater(
       sub.cancel(),
       throwsA(

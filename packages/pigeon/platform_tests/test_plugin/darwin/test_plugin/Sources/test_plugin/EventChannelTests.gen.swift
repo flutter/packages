@@ -207,16 +207,12 @@ private final class EventChannelTestsPigeonStreamTaskHandle: @unchecked Sendable
   private var cancelled = false
 
   func attach(_ task: Task<Void, Never>) {
-    let shouldCancel: Bool
-    do {
-      lock.lock()
-      defer { lock.unlock() }
+    let shouldCancel = lock.withLock { () -> Bool in
       if cancelled {
-        shouldCancel = true
-      } else {
-        self.task = task
-        shouldCancel = false
+        return true
       }
+      self.task = task
+      return false
     }
     if shouldCancel {
       task.cancel()
@@ -224,13 +220,11 @@ private final class EventChannelTestsPigeonStreamTaskHandle: @unchecked Sendable
   }
 
   func cancel() {
-    var currentTask: Task<Void, Never>?
-    do {
-      lock.lock()
-      defer { lock.unlock() }
+    let currentTask = lock.withLock { () -> Task<Void, Never>? in
       cancelled = true
-      currentTask = task
+      let existing = task
       task = nil
+      return existing
     }
     currentTask?.cancel()
     // Keep currentTask alive past lock.unlock() so deallocation never runs while holding lock.
@@ -248,15 +242,13 @@ private final class EventChannelTestsPigeonChannelBox: @unchecked Sendable {
   }
 
   func close() {
-    lock.lock()
-    closed = true
-    lock.unlock()
+    lock.withLock {
+      closed = true
+    }
   }
 
   private var isClosed: Bool {
-    lock.lock()
-    defer { lock.unlock() }
-    return closed
+    lock.withLock { closed }
   }
 
   @MainActor
@@ -311,60 +303,55 @@ private final class EventChannelTestsPigeonStreamRegistry: @unchecked Sendable {
   private var nextToken: UInt64 = 1
   private var subscriptions: [StreamKey: [Int64: Entry]] = [:]
 
-  func messengerKey(for messenger: FlutterBinaryMessenger) -> Int64 {
+  private func messengerKey(for messenger: FlutterBinaryMessenger) -> Int64 {
     let obj = messenger as AnyObject
-    lock.lock()
-    defer { lock.unlock() }
-    if let existing = messengerKeys.object(forKey: obj) {
-      return existing.int64Value
+    return lock.withLock {
+      if let existing = messengerKeys.object(forKey: obj) {
+        return existing.int64Value
+      }
+      let key = nextMessengerKey
+      nextMessengerKey += 1
+      messengerKeys.setObject(NSNumber(value: key), forKey: obj)
+      return key
     }
-    let key = nextMessengerKey
-    nextMessengerKey += 1
-    messengerKeys.setObject(NSNumber(value: key), forKey: obj)
-    return key
   }
 
   @discardableResult
-  func register(
+  private func register(
     messengerKey: Int64,
     channelName: String,
     subscriptionId: Int64,
     onCancel: @escaping () -> Void
   ) -> UInt64 {
     let key = StreamKey(messengerKey: messengerKey, channelName: channelName)
-    let token: UInt64
-    var previous: Entry?
-    do {
-      lock.lock()
-      defer { lock.unlock() }
-      token = nextToken
+    let (token, previous) = lock.withLock { () -> (UInt64, Entry?) in
+      let currentToken = nextToken
       nextToken &+= 1
-      previous = subscriptions[key, default: [:]].updateValue(
-        Entry(token: token, onCancel: onCancel), forKey: subscriptionId)
+      let existing = subscriptions[key, default: [:]].updateValue(
+        Entry(token: currentToken, onCancel: onCancel), forKey: subscriptionId)
+      return (currentToken, existing)
     }
     previous?.onCancel()
     return token
   }
 
   @discardableResult
-  func remove(
+  private func remove(
     messengerKey: Int64,
     channelName: String,
     subscriptionId: Int64,
     token: UInt64
   ) -> Bool {
     let key = StreamKey(messengerKey: messengerKey, channelName: channelName)
-    var removed: Entry?
-    do {
-      lock.lock()
-      defer { lock.unlock() }
+    let removed = lock.withLock { () -> Entry? in
       guard subscriptions[key]?[subscriptionId]?.token == token else {
-        return false
+        return nil
       }
-      removed = subscriptions[key]?.removeValue(forKey: subscriptionId)
+      let existing = subscriptions[key]?.removeValue(forKey: subscriptionId)
       if subscriptions[key]?.isEmpty == true {
         subscriptions.removeValue(forKey: key)
       }
+      return existing
     }
     let didRemove = removed != nil
     // Keep removed alive past lock.unlock() so closure deallocation cannot re-enter lock.
@@ -372,48 +359,222 @@ private final class EventChannelTestsPigeonStreamRegistry: @unchecked Sendable {
     return didRemove
   }
 
-  func cancel(messengerKey: Int64, channelName: String, subscriptionId: Int64) {
+  private func cancel(messengerKey: Int64, channelName: String, subscriptionId: Int64) {
     let key = StreamKey(messengerKey: messengerKey, channelName: channelName)
-    var action: (() -> Void)?
-    do {
-      lock.lock()
-      defer { lock.unlock() }
-      action = subscriptions[key]?.removeValue(forKey: subscriptionId)?.onCancel
+    let action = lock.withLock { () -> (() -> Void)? in
+      let existing = subscriptions[key]?.removeValue(forKey: subscriptionId)?.onCancel
       if subscriptions[key]?.isEmpty == true {
         subscriptions.removeValue(forKey: key)
       }
+      return existing
     }
     action?()
   }
 
-  func cancelAll(messenger: FlutterBinaryMessenger, channelName: String) {
+  private func cancelAll(messenger: FlutterBinaryMessenger, channelName: String) {
     let obj = messenger as AnyObject
-    var actions: [() -> Void] = []
-    do {
-      lock.lock()
-      defer { lock.unlock() }
+    let actions = lock.withLock { () -> [() -> Void] in
       guard let messengerKey = messengerKeys.object(forKey: obj)?.int64Value else {
-        return
+        return []
       }
       let key = StreamKey(messengerKey: messengerKey, channelName: channelName)
-      if let channelMap = subscriptions.removeValue(forKey: key) {
-        actions = channelMap.values.map(\.onCancel)
-      }
+      return subscriptions.removeValue(forKey: key)?.values.map(\.onCancel) ?? []
     }
     for action in actions {
       action()
     }
   }
+
+  private func setUpControlChannel(
+    binaryMessenger: FlutterBinaryMessenger,
+    channelName: String,
+    codec: FlutterStandardMessageCodec,
+    onListen: (
+      (
+        _ eventsChannel: FlutterBasicMessageChannel,
+        _ eventsChannelName: String,
+        _ messengerKey: Int64,
+        _ subscriptionId: Int64,
+        _ request: [Any?]
+      ) -> Void
+    )? = nil
+  ) {
+    let eventsChannelName = "\(channelName).events"
+    let controlChannel = FlutterBasicMessageChannel(
+      name: channelName, binaryMessenger: binaryMessenger, codec: codec)
+    cancelAll(messenger: binaryMessenger, channelName: eventsChannelName)
+    guard let onListen = onListen else {
+      controlChannel.setMessageHandler(nil)
+      return
+    }
+    let messengerKey = self.messengerKey(for: binaryMessenger)
+    let eventsChannel = FlutterBasicMessageChannel(
+      name: eventsChannelName, binaryMessenger: binaryMessenger, codec: codec)
+    controlChannel.setMessageHandler { message, reply in
+      let request = message as! [Any?]
+      let action = request[0] as! String
+      let subscriptionId = request[1] as? Int64 ?? (request[1] as! NSNumber).int64Value
+      if action == "cancel" {
+        self.cancel(
+          messengerKey: messengerKey, channelName: eventsChannelName, subscriptionId: subscriptionId
+        )
+        reply(wrapResult(nil))
+        return
+      }
+      guard action == "listen" else {
+        reply(
+          wrapError(
+            FlutterError(
+              code: "invalid-action",
+              message: "Unknown stream control action: \(action)",
+              details: nil)))
+        return
+      }
+      onListen(eventsChannel, eventsChannelName, messengerKey, subscriptionId, request)
+      reply(wrapResult(nil))
+    }
+  }
+
+  func setUpStreamChannel<Element>(
+    binaryMessenger: FlutterBinaryMessenger,
+    channelName: String,
+    codec: FlutterStandardMessageCodec,
+    onListen: (([Any?]) -> AsyncThrowingStream<Element, Error>)?
+  ) {
+    setUpControlChannel(
+      binaryMessenger: binaryMessenger,
+      channelName: channelName,
+      codec: codec,
+      onListen: onListen.map { handler in
+        { eventsChannel, eventsChannelName, messengerKey, subscriptionId, request in
+          self.collectStream(
+            eventsChannel: eventsChannel,
+            eventsChannelName: eventsChannelName,
+            messengerKey: messengerKey,
+            subscriptionId: subscriptionId,
+            stream: handler(request)
+          )
+        }
+      }
+    )
+  }
+
+  private func collectStream<Element>(
+    eventsChannel: FlutterBasicMessageChannel,
+    eventsChannelName: String,
+    messengerKey: Int64,
+    subscriptionId: Int64,
+    stream: AsyncThrowingStream<Element, Error>
+  ) {
+    let channelBox = EventChannelTestsPigeonChannelBox(eventsChannel)
+    let streamBox = EventChannelTestsPigeonStreamBox(stream)
+    let taskHandle = EventChannelTestsPigeonStreamTaskHandle()
+    let registrationToken = register(
+      messengerKey: messengerKey, channelName: eventsChannelName, subscriptionId: subscriptionId
+    ) {
+      channelBox.close()
+      taskHandle.cancel()
+    }
+    let task = Task { @MainActor in
+      do {
+        for try await event in streamBox.stream {
+          guard !Task.isCancelled,
+            channelBox.sendOnMain([
+              subscriptionId, EventChannelTestsPigeonStreamRegistry.dataFrameKind, event,
+            ])
+          else {
+            return
+          }
+        }
+        if !Task.isCancelled,
+          self.remove(
+            messengerKey: messengerKey,
+            channelName: eventsChannelName,
+            subscriptionId: subscriptionId,
+            token: registrationToken
+          )
+        {
+          channelBox.sendOnMain([
+            subscriptionId, EventChannelTestsPigeonStreamRegistry.doneFrameKind,
+          ])
+        }
+      } catch {
+        let wasActive = self.remove(
+          messengerKey: messengerKey,
+          channelName: eventsChannelName,
+          subscriptionId: subscriptionId,
+          token: registrationToken
+        )
+        if !Task.isCancelled, wasActive {
+          channelBox.sendOnMain(
+            [subscriptionId, EventChannelTestsPigeonStreamRegistry.errorFrameKind]
+              + wrapError(error))
+        }
+      }
+    }
+    taskHandle.attach(task)
+  }
+
+  func setUpCallbackChannel<Element>(
+    binaryMessenger: FlutterBinaryMessenger,
+    channelName: String,
+    codec: FlutterStandardMessageCodec,
+    onListen: (([Any?], EventChannelTestsPigeonEventSink<Element>) -> (() -> Void)?)?
+  ) {
+    setUpControlChannel(
+      binaryMessenger: binaryMessenger,
+      channelName: channelName,
+      codec: codec,
+      onListen: onListen.map { handler in
+        { eventsChannel, eventsChannelName, messengerKey, subscriptionId, request in
+          self.listenCallback(
+            eventsChannel: eventsChannel,
+            eventsChannelName: eventsChannelName,
+            messengerKey: messengerKey,
+            subscriptionId: subscriptionId
+          ) { (sink: EventChannelTestsPigeonEventSink<Element>) in
+            handler(request, sink)
+          }
+        }
+      }
+    )
+  }
+
+  private func listenCallback<Element>(
+    eventsChannel: FlutterBasicMessageChannel,
+    eventsChannelName: String,
+    messengerKey: Int64,
+    subscriptionId: Int64,
+    starter: (EventChannelTestsPigeonEventSink<Element>) -> (() -> Void)?
+  ) {
+    let channelBox = EventChannelTestsPigeonChannelBox(eventsChannel)
+    let sink = EventChannelTestsPigeonEventSink<Element>(
+      subscriptionId: subscriptionId, channelBox: channelBox)
+    let registrationToken = register(
+      messengerKey: messengerKey, channelName: eventsChannelName, subscriptionId: subscriptionId
+    ) {
+      sink.close()
+    }
+    sink.attachOnClosed {
+      _ = self.remove(
+        messengerKey: messengerKey,
+        channelName: eventsChannelName,
+        subscriptionId: subscriptionId,
+        token: registrationToken
+      )
+    }
+    let cancelCallback = starter(sink)
+    sink.attachCancel(cancelCallback)
+  }
 }
 
 /// Sink passed to `@asyncCallback` stream methods to emit typed events, errors, or completion.
-class EventChannelTestsPigeonEventSink<ReturnType>: @unchecked Sendable {
+final class EventChannelTestsPigeonEventSink<ReturnType>: @unchecked Sendable {
   private let subscriptionId: Int64
   private let lock = NSLock()
   private var channelBox: EventChannelTestsPigeonChannelBox?
   private var onClosed: (() -> Void)?
   private var cancelCallback: (() -> Void)?
-  private var cancelled = false
   private var terminated = false
 
   fileprivate init(
@@ -425,27 +586,21 @@ class EventChannelTestsPigeonEventSink<ReturnType>: @unchecked Sendable {
   }
 
   fileprivate func attachOnClosed(_ onClosed: @escaping () -> Void) {
-    lock.lock()
-    defer { lock.unlock() }
-    if !cancelled && !terminated {
-      self.onClosed = onClosed
+    lock.withLock {
+      if !terminated {
+        self.onClosed = onClosed
+      }
     }
   }
 
   fileprivate func attachCancel(_ cancel: (() -> Void)?) {
     guard let cancel = cancel else { return }
-    let shouldCancel: Bool
-    do {
-      lock.lock()
-      defer { lock.unlock() }
-      if cancelled {
-        shouldCancel = true
-      } else {
-        if !terminated {
-          cancelCallback = cancel
-        }
-        shouldCancel = false
+    let shouldCancel = lock.withLock { () -> Bool in
+      if terminated {
+        return true
       }
+      cancelCallback = cancel
+      return false
     }
     if shouldCancel {
       cancel()
@@ -453,17 +608,14 @@ class EventChannelTestsPigeonEventSink<ReturnType>: @unchecked Sendable {
   }
 
   func success(_ value: ReturnType) {
-    let currentBox: EventChannelTestsPigeonChannelBox?
-    do {
-      lock.lock()
-      defer { lock.unlock() }
-      guard !terminated else { return }
-      currentBox = channelBox
+    let currentBox = lock.withLock { () -> EventChannelTestsPigeonChannelBox? in
+      guard !terminated else { return nil }
+      return channelBox
     }
     currentBox?.send([subscriptionId, EventChannelTestsPigeonStreamRegistry.dataFrameKind, value])
   }
 
-  func error(code: String, message: String?, details: Any?) {
+  func error(code: String, message: String? = nil, details: Any? = nil) {
     terminate(frame: [
       subscriptionId, EventChannelTestsPigeonStreamRegistry.errorFrameKind, code, message, details,
     ])
@@ -474,45 +626,38 @@ class EventChannelTestsPigeonEventSink<ReturnType>: @unchecked Sendable {
   }
 
   private func terminate(frame: [Any?]) {
-    let currentBox: EventChannelTestsPigeonChannelBox?
-    let closedAction: (() -> Void)?
-    let displacedCancel: (() -> Void)?
-    do {
-      lock.lock()
-      defer { lock.unlock() }
-      guard !terminated else { return }
+    let result = lock.withLock {
+      () -> (EventChannelTestsPigeonChannelBox?, (() -> Void)?, (() -> Void)?)? in
+      guard !terminated else { return nil }
       terminated = true
-      currentBox = channelBox
-      closedAction = onClosed
-      displacedCancel = cancelCallback
+      let current = (channelBox, onClosed, cancelCallback)
       channelBox = nil
       onClosed = nil
       cancelCallback = nil
+      return current
     }
+    guard let (currentBox, closedAction, cancel) = result else { return }
     closedAction?()
     currentBox?.send(frame, closeAfterSend: true)
-    // Keep displacedCancel alive past lock.unlock() so deallocation cannot re-enter lock.
-    withExtendedLifetime(displacedCancel) {}
+    cancel?()
   }
 
   fileprivate func close() {
-    var displaced: (EventChannelTestsPigeonChannelBox?, (() -> Void)?) = (nil, nil)
-    var cancel: (() -> Void)?
-    do {
-      lock.lock()
-      defer { lock.unlock() }
+    let result = lock.withLock {
+      () -> (EventChannelTestsPigeonChannelBox?, (() -> Void)?, (() -> Void)?)? in
+      guard !terminated else { return nil }
       terminated = true
-      cancelled = true
-      displaced = (channelBox, onClosed)
-      cancel = cancelCallback
+      let current = (channelBox, onClosed, cancelCallback)
       channelBox = nil
       onClosed = nil
       cancelCallback = nil
+      return current
     }
-    displaced.0?.close()
+    guard let (currentBox, displacedOnClosed, cancel) = result else { return }
+    currentBox?.close()
     cancel?()
-    // Keep displaced objects alive past lock.unlock() so deallocation cannot re-enter lock.
-    withExtendedLifetime(displaced) {}
+    // Keep displacedOnClosed alive past lock.unlock() so deallocation cannot re-enter lock.
+    withExtendedLifetime(displacedOnClosed) {}
   }
 }
 
@@ -1189,6 +1334,7 @@ protocol StreamHostTestApi {
   func streamPlatformEvents() -> AsyncThrowingStream<PlatformEvent, Error>
   func streamNullableInts() -> AsyncThrowingStream<Int64?, Error>
   func streamError(customError: Bool) -> AsyncThrowingStream<Int64, Error>
+  func streamNullableEnumMap(filter: [EventEnum?: String?]?) -> AsyncThrowingStream<String?, Error>
   func streamViaCallback(
     prefix: String, count: Int64, sink: EventChannelTestsPigeonEventSink<String>
   ) -> (() -> Void)?
@@ -1206,376 +1352,78 @@ class StreamHostTestApiSetup {
     messageChannelSuffix: String = ""
   ) {
     let channelSuffix = messageChannelSuffix.count > 0 ? ".\(messageChannelSuffix)" : ""
-    let streamNumbersEventsChannelName =
-      "dev.flutter.pigeon.pigeon_integration_tests.StreamHostTestApi.streamNumbers\(channelSuffix).events"
-    let streamNumbersChannel = FlutterBasicMessageChannel(
-      name:
+    streamRegistry.setUpStreamChannel(
+      binaryMessenger: binaryMessenger,
+      channelName:
         "dev.flutter.pigeon.pigeon_integration_tests.StreamHostTestApi.streamNumbers\(channelSuffix)",
-      binaryMessenger: binaryMessenger, codec: codec)
-    streamRegistry.cancelAll(
-      messenger: binaryMessenger, channelName: streamNumbersEventsChannelName)
-    if let api = api {
-      let messengerKey = streamRegistry.messengerKey(for: binaryMessenger)
-      let streamNumbersEventsChannel = FlutterBasicMessageChannel(
-        name: streamNumbersEventsChannelName, binaryMessenger: binaryMessenger, codec: codec)
-      streamNumbersChannel.setMessageHandler { message, reply in
-        let request = message as! [Any?]
-        let action = request[0] as! String
-        let subscriptionId = request[1] as? Int64 ?? (request[1] as! NSNumber).int64Value
-        if action == "cancel" {
-          streamRegistry.cancel(
-            messengerKey: messengerKey, channelName: streamNumbersEventsChannelName,
-            subscriptionId: subscriptionId)
-          reply(wrapResult(nil))
-          return
+      codec: codec,
+      onListen: api.map { api in
+        { (request: [Any?]) in
+          let countArg = request[2] as! Int64
+          let startArg = request[3] as! Int64
+          return api.streamNumbers(count: countArg, start: startArg)
         }
-        guard action == "listen" else {
-          reply(
-            wrapError(
-              FlutterError(
-                code: "invalid-action", message: "Unknown stream control action: \(action)",
-                details: nil)))
-          return
-        }
-        let countArg = request[2] as! Int64
-        let startArg = request[3] as! Int64
-        let channelBox = EventChannelTestsPigeonChannelBox(streamNumbersEventsChannel)
-        let streamBox = EventChannelTestsPigeonStreamBox(
-          api.streamNumbers(count: countArg, start: startArg))
-        let taskHandle = EventChannelTestsPigeonStreamTaskHandle()
-        let registrationToken = streamRegistry.register(
-          messengerKey: messengerKey, channelName: streamNumbersEventsChannelName,
-          subscriptionId: subscriptionId
-        ) {
-          channelBox.close()
-          taskHandle.cancel()
-        }
-        let task = Task { @MainActor in
-          do {
-            for try await event in streamBox.stream {
-              guard !Task.isCancelled,
-                channelBox.sendOnMain([
-                  subscriptionId, EventChannelTestsPigeonStreamRegistry.dataFrameKind, event,
-                ])
-              else {
-                return
-              }
-            }
-            if !Task.isCancelled,
-              streamRegistry.remove(
-                messengerKey: messengerKey, channelName: streamNumbersEventsChannelName,
-                subscriptionId: subscriptionId, token: registrationToken)
-            {
-              channelBox.sendOnMain([
-                subscriptionId, EventChannelTestsPigeonStreamRegistry.doneFrameKind,
-              ])
-            }
-          } catch {
-            let wasActive = streamRegistry.remove(
-              messengerKey: messengerKey, channelName: streamNumbersEventsChannelName,
-              subscriptionId: subscriptionId, token: registrationToken)
-            if !Task.isCancelled, wasActive {
-              channelBox.sendOnMain(
-                [subscriptionId, EventChannelTestsPigeonStreamRegistry.errorFrameKind]
-                  + wrapError(error))
-            }
-          }
-        }
-        taskHandle.attach(task)
-        reply(wrapResult(nil))
       }
-    } else {
-      streamNumbersChannel.setMessageHandler(nil)
-    }
-    let streamPlatformEventsEventsChannelName =
-      "dev.flutter.pigeon.pigeon_integration_tests.StreamHostTestApi.streamPlatformEvents\(channelSuffix).events"
-    let streamPlatformEventsChannel = FlutterBasicMessageChannel(
-      name:
+    )
+    streamRegistry.setUpStreamChannel(
+      binaryMessenger: binaryMessenger,
+      channelName:
         "dev.flutter.pigeon.pigeon_integration_tests.StreamHostTestApi.streamPlatformEvents\(channelSuffix)",
-      binaryMessenger: binaryMessenger, codec: codec)
-    streamRegistry.cancelAll(
-      messenger: binaryMessenger, channelName: streamPlatformEventsEventsChannelName)
-    if let api = api {
-      let messengerKey = streamRegistry.messengerKey(for: binaryMessenger)
-      let streamPlatformEventsEventsChannel = FlutterBasicMessageChannel(
-        name: streamPlatformEventsEventsChannelName, binaryMessenger: binaryMessenger, codec: codec)
-      streamPlatformEventsChannel.setMessageHandler { message, reply in
-        let request = message as! [Any?]
-        let action = request[0] as! String
-        let subscriptionId = request[1] as? Int64 ?? (request[1] as! NSNumber).int64Value
-        if action == "cancel" {
-          streamRegistry.cancel(
-            messengerKey: messengerKey, channelName: streamPlatformEventsEventsChannelName,
-            subscriptionId: subscriptionId)
-          reply(wrapResult(nil))
-          return
+      codec: codec,
+      onListen: api.map { api in
+        { (_: [Any?]) in
+          return api.streamPlatformEvents()
         }
-        guard action == "listen" else {
-          reply(
-            wrapError(
-              FlutterError(
-                code: "invalid-action", message: "Unknown stream control action: \(action)",
-                details: nil)))
-          return
-        }
-        let channelBox = EventChannelTestsPigeonChannelBox(streamPlatformEventsEventsChannel)
-        let streamBox = EventChannelTestsPigeonStreamBox(api.streamPlatformEvents())
-        let taskHandle = EventChannelTestsPigeonStreamTaskHandle()
-        let registrationToken = streamRegistry.register(
-          messengerKey: messengerKey, channelName: streamPlatformEventsEventsChannelName,
-          subscriptionId: subscriptionId
-        ) {
-          channelBox.close()
-          taskHandle.cancel()
-        }
-        let task = Task { @MainActor in
-          do {
-            for try await event in streamBox.stream {
-              guard !Task.isCancelled,
-                channelBox.sendOnMain([
-                  subscriptionId, EventChannelTestsPigeonStreamRegistry.dataFrameKind, event,
-                ])
-              else {
-                return
-              }
-            }
-            if !Task.isCancelled,
-              streamRegistry.remove(
-                messengerKey: messengerKey, channelName: streamPlatformEventsEventsChannelName,
-                subscriptionId: subscriptionId, token: registrationToken)
-            {
-              channelBox.sendOnMain([
-                subscriptionId, EventChannelTestsPigeonStreamRegistry.doneFrameKind,
-              ])
-            }
-          } catch {
-            let wasActive = streamRegistry.remove(
-              messengerKey: messengerKey, channelName: streamPlatformEventsEventsChannelName,
-              subscriptionId: subscriptionId, token: registrationToken)
-            if !Task.isCancelled, wasActive {
-              channelBox.sendOnMain(
-                [subscriptionId, EventChannelTestsPigeonStreamRegistry.errorFrameKind]
-                  + wrapError(error))
-            }
-          }
-        }
-        taskHandle.attach(task)
-        reply(wrapResult(nil))
       }
-    } else {
-      streamPlatformEventsChannel.setMessageHandler(nil)
-    }
-    let streamNullableIntsEventsChannelName =
-      "dev.flutter.pigeon.pigeon_integration_tests.StreamHostTestApi.streamNullableInts\(channelSuffix).events"
-    let streamNullableIntsChannel = FlutterBasicMessageChannel(
-      name:
+    )
+    streamRegistry.setUpStreamChannel(
+      binaryMessenger: binaryMessenger,
+      channelName:
         "dev.flutter.pigeon.pigeon_integration_tests.StreamHostTestApi.streamNullableInts\(channelSuffix)",
-      binaryMessenger: binaryMessenger, codec: codec)
-    streamRegistry.cancelAll(
-      messenger: binaryMessenger, channelName: streamNullableIntsEventsChannelName)
-    if let api = api {
-      let messengerKey = streamRegistry.messengerKey(for: binaryMessenger)
-      let streamNullableIntsEventsChannel = FlutterBasicMessageChannel(
-        name: streamNullableIntsEventsChannelName, binaryMessenger: binaryMessenger, codec: codec)
-      streamNullableIntsChannel.setMessageHandler { message, reply in
-        let request = message as! [Any?]
-        let action = request[0] as! String
-        let subscriptionId = request[1] as? Int64 ?? (request[1] as! NSNumber).int64Value
-        if action == "cancel" {
-          streamRegistry.cancel(
-            messengerKey: messengerKey, channelName: streamNullableIntsEventsChannelName,
-            subscriptionId: subscriptionId)
-          reply(wrapResult(nil))
-          return
+      codec: codec,
+      onListen: api.map { api in
+        { (_: [Any?]) in
+          return api.streamNullableInts()
         }
-        guard action == "listen" else {
-          reply(
-            wrapError(
-              FlutterError(
-                code: "invalid-action", message: "Unknown stream control action: \(action)",
-                details: nil)))
-          return
-        }
-        let channelBox = EventChannelTestsPigeonChannelBox(streamNullableIntsEventsChannel)
-        let streamBox = EventChannelTestsPigeonStreamBox(api.streamNullableInts())
-        let taskHandle = EventChannelTestsPigeonStreamTaskHandle()
-        let registrationToken = streamRegistry.register(
-          messengerKey: messengerKey, channelName: streamNullableIntsEventsChannelName,
-          subscriptionId: subscriptionId
-        ) {
-          channelBox.close()
-          taskHandle.cancel()
-        }
-        let task = Task { @MainActor in
-          do {
-            for try await event in streamBox.stream {
-              guard !Task.isCancelled,
-                channelBox.sendOnMain([
-                  subscriptionId, EventChannelTestsPigeonStreamRegistry.dataFrameKind, event,
-                ])
-              else {
-                return
-              }
-            }
-            if !Task.isCancelled,
-              streamRegistry.remove(
-                messengerKey: messengerKey, channelName: streamNullableIntsEventsChannelName,
-                subscriptionId: subscriptionId, token: registrationToken)
-            {
-              channelBox.sendOnMain([
-                subscriptionId, EventChannelTestsPigeonStreamRegistry.doneFrameKind,
-              ])
-            }
-          } catch {
-            let wasActive = streamRegistry.remove(
-              messengerKey: messengerKey, channelName: streamNullableIntsEventsChannelName,
-              subscriptionId: subscriptionId, token: registrationToken)
-            if !Task.isCancelled, wasActive {
-              channelBox.sendOnMain(
-                [subscriptionId, EventChannelTestsPigeonStreamRegistry.errorFrameKind]
-                  + wrapError(error))
-            }
-          }
-        }
-        taskHandle.attach(task)
-        reply(wrapResult(nil))
       }
-    } else {
-      streamNullableIntsChannel.setMessageHandler(nil)
-    }
-    let streamErrorEventsChannelName =
-      "dev.flutter.pigeon.pigeon_integration_tests.StreamHostTestApi.streamError\(channelSuffix).events"
-    let streamErrorChannel = FlutterBasicMessageChannel(
-      name:
+    )
+    streamRegistry.setUpStreamChannel(
+      binaryMessenger: binaryMessenger,
+      channelName:
         "dev.flutter.pigeon.pigeon_integration_tests.StreamHostTestApi.streamError\(channelSuffix)",
-      binaryMessenger: binaryMessenger, codec: codec)
-    streamRegistry.cancelAll(messenger: binaryMessenger, channelName: streamErrorEventsChannelName)
-    if let api = api {
-      let messengerKey = streamRegistry.messengerKey(for: binaryMessenger)
-      let streamErrorEventsChannel = FlutterBasicMessageChannel(
-        name: streamErrorEventsChannelName, binaryMessenger: binaryMessenger, codec: codec)
-      streamErrorChannel.setMessageHandler { message, reply in
-        let request = message as! [Any?]
-        let action = request[0] as! String
-        let subscriptionId = request[1] as? Int64 ?? (request[1] as! NSNumber).int64Value
-        if action == "cancel" {
-          streamRegistry.cancel(
-            messengerKey: messengerKey, channelName: streamErrorEventsChannelName,
-            subscriptionId: subscriptionId)
-          reply(wrapResult(nil))
-          return
+      codec: codec,
+      onListen: api.map { api in
+        { (request: [Any?]) in
+          let customErrorArg = request[2] as! Bool
+          return api.streamError(customError: customErrorArg)
         }
-        guard action == "listen" else {
-          reply(
-            wrapError(
-              FlutterError(
-                code: "invalid-action", message: "Unknown stream control action: \(action)",
-                details: nil)))
-          return
-        }
-        let customErrorArg = request[2] as! Bool
-        let channelBox = EventChannelTestsPigeonChannelBox(streamErrorEventsChannel)
-        let streamBox = EventChannelTestsPigeonStreamBox(
-          api.streamError(customError: customErrorArg))
-        let taskHandle = EventChannelTestsPigeonStreamTaskHandle()
-        let registrationToken = streamRegistry.register(
-          messengerKey: messengerKey, channelName: streamErrorEventsChannelName,
-          subscriptionId: subscriptionId
-        ) {
-          channelBox.close()
-          taskHandle.cancel()
-        }
-        let task = Task { @MainActor in
-          do {
-            for try await event in streamBox.stream {
-              guard !Task.isCancelled,
-                channelBox.sendOnMain([
-                  subscriptionId, EventChannelTestsPigeonStreamRegistry.dataFrameKind, event,
-                ])
-              else {
-                return
-              }
-            }
-            if !Task.isCancelled,
-              streamRegistry.remove(
-                messengerKey: messengerKey, channelName: streamErrorEventsChannelName,
-                subscriptionId: subscriptionId, token: registrationToken)
-            {
-              channelBox.sendOnMain([
-                subscriptionId, EventChannelTestsPigeonStreamRegistry.doneFrameKind,
-              ])
-            }
-          } catch {
-            let wasActive = streamRegistry.remove(
-              messengerKey: messengerKey, channelName: streamErrorEventsChannelName,
-              subscriptionId: subscriptionId, token: registrationToken)
-            if !Task.isCancelled, wasActive {
-              channelBox.sendOnMain(
-                [subscriptionId, EventChannelTestsPigeonStreamRegistry.errorFrameKind]
-                  + wrapError(error))
-            }
-          }
-        }
-        taskHandle.attach(task)
-        reply(wrapResult(nil))
       }
-    } else {
-      streamErrorChannel.setMessageHandler(nil)
-    }
-    let streamViaCallbackEventsChannelName =
-      "dev.flutter.pigeon.pigeon_integration_tests.StreamHostTestApi.streamViaCallback\(channelSuffix).events"
-    let streamViaCallbackChannel = FlutterBasicMessageChannel(
-      name:
+    )
+    streamRegistry.setUpStreamChannel(
+      binaryMessenger: binaryMessenger,
+      channelName:
+        "dev.flutter.pigeon.pigeon_integration_tests.StreamHostTestApi.streamNullableEnumMap\(channelSuffix)",
+      codec: codec,
+      onListen: api.map { api in
+        { (request: [Any?]) in
+          let filterArg: [EventEnum?: String?]? = request[2] as? [EventEnum?: String?]
+          return api.streamNullableEnumMap(filter: filterArg)
+        }
+      }
+    )
+    streamRegistry.setUpCallbackChannel(
+      binaryMessenger: binaryMessenger,
+      channelName:
         "dev.flutter.pigeon.pigeon_integration_tests.StreamHostTestApi.streamViaCallback\(channelSuffix)",
-      binaryMessenger: binaryMessenger, codec: codec)
-    streamRegistry.cancelAll(
-      messenger: binaryMessenger, channelName: streamViaCallbackEventsChannelName)
-    if let api = api {
-      let messengerKey = streamRegistry.messengerKey(for: binaryMessenger)
-      let streamViaCallbackEventsChannel = FlutterBasicMessageChannel(
-        name: streamViaCallbackEventsChannelName, binaryMessenger: binaryMessenger, codec: codec)
-      streamViaCallbackChannel.setMessageHandler { message, reply in
-        let request = message as! [Any?]
-        let action = request[0] as! String
-        let subscriptionId = request[1] as? Int64 ?? (request[1] as! NSNumber).int64Value
-        if action == "cancel" {
-          streamRegistry.cancel(
-            messengerKey: messengerKey, channelName: streamViaCallbackEventsChannelName,
-            subscriptionId: subscriptionId)
-          reply(wrapResult(nil))
-          return
+      codec: codec,
+      onListen: api.map { api in
+        { (request: [Any?], sink: EventChannelTestsPigeonEventSink<String>) in
+          let prefixArg = request[2] as! String
+          let countArg = request[3] as! Int64
+          return api.streamViaCallback(prefix: prefixArg, count: countArg, sink: sink)
         }
-        guard action == "listen" else {
-          reply(
-            wrapError(
-              FlutterError(
-                code: "invalid-action", message: "Unknown stream control action: \(action)",
-                details: nil)))
-          return
-        }
-        let prefixArg = request[2] as! String
-        let countArg = request[3] as! Int64
-        let channelBox = EventChannelTestsPigeonChannelBox(streamViaCallbackEventsChannel)
-        let sink = EventChannelTestsPigeonEventSink<String>(
-          subscriptionId: subscriptionId, channelBox: channelBox)
-        let registrationToken = streamRegistry.register(
-          messengerKey: messengerKey, channelName: streamViaCallbackEventsChannelName,
-          subscriptionId: subscriptionId
-        ) {
-          sink.close()
-        }
-        sink.attachOnClosed {
-          _ = streamRegistry.remove(
-            messengerKey: messengerKey, channelName: streamViaCallbackEventsChannelName,
-            subscriptionId: subscriptionId, token: registrationToken)
-        }
-        let cancelCallback = api.streamViaCallback(prefix: prefixArg, count: countArg, sink: sink)
-        sink.attachCancel(cancelCallback)
-        reply(wrapResult(nil))
       }
-    } else {
-      streamViaCallbackChannel.setMessageHandler(nil)
-    }
+    )
     let getCancelledStreamCountChannel = FlutterBasicMessageChannel(
       name:
         "dev.flutter.pigeon.pigeon_integration_tests.StreamHostTestApi.getCancelledStreamCount\(channelSuffix)",

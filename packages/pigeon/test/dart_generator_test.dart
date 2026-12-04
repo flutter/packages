@@ -3809,9 +3809,13 @@ name: foobar
     expect(code, contains('arguments: <Object?>[intervalMs],'));
     expect(
       code,
-      contains('decodeEvent: (Object? event) => (event! as List<Object?>).cast<double>(),'),
+      contains(
+        'decodeEvent: (Object? pigeonVar_event) => (pigeonVar_event! as List<Object?>).cast<double>(),',
+      ),
     );
     expect(code, contains('class _PigeonChannelStreamRouter {'));
+    expect(code, contains('binaryMessenger: controlChannel.binaryMessenger,'));
+    expect(code, isNot(contains('ServicesBinding.instance.defaultBinaryMessenger')));
     expect(code, contains('static const int _dataFrameKind = 0;'));
     expect(code, contains('static const int _errorFrameKind = 1;'));
     expect(code, contains('static const int _doneFrameKind = 2;'));
@@ -3862,6 +3866,89 @@ name: foobar
     final code = sink.toString();
     expect(code, isNot(contains('_PigeonChannelStreamRouter')));
     expect(code, isNot(contains('_pigeonChannelStream')));
+  });
+
+  test('omits _testBinaryMessengerBinding for stream-only dartHostTestHandler', () {
+    final root = Root(
+      apis: <Api>[
+        AstHostApi(
+          name: 'StreamOnlyApi',
+          dartHostTestHandler: 'TestStreamOnlyApi',
+          methods: <Method>[
+            Method(
+              name: 'ticks',
+              location: ApiLocation.host,
+              isStream: true,
+              parameters: <Parameter>[],
+              returnType: const TypeDeclaration(baseName: 'int', isNullable: false),
+            ),
+          ],
+        ),
+      ],
+      classes: <Class>[],
+      enums: <Enum>[],
+    );
+    final testSink = StringBuffer();
+    const DartGenerator().generateTest(
+      const InternalDartOptions(
+        ignoreLints: false,
+        dartOut: 'lib/stream_only.g.dart',
+        testOut: 'test/stream_only_test.g.dart',
+      ),
+      root,
+      testSink,
+      dartPackageName: DEFAULT_PACKAGE_NAME,
+      dartOutputPackageName: DEFAULT_PACKAGE_NAME,
+    );
+    final testCode = testSink.toString();
+    expect(testCode, contains('abstract class TestStreamOnlyApi {'));
+    expect(testCode, isNot(contains('_testBinaryMessengerBinding')));
+  });
+
+  test('generates multiple @HostApi classes with colliding Stream method names', () {
+    final root = Root(
+      apis: <Api>[
+        AstHostApi(
+          name: 'FirstStreamApi',
+          methods: <Method>[
+            Method(
+              name: 'watch',
+              location: ApiLocation.host,
+              isStream: true,
+              parameters: <Parameter>[],
+              returnType: const TypeDeclaration(baseName: 'int', isNullable: false),
+            ),
+          ],
+        ),
+        AstHostApi(
+          name: 'SecondStreamApi',
+          methods: <Method>[
+            Method(
+              name: 'watch',
+              location: ApiLocation.host,
+              isStream: true,
+              parameters: <Parameter>[],
+              returnType: const TypeDeclaration(baseName: 'String', isNullable: false),
+            ),
+          ],
+        ),
+      ],
+      classes: <Class>[],
+      enums: <Enum>[],
+    );
+    final sink = StringBuffer();
+    const DartGenerator().generate(
+      const InternalDartOptions(ignoreLints: false, dartOut: 'lib/multi_streams.g.dart'),
+      root,
+      sink,
+      dartPackageName: DEFAULT_PACKAGE_NAME,
+    );
+    final code = sink.toString();
+    expect(code, contains('class FirstStreamApi {'));
+    expect(code, contains('class SecondStreamApi {'));
+    expect(code, contains('dev.flutter.pigeon.$DEFAULT_PACKAGE_NAME.FirstStreamApi.watch'));
+    expect(code, contains('dev.flutter.pigeon.$DEFAULT_PACKAGE_NAME.SecondStreamApi.watch'));
+    expect('class _PigeonChannelStreamRouter'.allMatches(code).length, 1);
   });
 
   test('generates native interop HostApi Stream<T> bindings with platform isolation', () {

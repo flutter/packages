@@ -3381,6 +3381,14 @@ class StreamHostTestApiImpl: StreamHostTestApi, @unchecked Sendable {
     }
   }
 
+  func streamNullableEnumMap(filter: [EventEnum?: String?]?) -> AsyncThrowingStream<String?, Error>
+  {
+    AsyncThrowingStream { continuation in
+      continuation.yield(filter.map { "count:\($0.count)" })
+      continuation.finish()
+    }
+  }
+
   func streamViaCallback(
     prefix: String, count: Int64, sink: EventChannelTestsPigeonEventSink<String>
   ) -> (() -> Void)? {

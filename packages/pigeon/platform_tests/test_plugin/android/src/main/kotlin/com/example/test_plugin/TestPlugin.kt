@@ -6,6 +6,7 @@ package com.example.test_plugin
 
 import android.content.Context
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.Looper
 import io.flutter.FlutterInjector
 import io.flutter.embedding.engine.FlutterEngine
@@ -13,8 +14,11 @@ import io.flutter.embedding.engine.dart.DartExecutor
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.FlutterPlugin.FlutterPluginBinding
 import java.lang.ref.WeakReference
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -2557,7 +2561,7 @@ class NativeInteropSealedClassHostApiImpl(private val binding: FlutterPluginBind
 }
 
 class StreamHostTestApiImpl(private val offset: Long = 0) : StreamHostTestApi {
-  private val cancelledStreamCount = java.util.concurrent.atomic.AtomicLong(0)
+  private val cancelledStreamCount = AtomicLong(0)
 
   override fun streamNumbers(count: Long, start: Long): Flow<Long> = flow {
     try {
@@ -2565,7 +2569,7 @@ class StreamHostTestApiImpl(private val offset: Long = 0) : StreamHostTestApi {
         emit(offset + start + i)
         delay(5)
       }
-    } catch (e: kotlinx.coroutines.CancellationException) {
+    } catch (e: CancellationException) {
       cancelledStreamCount.incrementAndGet()
       throw e
     }
@@ -2603,15 +2607,19 @@ class StreamHostTestApiImpl(private val offset: Long = 0) : StreamHostTestApi {
     }
   }
 
+  override fun streamNullableEnumMap(filter: Map<EventEnum?, String?>?): Flow<String?> = flow {
+    emit(if (filter == null) null else "count:${filter.size}")
+  }
+
   override fun streamViaCallback(
       prefix: String,
       count: Long,
       sink: EventChannelTestsPigeonEventSink<String>
   ): AutoCloseable? {
-    val handlerThread = android.os.HandlerThread("pigeon-callback-stream").apply { start() }
+    val handlerThread = HandlerThread("pigeon-callback-stream").apply { start() }
     val handler = Handler(handlerThread.looper)
     var index = 0L
-    val cancelled = java.util.concurrent.atomic.AtomicBoolean(false)
+    val cancelled = AtomicBoolean(false)
     val runnable =
         object : Runnable {
           override fun run() {

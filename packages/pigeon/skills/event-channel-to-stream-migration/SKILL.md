@@ -28,7 +28,7 @@ Before editing the Pigeon schema, decide which native style fits each stream met
 
 1. Replace `@EventChannelApi()` with `@HostApi()` (or move the methods into an existing `@HostApi()` class).
 2. Wrap each method's return type `T` in `Stream<T>`. Typed method parameters are now supported directly on stream methods.
-3. Remove `KotlinEventChannelOptions` and `SwiftEventChannelOptions` from `@ConfigurePigeon(...)` (both classes were removed in 31.0.0).
+3. Remove `KotlinEventChannelOptions` and `SwiftEventChannelOptions` from `@EventChannelApi(...)` (both classes were removed in 31.0.0).
 4. Add `@asyncCallback` to any stream method where you want the callback sink signature.
 
 **Before:**
@@ -88,8 +88,6 @@ final Stream<int> ints = streamInts(instanceName: 'sensorA');
 ```dart
 final api = MyStreamHostApi(messageChannelSuffix: 'sensorA');
 final Stream<int> ints = api.streamInts(count: 5);
-// If multiple Dart listeners must share one native subscription:
-// final Stream<int> sharedInts = api.streamInts(count: 5).asBroadcastStream();
 ```
 
 ---
@@ -119,7 +117,7 @@ override fun streamEvents(
 ): AutoCloseable {
   val listener = MyListener(
       onEvent = { sink.success(it) },
-      onError = { sink.error("ERR_CODE", it.message, null) },
+      onError = { sink.error("ERR_CODE", it.message) },
       onComplete = { sink.endOfStream() },
   )
   sdk.register(listener)
@@ -127,9 +125,9 @@ override fun streamEvents(
 }
 ```
 - **File-prefixed sink name**: The sink type is `<FilePrefix>PigeonEventSink<T>` (using `fileSpecificClassNameComponent`, which defaults to the PascalCase output filename, e.g. `MessagesPigeonEventSink<T>`).
-- **Renamed `error` parameters**: Kotlin's `sink.error(code, message, details)` replaces the old `(errorCode, errorMessage, errorDetails)` parameter names—update any named arguments.
+- **Renamed `error` parameters**: Kotlin's `sink.error(code, message = null, details = null)` replaces the old `(errorCode, errorMessage, errorDetails)` parameter names—update any named arguments.
 - **Thread safety**: On platform channels, `success`, `error`, and `endOfStream` marshal to the main `Looper` automatically and ignore calls after termination/cancellation. Under Native Interop (`useJni: true`), `<FilePrefix>PigeonEventSink` invokes async JNI callbacks directly from any thread without main-`Looper` marshalling.
-- **Cancellation handle**: The returned `AutoCloseable?` is invoked on Dart cancel or teardown (`setUp(..., null)` on platform channels, or `unregister(...)` under `useJni: true`)—not on normal `endOfStream()` / `error(...)`.
+- **Cleanup handle**: The returned `AutoCloseable?` is guaranteed to run at most once when the stream terminates via Dart cancel, teardown (`setUp(..., null)` on platform channels, or `unregister(...)` under `useJni: true`), `sink.endOfStream()`, or `sink.error(...)`.
 
 ---
 
@@ -137,8 +135,8 @@ override fun streamEvents(
 
 1. Remove `<Method>StreamHandler` subclasses and `<Method>StreamHandler.register(with:streamHandler:instanceName:)` / `setStreamHandler(nil)` calls.
 2. Implement the stream methods on your `MyStreamHostApi` class and register/unregister with standard `MyStreamHostApiSetup.setUp(...)`:
-   - Attach: `MyStreamHostApiSetup.setUp(binaryMessenger: registrar.messenger(), api: api, messageChannelSuffix: suffix)`
-   - Detach: `MyStreamHostApiSetup.setUp(binaryMessenger: registrar.messenger(), api: nil, messageChannelSuffix: suffix)` (automatically cancels all active streams for that `(binaryMessenger, suffix)`).
+   - Attach: `MyStreamHostApiSetup.setUp(binaryMessenger: registrar.messenger(), api: api, messageChannelSuffix: suffix)` *(on macOS, `registrar.messenger` is a property rather than a method)*
+   - Detach: `MyStreamHostApiSetup.setUp(binaryMessenger: registrar.messenger(), api: nil, messageChannelSuffix: suffix)` (automatically cancels all active streams for that `(binaryMessenger, suffix)`; note that `FlutterPlugin` on macOS has no `detachFromEngine(for:)` callback).
 
 ### Option A: Default `AsyncThrowingStream<T, Error>`
 ```swift
@@ -166,7 +164,7 @@ func streamEvents(
 ) -> (() -> Void)? {
   let token = sdk.observe(
     onEvent: { sink.success($0) },
-    onError: { sink.error(code: "ERR_CODE", message: $0.localizedDescription, details: nil) },
+    onError: { sink.error(code: "ERR_CODE", message: $0.localizedDescription) },
     onComplete: { sink.endOfStream() }
   )
   return { [weak self] in
@@ -176,7 +174,7 @@ func streamEvents(
 ```
 - **File-prefixed sink name**: `<FilePrefix>PigeonEventSink<T>` (defaulting to the PascalCase output filename).
 - **Thread safety**: On platform channels, `success`, `error`, and `endOfStream` dispatch to `DispatchQueue.main` when called off-main and ignore calls after termination/cancellation. Under Native Interop (`useFfi: true`), `<FilePrefix>PigeonEventSink` invokes async FFI callbacks directly from any thread without `DispatchQueue.main` marshalling.
-- **Cancellation closure**: Runs on Dart cancel or teardown (`setUp(..., api: nil)` on platform channels, or `unregister(...)` under `useFfi: true`)—not on normal `endOfStream()` / `error(...)`.
+- **Cleanup closure**: The returned `(() -> Void)?` closure is guaranteed to run at most once when the stream terminates via Dart cancel, teardown (`setUp(..., api: nil)` on platform channels, or `unregister(...)` under `useFfi: true`), `sink.endOfStream()`, or `sink.error(...)`.
 
 ---
 

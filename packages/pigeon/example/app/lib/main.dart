@@ -109,6 +109,8 @@ class _MyHomePageState extends State<MyHomePage> {
 
   // #enddocregion main-dart-event
 
+  late final Stream<String> _eventStream = getEventStream();
+
   @override
   void initState() {
     super.initState();
@@ -141,7 +143,7 @@ class _MyHomePageState extends State<MyHomePage> {
             if (_hostCallResult == null) const CircularProgressIndicator(),
             if (Platform.isAndroid || Platform.isIOS)
               StreamBuilder<String>(
-                stream: getEventStream(),
+                stream: _eventStream,
                 builder: (BuildContext context, AsyncSnapshot<String> snapshot) {
                   if (snapshot.hasData) {
                     return Text(snapshot.data ?? '');

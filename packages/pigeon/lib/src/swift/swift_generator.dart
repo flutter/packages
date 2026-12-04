@@ -2011,12 +2011,7 @@ if (wrapped == nil) {
           final comma = getFieldsInSerializationOrder(classDefinition).last == field ? '' : ',';
           // Force-casting nullable enums in maps doesn't work the same as other types.
           // It needs soft-casting followed by force unwrapping.
-          final forceUnwrapMapWithNullableEnums =
-              (field.type.baseName == 'Map' &&
-                  !field.type.isNullable &&
-                  field.type.typeArguments.any((TypeDeclaration type) => type.isEnum))
-              ? '!'
-              : '';
+          final String forceUnwrapMapWithNullableEnums = _enumMapForceUnwrap(field.type);
           indent.writeln('${field.name}: ${field.name}$forceUnwrapMapWithNullableEnums$comma');
         }
       });
@@ -3698,6 +3693,14 @@ if (wrapped == nil) {
     }
   }
 
+  static String _enumMapForceUnwrap(TypeDeclaration type) {
+    return type.baseName == 'Map' &&
+            !type.isNullable &&
+            type.typeArguments.any((TypeDeclaration t) => t.isEnum)
+        ? '!'
+        : '';
+  }
+
   void _writeGenericCasting({
     required Indent indent,
     required String value,
@@ -4354,11 +4357,7 @@ fileprivate enum PigeonEngineKeys {
               type: returnType,
             );
             // There is a swift bug with unwrapping maps of nullable Enums;
-            final enumMapForceUnwrap =
-                returnType.baseName == 'Map' &&
-                    returnType.typeArguments.any((TypeDeclaration type) => type.isEnum)
-                ? '!'
-                : '';
+            final String enumMapForceUnwrap = _enumMapForceUnwrap(returnType);
             indent.writeln(resumeSuccess('result$enumMapForceUnwrap'));
           }
         });
@@ -4395,16 +4394,12 @@ private final class ${prefix}PigeonStreamTaskHandle: @unchecked Sendable {
   private var cancelled = false
 
   func attach(_ task: Task<Void, Never>) {
-    let shouldCancel: Bool
-    do {
-      lock.lock()
-      defer { lock.unlock() }
+    let shouldCancel = lock.withLock { () -> Bool in
       if cancelled {
-        shouldCancel = true
-      } else {
-        self.task = task
-        shouldCancel = false
+        return true
       }
+      self.task = task
+      return false
     }
     if shouldCancel {
       task.cancel()
@@ -4412,13 +4407,11 @@ private final class ${prefix}PigeonStreamTaskHandle: @unchecked Sendable {
   }
 
   func cancel() {
-    var currentTask: Task<Void, Never>?
-    do {
-      lock.lock()
-      defer { lock.unlock() }
+    let currentTask = lock.withLock { () -> Task<Void, Never>? in
       cancelled = true
-      currentTask = task
+      let existing = task
       task = nil
+      return existing
     }
     currentTask?.cancel()
     // Keep currentTask alive past lock.unlock() so deallocation never runs while holding lock.
@@ -4733,15 +4726,13 @@ init(_ channel: FlutterBasicMessageChannel) {
 }
 
 func close() {
-  lock.lock()
-  closed = true
-  lock.unlock()
+  lock.withLock {
+    closed = true
+  }
 }
 
 private var isClosed: Bool {
-  lock.lock()
-  defer { lock.unlock() }
-  return closed
+  lock.withLock { closed }
 }''');
         if (hasAsyncThrowingStreams) {
           indent.newln();
@@ -4779,35 +4770,37 @@ func send(_ message: [Any?], closeAfterSend: Bool = false) {
       },
     );
     indent.newln();
-    indent.format('''
-private final class ${prefix}PigeonStreamRegistry: @unchecked Sendable {
-  static let dataFrameKind: Int64 = $streamDataFrameKind
-  static let errorFrameKind: Int64 = $streamErrorFrameKind
-  static let doneFrameKind: Int64 = $streamDoneFrameKind
+    indent.writeScoped(
+      'private final class ${prefix}PigeonStreamRegistry: @unchecked Sendable {',
+      '}',
+      () {
+        indent.format('''
+static let dataFrameKind: Int64 = $streamDataFrameKind
+static let errorFrameKind: Int64 = $streamErrorFrameKind
+static let doneFrameKind: Int64 = $streamDoneFrameKind
 
-  private struct StreamKey: Hashable {
-    let messengerKey: Int64
-    let channelName: String
-  }
+private struct StreamKey: Hashable {
+  let messengerKey: Int64
+  let channelName: String
+}
 
-  private struct Entry {
-    let token: UInt64
-    let onCancel: () -> Void
-  }
+private struct Entry {
+  let token: UInt64
+  let onCancel: () -> Void
+}
 
-  private let lock = NSLock()
-  private let messengerKeys = NSMapTable<AnyObject, NSNumber>(
-    keyOptions: [.weakMemory, .objectPointerPersonality],
-    valueOptions: [.strongMemory]
-  )
-  private var nextMessengerKey: Int64 = 1
-  private var nextToken: UInt64 = 1
-  private var subscriptions: [StreamKey: [Int64: Entry]] = [:]
+private let lock = NSLock()
+private let messengerKeys = NSMapTable<AnyObject, NSNumber>(
+  keyOptions: [.weakMemory, .objectPointerPersonality],
+  valueOptions: [.strongMemory]
+)
+private var nextMessengerKey: Int64 = 1
+private var nextToken: UInt64 = 1
+private var subscriptions: [StreamKey: [Int64: Entry]] = [:]
 
-  func messengerKey(for messenger: FlutterBinaryMessenger) -> Int64 {
-    let obj = messenger as AnyObject
-    lock.lock()
-    defer { lock.unlock() }
+private func messengerKey(for messenger: FlutterBinaryMessenger) -> Int64 {
+  let obj = messenger as AnyObject
+  return lock.withLock {
     if let existing = messengerKeys.object(forKey: obj) {
       return existing.int64Value
     }
@@ -4816,99 +4809,266 @@ private final class ${prefix}PigeonStreamRegistry: @unchecked Sendable {
     messengerKeys.setObject(NSNumber(value: key), forKey: obj)
     return key
   }
+}
 
-  @discardableResult
-  func register(
-    messengerKey: Int64,
-    channelName: String,
-    subscriptionId: Int64,
-    onCancel: @escaping () -> Void
-  ) -> UInt64 {
-    let key = StreamKey(messengerKey: messengerKey, channelName: channelName)
-    let token: UInt64
-    var previous: Entry?
-    do {
-      lock.lock()
-      defer { lock.unlock() }
-      token = nextToken
-      nextToken &+= 1
-      previous = subscriptions[key, default: [:]].updateValue(
-        Entry(token: token, onCancel: onCancel), forKey: subscriptionId)
-    }
-    previous?.onCancel()
-    return token
+@discardableResult
+private func register(
+  messengerKey: Int64,
+  channelName: String,
+  subscriptionId: Int64,
+  onCancel: @escaping () -> Void
+) -> UInt64 {
+  let key = StreamKey(messengerKey: messengerKey, channelName: channelName)
+  let (token, previous) = lock.withLock { () -> (UInt64, Entry?) in
+    let currentToken = nextToken
+    nextToken &+= 1
+    let existing = subscriptions[key, default: [:]].updateValue(
+      Entry(token: currentToken, onCancel: onCancel), forKey: subscriptionId)
+    return (currentToken, existing)
   }
+  previous?.onCancel()
+  return token
+}
 
-  @discardableResult
-  func remove(
-    messengerKey: Int64,
-    channelName: String,
-    subscriptionId: Int64,
-    token: UInt64
-  ) -> Bool {
-    let key = StreamKey(messengerKey: messengerKey, channelName: channelName)
-    var removed: Entry?
-    do {
-      lock.lock()
-      defer { lock.unlock() }
-      guard subscriptions[key]?[subscriptionId]?.token == token else {
-        return false
-      }
-      removed = subscriptions[key]?.removeValue(forKey: subscriptionId)
-      if subscriptions[key]?.isEmpty == true {
-        subscriptions.removeValue(forKey: key)
-      }
+@discardableResult
+private func remove(
+  messengerKey: Int64,
+  channelName: String,
+  subscriptionId: Int64,
+  token: UInt64
+) -> Bool {
+  let key = StreamKey(messengerKey: messengerKey, channelName: channelName)
+  let removed = lock.withLock { () -> Entry? in
+    guard subscriptions[key]?[subscriptionId]?.token == token else {
+      return nil
     }
-    let didRemove = removed != nil
-    // Keep removed alive past lock.unlock() so closure deallocation cannot re-enter lock.
-    withExtendedLifetime(removed) {}
-    return didRemove
+    let existing = subscriptions[key]?.removeValue(forKey: subscriptionId)
+    if subscriptions[key]?.isEmpty == true {
+      subscriptions.removeValue(forKey: key)
+    }
+    return existing
   }
+  let didRemove = removed != nil
+  // Keep removed alive past lock.unlock() so closure deallocation cannot re-enter lock.
+  withExtendedLifetime(removed) {}
+  return didRemove
+}
 
-  func cancel(messengerKey: Int64, channelName: String, subscriptionId: Int64) {
-    let key = StreamKey(messengerKey: messengerKey, channelName: channelName)
-    var action: (() -> Void)?
-    do {
-      lock.lock()
-      defer { lock.unlock() }
-      action = subscriptions[key]?.removeValue(forKey: subscriptionId)?.onCancel
-      if subscriptions[key]?.isEmpty == true {
-        subscriptions.removeValue(forKey: key)
-      }
+private func cancel(messengerKey: Int64, channelName: String, subscriptionId: Int64) {
+  let key = StreamKey(messengerKey: messengerKey, channelName: channelName)
+  let action = lock.withLock { () -> (() -> Void)? in
+    let existing = subscriptions[key]?.removeValue(forKey: subscriptionId)?.onCancel
+    if subscriptions[key]?.isEmpty == true {
+      subscriptions.removeValue(forKey: key)
     }
-    action?()
+    return existing
   }
+  action?()
+}
 
-  func cancelAll(messenger: FlutterBinaryMessenger, channelName: String) {
-    let obj = messenger as AnyObject
-    var actions: [() -> Void] = []
-    do {
-      lock.lock()
-      defer { lock.unlock() }
-      guard let messengerKey = messengerKeys.object(forKey: obj)?.int64Value else {
-        return
-      }
-      let key = StreamKey(messengerKey: messengerKey, channelName: channelName)
-      if let channelMap = subscriptions.removeValue(forKey: key) {
-        actions = channelMap.values.map(\\.onCancel)
-      }
+private func cancelAll(messenger: FlutterBinaryMessenger, channelName: String) {
+  let obj = messenger as AnyObject
+  let actions = lock.withLock { () -> [() -> Void] in
+    guard let messengerKey = messengerKeys.object(forKey: obj)?.int64Value else {
+      return []
     }
-    for action in actions {
-      action()
+    let key = StreamKey(messengerKey: messengerKey, channelName: channelName)
+    return subscriptions.removeValue(forKey: key)?.values.map(\\.onCancel) ?? []
+  }
+  for action in actions {
+    action()
+  }
+}
+
+private func setUpControlChannel(
+  binaryMessenger: FlutterBinaryMessenger,
+  channelName: String,
+  codec: FlutterStandardMessageCodec,
+  onListen: ((
+    _ eventsChannel: FlutterBasicMessageChannel,
+    _ eventsChannelName: String,
+    _ messengerKey: Int64,
+    _ subscriptionId: Int64,
+    _ request: [Any?]
+  ) -> Void)? = nil
+) {
+  let eventsChannelName = "\\(channelName).events"
+  let controlChannel = FlutterBasicMessageChannel(
+    name: channelName, binaryMessenger: binaryMessenger, codec: codec)
+  cancelAll(messenger: binaryMessenger, channelName: eventsChannelName)
+  guard let onListen = onListen else {
+    controlChannel.setMessageHandler(nil)
+    return
+  }
+  let messengerKey = self.messengerKey(for: binaryMessenger)
+  let eventsChannel = FlutterBasicMessageChannel(
+    name: eventsChannelName, binaryMessenger: binaryMessenger, codec: codec)
+  controlChannel.setMessageHandler { message, reply in
+    let request = message as! [Any?]
+    let action = request[0] as! String
+    let subscriptionId = request[1] as? Int64 ?? (request[1] as! NSNumber).int64Value
+    if action == "cancel" {
+      self.cancel(
+        messengerKey: messengerKey, channelName: eventsChannelName, subscriptionId: subscriptionId)
+      reply(wrapResult(nil))
+      return
     }
+    guard action == "listen" else {
+      reply(
+        wrapError(
+          FlutterError(
+            code: "invalid-action",
+            message: "Unknown stream control action: \\(action)",
+            details: nil)))
+      return
+    }
+    onListen(eventsChannel, eventsChannelName, messengerKey, subscriptionId, request)
+    reply(wrapResult(nil))
   }
 }''');
+        if (hasAsyncThrowingStreams) {
+          indent.newln();
+          indent.format('''
+func setUpStreamChannel<Element>(
+  binaryMessenger: FlutterBinaryMessenger,
+  channelName: String,
+  codec: FlutterStandardMessageCodec,
+  onListen: (([Any?]) -> AsyncThrowingStream<Element, Error>)?
+) {
+  setUpControlChannel(
+    binaryMessenger: binaryMessenger,
+    channelName: channelName,
+    codec: codec,
+    onListen: onListen.map { handler in
+      { eventsChannel, eventsChannelName, messengerKey, subscriptionId, request in
+        self.collectStream(
+          eventsChannel: eventsChannel,
+          eventsChannelName: eventsChannelName,
+          messengerKey: messengerKey,
+          subscriptionId: subscriptionId,
+          stream: handler(request)
+        )
+      }
+    }
+  )
+}
+
+private func collectStream<Element>(
+  eventsChannel: FlutterBasicMessageChannel,
+  eventsChannelName: String,
+  messengerKey: Int64,
+  subscriptionId: Int64,
+  stream: AsyncThrowingStream<Element, Error>
+) {
+  let channelBox = ${prefix}PigeonChannelBox(eventsChannel)
+  let streamBox = ${prefix}PigeonStreamBox(stream)
+  let taskHandle = ${prefix}PigeonStreamTaskHandle()
+  let registrationToken = register(
+    messengerKey: messengerKey, channelName: eventsChannelName, subscriptionId: subscriptionId
+  ) {
+    channelBox.close()
+    taskHandle.cancel()
+  }
+  let task = Task { @MainActor in
+    do {
+      for try await event in streamBox.stream {
+        guard !Task.isCancelled, channelBox.sendOnMain([subscriptionId, ${prefix}PigeonStreamRegistry.dataFrameKind, event]) else {
+          return
+        }
+      }
+      if !Task.isCancelled,
+        self.remove(
+          messengerKey: messengerKey,
+          channelName: eventsChannelName,
+          subscriptionId: subscriptionId,
+          token: registrationToken
+        )
+      {
+        channelBox.sendOnMain([subscriptionId, ${prefix}PigeonStreamRegistry.doneFrameKind])
+      }
+    } catch {
+      let wasActive = self.remove(
+        messengerKey: messengerKey,
+        channelName: eventsChannelName,
+        subscriptionId: subscriptionId,
+        token: registrationToken
+      )
+      if !Task.isCancelled, wasActive {
+        channelBox.sendOnMain(
+          [subscriptionId, ${prefix}PigeonStreamRegistry.errorFrameKind] + wrapError(error))
+      }
+    }
+  }
+  taskHandle.attach(task)
+}''');
+        }
+        if (hasCallbackStreams) {
+          indent.newln();
+          indent.format('''
+func setUpCallbackChannel<Element>(
+  binaryMessenger: FlutterBinaryMessenger,
+  channelName: String,
+  codec: FlutterStandardMessageCodec,
+  onListen: (([Any?], ${prefix}PigeonEventSink<Element>) -> (() -> Void)?)?
+) {
+  setUpControlChannel(
+    binaryMessenger: binaryMessenger,
+    channelName: channelName,
+    codec: codec,
+    onListen: onListen.map { handler in
+      { eventsChannel, eventsChannelName, messengerKey, subscriptionId, request in
+        self.listenCallback(
+          eventsChannel: eventsChannel,
+          eventsChannelName: eventsChannelName,
+          messengerKey: messengerKey,
+          subscriptionId: subscriptionId
+        ) { (sink: ${prefix}PigeonEventSink<Element>) in
+          handler(request, sink)
+        }
+      }
+    }
+  )
+}
+
+private func listenCallback<Element>(
+  eventsChannel: FlutterBasicMessageChannel,
+  eventsChannelName: String,
+  messengerKey: Int64,
+  subscriptionId: Int64,
+  starter: (${prefix}PigeonEventSink<Element>) -> (() -> Void)?
+) {
+  let channelBox = ${prefix}PigeonChannelBox(eventsChannel)
+  let sink = ${prefix}PigeonEventSink<Element>(
+    subscriptionId: subscriptionId, channelBox: channelBox)
+  let registrationToken = register(
+    messengerKey: messengerKey, channelName: eventsChannelName, subscriptionId: subscriptionId
+  ) {
+    sink.close()
+  }
+  sink.attachOnClosed {
+    _ = self.remove(
+      messengerKey: messengerKey,
+      channelName: eventsChannelName,
+      subscriptionId: subscriptionId,
+      token: registrationToken
+    )
+  }
+  let cancelCallback = starter(sink)
+  sink.attachCancel(cancelCallback)
+}''');
+        }
+      },
+    );
     if (hasCallbackStreams) {
       indent.newln();
       indent.format('''
 /// Sink passed to `@asyncCallback` stream methods to emit typed events, errors, or completion.
-class ${prefix}PigeonEventSink<ReturnType>: @unchecked Sendable {
+final class ${prefix}PigeonEventSink<ReturnType>: @unchecked Sendable {
   private let subscriptionId: Int64
   private let lock = NSLock()
   private var channelBox: ${prefix}PigeonChannelBox?
   private var onClosed: (() -> Void)?
   private var cancelCallback: (() -> Void)?
-  private var cancelled = false
   private var terminated = false
 
   fileprivate init(
@@ -4920,27 +5080,21 @@ class ${prefix}PigeonEventSink<ReturnType>: @unchecked Sendable {
   }
 
   fileprivate func attachOnClosed(_ onClosed: @escaping () -> Void) {
-    lock.lock()
-    defer { lock.unlock() }
-    if !cancelled && !terminated {
-      self.onClosed = onClosed
+    lock.withLock {
+      if !terminated {
+        self.onClosed = onClosed
+      }
     }
   }
 
   fileprivate func attachCancel(_ cancel: (() -> Void)?) {
     guard let cancel = cancel else { return }
-    let shouldCancel: Bool
-    do {
-      lock.lock()
-      defer { lock.unlock() }
-      if cancelled {
-        shouldCancel = true
-      } else {
-        if !terminated {
-          cancelCallback = cancel
-        }
-        shouldCancel = false
+    let shouldCancel = lock.withLock { () -> Bool in
+      if terminated {
+        return true
       }
+      cancelCallback = cancel
+      return false
     }
     if shouldCancel {
       cancel()
@@ -4948,17 +5102,14 @@ class ${prefix}PigeonEventSink<ReturnType>: @unchecked Sendable {
   }
 
   func success(_ value: ReturnType) {
-    let currentBox: ${prefix}PigeonChannelBox?
-    do {
-      lock.lock()
-      defer { lock.unlock() }
-      guard !terminated else { return }
-      currentBox = channelBox
+    let currentBox = lock.withLock { () -> ${prefix}PigeonChannelBox? in
+      guard !terminated else { return nil }
+      return channelBox
     }
     currentBox?.send([subscriptionId, ${prefix}PigeonStreamRegistry.dataFrameKind, value])
   }
 
-  func error(code: String, message: String?, details: Any?) {
+  func error(code: String, message: String? = nil, details: Any? = nil) {
     terminate(frame: [
       subscriptionId, ${prefix}PigeonStreamRegistry.errorFrameKind, code, message, details,
     ])
@@ -4969,45 +5120,36 @@ class ${prefix}PigeonEventSink<ReturnType>: @unchecked Sendable {
   }
 
   private func terminate(frame: [Any?]) {
-    let currentBox: ${prefix}PigeonChannelBox?
-    let closedAction: (() -> Void)?
-    let displacedCancel: (() -> Void)?
-    do {
-      lock.lock()
-      defer { lock.unlock() }
-      guard !terminated else { return }
+    let result = lock.withLock { () -> (${prefix}PigeonChannelBox?, (() -> Void)?, (() -> Void)?)? in
+      guard !terminated else { return nil }
       terminated = true
-      currentBox = channelBox
-      closedAction = onClosed
-      displacedCancel = cancelCallback
+      let current = (channelBox, onClosed, cancelCallback)
       channelBox = nil
       onClosed = nil
       cancelCallback = nil
+      return current
     }
+    guard let (currentBox, closedAction, cancel) = result else { return }
     closedAction?()
     currentBox?.send(frame, closeAfterSend: true)
-    // Keep displacedCancel alive past lock.unlock() so deallocation cannot re-enter lock.
-    withExtendedLifetime(displacedCancel) {}
+    cancel?()
   }
 
   fileprivate func close() {
-    var displaced: (${prefix}PigeonChannelBox?, (() -> Void)?) = (nil, nil)
-    var cancel: (() -> Void)?
-    do {
-      lock.lock()
-      defer { lock.unlock() }
+    let result = lock.withLock { () -> (${prefix}PigeonChannelBox?, (() -> Void)?, (() -> Void)?)? in
+      guard !terminated else { return nil }
       terminated = true
-      cancelled = true
-      displaced = (channelBox, onClosed)
-      cancel = cancelCallback
+      let current = (channelBox, onClosed, cancelCallback)
       channelBox = nil
       onClosed = nil
       cancelCallback = nil
+      return current
     }
-    displaced.0?.close()
+    guard let (currentBox, displacedOnClosed, cancel) = result else { return }
+    currentBox?.close()
     cancel?()
-    // Keep displaced objects alive past lock.unlock() so deallocation cannot re-enter lock.
-    withExtendedLifetime(displaced) {}
+    // Keep displacedOnClosed alive past lock.unlock() so deallocation cannot re-enter lock.
+    withExtendedLifetime(displacedOnClosed) {}
   }
 }''');
     }
@@ -5029,140 +5171,46 @@ class ${prefix}PigeonEventSink<ReturnType>: @unchecked Sendable {
       returnType: returnType,
       swiftFunction: swiftFunction,
     );
-    final String prefix = _classNamePrefix;
     final String returnTypeString = _nullSafeSwiftTypeForDartType(returnType);
-    final varChannelName = '${name}Channel';
-    final varEventsChannel = '${name}EventsChannel';
-    final varEventsChannelName = '${name}EventsChannelName';
+    final requestParam = components.arguments.isEmpty ? '_' : 'request';
+    final setUpCall = isAsynchronousCallback
+        ? 'streamRegistry.setUpCallbackChannel('
+        : 'streamRegistry.setUpStreamChannel(';
+    final closureHeader = isAsynchronousCallback
+        ? '{ ($requestParam: [Any?], sink: ${_classNamePrefix}PigeonEventSink<$returnTypeString>) in'
+        : '{ ($requestParam: [Any?]) in';
     addDocumentationComments(indent, documentationComments, _docCommentSpec);
-    indent.writeln('let $varEventsChannelName = "$channelName.events"');
-    indent.writeln(
-      'let $varChannelName = FlutterBasicMessageChannel(name: "$channelName", binaryMessenger: binaryMessenger, codec: codec)',
-    );
-    indent.writeln(
-      'streamRegistry.cancelAll(messenger: binaryMessenger, channelName: $varEventsChannelName)',
-    );
-    indent.writeScoped('if let api = api {', '}', () {
-      indent.writeln('let messengerKey = streamRegistry.messengerKey(for: binaryMessenger)');
-      indent.writeln(
-        'let $varEventsChannel = FlutterBasicMessageChannel(name: $varEventsChannelName, binaryMessenger: binaryMessenger, codec: codec)',
-      );
-      indent.writeScoped('$varChannelName.setMessageHandler { message, reply in', '}', () {
-        indent.writeln('let request = message as! [Any?]');
-        indent.writeln('let action = request[0] as! String');
-        indent.writeln(
-          'let subscriptionId = request[1] as? Int64 ?? (request[1] as! NSNumber).int64Value',
-        );
-        indent.writeScoped('if action == "cancel" {', '}', () {
-          indent.writeln(
-            'streamRegistry.cancel(messengerKey: messengerKey, channelName: $varEventsChannelName, subscriptionId: subscriptionId)',
-          );
-          indent.writeln('reply(wrapResult(nil))');
-          indent.writeln('return');
-        });
-        indent.writeScoped('guard action == "listen" else {', '}', () {
-          indent.writeln(
-            r'reply(wrapError(FlutterError(code: "invalid-action", message: "Unknown stream control action: \(action)", details: nil)))',
-          );
-          indent.writeln('return');
-        });
-        final methodArgument = <String>[];
-        enumerate(components.arguments, (int index, _SwiftFunctionArgument arg) {
-          final String argName = _getSafeArgumentName(index, arg.namedType);
-          final argIndex = 'request[${index + 2}]';
-          final String fieldType = _swiftTypeForDartType(arg.type);
-          final enumMapForceUnwrap =
-              arg.type.baseName == 'Map' &&
-                  arg.type.typeArguments.any((TypeDeclaration type) => type.isEnum)
-              ? '!'
-              : '';
-          _writeGenericCasting(
-            indent: indent,
-            value: argIndex,
-            variableName: argName,
-            fieldType: fieldType,
-            type: arg.type,
-          );
-          if (arg.label == '_') {
-            methodArgument.add('$argName$enumMapForceUnwrap');
-          } else {
-            methodArgument.add('${arg.label ?? arg.name}: $argName$enumMapForceUnwrap');
-          }
-        });
-        if (isAsynchronousCallback) {
-          indent.writeln('let channelBox = ${prefix}PigeonChannelBox($varEventsChannel)');
-          indent.writeln(
-            'let sink = ${prefix}PigeonEventSink<$returnTypeString>(subscriptionId: subscriptionId, channelBox: channelBox)',
-          );
-          final callArgs = <String>[...methodArgument, 'sink: sink'];
-          indent.writeScoped(
-            'let registrationToken = streamRegistry.register(messengerKey: messengerKey, channelName: $varEventsChannelName, subscriptionId: subscriptionId) {',
-            '}',
-            () {
-              indent.writeln('sink.close()');
-            },
-          );
-          indent.writeScoped('sink.attachOnClosed {', '}', () {
-            indent.writeln(
-              '_ = streamRegistry.remove(messengerKey: messengerKey, channelName: $varEventsChannelName, subscriptionId: subscriptionId, token: registrationToken)',
+    indent.writeScoped(setUpCall, ')', () {
+      indent.writeln('binaryMessenger: binaryMessenger,');
+      indent.writeln('channelName: "$channelName",');
+      indent.writeln('codec: codec,');
+      indent.writeScoped('onListen: api.map { api in', '}', () {
+        indent.writeScoped(closureHeader, '}', () {
+          final methodArgument = <String>[];
+          enumerate(components.arguments, (int index, _SwiftFunctionArgument arg) {
+            final String argName = _getSafeArgumentName(index, arg.namedType);
+            final argIndex = 'request[${index + 2}]';
+            final String fieldType = _swiftTypeForDartType(arg.type);
+            final String enumMapForceUnwrap = _enumMapForceUnwrap(arg.type);
+            _writeGenericCasting(
+              indent: indent,
+              value: argIndex,
+              variableName: argName,
+              fieldType: fieldType,
+              type: arg.type,
             );
+            if (arg.label == '_') {
+              methodArgument.add('$argName$enumMapForceUnwrap');
+            } else {
+              methodArgument.add('${arg.label ?? arg.name}: $argName$enumMapForceUnwrap');
+            }
           });
-          indent.writeln('let cancelCallback = api.${components.name}(${callArgs.join(', ')})');
-          indent.writeln('sink.attachCancel(cancelCallback)');
-          indent.writeln('reply(wrapResult(nil))');
-        } else {
-          indent.writeln('let channelBox = ${prefix}PigeonChannelBox($varEventsChannel)');
-          indent.writeln(
-            'let streamBox = ${prefix}PigeonStreamBox(api.${components.name}(${methodArgument.join(', ')}))',
-          );
-          indent.writeln('let taskHandle = ${prefix}PigeonStreamTaskHandle()');
-          indent.writeScoped(
-            'let registrationToken = streamRegistry.register(messengerKey: messengerKey, channelName: $varEventsChannelName, subscriptionId: subscriptionId) {',
-            '}',
-            () {
-              indent.writeln('channelBox.close()');
-              indent.writeln('taskHandle.cancel()');
-            },
-          );
-          indent.writeScoped('let task = Task { @MainActor in', '}', () {
-            indent.writeScoped('do {', '}', () {
-              indent.writeScoped('for try await event in streamBox.stream {', '}', () {
-                indent.writeScoped(
-                  'guard !Task.isCancelled, channelBox.sendOnMain([subscriptionId, ${prefix}PigeonStreamRegistry.dataFrameKind, event]) else {',
-                  '}',
-                  () {
-                    indent.writeln('return');
-                  },
-                );
-              });
-              indent.writeScoped(
-                'if !Task.isCancelled, streamRegistry.remove(messengerKey: messengerKey, channelName: $varEventsChannelName, subscriptionId: subscriptionId, token: registrationToken) {',
-                '}',
-                () {
-                  indent.writeln(
-                    'channelBox.sendOnMain([subscriptionId, ${prefix}PigeonStreamRegistry.doneFrameKind])',
-                  );
-                },
-              );
-            }, addTrailingNewline: false);
-            indent.addScoped(' catch {', '}', () {
-              indent.writeln(
-                'let wasActive = streamRegistry.remove(messengerKey: messengerKey, channelName: $varEventsChannelName, subscriptionId: subscriptionId, token: registrationToken)',
-              );
-              indent.writeScoped('if !Task.isCancelled, wasActive {', '}', () {
-                indent.writeln(
-                  'channelBox.sendOnMain([subscriptionId, ${prefix}PigeonStreamRegistry.errorFrameKind] + wrapError(error))',
-                );
-              });
-            });
-          });
-          indent.writeln('taskHandle.attach(task)');
-          indent.writeln('reply(wrapResult(nil))');
-        }
+          if (isAsynchronousCallback) {
+            methodArgument.add('sink: sink');
+          }
+          indent.writeln('return api.${components.name}(${methodArgument.join(', ')})');
+        });
       });
-    }, addTrailingNewline: false);
-    indent.addScoped(' else {', '}', () {
-      indent.writeln('$varChannelName.setMessageHandler(nil)');
     });
   }
 
@@ -5226,11 +5274,7 @@ class ${prefix}PigeonEventSink<ReturnType>: @unchecked Sendable {
             final argIndex = 'args[$index]';
             final String fieldType = _swiftTypeForDartType(arg.type);
             // There is a swift bug with unwrapping maps of nullable Enums;
-            final enumMapForceUnwrap =
-                arg.type.baseName == 'Map' &&
-                    arg.type.typeArguments.any((TypeDeclaration type) => type.isEnum)
-                ? '!'
-                : '';
+            final String enumMapForceUnwrap = _enumMapForceUnwrap(arg.type);
 
             _writeGenericCasting(
               indent: indent,

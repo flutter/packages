@@ -336,6 +336,7 @@ class KotlinGenerator extends StructuredGenerator<InternalKotlinOptions> {
         indent.writeln('import kotlinx.coroutines.Job');
       }
       if (hasFlowHostApiMethods) {
+        indent.writeln('import kotlinx.coroutines.ensureActive');
         indent.writeln('import kotlinx.coroutines.flow.Flow');
       }
       indent.writeln('import kotlinx.coroutines.launch');
@@ -1825,7 +1826,6 @@ This is called by the generated Dart code and is not intended for direct use.'''
             if (method.isStream) {
               _writeHostStreamMessageHandler(
                 indent,
-                generatorOptions: generatorOptions,
                 name: method.name,
                 channelName: channelName,
                 parameters: method.parameters,
@@ -2672,111 +2672,271 @@ class ${prefix}PigeonEventSink<T> internal constructor(
     Indent indent,
   ) {
     final String prefix = generatorOptions.fileSpecificClassNameComponent ?? '';
-    indent.newln();
-    indent.format('''
-private class ${prefix}PigeonStreamRegistry {
-  companion object {
-    const val DATA_FRAME_KIND = ${streamDataFrameKind}L
-    const val ERROR_FRAME_KIND = ${streamErrorFrameKind}L
-    const val DONE_FRAME_KIND = ${streamDoneFrameKind}L
-  }
-
-  private class Entry(val onCancel: () -> Unit)
-
-  private val subscriptions =
-      java.util.IdentityHashMap<BinaryMessenger, MutableMap<String, MutableMap<Long, Entry>>>()
-
-  private fun invokeCancelSafely(action: (() -> Unit)?) {
-    if (action == null) return
-    try {
-      action.invoke()
-    } catch (exception: Throwable) {
-      // Guard Log.e against non-Robolectric JVM unit tests where android.util.Log is unmocked.
-      try {
-        Log.e("${prefix}PigeonStreamRegistry", "Failed to cancel stream subscription", exception)
-      } catch (_: RuntimeException) {}
-    }
-  }
-
-  fun register(
-      messenger: BinaryMessenger,
-      channelName: String,
-      subscriptionId: Long,
-      onCancel: () -> Unit,
-  ): Any {
-    val entry = Entry(onCancel)
-    val previous =
-        kotlin.synchronized(subscriptions) {
-          val messengerMap = subscriptions.getOrPut(messenger) { mutableMapOf() }
-          val channelMap = messengerMap.getOrPut(channelName) { mutableMapOf() }
-          channelMap.put(subscriptionId, entry)
-        }
-    invokeCancelSafely(previous?.onCancel)
-    return entry
-  }
-
-  fun remove(
-      messenger: BinaryMessenger,
-      channelName: String,
-      subscriptionId: Long,
-      token: Any,
-  ): Boolean {
-    return kotlin.synchronized(subscriptions) {
-      val messengerMap = subscriptions[messenger] ?: return@synchronized false
-      val channelMap = messengerMap[channelName] ?: return@synchronized false
-      if (channelMap[subscriptionId] !== token) {
-        return@synchronized false
-      }
-      channelMap.remove(subscriptionId)
-      if (channelMap.isEmpty()) {
-        messengerMap.remove(channelName)
-        if (messengerMap.isEmpty()) {
-          subscriptions.remove(messenger)
-        }
-      }
-      true
-    }
-  }
-
-  fun cancel(messenger: BinaryMessenger, channelName: String, subscriptionId: Long) {
-    val previous =
-        kotlin.synchronized(subscriptions) {
-          val messengerMap = subscriptions[messenger] ?: return@synchronized null
-          val channelMap = messengerMap[channelName] ?: return@synchronized null
-          val entry = channelMap.remove(subscriptionId)
-          if (channelMap.isEmpty()) {
-            messengerMap.remove(channelName)
-            if (messengerMap.isEmpty()) {
-              subscriptions.remove(messenger)
-            }
-          }
-          entry
-        }
-    previous?.onCancel?.invoke()
-  }
-
-  fun cancelAll(messenger: BinaryMessenger, channelName: String) {
-    val entries =
-        kotlin.synchronized(subscriptions) {
-          val messengerMap = subscriptions[messenger] ?: return@synchronized emptyList()
-          val removed = messengerMap.remove(channelName)?.values?.toList().orEmpty()
-          if (messengerMap.isEmpty()) {
-            subscriptions.remove(messenger)
-          }
-          removed
-        }
-    for (entry in entries) {
-      invokeCancelSafely(entry.onCancel)
-    }
-  }
-}''');
+    final String utilsClass = _getUtilsClassName(generatorOptions);
+    final String errorClassName = _getErrorClassName(generatorOptions);
+    final bool hasFlowStreams = root.apis.whereType<AstHostApi>().any(
+      (AstHostApi api) =>
+          api.methods.any((Method method) => method.isStream && !method.isAsynchronousCallback),
+    );
     final bool hasCallbackStreams = root.apis.whereType<AstHostApi>().any(
       (AstHostApi api) =>
           api.methods.any((Method method) => method.isStream && method.isAsynchronousCallback),
     );
+    indent.newln();
+    indent.writeScoped('private class ${prefix}PigeonStreamRegistry {', '}', () {
+      indent.format('''
+companion object {
+  const val DATA_FRAME_KIND = ${streamDataFrameKind}L
+  const val ERROR_FRAME_KIND = ${streamErrorFrameKind}L
+  const val DONE_FRAME_KIND = ${streamDoneFrameKind}L
+}
+
+private class Entry(val onCancel: () -> Unit)
+
+private val subscriptions =
+    java.util.IdentityHashMap<BinaryMessenger, MutableMap<String, MutableMap<Long, Entry>>>()
+
+private fun invokeCancelSafely(action: (() -> Unit)?) {
+  if (action == null) return
+  try {
+    action.invoke()
+  } catch (exception: Throwable) {
+    // Guard Log.e against non-Robolectric JVM unit tests where android.util.Log is unmocked.
+    try {
+      Log.e("${prefix}PigeonStreamRegistry", "Failed to cancel stream subscription", exception)
+    } catch (_: RuntimeException) {}
+  }
+}
+
+fun register(
+    messenger: BinaryMessenger,
+    channelName: String,
+    subscriptionId: Long,
+    onCancel: () -> Unit,
+): Any {
+  val entry = Entry(onCancel)
+  val previous =
+      kotlin.synchronized(subscriptions) {
+        val messengerMap = subscriptions.getOrPut(messenger) { mutableMapOf() }
+        val channelMap = messengerMap.getOrPut(channelName) { mutableMapOf() }
+        channelMap.put(subscriptionId, entry)
+      }
+  invokeCancelSafely(previous?.onCancel)
+  return entry
+}
+
+fun remove(
+    messenger: BinaryMessenger,
+    channelName: String,
+    subscriptionId: Long,
+    token: Any,
+): Boolean {
+  return kotlin.synchronized(subscriptions) {
+    val messengerMap = subscriptions[messenger] ?: return@synchronized false
+    val channelMap = messengerMap[channelName] ?: return@synchronized false
+    if (channelMap[subscriptionId] !== token) {
+      return@synchronized false
+    }
+    channelMap.remove(subscriptionId)
+    if (channelMap.isEmpty()) {
+      messengerMap.remove(channelName)
+      if (messengerMap.isEmpty()) {
+        subscriptions.remove(messenger)
+      }
+    }
+    true
+  }
+}
+
+fun cancel(messenger: BinaryMessenger, channelName: String, subscriptionId: Long) {
+  val previous =
+      kotlin.synchronized(subscriptions) {
+        val messengerMap = subscriptions[messenger] ?: return@synchronized null
+        val channelMap = messengerMap[channelName] ?: return@synchronized null
+        val entry = channelMap.remove(subscriptionId)
+        if (channelMap.isEmpty()) {
+          messengerMap.remove(channelName)
+          if (messengerMap.isEmpty()) {
+            subscriptions.remove(messenger)
+          }
+        }
+        entry
+      }
+  previous?.onCancel?.invoke()
+}
+
+fun cancelAll(messenger: BinaryMessenger, channelName: String) {
+  val entries =
+      kotlin.synchronized(subscriptions) {
+        val messengerMap = subscriptions[messenger] ?: return@synchronized emptyList()
+        val removed = messengerMap.remove(channelName)?.values?.toList().orEmpty()
+        if (messengerMap.isEmpty()) {
+          subscriptions.remove(messenger)
+        }
+        removed
+      }
+  for (entry in entries) {
+    invokeCancelSafely(entry.onCancel)
+  }
+}
+
+private fun setUpControlChannel(
+    binaryMessenger: BinaryMessenger,
+    channelName: String,
+    codec: MessageCodec<Any?>,
+    onListen: ((
+        eventsChannel: BasicMessageChannel<Any?>,
+        eventsChannelName: String,
+        subscriptionId: Long,
+        request: List<Any?>,
+    ) -> Unit)?,
+) {
+  val eventsChannelName = "\$channelName.events"
+  val controlChannel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
+  cancelAll(binaryMessenger, eventsChannelName)
+  if (onListen == null) {
+    controlChannel.setMessageHandler(null)
+    return
+  }
+  val eventsChannel = BasicMessageChannel<Any?>(binaryMessenger, eventsChannelName, codec)
+  controlChannel.setMessageHandler { message, reply ->
+    val request = message as List<Any?>
+    val action = request[0] as String
+    val subscriptionId = (request[1] as Number).toLong()
+    if (action == "cancel") {
+      val wrapped: List<Any?> =
+          try {
+            cancel(binaryMessenger, eventsChannelName, subscriptionId)
+            listOf(null)
+          } catch (exception: Throwable) {
+            $utilsClass.wrapError(exception)
+          }
+      reply.reply(wrapped)
+      return@setMessageHandler
+    }
+    if (action != "listen") {
+      reply.reply(
+          $utilsClass.wrapError(
+              $errorClassName(
+                  "invalid-action", "Unknown stream control action: \$action", null)))
+      return@setMessageHandler
+    }
+    try {
+      onListen(eventsChannel, eventsChannelName, subscriptionId, request)
+      reply.reply(listOf(null))
+    } catch (exception: Throwable) {
+      reply.reply($utilsClass.wrapError(exception))
+    }
+  }
+}''');
+      if (hasFlowStreams) {
+        indent.newln();
+        indent.format('''
+fun <T> setUpFlowChannel(
+    binaryMessenger: BinaryMessenger,
+    channelName: String,
+    codec: MessageCodec<Any?>,
+    flowProvider: ((List<Any?>) -> Flow<T>)?,
+) {
+  setUpControlChannel(
+      binaryMessenger,
+      channelName,
+      codec,
+      flowProvider?.let { provider ->
+        { eventsChannel, eventsChannelName, subscriptionId, request ->
+          collectFlow(binaryMessenger, eventsChannel, eventsChannelName, subscriptionId) {
+            provider(request)
+          }
+        }
+      },
+  )
+}
+
+private fun <T> collectFlow(
+    binaryMessenger: BinaryMessenger,
+    eventsChannel: BasicMessageChannel<Any?>,
+    eventsChannelName: String,
+    subscriptionId: Long,
+    flowProvider: () -> Flow<T>,
+) {
+  val flow = flowProvider()
+  lateinit var registrationToken: Any
+  // CoroutineStart.LAZY ensures register completes before immediate/unconfined Flow collection,
+  // and completion or cancellation calls remove.
+  val job =
+      CoroutineScope(Dispatchers.Main).launch(start = CoroutineStart.LAZY) {
+        try {
+          flow.collect { event ->
+            ensureActive()
+            eventsChannel.send(listOf(subscriptionId, DATA_FRAME_KIND, event))
+          }
+          if (remove(binaryMessenger, eventsChannelName, subscriptionId, registrationToken)) {
+            eventsChannel.send(listOf(subscriptionId, DONE_FRAME_KIND))
+          }
+        } catch (e: CancellationException) {
+          if (remove(binaryMessenger, eventsChannelName, subscriptionId, registrationToken)) {
+            eventsChannel.send(listOf(subscriptionId, ERROR_FRAME_KIND) + $utilsClass.wrapError(e))
+          }
+          throw e
+        } catch (exception: Throwable) {
+          if (remove(binaryMessenger, eventsChannelName, subscriptionId, registrationToken)) {
+            eventsChannel.send(
+                listOf(subscriptionId, ERROR_FRAME_KIND) + $utilsClass.wrapError(exception))
+          }
+        }
+      }
+  registrationToken =
+      register(binaryMessenger, eventsChannelName, subscriptionId) { job.cancel() }
+  job.start()
+}''');
+      }
+      if (hasCallbackStreams) {
+        indent.newln();
+        indent.format('''
+fun <T> setUpCallbackChannel(
+    binaryMessenger: BinaryMessenger,
+    channelName: String,
+    codec: MessageCodec<Any?>,
+    starter: ((List<Any?>, ${prefix}PigeonEventSink<T>) -> AutoCloseable?)?,
+) {
+  setUpControlChannel(
+      binaryMessenger,
+      channelName,
+      codec,
+      starter?.let { handler ->
+        { eventsChannel, eventsChannelName, subscriptionId, request ->
+          listenCallback<T>(binaryMessenger, eventsChannel, eventsChannelName, subscriptionId) { sink ->
+            handler(request, sink)
+          }
+        }
+      },
+  )
+}
+
+private fun <T> listenCallback(
+    binaryMessenger: BinaryMessenger,
+    eventsChannel: BasicMessageChannel<Any?>,
+    eventsChannelName: String,
+    subscriptionId: Long,
+    starter: (${prefix}PigeonEventSink<T>) -> AutoCloseable?,
+) {
+  val sink = ${prefix}PigeonEventSink<T>(subscriptionId, eventsChannel)
+  val registrationToken =
+      register(binaryMessenger, eventsChannelName, subscriptionId) { sink.close() }
+  sink.attachOnClosed { remove(binaryMessenger, eventsChannelName, subscriptionId, registrationToken) }
+  try {
+    val closeable = starter(sink)
+    sink.attachCloseable(closeable)
+  } catch (exception: Throwable) {
+    sink.close()
+    remove(binaryMessenger, eventsChannelName, subscriptionId, registrationToken)
+    throw exception
+  }
+}''');
+      }
+    });
     if (hasCallbackStreams) {
       indent.newln();
-      // Catch RuntimeException around Looper.getMainLooper() so non-Robolectric JVM unit tests work.
       indent.format('''
 /** Sink passed to `@asyncCallback` stream methods to emit typed events, errors, or completion. */
 class ${prefix}PigeonEventSink<T>
@@ -2785,11 +2945,11 @@ internal constructor(
     channel: BasicMessageChannel<Any?>,
 ) {
   private val channelRef = AtomicReference<BasicMessageChannel<Any?>?>(channel)
-  private val onClosedRef = AtomicReference<(() -> Unit)?>(null)
+  private var onClosed: (() -> Unit)? = null
   private val cancelLock = Any()
   private var closeable: AutoCloseable? = null
-  private var closed = false
   @Volatile private var terminated = false
+  // Catch RuntimeException around Looper.getMainLooper() so non-Robolectric JVM unit tests work.
   private val mainLooper: Looper? =
       try {
         Looper.getMainLooper()
@@ -2801,8 +2961,8 @@ internal constructor(
 
   internal fun attachOnClosed(onClosed: () -> Unit) {
     kotlin.synchronized(cancelLock) {
-      if (!closed && !terminated) {
-        onClosedRef.set(onClosed)
+      if (!terminated) {
+        this.onClosed = onClosed
       }
     }
   }
@@ -2811,12 +2971,10 @@ internal constructor(
     if (handle == null) return
     val shouldClose =
         kotlin.synchronized(cancelLock) {
-          if (closed) {
+          if (terminated) {
             true
           } else {
-            if (!terminated) {
-              closeable = handle
-            }
+            closeable = handle
             false
           }
         }
@@ -2835,7 +2993,7 @@ internal constructor(
     }
   }
 
-  fun error(code: String, message: String?, details: Any?) {
+  fun error(code: String, message: String? = null, details: Any? = null) {
     terminate(
         listOf(
             subscriptionId,
@@ -2851,24 +3009,34 @@ internal constructor(
   }
 
   private fun terminate(frame: List<Any?>) {
-    if (terminated) return
-    terminated = true
-    onClosedRef.getAndSet(null)?.invoke() ?: return
-    kotlin.synchronized(cancelLock) { closeable = null }
-    val ch = channelRef.get() ?: return
-    dispatchToMain {
-      if (channelRef.getAndSet(null) != null) {
-        ch.send(frame)
+    var closedCallback: (() -> Unit)? = null
+    var toClose: AutoCloseable? = null
+    kotlin.synchronized(cancelLock) {
+      if (terminated) return
+      terminated = true
+      closedCallback = onClosed
+      onClosed = null
+      toClose = closeable
+      closeable = null
+    }
+    closedCallback?.invoke()
+    val ch = channelRef.get()
+    if (ch != null) {
+      dispatchToMain {
+        if (channelRef.getAndSet(null) != null) {
+          ch.send(frame)
+        }
       }
     }
+    toClose?.close()
   }
 
   internal fun close() {
     val toClose =
         kotlin.synchronized(cancelLock) {
+          if (terminated) return
           terminated = true
-          closed = true
-          onClosedRef.set(null)
+          onClosed = null
           val current = closeable
           closeable = null
           current
@@ -2967,156 +3135,36 @@ internal constructor(
 
   void _writeHostStreamMessageHandler(
     Indent indent, {
-    required InternalKotlinOptions generatorOptions,
     required String name,
     required String channelName,
     required List<Parameter> parameters,
     required TypeDeclaration returnType,
     required bool isAsynchronousCallback,
   }) {
-    final String prefix = generatorOptions.fileSpecificClassNameComponent ?? '';
-    final String utilsClass = _getUtilsClassName(generatorOptions);
     final String returnTypeString = _nullSafeKotlinTypeForDartType(returnType);
-    indent.writeScoped('run {', '}', () {
-      indent.writeln('val controlChannelName = "$channelName"');
-      indent.writeln(r'val eventsChannelName = "$controlChannelName.events"');
-      indent.writeln(
-        'val controlChannel = BasicMessageChannel<Any?>(binaryMessenger, controlChannelName, codec)',
-      );
-      indent.writeln('streamRegistry.cancelAll(binaryMessenger, eventsChannelName)');
-      indent.writeScoped('if (api != null) {', '}', () {
-        indent.writeln(
-          'val eventsChannel = BasicMessageChannel<Any?>(binaryMessenger, eventsChannelName, codec)',
-        );
-        indent.writeScoped('controlChannel.setMessageHandler { message, reply ->', '}', () {
-          indent.writeln('val request = message as List<Any?>');
-          indent.writeln('val action = request[0] as String');
-          indent.writeln('val subscriptionId = (request[1] as Number).toLong()');
-          indent.writeScoped('if (action == "cancel") {', '}', () {
-            indent.writeScoped('val wrapped: List<Any?> = try {', '}', () {
-              indent.writeln(
-                'streamRegistry.cancel(binaryMessenger, eventsChannelName, subscriptionId)',
-              );
-              indent.writeln('listOf(null)');
-            }, addTrailingNewline: false);
-            indent.addScoped(' catch (exception: Throwable) {', '}', () {
-              indent.writeln('$utilsClass.wrapError(exception)');
-            });
-            indent.writeln('reply.reply(wrapped)');
-            indent.writeln('return@setMessageHandler');
-          });
-          indent.writeScoped('if (action != "listen") {', '}', () {
-            indent.writeln(
-              'reply.reply($utilsClass.wrapError(${_getErrorClassName(generatorOptions)}("invalid-action", "Unknown stream control action: \$action", null)))',
-            );
-            indent.writeln('return@setMessageHandler');
-          });
-          final methodArguments = <String>[];
-          enumerate(parameters, (int index, NamedType arg) {
-            final String argName = _getSafeArgumentName(index, arg);
-            final argIndex = 'request[${index + 2}]';
-            indent.writeln('val $argName = ${_castForceUnwrap(argIndex, arg.type, indent)}');
-            methodArguments.add(argName);
-          });
-          if (isAsynchronousCallback) {
-            final callArgs = <String>[...methodArguments, 'sink'];
-            indent.writeln(
-              'val sink = ${prefix}PigeonEventSink<$returnTypeString>(subscriptionId, eventsChannel)',
-            );
-            indent.writeScoped(
-              'val registrationToken = streamRegistry.register(binaryMessenger, eventsChannelName, subscriptionId) {',
-              '}',
-              () {
-                indent.writeln('sink.close()');
-              },
-            );
-            indent.writeScoped('sink.attachOnClosed {', '}', () {
-              indent.writeln(
-                'streamRegistry.remove(binaryMessenger, eventsChannelName, subscriptionId, registrationToken)',
-              );
-            });
-            indent.writeScoped('try {', '}', () {
-              indent.writeln('val closeable = api.$name(${callArgs.join(', ')})');
-              indent.writeln('sink.attachCloseable(closeable)');
-              indent.writeln('reply.reply(listOf(null))');
-            }, addTrailingNewline: false);
-            indent.addScoped(' catch (exception: Throwable) {', '}', () {
-              indent.writeln('sink.close()');
-              indent.writeln(
-                'streamRegistry.remove(binaryMessenger, eventsChannelName, subscriptionId, registrationToken)',
-              );
-              indent.writeln('reply.reply($utilsClass.wrapError(exception))');
-            });
-          } else {
-            indent.writeScoped('val flow = try {', '}', () {
-              indent.writeln('api.$name(${methodArguments.join(', ')})');
-            }, addTrailingNewline: false);
-            indent.addScoped(' catch (exception: Throwable) {', '}', () {
-              indent.writeln('reply.reply($utilsClass.wrapError(exception))');
-              indent.writeln('return@setMessageHandler');
-            });
-            indent.writeln('lateinit var registrationToken: Any');
-            // CoroutineStart.LAZY ensures streamRegistry.register completes before immediate/unconfined
-            // Flow completion or cancellation calls streamRegistry.remove.
-            indent.writeScoped(
-              'val job = CoroutineScope(Dispatchers.Main).launch(start = CoroutineStart.LAZY) {',
-              '}',
-              () {
-                indent.writeScoped('try {', '}', () {
-                  indent.writeScoped('flow.collect { event ->', '}', () {
-                    indent.writeln(
-                      'eventsChannel.send(listOf(subscriptionId, ${prefix}PigeonStreamRegistry.DATA_FRAME_KIND, event))',
-                    );
-                  });
-                  indent.writeScoped(
-                    'if (streamRegistry.remove(binaryMessenger, eventsChannelName, subscriptionId, registrationToken)) {',
-                    '}',
-                    () {
-                      indent.writeln(
-                        'eventsChannel.send(listOf(subscriptionId, ${prefix}PigeonStreamRegistry.DONE_FRAME_KIND))',
-                      );
-                    },
-                  );
-                }, addTrailingNewline: false);
-                indent.addScoped(' catch (e: CancellationException) {', '}', () {
-                  indent.writeScoped(
-                    'if (streamRegistry.remove(binaryMessenger, eventsChannelName, subscriptionId, registrationToken)) {',
-                    '}',
-                    () {
-                      indent.writeln(
-                        'eventsChannel.send(listOf(subscriptionId, ${prefix}PigeonStreamRegistry.ERROR_FRAME_KIND) + $utilsClass.wrapError(e))',
-                      );
-                    },
-                  );
-                  indent.writeln('throw e');
-                }, addTrailingNewline: false);
-                indent.addScoped(' catch (exception: Throwable) {', '}', () {
-                  indent.writeScoped(
-                    'if (streamRegistry.remove(binaryMessenger, eventsChannelName, subscriptionId, registrationToken)) {',
-                    '}',
-                    () {
-                      indent.writeln(
-                        'eventsChannel.send(listOf(subscriptionId, ${prefix}PigeonStreamRegistry.ERROR_FRAME_KIND) + $utilsClass.wrapError(exception))',
-                      );
-                    },
-                  );
-                });
-              },
-            );
-            indent.writeScoped(
-              'registrationToken = streamRegistry.register(binaryMessenger, eventsChannelName, subscriptionId) {',
-              '}',
-              () {
-                indent.writeln('job.cancel()');
-              },
-            );
-            indent.writeln('job.start()');
-            indent.writeln('reply.reply(listOf(null))');
-          }
+    final requestParam = parameters.isEmpty ? '_' : 'request';
+    final setUpCall = isAsynchronousCallback
+        ? 'streamRegistry.setUpCallbackChannel<$returnTypeString>('
+        : 'streamRegistry.setUpFlowChannel(';
+    final lambdaHeader = isAsynchronousCallback
+        ? 'if (api == null) null else { $requestParam, sink ->'
+        : 'if (api == null) null else { $requestParam ->';
+    indent.writeScoped(setUpCall, ')', () {
+      indent.writeln('binaryMessenger,');
+      indent.writeln('"$channelName",');
+      indent.writeln('codec,');
+      indent.writeScoped(lambdaHeader, '},', () {
+        final methodArguments = <String>[];
+        enumerate(parameters, (int index, NamedType arg) {
+          final String argName = _getSafeArgumentName(index, arg);
+          final argIndex = 'request[${index + 2}]';
+          indent.writeln('val $argName = ${_castForceUnwrap(argIndex, arg.type, indent)}');
+          methodArguments.add(argName);
         });
-      }, addTrailingNewline: false);
-      indent.addScoped(' else {', '}', () {
-        indent.writeln('controlChannel.setMessageHandler(null)');
+        if (isAsynchronousCallback) {
+          methodArguments.add('sink');
+        }
+        indent.writeln('api.$name(${methodArguments.join(', ')})');
       });
     });
   }
