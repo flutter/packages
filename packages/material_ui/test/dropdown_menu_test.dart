@@ -5585,6 +5585,138 @@ void main() {
     expect(focusNode.canRequestFocus, isFalse);
     expect(tester.widget<TextField>(find.byType(TextField)).readOnly, isTrue);
   });
+
+  testWidgets('DropdownMenu manages its own focus node when focusNode is not provided', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: DropdownMenu<TestMenu>(
+            requestFocusOnTap: true,
+            dropdownMenuEntries: <DropdownMenuEntry<TestMenu>>[
+              DropdownMenuEntry<TestMenu>(value: TestMenu.mainMenu0, label: 'Item 0'),
+              DropdownMenuEntry<TestMenu>(value: TestMenu.mainMenu1, label: 'Item 1'),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    // Tap to focus the TextField.
+    await tester.tap(find.byType(TextField));
+    await tester.pump();
+
+    // The internal focus node created by DropdownMenu should have gained focus.
+    final EditableText editableText = tester.widget(find.byType(EditableText));
+    expect(editableText.focusNode.debugLabel, 'DropdownMenu<TestMenu>');
+    expect(editableText.focusNode.hasFocus, isTrue);
+  });
+
+  testWidgets('DropdownMenu disposes its internal focus node when removed from the tree', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: DropdownMenu<TestMenu>(
+            dropdownMenuEntries: <DropdownMenuEntry<TestMenu>>[
+              DropdownMenuEntry<TestMenu>(value: TestMenu.mainMenu0, label: 'Item 0'),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    final FocusNode internalFocusNode = tester
+        .widget<EditableText>(find.byType(EditableText))
+        .focusNode;
+    expect(internalFocusNode.debugLabel, 'DropdownMenu<TestMenu>');
+    expect(ChangeNotifier.debugAssertNotDisposed(internalFocusNode), isTrue);
+
+    // Remove the DropdownMenu from the tree.
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: SizedBox.shrink())));
+
+    expect(() => ChangeNotifier.debugAssertNotDisposed(internalFocusNode), throwsFlutterError);
+  });
+
+  testWidgets('DropdownMenu switches between internal and provided focus nodes', (
+    WidgetTester tester,
+  ) async {
+    final providedFocusNode = FocusNode();
+    addTearDown(providedFocusNode.dispose);
+
+    Widget buildDropdownMenu({FocusNode? focusNode}) {
+      return MaterialApp(
+        home: Scaffold(
+          body: DropdownMenu<TestMenu>(
+            focusNode: focusNode,
+            requestFocusOnTap: true,
+            dropdownMenuEntries: const <DropdownMenuEntry<TestMenu>>[
+              DropdownMenuEntry<TestMenu>(value: TestMenu.mainMenu0, label: 'Item 0'),
+            ],
+          ),
+        ),
+      );
+    }
+
+    FocusNode editableTextFocusNode() =>
+        tester.widget<EditableText>(find.byType(EditableText)).focusNode;
+
+    // Starts with an internal focus node.
+    await tester.pumpWidget(buildDropdownMenu());
+    final FocusNode firstInternalFocusNode = editableTextFocusNode();
+    expect(firstInternalFocusNode, isNot(same(providedFocusNode)));
+
+    // Switching to a provided focus node disposes the internal one.
+    await tester.pumpWidget(buildDropdownMenu(focusNode: providedFocusNode));
+    expect(editableTextFocusNode(), same(providedFocusNode));
+    expect(() => ChangeNotifier.debugAssertNotDisposed(firstInternalFocusNode), throwsFlutterError);
+
+    // Switching back creates a new internal focus node that can gain focus.
+    await tester.pumpWidget(buildDropdownMenu());
+    final FocusNode secondInternalFocusNode = editableTextFocusNode();
+    expect(secondInternalFocusNode, isNot(same(providedFocusNode)));
+    expect(secondInternalFocusNode, isNot(same(firstInternalFocusNode)));
+    expect(secondInternalFocusNode.debugLabel, 'DropdownMenu<TestMenu>');
+
+    await tester.tap(find.byType(TextField));
+    await tester.pump();
+    expect(secondInternalFocusNode.hasFocus, isTrue);
+    expect(providedFocusNode.hasFocus, isFalse);
+  });
+
+  testWidgets('DropdownMenu uses provided focusNode instead of creating an internal one', (
+    WidgetTester tester,
+  ) async {
+    final providedFocusNode = FocusNode();
+    addTearDown(providedFocusNode.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DropdownMenu<TestMenu>(
+            focusNode: providedFocusNode,
+            requestFocusOnTap: true,
+            dropdownMenuEntries: const <DropdownMenuEntry<TestMenu>>[
+              DropdownMenuEntry<TestMenu>(value: TestMenu.mainMenu0, label: 'Item 0'),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    // Tap to focus the TextField.
+    await tester.tap(find.byType(TextField));
+    await tester.pump();
+
+    // The provided focus node should be used by the text field and gain focus.
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).focusNode,
+      same(providedFocusNode),
+    );
+    expect(providedFocusNode.hasFocus, isTrue);
+  });
 }
 
 enum TestMenu {
