@@ -358,7 +358,7 @@ class ImagePicker {
       throw RangeError.range(limit, 1, null, 'limit');
     }
     // limit: 1 would fail MultiVideoPickerOptions validation (requires >= 2),
-    // so delegate to pickMedia which already handles single-item selection.
+    // so delegate to pickVideog which already handles single-item selection.
     if (limit == 1) {
       final XFile? video = await pickVideo(source: ImageSource.gallery, maxDuration: maxDuration);
       return <XFile>[if (video != null) video];
