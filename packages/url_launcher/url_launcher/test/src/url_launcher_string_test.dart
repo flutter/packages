@@ -55,6 +55,33 @@ void main() {
       expect(await launchUrlString(urlString), isTrue);
     });
 
+    test('external application in new task', () async {
+      const urlString = 'https://flutter.dev';
+      mock
+        ..setLaunchExpectations(
+          url: urlString,
+          launchMode: PreferredLaunchMode.externalApplication,
+          enableJavaScript: true,
+          enableDomStorage: true,
+          universalLinksOnly: false,
+          headers: <String, String>{},
+          webOnlyWindowName: null,
+          showTitle: false,
+          launchInNewTask: true,
+        )
+        ..setLaunchResponse(true);
+      expect(
+        await launchUrlString(
+          urlString,
+          mode: LaunchMode.externalApplication,
+          externalApplicationConfiguration: const ExternalApplicationConfiguration(
+            launchInNewTask: true,
+          ),
+        ),
+        isTrue,
+      );
+    });
+
     test('default behavior with non-web URL', () async {
       const urlString = 'customscheme:foo';
       mock

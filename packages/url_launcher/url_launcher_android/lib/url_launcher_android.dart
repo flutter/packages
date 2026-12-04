@@ -113,6 +113,7 @@ class UrlLauncherAndroid extends UrlLauncherPlatform {
         url,
         options.webViewConfiguration.headers,
         requireNonBrowser,
+        options.externalAppConfiguration.launchInNewTask,
       );
     }
 

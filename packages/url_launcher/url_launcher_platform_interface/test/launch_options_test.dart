@@ -17,4 +17,16 @@ void main() {
 
     expect(launchOptions.browserConfiguration, browserConfiguration);
   });
+
+  test('LaunchOptions have default ExternalAppConfiguration when not passed', () {
+    expect(const LaunchOptions().externalAppConfiguration, const ExternalAppConfiguration());
+  });
+
+  test('passing non-default ExternalAppConfiguration to LaunchOptions works', () {
+    const externalAppConfiguration = ExternalAppConfiguration(launchInNewTask: true);
+
+    const launchOptions = LaunchOptions(externalAppConfiguration: externalAppConfiguration);
+
+    expect(launchOptions.externalAppConfiguration, externalAppConfiguration);
+  });
 }
