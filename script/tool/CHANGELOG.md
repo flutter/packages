@@ -1,5 +1,7 @@
 ## NEXT
 
+* Runs package checks when CI configuration or the repository tool changes,
+  even if a command would otherwise skip those files.
 * Exempts `test_apps/` from requiring version and changelog changes.
 * Applies the `build.gradle` version and changelog exemptions to `build.gradle.kts`.
 * Applies the diff-based version exemptions in `update-release-info --version=minimal`.

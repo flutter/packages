@@ -119,7 +119,9 @@ abstract class PackageLoopingCommand extends PackageCommand {
   /// better to err on the side of running tests unnecessarily than to risk
   /// losing test coverage.
   ///
-  /// [path] is a POSIX-style path regardless of the host platforrm, and is
+  /// Changes to CI configuration and the repository tool always affect commands.
+  ///
+  /// [path] is a POSIX-style path regardless of the host platform, and is
   /// relative to the git repo root.
   bool shouldIgnoreFile(String path) => false;
 
@@ -310,8 +312,15 @@ abstract class PackageLoopingCommand extends PackageCommand {
       changedFiles = await gitVersionFinder.getChangedFiles();
     }
 
-    // Check whether the command needs to run.
-    if (changedFiles.isNotEmpty && changedFiles.every(shouldIgnoreFile)) {
+    // Command-specific filters must not hide changes to the tooling or CI.
+    if (changedFiles.isNotEmpty &&
+        changedFiles.every(
+          (String path) =>
+              path != '.ci.yaml' &&
+              !path.startsWith('.ci/') &&
+              !path.startsWith('script/tool/') &&
+              shouldIgnoreFile(path),
+        )) {
       _printColorized(
         'SKIPPING ALL PACKAGES: No changed files affect this command',
         Styles.DARK_GRAY,

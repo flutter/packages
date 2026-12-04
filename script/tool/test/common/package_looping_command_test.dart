@@ -250,12 +250,17 @@ skip/b
             stdout: '''
 skip/a
 skip/b
+README.md
+.ci.yaml.example
+script/tooling/readme.md
 ''',
           ),
         ),
       ];
 
-      final TestPackageLoopingCommand command = createTestCommand(hasLongOutput: false);
+      final TestPackageLoopingCommand command = createTestCommand(
+        hasLongOutput: false,
+      )..ignoredPaths.addAll(<String>['README.md', '.ci.yaml.example', 'script/tooling/readme.md']);
       final List<String> output = await runCommand(command);
 
       expect(output, isNot(containsAllInOrder(<Matcher>[contains('Running for package_a')])));
@@ -266,6 +271,27 @@ skip/b
         ]),
       );
     });
+
+    for (final path in <String>[
+      '.ci.yaml',
+      '.ci/scripts/check.dart',
+      'script/tool/lib/src/analyze_command.dart',
+    ]) {
+      test('runs for all packages when $path changes despite the command filter', () async {
+        final RepositoryPackage packageA = createFakePackage('package_a', packagesDir);
+        final RepositoryPackage packageB = createFakePackage('package_b', packagesDir);
+
+        gitProcessRunner.mockProcessesForExecutable['git-diff'] = <FakeProcessInfo>[
+          FakeProcessInfo(MockProcess(stdout: '$path\nskip/other')),
+        ];
+
+        final TestPackageLoopingCommand command = createTestCommand(hasLongOutput: false)
+          ..ignoredPaths.add(path);
+        await runCommand(command, arguments: <String>['--run-on-changed-packages']);
+
+        expect(command.checkedPackages, unorderedEquals(<String>[packageA.path, packageB.path]));
+      });
+    }
   });
 
   group('package iteration', () {
@@ -950,6 +976,7 @@ class TestPackageLoopingCommand extends PackageLoopingCommand {
     super.gitDir,
   });
 
+  final Set<String> ignoredPaths = <String>{};
   final List<String> checkedPackages = <String>[];
   final List<String> capturedOutput = <String>[];
 
@@ -982,7 +1009,7 @@ class TestPackageLoopingCommand extends PackageLoopingCommand {
 
   @override
   bool shouldIgnoreFile(String path) {
-    return path.startsWith('skip/');
+    return ignoredPaths.contains(path) || path.startsWith('skip/');
   }
 
   @override
