@@ -17,7 +17,6 @@ flutter:
         pluginClass: ImagePickerPlugin
 
 dependencies:
-  cross_file_darwin: ^1.0.0
   flutter:
     sdk: flutter
   image_picker_platform_interface: ^2.11.0
