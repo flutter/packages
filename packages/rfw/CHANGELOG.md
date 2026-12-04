@@ -1,3 +1,7 @@
+## 2.0.1
+
+* Migrate usages of deprecated `cacheExtent` to `scrollCacheExtent`.
+
 ## 2.0.0
 
 * Migrates to material_ui.

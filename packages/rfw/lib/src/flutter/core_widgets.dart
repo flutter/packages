@@ -390,6 +390,7 @@ Map<String, LocalWidgetBuilder> get _coreWidgetsDefinitions => <String, LocalWid
   },
 
   'GridView': (BuildContext context, DataSource source) {
+    final double? scrollCacheExtent = source.v<double>(['scrollCacheExtent']) ?? source.v<double>(['cacheExtent']);
     return GridView.builder(
       scrollDirection: ArgumentDecoders.enumValue<Axis>(Axis.values, source, ['scrollDirection']) ?? Axis.vertical,
       reverse: source.v<bool>(['reverse']) ?? false,
@@ -404,7 +405,7 @@ Map<String, LocalWidgetBuilder> get _coreWidgetsDefinitions => <String, LocalWid
       addAutomaticKeepAlives: source.v<bool>(['addAutomaticKeepAlives']) ?? true,
       addRepaintBoundaries: source.v<bool>(['addRepaintBoundaries']) ?? true,
       addSemanticIndexes: source.v<bool>(['addSemanticIndexes']) ?? true,
-      cacheExtent: source.v<double>(['cacheExtent']),
+      scrollCacheExtent: scrollCacheExtent == null ? null : ScrollCacheExtent.pixels(scrollCacheExtent),
       semanticChildCount: source.v<int>(['semanticChildCount']),
       dragStartBehavior: ArgumentDecoders.enumValue<DragStartBehavior>(DragStartBehavior.values, source, ['dragStartBehavior']) ?? DragStartBehavior.start,
       keyboardDismissBehavior: ArgumentDecoders.enumValue<ScrollViewKeyboardDismissBehavior>(ScrollViewKeyboardDismissBehavior.values, source, ['keyboardDismissBehavior']) ?? ScrollViewKeyboardDismissBehavior.manual,
@@ -477,6 +478,7 @@ Map<String, LocalWidgetBuilder> get _coreWidgetsDefinitions => <String, LocalWid
   },
 
   'ListView': (BuildContext context, DataSource source) {
+    final double? scrollCacheExtent = source.v<double>(['scrollCacheExtent']) ?? source.v<double>(['cacheExtent']);
     return ListView.builder(
       scrollDirection: ArgumentDecoders.enumValue<Axis>(Axis.values, source, ['scrollDirection']) ?? Axis.vertical,
       reverse: source.v<bool>(['reverse']) ?? false,
@@ -493,7 +495,7 @@ Map<String, LocalWidgetBuilder> get _coreWidgetsDefinitions => <String, LocalWid
       addAutomaticKeepAlives: source.v<bool>(['addAutomaticKeepAlives']) ?? true,
       addRepaintBoundaries: source.v<bool>(['addRepaintBoundaries']) ?? true,
       addSemanticIndexes: source.v<bool>(['addSemanticIndexes']) ?? true,
-      cacheExtent: source.v<double>(['cacheExtent']),
+      scrollCacheExtent: scrollCacheExtent == null ? null : ScrollCacheExtent.pixels(scrollCacheExtent),
       semanticChildCount: source.v<int>(['semanticChildCount']),
       dragStartBehavior: ArgumentDecoders.enumValue<DragStartBehavior>(DragStartBehavior.values, source, ['dragStartBehavior']) ?? DragStartBehavior.start,
       keyboardDismissBehavior: ArgumentDecoders.enumValue<ScrollViewKeyboardDismissBehavior>(ScrollViewKeyboardDismissBehavior.values, source, ['keyboardDismissBehavior']) ?? ScrollViewKeyboardDismissBehavior.manual,
