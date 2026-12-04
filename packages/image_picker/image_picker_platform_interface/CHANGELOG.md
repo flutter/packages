@@ -3,7 +3,7 @@
 * **Breaking Changes**
   * Updates `cross_file` dependency to `0.4.0`.
   * Removes `MethodChannel` implementation.
-  * Replaces `FileSelectorPlatform`'s implementation of `PlatformInterface` with the `base` keyword.
+  * Replaces `ImagePickerPlatform`'s implementation of `PlatformInterface` with the `base` keyword.
   * Removes `ImagePickerPlatform.getMedia`. Replaced by `ImagePickerPlatform.pickMedia`.
   * Removes `ImagePickerPlatform.getVideo`. Replaced by `ImagePickerPlatform.pickVideo`.
   * Removes `ImagePickerPlatform.getImageFromSource`. Replaced by `ImagePickerPlatform.pickImage`.
