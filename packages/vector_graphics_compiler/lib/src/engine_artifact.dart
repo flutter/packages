@@ -29,9 +29,11 @@ String? engineArtifactSubpath({
 /// or `null` if it cannot be located.
 ///
 /// Checks [resolvedExecutable] (defaulting to [Platform.resolvedExecutable])
-/// when running under `flutter_tester`, and otherwise uses `package:cli_util`'s
-/// [cli_util.sdkPath] so standalone AOT-compiled executables (`dart install` /
-/// `dart compile exe`) can locate the Flutter artifact cache.
+/// when running under `flutter_tester`, then checks `package:cli_util`'s
+/// [cli_util.sdkPath], and finally falls back to [cli_util.flutterExecutable]
+/// (resolving symlinks) so standalone AOT-compiled executables (`dart install`
+/// / `dart compile exe`) still locate the Flutter artifact cache when a
+/// standalone Dart SDK precedes `flutter` on `PATH`.
 Directory? resolveFlutterCacheRoot({String? resolvedExecutable, String? dartSdkPath}) {
   final String executable = resolvedExecutable ?? Platform.resolvedExecutable;
   if (p.basenameWithoutExtension(executable) == 'flutter_tester') {
@@ -41,12 +43,31 @@ Directory? resolveFlutterCacheRoot({String? resolvedExecutable, String? dartSdkP
   final String? sdk = dartSdkPath ?? cli_util.sdkPath;
   if (sdk != null) {
     final Directory candidate = Directory(sdk).parent;
-    if (_hasEngineArtifacts(candidate) || p.basename(candidate.path) == 'cache') {
+    if (_isFlutterCacheDir(candidate)) {
+      return candidate;
+    }
+  }
+
+  final String? flutterExecutable = cli_util.flutterExecutable;
+  if (flutterExecutable != null) {
+    String resolvedFlutter = flutterExecutable;
+    try {
+      resolvedFlutter = File(flutterExecutable).resolveSymbolicLinksSync();
+    } on FileSystemException {
+      // Fall back to the unresolved path if symlink resolution fails.
+    }
+    final candidate = Directory(p.join(p.dirname(resolvedFlutter), 'cache'));
+    if (candidate.existsSync()) {
       return candidate;
     }
   }
 
   return null;
+}
+
+bool _isFlutterCacheDir(Directory candidate) {
+  return _hasEngineArtifacts(candidate) ||
+      (p.basename(candidate.path) == 'cache' && p.basename(candidate.parent.path) == 'bin');
 }
 
 bool _hasEngineArtifacts(Directory cacheRoot) {
