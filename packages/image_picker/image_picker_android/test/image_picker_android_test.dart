@@ -464,7 +464,7 @@ void main() {
   });
 
   group('#pickMedia', () {
-    test('returns correct file type based on path', () async {
+    test('calls the method correctly', () async {
       const fakePaths = <String>['/foo.jgp', 'bar.jpg'];
       api.returnValue = fakePaths;
 
