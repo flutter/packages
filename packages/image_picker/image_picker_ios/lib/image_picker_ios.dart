@@ -151,6 +151,11 @@ base class ImagePickerIOS extends ImagePickerPlatform {
     required ImageSource source,
     VideoPickerOptions options = const VideoPickerOptions(),
   }) async {
+    final Duration? maxDuration = options.videoOptions.maxDuration;
+    if (maxDuration != null && (maxDuration.isNegative || maxDuration == Duration.zero)) {
+      throw ArgumentError.value(maxDuration, 'maxDuration', 'must be greater than zero.');
+    }
+
     final String? path = await _hostApi.pickVideo(
       SourceSpecification(
         type: _convertSource(source),
@@ -165,6 +170,11 @@ base class ImagePickerIOS extends ImagePickerPlatform {
   Future<List<XFile>> pickMultiVideo({
     MultiVideoPickerOptions options = const MultiVideoPickerOptions(),
   }) async {
+    final Duration? maxDuration = options.videoOptions.maxDuration;
+    if (maxDuration != null && (maxDuration.isNegative || maxDuration == Duration.zero)) {
+      throw ArgumentError.value(maxDuration, 'maxDuration', 'must be greater than zero.');
+    }
+
     final int? limit = options.limit;
     if (limit != null && limit < 2) {
       throw RangeError.range(limit, 2, null, 'limit');
