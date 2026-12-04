@@ -43,6 +43,21 @@ void main() {
         await expectLater(plugin.pickImage(source: ImageSource.camera), throwsStateError);
       });
 
+      test('pickImage passes parameters to delegate', () async {
+        ImagePickerOptions? delegateOptions;
+        final cameraDelegate = FakeCameraDelegate()
+          ..onTakePhoto = ({ImagePickerOptions options = const ImagePickerOptions()}) async {
+            delegateOptions = options;
+            return null;
+          };
+        plugin = ImagePickerWindows()..cameraDelegate = cameraDelegate;
+
+        const options = ImagePickerOptions(preferredCameraDevice: CameraDevice.front);
+        await plugin.pickImage(source: ImageSource.camera, options: options);
+
+        expect(delegateOptions, options);
+      });
+
       test('pickMultiImage passes the accepted type groups correctly', () async {
         late final List<XTypeGroup>? acceptedTypeGroups;
         mockFileSelectorPlatform.onOpenFiles = ({required OpenFilesDialogOptions options}) async {
@@ -69,9 +84,27 @@ void main() {
         expect(acceptedTypeGroups?.single.extensions, ImagePickerWindows.videoFormats);
       });
 
+      test('pickImage passes parameters to delegate', () async {
+        VideoPickerOptions? delegateOptions;
+        final cameraDelegate = FakeCameraDelegate()
+          ..onTakeVideo = ({VideoPickerOptions options = const VideoPickerOptions()}) async {
+            delegateOptions = options;
+            return null;
+          };
+        plugin = ImagePickerWindows()..cameraDelegate = cameraDelegate;
+
+        const options = VideoPickerOptions(preferredCameraDevice: CameraDevice.front);
+        await plugin.pickVideo(source: ImageSource.camera, options: options);
+
+        expect(delegateOptions, options);
+      });
+
       test('pickVideo calls delegate when source is camera', () async {
         const fakePath = '/tmp/foo';
-        plugin.cameraDelegate = FakeCameraDelegate(result: XFile.scopedStorage(uri: fakePath));
+        final cameraDelegate = FakeCameraDelegate()
+          ..onTakeVideo = ({VideoPickerOptions options = const VideoPickerOptions()}) async =>
+              XFile.scopedStorage(uri: fakePath);
+        plugin.cameraDelegate = cameraDelegate;
         expect((await plugin.pickVideo(source: ImageSource.camera))!.uri, fakePath);
       });
 
@@ -132,18 +165,19 @@ void main() {
 }
 
 final class FakeCameraDelegate extends ImagePickerCameraDelegate {
-  FakeCameraDelegate({this.result});
+  FakeCameraDelegate();
 
-  XFile? result;
+  Future<XFile?> Function({ImagePickerOptions options})? onTakePhoto;
+  Future<XFile?> Function({VideoPickerOptions options})? onTakeVideo;
 
   @override
   Future<XFile?> takePhoto({ImagePickerOptions options = const ImagePickerOptions()}) async {
-    return result;
+    return onTakePhoto?.call(options: options);
   }
 
   @override
   Future<XFile?> takeVideo({VideoPickerOptions options = const VideoPickerOptions()}) async {
-    return result;
+    return onTakeVideo?.call(options: options);
   }
 }
 

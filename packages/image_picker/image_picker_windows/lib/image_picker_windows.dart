@@ -65,7 +65,7 @@ base class ImagePickerWindows extends CameraDelegatingImagePickerPlatform {
   }) async {
     switch (source) {
       case ImageSource.camera:
-        return super.pickImage(source: source);
+        return super.pickImage(source: source, options: options);
       case ImageSource.gallery:
         const typeGroup = XTypeGroup(label: 'Images', extensions: imageFormats);
         final XFile? file = await fileSelector.openFile(
