@@ -277,8 +277,8 @@ class _MyHomePageState extends State<MyHomePage> {
                 FutureBuilder<String?>(
                   future: image.name(),
                   builder: (BuildContext context, AsyncSnapshot<String?> snapshot) {
-                    if (snapshot.hasData) {
-                      final String name = snapshot.data!;
+                    if (snapshot.connectionState == ConnectionState.done) {
+                      final String name = snapshot.data ?? image.uri;
                       final String? mime = lookupMimeType(name);
                       return Column(
                         children: [
