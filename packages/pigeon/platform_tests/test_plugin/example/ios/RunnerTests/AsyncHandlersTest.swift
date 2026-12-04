@@ -305,6 +305,7 @@ struct AsyncHandlersTest {
   @Test
   func flutterApiNullableEnumMapHandlesNil() async throws {
     let messenger = EchoBinaryMessenger(codec: CoreTestsPigeonCodec.shared)
+    messenger.defaultReturn = NSNull()
     let api = FlutterIntegrationCoreApi(binaryMessenger: messenger)
     let result = try await api.echoNullable(enumMap: nil)
     #expect(result == nil)
