@@ -7,8 +7,9 @@
 // Modifications (2026):
 //   - Reduced taps from 97 to 49 (kHalf = 24), halving texture fetch bandwidth.
 //   - Replaced transcendental exp() with incremental IIR Gaussian multiply recurrence.
-//   - Taps at most 2 device px apart, with as many taps as 3σ needs (up to
-//     kMaxTaps per side), so large blurs no longer show a grid.
+//   - Taps at most 2 device px apart (never further apart than before), with
+//     as many taps as 3σ needs (up to kMaxTaps per side), so large blurs no
+//     longer show a grid.
 //
 // One axis of a SEPARABLE gaussian, used twice (horizontal then vertical) via
 // ImageFilter.compose to build a full, clean 2-D gaussian in O(σ) work per pass
@@ -35,12 +36,13 @@ out vec4 fragColor;
 // Taps cover ±3σ on each side. The input is sampled nearest-neighbor, so a
 // stride of several pixels skips texels, and fine detail such as text and
 // 1 px rules shows through as faint repeated copies near the strong edge
-// (https://github.com/flutter/flutter/issues/197664). The stride is therefore
-// capped at kMaxStride device px, and the number of taps per side follows σ:
-// ceil(3σ / kMaxStride), at most kMaxTaps. Below that cap a fixed tap count
-// would waste taps on small sigmas, so pixels near the sharp edge also get
-// cheaper. Only sigmas above kMaxTaps * kMaxStride / 3 device px (85 px, for
-// example maxSigma 28 on a 3x screen) widen the stride again.
+// (https://github.com/flutter/flutter/issues/197664). The stride starts from
+// 3σ / 24 (24 taps per side) and is capped at kMaxStride device px, with as
+// many taps as 3σ then needs, up to kMaxTaps. Small sigmas near the sharp
+// edge keep their stride below kMaxStride, so text that comes back into focus
+// there isn't sampled any coarser. Only sigmas above
+// kMaxTaps * kMaxStride / 3 device px (85 px, for example maxSigma 28 on a 3x
+// screen) widen the stride past kMaxStride again.
 const int kMaxTaps = 128;
 const float kMaxStride = 2.0;
 
@@ -66,8 +68,9 @@ void main() {
     // 1px step in uv along the blur axis.
     vec2 axis = (uAxis < 0.5) ? vec2(1.0 / uSize.x, 0.0) : vec2(0.0, 1.0 / uSize.y);
     float reach = 3.0 * sigma;
-    float taps = min(ceil(reach / kMaxStride), float(kMaxTaps));
-    float stride = max(1.0, reach / taps); // device px between taps
+    float stride = clamp(reach / 24.0, 1.0, kMaxStride);
+    float taps = min(ceil(reach / stride), float(kMaxTaps));
+    stride = max(1.0, reach / taps); // device px between taps
 
     // Phase 3A (perf): Replace per-tap exp(-d²/2σ²) with a multiply recurrence.
     //
