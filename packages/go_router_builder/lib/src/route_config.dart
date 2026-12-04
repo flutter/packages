@@ -12,7 +12,6 @@ import 'package:analyzer/dart/element/type.dart';
 import 'package:build/build.dart';
 import 'package:collection/collection.dart';
 import 'package:meta/meta.dart';
-import 'package:path/path.dart' as p;
 import 'package:source_gen/source_gen.dart';
 import 'package:source_helper/source_helper.dart';
 
@@ -218,7 +217,7 @@ mixin _GoRouteMixin on RouteBaseConfig {
       config = config.parent;
     }
 
-    return p.url.joinAll(pathSegments.reversed);
+    return joinRoutePaths(pathSegments.reversed);
   }
 
   late final Set<String> _pathParams = pathParametersFromPattern(_basePathForLocation);
