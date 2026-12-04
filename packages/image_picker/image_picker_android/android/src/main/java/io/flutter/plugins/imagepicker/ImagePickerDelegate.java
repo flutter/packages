@@ -276,7 +276,7 @@ public class ImagePickerDelegate
     }
     ArrayList<String> newPathList = new ArrayList<>();
     for (String path : pathList) {
-      if (path.startsWith(ContentResolver.SCHEME_CONTENT)) {
+      if (ContentResolver.SCHEME_CONTENT.equals(Uri.parse(path).getScheme())) {
         newPathList.add(path);
       } else {
         Double maxWidth = (Double) cacheMap.get(ImagePickerCache.MAP_KEY_MAX_WIDTH);
@@ -929,7 +929,7 @@ public class ImagePickerDelegate
     }
   }
 
-  private boolean shouldResizeImages() {
+  boolean shouldResizeImages() {
     ImageSelectionOptions localImageOptions = null;
     synchronized (pendingCallStateLock) {
       if (pendingCallState != null) {
@@ -937,13 +937,25 @@ public class ImagePickerDelegate
       }
     }
 
+    Double maxWidth = null;
+    Double maxHeight = null;
+    Long quality = null;
     if (localImageOptions != null) {
-      return localImageOptions.getMaxWidth() != null
-          || localImageOptions.getMaxHeight() != null
-          || localImageOptions.getQuality() < 100;
+      maxWidth = localImageOptions.getMaxWidth();
+      maxHeight = localImageOptions.getMaxHeight();
+      quality = localImageOptions.getQuality();
+    } else {
+      final Map<String, Object> dimensionsMap = cache.getSavedDimensionsMap();
+
+      if (!dimensionsMap.isEmpty()) {
+        maxWidth = (Double) dimensionsMap.get(ImagePickerCache.MAP_KEY_MAX_WIDTH);
+        maxHeight = (Double) dimensionsMap.get(ImagePickerCache.MAP_KEY_MAX_HEIGHT);
+        final Integer intQuality = (Integer) dimensionsMap.get(ImagePickerCache.MAP_KEY_IMAGE_QUALITY);
+        quality = intQuality != null ? intQuality.longValue() : null;
+      }
     }
 
-    return false;
+    return maxWidth != null || maxHeight != null || (quality != null && quality < 100);
   }
 
   private String getResizedImagePath(String path, @NonNull ImageSelectionOptions outputOptions) {
