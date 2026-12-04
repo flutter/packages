@@ -6,7 +6,11 @@ import 'dart:ui' as ui;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:cupertino_ui/src/liquid_glass/widgets/effects/progressive_blur.dart'
-    show ProgressiveBlur, ProgressiveBlurDirection, progressiveBlurUniforms;
+    show
+        ProgressiveBlur,
+        ProgressiveBlurDirection,
+        ProgressiveBlurUniformValues,
+        progressiveBlurUniforms;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/rendering.dart' show BackdropFilterLayer;
 import 'package:flutter_test/flutter_test.dart';
@@ -113,6 +117,15 @@ void main() {
       );
       final ui.FragmentShader shader = program.fragmentShader();
       addTearDown(shader.dispose);
+
+      // The shader path sets these by name, and each lookup throws if the
+      // program doesn't declare it.
+      shader.getUniformFloat('uMaxSigma');
+      shader.getUniformFloat('uFalloff');
+      shader.getUniformFloat('uDirection');
+      shader.getUniformFloat('uAxis');
+      shader.getUniformVec2('uRegionOriginPx');
+      shader.getUniformVec2('uRegionSizePx');
     },
     skip: kIsWeb, // [intended] Web tests don't bundle compiled shaders.
   );
@@ -202,10 +215,7 @@ void main() {
   });
 
   group('progressiveBlurUniforms', () {
-    // The uniforms, by float index: 2 sigma, 3 falloff, 4 direction, 5 axis,
-    // 6/7 region origin, 8/9 region size. This list starts at float 2, so
-    // subtract 2 from each.
-    List<double> uniforms({
+    ProgressiveBlurUniformValues uniforms({
       Offset origin = Offset.zero,
       Size size = const Size(100, 40),
       double devicePixelRatio = 1,
@@ -227,37 +237,42 @@ void main() {
       // The regression: the origin used to be hard-coded to (0, 0), so the
       // gradient was normalised over the wrong rectangle anywhere but the
       // top-left of the backdrop layer.
-      final List<double> u = uniforms(origin: const Offset(24, 180), devicePixelRatio: 3);
-      expect(u[4], 72); // float 6 — origin x
-      expect(u[5], 540); // float 7 — origin y
+      final ProgressiveBlurUniformValues u = uniforms(
+        origin: const Offset(24, 180),
+        devicePixelRatio: 3,
+      );
+      expect(u.regionOrigin, const Offset(72, 540));
     });
 
     test('a top-left blur still reports a zero origin', () {
-      final List<double> u = uniforms(devicePixelRatio: 3);
-      expect(u[4], 0);
-      expect(u[5], 0);
+      expect(uniforms(devicePixelRatio: 3).regionOrigin, Offset.zero);
     });
 
     test('region size is the widget size in device pixels', () {
-      final List<double> u = uniforms(size: const Size(200, 50), devicePixelRatio: 2);
-      expect(u[6], 400); // float 8 — region width
-      expect(u[7], 100); // float 9 — region height
+      final ProgressiveBlurUniformValues u = uniforms(
+        size: const Size(200, 50),
+        devicePixelRatio: 2,
+      );
+      expect(u.regionSize, const Size(400, 100));
     });
 
     test('sigma scales with the device pixel ratio, falloff does not', () {
-      final List<double> u = uniforms(maxSigma: 10, falloff: 2.5, devicePixelRatio: 3);
-      expect(u[0], 30); // float 2 — sigma
-      expect(u[1], 2.5); // float 3 — falloff
+      final ProgressiveBlurUniformValues u = uniforms(
+        maxSigma: 10,
+        falloff: 2.5,
+        devicePixelRatio: 3,
+      );
+      expect(u.maxSigma, 30);
+      expect(u.falloff, 2.5);
     });
 
     test('direction and axis are passed as declared', () {
-      final List<double> u = uniforms(direction: ProgressiveBlurDirection.values.last, axis: 1);
-      expect(u[2], (ProgressiveBlurDirection.values.length - 1).toDouble());
-      expect(u[3], 1);
-    });
-
-    test('emits exactly the eight uniforms the program declares', () {
-      expect(uniforms().length, 8);
+      final ProgressiveBlurUniformValues u = uniforms(
+        direction: ProgressiveBlurDirection.values.last,
+        axis: 1,
+      );
+      expect(u.direction, (ProgressiveBlurDirection.values.length - 1).toDouble());
+      expect(u.axis, 1);
     });
   });
 }
