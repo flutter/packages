@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes `CupertinoNavigationBar` and `CupertinoSliverNavigationBar` ignoring `enableBackgroundFilterBlur: false` during route transitions.
+version: patch
