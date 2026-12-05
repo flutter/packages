@@ -56,7 +56,8 @@ void main() {
     controller.expand();
     await tester.pump();
     expect(controller.isExpanded, isTrue);
-    expect(find.text('Content'), findsOneWidget);
+    // The child animating its height and a clone fading in.
+    expect(find.text('Content'), findsNWidgets(2));
 
     controller.collapse();
     await tester.pump();
@@ -84,7 +85,8 @@ void main() {
     await tester.pump();
 
     expect(controller.isExpanded, isTrue);
-    expect(find.text('Content'), findsOneWidget);
+    // The child animating its height and a clone fading in.
+    expect(find.text('Content'), findsNWidgets(2));
 
     await tester.tap(find.text('Title'));
     await tester.pump();
@@ -92,6 +94,46 @@ void main() {
     expect(find.text('Content'), findsNothing);
 
     controller.dispose();
+  });
+
+  testWidgets('Fades the child when toggled by ExpansibleController', (WidgetTester tester) async {
+    final controller = ExpansibleController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: CupertinoPageScaffold(
+          child: CupertinoExpansionTile(
+            controller: controller,
+            title: const Text('Title'),
+            child: const Text('Content'),
+          ),
+        ),
+      ),
+    );
+
+    // The clone of the child that fades in and out over the animating child.
+    final Finder fadingChild = find.byWidgetPredicate(
+      (Widget widget) => widget is FadeTransition && widget.child is Text,
+    );
+    double fadeOpacity() => tester.widget<FadeTransition>(fadingChild).opacity.value;
+
+    controller.expand();
+    await tester.pump();
+    await tester.pump(expansionDuration ~/ 2);
+    expect(fadeOpacity(), greaterThan(0.0));
+    expect(fadeOpacity(), lessThan(1.0));
+
+    await tester.pumpAndSettle();
+    expect(find.text('Content'), findsOneWidget);
+
+    controller.collapse();
+    await tester.pump();
+    await tester.pump(expansionDuration ~/ 2);
+    expect(fadeOpacity(), greaterThan(0.0));
+    expect(fadeOpacity(), lessThan(1.0));
+
+    await tester.pumpAndSettle();
+    expect(find.text('Content'), findsNothing);
   });
 
   testWidgets('Nested expansion tile', (WidgetTester tester) async {
@@ -397,4 +439,151 @@ void main() {
     controller.expand();
     await tester.pumpAndSettle();
   });
+
+  testWidgets('Restores an expanded tile from PageStorage in a ListView', (
+    WidgetTester tester,
+  ) async {
+    final scrollController = ScrollController();
+    addTearDown(scrollController.dispose);
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: CupertinoPageScaffold(
+          child: ListView.builder(
+            controller: scrollController,
+            itemCount: 50,
+            itemBuilder: (BuildContext context, int index) => index == 0
+                ? const CupertinoExpansionTile(
+                    key: PageStorageKey<String>('tile'),
+                    title: Text('Title'),
+                    child: Text('Content'),
+                  )
+                : SizedBox(height: 100, child: Text('Item $index')),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Title'));
+    await tester.pumpAndSettle();
+
+    scrollController.jumpTo(3000);
+    await tester.pumpAndSettle();
+    scrollController.jumpTo(0);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Content'), findsOneWidget);
+  });
+
+  testWidgets('Can be toggled by its controller from didUpdateWidget', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const CupertinoApp(home: CupertinoPageScaffold(child: _MirroredTile(expanded: false))),
+    );
+    await tester.pumpWidget(
+      const CupertinoApp(home: CupertinoPageScaffold(child: _MirroredTile(expanded: true))),
+    );
+    expect(tester.takeException(), isNull);
+    await tester.pumpAndSettle();
+    expect(find.text('Content'), findsOneWidget);
+  });
+
+  testWidgets('A tile collapsed inside a collapsed tile does not draw its child', (
+    WidgetTester tester,
+  ) async {
+    final inner = ExpansibleController()..expand();
+    addTearDown(inner.dispose);
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: CupertinoPageScaffold(
+          child: CupertinoExpansionTile(
+            title: const Text('Outer'),
+            child: CupertinoExpansionTile(
+              controller: inner,
+              title: const Text('Inner'),
+              child: const Text('Inner content'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    inner.collapse();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text('Inner content', skipOffstage: false).hitTestable(), findsNothing);
+  });
+
+  testWidgets('Fades when toggled by its controller after switching to scroll mode and back', (
+    WidgetTester tester,
+  ) async {
+    final controller = ExpansibleController();
+    addTearDown(controller.dispose);
+    Widget buildTile(ExpansionTileTransitionMode mode) {
+      return CupertinoApp(
+        home: CupertinoPageScaffold(
+          child: CupertinoExpansionTile(
+            controller: controller,
+            transitionMode: mode,
+            title: const Text('Title'),
+            child: const Text('Content'),
+          ),
+        ),
+      );
+    }
+
+    // Disposing the fade mode's OverlayPortal leaves its controller hidden.
+    await tester.pumpWidget(buildTile(ExpansionTileTransitionMode.fade));
+    await tester.pumpWidget(buildTile(ExpansionTileTransitionMode.scroll));
+    await tester.pumpWidget(buildTile(ExpansionTileTransitionMode.fade));
+
+    controller.expand();
+    await tester.pump();
+    await tester.pump(expansionDuration ~/ 2);
+
+    // Midway through the fade, the child is drawn by a FadeTransition in the
+    // overlay.
+    expect(
+      find.ancestor(of: find.text('Content'), matching: find.byType(FadeTransition)),
+      findsWidgets,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Content'), findsOneWidget);
+  });
+}
+
+/// Mirrors [expanded] into its controller, the way a declarative parent would.
+class _MirroredTile extends StatefulWidget {
+  const _MirroredTile({required this.expanded});
+
+  final bool expanded;
+
+  @override
+  State<_MirroredTile> createState() => _MirroredTileState();
+}
+
+class _MirroredTileState extends State<_MirroredTile> {
+  final ExpansibleController _controller = ExpansibleController();
+
+  @override
+  void didUpdateWidget(_MirroredTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.expanded != oldWidget.expanded) {
+      widget.expanded ? _controller.expand() : _controller.collapse();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return CupertinoExpansionTile(
+      controller: _controller,
+      title: const Text('Title'),
+      child: const Text('Content'),
+    );
+  }
 }
