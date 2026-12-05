@@ -154,6 +154,7 @@ class SK2SubscriptionOfferMessage {
     required this.period,
     required this.periodCount,
     required this.paymentMode,
+    this.displayPrice,
   });
 
   String? id;
@@ -168,8 +169,12 @@ class SK2SubscriptionOfferMessage {
 
   SK2SubscriptionOfferPaymentModeMessage paymentMode;
 
+  /// A localized string representation of the offer price, suitable for
+  /// display.
+  String? displayPrice;
+
   List<Object?> _toList() {
-    return <Object?>[id, price, type, period, periodCount, paymentMode];
+    return <Object?>[id, price, type, period, periodCount, paymentMode, displayPrice];
   }
 
   Object encode() {
@@ -185,6 +190,7 @@ class SK2SubscriptionOfferMessage {
       period: result[3]! as SK2SubscriptionPeriodMessage,
       periodCount: result[4]! as int,
       paymentMode: result[5]! as SK2SubscriptionOfferPaymentModeMessage,
+      displayPrice: result[6] as String?,
     );
   }
 
@@ -202,7 +208,8 @@ class SK2SubscriptionOfferMessage {
         _deepEquals(type, other.type) &&
         _deepEquals(period, other.period) &&
         _deepEquals(periodCount, other.periodCount) &&
-        _deepEquals(paymentMode, other.paymentMode);
+        _deepEquals(paymentMode, other.paymentMode) &&
+        _deepEquals(displayPrice, other.displayPrice);
   }
 
   @override
@@ -211,7 +218,7 @@ class SK2SubscriptionOfferMessage {
 
   @override
   String toString() {
-    return 'SK2SubscriptionOfferMessage(id: $id, price: $price, type: $type, period: $period, periodCount: $periodCount, paymentMode: $paymentMode)';
+    return 'SK2SubscriptionOfferMessage(id: $id, price: $price, type: $type, period: $period, periodCount: $periodCount, paymentMode: $paymentMode, displayPrice: $displayPrice)';
   }
 }
 

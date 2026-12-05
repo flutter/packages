@@ -315,6 +315,7 @@ class FakeStoreKitPlatform implements InAppPurchaseAPI {
 class FakeStoreKit2Platform implements InAppPurchase2API {
   late Set<String> validProductIDs;
   late Map<String, SK2Product> validProducts;
+  Map<String, SK2ProductMessage> validProductMessages = <String, SK2ProductMessage>{};
   late List<SK2TransactionMessage> transactionList = <SK2TransactionMessage>[];
   late bool testTransactionFail;
   late int testTransactionCancel;
@@ -349,6 +350,8 @@ class FakeStoreKit2Platform implements InAppPurchase2API {
       );
       validProducts[validID] = product;
     }
+    validProductMessages = <String, SK2ProductMessage>{};
+    queryProductException = null;
     eligibleWinBackOffers = <String, Set<String>>{};
     eligibleIntroductoryOffers = <String, bool>{};
     simulatedPurchaseResult = SK2ProductPurchaseResultMessage.success;
@@ -415,15 +418,13 @@ class FakeStoreKit2Platform implements InAppPurchase2API {
       throw queryProductException!;
     }
     final productIDS = identifiers;
-    final products = <SK2Product>[];
-    for (final productID in productIDS) {
-      if (validProductIDs.contains(productID)) {
-        products.add(validProducts[productID]!);
-      }
-    }
     final result = <SK2ProductMessage>[];
-    for (final p in products) {
-      result.add(p.convertToPigeon());
+    for (final productID in productIDS) {
+      if (validProductMessages.containsKey(productID)) {
+        result.add(validProductMessages[productID]!);
+      } else if (validProductIDs.contains(productID)) {
+        result.add(validProducts[productID]!.convertToPigeon());
+      }
     }
 
     return Future<List<SK2ProductMessage>>.value(result);

@@ -1,5 +1,6 @@
-## NEXT
+## 0.4.18
 
+* Exposes SK2SubscriptionOffer.displayPrice.
 * Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
 
 ## 0.4.17
