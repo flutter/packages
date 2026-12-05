@@ -295,6 +295,15 @@ abstract final class DateUtils {
   ///  * [dateOnly], which does the same thing for a single date.
   /// {@endtemplate}
   static DateTimeRange datesOnly(DateTimeRange range) {
+    if (range.start.isUtc != range.end.isUtc) {
+      // A range with one UTC and one local date keeps returning local dates, as
+      // it always did. Returning a UTC date for one end and a local date for the
+      // other could put the start after the end, which [DateTimeRange] rejects.
+      return DateTimeRange(
+        start: DateTime(range.start.year, range.start.month, range.start.day),
+        end: DateTime(range.end.year, range.end.month, range.end.day),
+      );
+    }
     return DateTimeRange(start: dateOnly(range.start), end: dateOnly(range.end));
   }
 

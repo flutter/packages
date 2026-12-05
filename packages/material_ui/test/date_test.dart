@@ -36,6 +36,17 @@ void main() {
       expect(result, DateTimeRange(start: DateTime(1970), end: DateTime(1970, 1, 2)));
     });
 
+    test('datesOnly of a range with one UTC and one local date returns local dates', () {
+      // At UTC+8 the UTC start would otherwise land after the local end, which
+      // the DateTimeRange constructor rejects.
+      final DateTimeRange result = DateUtils.datesOnly(
+        DateTimeRange(start: DateTime.utc(2023, 1, 2, 1), end: DateTime(2023, 1, 2, 10)),
+      );
+      expect(result.start.isUtc, isFalse);
+      expect(result.end.isUtc, isFalse);
+      expect(result, DateTimeRange(start: DateTime(2023, 1, 2), end: DateTime(2023, 1, 2)));
+    });
+
     test('addDaysToDate keeps a UTC date in UTC', () {
       final DateTime result = DateUtils.addDaysToDate(DateTime.utc(2026, 1, 31, 23), 1);
       expect(result.isUtc, isTrue);
