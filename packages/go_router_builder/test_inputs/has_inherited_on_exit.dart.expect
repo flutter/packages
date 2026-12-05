@@ -1,17 +1,192 @@
 RouteBase get $hasInheritedOnExitRoute => GoRouteData.$route(
-      path: '/has-inherited-on-exit-route',
-      hasOverriddenOnExit: true,
-      factory: $HasInheritedOnExitRoute._fromState,
-    );
+  path: '/has-inherited-on-exit-route',
+  hasOverriddenOnExit: true,
+  factory: $HasInheritedOnExitRoute._fromState,
+);
 
 mixin $HasInheritedOnExitRoute on GoRouteData {
   static HasInheritedOnExitRoute _fromState(GoRouterState state) =>
       HasInheritedOnExitRoute();
 
   @override
-  String get location => GoRouteData.$location(
-        '/has-inherited-on-exit-route',
-      );
+  String get location => GoRouteData.$location('/has-inherited-on-exit-route');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+RouteBase get $hasBaseInheritedOnExitRoute => GoRouteData.$route(
+  path: '/has-base-inherited-on-exit-route',
+  hasOverriddenOnExit: true,
+  factory: $HasBaseInheritedOnExitRoute._fromState,
+);
+
+mixin $HasBaseInheritedOnExitRoute on GoRouteData {
+  static HasBaseInheritedOnExitRoute _fromState(GoRouterState state) =>
+      HasBaseInheritedOnExitRoute();
+
+  @override
+  String get location =>
+      GoRouteData.$location('/has-base-inherited-on-exit-route');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+RouteBase get $hasRelativeInheritedOnExitRoute => RelativeGoRouteData.$route(
+  path: 'has-relative-inherited-on-exit-route',
+  hasOverriddenOnExit: true,
+  factory: $HasRelativeInheritedOnExitRoute._fromState,
+);
+
+mixin $HasRelativeInheritedOnExitRoute on RelativeGoRouteData {
+  static HasRelativeInheritedOnExitRoute _fromState(GoRouterState state) =>
+      HasRelativeInheritedOnExitRoute();
+
+  @override
+  String get subLocation =>
+      RelativeGoRouteData.$location('has-relative-inherited-on-exit-route');
+
+  @override
+  String get relativeLocation => './$subLocation';
+
+  @override
+  void goRelative(BuildContext context) => context.go(relativeLocation);
+
+  @override
+  Future<T?> pushRelative<T>(BuildContext context) =>
+      context.push<T>(relativeLocation);
+
+  @override
+  void pushReplacementRelative(BuildContext context) =>
+      context.pushReplacement(relativeLocation);
+
+  @override
+  void replaceRelative(BuildContext context) =>
+      context.replace(relativeLocation);
+}
+
+RouteBase get $hasRelativeBaseInheritedOnExitRoute =>
+    RelativeGoRouteData.$route(
+      path: 'has-relative-base-inherited-on-exit-route',
+      hasOverriddenOnExit: true,
+      factory: $HasRelativeBaseInheritedOnExitRoute._fromState,
+    );
+
+mixin $HasRelativeBaseInheritedOnExitRoute on RelativeGoRouteData {
+  static HasRelativeBaseInheritedOnExitRoute _fromState(GoRouterState state) =>
+      HasRelativeBaseInheritedOnExitRoute();
+
+  @override
+  String get subLocation => RelativeGoRouteData.$location(
+    'has-relative-base-inherited-on-exit-route',
+  );
+
+  @override
+  String get relativeLocation => './$subLocation';
+
+  @override
+  void goRelative(BuildContext context) => context.go(relativeLocation);
+
+  @override
+  Future<T?> pushRelative<T>(BuildContext context) =>
+      context.push<T>(relativeLocation);
+
+  @override
+  void pushReplacementRelative(BuildContext context) =>
+      context.pushReplacement(relativeLocation);
+
+  @override
+  void replaceRelative(BuildContext context) =>
+      context.replace(relativeLocation);
+}
+
+RouteBase get $documentedOnExitRoute => GoRouteData.$route(
+  path: '/documented-on-exit-route',
+  hasOverriddenOnExit: false,
+  factory: $DocumentedOnExitRoute._fromState,
+);
+
+mixin $DocumentedOnExitRoute on GoRouteData {
+  static DocumentedOnExitRoute _fromState(GoRouterState state) =>
+      DocumentedOnExitRoute();
+
+  @override
+  String get location => GoRouteData.$location('/documented-on-exit-route');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+RouteBase get $documentedOnExitMixinRoute => GoRouteData.$route(
+  path: '/documented-on-exit-mixin-route',
+  hasOverriddenOnExit: false,
+  factory: $DocumentedOnExitMixinRoute._fromState,
+);
+
+mixin $DocumentedOnExitMixinRoute on GoRouteData {
+  static DocumentedOnExitMixinRoute _fromState(GoRouterState state) =>
+      DocumentedOnExitMixinRoute();
+
+  @override
+  String get location =>
+      GoRouteData.$location('/documented-on-exit-mixin-route');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+RouteBase get $trackedRoute => GoRouteData.$route(
+  path: '/tracked-route',
+  hasOverriddenOnExit: false,
+  factory: $TrackedRoute._fromState,
+);
+
+mixin $TrackedRoute on GoRouteData {
+  static TrackedRoute _fromState(GoRouterState state) => TrackedRoute();
+
+  @override
+  String get location => GoRouteData.$location('/tracked-route');
 
   @override
   void go(BuildContext context) => context.go(location);
