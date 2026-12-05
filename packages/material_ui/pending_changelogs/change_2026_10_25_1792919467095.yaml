@@ -1,3 +1,3 @@
 changelog: |
-  - Calculates menu item animation offsets without accumulating floating-point error.
+  - Fixes an assertion failure when an animated `MenuAnchor` or `SubmenuButton` opens with certain numbers of menu items.
 version: patch
