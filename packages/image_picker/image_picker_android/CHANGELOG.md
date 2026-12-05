@@ -1,3 +1,11 @@
+## 0.9.0
+
+* **Breaking Changes**
+  * Updates `image_picker_platform_interface` to `3.0.0`.
+  * Changes `pickImage`, `pickMultiImage`, `pickVideo`, `pickMultiVideo` and `pickMedia` to return a
+    content URI. File access now requires a native `ContentProvider` and is provided by using a
+    `ScopedStorageXFile`.
+
 ## 0.8.13+25
 
 * Fixes resizing with `maxWidth` or `maxHeight` always decoding the full-size

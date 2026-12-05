@@ -8,6 +8,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
+import android.content.ContentResolver;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -275,12 +276,16 @@ public class ImagePickerDelegate
     }
     ArrayList<String> newPathList = new ArrayList<>();
     for (String path : pathList) {
-      Double maxWidth = (Double) cacheMap.get(ImagePickerCache.MAP_KEY_MAX_WIDTH);
-      Double maxHeight = (Double) cacheMap.get(ImagePickerCache.MAP_KEY_MAX_HEIGHT);
-      Integer boxedImageQuality = (Integer) cacheMap.get(ImagePickerCache.MAP_KEY_IMAGE_QUALITY);
-      int imageQuality = boxedImageQuality == null ? 100 : boxedImageQuality;
+      if (path.startsWith(ContentResolver.SCHEME_CONTENT)) {
+        newPathList.add(path);
+      } else {
+        Double maxWidth = (Double) cacheMap.get(ImagePickerCache.MAP_KEY_MAX_WIDTH);
+        Double maxHeight = (Double) cacheMap.get(ImagePickerCache.MAP_KEY_MAX_HEIGHT);
+        Integer boxedImageQuality = (Integer) cacheMap.get(ImagePickerCache.MAP_KEY_IMAGE_QUALITY);
+        int imageQuality = boxedImageQuality == null ? 100 : boxedImageQuality;
 
-      newPathList.add(imageResizer.resizeImageIfNeeded(path, maxWidth, maxHeight, imageQuality));
+        newPathList.add(imageResizer.resizeImageIfNeeded(path, maxWidth, maxHeight, imageQuality));
+      }
     }
 
     cache.clear();
@@ -716,7 +721,8 @@ public class ImagePickerDelegate
   }
 
   @Nullable
-  private ArrayList<MediaPath> getPathsFromIntent(@NonNull Intent data, boolean includeMimeType) {
+  private ArrayList<MediaPath> getPathsFromIntent(
+      @NonNull Intent data, boolean includeMimeType, boolean copyFilesToTempDirectories) {
     ArrayList<MediaPath> paths = new ArrayList<>();
 
     Uri uri = data.getData();
@@ -738,7 +744,13 @@ public class ImagePickerDelegate
         if (uri == null) {
           return null;
         }
-        String path = fileUtils.getPathFromUri(activity, uri);
+        final String path;
+        if (copyFilesToTempDirectories) {
+          path = fileUtils.getPathFromUri(activity, uri);
+        } else {
+          path = uri.toString();
+        }
+
         // Again, same error state as above.
         if (path == null) {
           return null;
@@ -747,7 +759,12 @@ public class ImagePickerDelegate
         paths.add(new MediaPath(path, mimeType));
       }
     } else {
-      String path = fileUtils.getPathFromUri(activity, uri);
+      final String path;
+      if (copyFilesToTempDirectories) {
+        path = fileUtils.getPathFromUri(activity, uri);
+      } else {
+        path = uri.toString();
+      }
       if (path == null) {
         return null;
       }
@@ -758,7 +775,7 @@ public class ImagePickerDelegate
 
   private void handleChooseImageResult(int resultCode, Intent data) {
     if (resultCode == Activity.RESULT_OK && data != null) {
-      ArrayList<MediaPath> paths = getPathsFromIntent(data, false);
+      ArrayList<MediaPath> paths = getPathsFromIntent(data, false, shouldResizeImages());
       // If there's no valid Uri, return an error
       if (paths == null) {
         finishWithError("no_valid_image_uri", "Cannot find the selected image.");
@@ -775,7 +792,7 @@ public class ImagePickerDelegate
 
   private void handleChooseMultiVideoResult(int resultCode, Intent intent) {
     if (resultCode == Activity.RESULT_OK && intent != null) {
-      ArrayList<MediaPath> paths = getPathsFromIntent(intent, false);
+      ArrayList<MediaPath> paths = getPathsFromIntent(intent, false, shouldResizeImages());
       // If there's no valid Uri, return an error
       if (paths == null) {
         finishWithError(
@@ -811,7 +828,7 @@ public class ImagePickerDelegate
 
   private void handleChooseMediaResult(int resultCode, Intent intent) {
     if (resultCode == Activity.RESULT_OK && intent != null) {
-      ArrayList<MediaPath> paths = getPathsFromIntent(intent, true);
+      ArrayList<MediaPath> paths = getPathsFromIntent(intent, true, shouldResizeImages());
       // If there's no valid Uri, return an error
       if (paths == null) {
         finishWithError("no_valid_media_uri", "Cannot find the selected media.");
@@ -828,7 +845,7 @@ public class ImagePickerDelegate
 
   private void handleChooseMultiImageResult(int resultCode, Intent intent) {
     if (resultCode == Activity.RESULT_OK && intent != null) {
-      ArrayList<MediaPath> paths = getPathsFromIntent(intent, false);
+      ArrayList<MediaPath> paths = getPathsFromIntent(intent, false, shouldResizeImages());
       // If there's no valid Uri, return an error
       if (paths == null) {
         finishWithError(
@@ -846,7 +863,7 @@ public class ImagePickerDelegate
 
   private void handleChooseVideoResult(int resultCode, Intent data) {
     if (resultCode == Activity.RESULT_OK && data != null) {
-      ArrayList<MediaPath> paths = getPathsFromIntent(data, false);
+      ArrayList<MediaPath> paths = getPathsFromIntent(data, false, shouldResizeImages());
       // If there's no valid Uri, return an error
       if (paths == null || paths.size() < 1) {
         finishWithError("no_valid_video_uri", "Cannot find the selected video.");
@@ -912,6 +929,23 @@ public class ImagePickerDelegate
     }
   }
 
+  private boolean shouldResizeImages() {
+    ImageSelectionOptions localImageOptions = null;
+    synchronized (pendingCallStateLock) {
+      if (pendingCallState != null) {
+        localImageOptions = pendingCallState.imageOptions;
+      }
+    }
+
+    if (localImageOptions != null) {
+      return localImageOptions.getMaxWidth() != null
+          || localImageOptions.getMaxHeight() != null
+          || localImageOptions.getQuality() < 100;
+    }
+
+    return false;
+  }
+
   private String getResizedImagePath(String path, @NonNull ImageSelectionOptions outputOptions) {
     return imageResizer.resizeImageIfNeeded(
         path,
@@ -928,12 +962,13 @@ public class ImagePickerDelegate
       }
     }
 
+    final boolean shouldResizeImages = shouldResizeImages();
     ArrayList<String> finalPaths = new ArrayList<>();
     if (localImageOptions != null) {
       for (int i = 0; i < paths.size(); i++) {
         MediaPath path = paths.get(i);
         String finalPath = path.path;
-        if (path.mimeType == null || !path.mimeType.startsWith("video/")) {
+        if (shouldResizeImages && (path.mimeType == null || !path.mimeType.startsWith("video/"))) {
           finalPath = getResizedImagePath(path.path, localImageOptions);
         }
         finalPaths.add(finalPath);

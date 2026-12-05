@@ -2,6 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'package:cross_file_platform_interface/cross_file_platform_interface.dart';
 import 'package:flutter/src/services/binary_messenger.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -14,6 +15,8 @@ void main() {
   late _FakeImagePickerApi api;
 
   setUp(() {
+    CrossFilePlatform.instance = CrossFileTest();
+
     api = _FakeImagePickerApi();
     picker = ImagePickerAndroid(api: api);
   });
@@ -27,11 +30,19 @@ void main() {
     test('calls the method correctly', () async {
       const fakePath = '/foo.jpg';
       api.returnValue = <String>[fakePath];
-      final PickedFile? result = await picker.pickImage(source: ImageSource.camera);
+      final XFile? result = await picker.pickImage(source: ImageSource.camera);
 
-      expect(result?.path, fakePath);
+      expect((result as FileSystemXFile?)?.path, fakePath);
       expect(api.lastCall, _LastPickType.image);
       expect(api.passedAllowMultiple, false);
+    });
+
+    test('returns ScopedStorageXFile when a content uri is received', () async {
+      const fakePath = 'content://foo.jpg';
+      api.returnValue = <String>[fakePath];
+      final XFile? result = await picker.pickImage(source: ImageSource.gallery);
+
+      expect(result, isA<ScopedStorageXFile>());
     });
 
     test('passes the gallery image source argument correctly', () async {
@@ -57,9 +68,9 @@ void main() {
     test('passes image option arguments correctly', () async {
       await picker.pickImage(
         source: ImageSource.camera,
-        maxWidth: 10.0,
-        maxHeight: 20.0,
-        imageQuality: 70,
+        options: const ImagePickerOptions(
+          imageOptions: ImageOptions(maxWidth: 10, maxHeight: 20, imageQuality: 70),
+        ),
       );
 
       expect(api.passedImageOptions?.maxWidth, 10.0);
@@ -69,34 +80,52 @@ void main() {
 
     test('does not accept an invalid imageQuality argument', () {
       expect(
-        () => picker.pickImage(imageQuality: -1, source: ImageSource.gallery),
+        () => picker.pickImage(
+          source: ImageSource.gallery,
+          options: const ImagePickerOptions(imageOptions: ImageOptions(imageQuality: -1)),
+        ),
         throwsArgumentError,
       );
 
       expect(
-        () => picker.pickImage(imageQuality: 101, source: ImageSource.gallery),
+        () => picker.pickImage(
+          source: ImageSource.gallery,
+          options: const ImagePickerOptions(imageOptions: ImageOptions(imageQuality: 101)),
+        ),
         throwsArgumentError,
       );
 
       expect(
-        () => picker.pickImage(imageQuality: -1, source: ImageSource.camera),
+        () => picker.pickImage(
+          source: ImageSource.camera,
+          options: const ImagePickerOptions(imageOptions: ImageOptions(imageQuality: -1)),
+        ),
         throwsArgumentError,
       );
 
       expect(
-        () => picker.pickImage(imageQuality: 101, source: ImageSource.camera),
+        () => picker.pickImage(
+          source: ImageSource.camera,
+          options: const ImagePickerOptions(imageOptions: ImageOptions(imageQuality: 101)),
+        ),
         throwsArgumentError,
       );
     });
 
     test('does not accept a negative width or height argument', () {
       expect(
-        () => picker.pickImage(source: ImageSource.camera, maxWidth: -1.0),
+        () => picker.pickImage(
+          source: ImageSource.camera,
+          options: const ImagePickerOptions(imageOptions: ImageOptions(maxWidth: -1)),
+        ),
         throwsArgumentError,
       );
 
       expect(
-        () => picker.pickImage(source: ImageSource.camera, maxHeight: -1.0),
+        () => picker.pickImage(
+          source: ImageSource.camera,
+          options: const ImagePickerOptions(imageOptions: ImageOptions(maxHeight: -1)),
+        ),
         throwsArgumentError,
       );
     });
@@ -115,7 +144,10 @@ void main() {
     });
 
     test('camera position can be set to front', () async {
-      await picker.pickImage(source: ImageSource.camera, preferredCameraDevice: CameraDevice.front);
+      await picker.pickImage(
+        source: ImageSource.camera,
+        options: const ImagePickerOptions(preferredCameraDevice: CameraDevice.front),
+      );
 
       expect(api.passedSource?.camera, SourceCamera.front);
     });
@@ -139,13 +171,23 @@ void main() {
       const fakePaths = <String>['/foo.jgp', 'bar.jpg'];
       api.returnValue = fakePaths;
 
-      final List<PickedFile>? files = await picker.pickMultiImage();
+      final List<XFile> files = await picker.pickMultiImage();
 
       expect(api.lastCall, _LastPickType.image);
       expect(api.passedAllowMultiple, true);
-      expect(files?.length, 2);
-      expect(files?[0].path, fakePaths[0]);
-      expect(files?[1].path, fakePaths[1]);
+      expect(files.length, 2);
+      expect((files[0] as FileSystemXFile).path, fakePaths[0]);
+      expect((files[1] as FileSystemXFile).path, fakePaths[1]);
+    });
+
+    test('returns correct file type based on path', () async {
+      const fakePaths = <String>['content://foo.jpg', 'bar.jpg'];
+      api.returnValue = fakePaths;
+
+      final List<XFile> files = await picker.pickMultiImage();
+
+      expect(files[0], isA<ScopedStorageXFile>());
+      expect(files[1], isA<FileSystemXFile>());
     });
 
     test('passes default image options', () async {
@@ -158,7 +200,11 @@ void main() {
     });
 
     test('passes image option arguments correctly', () async {
-      await picker.pickMultiImage(maxWidth: 10.0, maxHeight: 20.0, imageQuality: 70);
+      await picker.pickMultiImage(
+        options: const MultiImagePickerOptions(
+          imageOptions: ImageOptions(maxWidth: 10, maxHeight: 20, imageQuality: 70),
+        ),
+      );
 
       expect(api.passedImageOptions?.maxWidth, 10.0);
       expect(api.passedImageOptions?.maxHeight, 20.0);
@@ -166,21 +212,41 @@ void main() {
     });
 
     test('does not accept a negative width or height argument', () {
-      expect(() => picker.pickMultiImage(maxWidth: -1.0), throwsArgumentError);
+      expect(
+        () => picker.pickMultiImage(
+          options: const MultiImagePickerOptions(imageOptions: ImageOptions(maxWidth: -1)),
+        ),
+        throwsArgumentError,
+      );
 
-      expect(() => picker.pickMultiImage(maxHeight: -1.0), throwsArgumentError);
+      expect(
+        () => picker.pickMultiImage(
+          options: const MultiImagePickerOptions(imageOptions: ImageOptions(maxHeight: -1)),
+        ),
+        throwsArgumentError,
+      );
     });
 
     test('does not accept an invalid imageQuality argument', () {
-      expect(() => picker.pickMultiImage(imageQuality: -1), throwsArgumentError);
+      expect(
+        () => picker.pickMultiImage(
+          options: const MultiImagePickerOptions(imageOptions: ImageOptions(imageQuality: -1)),
+        ),
+        throwsArgumentError,
+      );
 
-      expect(() => picker.pickMultiImage(imageQuality: 101), throwsArgumentError);
+      expect(
+        () => picker.pickMultiImage(
+          options: const MultiImagePickerOptions(imageOptions: ImageOptions(imageQuality: 101)),
+        ),
+        throwsArgumentError,
+      );
     });
 
     test('handles an empty path response gracefully', () async {
       api.returnValue = <String>[];
 
-      expect(await picker.pickMultiImage(), isNull);
+      expect(await picker.pickMultiImage(), <XFile>[]);
     });
 
     test('defaults to not using Android Photo Picker', () async {
@@ -201,11 +267,19 @@ void main() {
     test('calls the method correctly', () async {
       const fakePath = '/foo.jpg';
       api.returnValue = <String>[fakePath];
-      final PickedFile? result = await picker.pickVideo(source: ImageSource.camera);
+      final XFile? result = await picker.pickVideo(source: ImageSource.camera);
 
-      expect(result?.path, fakePath);
+      expect((result as FileSystemXFile?)?.path, fakePath);
       expect(api.lastCall, _LastPickType.video);
       expect(api.passedAllowMultiple, false);
+    });
+
+    test('returns ScopedStorageXFile when a content uri is received', () async {
+      const fakePath = 'content://foo.jpg';
+      api.returnValue = <String>[fakePath];
+      final XFile? result = await picker.pickVideo(source: ImageSource.camera);
+
+      expect(result, isA<ScopedStorageXFile>());
     });
 
     test('passes the gallery image source argument correctly', () async {
@@ -228,7 +302,12 @@ void main() {
     });
 
     test('passes the duration argument correctly', () async {
-      await picker.pickVideo(source: ImageSource.camera, maxDuration: const Duration(minutes: 1));
+      await picker.pickVideo(
+        source: ImageSource.camera,
+        options: const VideoPickerOptions(
+          videoOptions: VideoOptions(maxDuration: Duration(minutes: 1)),
+        ),
+      );
 
       expect(api.passedVideoOptions?.maxDurationSeconds, 60);
     });
@@ -247,329 +326,56 @@ void main() {
     });
 
     test('camera position can set to front', () async {
-      await picker.pickVideo(source: ImageSource.camera, preferredCameraDevice: CameraDevice.front);
-
-      expect(api.passedSource?.camera, SourceCamera.front);
-    });
-
-    test('defaults to not using Android Photo Picker', () async {
-      await picker.pickVideo(source: ImageSource.gallery);
-
-      expect(api.passedPhotoPickerFlag, false);
-    });
-
-    test('allows using Android Photo Picker', () async {
-      picker.useAndroidPhotoPicker = true;
-      await picker.pickVideo(source: ImageSource.gallery);
-
-      expect(api.passedPhotoPickerFlag, true);
-    });
-  });
-
-  group('#retrieveLostData', () {
-    test('retrieveLostData get success response', () async {
-      api.returnValue = CacheRetrievalResult(
-        type: CacheRetrievalType.image,
-        paths: <String>['/example/path'],
-      );
-
-      final LostData response = await picker.retrieveLostData();
-      expect(response.type, RetrieveType.image);
-      expect(response.file, isNotNull);
-      expect(response.file!.path, '/example/path');
-    });
-
-    test('retrieveLostData get error response', () async {
-      api.returnValue = CacheRetrievalResult(
-        type: CacheRetrievalType.video,
-        paths: <String>[],
-        error: CacheRetrievalError(code: 'test_error_code', message: 'test_error_message'),
-      );
-
-      final LostData response = await picker.retrieveLostData();
-      expect(response.type, RetrieveType.video);
-      expect(response.exception, isNotNull);
-      expect(response.exception!.code, 'test_error_code');
-      expect(response.exception!.message, 'test_error_message');
-    });
-
-    test('retrieveLostData get null response', () async {
-      api.returnValue = null;
-
-      expect((await picker.retrieveLostData()).isEmpty, true);
-    });
-
-    test('retrieveLostData get both path and error should throw', () async {
-      api.returnValue = CacheRetrievalResult(
-        type: CacheRetrievalType.video,
-        paths: <String>['/example/path'],
-        error: CacheRetrievalError(code: 'test_error_code', message: 'test_error_message'),
-      );
-
-      expect(picker.retrieveLostData(), throwsAssertionError);
-    });
-  });
-
-  group('#getImage', () {
-    test('calls the method correctly', () async {
-      const fakePath = '/foo.jpg';
-      api.returnValue = <String>[fakePath];
-      final XFile? result = await picker.getImage(source: ImageSource.camera);
-
-      expect(result?.path, fakePath);
-      expect(api.lastCall, _LastPickType.image);
-      expect(api.passedAllowMultiple, false);
-    });
-
-    test('passes the gallery image source argument correctly', () async {
-      await picker.getImage(source: ImageSource.camera);
-
-      expect(api.passedSource?.type, SourceType.camera);
-    });
-
-    test('passes the camera image source argument correctly', () async {
-      await picker.getImage(source: ImageSource.gallery);
-
-      expect(api.passedSource?.type, SourceType.gallery);
-    });
-
-    test('passes default image options', () async {
-      await picker.getImage(source: ImageSource.gallery);
-
-      expect(api.passedImageOptions?.maxWidth, null);
-      expect(api.passedImageOptions?.maxHeight, null);
-      expect(api.passedImageOptions?.quality, 100);
-    });
-
-    test('passes image option arguments correctly', () async {
-      await picker.getImage(
+      await picker.pickVideo(
         source: ImageSource.camera,
-        maxWidth: 10.0,
-        maxHeight: 20.0,
-        imageQuality: 70,
+        options: const VideoPickerOptions(preferredCameraDevice: CameraDevice.front),
       );
-
-      expect(api.passedImageOptions?.maxWidth, 10.0);
-      expect(api.passedImageOptions?.maxHeight, 20.0);
-      expect(api.passedImageOptions?.quality, 70);
-    });
-
-    test('does not accept an invalid imageQuality argument', () {
-      expect(
-        () => picker.getImage(imageQuality: -1, source: ImageSource.gallery),
-        throwsArgumentError,
-      );
-
-      expect(
-        () => picker.getImage(imageQuality: 101, source: ImageSource.gallery),
-        throwsArgumentError,
-      );
-
-      expect(
-        () => picker.getImage(imageQuality: -1, source: ImageSource.camera),
-        throwsArgumentError,
-      );
-
-      expect(
-        () => picker.getImage(imageQuality: 101, source: ImageSource.camera),
-        throwsArgumentError,
-      );
-    });
-
-    test('does not accept a negative width or height argument', () {
-      expect(
-        () => picker.getImage(source: ImageSource.camera, maxWidth: -1.0),
-        throwsArgumentError,
-      );
-
-      expect(
-        () => picker.getImage(source: ImageSource.camera, maxHeight: -1.0),
-        throwsArgumentError,
-      );
-    });
-
-    test('handles a null image path response gracefully', () async {
-      api.returnValue = null;
-
-      expect(await picker.getImage(source: ImageSource.gallery), isNull);
-      expect(await picker.getImage(source: ImageSource.camera), isNull);
-    });
-
-    test('camera position defaults to back', () async {
-      await picker.getImage(source: ImageSource.camera);
-
-      expect(api.passedSource?.camera, SourceCamera.rear);
-    });
-
-    test('camera position can set to front', () async {
-      await picker.getImage(source: ImageSource.camera, preferredCameraDevice: CameraDevice.front);
 
       expect(api.passedSource?.camera, SourceCamera.front);
     });
 
     test('defaults to not using Android Photo Picker', () async {
-      await picker.getImage(source: ImageSource.gallery);
+      await picker.pickVideo(source: ImageSource.gallery);
 
       expect(api.passedPhotoPickerFlag, false);
     });
 
     test('allows using Android Photo Picker', () async {
       picker.useAndroidPhotoPicker = true;
-      await picker.getImage(source: ImageSource.gallery);
+      await picker.pickVideo(source: ImageSource.gallery);
 
       expect(api.passedPhotoPickerFlag, true);
     });
   });
 
-  group('#getMultiImage', () {
-    test('calls the method correctly', () async {
-      const fakePaths = <String>['/foo.jgp', 'bar.jpg'];
-      api.returnValue = fakePaths;
-
-      final List<XFile>? files = await picker.getMultiImage();
-
-      expect(api.lastCall, _LastPickType.image);
-      expect(api.passedAllowMultiple, true);
-      expect(files?.length, 2);
-      expect(files?[0].path, fakePaths[0]);
-      expect(files?[1].path, fakePaths[1]);
-    });
-
-    test('passes default image options', () async {
-      await picker.getMultiImage();
-
-      expect(api.passedImageOptions?.maxWidth, null);
-      expect(api.passedImageOptions?.maxHeight, null);
-      expect(api.passedImageOptions?.quality, 100);
-      expect(api.limit, null);
-    });
-
-    test('passes image option arguments correctly', () async {
-      await picker.getMultiImage(maxWidth: 10.0, maxHeight: 20.0, imageQuality: 70);
-
-      expect(api.passedImageOptions?.maxWidth, 10.0);
-      expect(api.passedImageOptions?.maxHeight, 20.0);
-      expect(api.passedImageOptions?.quality, 70);
-    });
-
-    test('does not accept a negative width or height argument', () {
-      expect(() => picker.getMultiImage(maxWidth: -1.0), throwsArgumentError);
-
-      expect(() => picker.getMultiImage(maxHeight: -1.0), throwsArgumentError);
-    });
-
-    test('does not accept an invalid imageQuality argument', () {
-      expect(() => picker.getMultiImage(imageQuality: -1), throwsArgumentError);
-
-      expect(() => picker.getMultiImage(imageQuality: 101), throwsArgumentError);
-    });
-
-    test('handles an empty image path response gracefully', () async {
-      api.returnValue = <String>[];
-
-      expect(await picker.getMultiImage(), isNull);
-      expect(await picker.getMultiImage(), isNull);
-    });
-
-    test('defaults to not using Android Photo Picker', () async {
-      await picker.getMultiImage();
-
-      expect(api.passedPhotoPickerFlag, false);
-    });
-
-    test('allows using Android Photo Picker', () async {
-      picker.useAndroidPhotoPicker = true;
-      await picker.getMultiImage();
-
-      expect(api.passedPhotoPickerFlag, true);
-    });
-  });
-
-  group('#getVideo', () {
-    test('calls the method correctly', () async {
-      const fakePath = '/foo.jpg';
-      api.returnValue = <String>[fakePath];
-      final XFile? result = await picker.getVideo(source: ImageSource.camera);
-
-      expect(result?.path, fakePath);
-      expect(api.lastCall, _LastPickType.video);
-      expect(api.passedAllowMultiple, false);
-    });
-
-    test('passes the gallery image source argument correctly', () async {
-      await picker.getVideo(source: ImageSource.camera);
-
-      expect(api.passedSource?.type, SourceType.camera);
-    });
-
-    test('passes the camera image source argument correctly', () async {
-      await picker.getVideo(source: ImageSource.gallery);
-
-      expect(api.passedSource?.type, SourceType.gallery);
-    });
-
-    test('passes null as the default duration', () async {
-      await picker.getVideo(source: ImageSource.gallery);
-
-      expect(api.passedVideoOptions, isNotNull);
-      expect(api.passedVideoOptions?.maxDurationSeconds, null);
-    });
-
-    test('passes the duration argument correctly', () async {
-      await picker.getVideo(source: ImageSource.camera, maxDuration: const Duration(minutes: 1));
-
-      expect(api.passedVideoOptions?.maxDurationSeconds, 60);
-    });
-
-    test('handles a null video path response gracefully', () async {
-      api.returnValue = null;
-
-      expect(await picker.getVideo(source: ImageSource.gallery), isNull);
-      expect(await picker.getVideo(source: ImageSource.camera), isNull);
-    });
-
-    test('camera position defaults to back', () async {
-      await picker.getVideo(source: ImageSource.camera);
-
-      expect(api.passedSource?.camera, SourceCamera.rear);
-    });
-
-    test('camera position can set to front', () async {
-      await picker.getVideo(source: ImageSource.camera, preferredCameraDevice: CameraDevice.front);
-
-      expect(api.passedSource?.camera, SourceCamera.front);
-    });
-
-    test('defaults to not using Android Photo Picker', () async {
-      await picker.getVideo(source: ImageSource.gallery);
-
-      expect(api.passedPhotoPickerFlag, false);
-    });
-
-    test('allows using Android Photo Picker', () async {
-      picker.useAndroidPhotoPicker = true;
-      await picker.getVideo(source: ImageSource.gallery);
-
-      expect(api.passedPhotoPickerFlag, true);
-    });
-  });
-
-  group('#getMultiVideoWithOptions', () {
+  group('#pickMultiVideo', () {
     test('calls the method correctly', () async {
       const fakePaths = <String>['/foo.mp4', 'bar.mp4'];
       api.returnValue = fakePaths;
-      final List<XFile> result = await picker.getMultiVideoWithOptions();
+      final List<XFile> result = await picker.pickMultiVideo();
 
       expect(result.length, 2);
-      expect(result[0].path, fakePaths[0]);
+      expect((result[0] as FileSystemXFile).path, fakePaths[0]);
       expect(api.lastCall, _LastPickType.video);
       expect(api.passedAllowMultiple, true);
+    });
+
+    test('returns correct file type based on path', () async {
+      const fakePaths = <String>['content://foo.mp4', 'bar.mp4'];
+      api.returnValue = fakePaths;
+      final List<XFile> result = await picker.pickMultiVideo();
+
+      expect(result[0], isA<ScopedStorageXFile>());
+      expect(result[1], isA<FileSystemXFile>());
     });
 
     test('passes the arguments correctly', () async {
       api.returnValue = <String>[];
-      await picker.getMultiVideoWithOptions(
-        options: const MultiVideoPickerOptions(maxDuration: Duration(seconds: 10), limit: 5),
+      await picker.pickMultiVideo(
+        options: const MultiVideoPickerOptions(
+          videoOptions: VideoOptions(maxDuration: Duration(seconds: 10)),
+          limit: 5,
+        ),
       );
 
       expect(api.passedSource?.type, SourceType.gallery);
@@ -588,7 +394,28 @@ void main() {
       final LostDataResponse response = await picker.getLostData();
       expect(response.type, RetrieveType.image);
       expect(response.file, isNotNull);
-      expect(response.file!.path, '/example/path');
+      expect((response.file! as FileSystemXFile).path, '/example/path');
+    });
+
+    test('getLostData returns ScopedStorageXFile when a content uri is received', () async {
+      api.returnValue = CacheRetrievalResult(
+        type: CacheRetrievalType.image,
+        paths: <String>['content://example/path'],
+      );
+
+      final LostDataResponse response = await picker.getLostData();
+      expect(response.file, isA<ScopedStorageXFile>());
+    });
+
+    test('getLostData return correct file type with multiple files', () async {
+      api.returnValue = CacheRetrievalResult(
+        type: CacheRetrievalType.image,
+        paths: <String>['content://example/path', '/example/path1'],
+      );
+
+      final LostDataResponse response = await picker.getLostData();
+      expect(response.files![0], isA<ScopedStorageXFile>());
+      expect(response.files![1], isA<FileSystemXFile>());
     });
 
     test('getLostData should successfully retrieve multiple files', () async {
@@ -600,8 +427,8 @@ void main() {
       final LostDataResponse response = await picker.getLostData();
       expect(response.type, RetrieveType.image);
       expect(response.file, isNotNull);
-      expect(response.file!.path, '/example/path1');
-      expect(response.files!.first.path, '/example/path0');
+      expect((response.file! as FileSystemXFile).path, '/example/path1');
+      expect((response.files!.first as FileSystemXFile).path, '/example/path0');
       expect(response.files!.length, 2);
     });
 
@@ -636,23 +463,35 @@ void main() {
     });
   });
 
-  group('#getMedia', () {
-    test('calls the method correctly', () async {
+  group('#pickMedia', () {
+    test('returns correct file type based on path', () async {
       const fakePaths = <String>['/foo.jgp', 'bar.jpg'];
       api.returnValue = fakePaths;
 
-      final List<XFile> files = await picker.getMedia(
-        options: const MediaOptions(allowMultiple: true),
+      final List<XFile> files = await picker.pickMedia(
+        options: const MediaPickerOptions(allowMultiple: true),
       );
 
       expect(api.lastCall, _LastPickType.image);
       expect(files.length, 2);
-      expect(files[0].path, fakePaths[0]);
-      expect(files[1].path, fakePaths[1]);
+      expect((files[0] as FileSystemXFile).path, fakePaths[0]);
+      expect((files[1] as FileSystemXFile).path, fakePaths[1]);
+    });
+
+    test('returns correct file type based on path', () async {
+      const fakePaths = <String>['content://foo.jgp', 'bar.jpg'];
+      api.returnValue = fakePaths;
+
+      final List<XFile> files = await picker.pickMedia(
+        options: const MediaPickerOptions(allowMultiple: true),
+      );
+
+      expect(files[0], isA<ScopedStorageXFile>());
+      expect(files[1], isA<FileSystemXFile>());
     });
 
     test('passes default image options', () async {
-      await picker.getMedia(options: const MediaOptions(allowMultiple: true));
+      await picker.pickMedia(options: const MediaPickerOptions(allowMultiple: true));
 
       expect(api.passedImageOptions?.maxWidth, null);
       expect(api.passedImageOptions?.maxHeight, null);
@@ -661,10 +500,10 @@ void main() {
     });
 
     test('passes image option arguments correctly', () async {
-      await picker.getMedia(
-        options: const MediaOptions(
+      await picker.pickMedia(
+        options: const MediaPickerOptions(
           allowMultiple: true,
-          imageOptions: ImageOptions(maxWidth: 10.0, maxHeight: 20.0, imageQuality: 70),
+          imageOptions: ImageOptions(maxWidth: 10, maxHeight: 20, imageQuality: 70),
           limit: 5,
         ),
       );
@@ -677,20 +516,20 @@ void main() {
 
     test('does not accept a negative width or height argument', () {
       expect(
-        () => picker.getMedia(
-          options: const MediaOptions(
+        () => picker.pickMedia(
+          options: const MediaPickerOptions(
             allowMultiple: true,
-            imageOptions: ImageOptions(maxWidth: -1.0),
+            imageOptions: ImageOptions(maxWidth: -1),
           ),
         ),
         throwsArgumentError,
       );
 
       expect(
-        () => picker.getMedia(
-          options: const MediaOptions(
+        () => picker.pickMedia(
+          options: const MediaPickerOptions(
             allowMultiple: true,
-            imageOptions: ImageOptions(maxHeight: -1.0),
+            imageOptions: ImageOptions(maxHeight: -1),
           ),
         ),
         throwsArgumentError,
@@ -699,8 +538,8 @@ void main() {
 
     test('does not accept an invalid imageQuality argument', () {
       expect(
-        () => picker.getMedia(
-          options: const MediaOptions(
+        () => picker.pickMedia(
+          options: const MediaPickerOptions(
             allowMultiple: true,
             imageOptions: ImageOptions(imageQuality: -1),
           ),
@@ -709,8 +548,8 @@ void main() {
       );
 
       expect(
-        () => picker.getMedia(
-          options: const MediaOptions(
+        () => picker.pickMedia(
+          options: const MediaPickerOptions(
             allowMultiple: true,
             imageOptions: ImageOptions(imageQuality: 101),
           ),
@@ -727,24 +566,24 @@ void main() {
       );
 
       expect(
-        () => picker.getMedia(options: const MediaOptions(allowMultiple: true, limit: -1)),
+        () => picker.pickMedia(options: const MediaPickerOptions(allowMultiple: true, limit: -1)),
         throwsLimitArgumentError,
       );
 
       expect(
-        () => picker.getMedia(options: const MediaOptions(allowMultiple: true, limit: 0)),
+        () => picker.pickMedia(options: const MediaPickerOptions(allowMultiple: true, limit: 0)),
         throwsLimitArgumentError,
       );
 
       expect(
-        () => picker.getMedia(options: const MediaOptions(allowMultiple: true, limit: 1)),
+        () => picker.pickMedia(options: const MediaPickerOptions(allowMultiple: true, limit: 1)),
         throwsLimitArgumentError,
       );
     });
 
     test('does not accept a not null limit when allowMultiple is false', () {
       expect(
-        () => picker.getMedia(options: const MediaOptions(allowMultiple: false, limit: 5)),
+        () => picker.pickMedia(options: const MediaPickerOptions(allowMultiple: false, limit: 5)),
         throwsArgumentError,
       );
     });
@@ -752,148 +591,21 @@ void main() {
     test('handles an empty path response gracefully', () async {
       api.returnValue = <String>[];
 
-      expect(await picker.getMedia(options: const MediaOptions(allowMultiple: true)), <String>[]);
+      expect(
+        await picker.pickMedia(options: const MediaPickerOptions(allowMultiple: true)),
+        <XFile>[],
+      );
     });
 
     test('defaults to not using Android Photo Picker', () async {
-      await picker.getMedia(options: const MediaOptions(allowMultiple: true));
+      await picker.pickMedia(options: const MediaPickerOptions(allowMultiple: true));
 
       expect(api.passedPhotoPickerFlag, false);
     });
 
     test('allows using Android Photo Picker', () async {
       picker.useAndroidPhotoPicker = true;
-      await picker.getMedia(options: const MediaOptions(allowMultiple: true));
-
-      expect(api.passedPhotoPickerFlag, true);
-    });
-  });
-
-  group('#getImageFromSource', () {
-    test('calls the method correctly', () async {
-      const fakePath = '/foo.jpg';
-      api.returnValue = <String>[fakePath];
-      final XFile? result = await picker.getImage(source: ImageSource.camera);
-
-      expect(result?.path, fakePath);
-      expect(api.lastCall, _LastPickType.image);
-      expect(api.passedAllowMultiple, false);
-    });
-
-    test('passes the gallery image source argument correctly', () async {
-      await picker.getImageFromSource(source: ImageSource.camera);
-
-      expect(api.passedSource?.type, SourceType.camera);
-    });
-
-    test('passes the camera image source argument correctly', () async {
-      await picker.getImageFromSource(source: ImageSource.gallery);
-
-      expect(api.passedSource?.type, SourceType.gallery);
-    });
-
-    test('passes default image options', () async {
-      await picker.getImageFromSource(source: ImageSource.gallery);
-
-      expect(api.passedImageOptions?.maxWidth, null);
-      expect(api.passedImageOptions?.maxHeight, null);
-      expect(api.passedImageOptions?.quality, 100);
-    });
-
-    test('passes image option arguments correctly', () async {
-      await picker.getImageFromSource(
-        source: ImageSource.camera,
-        options: const ImagePickerOptions(maxWidth: 10.0, maxHeight: 20.0, imageQuality: 70),
-      );
-
-      expect(api.passedImageOptions?.maxWidth, 10.0);
-      expect(api.passedImageOptions?.maxHeight, 20.0);
-      expect(api.passedImageOptions?.quality, 70);
-    });
-
-    test('does not accept an invalid imageQuality argument', () {
-      expect(
-        () => picker.getImageFromSource(
-          source: ImageSource.gallery,
-          options: const ImagePickerOptions(imageQuality: -1),
-        ),
-        throwsArgumentError,
-      );
-
-      expect(
-        () => picker.getImageFromSource(
-          source: ImageSource.gallery,
-          options: const ImagePickerOptions(imageQuality: 101),
-        ),
-        throwsArgumentError,
-      );
-
-      expect(
-        () => picker.getImageFromSource(
-          source: ImageSource.camera,
-          options: const ImagePickerOptions(imageQuality: -1),
-        ),
-        throwsArgumentError,
-      );
-
-      expect(
-        () => picker.getImageFromSource(
-          source: ImageSource.camera,
-          options: const ImagePickerOptions(imageQuality: 101),
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    test('does not accept a negative width or height argument', () {
-      expect(
-        () => picker.getImageFromSource(
-          source: ImageSource.camera,
-          options: const ImagePickerOptions(maxWidth: -1.0),
-        ),
-        throwsArgumentError,
-      );
-
-      expect(
-        () => picker.getImageFromSource(
-          source: ImageSource.camera,
-          options: const ImagePickerOptions(maxHeight: -1.0),
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    test('handles a null image path response gracefully', () async {
-      api.returnValue = null;
-
-      expect(await picker.getImageFromSource(source: ImageSource.gallery), isNull);
-      expect(await picker.getImageFromSource(source: ImageSource.camera), isNull);
-    });
-
-    test('camera position defaults to back', () async {
-      await picker.getImageFromSource(source: ImageSource.camera);
-
-      expect(api.passedSource?.camera, SourceCamera.rear);
-    });
-
-    test('camera position can be set to front', () async {
-      await picker.getImageFromSource(
-        source: ImageSource.camera,
-        options: const ImagePickerOptions(preferredCameraDevice: CameraDevice.front),
-      );
-
-      expect(api.passedSource?.camera, SourceCamera.front);
-    });
-
-    test('defaults to not using Android Photo Picker', () async {
-      await picker.getImageFromSource(source: ImageSource.gallery);
-
-      expect(api.passedPhotoPickerFlag, false);
-    });
-
-    test('allows using Android Photo Picker', () async {
-      picker.useAndroidPhotoPicker = true;
-      await picker.getImageFromSource(source: ImageSource.gallery);
+      await picker.pickMedia(options: const MediaPickerOptions(allowMultiple: true));
 
       expect(api.passedPhotoPickerFlag, true);
     });
@@ -971,3 +683,5 @@ class _FakeImagePickerApi implements ImagePickerApi {
   // ignore: non_constant_identifier_names
   String get pigeonVar_messageChannelSuffix => '';
 }
+
+final class CrossFileTest extends CrossFilePlatform {}
