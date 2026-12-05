@@ -89,8 +89,7 @@ constructor(
     return try {
       // Intent.parseUri expects a lowercase scheme even though URI schemes are case-insensitive.
       val intent =
-          Intent.parseUri(
-              "intent:" + url.substring("intent:".length), Intent.URI_INTENT_SCHEME)
+          Intent.parseUri("intent:" + url.substring("intent:".length), Intent.URI_INTENT_SCHEME)
       intent.addCategory(Intent.CATEGORY_BROWSABLE)
       intent.component = null
       intent.selector = null
