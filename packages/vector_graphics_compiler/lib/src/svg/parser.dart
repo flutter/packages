@@ -237,6 +237,28 @@ class _Elements {
         } else if (localName == 'feMergeNode') {
           final String input = parserState.attribute('in') ?? lastResult ?? 'SourceGraphic';
           currentMergeInputs?.add(input);
+        } else if (localName == 'feFlood' && _isTransparentFlood(parserState)) {
+          final String result =
+              parserState.attribute('result') ?? 'implicit_result_${primitiveCount++}';
+          primitives[result] = _FilterPrimitive(type: 'empty');
+          lastResult = result;
+          if (!event.isSelfClosing) {
+            parserState._discardSubtree();
+          }
+        } else if (localName == 'feBlend' &&
+            (parserState.attribute('mode') ?? 'normal') == 'normal' &&
+            parserState.attribute('in2') != null) {
+          final String result =
+              parserState.attribute('result') ?? 'implicit_result_${primitiveCount++}';
+          final String input = parserState.attribute('in') ?? lastResult ?? 'SourceGraphic';
+          primitives[result] = _FilterPrimitive(
+            type: 'merge',
+            inputs: <String>[parserState.attribute('in2')!, input],
+          );
+          lastResult = result;
+          if (!event.isSelfClosing) {
+            parserState._discardSubtree();
+          }
         } else {
           if (!event.isSelfClosing) {
             parserState._discardSubtree();
@@ -272,6 +294,9 @@ class _Elements {
       final _FilterPrimitive? primitive = primitives[input];
       if (primitive == null) {
         return null;
+      }
+      if (primitive.type == 'empty') {
+        return const <SvgFilterLayer>[];
       }
       visiting.add(input);
 
@@ -2611,6 +2636,14 @@ class ColorOrNone {
 
   @override
   String toString() => isNone ? '"none"' : (color?.toString() ?? 'null');
+}
+
+bool _isTransparentFlood(SvgParser parserState) {
+  final String? opacity = parserState.attribute('flood-opacity');
+  if (opacity != null && parseDouble(opacity, tryParse: true) == 0) {
+    return true;
+  }
+  return parserState.attribute('flood-color')?.trim() == 'transparent';
 }
 
 class _FilterPrimitive {

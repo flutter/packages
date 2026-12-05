@@ -2310,6 +2310,64 @@ ${[for (var i = 2; i <= 30; i++) '    <pattern id="lvl$i" width="10" height="10"
     ]);
   });
 
+  test('Applies blur behind a transparent flood and normal blend', () {
+    const svg = '''
+<svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g filter="url(#filter0_f_1_2)">
+<rect width="100" height="100" fill="blue"/>
+</g>
+<defs>
+<filter id="filter0_f_1_2" x="-10" y="-10" width="120" height="120" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="3.2" result="effect1_foregroundBlur_1_2"/>
+</filter>
+</defs>
+</svg>
+''';
+    final VectorInstructions instructions = parseWithoutOptimizers(svg, warningsAsErrors: true);
+    expect(instructions.paints, const <Paint>[
+      Paint(filterBlurX: 3.2, filterBlurY: 3.2, fill: Fill(color: Color.opaqueBlack)),
+      Paint(fill: Fill(color: Color(0xff0000ff))),
+    ]);
+    expect(instructions.commands, const <DrawCommand>[
+      DrawCommand(DrawCommandType.saveLayer, paintId: 0),
+      DrawCommand(DrawCommandType.path, objectId: 0, paintId: 1),
+      DrawCommand(DrawCommandType.restore),
+    ]);
+  });
+
+  test('A transparent flood and normal blend alone leave the graphic as is', () {
+    const svg = '''
+<svg viewBox="0 0 100 100">
+  <filter id="noop">
+    <feFlood flood-color="transparent" result="bg"/>
+    <feBlend in="SourceGraphic" in2="bg"/>
+  </filter>
+  <rect width="100" height="100" fill="blue" filter="url(#noop)"/>
+</svg>
+''';
+    final VectorInstructions instructions = parseWithoutOptimizers(svg, warningsAsErrors: true);
+    expect(instructions.paints, const <Paint>[Paint(fill: Fill(color: Color(0xff0000ff)))]);
+  });
+
+  test('Ignores filters with an opaque flood or another blend mode', () {
+    for (final primitives in <String>[
+      '<feFlood flood-color="red" result="bg"/><feBlend in="SourceGraphic" in2="bg"/>',
+      '<feFlood flood-opacity="0" result="bg"/><feBlend mode="multiply" in="SourceGraphic" in2="bg"/>',
+    ]) {
+      final svg =
+          '''
+<svg viewBox="0 0 100 100">
+  <filter id="f">$primitives<feGaussianBlur stdDeviation="5"/></filter>
+  <rect width="100" height="100" fill="blue" filter="url(#f)"/>
+</svg>
+''';
+      final VectorInstructions instructions = parseWithoutOptimizers(svg);
+      expect(instructions.paints, const <Paint>[Paint(fill: Fill(color: Color(0xff0000ff)))]);
+    }
+  });
+
   test('Fails filter and emits unhandled element error when mixing unsupported primitives', () {
     const svg = '''
 <svg width="140" height="140" viewBox="0 0 140 140" fill="none" xmlns="http://www.w3.org/2000/svg">
