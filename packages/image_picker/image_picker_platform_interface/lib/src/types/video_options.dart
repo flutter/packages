@@ -10,8 +10,9 @@ base class VideoOptions {
   /// Creates an instance with the given [maxDuration].
   const VideoOptions({this.maxDuration});
 
-  /// Creates an instance with the given [maxDuration]. Throws if options are
-  /// not valid.
+  /// Creates an instance with the given [maxDuration].
+  ///
+  /// Throws if options are not valid.
   VideoOptions.createAndValidate({this.maxDuration}) {
     _validateOptions(maxDuration: maxDuration);
   }
@@ -23,7 +24,7 @@ base class VideoOptions {
 
   /// Validates that all values are within required ranges.
   ///
-  /// Throws if maxDuration is lower than [Duration.zero].
+  /// Throws if maxDuration is lower than or equal to [Duration.zero].
   static void _validateOptions({Duration? maxDuration}) {
     if (maxDuration != null && (maxDuration.isNegative || maxDuration == Duration.zero)) {
       throw ArgumentError.value(maxDuration, 'maxDuration', 'must be greater than zero.');
