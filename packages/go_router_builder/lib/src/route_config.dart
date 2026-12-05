@@ -931,6 +931,11 @@ bool _hasOverriddenOnExit(InterfaceElement routeDataClass, String baseClassName)
     library,
     concrete: true,
   );
+  // If the base class could not be resolved, do not guess that this route
+  // overrides the default implementation.
+  if (defaultOnExit == null) {
+    return false;
+  }
   return routeOnExit != null && routeOnExit != defaultOnExit;
 }
 
