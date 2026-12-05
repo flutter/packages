@@ -2,6 +2,8 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+/// @docImport 'package:flutter/gestures.dart';
+///
 /// @docImport 'color_scheme.dart';
 library;
 
@@ -142,6 +144,42 @@ enum _IndicatorType { material, adaptive, noSpinner }
 /// ```
 ///
 /// A [RefreshIndicator] can only be used with a vertical scroll view.
+///
+/// ### Refresh indicator does not respond to a mouse
+///
+/// The refresh indicator is triggered by a drag gesture that overscrolls its
+/// scrollable descendant, and a scrollable only accepts drag gestures from
+/// the pointer devices in [ScrollBehavior.dragDevices]. By default,
+/// [ScrollBehavior.dragDevices] does not include [PointerDeviceKind.mouse], so
+/// on desktop and web, clicking and dragging with a mouse does not show the
+/// refresh indicator. Scrolling with a mouse wheel does not show it either,
+/// because mouse wheel scrolling is not a drag gesture.
+///
+/// Touch screens can trigger the refresh indicator on all platforms, and so
+/// can trackpads in desktop apps. On the web, trackpad scrolling is handled
+/// like mouse wheel scrolling, so it does not trigger the refresh indicator.
+///
+/// To let users refresh with a mouse, consider providing another way to
+/// refresh, such as a button or keyboard shortcut that calls
+/// [RefreshIndicatorState.show]. Alternatively, allow scrollables to be
+/// dragged with a mouse by adding [PointerDeviceKind.mouse] to
+/// [ScrollBehavior.dragDevices], for example, for the whole app:
+///
+/// ```dart
+/// MaterialApp(
+///   scrollBehavior: const MaterialScrollBehavior().copyWith(
+///     dragDevices: <PointerDeviceKind>{
+///       ...const MaterialScrollBehavior().dragDevices,
+///       PointerDeviceKind.mouse,
+///     },
+///   ),
+///   // ...
+/// )
+/// ```
+///
+/// Allowing a mouse to drag scrollables can make it difficult to select text
+/// inside them. To limit this to part of the app, wrap that part in a
+/// [ScrollConfiguration] instead.
 ///
 /// See also:
 ///
@@ -353,7 +391,6 @@ class RefreshIndicatorState extends State<RefreshIndicator>
   late Future<void> _pendingRefreshFuture;
   bool? _isIndicatorAtTop;
   double? _dragOffset;
-  late Color _effectiveValueColor = widget.color ?? Theme.of(context).colorScheme.primary;
 
   static final Animatable<double> _threeQuarterTween = Tween<double>(begin: 0.0, end: 0.75);
 
@@ -404,8 +441,7 @@ class RefreshIndicatorState extends State<RefreshIndicator>
 
   void _setupColorTween() {
     // Reset the current value color.
-    _effectiveValueColor = widget.color ?? Theme.of(context).colorScheme.primary;
-    final Color color = _effectiveValueColor;
+    final Color color = widget.color ?? Theme.of(context).colorScheme.primary;
     if (color.alpha == 0x00) {
       // Set an always stopped animation instead of a driven tween.
       _valueColor = AlwaysStoppedAnimation<Color>(color);
@@ -462,7 +498,10 @@ class RefreshIndicatorState extends State<RefreshIndicator>
         } else if (notification.metrics.axisDirection == AxisDirection.up) {
           _dragOffset = _dragOffset! + notification.scrollDelta!;
         }
-        _checkDragOffset(notification.metrics.viewportDimension);
+        _checkDragOffset(
+          notification.metrics.viewportDimension,
+          isDrag: notification.dragDetails != null,
+        );
       }
       if (_status == RefreshIndicatorStatus.armed && notification.dragDetails == null) {
         // On iOS start the refresh when the Scrollable bounces back from the
@@ -477,16 +516,15 @@ class RefreshIndicatorState extends State<RefreshIndicator>
         } else if (notification.metrics.axisDirection == AxisDirection.up) {
           _dragOffset = _dragOffset! + notification.overscroll;
         }
-        _checkDragOffset(notification.metrics.viewportDimension);
+        _checkDragOffset(
+          notification.metrics.viewportDimension,
+          isDrag: notification.dragDetails != null,
+        );
       }
     } else if (notification is ScrollEndNotification) {
       switch (_status) {
         case RefreshIndicatorStatus.armed:
-          if (_positionController.value < 1.0) {
-            _dismiss(RefreshIndicatorStatus.canceled);
-          } else {
-            _show();
-          }
+          _show();
         case RefreshIndicatorStatus.drag:
           _dismiss(RefreshIndicatorStatus.canceled);
         case RefreshIndicatorStatus.canceled:
@@ -532,16 +570,19 @@ class RefreshIndicatorState extends State<RefreshIndicator>
     return true;
   }
 
-  void _checkDragOffset(double containerExtent) {
+  void _checkDragOffset(double containerExtent, {required bool isDrag}) {
     assert(_status == RefreshIndicatorStatus.drag || _status == RefreshIndicatorStatus.armed);
     double newValue = _dragOffset! / (containerExtent * _kDragContainerExtentPercentage);
-    if (_status == RefreshIndicatorStatus.armed) {
+    if (_status == RefreshIndicatorStatus.armed && !isDrag) {
       newValue = math.max(newValue, 1.0 / _kDragSizeFactorLimit);
     }
     _positionController.value = clampDouble(newValue, 0.0, 1.0); // This triggers various rebuilds.
-    if (_status == RefreshIndicatorStatus.drag &&
-        _valueColor.value!.alpha == _effectiveValueColor.alpha) {
+    final bool isAtArmedThreshold = newValue >= 1.0 / _kDragSizeFactorLimit;
+    if (_status == RefreshIndicatorStatus.drag && isAtArmedThreshold) {
       _status = RefreshIndicatorStatus.armed;
+      widget.onStatusChange?.call(_status);
+    } else if (_status == RefreshIndicatorStatus.armed && !isAtArmedThreshold) {
+      _status = RefreshIndicatorStatus.drag;
       widget.onStatusChange?.call(_status);
     }
   }

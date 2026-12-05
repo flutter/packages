@@ -49,8 +49,12 @@ import 'android_camera_camerax_test.mocks.dart';
   MockSpec<ResolutionSelector>(),
   MockSpec<ResolutionStrategy>(),
   MockSpec<Recording>(),
+  MockSpec<RecordingStats>(),
   MockSpec<SystemServicesManager>(),
   MockSpec<VideoCapture>(),
+  MockSpec<VideoRecordEventFinalize>(),
+  MockSpec<VideoRecordEventStart>(),
+  MockSpec<VideoRecordEventStatus>(),
   MockSpec<ZoomState>(),
 ])
 @GenerateMocks(
@@ -66,6 +70,7 @@ void main() {
   setUp(() {
     PigeonOverrides.pigeon_reset();
     GenericsPigeonOverrides.reset();
+    PigeonOverrides.transformationInfoListener_new = TransformationInfoListener.pigeon_detached;
   });
 
   /// Helper method for testing sending/receiving CameraErrorEvents.
@@ -100,6 +105,34 @@ void main() {
     await cameraErrorStreamQueue.cancel();
 
     return cameraClosingEventSent && cameraErrorSent;
+  }
+
+  /// Helper method to simulate video recording start events.
+  void emitRecordingStarted() {
+    final mockStatusEvent = MockVideoRecordEventStatus();
+    final stats = RecordingStats.pigeon_detached(
+      recordedDurationNanos: 1000000,
+      numBytesRecorded: 100,
+    );
+    when(mockStatusEvent.getRecordingStats()).thenAnswer((_) async => stats);
+
+    scheduleMicrotask(() {
+      AndroidCameraCameraX.videoRecordingEventStreamController.add(
+        VideoRecordEventStart.pigeon_detached(),
+      );
+      AndroidCameraCameraX.videoRecordingEventStreamController.add(mockStatusEvent);
+    });
+  }
+
+  /// Helper method to simulate video recording finalize events.
+  void emitRecordingFinalized({bool hasError = false, int error = 0}) {
+    final mockFinalizeEvent = MockVideoRecordEventFinalize();
+    when(mockFinalizeEvent.hasError).thenReturn(hasError);
+    when(mockFinalizeEvent.error).thenReturn(error);
+
+    scheduleMicrotask(() {
+      AndroidCameraCameraX.videoRecordingEventStreamController.add(mockFinalizeEvent);
+    });
   }
 
   /// Set up testing functionality related to the configuration
@@ -626,7 +659,7 @@ void main() {
       PigeonOverrides.cameraIntegerRange_new = CameraIntegerRange.pigeon_detached;
 
       when(
-        mockPreview.setSurfaceProvider(mockSystemServicesManager),
+        mockPreview.setSurfaceProvider(mockSystemServicesManager, any),
       ).thenAnswer((_) async => testSurfaceTextureId);
       when(
         mockProcessCameraProvider.bindToLifecycle(mockBackCameraSelector, <UseCase>[
@@ -670,8 +703,14 @@ void main() {
       expect(recorderTargetVideoEncodingBitRate, equals(200000));
       expect(camera.videoCapture, equals(mockVideoCapture));
 
-      // Verify the camera's Preview instance has its surface provider set.
-      verify(camera.preview!.setSurfaceProvider(mockSystemServicesManager));
+      // Verify the camera's Preview instance has its surface provider set with a
+      // listener for TransformationInfo updates.
+      verify(
+        camera.preview!.setSurfaceProvider(
+          mockSystemServicesManager,
+          argThat(isA<TransformationInfoListener>()),
+        ),
+      );
     },
   );
 
@@ -1675,7 +1714,7 @@ void main() {
     when(mockCamera.getCameraInfo()).thenAnswer((_) async => mockCameraInfo);
     when(mockCameraInfo.getCameraState()).thenAnswer((_) async => mockLiveCameraState);
     when(mockPreview.getResolutionInfo()).thenAnswer((_) async => testResolutionInfo);
-    when(mockPreview.setSurfaceProvider(any)).thenAnswer((_) async => testSurfaceTextureId);
+    when(mockPreview.setSurfaceProvider(any, any)).thenAnswer((_) async => testSurfaceTextureId);
     camera.processCameraProvider = mockProcessCameraProvider;
 
     // Tell plugin to create mock/detached objects for testing createCamera
@@ -1735,10 +1774,17 @@ void main() {
     when(mockCamera.getCameraInfo()).thenAnswer((_) async => mockCameraInfo);
     when(mockCameraInfo.getCameraState()).thenAnswer((_) async => mockLiveCameraState);
     when(mockPreview.getResolutionInfo()).thenAnswer((_) async => testResolutionInfo);
-    when(mockPreview.setSurfaceProvider(any)).thenAnswer((_) async => testSurfaceTextureId);
+    when(mockPreview.setSurfaceProvider(any, any)).thenAnswer((_) async => testSurfaceTextureId);
     camera.processCameraProvider = mockProcessCameraProvider;
 
-    for (final ImageFormatGroup imageFormatGroup in ImageFormatGroup.values) {
+    const imageFormatGroups = <ImageFormatGroup>[
+      ImageFormatGroup.unknown,
+      ImageFormatGroup.yuv420,
+      ImageFormatGroup.bgra8888,
+      ImageFormatGroup.jpeg,
+      ImageFormatGroup.nv21,
+    ];
+    for (final imageFormatGroup in imageFormatGroups) {
       // Get CameraX image format constant for imageFormatGroup.
       final int? cameraXImageFormat = switch (imageFormatGroup) {
         ImageFormatGroup.yuv420 => AndroidCameraCameraX.imageAnalysisOutputImageFormatYuv420_888,
@@ -1907,7 +1953,7 @@ void main() {
     );
 
     // Call createCamera.
-    when(mockPreview.setSurfaceProvider(any)).thenAnswer((_) async => cameraId);
+    when(mockPreview.setSurfaceProvider(any, any)).thenAnswer((_) async => cameraId);
 
     when(
       mockProcessCameraProvider.bindToLifecycle(mockBackCameraSelector, <UseCase>[
@@ -2297,9 +2343,7 @@ void main() {
         ).thenAnswer((_) async => InfoSupportedHardwareLevel.limited);
 
         // Simulate video recording being started so startVideoRecording completes.
-        AndroidCameraCameraX.videoRecordingEventStreamController.add(
-          VideoRecordEventStart.pigeon_detached(),
-        );
+        emitRecordingStarted();
 
         await camera.startVideoCapturing(const VideoCaptureOptions(cameraId));
 
@@ -2402,9 +2446,7 @@ void main() {
       ).thenAnswer((_) async => InfoSupportedHardwareLevel.limited);
 
       // Simulate video recording being started so startVideoRecording completes.
-      AndroidCameraCameraX.videoRecordingEventStreamController.add(
-        VideoRecordEventStart.pigeon_detached(),
-      );
+      emitRecordingStarted();
 
       await camera.startVideoCapturing(const VideoCaptureOptions(cameraId));
 
@@ -2491,9 +2533,7 @@ void main() {
       ).thenAnswer((_) async => InfoSupportedHardwareLevel.limited);
 
       // Simulate video recording being started so startVideoRecording completes.
-      AndroidCameraCameraX.videoRecordingEventStreamController.add(
-        VideoRecordEventStart.pigeon_detached(),
-      );
+      emitRecordingStarted();
 
       await camera.startVideoCapturing(
         const VideoCaptureOptions(1, videoOutputPath: videoOutputPath),
@@ -2503,101 +2543,368 @@ void main() {
       expect(camera.videoOutputPath, videoOutputPath);
     });
 
-    test('startVideoCapturing called with stream options starts image streaming', () async {
-      // Set up mocks and constants.
-      final camera = AndroidCameraCameraX();
-      final mockProcessCameraProvider = MockProcessCameraProvider();
-      final Recorder mockRecorder = MockRecorder();
-      final mockPendingRecording = MockPendingRecording();
-      final initialCameraInfo = MockCameraInfo();
-      final mockCamera2CameraInfo = MockCamera2CameraInfo();
+    test(
+      'startVideoCapturing throws CameraException if VideoRecordEventFinalize received before starting',
+      () async {
+        final camera = AndroidCameraCameraX();
+        final mockProcessCameraProvider = MockProcessCameraProvider();
+        final mockCamera = MockCamera();
+        final mockCameraInfo = MockCameraInfo();
+        final mockCameraControl = MockCameraControl();
+        final mockCamera2CameraInfo = MockCamera2CameraInfo();
+        final mockRecorder = MockRecorder();
+        final mockVideoCapture = MockVideoCapture();
+        final mockPendingRecording = MockPendingRecording();
+        final mockRecording = MockRecording();
+        final mockImageAnalysis = MockImageAnalysis();
+        const cameraId = 0;
 
-      // Set directly for test versus calling createCamera.
+        camera.processCameraProvider = mockProcessCameraProvider;
+        camera.cameraSelector = MockCameraSelector();
+        camera.camera = mockCamera;
+        camera.cameraInfo = mockCameraInfo;
+        camera.cameraControl = mockCameraControl;
+        camera.recorder = mockRecorder;
+        camera.videoCapture = mockVideoCapture;
+        camera.imageAnalysis = mockImageAnalysis;
+        camera.enableRecordingAudio = false;
 
-      camera.processCameraProvider = mockProcessCameraProvider;
-      camera.cameraSelector = MockCameraSelector();
-      camera.videoCapture = MockVideoCapture();
-      camera.imageAnalysis = MockImageAnalysis();
-      camera.camera = MockCamera();
-      camera.recorder = mockRecorder;
-      camera.cameraInfo = initialCameraInfo;
-      camera.imageCapture = MockImageCapture();
-      camera.enableRecordingAudio = true;
+        PigeonOverrides.camera2CameraInfo_from = ({required dynamic cameraInfo}) =>
+            mockCamera2CameraInfo;
+        PigeonOverrides.videoRecordEventListener_new =
+            ({required void Function(VideoRecordEventListener, VideoRecordEvent) onEvent}) {
+              return VideoRecordEventListener.pigeon_detached(onEvent: onEvent);
+            };
+        PigeonOverrides.cameraCharacteristics_infoSupportedHardwareLevel =
+            MockCameraCharacteristicsKey();
+        when(
+          mockCamera2CameraInfo.getCameraCharacteristic(any),
+        ).thenAnswer((_) async => InfoSupportedHardwareLevel.limited);
 
-      // Ignore setting target rotation for this test; tested seprately.
-      camera.captureOrientationLocked = true;
+        when(mockRecorder.prepareRecording(any)).thenAnswer((_) async => mockPendingRecording);
+        when(
+          mockPendingRecording.withAudioEnabled(any),
+        ).thenAnswer((_) async => mockPendingRecording);
+        when(
+          mockPendingRecording.asPersistentRecording(),
+        ).thenAnswer((_) async => mockPendingRecording);
+        when(mockPendingRecording.start(any)).thenAnswer((_) async => mockRecording);
+        when(mockProcessCameraProvider.isBound(mockVideoCapture)).thenAnswer((_) async => true);
+        when(mockProcessCameraProvider.isBound(mockImageAnalysis)).thenAnswer((_) async => false);
 
-      // Tell plugin to create detached Analyzer for testing.
-      const outputPath = '/temp/REC123.mp4';
-      GenericsPigeonOverrides.observerNew =
-          <T>({required void Function(Observer<T>, T) onChanged}) {
-            return Observer<T>.detached(onChanged: onChanged);
-          };
-      PigeonOverrides.camera2CameraInfo_from = ({required dynamic cameraInfo}) =>
-          mockCamera2CameraInfo;
-      PigeonOverrides.systemServicesManager_new =
-          ({required void Function(SystemServicesManager, String) onCameraError}) {
-            final mockSystemServicesManager = MockSystemServicesManager();
-            when(
-              mockSystemServicesManager.getTempFilePath(camera.videoPrefix, '.mp4'),
-            ).thenAnswer((_) async => outputPath);
-            return mockSystemServicesManager;
-          };
-      PigeonOverrides.videoRecordEventListener_new =
-          ({required void Function(VideoRecordEventListener, VideoRecordEvent) onEvent}) {
-            return VideoRecordEventListener.pigeon_detached(onEvent: onEvent);
-          };
-      PigeonOverrides.cameraCharacteristics_infoSupportedHardwareLevel =
-          MockCameraCharacteristicsKey();
-      PigeonOverrides.analyzer_new = ({required void Function(Analyzer, ImageProxy) analyze}) {
-        return MockAnalyzer();
-      };
+        emitRecordingFinalized(hasError: true, error: 8);
 
-      const cameraId = 17;
-      final imageDataCompleter = Completer<CameraImageData>();
-      final videoCaptureOptions = VideoCaptureOptions(
-        cameraId,
-        streamCallback: (CameraImageData imageData) => imageDataCompleter.complete(imageData),
-      );
+        await expectLater(
+          () async => camera.startVideoCapturing(
+            const VideoCaptureOptions(cameraId, videoOutputPath: '/test/output/path'),
+          ),
+          throwsA(
+            isA<CameraException>().having(
+              (e) => e.description,
+              'description',
+              contains('error code 8'),
+            ),
+          ),
+        );
+        expect(camera.recording, isNull);
+        expect(camera.pendingRecording, isNull);
+        verify(mockProcessCameraProvider.unbind(<UseCase>[mockVideoCapture]));
+      },
+    );
 
-      // Mock method calls.
-      when(
-        camera.processCameraProvider!.isBound(camera.videoCapture!),
-      ).thenAnswer((_) async => true);
-      when(
-        camera.processCameraProvider!.isBound(camera.imageAnalysis!),
-      ).thenAnswer((_) async => true);
-      when(
-        camera.recorder!.prepareRecording(outputPath),
-      ).thenAnswer((_) async => mockPendingRecording);
-      when(
-        mockPendingRecording.withAudioEnabled(!camera.enableRecordingAudio),
-      ).thenAnswer((_) async => mockPendingRecording);
-      when(
-        mockPendingRecording.asPersistentRecording(),
-      ).thenAnswer((_) async => mockPendingRecording);
-      when(
-        mockProcessCameraProvider.bindToLifecycle(any, any),
-      ).thenAnswer((_) => Future<Camera>.value(camera.camera));
-      when(
-        camera.camera!.getCameraInfo(),
-      ).thenAnswer((_) => Future<CameraInfo>.value(MockCameraInfo()));
-      when(
-        mockCamera2CameraInfo.getCameraCharacteristic(any),
-      ).thenAnswer((_) async => InfoSupportedHardwareLevel.level3);
+    test(
+      'startVideoCapturing ignores initial zero-byte status events and waits until first frame recorded',
+      () async {
+        final camera = AndroidCameraCameraX();
+        final mockProcessCameraProvider = MockProcessCameraProvider();
+        final mockCamera = MockCamera();
+        final mockCameraInfo = MockCameraInfo();
+        final mockCameraControl = MockCameraControl();
+        final mockCamera2CameraInfo = MockCamera2CameraInfo();
+        final mockRecorder = MockRecorder();
+        final mockVideoCapture = MockVideoCapture();
+        final mockPendingRecording = MockPendingRecording();
+        final mockRecording = MockRecording();
+        final mockImageAnalysis = MockImageAnalysis();
+        const cameraId = 0;
 
-      // Simulate video recording being started so startVideoRecording completes.
-      AndroidCameraCameraX.videoRecordingEventStreamController.add(
-        VideoRecordEventStart.pigeon_detached(),
-      );
+        camera.processCameraProvider = mockProcessCameraProvider;
+        camera.cameraSelector = MockCameraSelector();
+        camera.camera = mockCamera;
+        camera.cameraInfo = mockCameraInfo;
+        camera.cameraControl = mockCameraControl;
+        camera.recorder = mockRecorder;
+        camera.videoCapture = mockVideoCapture;
+        camera.imageAnalysis = mockImageAnalysis;
+        camera.enableRecordingAudio = false;
 
-      await camera.startVideoCapturing(videoCaptureOptions);
+        PigeonOverrides.camera2CameraInfo_from = ({required dynamic cameraInfo}) =>
+            mockCamera2CameraInfo;
+        PigeonOverrides.videoRecordEventListener_new =
+            ({required void Function(VideoRecordEventListener, VideoRecordEvent) onEvent}) {
+              return VideoRecordEventListener.pigeon_detached(onEvent: onEvent);
+            };
+        PigeonOverrides.cameraCharacteristics_infoSupportedHardwareLevel =
+            MockCameraCharacteristicsKey();
+        when(
+          mockCamera2CameraInfo.getCameraCharacteristic(any),
+        ).thenAnswer((_) async => InfoSupportedHardwareLevel.limited);
 
-      final CameraImageData mockCameraImageData = MockCameraImageData();
-      camera.cameraImageDataStreamController!.add(mockCameraImageData);
+        when(mockRecorder.prepareRecording(any)).thenAnswer((_) async => mockPendingRecording);
+        when(
+          mockPendingRecording.withAudioEnabled(any),
+        ).thenAnswer((_) async => mockPendingRecording);
+        when(
+          mockPendingRecording.asPersistentRecording(),
+        ).thenAnswer((_) async => mockPendingRecording);
+        when(mockPendingRecording.start(any)).thenAnswer((_) async => mockRecording);
+        when(mockProcessCameraProvider.isBound(mockVideoCapture)).thenAnswer((_) async => true);
+        when(mockProcessCameraProvider.isBound(mockImageAnalysis)).thenAnswer((_) async => false);
 
-      expect(imageDataCompleter.future, isNotNull);
-      await camera.cameraImageDataStreamController!.close();
+        final mockZeroStatus = MockVideoRecordEventStatus();
+        final zeroStats = RecordingStats.pigeon_detached(
+          recordedDurationNanos: 0,
+          numBytesRecorded: 0,
+        );
+        when(mockZeroStatus.getRecordingStats()).thenAnswer((_) async => zeroStats);
+
+        final mockDataStatus = MockVideoRecordEventStatus();
+        final dataStats = RecordingStats.pigeon_detached(
+          recordedDurationNanos: 50000000,
+          numBytesRecorded: 1024,
+        );
+        when(mockDataStatus.getRecordingStats()).thenAnswer((_) async => dataStats);
+
+        scheduleMicrotask(() {
+          AndroidCameraCameraX.videoRecordingEventStreamController.add(
+            VideoRecordEventStart.pigeon_detached(),
+          );
+          AndroidCameraCameraX.videoRecordingEventStreamController.add(mockZeroStatus);
+          AndroidCameraCameraX.videoRecordingEventStreamController.add(mockDataStatus);
+        });
+
+        await camera.startVideoCapturing(
+          const VideoCaptureOptions(cameraId, videoOutputPath: '/test/output/path'),
+        );
+
+        expect(camera.recording, equals(mockRecording));
+      },
+    );
+
+    test(
+      'startVideoCapturing recreates stream queue and ignores leftover events from previous recording',
+      () async {
+        final camera = AndroidCameraCameraX();
+        final mockProcessCameraProvider = MockProcessCameraProvider();
+        final mockCamera = MockCamera();
+        final mockCameraInfo = MockCameraInfo();
+        final mockCameraControl = MockCameraControl();
+        final mockCamera2CameraInfo = MockCamera2CameraInfo();
+        final mockRecorder = MockRecorder();
+        final mockVideoCapture = MockVideoCapture();
+        final mockPendingRecording = MockPendingRecording();
+        final mockRecording = MockRecording();
+        final mockImageAnalysis = MockImageAnalysis();
+        const cameraId = 0;
+
+        camera.processCameraProvider = mockProcessCameraProvider;
+        camera.cameraSelector = MockCameraSelector();
+        camera.camera = mockCamera;
+        camera.cameraInfo = mockCameraInfo;
+        camera.cameraControl = mockCameraControl;
+        camera.recorder = mockRecorder;
+        camera.videoCapture = mockVideoCapture;
+        camera.imageAnalysis = mockImageAnalysis;
+        camera.enableRecordingAudio = false;
+
+        PigeonOverrides.camera2CameraInfo_from = ({required dynamic cameraInfo}) =>
+            mockCamera2CameraInfo;
+        PigeonOverrides.videoRecordEventListener_new =
+            ({required void Function(VideoRecordEventListener, VideoRecordEvent) onEvent}) {
+              return VideoRecordEventListener.pigeon_detached(onEvent: onEvent);
+            };
+        PigeonOverrides.cameraCharacteristics_infoSupportedHardwareLevel =
+            MockCameraCharacteristicsKey();
+        when(
+          mockCamera2CameraInfo.getCameraCharacteristic(any),
+        ).thenAnswer((_) async => InfoSupportedHardwareLevel.limited);
+
+        when(mockRecorder.prepareRecording(any)).thenAnswer((_) async => mockPendingRecording);
+        when(
+          mockPendingRecording.withAudioEnabled(any),
+        ).thenAnswer((_) async => mockPendingRecording);
+        when(
+          mockPendingRecording.asPersistentRecording(),
+        ).thenAnswer((_) async => mockPendingRecording);
+        when(mockPendingRecording.start(any)).thenAnswer((_) async => mockRecording);
+        when(mockProcessCameraProvider.isBound(mockVideoCapture)).thenAnswer((_) async => true);
+        when(mockProcessCameraProvider.isBound(mockImageAnalysis)).thenAnswer((_) async => false);
+
+        // Simulate a leftover finalize event from a previous session that ended
+        // without calling stopVideoRecording().
+        final mockLeftoverFinalize = MockVideoRecordEventFinalize();
+        when(mockLeftoverFinalize.error).thenReturn(8);
+        AndroidCameraCameraX.videoRecordingEventStreamController.add(mockLeftoverFinalize);
+
+        // Simulate the new recording session emitting its own start and status events.
+        emitRecordingStarted();
+
+        await camera.startVideoCapturing(
+          const VideoCaptureOptions(cameraId, videoOutputPath: '/test/output/path'),
+        );
+
+        expect(camera.recording, equals(mockRecording));
+      },
+    );
+
+    group('startVideoCapturing called with stream options', () {
+      late MockProcessCameraProvider mockProcessCameraProvider;
+      late MockCameraSelector mockCameraSelector;
+      late MockVideoCapture mockVideoCapture;
+      late MockImageAnalysis mockImageAnalysis;
+      late MockPendingRecording mockPendingRecording;
+
+      /// Starts a recording that streams images to [streamCallback] while
+      /// ImageAnalysis is bound or not according to [imageAnalysisIsBound].
+      /// VideoCapture is never bound, as before any recording.
+      Future<AndroidCameraCameraX> startVideoCapturingWithStream({
+        required bool imageAnalysisIsBound,
+        void Function(CameraImageData)? streamCallback,
+      }) async {
+        // Set up mocks and constants.
+        final camera = AndroidCameraCameraX();
+        mockProcessCameraProvider = MockProcessCameraProvider();
+        mockCameraSelector = MockCameraSelector();
+        mockVideoCapture = MockVideoCapture();
+        mockImageAnalysis = MockImageAnalysis();
+        final Recorder mockRecorder = MockRecorder();
+        mockPendingRecording = MockPendingRecording();
+        final mockCamera2CameraInfo = MockCamera2CameraInfo();
+
+        // Set directly for test versus calling createCamera.
+        camera.processCameraProvider = mockProcessCameraProvider;
+        camera.cameraSelector = mockCameraSelector;
+        camera.videoCapture = mockVideoCapture;
+        camera.imageAnalysis = mockImageAnalysis;
+        camera.camera = MockCamera();
+        camera.recorder = mockRecorder;
+        camera.cameraInfo = MockCameraInfo();
+        camera.imageCapture = MockImageCapture();
+        camera.enableRecordingAudio = true;
+
+        // Ignore setting target rotation for this test; tested seprately.
+        camera.captureOrientationLocked = true;
+
+        const outputPath = '/temp/REC123.mp4';
+        GenericsPigeonOverrides.observerNew =
+            <T>({required void Function(Observer<T>, T) onChanged}) {
+              return Observer<T>.detached(onChanged: onChanged);
+            };
+        PigeonOverrides.camera2CameraInfo_from = ({required dynamic cameraInfo}) =>
+            mockCamera2CameraInfo;
+        PigeonOverrides.systemServicesManager_new =
+            ({required void Function(SystemServicesManager, String) onCameraError}) {
+              final mockSystemServicesManager = MockSystemServicesManager();
+              when(
+                mockSystemServicesManager.getTempFilePath(camera.videoPrefix, '.mp4'),
+              ).thenAnswer((_) async => outputPath);
+              return mockSystemServicesManager;
+            };
+        PigeonOverrides.videoRecordEventListener_new =
+            ({required void Function(VideoRecordEventListener, VideoRecordEvent) onEvent}) {
+              return VideoRecordEventListener.pigeon_detached(onEvent: onEvent);
+            };
+        PigeonOverrides.cameraCharacteristics_infoSupportedHardwareLevel =
+            MockCameraCharacteristicsKey();
+        PigeonOverrides.analyzer_new = ({required void Function(Analyzer, ImageProxy) analyze}) {
+          return MockAnalyzer();
+        };
+
+        const cameraId = 17;
+        final videoCaptureOptions = VideoCaptureOptions(
+          cameraId,
+          streamCallback: streamCallback ?? (CameraImageData imageData) {},
+        );
+
+        when(mockProcessCameraProvider.isBound(any)).thenAnswer((_) async => false);
+        when(
+          mockProcessCameraProvider.isBound(mockImageAnalysis),
+        ).thenAnswer((_) async => imageAnalysisIsBound);
+        when(
+          mockRecorder.prepareRecording(outputPath),
+        ).thenAnswer((_) async => mockPendingRecording);
+        when(
+          mockPendingRecording.asPersistentRecording(),
+        ).thenAnswer((_) async => mockPendingRecording);
+        when(
+          mockPendingRecording.withAudioEnabled(!camera.enableRecordingAudio),
+        ).thenAnswer((_) async => mockPendingRecording);
+        when(
+          mockProcessCameraProvider.bindToLifecycle(any, any),
+        ).thenAnswer((_) => Future<Camera>.value(camera.camera));
+        final mockCameraInfo = MockCameraInfo();
+        when(mockCameraInfo.getCameraState()).thenAnswer((_) async => MockLiveCameraState());
+        when(
+          camera.camera!.getCameraInfo(),
+        ).thenAnswer((_) => Future<CameraInfo>.value(mockCameraInfo));
+        when(
+          mockCamera2CameraInfo.getCameraCharacteristic(any),
+        ).thenAnswer((_) async => InfoSupportedHardwareLevel.level3);
+
+        // Simulate video recording being started so startVideoRecording completes.
+        emitRecordingStarted();
+
+        await camera.startVideoCapturing(videoCaptureOptions);
+
+        return camera;
+      }
+
+      test('starts image streaming', () async {
+        final streamedImages = <CameraImageData>[];
+        final AndroidCameraCameraX camera = await startVideoCapturingWithStream(
+          imageAnalysisIsBound: true,
+          streamCallback: streamedImages.add,
+        );
+
+        final CameraImageData mockCameraImageData = MockCameraImageData();
+        camera.cameraImageDataStreamController!.add(mockCameraImageData);
+        await Future<void>.delayed(Duration.zero);
+
+        expect(streamedImages, <CameraImageData>[mockCameraImageData]);
+        await camera.cameraImageDataStreamController!.close();
+      });
+
+      test('binds ImageAnalysis before VideoCapture and before starting the recording', () async {
+        // Neither use case is bound, as after a recording without streaming.
+        final AndroidCameraCameraX camera = await startVideoCapturingWithStream(
+          imageAnalysisIsBound: false,
+        );
+
+        verifyInOrder(<Object?>[
+          mockProcessCameraProvider.bindToLifecycle(mockCameraSelector, <UseCase>[
+            mockImageAnalysis,
+          ]),
+          mockProcessCameraProvider.bindToLifecycle(mockCameraSelector, <UseCase>[
+            mockVideoCapture,
+          ]),
+          mockPendingRecording.start(any),
+        ]);
+        await camera.cameraImageDataStreamController!.close();
+      });
+
+      test('does not bind ImageAnalysis again if it is already bound', () async {
+        final AndroidCameraCameraX camera = await startVideoCapturingWithStream(
+          imageAnalysisIsBound: true,
+        );
+
+        verify(
+          mockProcessCameraProvider.bindToLifecycle(mockCameraSelector, <UseCase>[
+            mockVideoCapture,
+          ]),
+        ).called(1);
+        verifyNever(mockProcessCameraProvider.bindToLifecycle(any, <UseCase>[mockImageAnalysis]));
+        await camera.cameraImageDataStreamController!.close();
+      });
     });
 
     test(
@@ -2679,9 +2986,7 @@ void main() {
         ).thenAnswer((_) async => InfoSupportedHardwareLevel.limited);
 
         // Simulate video recording being started so startVideoRecording completes.
-        AndroidCameraCameraX.videoRecordingEventStreamController.add(
-          VideoRecordEventStart.pigeon_detached(),
-        );
+        emitRecordingStarted();
 
         // Orientation is unlocked and plugin does not need to set default target
         // rotation manually.
@@ -2690,9 +2995,7 @@ void main() {
         verifyNever(mockVideoCapture.setTargetRotation(any));
 
         // Simulate video recording being started so startVideoRecording completes.
-        AndroidCameraCameraX.videoRecordingEventStreamController.add(
-          VideoRecordEventStart.pigeon_detached(),
-        );
+        emitRecordingStarted();
 
         // Orientation is locked and plugin does not need to set default target
         // rotation manually.
@@ -2702,9 +3005,7 @@ void main() {
         verifyNever(mockVideoCapture.setTargetRotation(any));
 
         // Simulate video recording being started so startVideoRecording completes.
-        AndroidCameraCameraX.videoRecordingEventStreamController.add(
-          VideoRecordEventStart.pigeon_detached(),
-        );
+        emitRecordingStarted();
 
         // Orientation is locked and plugin does need to set default target
         // rotation manually.
@@ -2715,9 +3016,7 @@ void main() {
         verifyNever(mockVideoCapture.setTargetRotation(any));
 
         // Simulate video recording being started so startVideoRecording completes.
-        AndroidCameraCameraX.videoRecordingEventStreamController.add(
-          VideoRecordEventStart.pigeon_detached(),
-        );
+        emitRecordingStarted();
 
         // Orientation is unlocked and plugin does need to set default target
         // rotation manually.
@@ -2770,9 +3069,7 @@ void main() {
       when(camera.processCameraProvider!.isBound(videoCapture)).thenAnswer((_) async => true);
 
       // Simulate video recording being finalized so stopVideoRecording completes.
-      AndroidCameraCameraX.videoRecordingEventStreamController.add(
-        VideoRecordEventFinalize.pigeon_detached(),
-      );
+      emitRecordingFinalized();
 
       final XFile file = await camera.stopVideoRecording(0);
       expect(file.path, videoOutputPath);
@@ -2813,9 +3110,7 @@ void main() {
 
       await expectLater(() async {
         // Simulate video recording being finalized so stopVideoRecording completes.
-        AndroidCameraCameraX.videoRecordingEventStreamController.add(
-          VideoRecordEventFinalize.pigeon_detached(),
-        );
+        emitRecordingFinalized();
         await camera.stopVideoRecording(0);
       }, throwsA(isA<CameraException>()));
       expect(camera.recording, null);
@@ -2836,9 +3131,7 @@ void main() {
       camera.videoOutputPath = videoOutputPath;
 
       // Simulate video recording being finalized so stopVideoRecording completes.
-      AndroidCameraCameraX.videoRecordingEventStreamController.add(
-        VideoRecordEventFinalize.pigeon_detached(),
-      );
+      emitRecordingFinalized();
 
       final XFile file = await camera.stopVideoRecording(0);
       expect(file.path, videoOutputPath);
@@ -2865,9 +3158,7 @@ void main() {
       when(camera.processCameraProvider!.isBound(videoCapture)).thenAnswer((_) async => true);
 
       // Simulate video recording being finalized so stopVideoRecording completes.
-      AndroidCameraCameraX.videoRecordingEventStreamController.add(
-        VideoRecordEventFinalize.pigeon_detached(),
-      );
+      emitRecordingFinalized();
 
       await camera.stopVideoRecording(90);
       verify(processCameraProvider.unbind(<UseCase>[videoCapture]));
@@ -2875,6 +3166,31 @@ void main() {
       // Verify that recording stops.
       verify(recording.close());
       verifyNoMoreInteractions(recording);
+    });
+
+    test('stopVideoRecording throws CameraException if recording finalized with error', () async {
+      final camera = AndroidCameraCameraX();
+      final recording = MockRecording();
+      final processCameraProvider = MockProcessCameraProvider();
+      final videoCapture = MockVideoCapture();
+      const videoOutputPath = '/test/output/path';
+
+      camera.processCameraProvider = processCameraProvider;
+      camera.recording = recording;
+      camera.videoCapture = videoCapture;
+      camera.videoOutputPath = videoOutputPath;
+
+      when(camera.processCameraProvider!.isBound(videoCapture)).thenAnswer((_) async => true);
+
+      emitRecordingFinalized(hasError: true, error: 8);
+
+      await expectLater(
+        () async => camera.stopVideoRecording(0),
+        throwsA(
+          isA<CameraException>().having((e) => e.description, 'description', contains('error: 8')),
+        ),
+      );
+      verify(processCameraProvider.unbind(<UseCase>[videoCapture]));
     });
 
     test('setDescriptionWhileRecording changes the camera description', () async {
@@ -2922,7 +3238,7 @@ void main() {
             int? targetRotation,
             CameraIntegerRange? targetFpsRange,
           }) {
-            when(mockPreview.setSurfaceProvider(any)).thenAnswer((_) async => 19);
+            when(mockPreview.setSurfaceProvider(any, any)).thenAnswer((_) async => 19);
             final testResolutionInfo = ResolutionInfo.pigeon_detached(resolution: MockCameraSize());
             when(
               mockPreview.surfaceProducerHandlesCropAndRotation(),
@@ -3042,11 +3358,6 @@ void main() {
       when(newMockCamera.cameraControl).thenReturn(mockCameraControl);
       when(mockCameraInfo.getCameraState()).thenAnswer((_) async => newMockLiveCameraState);
 
-      // Simulate video recording being started so startVideoRecording completes.
-      AndroidCameraCameraX.videoRecordingEventStreamController.add(
-        VideoRecordEventStart.pigeon_detached(),
-      );
-
       await camera.availableCameras();
 
       final int flutterSurfaceTextureId = await camera.createCameraWithSettings(
@@ -3054,6 +3365,9 @@ void main() {
         const MediaSettings(enableAudio: true),
       );
       await camera.initializeCamera(flutterSurfaceTextureId);
+
+      // Simulate video recording being started so startVideoRecording completes.
+      emitRecordingStarted();
 
       await camera.startVideoCapturing(VideoCaptureOptions(flutterSurfaceTextureId));
       await camera.setDescriptionWhileRecording(testFrontCameraDescription);
@@ -3095,187 +3409,218 @@ void main() {
       ).called(1);
     });
 
-    test('setDescriptionWhileRecording does not resume paused preview', () async {
-      final camera = AndroidCameraCameraX();
-      final mockRecording = MockRecording();
-      final mockPendingRecording = MockPendingRecording();
-      final mockRecorder = MockRecorder();
+    group('setDescriptionWhileRecording', () {
+      late int cameraId;
+      late MockProcessCameraProvider mockProcessCameraProvider;
+      late MockPreview mockPreview;
+      late MockCameraSelector mockFrontCameraSelector;
 
-      const testSensorOrientation = 90;
-      const testBackCameraDescription = CameraDescription(
-        name: '0',
-        lensDirection: CameraLensDirection.back,
-        sensorOrientation: testSensorOrientation,
-      );
-      const testFrontCameraDescription = CameraDescription(
+      /// Creates a back camera with [backSensorOrientation] whose preview is
+      /// backed by an `ImageReader` and starts recording, so that tests can
+      /// switch to the front camera (see [frontCamera]) with
+      /// [AndroidCameraCameraX.setDescriptionWhileRecording].
+      ///
+      /// Interactions with the mocks before the switch are cleared.
+      Future<AndroidCameraCameraX> createCameraAndStartRecording({
+        required int backSensorOrientation,
+      }) async {
+        final camera = AndroidCameraCameraX();
+        mockProcessCameraProvider = MockProcessCameraProvider();
+        mockPreview = MockPreview();
+        final mockCamera = MockCamera();
+        final mockCameraInfo = MockCameraInfo();
+        final mockRecorder = MockRecorder();
+        final mockPendingRecording = MockPendingRecording();
+        final mockImageCapture = MockImageCapture();
+        final mockImageAnalysis = MockImageAnalysis();
+        final mockVideoCapture = MockVideoCapture();
+        final mockBackCameraSelector = MockCameraSelector();
+        mockFrontCameraSelector = MockCameraSelector();
+        final mockBackCameraInfo = MockCameraInfo();
+        final mockFrontCameraInfo = MockCameraInfo();
+        const outputPath = 'file/output.mp4';
+
+        PigeonOverrides.preview_new =
+            ({
+              ResolutionSelector? resolutionSelector,
+              int? targetRotation,
+              CameraIntegerRange? targetFpsRange,
+            }) {
+              when(mockPreview.setSurfaceProvider(any, any)).thenAnswer((_) async => 19);
+              when(
+                mockPreview.surfaceProducerHandlesCropAndRotation(),
+              ).thenAnswer((_) async => false);
+              when(mockPreview.getResolutionInfo()).thenAnswer(
+                (_) async => ResolutionInfo.pigeon_detached(resolution: MockCameraSize()),
+              );
+              return mockPreview;
+            };
+        PigeonOverrides.imageCapture_new =
+            ({
+              CameraXFlashMode? flashMode,
+              ResolutionSelector? resolutionSelector,
+              int? targetRotation,
+              int? jpegQuality,
+              bool? zeroShutterLagEnabled,
+            }) => mockImageCapture;
+        PigeonOverrides.recorder_new =
+            ({
+              int? aspectRatio,
+              QualitySelector? qualitySelector,
+              int? targetVideoEncodingBitRate,
+            }) {
+              when(
+                mockRecorder.prepareRecording(outputPath),
+              ).thenAnswer((_) async => mockPendingRecording);
+              return mockRecorder;
+            };
+        PigeonOverrides.videoCapture_withOutput =
+            ({required VideoOutput videoOutput, CameraIntegerRange? targetFpsRange}) =>
+                mockVideoCapture;
+        PigeonOverrides.imageAnalysis_new =
+            ({
+              int? outputImageFormat,
+              ResolutionSelector? resolutionSelector,
+              int? targetRotation,
+              CameraIntegerRange? targetFpsRange,
+            }) => mockImageAnalysis;
+        PigeonOverrides.cameraSelector_new =
+            ({LensFacing? requireLensFacing, dynamic cameraInfoForFilter}) =>
+                cameraInfoForFilter == mockFrontCameraInfo
+                ? mockFrontCameraSelector
+                : mockBackCameraSelector;
+        PigeonOverrides.deviceOrientationManager_new =
+            ({
+              required void Function(DeviceOrientationManager, String) onDeviceOrientationChanged,
+            }) {
+              final manager = MockDeviceOrientationManager();
+              when(manager.getUiOrientation()).thenAnswer((_) async => 'PORTRAIT_UP');
+              return manager;
+            };
+        PigeonOverrides.camera2CameraInfo_from = ({required dynamic cameraInfo}) {
+          final camera2cameraInfo = MockCamera2CameraInfo();
+          when(
+            camera2cameraInfo.getCameraId(),
+          ).thenAnswer((_) async => cameraInfo == mockFrontCameraInfo ? '1' : '0');
+          when(
+            camera2cameraInfo.getCameraCharacteristic(any),
+          ).thenAnswer((_) async => InfoSupportedHardwareLevel.limited);
+          return camera2cameraInfo;
+        };
+        PigeonOverrides.cameraCharacteristics_sensorOrientation = MockCameraCharacteristicsKey();
+        GenericsPigeonOverrides.observerNew =
+            <T>({required void Function(Observer<T>, T) onChanged}) {
+              return Observer<T>.detached(onChanged: onChanged);
+            };
+        PigeonOverrides.systemServicesManager_new =
+            ({required void Function(SystemServicesManager, String) onCameraError}) {
+              final mockSystemServicesManager = MockSystemServicesManager();
+              when(
+                mockSystemServicesManager.getTempFilePath(camera.videoPrefix, '.mp4'),
+              ).thenAnswer((_) async => outputPath);
+              return mockSystemServicesManager;
+            };
+        PigeonOverrides.videoRecordEventListener_new =
+            ({required void Function(VideoRecordEventListener, VideoRecordEvent) onEvent}) {
+              return VideoRecordEventListener.pigeon_detached(onEvent: onEvent);
+            };
+        PigeonOverrides.cameraCharacteristics_infoSupportedHardwareLevel =
+            MockCameraCharacteristicsKey();
+
+        when(
+          mockProcessCameraProvider.getAvailableCameraInfos(),
+        ).thenAnswer((_) async => <MockCameraInfo>[mockBackCameraInfo, mockFrontCameraInfo]);
+        when(
+          mockProcessCameraProvider.bindToLifecycle(any, any),
+        ).thenAnswer((_) async => mockCamera);
+        when(mockProcessCameraProvider.isBound(mockImageCapture)).thenAnswer((_) async => true);
+        when(mockProcessCameraProvider.isBound(mockImageAnalysis)).thenAnswer((_) async => true);
+        when(mockCamera.getCameraInfo()).thenAnswer((_) async => mockCameraInfo);
+        when(mockCamera.cameraControl).thenAnswer((_) => MockCameraControl());
+        when(mockCameraInfo.getCameraState()).thenAnswer((_) async => MockLiveCameraState());
+        when(
+          mockPendingRecording.withAudioEnabled(any),
+        ).thenAnswer((_) async => mockPendingRecording);
+        when(
+          mockPendingRecording.asPersistentRecording(),
+        ).thenAnswer((_) async => mockPendingRecording);
+        when(mockPendingRecording.start(any)).thenAnswer((_) async => MockRecording());
+        camera.processCameraProvider = mockProcessCameraProvider;
+        camera.enableRecordingAudio = false;
+
+        await camera.availableCameras();
+        cameraId = await camera.createCameraWithSettings(
+          CameraDescription(
+            name: '0',
+            lensDirection: CameraLensDirection.back,
+            sensorOrientation: backSensorOrientation,
+          ),
+          const MediaSettings(),
+        );
+        await camera.initializeCamera(cameraId);
+        emitRecordingStarted();
+        await camera.startVideoCapturing(VideoCaptureOptions(cameraId));
+        clearInteractions(mockPreview);
+        clearInteractions(mockProcessCameraProvider);
+
+        return camera;
+      }
+
+      /// The front camera that tests switch to.
+      CameraDescription frontCamera({required int sensorOrientation}) => CameraDescription(
         name: '1',
         lensDirection: CameraLensDirection.front,
-        sensorOrientation: testSensorOrientation,
+        sensorOrientation: sensorOrientation,
       );
 
-      // Mock/Detached objects for (typically attached) objects created by
-      // createCamera.
-      final mockProcessCameraProvider = MockProcessCameraProvider();
-      final mockPreview = MockPreview();
-      final mockCamera = MockCamera();
-      final mockCameraInfo = MockCameraInfo();
-      final mockCameraControl = MockCameraControl();
-      final mockImageCapture = MockImageCapture();
-      final mockImageAnalysis = MockImageAnalysis();
-      final mockVideoCapture = MockVideoCapture();
-      final mockBackCameraSelector = MockCameraSelector();
-      final mockFrontCameraSelector = MockCameraSelector();
-      final mockFrontCameraInfo = MockCameraInfo();
-      final mockBackCameraInfo = MockCameraInfo();
-      final mockCameraCharacteristicsKey = MockCameraCharacteristicsKey();
+      test('re-pins the Preview target rotation before rebinding if the new camera needs a '
+          'different one', () async {
+        // ImageReader pins: back 270 -> 270 degrees, front 270 -> 90 degrees.
+        final AndroidCameraCameraX camera = await createCameraAndStartRecording(
+          backSensorOrientation: 270,
+        );
 
-      const outputPath = 'file/output.mp4';
+        await camera.setDescriptionWhileRecording(frontCamera(sensorOrientation: 270));
 
-      PigeonOverrides.preview_new =
-          ({
-            ResolutionSelector? resolutionSelector,
-            int? targetRotation,
-            CameraIntegerRange? targetFpsRange,
-          }) {
-            when(mockPreview.setSurfaceProvider(any)).thenAnswer((_) async => 19);
-            final testResolutionInfo = ResolutionInfo.pigeon_detached(resolution: MockCameraSize());
-            when(
-              mockPreview.surfaceProducerHandlesCropAndRotation(),
-            ).thenAnswer((_) async => false);
-            when(mockPreview.resolutionSelector).thenReturn(resolutionSelector);
-            when(mockPreview.getResolutionInfo()).thenAnswer((_) async => testResolutionInfo);
-            return mockPreview;
-          };
-      PigeonOverrides.imageCapture_new =
-          ({
-            CameraXFlashMode? flashMode,
-            ResolutionSelector? resolutionSelector,
-            int? targetRotation,
-            int? jpegQuality,
-            bool? zeroShutterLagEnabled,
-          }) {
-            return mockImageCapture;
-          };
-      PigeonOverrides.recorder_new =
-          ({int? aspectRatio, QualitySelector? qualitySelector, int? targetVideoEncodingBitRate}) {
-            when(
-              mockRecorder.prepareRecording(outputPath),
-            ).thenAnswer((_) async => mockPendingRecording);
-            return mockRecorder;
-          };
-      PigeonOverrides.videoCapture_withOutput =
-          ({required VideoOutput videoOutput, CameraIntegerRange? targetFpsRange}) {
-            return mockVideoCapture;
-          };
-      PigeonOverrides.imageAnalysis_new =
-          ({
-            int? outputImageFormat,
-            ResolutionSelector? resolutionSelector,
-            int? targetRotation,
-            CameraIntegerRange? targetFpsRange,
-          }) {
-            return mockImageAnalysis;
-          };
-      PigeonOverrides.cameraSelector_new =
-          ({LensFacing? requireLensFacing, dynamic cameraInfoForFilter}) {
-            if (cameraInfoForFilter == mockFrontCameraInfo) {
-              return mockFrontCameraSelector;
-            }
-            return mockBackCameraSelector;
-          };
-      PigeonOverrides.deviceOrientationManager_new =
-          ({required void Function(DeviceOrientationManager, String) onDeviceOrientationChanged}) {
-            final manager = MockDeviceOrientationManager();
-            when(manager.getUiOrientation()).thenAnswer((_) async {
-              return 'PORTRAIT_UP';
-            });
-            return manager;
-          };
-      PigeonOverrides.camera2CameraInfo_from = ({required dynamic cameraInfo}) {
-        final camera2cameraInfo = MockCamera2CameraInfo();
-        var cameraId = '';
-        if (cameraInfo == mockBackCameraInfo) {
-          cameraId = '0';
-        } else if (cameraInfo == mockFrontCameraInfo) {
-          cameraId = '1';
-        }
-        when(camera2cameraInfo.getCameraId()).thenAnswer((_) async => cameraId);
-        when(
-          camera2cameraInfo.getCameraCharacteristic(any),
-        ).thenAnswer((_) async => InfoSupportedHardwareLevel.limited);
-        return camera2cameraInfo;
-      };
-      PigeonOverrides.cameraCharacteristics_sensorOrientation = mockCameraCharacteristicsKey;
-      GenericsPigeonOverrides.observerNew =
-          <T>({required void Function(Observer<T>, T) onChanged}) {
-            return Observer<T>.detached(onChanged: onChanged);
-          };
-      PigeonOverrides.systemServicesManager_new =
-          ({required void Function(SystemServicesManager, String) onCameraError}) {
-            final mockSystemServicesManager = MockSystemServicesManager();
-            when(
-              mockSystemServicesManager.getTempFilePath(camera.videoPrefix, '.mp4'),
-            ).thenAnswer((_) async => outputPath);
-            return mockSystemServicesManager;
-          };
-      PigeonOverrides.videoRecordEventListener_new =
-          ({required void Function(VideoRecordEventListener, VideoRecordEvent) onEvent}) {
-            return VideoRecordEventListener.pigeon_detached(onEvent: onEvent);
-          };
-      PigeonOverrides.cameraCharacteristics_infoSupportedHardwareLevel =
-          MockCameraCharacteristicsKey();
+        verifyInOrder(<Object?>[
+          mockProcessCameraProvider.unbindAll(),
+          mockPreview.setTargetRotation(Surface.rotation90),
+          mockProcessCameraProvider.bindToLifecycle(any, any),
+        ]);
+      });
 
-      // mock functions
-      when(
-        mockProcessCameraProvider.getAvailableCameraInfos(),
-      ).thenAnswer((_) async => <MockCameraInfo>[mockBackCameraInfo, mockFrontCameraInfo]);
-      when(mockProcessCameraProvider.bindToLifecycle(any, any)).thenAnswer((_) async => mockCamera);
+      test(
+        'does not change the Preview target rotation if the new camera needs the same one',
+        () async {
+          // ImageReader pins: back 90 -> 90 degrees, front 270 -> 90 degrees.
+          final AndroidCameraCameraX camera = await createCameraAndStartRecording(
+            backSensorOrientation: 90,
+          );
 
-      camera.processCameraProvider = mockProcessCameraProvider;
-      camera.enableRecordingAudio = false;
-      when(
-        mockPendingRecording.withAudioEnabled(any),
-      ).thenAnswer((_) async => mockPendingRecording);
-      when(
-        mockPendingRecording.asPersistentRecording(),
-      ).thenAnswer((_) async => mockPendingRecording);
-      when(mockPendingRecording.start(any)).thenAnswer((_) async => mockRecording);
-      when(camera.processCameraProvider!.isBound(mockImageCapture)).thenAnswer((_) async => true);
-      when(camera.processCameraProvider!.isBound(mockImageAnalysis)).thenAnswer((_) async => true);
-      when(mockCamera.getCameraInfo()).thenAnswer((_) async => mockCameraInfo);
-      when(mockCameraInfo.getCameraState()).thenAnswer((_) async => MockLiveCameraState());
-      when(mockCameraInfo.getCameraState()).thenAnswer((_) async => MockLiveCameraState());
-      when(mockCamera.cameraControl).thenAnswer((_) => mockCameraControl);
+          await camera.setDescriptionWhileRecording(frontCamera(sensorOrientation: 270));
 
-      // Simulate video recording being started so startVideoRecording completes.
-      AndroidCameraCameraX.videoRecordingEventStreamController.add(
-        VideoRecordEventStart.pigeon_detached(),
+          verify(mockProcessCameraProvider.bindToLifecycle(any, any));
+          verifyNever(mockPreview.setTargetRotation(any));
+        },
       );
 
-      await camera.availableCameras();
+      test('does not resume paused preview', () async {
+        final AndroidCameraCameraX camera = await createCameraAndStartRecording(
+          backSensorOrientation: 90,
+        );
+        await camera.pausePreview(cameraId);
 
-      final int flutterSurfaceTextureId = await camera.createCameraWithSettings(
-        testBackCameraDescription,
-        const MediaSettings(enableAudio: true),
-      );
-      await camera.initializeCamera(flutterSurfaceTextureId);
+        await camera.setDescriptionWhileRecording(frontCamera(sensorOrientation: 90));
 
-      await camera.startVideoCapturing(VideoCaptureOptions(flutterSurfaceTextureId));
-
-      // pause the preview
-      await camera.pausePreview(flutterSurfaceTextureId);
-
-      await camera.setDescriptionWhileRecording(testFrontCameraDescription);
-
-      // verify preview not bound to lifecycle
-      verify(camera.processCameraProvider?.unbindAll()).called(2);
-      verify(
-        camera.processCameraProvider?.bindToLifecycle(mockFrontCameraSelector, <UseCase>[
-          mockVideoCapture,
-          mockImageCapture,
-          mockImageAnalysis,
-        ]),
-      ).called(1);
+        verify(mockProcessCameraProvider.unbindAll()).called(1);
+        verify(
+          mockProcessCameraProvider.bindToLifecycle(mockFrontCameraSelector, <UseCase>[
+            camera.videoCapture!,
+            camera.imageCapture!,
+            camera.imageAnalysis!,
+          ]),
+        ).called(1);
+      });
     });
   });
 
@@ -3809,6 +4154,112 @@ void main() {
     await camera.setFlashMode(cameraId, FlashMode.torch);
     await camera.takePicture(cameraId);
     verify(camera.imageCapture!.setFlashMode(CameraXFlashMode.off));
+  });
+
+  group('takePicture only sets ImageCapture flash mode when it would change', () {
+    late AndroidCameraCameraX camera;
+    late MockProcessCameraProvider mockProcessCameraProvider;
+    const cameraId = 77;
+
+    setUp(() {
+      camera = AndroidCameraCameraX();
+      mockProcessCameraProvider = MockProcessCameraProvider();
+
+      // Set directly for test versus calling createCamera.
+      camera.imageCapture = MockImageCapture();
+      camera.cameraControl = MockCameraControl();
+      camera.processCameraProvider = mockProcessCameraProvider;
+
+      // Ignore setting target rotation for this test; tested seprately.
+      camera.captureOrientationLocked = true;
+
+      // Tell plugin to mock call to get systemServicesManager.
+      PigeonOverrides.systemServicesManager_new =
+          ({required void Function(SystemServicesManager, String) onCameraError}) {
+            return MockSystemServicesManager();
+          };
+
+      when(mockProcessCameraProvider.isBound(any)).thenAnswer((_) async => true);
+    });
+
+    test('does not set an unchanged flash mode again', () async {
+      await camera.setFlashMode(cameraId, FlashMode.off);
+      await camera.takePicture(cameraId);
+      await camera.takePicture(cameraId);
+
+      verify(camera.imageCapture!.setFlashMode(CameraXFlashMode.off)).called(1);
+    });
+
+    test('sets the flash mode again after it changes', () async {
+      await camera.setFlashMode(cameraId, FlashMode.off);
+      await camera.takePicture(cameraId);
+      await camera.setFlashMode(cameraId, FlashMode.auto);
+      await camera.takePicture(cameraId);
+      await camera.setFlashMode(cameraId, FlashMode.off);
+      await camera.takePicture(cameraId);
+
+      verify(camera.imageCapture!.setFlashMode(CameraXFlashMode.off)).called(2);
+      verify(camera.imageCapture!.setFlashMode(CameraXFlashMode.auto)).called(1);
+    });
+
+    test('sets the flash mode again on a recreated ImageCapture', () async {
+      final ImageCapture firstImageCapture = camera.imageCapture!;
+      final mockNewImageCapture = MockImageCapture();
+      final mockDeviceOrientationManager = MockDeviceOrientationManager();
+      PigeonOverrides.deviceOrientationManager_new =
+          ({required void Function(DeviceOrientationManager, String) onDeviceOrientationChanged}) {
+            when(
+              mockDeviceOrientationManager.getDefaultDisplayRotation(),
+            ).thenAnswer((_) async => Surface.rotation0);
+            return mockDeviceOrientationManager;
+          };
+      PigeonOverrides.imageCapture_new =
+          ({
+            int? targetRotation,
+            CameraXFlashMode? flashMode,
+            ResolutionSelector? resolutionSelector,
+            int? jpegQuality,
+            bool? zeroShutterLagEnabled,
+          }) {
+            return mockNewImageCapture;
+          };
+
+      await camera.setFlashMode(cameraId, FlashMode.always);
+      await camera.takePicture(cameraId);
+      await camera.setJpegImageQuality(cameraId, 80);
+      await camera.takePicture(cameraId);
+
+      verify(firstImageCapture.setFlashMode(CameraXFlashMode.on)).called(1);
+      verify(mockNewImageCapture.setFlashMode(CameraXFlashMode.on)).called(1);
+    });
+
+    test('sets the flash mode off once after torch mode is enabled', () async {
+      await camera.setFlashMode(cameraId, FlashMode.always);
+      await camera.takePicture(cameraId);
+      await camera.setFlashMode(cameraId, FlashMode.torch);
+      await camera.takePicture(cameraId);
+      await camera.setFlashMode(cameraId, FlashMode.off);
+      await camera.takePicture(cameraId);
+
+      verify(camera.imageCapture!.setFlashMode(CameraXFlashMode.on)).called(1);
+      verify(camera.imageCapture!.setFlashMode(CameraXFlashMode.off)).called(1);
+    });
+
+    test('retries setting the flash mode after it fails', () async {
+      var calls = 0;
+      when(camera.imageCapture!.setFlashMode(CameraXFlashMode.off)).thenAnswer((_) async {
+        calls++;
+        if (calls == 1) {
+          throw PlatformException(code: 'error');
+        }
+      });
+
+      await camera.setFlashMode(cameraId, FlashMode.off);
+      await expectLater(camera.takePicture(cameraId), throwsA(isA<PlatformException>()));
+      await camera.takePicture(cameraId);
+
+      expect(calls, 2);
+    });
   });
 
   test('setFlashMode configures ImageCapture with expected non-torch flash mode', () async {
@@ -6108,9 +6559,7 @@ void main() {
       ).thenAnswer((_) async => InfoSupportedHardwareLevel.level3);
 
       // Simulate video recording being started so startVideoRecording completes.
-      AndroidCameraCameraX.videoRecordingEventStreamController.add(
-        VideoRecordEventStart.pigeon_detached(),
-      );
+      emitRecordingStarted();
 
       await camera.startVideoCapturing(const VideoCaptureOptions(cameraId));
 

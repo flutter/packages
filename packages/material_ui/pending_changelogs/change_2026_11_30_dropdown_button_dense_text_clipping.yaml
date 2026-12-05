@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes `DropdownButtonFormField` and `DropdownButton` with `isDense` clipping the selected item's text when the font is taller than its font size, or when the text scaling is nonlinear.
+version: patch
