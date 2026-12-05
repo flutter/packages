@@ -1616,13 +1616,13 @@ void main() {
             itemCount: 1000,
             onReorderItem: (_, _) {},
             // TODO(LouiseHsu): Remove once the minimum Flutter SDK includes the new
-            // default scroll cache extent (https://github.com/flutter/flutter/pull/195722).
-            scrollCacheExtent: const ScrollCacheExtent.viewport(0.8),
+            // default scroll cache extent (https://github.com/flutter/flutter/pull/193540).
+            scrollCacheExtent: const ScrollCacheExtent.viewport(1.0),
           ),
         ),
       );
 
-      // Should have only created the first 23 items.
+      // Should have only created the first 25 items.
       expect(itemsCreated, <int>{
         0,
         1,
@@ -1647,6 +1647,8 @@ void main() {
         20,
         21,
         22,
+        23,
+        24,
       });
     });
 
