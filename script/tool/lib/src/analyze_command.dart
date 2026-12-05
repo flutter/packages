@@ -553,7 +553,7 @@ class AnalyzeCommand extends PackageLoopingCommand {
         scheme: 'Runner',
         configuration: 'Debug',
         hostPlatform: platform,
-        extraFlags: <String>[...extraFlags, ...xcodeWarningsAsErrorsFlags],
+        extraFlags: <String>[...extraFlags, 'GCC_TREAT_WARNINGS_AS_ERRORS=YES'],
       );
       if (exitCode == 0) {
         printSuccess('$examplePath ($platformString) passed analysis.');

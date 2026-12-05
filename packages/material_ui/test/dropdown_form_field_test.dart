@@ -588,6 +588,85 @@ void main() {
     expect(box.size.height, labelHeight + decorationVerticalPadding);
   });
 
+  // Regression test for https://github.com/flutter/flutter/issues/136649.
+  testWidgets(
+    'DropdownButtonFormField does not clip text when its line height is taller than estimated',
+    (WidgetTester tester) async {
+      const value = 'two';
+      const fontSize = 40.0;
+
+      await tester.pumpWidget(
+        TestApp(
+          textDirection: TextDirection.ltr,
+          child: Theme(
+            // When the style does not define a height, the line height of the
+            // text is defined by the font. The line height of the test font is
+            // equal to its font size, so a theme line height smaller than 1.0
+            // simulates a font whose line height is taller than estimated from
+            // the theme, such as a custom font in Material 2.
+            data: ThemeData(textTheme: const TextTheme(titleMedium: TextStyle(height: 0.75))),
+            child: Material(
+              child: Center(
+                child: DropdownButtonFormField<String>(
+                  initialValue: value,
+                  onChanged: onChanged,
+                  style: const TextStyle(fontSize: fontSize),
+                  items: menuItems.map<DropdownMenuItem<String>>((String item) {
+                    return DropdownMenuItem<String>(value: item, child: Text(item));
+                  }).toList(),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      // The selected item's text is not clipped.
+      expect(tester.getSize(find.text(value)).height, fontSize);
+      const decorationVerticalPadding = 16.0;
+      final RenderBox box = tester.renderObject<RenderBox>(find.byType(DropdownButton<String>));
+      expect(box.size.height, fontSize + decorationVerticalPadding);
+    },
+  );
+
+  // Regression test for https://github.com/flutter/flutter/issues/136649.
+  testWidgets('DropdownButtonFormField does not clip text with a nonlinear text scaler', (
+    WidgetTester tester,
+  ) async {
+    const value = 'two';
+
+    await tester.pumpWidget(
+      TestApp(
+        textDirection: TextDirection.ltr,
+        child: MediaQuery(
+          data: const MediaQueryData(textScaler: _NonlinearTextScaler()),
+          child: Material(
+            child: Center(
+              child: DropdownButtonFormField<String>(
+                initialValue: value,
+                onChanged: onChanged,
+                items: menuItems.map<DropdownMenuItem<String>>((String item) {
+                  return DropdownMenuItem<String>(value: item, child: Text(item));
+                }).toList(),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final BuildContext context = tester.element(find.byType(DropdownButton<String>));
+    final TextStyle style = Theme.of(context).textTheme.titleMedium!;
+    // Only the font size is scaled, the line height is the scaled font size
+    // multiplied by the style's height: 32 * 1.5 = 48.
+    final double lineHeight = const _NonlinearTextScaler().scale(style.fontSize!) * style.height!;
+    // The selected item's text is not clipped.
+    expect(tester.getSize(find.text(value)).height, lineHeight);
+    const decorationVerticalPadding = 16.0;
+    final RenderBox box = tester.renderObject<RenderBox>(find.byType(DropdownButton<String>));
+    expect(box.size.height, lineHeight + decorationVerticalPadding);
+  });
+
   testWidgets('DropdownButtonFormField.isDense is true by default', (WidgetTester tester) async {
     // Regression test for https://github.com/flutter/flutter/issues/46844
     final Key buttonKey = UniqueKey();
@@ -1643,4 +1722,18 @@ void main() {
 
     expect(find.text('error text'), findsOneWidget);
   });
+}
+
+// Scales small font sizes more than large ones, like the nonlinear font
+// scaling on Android 14 and above.
+final class _NonlinearTextScaler extends TextScaler {
+  const _NonlinearTextScaler();
+
+  @override
+  double scale(double fontSize) {
+    return fontSize <= 16.0 ? fontSize * 2.0 : 32.0 + (fontSize - 16.0) * 0.5;
+  }
+
+  @override
+  double get textScaleFactor => 2.0;
 }
