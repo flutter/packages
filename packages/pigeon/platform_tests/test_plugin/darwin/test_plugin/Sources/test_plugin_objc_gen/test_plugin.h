@@ -3359,7 +3359,7 @@ SWIFT_CLASS("_TtC11test_plugin31NativeInteropStreamHostApiSetup")
 - (NativeInteropTestsPigeonStreamCancelHandle* _Nullable)
     streamNumbersWithCount:(int64_t)countArg
                      start:(int64_t)startArg
-              pigeonOnData:(void (^_Nonnull)(NSData* _Nullable))pigeonOnData
+              pigeonOnData:(void (^_Nonnull)(int64_t))pigeonOnData
              pigeonOnError:(void (^_Nonnull)(NSString* _Nonnull,
                                              NSString* _Nullable,
                                              NSData* _Nullable))pigeonOnError
@@ -3402,7 +3402,7 @@ SWIFT_CLASS("_TtC11test_plugin31NativeInteropStreamHostApiSetup")
     SWIFT_WARN_UNUSED_RESULT;
 - (NativeInteropTestsPigeonStreamCancelHandle* _Nullable)
     streamErrorWithCustomError:(BOOL)customErrorArg
-                  pigeonOnData:(void (^_Nonnull)(NSData* _Nullable))pigeonOnData
+                  pigeonOnData:(void (^_Nonnull)(int64_t))pigeonOnData
                  pigeonOnError:
                      (void (^_Nonnull)(NSString* _Nonnull, NSString* _Nullable,
                                        NSData* _Nullable))pigeonOnError
@@ -3413,7 +3413,7 @@ SWIFT_CLASS("_TtC11test_plugin31NativeInteropStreamHostApiSetup")
     streamViaCallbackWithPrefix:(NSString* _Nonnull)prefixArg
                           count:(int64_t)countArg
                    pigeonOnData:
-                       (void (^_Nonnull)(NSData* _Nullable))pigeonOnData
+                       (void (^_Nonnull)(NSString* _Nullable))pigeonOnData
                   pigeonOnError:
                       (void (^_Nonnull)(NSString* _Nonnull, NSString* _Nullable,
                                         NSData* _Nullable))pigeonOnError

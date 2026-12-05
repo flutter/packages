@@ -672,13 +672,27 @@ internal class AsyncHandlersTest {
     return engine
   }
 
-  private fun jniStreamCallback(
-      onData: (ByteArray) -> Unit = {},
+  private fun jniIntStreamCallback(
+      onData: (Long) -> Unit = {},
       onError: (String, String?, ByteArray?) -> Unit = { _, _, _ -> },
       onDone: () -> Unit = {},
-  ): NativeInteropTestsPigeonStreamCallback =
-      object : NativeInteropTestsPigeonStreamCallback {
-        override fun onData(encodedValue: ByteArray) = onData(encodedValue)
+  ): NativeInteropTestsPigeonIntStreamCallback =
+      object : NativeInteropTestsPigeonIntStreamCallback {
+        override fun onData(value: Long) = onData(value)
+
+        override fun onError(code: String, message: String?, encodedDetails: ByteArray?) =
+            onError(code, message, encodedDetails)
+
+        override fun onDone() = onDone()
+      }
+
+  private fun jniStringStreamCallback(
+      onData: (String?) -> Unit = {},
+      onError: (String, String?, ByteArray?) -> Unit = { _, _, _ -> },
+      onDone: () -> Unit = {},
+  ): NativeInteropTestsPigeonStringStreamCallback =
+      object : NativeInteropTestsPigeonStringStreamCallback {
+        override fun onData(value: String?) = onData(value)
 
         override fun onError(code: String, message: String?, encodedDetails: ByteArray?) =
             onError(code, message, encodedDetails)
@@ -718,13 +732,13 @@ internal class AsyncHandlersTest {
 
     val dataCount = AtomicInteger(0)
     val flowCallback =
-        jniStreamCallback(
+        jniIntStreamCallback(
             onData = {
               dataCount.incrementAndGet()
               flowDataLatch.countDown()
             },
         )
-    val cbCallback = jniStreamCallback(onData = { dataCount.incrementAndGet() })
+    val cbCallback = jniStringStreamCallback(onData = { dataCount.incrementAndGet() })
 
     resolved!!.streamNumbers(99L, 0L, flowCallback)
     resolved.streamViaCallback("cb", 1L, cbCallback)
@@ -759,7 +773,7 @@ internal class AsyncHandlersTest {
         NativeInteropStreamHostApiRegistrar.pigeonResolveInstance(9004L, Long.MIN_VALUE, name)
     assertNotNull(resolved)
 
-    val callback = jniStreamCallback()
+    val callback = jniStringStreamCallback()
     resolved!!.streamViaCallback("throw-close", 1L, callback)
     resolved.streamViaCallback("cb", 1L, callback)
 
@@ -781,7 +795,7 @@ internal class AsyncHandlersTest {
 
     var thrown: NativeInteropTestsError? = null
     try {
-      resolved!!.streamNumbers(1L, 0L, jniStreamCallback())
+      resolved!!.streamNumbers(1L, 0L, jniIntStreamCallback())
     } catch (e: NativeInteropTestsError) {
       thrown = e
     }
@@ -794,8 +808,11 @@ internal class AsyncHandlersTest {
     val dataCount = AtomicInteger(0)
     val errorCodes = mutableListOf<String>()
     val doneCount = AtomicInteger(0)
-    val callback =
-        jniStreamCallback(
+    // Direct sink without attachOnClosed() must still deliver onError, invoke cleanup once, and
+    // ignore subsequent calls.
+    val closeCount = AtomicInteger(0)
+    val errorSink =
+        NativeInteropTestsPigeonEventSink<String>(
             onData = { dataCount.incrementAndGet() },
             onError = { code, _, encodedDetails ->
               errorCodes.add(code)
@@ -803,11 +820,6 @@ internal class AsyncHandlersTest {
             },
             onDone = { doneCount.incrementAndGet() },
         )
-
-    // Direct sink without attachOnClosed() must still deliver onError, invoke cleanup once, and
-    // ignore subsequent calls.
-    val closeCount = AtomicInteger(0)
-    val errorSink = NativeInteropTestsPigeonEventSink<String>(callback)
     errorSink.attachCloseable(AutoCloseable { closeCount.incrementAndGet() })
     errorSink.success("first")
     errorSink.error("err_code", "err_msg", "err_details")
@@ -826,17 +838,15 @@ internal class AsyncHandlersTest {
     val dataCount = AtomicInteger(0)
     val errorCount = AtomicInteger(0)
     val doneCount = AtomicInteger(0)
-    val callback =
-        jniStreamCallback(
+    // Direct sink without attachOnClosed() must still deliver onDone, invoke cleanup once, and
+    // ignore subsequent calls.
+    val closeCount = AtomicInteger(0)
+    val doneSink =
+        NativeInteropTestsPigeonEventSink<String>(
             onData = { dataCount.incrementAndGet() },
             onError = { _, _, _ -> errorCount.incrementAndGet() },
             onDone = { doneCount.incrementAndGet() },
         )
-
-    // Direct sink without attachOnClosed() must still deliver onDone, invoke cleanup once, and
-    // ignore subsequent calls.
-    val closeCount = AtomicInteger(0)
-    val doneSink = NativeInteropTestsPigeonEventSink<String>(callback)
     doneSink.attachCloseable(AutoCloseable { closeCount.incrementAndGet() })
     doneSink.endOfStream()
     doneSink.success("ignored")
@@ -851,11 +861,57 @@ internal class AsyncHandlersTest {
 
   @Test
   fun testJniEventSinkCancelBeforeAttachClosesImmediately() {
-    val sink = NativeInteropTestsPigeonEventSink<String>(jniStreamCallback())
+    val sink = NativeInteropTestsPigeonEventSink<String>({}, { _, _, _ -> }, {})
     sink.close()
     var closed = false
     sink.attachCloseable(AutoCloseable { closed = true })
     assertTrue(closed)
+  }
+
+  @Test
+  fun testJniEventSinkErrorWithUnencodableDetailsStillClosesAutoCloseable() {
+    val sink = NativeInteropTestsPigeonEventSink<String>({}, { _, _, _ -> }, {})
+    var closed = false
+    sink.attachCloseable(AutoCloseable { closed = true })
+    var threw = false
+    try {
+      sink.error("code", "msg", Any())
+    } catch (_: IllegalArgumentException) {
+      threw = true
+    }
+    assertTrue(threw)
+    assertTrue(closed)
+  }
+
+  @Test
+  fun testJniFlowErrorWithUnencodableDetailsReportsError() {
+    val api = mockk<NativeInteropStreamHostApi>()
+    every { api.streamError(true) } returns
+        flow { throw NativeInteropTestsError("code", "msg", Any()) }
+
+    val engine = mockInteropStreamEngine(9004L)
+    val name = "test-jni-flow-unencodable-error"
+    val registrar = NativeInteropStreamHostApiRegistrar()
+    registrar.register(api, engine, name)
+    val resolved =
+        NativeInteropStreamHostApiRegistrar.pigeonResolveInstance(9004L, Long.MIN_VALUE, name)
+    assertNotNull(resolved)
+
+    val errorLatch = CountDownLatch(1)
+    var reportedCode: String? = null
+    val callback =
+        jniIntStreamCallback(
+            onError = { code, _, _ ->
+              reportedCode = code
+              errorLatch.countDown()
+            },
+        )
+
+    resolved!!.streamError(true, callback)
+    assertTrue(errorLatch.await(5, TimeUnit.SECONDS))
+    assertEquals("IllegalArgumentException", reportedCode)
+
+    registrar.unregister(api, engine, name)
   }
 
   @Test
@@ -905,7 +961,7 @@ internal class AsyncHandlersTest {
     assertNotNull(resolved)
 
     val dataCount = AtomicInteger(0)
-    val callback = jniStreamCallback(onData = { dataCount.incrementAndGet() })
+    val callback = jniStringStreamCallback(onData = { dataCount.incrementAndGet() })
 
     var thrown: NativeInteropTestsError? = null
     try {

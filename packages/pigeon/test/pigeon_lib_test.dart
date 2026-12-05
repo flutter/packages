@@ -4173,7 +4173,8 @@ abstract class Api {
           FileType.na,
         );
         final jniStreamConfig = jniStreamSink.toString();
-        expect(jniStreamConfig, contains('com.example.StreamsPigeonStreamCallback'));
+        expect(jniStreamConfig, contains('com.example.StreamsPigeonIntStreamCallback'));
+        expect(jniStreamConfig, isNot(contains('com.example.StreamsPigeonStreamCallback')));
         expect(jniStreamConfig, contains('com.example.StreamsPigeonStreamCancelHandle'));
 
         final jniPlainSink = StringBuffer();

@@ -118,7 +118,11 @@ class JnigenConfigGenerator extends Generator<InternalJnigenConfigOptions> {
             if (root.containsHostStream) {
               final String prefix =
                   generatorOptions.kotlinOptions.fileSpecificClassNameComponent ?? '';
-              indent.writeln("'$packagePrefix${prefix}PigeonStreamCallback',");
+              for (final NativeInteropStreamPayloadKind kind in nativeInteropStreamPayloadKinds(
+                root,
+              )) {
+                indent.writeln("'$packagePrefix$prefix${kind.jniCallbackInterfaceSuffix}',");
+              }
               indent.writeln("'$packagePrefix${prefix}PigeonStreamCancelHandle',");
             }
             final bool hybrid = generatorOptions.kotlinOptions.useJniHybrid;

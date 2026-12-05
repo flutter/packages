@@ -419,15 +419,15 @@ private final class NativeInteropTestsPigeonStreamTaskHandle: @unchecked Sendabl
   }
 }
 
-private final class NativeInteropTestsPigeonFfiStreamCallbacks: @unchecked Sendable {
+private final class NativeInteropTestsPigeonFfiStreamCallbacks<Payload>: @unchecked Sendable {
   private let lock = NSLock()
   private var terminated = false
-  private var onData: ((NSData?) -> Void)?
+  private var onData: ((Payload) -> Void)?
   private var onError: ((String, String?, NSData?) -> Void)?
   private var onDone: (() -> Void)?
 
   init(
-    onData: @escaping (NSData?) -> Void,
+    onData: @escaping (Payload) -> Void,
     onError: @escaping (String, String?, NSData?) -> Void,
     onDone: @escaping () -> Void
   ) {
@@ -436,8 +436,8 @@ private final class NativeInteropTestsPigeonFfiStreamCallbacks: @unchecked Senda
     self.onDone = onDone
   }
 
-  func sendData(_ data: NSData?) {
-    let callback: ((NSData?) -> Void)?
+  func sendData(_ data: Payload) {
+    let callback: ((Payload) -> Void)?
     do {
       lock.lock()
       defer { lock.unlock() }
@@ -461,12 +461,12 @@ private final class NativeInteropTestsPigeonFfiStreamCallbacks: @unchecked Senda
 
   private func terminate(
     _ deliver: (
-      ((NSData?) -> Void)?,
+      ((Payload) -> Void)?,
       ((String, String?, NSData?) -> Void)?,
       (() -> Void)?
     ) -> Void
   ) {
-    let capturedData: ((NSData?) -> Void)?
+    let capturedData: ((Payload) -> Void)?
     let capturedError: ((String, String?, NSData?) -> Void)?
     let capturedDone: (() -> Void)?
     do {
@@ -491,8 +491,7 @@ private final class NativeInteropTestsPigeonFfiStreamCallbacks: @unchecked Senda
 /// errors, or completion back to Dart over FFI.
 final class NativeInteropTestsPigeonEventSink<ReturnType>: @unchecked Sendable {
   private let lock = NSLock()
-  private let encode: (ReturnType) -> NSData?
-  private var onData: ((NSData?) -> Void)?
+  private var onData: ((ReturnType) -> Void)?
   private var onError: ((String, String?, NSData?) -> Void)?
   private var onDone: (() -> Void)?
   private var onClosed: (() -> Void)?
@@ -500,15 +499,13 @@ final class NativeInteropTestsPigeonEventSink<ReturnType>: @unchecked Sendable {
   private var terminated = false
 
   fileprivate init(
-    onData: @escaping (NSData?) -> Void,
+    onData: @escaping (ReturnType) -> Void,
     onError: @escaping (String, String?, NSData?) -> Void,
-    onDone: @escaping () -> Void,
-    encode: @escaping (ReturnType) -> NSData?
+    onDone: @escaping () -> Void
   ) {
     self.onData = onData
     self.onError = onError
     self.onDone = onDone
-    self.encode = encode
   }
 
   fileprivate func attachOnClosed(_ onClosed: @escaping () -> Void) {
@@ -538,14 +535,14 @@ final class NativeInteropTestsPigeonEventSink<ReturnType>: @unchecked Sendable {
   }
 
   func success(_ value: ReturnType) {
-    let callback: ((NSData?) -> Void)?
+    let callback: ((ReturnType) -> Void)?
     do {
       lock.lock()
       defer { lock.unlock() }
       guard !terminated else { return }
       callback = onData
     }
-    callback?(encode(value))
+    callback?(value)
   }
 
   func error(code: String, message: String? = nil, details: Any? = nil) {
@@ -565,7 +562,7 @@ final class NativeInteropTestsPigeonEventSink<ReturnType>: @unchecked Sendable {
     let capturedDone: (() -> Void)?
     let closedAction: (() -> Void)?
     let cancel: (() -> Void)?
-    let displaced: ((NSData?) -> Void)?
+    let displaced: ((ReturnType) -> Void)?
     do {
       lock.lock()
       defer { lock.unlock() }
@@ -592,7 +589,7 @@ final class NativeInteropTestsPigeonEventSink<ReturnType>: @unchecked Sendable {
   fileprivate func close() {
     let cancel: (() -> Void)?
     let displaced:
-      (((NSData?) -> Void)?, ((String, String?, NSData?) -> Void)?, (() -> Void)?, (() -> Void)?)
+      (((ReturnType) -> Void)?, ((String, String?, NSData?) -> Void)?, (() -> Void)?, (() -> Void)?)
     do {
       lock.lock()
       defer { lock.unlock() }
@@ -13312,12 +13309,12 @@ protocol NativeInteropStreamHostApi: AnyObject {
       handle.cancel()
     }
   }
-  private func pigeonStartAsyncStream<Element>(
-    _ makeStream: () -> AsyncThrowingStream<Element, Error>, onData: @escaping (NSData?) -> Void,
+  private func pigeonStartAsyncStream<Element, Payload>(
+    _ makeStream: () -> AsyncThrowingStream<Element, Error>, onData: @escaping (Payload) -> Void,
     onError: @escaping (String, String?, NSData?) -> Void, onDone: @escaping () -> Void,
-    encode: @escaping @Sendable (Element) -> NSData?
+    encode: @escaping @Sendable (Element) -> Payload
   ) throws -> NativeInteropTestsPigeonStreamCancelHandle {
-    let callbacks = NativeInteropTestsPigeonFfiStreamCallbacks(
+    let callbacks = NativeInteropTestsPigeonFfiStreamCallbacks<Payload>(
       onData: onData, onError: onError, onDone: onDone)
     let taskHandle = NativeInteropTestsPigeonStreamTaskHandle()
     let cancelHandle = NativeInteropTestsPigeonStreamCancelHandle(
@@ -13497,7 +13494,7 @@ protocol NativeInteropStreamHostApi: AnyObject {
     return instance.engineKey
   }
   @objc func streamNumbers(
-    count countArg: Int64, start startArg: Int64, pigeonOnData: @escaping (NSData?) -> Void,
+    count countArg: Int64, start startArg: Int64, pigeonOnData: @escaping (Int64) -> Void,
     pigeonOnError: @escaping (String, String?, NSData?) -> Void, pigeonOnDone: @escaping () -> Void,
     wrappedError: NativeInteropTestsError
   ) -> NativeInteropTestsPigeonStreamCancelHandle? {
@@ -13508,7 +13505,7 @@ protocol NativeInteropStreamHostApi: AnyObject {
         onData: pigeonOnData,
         onError: pigeonOnError,
         onDone: pigeonOnDone,
-        encode: { event in NativeInteropTestsPigeonInteropCodec.encodeOrNil(event) }
+        encode: { event in event }
       )
     } catch let error as NativeInteropTestsError {
       wrappedError.code = error.code
@@ -13601,7 +13598,7 @@ protocol NativeInteropStreamHostApi: AnyObject {
     return nil
   }
   @objc func streamError(
-    customError customErrorArg: Bool, pigeonOnData: @escaping (NSData?) -> Void,
+    customError customErrorArg: Bool, pigeonOnData: @escaping (Int64) -> Void,
     pigeonOnError: @escaping (String, String?, NSData?) -> Void, pigeonOnDone: @escaping () -> Void,
     wrappedError: NativeInteropTestsError
   ) -> NativeInteropTestsPigeonStreamCancelHandle? {
@@ -13612,7 +13609,7 @@ protocol NativeInteropStreamHostApi: AnyObject {
         onData: pigeonOnData,
         onError: pigeonOnError,
         onDone: pigeonOnDone,
-        encode: { event in NativeInteropTestsPigeonInteropCodec.encodeOrNil(event) }
+        encode: { event in event }
       )
     } catch let error as NativeInteropTestsError {
       wrappedError.code = error.code
@@ -13626,17 +13623,16 @@ protocol NativeInteropStreamHostApi: AnyObject {
     return nil
   }
   @objc func streamViaCallback(
-    prefix prefixArg: NSString, count countArg: Int64, pigeonOnData: @escaping (NSData?) -> Void,
+    prefix prefixArg: NSString, count countArg: Int64, pigeonOnData: @escaping (String?) -> Void,
     pigeonOnError: @escaping (String, String?, NSData?) -> Void, pigeonOnDone: @escaping () -> Void,
     wrappedError: NativeInteropTestsError
   ) -> NativeInteropTestsPigeonStreamCancelHandle? {
     do {
       let activeApi = try resolveApi()
       let sink = NativeInteropTestsPigeonEventSink<String>(
-        onData: pigeonOnData,
+        onData: { event in pigeonOnData(event) },
         onError: pigeonOnError,
-        onDone: pigeonOnDone,
-        encode: { event in NativeInteropTestsPigeonInteropCodec.encodeOrNil(event) }
+        onDone: pigeonOnDone
       )
       let cancelHandle = NativeInteropTestsPigeonStreamCancelHandle(
         onCancel: { sink.close() },

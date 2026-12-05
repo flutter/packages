@@ -4018,8 +4018,12 @@ name: foobar
       dartPackageName: DEFAULT_PACKAGE_NAME,
     );
     final jniOnlyCode = jniOnlySink.toString();
-    expect(jniOnlyCode, contains('_pigeonJniStream<int>('));
-    expect(jniOnlyCode, contains('JniStreamsPigeonStreamCallback'));
+    expect(
+      jniOnlyCode,
+      contains('_pigeonJniStream<int, jni_bridge.JniStreamsPigeonIntStreamCallback, int>('),
+    );
+    expect(jniOnlyCode, contains('JniStreamsPigeonIntStreamCallback'));
+    expect(jniOnlyCode, isNot(contains('JniStreamsPigeonStreamCallback')));
     expect(jniOnlyCode, contains('JniStreamsPigeonStreamCancelHandle'));
     expect(jniOnlyCode, contains('_jniApi.getEvents(pigeonVar_callback)'));
     expect(jniOnlyCode, isNot(contains('_jniApi.events')));
@@ -4041,7 +4045,8 @@ name: foobar
     final ffiOnlyCode = ffiOnlySink.toString();
     expect(ffiOnlyCode, contains('if (_ffiApi != null) {'));
     expect(ffiOnlyCode, isNot(contains('} else if (_ffiApi != null) {')));
-    expect(ffiOnlyCode, contains('_pigeonFfiStream<int>('));
+    expect(ffiOnlyCode, contains('_pigeonFfiStream<int, Void Function(Int64), int>('));
+    expect(ffiOnlyCode, contains('ObjCBlock_ffiVoid_Int64.listener'));
     expect(ffiOnlyCode, contains('StreamsPigeonStreamCancelHandle'));
     expect(ffiOnlyCode, contains('pigeonVar_onData'));
     expect(ffiOnlyCode, contains('pigeonVar_onError'));

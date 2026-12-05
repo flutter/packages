@@ -2936,7 +2936,11 @@ void main() {
         dartPackageName: DEFAULT_PACKAGE_NAME,
       );
       final code = sink.toString();
-      expect(code, contains('interface JniStreamsPigeonStreamCallback'));
+      expect(code, contains('interface JniStreamsPigeonIntStreamCallback'));
+      expect(code, contains('fun onData(value: Long)'));
+      expect(code, contains('interface JniStreamsPigeonStringStreamCallback'));
+      expect(code, contains('fun onData(value: String?)'));
+      expect(code, isNot(contains('interface JniStreamsPigeonStreamCallback')));
       expect(code, contains('class JniStreamsPigeonStreamCancelHandle'));
       expect(code, contains('class JniStreamsPigeonEventSink<T>'));
       expect(code, contains('fun numbers(count: Long): Flow<Long>'));
@@ -2979,7 +2983,8 @@ void main() {
       );
       final code = sink.toString();
       expect(code, contains('import kotlinx.coroutines.flow.Flow'));
-      expect(code, contains('interface FlowOnlyJniPigeonStreamCallback'));
+      expect(code, contains('interface FlowOnlyJniPigeonIntStreamCallback'));
+      expect(code, isNot(contains('interface FlowOnlyJniPigeonStreamCallback')));
       expect(code, contains('class FlowOnlyJniPigeonStreamCancelHandle'));
       expect(code, isNot(contains('PigeonEventSink')));
       expect(code, isNot(contains('AtomicReference')));

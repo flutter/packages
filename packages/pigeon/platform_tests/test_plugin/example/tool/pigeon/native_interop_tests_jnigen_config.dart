@@ -15,7 +15,9 @@ void main() async {
     input: Input(
       classes: [
         'com.example.test_plugin.NativeInteropTestsError',
+        'com.example.test_plugin.NativeInteropTestsPigeonIntStreamCallback',
         'com.example.test_plugin.NativeInteropTestsPigeonStreamCallback',
+        'com.example.test_plugin.NativeInteropTestsPigeonStringStreamCallback',
         'com.example.test_plugin.NativeInteropTestsPigeonStreamCancelHandle',
         'com.example.test_plugin.NativeInteropHostIntegrationCoreApiRegistrar',
         'com.example.test_plugin.NativeInteropFlutterIntegrationCoreApiBridge',

@@ -16,7 +16,7 @@ import 'generator.dart';
 /// The current version of pigeon.
 ///
 /// This must match the version in pubspec.yaml.
-const String pigeonVersion = '31.0.0';
+const String pigeonVersion = '31.1.0';
 
 /// Default plugin package name.
 const String defaultPluginPackageName = 'dev.flutter.pigeon';
@@ -33,6 +33,70 @@ const int streamErrorFrameKind = 1;
 
 /// Wire-format frame kind tag for end-of-stream on a multiplexed `@HostApi` stream.
 const int streamDoneFrameKind = 2;
+
+/// Wire payload representation for a Native Interop `@HostApi` `Stream<T>`
+/// method's `onData` callback.
+///
+/// Non-nullable primitives (`int`, `double`, `bool`), strings (`String`,
+/// `String?`), and byte buffers (`Uint8List`, `Uint8List?`) bypass
+/// `PigeonInteropCodec` and pass values directly across JNI/FFI.
+/// All other element types (nullable primitives, enums, classes, lists, maps,
+/// etc.) are serialized through `PigeonInteropCodec`.
+enum NativeInteropStreamPayloadKind {
+  /// Non-nullable `int` (Kotlin `Long`, Swift `Int64`, Dart `int`).
+  int64,
+
+  /// Non-nullable `double` (Kotlin `Double`, Swift `Double`, Dart `double`).
+  float64,
+
+  /// Non-nullable `bool` (Kotlin `Boolean`, Swift `Bool`, Dart `bool`).
+  boolean,
+
+  /// `String` or `String?` (Kotlin `String?`, Swift `String?`, Dart `JString?` / `NSString?`).
+  string,
+
+  /// `Uint8List` or `Uint8List?` (Kotlin `ByteArray?`, Swift `NSData?`, Dart `JByteArray?` / `NSData?`).
+  bytes,
+
+  /// Any other type serialized via `PigeonInteropCodec` (`ByteArray` / `NSData?`).
+  encoded;
+
+  /// The Kotlin/JNI callback interface suffix for this payload kind.
+  String get jniCallbackInterfaceSuffix => switch (this) {
+    NativeInteropStreamPayloadKind.int64 => 'PigeonIntStreamCallback',
+    NativeInteropStreamPayloadKind.float64 => 'PigeonDoubleStreamCallback',
+    NativeInteropStreamPayloadKind.boolean => 'PigeonBoolStreamCallback',
+    NativeInteropStreamPayloadKind.string => 'PigeonStringStreamCallback',
+    NativeInteropStreamPayloadKind.bytes => 'PigeonBytesStreamCallback',
+    NativeInteropStreamPayloadKind.encoded => 'PigeonStreamCallback',
+  };
+}
+
+/// Returns the [NativeInteropStreamPayloadKind] for a streaming `@HostApi`
+/// method's element [returnType].
+NativeInteropStreamPayloadKind nativeInteropStreamPayloadKind(TypeDeclaration returnType) {
+  if (returnType.isEnum) {
+    return NativeInteropStreamPayloadKind.encoded;
+  }
+  return switch (returnType.baseName) {
+    'int' when !returnType.isNullable => NativeInteropStreamPayloadKind.int64,
+    'double' when !returnType.isNullable => NativeInteropStreamPayloadKind.float64,
+    'bool' when !returnType.isNullable => NativeInteropStreamPayloadKind.boolean,
+    'String' => NativeInteropStreamPayloadKind.string,
+    'Uint8List' => NativeInteropStreamPayloadKind.bytes,
+    _ => NativeInteropStreamPayloadKind.encoded,
+  };
+}
+
+/// Returns the set of [NativeInteropStreamPayloadKind]s used by streaming
+/// `@HostApi` methods in [root], in declaration order.
+Set<NativeInteropStreamPayloadKind> nativeInteropStreamPayloadKinds(Root root) {
+  return <NativeInteropStreamPayloadKind>{
+    for (final AstHostApi api in root.apis.whereType<AstHostApi>())
+      for (final Method method in api.methods)
+        if (method.isStream) nativeInteropStreamPayloadKind(method.returnType),
+  };
+}
 
 /// How native interop (`KotlinOptions.useJni` and `SwiftOptions.useFfi`) moves
 /// values between Dart and the host platform.

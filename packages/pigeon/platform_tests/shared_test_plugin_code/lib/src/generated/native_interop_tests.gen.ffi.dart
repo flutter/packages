@@ -210,6 +210,20 @@ external ffi.Pointer<objc.ObjCObjectImpl> _julz8q_protocolTrampoline_zi5eed(
     ffi.Pointer<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<objc.ObjCObjectImpl> args)>>,
   )
 >(isLeaf: true)
+external ffi.Pointer<objc.ObjCBlockImpl> _julz8q_wrapBlockingBlock_17gvxvj(
+  int port,
+  ffi.Pointer<objc.DOBJC_Context> context,
+  ffi.Pointer<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<objc.ObjCObjectImpl> args)>>
+  directInvoke,
+);
+
+@ffi.Native<
+  ffi.Pointer<objc.ObjCBlockImpl> Function(
+    ffi.Int64,
+    ffi.Pointer<objc.DOBJC_Context>,
+    ffi.Pointer<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<objc.ObjCObjectImpl> args)>>,
+  )
+>(isLeaf: true)
 external ffi.Pointer<objc.ObjCBlockImpl> _julz8q_wrapBlockingBlock_18v1jvf(
   int port,
   ffi.Pointer<objc.DOBJC_Context> context,
@@ -327,6 +341,14 @@ external ffi.Pointer<objc.ObjCBlockImpl> _julz8q_wrapBlockingBlock_ymbgmo(
   ffi.Pointer<objc.DOBJC_Context> context,
   ffi.Pointer<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<objc.ObjCObjectImpl> args)>>
   directInvoke,
+);
+
+@ffi.Native<ffi.Pointer<objc.ObjCBlockImpl> Function(ffi.Int64, ffi.Pointer<objc.DOBJC_Context>)>(
+  isLeaf: true,
+)
+external ffi.Pointer<objc.ObjCBlockImpl> _julz8q_wrapListenerBlock_17gvxvj(
+  int port,
+  ffi.Pointer<objc.DOBJC_Context> context,
 );
 
 @ffi.Native<ffi.Pointer<objc.ObjCBlockImpl> Function(ffi.Int64, ffi.Pointer<objc.DOBJC_Context>)>(
@@ -21296,7 +21318,7 @@ extension NativeInteropStreamHostApiSetup$Methods on NativeInteropStreamHostApiS
   /// streamErrorWithCustomError:pigeonOnData:pigeonOnError:pigeonOnDone:wrappedError:
   NativeInteropTestsPigeonStreamCancelHandle? streamErrorWithCustomError(
     bool customErrorArg, {
-    required objc.ObjCBlock<ffi.Void Function(objc.NSData?)> pigeonOnData,
+    required objc.ObjCBlock<ffi.Void Function(ffi.Int64)> pigeonOnData,
     required objc.ObjCBlock<ffi.Void Function(objc.NSString, objc.NSString?, objc.NSData?)>
     pigeonOnError,
     required objc.ObjCBlock<ffi.Void Function()> pigeonOnDone,
@@ -21351,7 +21373,7 @@ extension NativeInteropStreamHostApiSetup$Methods on NativeInteropStreamHostApiS
   NativeInteropTestsPigeonStreamCancelHandle? streamNumbersWithCount(
     int countArg, {
     required int start,
-    required objc.ObjCBlock<ffi.Void Function(objc.NSData?)> pigeonOnData,
+    required objc.ObjCBlock<ffi.Void Function(ffi.Int64)> pigeonOnData,
     required objc.ObjCBlock<ffi.Void Function(objc.NSString, objc.NSString?, objc.NSData?)>
     pigeonOnError,
     required objc.ObjCBlock<ffi.Void Function()> pigeonOnDone,
@@ -21436,7 +21458,7 @@ extension NativeInteropStreamHostApiSetup$Methods on NativeInteropStreamHostApiS
   NativeInteropTestsPigeonStreamCancelHandle? streamViaCallbackWithPrefix(
     objc.NSString prefixArg, {
     required int count,
-    required objc.ObjCBlock<ffi.Void Function(objc.NSData?)> pigeonOnData,
+    required objc.ObjCBlock<ffi.Void Function(objc.NSString?)> pigeonOnData,
     required objc.ObjCBlock<ffi.Void Function(objc.NSString, objc.NSString?, objc.NSData?)>
     pigeonOnError,
     required objc.ObjCBlock<ffi.Void Function()> pigeonOnDone,
@@ -24335,6 +24357,127 @@ extension ObjCBlock_ffiVoid$CallExtension on objc.ObjCBlock<ffi.Void Function()>
     return ref.pointer.ref.invoke
         .cast<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<objc.ObjCBlockImpl> block)>>()
         .asFunction<void Function(ffi.Pointer<objc.ObjCBlockImpl>)>()(ref.pointer);
+  }
+}
+
+/// Construction methods for `objc.ObjCBlock<ffi.Void Function(ffi.Int64)>`.
+abstract final class ObjCBlock_ffiVoid_Int64 {
+  /// Returns a block that wraps the given raw block pointer.
+  static objc.ObjCBlock<ffi.Void Function(ffi.Int64)> fromPointer(
+    ffi.Pointer<objc.ObjCBlockImpl> pointer, {
+    bool retain = false,
+    bool release = false,
+  }) => objc.ObjCBlock<ffi.Void Function(ffi.Int64)>(pointer, retain: retain, release: release);
+
+  /// Creates a block from a C function pointer.
+  ///
+  /// This block must be invoked by native code running on the same thread as
+  /// the isolate that registered it. Invoking the block on the wrong thread
+  /// will result in a crash.
+  static objc.ObjCBlock<ffi.Void Function(ffi.Int64)> fromFunctionPointer(
+    ffi.Pointer<ffi.NativeFunction<ffi.Void Function(ffi.Int64 arg0)>> ptr,
+  ) => objc.ObjCBlock<ffi.Void Function(ffi.Int64)>(
+    objc.newPointerBlock(_fnPtrCallable, ptr.cast()),
+    retain: false,
+    release: true,
+  );
+
+  /// Creates a block from a Dart function.
+  ///
+  /// This block must be invoked by native code running on the same thread as
+  /// the isolate that registered it. Invoking the block on the wrong thread
+  /// will result in a crash.
+  ///
+  /// If `keepIsolateAlive` is true, this block will keep this isolate alive
+  /// until it is garbage collected by both Dart and ObjC.
+  static objc.ObjCBlock<ffi.Void Function(ffi.Int64)> fromFunction(
+    void Function(int) fn, {
+    bool keepIsolateAlive = true,
+  }) => objc.ObjCBlock<ffi.Void Function(ffi.Int64)>(
+    objc.newClosureBlock(_closureCallable, (int arg0) {
+      return fn(arg0);
+    }, keepIsolateAlive),
+    retain: false,
+    release: true,
+  );
+
+  /// Creates a listener block from a Dart function.
+  ///
+  /// This block can be invoked from any thread, but only supports void
+  /// functions, and is not run synchronously. Async functions (ie returning
+  /// Future<void>) are not supported.
+  ///
+  /// If `keepIsolateAlive` is true, this block will keep this isolate alive
+  /// until it is garbage collected by both Dart and ObjC.
+  static objc.ObjCBlock<ffi.Void Function(ffi.Int64)> listener(
+    void Function(int) fn, {
+    bool keepIsolateAlive = true,
+  }) {
+    return objc.ObjCBlock<ffi.Void Function(ffi.Int64)>(
+      objc.newBlockPort(_julz8q_wrapListenerBlock_17gvxvj, (
+        ffi.Pointer<objc.ObjCObjectImpl> rawArgs,
+      ) {
+        final args = _BlockArgs_1eoj6t1.fromPointer(rawArgs, retain: false, release: false);
+
+        fn(args.arg0);
+      }, keepIsolateAlive),
+      retain: false,
+      release: true,
+    );
+  }
+
+  /// Creates a blocking block from a Dart function.
+  ///
+  /// This callback can be invoked from any native thread, and will block the
+  /// caller until the callback is handled by the Dart isolate that created
+  /// the block. Async functions (ie returning Future<void>) are not supported.
+  ///
+  /// If `keepIsolateAlive` is true, this block will keep this isolate alive
+  /// until it is garbage collected by both Dart and ObjC. If the owner isolate
+  /// has shut down, and the block is invoked by native code, it may block
+  /// indefinitely, or have other undefined behavior.
+  static objc.ObjCBlock<ffi.Void Function(ffi.Int64)> blocking(
+    void Function(int) fn, {
+    bool keepIsolateAlive = true,
+  }) {
+    return objc.ObjCBlock<ffi.Void Function(ffi.Int64)>(
+      objc.newBlockingBlockPort(_julz8q_wrapBlockingBlock_17gvxvj, (
+        ffi.Pointer<objc.ObjCObjectImpl> rawArgs,
+      ) {
+        final args = _BlockArgs_1eoj6t1.fromPointer(rawArgs, retain: false, release: false);
+
+        fn(args.arg0);
+      }, keepIsolateAlive),
+      retain: false,
+      release: true,
+    );
+  }
+
+  static void _fnPtrTrampoline(ffi.Pointer<objc.ObjCBlockImpl> block, int arg0) => block.ref.target
+      .cast<ffi.NativeFunction<ffi.Void Function(ffi.Int64 arg0)>>()
+      .asFunction<void Function(int)>()(arg0);
+  static ffi.Pointer<ffi.Void> _fnPtrCallable =
+      ffi.Pointer.fromFunction<ffi.Void Function(ffi.Pointer<objc.ObjCBlockImpl>, ffi.Int64)>(
+        _fnPtrTrampoline,
+      ).cast();
+  static void _closureTrampoline(ffi.Pointer<objc.ObjCBlockImpl> block, int arg0) =>
+      (objc.getBlockClosure(block) as void Function(int))(arg0);
+  static ffi.Pointer<ffi.Void> _closureCallable =
+      ffi.Pointer.fromFunction<ffi.Void Function(ffi.Pointer<objc.ObjCBlockImpl>, ffi.Int64)>(
+        _closureTrampoline,
+      ).cast();
+}
+
+/// Call operator for `objc.ObjCBlock<ffi.Void Function(ffi.Int64)>`.
+extension ObjCBlock_ffiVoid_Int64$CallExtension on objc.ObjCBlock<ffi.Void Function(ffi.Int64)> {
+  void call(int arg0) {
+    return ref.pointer.ref.invoke
+        .cast<
+          ffi.NativeFunction<
+            ffi.Void Function(ffi.Pointer<objc.ObjCBlockImpl> block, ffi.Int64 arg0)
+          >
+        >()
+        .asFunction<void Function(ffi.Pointer<objc.ObjCBlockImpl>, int)>()(ref.pointer, arg0);
   }
 }
 
@@ -28267,6 +28410,34 @@ extension _BlockArgs_12qasvt$Methods on _BlockArgs_12qasvt {
   }
 }
 
+extension type _BlockArgs_1eoj6t1._(objc.ObjCObject object$) implements objc.ObjCObject {
+  /// Constructs a [_BlockArgs_1eoj6t1] that points to the same underlying object as [other].
+  _BlockArgs_1eoj6t1.as(objc.ObjCObject other) : object$ = other {
+    assert(isA(object$));
+  }
+
+  /// Constructs a [_BlockArgs_1eoj6t1] that wraps the given raw object pointer.
+  _BlockArgs_1eoj6t1.fromPointer(
+    ffi.Pointer<objc.ObjCObjectImpl> other, {
+    bool retain = false,
+    bool release = false,
+  }) : object$ = objc.ObjCObject(other, retain: retain, release: release) {
+    assert(isA(object$));
+  }
+
+  /// Returns whether [obj] is an instance of [_BlockArgs_1eoj6t1].
+  static bool isA(objc.ObjCObject? obj) => obj == null
+      ? false
+      : _objc_msgSend_19nvye5(obj.ref.pointer, _sel_isKindOfClass_, _class__BlockArgs_1eoj6t1);
+}
+
+extension _BlockArgs_1eoj6t1$Methods on _BlockArgs_1eoj6t1 {
+  int get arg0 {
+    final _$$ref = object$.ref;
+    return _objc_msgSend_pysgoz(_$$ref.pointer, _sel_arg0);
+  }
+}
+
 extension type _BlockArgs_1narc9q._(objc.ObjCObject object$) implements objc.ObjCObject {
   /// Constructs a [_BlockArgs_1narc9q] that points to the same underlying object as [other].
   _BlockArgs_1narc9q.as(objc.ObjCObject other) : object$ = other {
@@ -29102,6 +29273,13 @@ final _class__BlockArgs_12qasvt = objc.getClass(
   "_julz8q_BlockArgs_xtuoz7",
   () =>
       ffi.Native.addressOf<ffi.Pointer<objc.ObjCObjectImpl>>(_class__BlockArgs_12qasvt_raw).cast(),
+);
+@ffi.Native<ffi.Pointer<objc.ObjCObjectImpl>>(symbol: 'OBJC_CLASS_\$__julz8q_BlockArgs_17gvxvj')
+external ffi.Pointer<objc.ObjCObjectImpl> _class__BlockArgs_1eoj6t1_raw;
+final _class__BlockArgs_1eoj6t1 = objc.getClass(
+  "_julz8q_BlockArgs_17gvxvj",
+  () =>
+      ffi.Native.addressOf<ffi.Pointer<objc.ObjCObjectImpl>>(_class__BlockArgs_1eoj6t1_raw).cast(),
 );
 @ffi.Native<ffi.Pointer<objc.ObjCObjectImpl>>(symbol: 'OBJC_CLASS_\$__julz8q_BlockArgs_bklti2')
 external ffi.Pointer<objc.ObjCObjectImpl> _class__BlockArgs_1narc9q_raw;

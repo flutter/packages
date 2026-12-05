@@ -2763,11 +2763,11 @@ if (wrapped == nil) {
           });
           if (apiHasAsyncStream) {
             indent.writeScoped(
-              'private func pigeonStartAsyncStream<Element>(_ makeStream: () -> AsyncThrowingStream<Element, Error>, onData: @escaping (NSData?) -> Void, onError: @escaping (String, String?, NSData?) -> Void, onDone: @escaping () -> Void, encode: @escaping @Sendable (Element) -> NSData?) throws -> ${prefix}PigeonStreamCancelHandle {',
+              'private func pigeonStartAsyncStream<Element, Payload>(_ makeStream: () -> AsyncThrowingStream<Element, Error>, onData: @escaping (Payload) -> Void, onError: @escaping (String, String?, NSData?) -> Void, onDone: @escaping () -> Void, encode: @escaping @Sendable (Element) -> Payload) throws -> ${prefix}PigeonStreamCancelHandle {',
               '}',
               () {
                 indent.writeln(
-                  'let callbacks = ${prefix}PigeonFfiStreamCallbacks(onData: onData, onError: onError, onDone: onDone)',
+                  'let callbacks = ${prefix}PigeonFfiStreamCallbacks<Payload>(onData: onData, onError: onError, onDone: onDone)',
                 );
                 indent.writeln('let taskHandle = ${prefix}PigeonStreamTaskHandle()');
                 indent.writeScoped(
@@ -2958,8 +2958,18 @@ if (wrapped == nil) {
         );
       }
     }
+    final NativeInteropStreamPayloadKind payloadKind = nativeInteropStreamPayloadKind(
+      method.returnType,
+    );
+    final String onDataParamType = switch (payloadKind) {
+      NativeInteropStreamPayloadKind.int64 => 'Int64',
+      NativeInteropStreamPayloadKind.float64 => 'Double',
+      NativeInteropStreamPayloadKind.boolean => 'Bool',
+      NativeInteropStreamPayloadKind.string => 'String?',
+      NativeInteropStreamPayloadKind.bytes || NativeInteropStreamPayloadKind.encoded => 'NSData?',
+    };
     paramParts.addAll(<String>[
-      'pigeonOnData: @escaping (NSData?) -> Void',
+      'pigeonOnData: @escaping ($onDataParamType) -> Void',
       'pigeonOnError: @escaping (String, String?, NSData?) -> Void',
       'pigeonOnDone: @escaping () -> Void',
       'wrappedError: $errorClassName',
@@ -3000,14 +3010,27 @@ if (wrapped == nil) {
             method.returnType,
             ffiTypedData: true,
           );
-          final String encodeEvent = _swiftInteropEncode('event', method.returnType, codec);
+          final String encodeEvent = switch (payloadKind) {
+            NativeInteropStreamPayloadKind.int64 ||
+            NativeInteropStreamPayloadKind.float64 ||
+            NativeInteropStreamPayloadKind.boolean ||
+            NativeInteropStreamPayloadKind.string => 'event',
+            NativeInteropStreamPayloadKind.bytes =>
+              method.returnType.isNullable
+                  ? 'event.map { $codec.data(\$0) }'
+                  : '$codec.data(event)',
+            NativeInteropStreamPayloadKind.encoded => _swiftInteropEncode(
+              'event',
+              method.returnType,
+              codec,
+            ),
+          };
 
           if (method.isAsynchronousCallback) {
             indent.writeScoped('let sink = ${prefix}PigeonEventSink<$elementType>(', ')', () {
-              indent.writeln('onData: pigeonOnData,');
+              indent.writeln('onData: { event in pigeonOnData($encodeEvent) },');
               indent.writeln('onError: pigeonOnError,');
-              indent.writeln('onDone: pigeonOnDone,');
-              indent.writeln('encode: { event in $encodeEvent }');
+              indent.writeln('onDone: pigeonOnDone');
             });
             indent.writeScoped('let cancelHandle = ${prefix}PigeonStreamCancelHandle(', ')', () {
               indent.writeln('onCancel: { sink.close() },');
@@ -4490,15 +4513,15 @@ private final class ${prefix}PigeonStreamTaskHandle: @unchecked Sendable {
       _writeAsyncStreamHelpers(indent);
       indent.newln();
       indent.format('''
-private final class ${prefix}PigeonFfiStreamCallbacks: @unchecked Sendable {
+private final class ${prefix}PigeonFfiStreamCallbacks<Payload>: @unchecked Sendable {
   private let lock = NSLock()
   private var terminated = false
-  private var onData: ((NSData?) -> Void)?
+  private var onData: ((Payload) -> Void)?
   private var onError: ((String, String?, NSData?) -> Void)?
   private var onDone: (() -> Void)?
 
   init(
-    onData: @escaping (NSData?) -> Void,
+    onData: @escaping (Payload) -> Void,
     onError: @escaping (String, String?, NSData?) -> Void,
     onDone: @escaping () -> Void
   ) {
@@ -4507,8 +4530,8 @@ private final class ${prefix}PigeonFfiStreamCallbacks: @unchecked Sendable {
     self.onDone = onDone
   }
 
-  func sendData(_ data: NSData?) {
-    let callback: ((NSData?) -> Void)?
+  func sendData(_ data: Payload) {
+    let callback: ((Payload) -> Void)?
     do {
       lock.lock()
       defer { lock.unlock() }
@@ -4532,12 +4555,12 @@ private final class ${prefix}PigeonFfiStreamCallbacks: @unchecked Sendable {
 
   private func terminate(
     _ deliver: (
-      ((NSData?) -> Void)?,
+      ((Payload) -> Void)?,
       ((String, String?, NSData?) -> Void)?,
       (() -> Void)?
     ) -> Void
   ) {
-    let capturedData: ((NSData?) -> Void)?
+    let capturedData: ((Payload) -> Void)?
     let capturedError: ((String, String?, NSData?) -> Void)?
     let capturedDone: (() -> Void)?
     do {
@@ -4568,8 +4591,7 @@ private final class ${prefix}PigeonFfiStreamCallbacks: @unchecked Sendable {
 /// errors, or completion back to Dart over FFI.
 final class ${prefix}PigeonEventSink<ReturnType>: @unchecked Sendable {
   private let lock = NSLock()
-  private let encode: (ReturnType) -> NSData?
-  private var onData: ((NSData?) -> Void)?
+  private var onData: ((ReturnType) -> Void)?
   private var onError: ((String, String?, NSData?) -> Void)?
   private var onDone: (() -> Void)?
   private var onClosed: (() -> Void)?
@@ -4577,15 +4599,13 @@ final class ${prefix}PigeonEventSink<ReturnType>: @unchecked Sendable {
   private var terminated = false
 
   fileprivate init(
-    onData: @escaping (NSData?) -> Void,
+    onData: @escaping (ReturnType) -> Void,
     onError: @escaping (String, String?, NSData?) -> Void,
-    onDone: @escaping () -> Void,
-    encode: @escaping (ReturnType) -> NSData?
+    onDone: @escaping () -> Void
   ) {
     self.onData = onData
     self.onError = onError
     self.onDone = onDone
-    self.encode = encode
   }
 
   fileprivate func attachOnClosed(_ onClosed: @escaping () -> Void) {
@@ -4615,14 +4635,14 @@ final class ${prefix}PigeonEventSink<ReturnType>: @unchecked Sendable {
   }
 
   func success(_ value: ReturnType) {
-    let callback: ((NSData?) -> Void)?
+    let callback: ((ReturnType) -> Void)?
     do {
       lock.lock()
       defer { lock.unlock() }
       guard !terminated else { return }
       callback = onData
     }
-    callback?(encode(value))
+    callback?(value)
   }
 
   func error(code: String, message: String? = nil, details: Any? = nil) {
@@ -4640,7 +4660,7 @@ final class ${prefix}PigeonEventSink<ReturnType>: @unchecked Sendable {
     let capturedDone: (() -> Void)?
     let closedAction: (() -> Void)?
     let cancel: (() -> Void)?
-    let displaced: ((NSData?) -> Void)?
+    let displaced: ((ReturnType) -> Void)?
     do {
       lock.lock()
       defer { lock.unlock() }
@@ -4666,7 +4686,7 @@ final class ${prefix}PigeonEventSink<ReturnType>: @unchecked Sendable {
 
   fileprivate func close() {
     let cancel: (() -> Void)?
-    let displaced: (((NSData?) -> Void)?, ((String, String?, NSData?) -> Void)?, (() -> Void)?, (() -> Void)?)
+    let displaced: (((ReturnType) -> Void)?, ((String, String?, NSData?) -> Void)?, (() -> Void)?, (() -> Void)?)
     do {
       lock.lock()
       defer { lock.unlock() }

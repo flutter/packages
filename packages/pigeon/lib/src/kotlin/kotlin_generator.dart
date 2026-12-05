@@ -1444,7 +1444,7 @@ This is called by the generated Dart code and is not intended for direct use.'''
           indent.newln();
           if (apiHasFlowStream) {
             indent.writeScoped(
-              'private fun <T> pigeonCollectFlow(callback: ${prefix}PigeonStreamCallback, makeFlow: () -> Flow<T>): ${prefix}PigeonStreamCancelHandle {',
+              'private fun <T> pigeonCollectFlow(onData: (T) -> Unit, onError: (String, String?, ByteArray?) -> Unit, onDone: () -> Unit, makeFlow: () -> Flow<T>): ${prefix}PigeonStreamCancelHandle {',
               '}',
               () {
                 indent.writeln('val active = AtomicBoolean(true)');
@@ -1464,7 +1464,7 @@ This is called by the generated Dart code and is not intended for direct use.'''
                 indent.writeScoped('fun reportThrowable(e: Throwable) {', '}', () {
                   indent.writeScoped('if (active.compareAndSet(true, false)) {', '}', () {
                     indent.writeln('pigeonUntrackStream(handle)');
-                    indent.writeScoped('callback.onError(', ')', () {
+                    indent.writeScoped('onError(', ')', () {
                       indent.writeln('e.javaClass.simpleName,');
                       indent.writeln('e.toString(),');
                       indent.writeln(
@@ -1490,12 +1490,12 @@ This is called by the generated Dart code and is not intended for direct use.'''
                       indent.writeScoped('flow.collect { value ->', '}', () {
                         indent.writeln('ensureActive()');
                         indent.writeScoped('if (active.get()) {', '}', () {
-                          indent.writeln('callback.onData($codec.encode(value))');
+                          indent.writeln('onData(value)');
                         });
                       });
                       indent.writeScoped('if (active.compareAndSet(true, false)) {', '}', () {
                         indent.writeln('pigeonUntrackStream(handle)');
-                        indent.writeln('callback.onDone()');
+                        indent.writeln('onDone()');
                       });
                     }, addTrailingNewline: false);
                     indent.addScoped(' catch (e: CancellationException) {', '}', () {
@@ -1505,9 +1505,16 @@ This is called by the generated Dart code and is not intended for direct use.'''
                     indent.addScoped(' catch (e: $errorClassName) {', '}', () {
                       indent.writeScoped('if (active.compareAndSet(true, false)) {', '}', () {
                         indent.writeln('pigeonUntrackStream(handle)');
-                        indent.writeln(
-                          'callback.onError(e.code, e.message, $codec.encodeOrNull(e.details))',
-                        );
+                        indent.writeScoped('try {', '}', () {
+                          indent.writeln(
+                            'onError(e.code, e.message, $codec.encodeOrNull(e.details))',
+                          );
+                        }, addTrailingNewline: false);
+                        indent.addScoped(' catch (encodeError: Throwable) {', '}', () {
+                          indent.writeln(
+                            'onError(encodeError.javaClass.simpleName, encodeError.toString(), null)',
+                          );
+                        });
                       });
                     }, addTrailingNewline: false);
                     indent.addScoped(' catch (e: Throwable) {', '}', () {
@@ -1587,7 +1594,13 @@ This is called by the generated Dart code and is not intended for direct use.'''
     final String prefix = generatorOptions.fileSpecificClassNameComponent ?? '';
     final String codec = _interopCodecName(generatorOptions);
     final String errorClassName = _getErrorClassName(generatorOptions);
-    final callbackType = '${prefix}PigeonStreamCallback';
+    final NativeInteropStreamPayloadKind payloadKind = nativeInteropStreamPayloadKind(
+      method.returnType,
+    );
+    final callbackType = '$prefix${payloadKind.jniCallbackInterfaceSuffix}';
+    final onDataExpr = payloadKind == NativeInteropStreamPayloadKind.encoded
+        ? '{ pigeonCallback.onData($codec.encode(it)) }'
+        : '{ pigeonCallback.onData(it) }';
     final handleType = '${prefix}PigeonStreamCancelHandle';
     final String baseParams = hybrid
         ? _hybridEntryPointParameters(method.parameters)
@@ -1611,7 +1624,7 @@ This is called by the generated Dart code and is not intended for direct use.'''
         if (method.isAsynchronousCallback) {
           final String elementType = _nullSafeKotlinTypeForDartType(method.returnType);
           indent.writeln(
-            'val ${varNamePrefix}sink = ${prefix}PigeonEventSink<$elementType>(pigeonCallback)',
+            'val ${varNamePrefix}sink = ${prefix}PigeonEventSink<$elementType>($onDataExpr, pigeonCallback::onError, pigeonCallback::onDone)',
           );
           indent.writeln(
             'val ${varNamePrefix}handle = pigeonTrackStream { ${varNamePrefix}sink.close() }',
@@ -1634,7 +1647,7 @@ This is called by the generated Dart code and is not intended for direct use.'''
           });
         } else {
           indent.writeln(
-            'return pigeonCollectFlow(pigeonCallback) { ${varNamePrefix}api.${method.name}(${arguments.join(', ')}) }',
+            'return pigeonCollectFlow($onDataExpr, pigeonCallback::onError, pigeonCallback::onDone) { ${varNamePrefix}api.${method.name}(${arguments.join(', ')}) }',
           );
         }
       }, addTrailingNewline: false);
@@ -2529,19 +2542,30 @@ private fun keyOfMessenger(messenger: Any): Long {
     final String codec = _interopCodecName(generatorOptions);
     final String errorClassName = _getErrorClassName(generatorOptions);
     final bool hybrid = generatorOptions.useJniHybrid;
-    indent.newln();
-    indent.format('''
+    for (final NativeInteropStreamPayloadKind kind in nativeInteropStreamPayloadKinds(root)) {
+      final String onDataParam = switch (kind) {
+        NativeInteropStreamPayloadKind.int64 => 'value: Long',
+        NativeInteropStreamPayloadKind.float64 => 'value: Double',
+        NativeInteropStreamPayloadKind.boolean => 'value: Boolean',
+        NativeInteropStreamPayloadKind.string => 'value: String?',
+        NativeInteropStreamPayloadKind.bytes => 'value: ByteArray?',
+        NativeInteropStreamPayloadKind.encoded => 'encodedValue: ByteArray',
+      };
+      indent.newln();
+      indent.format('''
 /**
  * JNI bridge callback used by generated Dart code to receive stream events.
  * Not intended for direct use.
  */
 @Keep
-interface ${prefix}PigeonStreamCallback {
-  fun onData(encodedValue: ByteArray)
+interface $prefix${kind.jniCallbackInterfaceSuffix} {
+  fun onData($onDataParam)
   fun onError(code: String, message: String?, encodedDetails: ByteArray?)
   fun onDone()
-}
-
+}''');
+    }
+    indent.newln();
+    indent.format('''
 /**
  * JNI handle returned to generated Dart code to cancel an active stream.
  * Not intended for direct use.
@@ -2586,9 +2610,17 @@ try {
  * errors, or completion back to Dart over JNI.
  */
 class ${prefix}PigeonEventSink<T> internal constructor(
-    callback: ${prefix}PigeonStreamCallback,
+    onData: (T) -> Unit,
+    onError: (String, String?, ByteArray?) -> Unit,
+    onDone: () -> Unit,
 ) {
-  private val callbackRef = AtomicReference<${prefix}PigeonStreamCallback?>(callback)
+  private class Callbacks<T>(
+      val onData: (T) -> Unit,
+      val onError: (String, String?, ByteArray?) -> Unit,
+      val onDone: () -> Unit,
+  )
+
+  private val callbacksRef = AtomicReference<Callbacks<T>?>(Callbacks(onData, onError, onDone))
   private val cancelLock = Any()
   @Volatile private var terminated = false
   private var onClosed: (() -> Unit)? = null
@@ -2620,34 +2652,37 @@ class ${prefix}PigeonEventSink<T> internal constructor(
 
   fun success(value: T) {
     if (terminated) return
-    val callback = callbackRef.get() ?: return
-    callback.onData($codec.encode(value))
+    val callbacks = callbacksRef.get() ?: return
+    callbacks.onData(value)
   }
 
   fun error(code: String, message: String? = null, details: Any? = null) {
-    terminate { callback -> callback.onError(code, message, $codec.encodeOrNull(details)) }
+    terminate { callbacks -> callbacks.onError(code, message, $codec.encodeOrNull(details)) }
   }
 
   fun endOfStream() {
-    terminate { callback -> callback.onDone() }
+    terminate { callbacks -> callbacks.onDone() }
   }
 
-  private inline fun terminate(send: (${prefix}PigeonStreamCallback) -> Unit) {
-    var callback: ${prefix}PigeonStreamCallback? = null
+  private inline fun terminate(send: (Callbacks<T>) -> Unit) {
+    var callbacks: Callbacks<T>? = null
     var closedHook: (() -> Unit)? = null
     var toClose: AutoCloseable? = null
     kotlin.synchronized(cancelLock) {
       if (terminated) return
       terminated = true
-      callback = callbackRef.getAndSet(null)
+      callbacks = callbacksRef.getAndSet(null)
       closedHook = onClosed
       onClosed = null
       toClose = closeable
       closeable = null
     }
     closedHook?.invoke()
-    callback?.let(send)
-    toClose?.close()
+    try {
+      callbacks?.let(send)
+    } finally {
+      toClose?.close()
+    }
   }
 
   internal fun close() {
@@ -2655,7 +2690,7 @@ class ${prefix}PigeonEventSink<T> internal constructor(
         kotlin.synchronized(cancelLock) {
           if (terminated) return
           terminated = true
-          callbackRef.set(null)
+          callbacksRef.set(null)
           onClosed = null
           val current = closeable
           closeable = null

@@ -2881,7 +2881,9 @@ void main() {
         contains('func events(sink: FfiStreamsPigeonEventSink<String>) -> (() -> Void)?'),
       );
       expect(code, contains('setup.pigeonCancelAllStreams()'));
-      expect(code, contains('private func pigeonStartAsyncStream<Element>('));
+      expect(code, contains('private func pigeonStartAsyncStream<Element, Payload>('));
+      expect(code, contains('pigeonOnData: @escaping (Int64) -> Void'));
+      expect(code, contains('pigeonOnData: @escaping (String?) -> Void'));
       expect(code, contains('"unregistered-instance"'));
       expect(code, isNot(contains('handleRef')));
       expect(code, isNot(contains('FlutterBasicMessageChannel')));
