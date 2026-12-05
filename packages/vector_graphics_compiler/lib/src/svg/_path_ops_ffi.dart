@@ -27,7 +27,8 @@ class Path implements PathProxy {
   /// Creates a copy of this path.
   factory Path.from(Path other) {
     final result = Path(other.fillType);
-    other.replay(result);
+    // A reset would also discard the fill type.
+    other.replay(result, reset: false);
     return result;
   }
 
