@@ -25,7 +25,7 @@ abstract base class ImagePickerPlatform {
   /// call [getLostData] when your app relaunches to retrieve the lost data.
   ///
   /// If no images or videos were picked, the return value is an empty list.
-  Future<List<XFile>> pickMedia({required MediaPickerOptions options}) {
+  Future<List<XFile>> pickMedia({required MediaPickerOptions options}) async {
     throw UnimplementedError('pickMedia() has not been implemented.');
   }
 
@@ -45,7 +45,7 @@ abstract base class ImagePickerPlatform {
   Future<XFile?> pickVideo({
     required ImageSource source,
     VideoPickerOptions options = const VideoPickerOptions(),
-  }) {
+  }) async {
     throw UnimplementedError('pickVideo() has not been implemented.');
   }
 
@@ -67,7 +67,7 @@ abstract base class ImagePickerPlatform {
   /// * [LostDataResponse], for what's included in the response.
   /// * [Android Activity Lifecycle](https://developer.android.com/reference/android/app/Activity.html), for more
   ///   information on MainActivity destruction.
-  Future<LostDataResponse> getLostData() {
+  Future<LostDataResponse> getLostData() async {
     throw UnimplementedError('getLostData() has not been implemented.');
   }
 
@@ -91,7 +91,7 @@ abstract base class ImagePickerPlatform {
   Future<XFile?> pickImage({
     required ImageSource source,
     ImagePickerOptions options = const ImagePickerOptions(),
-  }) {
+  }) async {
     throw UnimplementedError('pickImage() has not been implemented.');
   }
 
@@ -119,7 +119,7 @@ abstract base class ImagePickerPlatform {
   /// If no videos were picked, returns an empty list.
   Future<List<XFile>> pickMultiVideo({
     MultiVideoPickerOptions options = const MultiVideoPickerOptions(),
-  }) {
+  }) async {
     throw UnimplementedError('pickMultiVideo() has not been implemented.');
   }
 
