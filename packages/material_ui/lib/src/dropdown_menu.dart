@@ -813,6 +813,10 @@ class _DropdownMenuState<T> extends State<DropdownMenu<T>> {
   bool? _focusNodeCanRequestFocus;
   WidgetStatesController? _highlightedItemStatesController;
 
+  FocusNode? _localFocusNode;
+  FocusNode get _effectiveFocusNode =>
+      widget.focusNode ?? (_localFocusNode ??= FocusNode(debugLabel: '${widget.runtimeType}'));
+
   FocusNode? _localTrailingIconButtonFocusNode;
   FocusNode get _trailingIconButtonFocusNode =>
       widget.trailingIconFocusNode ?? (_localTrailingIconButtonFocusNode ??= FocusNode());
@@ -843,6 +847,8 @@ class _DropdownMenuState<T> extends State<DropdownMenu<T>> {
     _localTextEditingController?.dispose();
     _localTextEditingController = null;
     _internalFocusNode.dispose();
+    _localFocusNode?.dispose();
+    _localFocusNode = null;
     _localTrailingIconButtonFocusNode?.dispose();
     _localTrailingIconButtonFocusNode = null;
     _highlightedItemStatesController?.dispose();
@@ -855,6 +861,10 @@ class _DropdownMenuState<T> extends State<DropdownMenu<T>> {
     if (oldWidget.controller != widget.controller) {
       _localTextEditingController?.dispose();
       _localTextEditingController = null;
+    }
+    if (oldWidget.focusNode != widget.focusNode) {
+      _localFocusNode?.dispose();
+      _localFocusNode = null;
     }
     if (oldWidget.enableFilter != widget.enableFilter) {
       if (!widget.enableFilter) {
@@ -1373,7 +1383,7 @@ class _DropdownMenuState<T> extends State<DropdownMenu<T>> {
               key: _anchorKey,
               enabled: widget.enabled,
               mouseCursor: effectiveMouseCursor,
-              focusNode: widget.focusNode,
+              focusNode: _effectiveFocusNode,
               canRequestFocus: canRequestFocus(),
               enableInteractiveSelection: !isButton,
               readOnly: isButton,
