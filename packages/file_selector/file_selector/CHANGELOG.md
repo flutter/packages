@@ -1,5 +1,6 @@
-## NEXT
+## 1.2.0
 
+* Adds optional `context` parameter to `openFile`, `openFiles`, `getSaveLocation`, `getDirectoryPath`, and `getDirectoryPaths` for multi-window support.
 * Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
 * Updates README to reflect that the latest versions of `file_selector_ios`
   and `file_selector_macos` require iOS 15 and macOS 12.
