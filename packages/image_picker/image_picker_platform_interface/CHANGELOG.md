@@ -5,7 +5,8 @@
   * Removes `MethodChannel` implementation.
   * Replaces `ImagePickerPlatform`'s implementation of `PlatformInterface` with the `base` keyword.
   * Removes `ImagePickerPlatform.getMedia`. Replaced by `ImagePickerPlatform.pickMedia`.
-  * Removes `ImagePickerPlatform.getVideo`. Replaced by `ImagePickerPlatform.pickVideo`.
+  * Removes `ImagePickerPlatform.getVideo`. Replaced by `ImagePickerPlatform.pickVideo`. 
+    `ImagePickerPlatform.pickVideo` take a `VideoPickerOptions`.
   * Removes `ImagePickerPlatform.getImageFromSource`. Replaced by `ImagePickerPlatform.pickImage`.
   * Removes `ImagePickerPlatform.getMultiImageWithOptions`. Replaced by `ImagePickerPlatform.pickMultiImage`.
   * Removes `ImagePickerPlatform.getMultiVideoWithOptions`. Replaced by `ImagePickerPlatform.pickMultiVideo`.
@@ -18,6 +19,13 @@
     and `ImagePickerOptions.requestFullMetadata`. Replaced by fields in `ImageOptions` with same names.
   * Changes all data classes to `base` classes.
   * Replaces `MediaOptions` with `MediaPickerOptions`.
+  * Changes `ImageOptions.maxWidth` and `ImageOptions.maxHeight` from `double?` to `int?`.
+  * Removes default instance of `ImagePickerPlatform.instance` and it is now nullable.
+  * Replaces `MultiVideoPickerOptions.maxDuration` with `videoOptions` that takes a max duration.
+  * Changes `ImagePickerCameraDelegate` to a base class.
+  * Removes `kTypeImage`, `kTypeVideo`, and `kTypeMedia`.
+  * Removes `ImagePickerOptions.createAndValidate`.
+  * Removes `MediaSelectionType`.
 * Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
 
 ## 2.11.2
