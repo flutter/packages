@@ -12,7 +12,6 @@ import android.net.Uri
 import android.provider.Browser
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.test.core.app.ApplicationProvider
-import io.flutter.plugins.urllauncher.UrlLauncher.IntentResolver
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -33,16 +32,17 @@ import org.robolectric.annotation.Config
 class UrlLauncherTest {
   @Test
   fun canLaunch_createsIntentWithPassedUrl() {
-    val resolver = mock<IntentResolver>()
-    val api = UrlLauncher(ApplicationProvider.getApplicationContext(), resolver)
+    var resolvedIntent: Intent? = null
+    val api =
+        UrlLauncher(ApplicationProvider.getApplicationContext()) { intent ->
+          resolvedIntent = intent
+          null
+        }
     val url = Uri.parse("https://flutter.dev")
-    whenever(resolver.getHandlerComponentName(any())).thenReturn(null)
 
     api.canLaunchUrl(url.toString())
 
-    val intentCaptor = argumentCaptor<Intent>()
-    verify(resolver).getHandlerComponentName(intentCaptor.capture())
-    assertEquals(url, intentCaptor.firstValue.data)
+    assertEquals(url, resolvedIntent?.data)
   }
 
   @Test
@@ -65,21 +65,22 @@ class UrlLauncherTest {
 
   @Test
   fun canLaunch_parsesIntentUri() {
-    val resolver = mock<IntentResolver>()
-    val api = UrlLauncher(ApplicationProvider.getApplicationContext(), resolver)
+    var resolvedIntent: Intent? = null
+    val api =
+        UrlLauncher(ApplicationProvider.getApplicationContext()) { intent ->
+          resolvedIntent = intent
+          "some.component"
+        }
     val url =
         "intent://details?id=com.example.app#Intent;scheme=bazaar;package=com.example.store;action=android.intent.action.EDIT;end"
-    whenever(resolver.getHandlerComponentName(any())).thenReturn("some.component")
 
     val result = api.canLaunchUrl(url)
 
-    val intentCaptor = argumentCaptor<Intent>()
-    verify(resolver).getHandlerComponentName(intentCaptor.capture())
     assertTrue(result)
-    assertEquals(Intent.ACTION_EDIT, intentCaptor.firstValue.action)
-    assertEquals(Uri.parse("bazaar://details?id=com.example.app"), intentCaptor.firstValue.data)
-    assertEquals("com.example.store", intentCaptor.firstValue.`package`)
-    assertTrue(intentCaptor.firstValue.hasCategory(Intent.CATEGORY_BROWSABLE))
+    assertEquals(Intent.ACTION_EDIT, resolvedIntent?.action)
+    assertEquals(Uri.parse("bazaar://details?id=com.example.app"), resolvedIntent?.data)
+    assertEquals("com.example.store", resolvedIntent?.`package`)
+    assertTrue(resolvedIntent?.hasCategory(Intent.CATEGORY_BROWSABLE) == true)
   }
 
   // Integration testing on emulators won't work as expected without the workaround this tests

@@ -1,6 +1,10 @@
-## 6.3.35
+## 6.3.36
 
 * Parses Android intent URIs safely and forwards launch headers.
+
+## 6.3.35
+
+* Converts native implementation code to Kotlin.
 
 ## 6.3.34
 
