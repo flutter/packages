@@ -2,10 +2,12 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'dart:async';
+
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:go_router/src/misc/error_screen.dart';
-import 'package:material_ui/material_ui.dart';
 
 import 'test_helpers.dart';
 
@@ -316,6 +318,98 @@ void main() {
         message = e.message;
       }
       expect(message, 'There is nothing to pop');
+    });
+
+    testWidgets('popRoute returns false when the initial location is unknown', (
+      WidgetTester tester,
+    ) async {
+      final router = GoRouter(
+        initialLocation: '/missing',
+        errorBuilder: (_, _) => const Text('error screen'),
+        routes: <RouteBase>[GoRoute(path: '/', builder: (_, _) => const SizedBox())],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+
+      expect(router.routerDelegate.currentConfiguration.isEmpty, isTrue);
+      expect(await router.routerDelegate.popRoute(), isFalse);
+    });
+
+    testWidgets('popRoute returns false before the first route resolves', (
+      WidgetTester tester,
+    ) async {
+      final completer = Completer<String?>();
+      final router = GoRouter(
+        redirect: (_, _) => completer.future,
+        routes: <RouteBase>[GoRoute(path: '/', builder: (_, _) => const SizedBox())],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+
+      expect(router.routerDelegate.currentConfiguration.isEmpty, isTrue);
+      expect(router.routerDelegate.navigatorKey.currentState, isNull);
+      expect(await router.routerDelegate.popRoute(), isFalse);
+    });
+
+    testWidgets('popRoute returns false on the error screen', (WidgetTester tester) async {
+      final router = GoRouter(
+        errorBuilder: (_, _) => const Text('error screen'),
+        routes: <RouteBase>[GoRoute(path: '/', builder: (_, _) => const SizedBox())],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+
+      router.go('/missing');
+      await tester.pumpAndSettle();
+
+      expect(router.routerDelegate.currentConfiguration.isEmpty, isTrue);
+      expect(await router.routerDelegate.popRoute(), isFalse);
+      expect(find.text('error screen'), findsOneWidget);
+    });
+
+    testWidgets('system back does not throw on the error screen', (WidgetTester tester) async {
+      final router = GoRouter(
+        errorBuilder: (_, _) => const Text('error screen'),
+        routes: <RouteBase>[GoRoute(path: '/', builder: (_, _) => const SizedBox())],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+
+      router.go('/missing');
+      await tester.pumpAndSettle();
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(find.text('error screen'), findsOneWidget);
+    });
+
+    testWidgets('popRoute closes a dialog shown over the error screen', (
+      WidgetTester tester,
+    ) async {
+      final router = GoRouter(
+        errorBuilder: (_, _) => const Text('error screen'),
+        routes: <RouteBase>[GoRoute(path: '/', builder: (_, _) => const SizedBox())],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+
+      router.go('/missing');
+      await tester.pumpAndSettle();
+
+      showDialog<void>(
+        context: tester.element(find.text('error screen')),
+        builder: (_) => const AlertDialog(content: Text('Dialog')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Dialog'), findsOneWidget);
+
+      expect(await router.routerDelegate.popRoute(), isTrue);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Dialog'), findsNothing);
+      expect(find.text('error screen'), findsOneWidget);
     });
 
     testWidgets('poproute return false if nothing to pop', (WidgetTester tester) async {
