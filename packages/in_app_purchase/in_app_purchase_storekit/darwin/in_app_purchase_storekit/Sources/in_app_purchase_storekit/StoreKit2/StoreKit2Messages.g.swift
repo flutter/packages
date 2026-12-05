@@ -229,8 +229,8 @@ enum SK2ProductPurchaseResultMessage: Int, CaseIterable {
   case pending = 3
 }
 
-/// The status of a purchase transaction.
-/// Used to communicate the result state to Dart layer via purchaseStream.
+/// The status of a purchase transaction. Used to communicate the result state to Dart layer via
+/// purchaseStream.
 enum SK2PurchaseStatusMessage: Int, CaseIterable {
   /// Purchase completed successfully.
   case purchased = 0
@@ -250,6 +250,8 @@ struct SK2SubscriptionOfferMessage: Hashable, CustomStringConvertible {
   var period: SK2SubscriptionPeriodMessage
   var periodCount: Int64
   var paymentMode: SK2SubscriptionOfferPaymentModeMessage
+  /// A localized string representation of the offer price, suitable for display.
+  var displayPrice: String? = nil
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
   static func fromList(_ pigeonVar_list: [Any?]) -> SK2SubscriptionOfferMessage? {
@@ -259,6 +261,7 @@ struct SK2SubscriptionOfferMessage: Hashable, CustomStringConvertible {
     let period = pigeonVar_list[3] as! SK2SubscriptionPeriodMessage
     let periodCount = pigeonVar_list[4] as! Int64
     let paymentMode = pigeonVar_list[5] as! SK2SubscriptionOfferPaymentModeMessage
+    let displayPrice: String? = nilOrValue(pigeonVar_list[6])
 
     return SK2SubscriptionOfferMessage(
       id: id,
@@ -266,7 +269,8 @@ struct SK2SubscriptionOfferMessage: Hashable, CustomStringConvertible {
       type: type,
       period: period,
       periodCount: periodCount,
-      paymentMode: paymentMode
+      paymentMode: paymentMode,
+      displayPrice: displayPrice
     )
   }
   func toList() -> [Any?] {
@@ -277,6 +281,7 @@ struct SK2SubscriptionOfferMessage: Hashable, CustomStringConvertible {
       period,
       periodCount,
       paymentMode,
+      displayPrice,
     ]
   }
   static func == (lhs: SK2SubscriptionOfferMessage, rhs: SK2SubscriptionOfferMessage) -> Bool {
@@ -289,6 +294,7 @@ struct SK2SubscriptionOfferMessage: Hashable, CustomStringConvertible {
       && StoreKit2MessagesPigeonInternal.deepEquals(lhs.period, rhs.period)
       && StoreKit2MessagesPigeonInternal.deepEquals(lhs.periodCount, rhs.periodCount)
       && StoreKit2MessagesPigeonInternal.deepEquals(lhs.paymentMode, rhs.paymentMode)
+      && StoreKit2MessagesPigeonInternal.deepEquals(lhs.displayPrice, rhs.displayPrice)
   }
 
   func hash(into hasher: inout Hasher) {
@@ -299,11 +305,12 @@ struct SK2SubscriptionOfferMessage: Hashable, CustomStringConvertible {
     StoreKit2MessagesPigeonInternal.deepHash(value: period, hasher: &hasher)
     StoreKit2MessagesPigeonInternal.deepHash(value: periodCount, hasher: &hasher)
     StoreKit2MessagesPigeonInternal.deepHash(value: paymentMode, hasher: &hasher)
+    StoreKit2MessagesPigeonInternal.deepHash(value: displayPrice, hasher: &hasher)
   }
 
   public var description: String {
     return
-      "SK2SubscriptionOfferMessage(id: \(String(describing: id)), price: \(String(describing: price)), type: \(String(describing: type)), period: \(String(describing: period)), periodCount: \(String(describing: periodCount)), paymentMode: \(String(describing: paymentMode)))"
+      "SK2SubscriptionOfferMessage(id: \(String(describing: id)), price: \(String(describing: price)), type: \(String(describing: type)), period: \(String(describing: period)), periodCount: \(String(describing: periodCount)), paymentMode: \(String(describing: paymentMode)), displayPrice: \(String(describing: displayPrice)))"
   }
 }
 
@@ -640,11 +647,10 @@ struct SK2ProductPurchaseOptionsMessage: Hashable, CustomStringConvertible {
   var quantity: Int64? = nil
   var promotionalOffer: SK2SubscriptionOfferPurchaseMessage? = nil
   var winBackOfferId: String? = nil
-  /// A compact JWS, signed by the developer's server, that sets the customer's
-  /// eligibility for an introductory offer on this purchase.
+  /// A compact JWS, signed by the developer's server, that sets the customer's eligibility for an
+  /// introductory offer on this purchase.
   ///
-  /// This is passed to StoreKit verbatim; it is never parsed or validated
-  /// client-side.
+  /// This is passed to StoreKit verbatim; it is never parsed or validated client-side.
   var introductoryOfferEligibilityCompactJWS: String? = nil
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
@@ -714,8 +720,8 @@ struct SK2TransactionMessage: Hashable, CustomStringConvertible {
   var receiptData: String? = nil
   var error: SK2ErrorMessage? = nil
   var jsonRepresentation: String? = nil
-  /// The status of this purchase transaction.
-  /// Set by native side to communicate the result state to Dart layer.
+  /// The status of this purchase transaction. Set by native side to communicate the result state to
+  /// Dart layer.
   var status: SK2PurchaseStatusMessage
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
@@ -997,8 +1003,7 @@ protocol InAppPurchase2API {
   func transactions(completion: @escaping (Result<[SK2TransactionMessage], Error>) -> Void)
   func unfinishedTransactions(
     completion: @escaping (Result<[SK2TransactionMessage], Error>) -> Void)
-  func currentEntitlements(
-    completion: @escaping (Result<[SK2TransactionMessage], Error>) -> Void)
+  func currentEntitlements(completion: @escaping (Result<[SK2TransactionMessage], Error>) -> Void)
   func finish(id: Int64, completion: @escaping (Result<Void, Error>) -> Void)
   func startListeningToTransactions() throws
   func stopListeningToTransactions() throws

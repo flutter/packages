@@ -38,6 +38,7 @@ class SK2SubscriptionOfferMessage {
     required this.period,
     required this.periodCount,
     required this.paymentMode,
+    this.displayPrice,
   });
   final String? id;
   final double price;
@@ -45,6 +46,10 @@ class SK2SubscriptionOfferMessage {
   final SK2SubscriptionPeriodMessage period;
   final int periodCount;
   final SK2SubscriptionOfferPaymentModeMessage paymentMode;
+
+  /// A localized string representation of the offer price, suitable for
+  /// display.
+  final String? displayPrice;
 }
 
 enum SK2SubscriptionPeriodUnitMessage { day, week, month, year }
