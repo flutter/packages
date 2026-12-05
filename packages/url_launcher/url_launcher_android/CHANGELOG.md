@@ -1,3 +1,7 @@
+## 6.3.36
+
+* Updates example code to use `material_ui`.
+
 ## 6.3.35
 
 * Converts native implementation code to Kotlin.
