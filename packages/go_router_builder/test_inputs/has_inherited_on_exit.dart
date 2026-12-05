@@ -26,8 +26,7 @@ abstract class OnExitBaseRoute extends GoRouteData {
 mixin $HasBaseInheritedOnExitRoute {}
 
 @TypedGoRoute<HasBaseInheritedOnExitRoute>(path: '/has-base-inherited-on-exit-route')
-class HasBaseInheritedOnExitRoute extends OnExitBaseRoute
-    with $HasBaseInheritedOnExitRoute {}
+class HasBaseInheritedOnExitRoute extends OnExitBaseRoute with $HasBaseInheritedOnExitRoute {}
 
 mixin HasRelativeInheritedOnExit on RelativeGoRouteData {
   @override
@@ -36,9 +35,7 @@ mixin HasRelativeInheritedOnExit on RelativeGoRouteData {
 
 mixin $HasRelativeInheritedOnExitRoute {}
 
-@TypedRelativeGoRoute<HasRelativeInheritedOnExitRoute>(
-  path: 'has-relative-inherited-on-exit-route',
-)
+@TypedRelativeGoRoute<HasRelativeInheritedOnExitRoute>(path: 'has-relative-inherited-on-exit-route')
 class HasRelativeInheritedOnExitRoute extends RelativeGoRouteData
     with $HasRelativeInheritedOnExitRoute, HasRelativeInheritedOnExit {}
 
