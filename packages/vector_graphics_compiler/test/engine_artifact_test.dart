@@ -191,6 +191,92 @@ void main() {
       expect(resolved?.path, cacheDir.path);
     });
 
+    Directory createStandaloneDartSdk(List<String> relativeParts) {
+      final dartExeName = Platform.isWindows ? 'dart.exe' : 'dart';
+      final sdk = Directory(p.joinAll(<String>[tempDir.path, ...relativeParts]));
+      File(p.join(sdk.path, 'bin', dartExeName)).createSync(recursive: true);
+      File(p.join(sdk.path, 'lib', 'libraries.json')).createSync(recursive: true);
+      File(p.join(sdk.path, 'version')).createSync(recursive: true);
+      return sdk;
+    }
+
+    test('falls back to flutter on PATH when standalone dart precedes flutter', () {
+      final pathSeparator = Platform.isWindows ? ';' : ':';
+      final flutterExeName = Platform.isWindows ? 'flutter.bat' : 'flutter';
+
+      final Directory standaloneDartSdk = createStandaloneDartSdk(<String>['standalone-dart-sdk']);
+      File(p.join(flutterRoot.path, 'bin', flutterExeName)).createSync(recursive: true);
+
+      final String aotExe = p.join(tempDir.path, 'aot', 'bin', 'vector_graphics_compiler');
+      final Directory? resolved = runZoned(
+        () => resolveFlutterCacheRoot(resolvedExecutable: aotExe),
+        zoneValues: <Object, Object>{
+          cli_util.environmentOverridesKey: <String, String>{
+            '_DART_RESOLVED_EXECUTABLE': aotExe,
+            'PATH': <String>[
+              p.join(standaloneDartSdk.path, 'bin'),
+              p.join(flutterRoot.path, 'bin'),
+            ].join(pathSeparator),
+          },
+        },
+      );
+      expect(resolved?.resolveSymbolicLinksSync(), cacheDir.resolveSymbolicLinksSync());
+    });
+
+    test(
+      'falls back to symlinked flutter on PATH when standalone dart precedes flutter',
+      () {
+        final pathSeparator = Platform.isWindows ? ';' : ':';
+        final flutterExeName = Platform.isWindows ? 'flutter.bat' : 'flutter';
+
+        // Place the standalone Dart SDK under a directory named `cache` to
+        // verify it is not mistaken for `<flutter>/bin/cache`.
+        final Directory standaloneDartSdk = createStandaloneDartSdk(<String>['cache', 'dart-sdk']);
+        final flutterExe = File(p.join(flutterRoot.path, 'bin', flutterExeName))
+          ..createSync(recursive: true);
+
+        final symlinkBinDir = Directory(p.join(tempDir.path, 'user-bin'))
+          ..createSync(recursive: true);
+        Link(p.join(symlinkBinDir.path, flutterExeName)).createSync(flutterExe.path);
+
+        final String aotExe = p.join(tempDir.path, 'aot', 'bin', 'vector_graphics_compiler');
+        final Directory? resolved = runZoned(
+          () => resolveFlutterCacheRoot(resolvedExecutable: aotExe),
+          zoneValues: <Object, Object>{
+            cli_util.environmentOverridesKey: <String, String>{
+              '_DART_RESOLVED_EXECUTABLE': aotExe,
+              'PATH': <String>[
+                p.join(standaloneDartSdk.path, 'bin'),
+                symlinkBinDir.path,
+              ].join(pathSeparator),
+            },
+          },
+        );
+        expect(resolved?.resolveSymbolicLinksSync(), cacheDir.resolveSymbolicLinksSync());
+      },
+      skip: Platform.isWindows ? 'Creating file symlinks on Windows may require privileges' : false,
+    );
+
+    test('falls back to FLUTTER_ROOT when standalone dart is on PATH', () {
+      final flutterExeName = Platform.isWindows ? 'flutter.bat' : 'flutter';
+
+      final Directory standaloneDartSdk = createStandaloneDartSdk(<String>['standalone-dart-sdk']);
+      File(p.join(flutterRoot.path, 'bin', flutterExeName)).createSync(recursive: true);
+
+      final String aotExe = p.join(tempDir.path, 'aot', 'bin', 'vector_graphics_compiler');
+      final Directory? resolved = runZoned(
+        () => resolveFlutterCacheRoot(resolvedExecutable: aotExe),
+        zoneValues: <Object, Object>{
+          cli_util.environmentOverridesKey: <String, String>{
+            '_DART_RESOLVED_EXECUTABLE': aotExe,
+            'PATH': p.join(standaloneDartSdk.path, 'bin'),
+            'FLUTTER_ROOT': flutterRoot.path,
+          },
+        },
+      );
+      expect(resolved?.resolveSymbolicLinksSync(), cacheDir.resolveSymbolicLinksSync());
+    });
+
     test('returns null for AOT binary when no Flutter SDK is available', () {
       final String aotExe = p.join(tempDir.path, 'bin', 'vector_graphics_compiler');
       final Directory? resolved = runZoned(
