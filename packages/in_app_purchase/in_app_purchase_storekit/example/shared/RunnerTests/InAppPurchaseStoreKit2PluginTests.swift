@@ -65,8 +65,8 @@ final class InAppPurchase2PluginTests: XCTestCase {
   }
 
   /// Skips tests whose purchase fails by design: on the iOS 27 simulator StoreKitTest shows an
-  /// error dialog for failed purchases even with `disableDialogs` (Apple known issue 184255116),
-  /// so the purchase never completes and blocks every later purchase in the process.
+  /// error dialog for failed purchases even with `disableDialogs` (Apple known issue 184255116), so
+  /// the purchase never completes and blocks every later purchase in the process.
   private func skipIfFailedPurchasesHang() throws {
     #if os(iOS)
       try XCTSkipIf(
@@ -112,6 +112,11 @@ final class InAppPurchase2PluginTests: XCTestCase {
 
     XCTAssertNotNil(fetchedProductMsg)
     XCTAssertEqual(testProductMsg, fetchedProductMsg)
+    let offers = try XCTUnwrap(fetchedProductMsg?.subscription?.promotionalOffers)
+    XCTAssertFalse(offers.isEmpty)
+    for offer in offers {
+      XCTAssertEqual(offer.displayPrice, "$0.99")
+    }
   }
 
   func testGetTransactions() async throws {
@@ -223,6 +228,11 @@ final class InAppPurchase2PluginTests: XCTestCase {
 
     XCTAssertNotNil(fetchedProductMsg)
     XCTAssertEqual(testProductMsg, fetchedProductMsg)
+    let offers = try XCTUnwrap(fetchedProductMsg?.subscription?.promotionalOffers)
+    XCTAssertFalse(offers.isEmpty)
+    for offer in offers {
+      XCTAssertEqual(offer.displayPrice, "$0.99")
+    }
   }
 
   func testGetInvalidProducts() async throws {
