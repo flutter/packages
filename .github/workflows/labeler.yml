@@ -344,7 +344,7 @@ jobs:
 
           PLACEHOLDERS=()
           if grep -Fq "*Replace this paragraph with a description of what this PR is changing or adding" <<<"$BODY"; then
-            PLACEHOLDERS+=("*Replace this paragraph with a description of what this PR is changing or adding, and why. Consider including before/after screenshots.*")
+            PLACEHOLDERS+=("*Replace this paragraph with a description of what this PR is changing or adding, and why.*")
           fi
           if grep -Fq "*List which issues are fixed by this PR. You must list at least one issue.*" <<<"$BODY"; then
             PLACEHOLDERS+=("*List which issues are fixed by this PR. You must list at least one issue.*")
