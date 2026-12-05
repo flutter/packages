@@ -2341,7 +2341,7 @@ ${[for (var i = 2; i <= 30; i++) '    <pattern id="lvl$i" width="10" height="10"
     const svg = '''
 <svg viewBox="0 0 100 100">
   <filter id="noop">
-    <feFlood flood-color="transparent" result="bg"/>
+    <feFlood flood-color="Transparent" result="bg"/>
     <feBlend in="SourceGraphic" in2="bg"/>
   </filter>
   <rect width="100" height="100" fill="blue" filter="url(#noop)"/>
@@ -2354,6 +2354,7 @@ ${[for (var i = 2; i <= 30; i++) '    <pattern id="lvl$i" width="10" height="10"
   test('Ignores filters with an opaque flood or another blend mode', () {
     for (final primitives in <String>[
       '<feFlood flood-color="red" result="bg"/><feBlend in="SourceGraphic" in2="bg"/>',
+      '<feFlood flood-color="none" result="bg"/><feBlend in="SourceGraphic" in2="bg"/>',
       '<feFlood flood-opacity="0" result="bg"/><feBlend mode="multiply" in="SourceGraphic" in2="bg"/>',
     ]) {
       final svg =

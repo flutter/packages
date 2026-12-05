@@ -2643,7 +2643,7 @@ bool _isTransparentFlood(SvgParser parserState) {
   if (opacity != null && parseDouble(opacity, tryParse: true) == 0) {
     return true;
   }
-  return parserState.attribute('flood-color')?.trim() == 'transparent';
+  return parserState.attribute('flood-color')?.trim().toLowerCase() == 'transparent';
 }
 
 class _FilterPrimitive {
