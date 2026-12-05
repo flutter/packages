@@ -1020,6 +1020,46 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  // Regression test for https://github.com/flutter/flutter/issues/136649.
+  testWidgets(
+    'Dropdown button with isDense:true does not clip text when its line height is taller than estimated',
+    (WidgetTester tester) async {
+      const value = 'two';
+      const fontSize = 40.0;
+
+      await tester.pumpWidget(
+        Theme(
+          // When the style does not define a height, the line height of the
+          // text is defined by the font. The line height of the test font is
+          // equal to its font size, so a theme line height smaller than 1.0
+          // simulates a font whose line height is taller than estimated from
+          // the theme, such as a custom font in Material 2.
+          data: ThemeData(textTheme: const TextTheme(titleMedium: TextStyle(height: 0.75))),
+          child: TestApp(
+            textDirection: TextDirection.ltr,
+            child: Material(
+              child: Center(
+                child: DropdownButton<String>(
+                  value: value,
+                  isDense: true,
+                  onChanged: onChanged,
+                  style: const TextStyle(fontSize: fontSize),
+                  items: menuItems.map<DropdownMenuItem<String>>((String item) {
+                    return DropdownMenuItem<String>(value: item, child: Text(item));
+                  }).toList(),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      // The selected item's text is not clipped.
+      expect(tester.getSize(find.text(value)).height, fontSize);
+      expect(tester.getSize(find.byType(DropdownButton<String>)).height, fontSize);
+    },
+  );
+
   testWidgets('Dropdown menu scrolls to first item in long lists', (WidgetTester tester) async {
     // Open the dropdown menu
     final Key buttonKey = UniqueKey();
