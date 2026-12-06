@@ -78,6 +78,10 @@ abstract class CameraApi {
   /// Resumes the preview stream for the given camera.
   @async
   void resumePreview(int cameraId);
+
+  /// Sets the JPEG compression quality (1-100) for still image capture on the
+  /// given camera.
+  void setJpegImageQuality(int cameraId, int quality);
 }
 
 @FlutterApi()

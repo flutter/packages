@@ -1,3 +1,7 @@
+## 0.3.2
+
+* Adds `setJpegImageQuality` for controlling JPEG compression quality.
+
 ## 0.3.1
 
 * Falls back to the system temp directory for captured pictures and videos when
