@@ -249,6 +249,62 @@ void main() {
         expect(pictureFile, isNotNull);
       });
 
+      testWidgets('respects jpegImageQuality when capturing a picture', (
+        WidgetTester tester,
+      ) async {
+        const width = 200;
+        const height = 200;
+        final sourceCanvas = HTMLCanvasElement()
+          ..width = width
+          ..height = height;
+        final CanvasRenderingContext2D context = sourceCanvas.context2D;
+        // Draw a multi-colored pattern so JPEG compression quality produces
+        // noticeably different file sizes.
+        void drawPattern() {
+          for (var y = 0; y < height; y += 10) {
+            for (var x = 0; x < width; x += 10) {
+              final int r = x * 255 ~/ width;
+              final int g = y * 255 ~/ height;
+              final int b = (x + y) * 127 ~/ (width + height);
+              context
+                ..fillStyle = 'rgb($r, $g, $b)'.toJS
+                ..fillRect(x, y, 10, 10);
+            }
+          }
+        }
+
+        final MediaStream patternedStream = sourceCanvas.captureStream();
+        final timer = Timer.periodic(const Duration(milliseconds: 16), (_) => drawPattern());
+        addTearDown(timer.cancel);
+        drawPattern();
+        when(
+          cameraService.getMediaStreamForOptions(any, cameraId: anyNamed('cameraId')),
+        ).thenAnswer((_) => Future<MediaStream>.value(patternedStream));
+
+        final camera = Camera(textureId: textureId, cameraService: cameraService);
+
+        await camera.initialize();
+        await camera.play();
+
+        camera.setJpegImageQuality(10);
+        final XFile lowQualityPicture = await camera.takePicture();
+        final Uint8List lowQualityBytes = await lowQualityPicture.readAsBytes();
+
+        camera.setJpegImageQuality(100);
+        final XFile highQualityPicture = await camera.takePicture();
+        final Uint8List highQualityBytes = await highQualityPicture.readAsBytes();
+
+        // Both files should be valid JPEG images (SOI marker 0xFF 0xD8).
+        expect(lowQualityBytes.length, greaterThan(2));
+        expect(lowQualityBytes[0], equals(0xFF));
+        expect(lowQualityBytes[1], equals(0xD8));
+        expect(highQualityBytes.length, greaterThan(2));
+        expect(highQualityBytes[0], equals(0xFF));
+        expect(highQualityBytes[1], equals(0xD8));
+
+        expect(highQualityBytes.length, greaterThan(lowQualityBytes.length));
+      });
+
       group('enables the torch mode '
           'when taking a picture', () {
         late MockMediaStreamTrack mockVideoTrack;
@@ -318,6 +374,32 @@ void main() {
           expect(capturedConstraints[0].torch.dartify(), true);
           expect(capturedConstraints[1].torch.dartify(), false);
         });
+      });
+    });
+
+    group('setJpegImageQuality', () {
+      testWidgets('sets jpegImageQuality to the provided value', (WidgetTester tester) async {
+        final camera = Camera(textureId: textureId, cameraService: cameraService);
+
+        expect(camera.jpegImageQuality, isNull);
+
+        camera.setJpegImageQuality(1);
+        expect(camera.jpegImageQuality, equals(1));
+
+        camera.setJpegImageQuality(50);
+        expect(camera.jpegImageQuality, equals(50));
+
+        camera.setJpegImageQuality(100);
+        expect(camera.jpegImageQuality, equals(100));
+      });
+
+      testWidgets('throws ArgumentError when quality is out of range', (WidgetTester tester) async {
+        final camera = Camera(textureId: textureId, cameraService: cameraService);
+
+        expect(() => camera.setJpegImageQuality(-1), throwsA(isA<ArgumentError>()));
+        expect(() => camera.setJpegImageQuality(0), throwsA(isA<ArgumentError>()));
+        expect(() => camera.setJpegImageQuality(101), throwsA(isA<ArgumentError>()));
+        expect(camera.jpegImageQuality, isNull);
       });
     });
 
