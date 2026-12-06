@@ -324,6 +324,21 @@ void main() {
         expect(file.path, '/test/path.jpg');
       });
 
+      test('Should set JPEG image quality', () async {
+        // Act
+        await plugin.setJpegImageQuality(cameraId, 80);
+
+        // Assert
+        verify(mockApi.setJpegImageQuality(cameraId, 80)).called(1);
+      });
+
+      test('Should throw ArgumentError when JPEG image quality is out of range', () async {
+        // Act and Assert
+        expect(() => plugin.setJpegImageQuality(cameraId, 0), throwsA(isA<ArgumentError>()));
+        expect(() => plugin.setJpegImageQuality(cameraId, 101), throwsA(isA<ArgumentError>()));
+        verifyNever(mockApi.setJpegImageQuality(any, any));
+      });
+
       test('prepare for video recording should no-op', () async {
         // Act
         await plugin.prepareForVideoRecording();

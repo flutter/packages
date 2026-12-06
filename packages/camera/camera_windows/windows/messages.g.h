@@ -216,6 +216,10 @@ class CameraApi {
   virtual void ResumePreview(
       int64_t camera_id,
       std::function<void(std::optional<FlutterError> reply)> result) = 0;
+  // Sets the JPEG compression quality (1-100) for still image capture on the
+  // given camera.
+  virtual std::optional<FlutterError> SetJpegImageQuality(int64_t camera_id,
+                                                          int64_t quality) = 0;
 
   // The codec used by CameraApi.
   static const ::flutter::StandardMessageCodec& GetCodec();

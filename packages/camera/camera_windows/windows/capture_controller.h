@@ -94,6 +94,9 @@ class CaptureController {
 
   // Captures a still photo.
   virtual void TakePicture(const std::string& file_path) = 0;
+
+  // Sets the JPEG compression quality (1-100) for still photo capture.
+  virtual void SetJpegImageQuality(int quality) = 0;
 };
 
 // Concrete implementation of the |CaptureController| interface.
@@ -126,6 +129,7 @@ class CaptureControllerImpl : public CaptureController,
   void StartRecord(const std::string& file_path) override;
   void StopRecord() override;
   void TakePicture(const std::string& file_path) override;
+  void SetJpegImageQuality(int quality) override;
 
   // CaptureEngineObserver
   void OnEvent(IMFMediaEvent* event) override;
@@ -230,6 +234,7 @@ class CaptureControllerImpl : public CaptureController,
   CaptureEngineState capture_engine_state_ =
       CaptureEngineState::kNotInitialized;
   PlatformMediaSettings media_settings_;
+  std::optional<int> jpeg_quality_;
   ComPtr<IMFCaptureEngine> capture_engine_;
   ComPtr<CaptureEngineListener> capture_engine_callback_handler_;
   ComPtr<IMFDXGIDeviceManager> dxgi_device_manager_;

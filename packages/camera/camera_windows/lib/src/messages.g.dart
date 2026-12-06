@@ -438,6 +438,25 @@ class CameraApi {
 
     _extractReplyValueOrThrow(pigeonVar_replyList, pigeonVar_channelName, isNullValid: true);
   }
+
+  /// Sets the JPEG compression quality (1-100) for still image capture on the
+  /// given camera.
+  Future<void> setJpegImageQuality(int cameraId, int quality) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.camera_windows.CameraApi.setJpegImageQuality$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[
+      cameraId,
+      quality,
+    ]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(pigeonVar_replyList, pigeonVar_channelName, isNullValid: true);
+  }
 }
 
 abstract class CameraEventApi {

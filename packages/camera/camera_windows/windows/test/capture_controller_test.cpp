@@ -1835,5 +1835,511 @@ TEST(CaptureController, ResumePreviewFailsIfPreviewNotStarted) {
   camera = nullptr;
 }
 
+TEST(CaptureController, TakePictureWithJpegQualityEncodesViaWic) {
+  ComPtr<MockCaptureEngine> engine = new MockCaptureEngine();
+  std::unique_ptr<MockCamera> camera =
+      std::make_unique<MockCamera>(MOCK_DEVICE_ID);
+  std::unique_ptr<CaptureControllerImpl> capture_controller =
+      std::make_unique<CaptureControllerImpl>(camera.get());
+  std::unique_ptr<MockTextureRegistrar> texture_registrar =
+      std::make_unique<MockTextureRegistrar>();
+
+  int64_t mock_texture_id = 1234;
+  MockInitCaptureController(capture_controller.get(), texture_registrar.get(),
+                            engine.Get(), camera.get(), mock_texture_id);
+
+  constexpr uint32_t width = 64;
+  constexpr uint32_t height = 64;
+  ComPtr<MockCaptureSource> capture_source = new MockCaptureSource();
+  MockAvailableMediaTypes(engine.Get(), capture_source.Get(), width, height);
+
+  ComPtr<MockCapturePhotoSink> photo_sink = new MockCapturePhotoSink();
+  EXPECT_CALL(*engine, GetSink(MF_CAPTURE_ENGINE_SINK_TYPE_PHOTO, _))
+      .Times(1)
+      .WillOnce(
+          [src_sink = photo_sink.Get()](MF_CAPTURE_ENGINE_SINK_TYPE sink_type,
+                                        IMFCaptureSink** target_sink) {
+            *target_sink = src_sink;
+            src_sink->AddRef();
+            return S_OK;
+          });
+  EXPECT_CALL(*photo_sink, RemoveAllStreams).Times(1).WillOnce(Return(S_OK));
+  EXPECT_CALL(*photo_sink, AddStream)
+      .Times(1)
+      .WillOnce([](DWORD source_stream_index, IMFMediaType* media_type,
+                   IMFAttributes* attributes, DWORD* sink_stream_index) {
+        GUID major_type = GUID_NULL;
+        GUID sub_type = GUID_NULL;
+        EXPECT_HRESULT_SUCCEEDED(
+            media_type->GetGUID(MF_MT_MAJOR_TYPE, &major_type));
+        EXPECT_HRESULT_SUCCEEDED(media_type->GetGUID(MF_MT_SUBTYPE, &sub_type));
+        EXPECT_EQ(major_type, MFMediaType_Video);
+        EXPECT_EQ(sub_type, MFVideoFormat_RGB32);
+        *sink_stream_index = 0;
+        return S_OK;
+      });
+  EXPECT_CALL(*photo_sink, SetOutputFileName).Times(0);
+  EXPECT_CALL(*photo_sink, SetSampleCallback)
+      .Times(1)
+      .WillOnce([sink = photo_sink.Get()](
+                    IMFCaptureEngineOnSampleCallback* callback) {
+        sink->sample_callback_ = callback;
+        return S_OK;
+      });
+
+  // Build a patterned BGRX frame so JPEG compression produces measurably
+  // different sizes for low vs. high quality.
+  std::vector<uint8_t> frame_data(width * height * 4);
+  for (uint32_t y = 0; y < height; ++y) {
+    for (uint32_t x = 0; x < width; ++x) {
+      const size_t idx = (static_cast<size_t>(y) * width + x) * 4;
+      frame_data[idx + 0] = static_cast<uint8_t>((x * 255) / width);
+      frame_data[idx + 1] = static_cast<uint8_t>((y * 255) / height);
+      frame_data[idx + 2] = static_cast<uint8_t>(((x ^ y) * 255) / width);
+      frame_data[idx + 3] = 0xFF;
+    }
+  }
+
+  wchar_t temp_dir[MAX_PATH + 1];
+  DWORD temp_len = GetTempPathW(MAX_PATH + 1, temp_dir);
+  ASSERT_GT(temp_len, 0U);
+  std::wstring base_temp(temp_dir, temp_len);
+  std::wstring low_wpath = base_temp + L"camera_windows_test_low_" +
+                           std::to_wstring(GetCurrentProcessId()) + L".jpeg";
+  std::wstring high_wpath = base_temp + L"camera_windows_test_high_" +
+                            std::to_wstring(GetCurrentProcessId()) + L".jpeg";
+  std::string low_path = Utf8FromUtf16(low_wpath);
+  std::string high_path = Utf8FromUtf16(high_wpath);
+
+  // Capture at quality 10.
+  capture_controller->SetJpegImageQuality(10);
+  EXPECT_CALL(*(engine.Get()), TakePhoto()).Times(1).WillOnce(Return(S_OK));
+  capture_controller->TakePicture(low_path);
+  photo_sink->SendFakeSample(frame_data.data(),
+                             static_cast<uint32_t>(frame_data.size()));
+  EXPECT_CALL(*camera, OnTakePictureSucceeded(Eq(low_path))).Times(1);
+  EXPECT_CALL(*camera, OnTakePictureFailed).Times(0);
+  engine->CreateFakeEvent(S_OK, MF_CAPTURE_ENGINE_PHOTO_TAKEN);
+
+  // Capture at quality 100 (reuses configured sample-callback photo sink).
+  capture_controller->SetJpegImageQuality(100);
+  EXPECT_CALL(*(engine.Get()), TakePhoto()).Times(1).WillOnce(Return(S_OK));
+  capture_controller->TakePicture(high_path);
+  photo_sink->SendFakeSample(frame_data.data(),
+                             static_cast<uint32_t>(frame_data.size()));
+  EXPECT_CALL(*camera, OnTakePictureSucceeded(Eq(high_path))).Times(1);
+  EXPECT_CALL(*camera, OnTakePictureFailed).Times(0);
+  engine->CreateFakeEvent(S_OK, MF_CAPTURE_ENGINE_PHOTO_TAKEN);
+
+  auto read_bytes = [](const std::wstring& path) -> std::vector<uint8_t> {
+    HANDLE file =
+        CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
+                    OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE) {
+      return {};
+    }
+    LARGE_INTEGER file_size = {};
+    if (!GetFileSizeEx(file, &file_size) || file_size.QuadPart <= 0) {
+      CloseHandle(file);
+      return {};
+    }
+    std::vector<uint8_t> bytes(static_cast<size_t>(file_size.QuadPart));
+    DWORD bytes_read = 0;
+    BOOL ok =
+        ReadFile(file, bytes.data(), static_cast<DWORD>(file_size.QuadPart),
+                 &bytes_read, nullptr);
+    CloseHandle(file);
+    if (!ok || bytes_read != static_cast<DWORD>(file_size.QuadPart)) {
+      return {};
+    }
+    return bytes;
+  };
+
+  std::vector<uint8_t> low_bytes = read_bytes(low_wpath);
+  std::vector<uint8_t> high_bytes = read_bytes(high_wpath);
+  DeleteFileW(low_wpath.c_str());
+  DeleteFileW(high_wpath.c_str());
+
+  ASSERT_GT(low_bytes.size(), 2U);
+  EXPECT_EQ(low_bytes[0], 0xFF);
+  EXPECT_EQ(low_bytes[1], 0xD8);
+  ASSERT_GT(high_bytes.size(), 2U);
+  EXPECT_EQ(high_bytes[0], 0xFF);
+  EXPECT_EQ(high_bytes[1], 0xD8);
+  EXPECT_GT(high_bytes.size(), low_bytes.size());
+
+  capture_controller = nullptr;
+  texture_registrar = nullptr;
+  engine = nullptr;
+  camera = nullptr;
+  photo_sink = nullptr;
+}
+
+TEST(CaptureController,
+     TakePictureSwitchesFromDefaultSinkModeToSampleCallbackMode) {
+  ComPtr<MockCaptureEngine> engine = new MockCaptureEngine();
+  std::unique_ptr<MockCamera> camera =
+      std::make_unique<MockCamera>(MOCK_DEVICE_ID);
+  std::unique_ptr<CaptureControllerImpl> capture_controller =
+      std::make_unique<CaptureControllerImpl>(camera.get());
+  std::unique_ptr<MockTextureRegistrar> texture_registrar =
+      std::make_unique<MockTextureRegistrar>();
+
+  int64_t mock_texture_id = 1234;
+  MockInitCaptureController(capture_controller.get(), texture_registrar.get(),
+                            engine.Get(), camera.get(), mock_texture_id);
+
+  constexpr uint32_t width = 16;
+  constexpr uint32_t height = 16;
+  ComPtr<MockCaptureSource> capture_source = new MockCaptureSource();
+  MockAvailableMediaTypes(engine.Get(), capture_source.Get(), width, height);
+
+  ComPtr<MockCapturePhotoSink> photo_sink = new MockCapturePhotoSink();
+  MockPhotoSink(engine.Get(), photo_sink.Get());
+
+  // First photo without setJpegImageQuality uses direct file output.
+  std::string default_path = "mock_default_photo.jpeg";
+  EXPECT_CALL(*(engine.Get()), TakePhoto()).Times(1).WillOnce(Return(S_OK));
+  capture_controller->TakePicture(default_path);
+  EXPECT_CALL(*camera, OnTakePictureSucceeded(Eq(default_path))).Times(1);
+  engine->CreateFakeEvent(S_OK, MF_CAPTURE_ENGINE_PHOTO_TAKEN);
+
+  // Setting JPEG quality reconfigures the existing photo sink to sample mode.
+  capture_controller->SetJpegImageQuality(60);
+  EXPECT_CALL(*photo_sink, RemoveAllStreams).Times(1).WillOnce(Return(S_OK));
+  EXPECT_CALL(*photo_sink, AddStream).Times(1).WillOnce(Return(S_OK));
+  EXPECT_CALL(*photo_sink, SetSampleCallback)
+      .Times(1)
+      .WillOnce([sink = photo_sink.Get()](
+                    IMFCaptureEngineOnSampleCallback* callback) {
+        sink->sample_callback_ = callback;
+        return S_OK;
+      });
+
+  wchar_t temp_dir[MAX_PATH + 1];
+  DWORD temp_len = GetTempPathW(MAX_PATH + 1, temp_dir);
+  ASSERT_GT(temp_len, 0U);
+  std::wstring custom_wpath = std::wstring(temp_dir, temp_len) +
+                              L"camera_windows_test_switch_" +
+                              std::to_wstring(GetCurrentProcessId()) + L".jpeg";
+  std::string custom_path = Utf8FromUtf16(custom_wpath);
+
+  std::vector<uint8_t> frame_data(width * height * 4, 0x80);
+  EXPECT_CALL(*(engine.Get()), TakePhoto()).Times(1).WillOnce(Return(S_OK));
+  capture_controller->TakePicture(custom_path);
+  photo_sink->SendFakeSample(frame_data.data(),
+                             static_cast<uint32_t>(frame_data.size()));
+  EXPECT_CALL(*camera, OnTakePictureSucceeded(Eq(custom_path))).Times(1);
+  engine->CreateFakeEvent(S_OK, MF_CAPTURE_ENGINE_PHOTO_TAKEN);
+  DeleteFileW(custom_wpath.c_str());
+
+  capture_controller = nullptr;
+  texture_registrar = nullptr;
+  engine = nullptr;
+  camera = nullptr;
+  photo_sink = nullptr;
+}
+
+TEST(CaptureController,
+     TakePictureWithJpegQualityReportsErrorWhenSampleMissing) {
+  ComPtr<MockCaptureEngine> engine = new MockCaptureEngine();
+  std::unique_ptr<MockCamera> camera =
+      std::make_unique<MockCamera>(MOCK_DEVICE_ID);
+  std::unique_ptr<CaptureControllerImpl> capture_controller =
+      std::make_unique<CaptureControllerImpl>(camera.get());
+  std::unique_ptr<MockTextureRegistrar> texture_registrar =
+      std::make_unique<MockTextureRegistrar>();
+
+  int64_t mock_texture_id = 1234;
+  MockInitCaptureController(capture_controller.get(), texture_registrar.get(),
+                            engine.Get(), camera.get(), mock_texture_id);
+
+  ComPtr<MockCaptureSource> capture_source = new MockCaptureSource();
+  MockAvailableMediaTypes(engine.Get(), capture_source.Get(), 8, 8);
+
+  ComPtr<MockCapturePhotoSink> photo_sink = new MockCapturePhotoSink();
+  EXPECT_CALL(*engine, GetSink(MF_CAPTURE_ENGINE_SINK_TYPE_PHOTO, _))
+      .Times(1)
+      .WillOnce(
+          [src_sink = photo_sink.Get()](MF_CAPTURE_ENGINE_SINK_TYPE sink_type,
+                                        IMFCaptureSink** target_sink) {
+            *target_sink = src_sink;
+            src_sink->AddRef();
+            return S_OK;
+          });
+  EXPECT_CALL(*photo_sink, RemoveAllStreams).Times(1).WillOnce(Return(S_OK));
+  EXPECT_CALL(*photo_sink, AddStream).Times(1).WillOnce(Return(S_OK));
+  EXPECT_CALL(*photo_sink, SetSampleCallback).Times(1).WillOnce(Return(S_OK));
+
+  capture_controller->SetJpegImageQuality(50);
+  EXPECT_CALL(*(engine.Get()), TakePhoto()).Times(1).WillOnce(Return(S_OK));
+  capture_controller->TakePicture("mock_path_to_photo.jpeg");
+
+  EXPECT_CALL(*camera, OnTakePictureSucceeded).Times(0);
+  EXPECT_CALL(*camera, OnTakePictureFailed(Eq(CameraResult::kError),
+                                           Eq("Failed to encode photo")))
+      .Times(1);
+  engine->CreateFakeEvent(S_OK, MF_CAPTURE_ENGINE_PHOTO_TAKEN);
+
+  capture_controller = nullptr;
+  texture_registrar = nullptr;
+  engine = nullptr;
+  camera = nullptr;
+  photo_sink = nullptr;
+}
+
+TEST(CaptureController, TakePictureWithJpegQualityEncodesViaWic) {
+  ComPtr<MockCaptureEngine> engine = new MockCaptureEngine();
+  std::unique_ptr<MockCamera> camera =
+      std::make_unique<MockCamera>(MOCK_DEVICE_ID);
+  std::unique_ptr<CaptureControllerImpl> capture_controller =
+      std::make_unique<CaptureControllerImpl>(camera.get());
+  std::unique_ptr<MockTextureRegistrar> texture_registrar =
+      std::make_unique<MockTextureRegistrar>();
+
+  int64_t mock_texture_id = 1234;
+  MockInitCaptureController(capture_controller.get(), texture_registrar.get(),
+                            engine.Get(), camera.get(), mock_texture_id);
+
+  constexpr uint32_t width = 64;
+  constexpr uint32_t height = 64;
+  ComPtr<MockCaptureSource> capture_source = new MockCaptureSource();
+  MockAvailableMediaTypes(engine.Get(), capture_source.Get(), width, height);
+
+  ComPtr<MockCapturePhotoSink> photo_sink = new MockCapturePhotoSink();
+  EXPECT_CALL(*engine, GetSink(MF_CAPTURE_ENGINE_SINK_TYPE_PHOTO, _))
+      .Times(1)
+      .WillOnce(
+          [src_sink = photo_sink.Get()](MF_CAPTURE_ENGINE_SINK_TYPE sink_type,
+                                        IMFCaptureSink** target_sink) {
+            *target_sink = src_sink;
+            src_sink->AddRef();
+            return S_OK;
+          });
+  EXPECT_CALL(*photo_sink, RemoveAllStreams).Times(1).WillOnce(Return(S_OK));
+  EXPECT_CALL(*photo_sink, AddStream)
+      .Times(1)
+      .WillOnce([](DWORD source_stream_index, IMFMediaType* media_type,
+                   IMFAttributes* attributes, DWORD* sink_stream_index) {
+        GUID major_type = GUID_NULL;
+        GUID sub_type = GUID_NULL;
+        EXPECT_HRESULT_SUCCEEDED(
+            media_type->GetGUID(MF_MT_MAJOR_TYPE, &major_type));
+        EXPECT_HRESULT_SUCCEEDED(media_type->GetGUID(MF_MT_SUBTYPE, &sub_type));
+        EXPECT_EQ(major_type, MFMediaType_Video);
+        EXPECT_EQ(sub_type, MFVideoFormat_RGB32);
+        *sink_stream_index = 0;
+        return S_OK;
+      });
+  EXPECT_CALL(*photo_sink, SetOutputFileName).Times(0);
+  EXPECT_CALL(*photo_sink, SetSampleCallback)
+      .Times(1)
+      .WillOnce([sink = photo_sink.Get()](
+                    IMFCaptureEngineOnSampleCallback* callback) {
+        sink->sample_callback_ = callback;
+        return S_OK;
+      });
+
+  // Build a patterned BGRX frame so JPEG compression produces measurably
+  // different sizes for low vs. high quality.
+  std::vector<uint8_t> frame_data(width * height * 4);
+  for (uint32_t y = 0; y < height; ++y) {
+    for (uint32_t x = 0; x < width; ++x) {
+      const size_t idx = (static_cast<size_t>(y) * width + x) * 4;
+      frame_data[idx + 0] = static_cast<uint8_t>((x * 255) / width);
+      frame_data[idx + 1] = static_cast<uint8_t>((y * 255) / height);
+      frame_data[idx + 2] = static_cast<uint8_t>(((x ^ y) * 255) / width);
+      frame_data[idx + 3] = 0xFF;
+    }
+  }
+
+  wchar_t temp_dir[MAX_PATH + 1];
+  DWORD temp_len = GetTempPathW(MAX_PATH + 1, temp_dir);
+  ASSERT_GT(temp_len, 0U);
+  std::wstring base_temp(temp_dir, temp_len);
+  std::wstring low_wpath = base_temp + L"camera_windows_test_low_" +
+                           std::to_wstring(GetCurrentProcessId()) + L".jpeg";
+  std::wstring high_wpath = base_temp + L"camera_windows_test_high_" +
+                            std::to_wstring(GetCurrentProcessId()) + L".jpeg";
+  std::string low_path = Utf8FromUtf16(low_wpath);
+  std::string high_path = Utf8FromUtf16(high_wpath);
+
+  // Capture at quality 10.
+  capture_controller->SetJpegImageQuality(10);
+  EXPECT_CALL(*(engine.Get()), TakePhoto()).Times(1).WillOnce(Return(S_OK));
+  capture_controller->TakePicture(low_path);
+  photo_sink->SendFakeSample(frame_data.data(),
+                             static_cast<uint32_t>(frame_data.size()));
+  EXPECT_CALL(*camera, OnTakePictureSucceeded(Eq(low_path))).Times(1);
+  EXPECT_CALL(*camera, OnTakePictureFailed).Times(0);
+  engine->CreateFakeEvent(S_OK, MF_CAPTURE_ENGINE_PHOTO_TAKEN);
+
+  // Capture at quality 100 (reuses configured sample-callback photo sink).
+  capture_controller->SetJpegImageQuality(100);
+  EXPECT_CALL(*(engine.Get()), TakePhoto()).Times(1).WillOnce(Return(S_OK));
+  capture_controller->TakePicture(high_path);
+  photo_sink->SendFakeSample(frame_data.data(),
+                             static_cast<uint32_t>(frame_data.size()));
+  EXPECT_CALL(*camera, OnTakePictureSucceeded(Eq(high_path))).Times(1);
+  EXPECT_CALL(*camera, OnTakePictureFailed).Times(0);
+  engine->CreateFakeEvent(S_OK, MF_CAPTURE_ENGINE_PHOTO_TAKEN);
+
+  auto read_bytes = [](const std::wstring& path) -> std::vector<uint8_t> {
+    HANDLE file = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ,
+                              nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL,
+                              nullptr);
+    if (file == INVALID_HANDLE_VALUE) {
+      return {};
+    }
+    LARGE_INTEGER file_size = {};
+    if (!GetFileSizeEx(file, &file_size) || file_size.QuadPart <= 0) {
+      CloseHandle(file);
+      return {};
+    }
+    std::vector<uint8_t> bytes(static_cast<size_t>(file_size.QuadPart));
+    DWORD bytes_read = 0;
+    BOOL ok = ReadFile(file, bytes.data(),
+                       static_cast<DWORD>(file_size.QuadPart), &bytes_read,
+                       nullptr);
+    CloseHandle(file);
+    if (!ok || bytes_read != static_cast<DWORD>(file_size.QuadPart)) {
+      return {};
+    }
+    return bytes;
+  };
+
+  std::vector<uint8_t> low_bytes = read_bytes(low_wpath);
+  std::vector<uint8_t> high_bytes = read_bytes(high_wpath);
+  DeleteFileW(low_wpath.c_str());
+  DeleteFileW(high_wpath.c_str());
+
+  ASSERT_GT(low_bytes.size(), 2U);
+  EXPECT_EQ(low_bytes[0], 0xFF);
+  EXPECT_EQ(low_bytes[1], 0xD8);
+  ASSERT_GT(high_bytes.size(), 2U);
+  EXPECT_EQ(high_bytes[0], 0xFF);
+  EXPECT_EQ(high_bytes[1], 0xD8);
+  EXPECT_GT(high_bytes.size(), low_bytes.size());
+
+  capture_controller = nullptr;
+  texture_registrar = nullptr;
+  engine = nullptr;
+  camera = nullptr;
+  photo_sink = nullptr;
+}
+
+TEST(CaptureController,
+     TakePictureSwitchesFromDefaultSinkModeToSampleCallbackMode) {
+  ComPtr<MockCaptureEngine> engine = new MockCaptureEngine();
+  std::unique_ptr<MockCamera> camera =
+      std::make_unique<MockCamera>(MOCK_DEVICE_ID);
+  std::unique_ptr<CaptureControllerImpl> capture_controller =
+      std::make_unique<CaptureControllerImpl>(camera.get());
+  std::unique_ptr<MockTextureRegistrar> texture_registrar =
+      std::make_unique<MockTextureRegistrar>();
+
+  int64_t mock_texture_id = 1234;
+  MockInitCaptureController(capture_controller.get(), texture_registrar.get(),
+                            engine.Get(), camera.get(), mock_texture_id);
+
+  constexpr uint32_t width = 16;
+  constexpr uint32_t height = 16;
+  ComPtr<MockCaptureSource> capture_source = new MockCaptureSource();
+  MockAvailableMediaTypes(engine.Get(), capture_source.Get(), width, height);
+
+  ComPtr<MockCapturePhotoSink> photo_sink = new MockCapturePhotoSink();
+  MockPhotoSink(engine.Get(), photo_sink.Get());
+
+  // First photo without setJpegImageQuality uses direct file output.
+  std::string default_path = "mock_default_photo.jpeg";
+  EXPECT_CALL(*(engine.Get()), TakePhoto()).Times(1).WillOnce(Return(S_OK));
+  capture_controller->TakePicture(default_path);
+  EXPECT_CALL(*camera, OnTakePictureSucceeded(Eq(default_path))).Times(1);
+  engine->CreateFakeEvent(S_OK, MF_CAPTURE_ENGINE_PHOTO_TAKEN);
+
+  // Setting JPEG quality reconfigures the existing photo sink to sample mode.
+  capture_controller->SetJpegImageQuality(60);
+  EXPECT_CALL(*photo_sink, RemoveAllStreams).Times(1).WillOnce(Return(S_OK));
+  EXPECT_CALL(*photo_sink, AddStream).Times(1).WillOnce(Return(S_OK));
+  EXPECT_CALL(*photo_sink, SetSampleCallback)
+      .Times(1)
+      .WillOnce([sink = photo_sink.Get()](
+                    IMFCaptureEngineOnSampleCallback* callback) {
+        sink->sample_callback_ = callback;
+        return S_OK;
+      });
+
+  wchar_t temp_dir[MAX_PATH + 1];
+  DWORD temp_len = GetTempPathW(MAX_PATH + 1, temp_dir);
+  ASSERT_GT(temp_len, 0U);
+  std::wstring custom_wpath = std::wstring(temp_dir, temp_len) +
+                              L"camera_windows_test_switch_" +
+                              std::to_wstring(GetCurrentProcessId()) + L".jpeg";
+  std::string custom_path = Utf8FromUtf16(custom_wpath);
+
+  std::vector<uint8_t> frame_data(width * height * 4, 0x80);
+  EXPECT_CALL(*(engine.Get()), TakePhoto()).Times(1).WillOnce(Return(S_OK));
+  capture_controller->TakePicture(custom_path);
+  photo_sink->SendFakeSample(frame_data.data(),
+                             static_cast<uint32_t>(frame_data.size()));
+  EXPECT_CALL(*camera, OnTakePictureSucceeded(Eq(custom_path))).Times(1);
+  engine->CreateFakeEvent(S_OK, MF_CAPTURE_ENGINE_PHOTO_TAKEN);
+  DeleteFileW(custom_wpath.c_str());
+
+  capture_controller = nullptr;
+  texture_registrar = nullptr;
+  engine = nullptr;
+  camera = nullptr;
+  photo_sink = nullptr;
+}
+
+TEST(CaptureController,
+     TakePictureWithJpegQualityReportsErrorWhenSampleMissing) {
+  ComPtr<MockCaptureEngine> engine = new MockCaptureEngine();
+  std::unique_ptr<MockCamera> camera =
+      std::make_unique<MockCamera>(MOCK_DEVICE_ID);
+  std::unique_ptr<CaptureControllerImpl> capture_controller =
+      std::make_unique<CaptureControllerImpl>(camera.get());
+  std::unique_ptr<MockTextureRegistrar> texture_registrar =
+      std::make_unique<MockTextureRegistrar>();
+
+  int64_t mock_texture_id = 1234;
+  MockInitCaptureController(capture_controller.get(), texture_registrar.get(),
+                            engine.Get(), camera.get(), mock_texture_id);
+
+  ComPtr<MockCaptureSource> capture_source = new MockCaptureSource();
+  MockAvailableMediaTypes(engine.Get(), capture_source.Get(), 8, 8);
+
+  ComPtr<MockCapturePhotoSink> photo_sink = new MockCapturePhotoSink();
+  EXPECT_CALL(*engine, GetSink(MF_CAPTURE_ENGINE_SINK_TYPE_PHOTO, _))
+      .Times(1)
+      .WillOnce(
+          [src_sink = photo_sink.Get()](MF_CAPTURE_ENGINE_SINK_TYPE sink_type,
+                                        IMFCaptureSink** target_sink) {
+            *target_sink = src_sink;
+            src_sink->AddRef();
+            return S_OK;
+          });
+  EXPECT_CALL(*photo_sink, RemoveAllStreams).Times(1).WillOnce(Return(S_OK));
+  EXPECT_CALL(*photo_sink, AddStream).Times(1).WillOnce(Return(S_OK));
+  EXPECT_CALL(*photo_sink, SetSampleCallback).Times(1).WillOnce(Return(S_OK));
+
+  capture_controller->SetJpegImageQuality(50);
+  EXPECT_CALL(*(engine.Get()), TakePhoto()).Times(1).WillOnce(Return(S_OK));
+  capture_controller->TakePicture("mock_path_to_photo.jpeg");
+
+  EXPECT_CALL(*camera, OnTakePictureSucceeded).Times(0);
+  EXPECT_CALL(*camera, OnTakePictureFailed(Eq(CameraResult::kError),
+                                           Eq("Failed to encode photo")))
+      .Times(1);
+  engine->CreateFakeEvent(S_OK, MF_CAPTURE_ENGINE_PHOTO_TAKEN);
+
+  capture_controller = nullptr;
+  texture_registrar = nullptr;
+  engine = nullptr;
+  camera = nullptr;
+  photo_sink = nullptr;
+}
+
 }  // namespace test
 }  // namespace camera_windows
