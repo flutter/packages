@@ -8,6 +8,7 @@ import 'package:file/file.dart';
 import 'package:pub_semver/pub_semver.dart';
 
 import 'core.dart';
+import 'file_filters.dart';
 import 'file_utils.dart';
 import 'git_version_finder.dart';
 import 'output_utils.dart';
@@ -407,6 +408,11 @@ abstract class PackageLoopingCommand extends PackageCommand {
           return false;
         }
       } else {
+        // To avoid mistakes that would cause submarine breakage, do not allow
+        // commands to ignore critical files.
+        if (isRepoLevelCriticalCIFile(file)) {
+          return false;
+        }
         if (!shouldIgnoreRepoLevelFile(file)) {
           return false;
         }
