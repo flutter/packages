@@ -1,0 +1,3 @@
+changelog: |
+  - Relaxes sub-pixel text position expectations in `nav_bar_transition_test.dart` for upcoming Skia glyph advance changes (test-only; ported from flutter/flutter#198006).
+version: skip
