@@ -772,7 +772,15 @@ class RouteMatchList with Diagnosticable {
         (MapEntry<String, String> value) => validParameters.contains(value.key),
       ),
     );
-    final Uri newUri = uri.replace(path: patternToPath(fullPath, newPathParameters));
+    // The query parameters and fragment belong to the location that was
+    // removed, so they must not leak into the location of the parent route.
+    final newUri = Uri(
+      scheme: uri.scheme,
+      userInfo: uri.userInfo,
+      host: uri.hasAuthority ? uri.host : null,
+      port: uri.hasPort ? uri.port : null,
+      path: patternToPath(fullPath, newPathParameters),
+    );
     return copyWith(matches: newMatches, uri: newUri, pathParameters: newPathParameters);
   }
 
