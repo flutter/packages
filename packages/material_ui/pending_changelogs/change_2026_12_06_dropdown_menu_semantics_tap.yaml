@@ -1,0 +1,3 @@
+changelog: |
+  - Restores the accessibility tap action for enabled choose-only `DropdownMenu` widgets.
+version: patch

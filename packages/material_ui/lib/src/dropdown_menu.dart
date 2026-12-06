@@ -1344,8 +1344,12 @@ class _DropdownMenuState<T> extends State<DropdownMenu<T>> {
               );
 
         final MaterialLocalizations localizations = MaterialLocalizations.of(context);
+        final VoidCallback? onTap = widget.enabled
+            ? () => handlePressed(controller, focusForKeyboard: !canRequestFocus())
+            : null;
         final Widget textField = Semantics(
           button: isButton,
+          onTap: isButton ? onTap : null,
           // This is set specifically for iOS because iOS does not have any native
           // APIs to show whether the menu is expanded or collapsed.
           hint: Theme.of(context).platform == TargetPlatform.iOS
@@ -1386,11 +1390,7 @@ class _DropdownMenuState<T> extends State<DropdownMenu<T>> {
               style: effectiveTextStyle,
               controller: _effectiveTextEditingController,
               onSubmitted: (_) => _handleSubmitted(),
-              onTap: !widget.enabled
-                  ? null
-                  : () {
-                      handlePressed(controller, focusForKeyboard: !canRequestFocus());
-                    },
+              onTap: onTap,
               onChanged: (String text) {
                 controller.open();
                 setState(() {

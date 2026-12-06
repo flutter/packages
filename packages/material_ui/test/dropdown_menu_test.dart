@@ -3736,10 +3736,11 @@ void main() {
     expect(
       tester.getSemantics(find.byType(TextField)),
       kIsWeb
-          ? matchesSemantics(isButton: true, hasExpandedState: true)
+          ? matchesSemantics(isButton: true, hasExpandedState: true, hasTapAction: true)
           : matchesSemantics(
               isButton: true,
               hasExpandedState: true,
+              hasTapAction: true,
               hasFocusAction: true,
               isTextField: true,
               isFocusable: true,
@@ -3751,6 +3752,51 @@ void main() {
             ),
     );
   }, tags: 'reduced-web-test-set');
+
+  testWidgets(
+    'A choose-only DropdownMenu can be toggled with the semantics tap action',
+    (WidgetTester tester) async {
+      final controller = MenuController();
+      final Finder field = find.byType(TextField);
+
+      Widget buildMenu({required bool enabled}) {
+        return MaterialApp(
+          home: Scaffold(
+            body: DropdownMenu<TestMenu>(
+              enabled: enabled,
+              requestFocusOnTap: false,
+              menuController: controller,
+              initialSelection: TestMenu.values.first,
+              dropdownMenuEntries: menuChildren,
+            ),
+          ),
+        );
+      }
+
+      await tester.pumpWidget(buildMenu(enabled: true));
+      final SemanticsOwner owner = tester.binding.pipelineOwner.semanticsOwner!;
+      final SemanticsNode node = tester.getSemantics(field);
+      expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+
+      owner.performAction(node.id, SemanticsAction.tap);
+      await tester.pumpAndSettle();
+      expect(controller.isOpen, isTrue);
+      expect(find.widgetWithText(MenuItemButton, TestMenu.values.last.label), findsNWidgets(2));
+      expect(tester.testTextInput.isVisible, isFalse);
+
+      owner.performAction(tester.getSemantics(field).id, SemanticsAction.tap);
+      await tester.pumpAndSettle();
+      expect(controller.isOpen, isFalse);
+
+      await tester.pumpWidget(buildMenu(enabled: false));
+      expect(tester.getSemantics(field).getSemanticsData().hasAction(SemanticsAction.tap), isFalse);
+    },
+    variant: const TargetPlatformVariant(<TargetPlatform>{
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    }),
+    tags: 'reduced-web-test-set',
+  );
 
   // This is a regression test for https://github.com/flutter/flutter/issues/151854.
   testWidgets('scrollToHighlight does not scroll parent', (WidgetTester tester) async {
@@ -4413,7 +4459,7 @@ void main() {
                               SemanticsFlag.isButton,
                               SemanticsFlag.hasExpandedState,
                             ],
-                            actions: <SemanticsAction>[SemanticsAction.expand],
+                            actions: <SemanticsAction>[SemanticsAction.tap, SemanticsAction.expand],
                           )
                         else
                           TestSemantics(
@@ -4429,6 +4475,7 @@ void main() {
                               SemanticsFlag.hasExpandedState,
                             ],
                             actions: <SemanticsAction>[
+                              SemanticsAction.tap,
                               SemanticsAction.focus,
                               SemanticsAction.expand,
                             ],
