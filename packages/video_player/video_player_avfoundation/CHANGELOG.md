@@ -1,6 +1,10 @@
-## 2.12.6
+## 2.12.7
 
 * Fixes a spurious paused event when playback starts immediately after initialization.
+
+## 2.12.6
+
+* Fixes a deprecation warning when building with a macOS 14 or later deployment target.
 
 ## 2.12.5
 
