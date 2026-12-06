@@ -2143,6 +2143,7 @@ void main() {
     String generate(
       Root root, {
       bool useJni = true,
+      bool includeJavaCompatibility = false,
       String? fileSpecificClassNameComponent,
       NativeInteropTransport transport = NativeInteropTransport.hybrid,
     }) {
@@ -2151,6 +2152,7 @@ void main() {
         InternalKotlinOptions(
           kotlinOut: '',
           useJni: useJni,
+          includeJavaCompatibility: includeJavaCompatibility,
           fileSpecificClassNameComponent: fileSpecificClassNameComponent,
           nativeInteropTransport: transport,
         ),
@@ -2244,43 +2246,35 @@ void main() {
         ]);
         // Only the Dart-facing internal helpers are static.
         expect('@JvmStatic'.allMatches(code).length, 2);
-        expect(
-          code,
-          contains('@JvmStatic\n    @Keep\n    @JvmOverloads\n    fun pigeonResolveInstance'),
-        );
+        expect(code, contains('@JvmStatic\n    @Keep\n    fun pigeonResolveInstance'));
         expect(code, contains('@JvmStatic\n    @Keep\n    fun pigeonEngineKeyOf'));
       });
 
-      test(
-        'host API register and unregister are annotated @JvmOverloads so Java callers can omit name (${transport.name})',
-        () {
-          final String code = generate(buildRoot(flutter: false), transport: transport);
-          expect(
-            code,
-            contains(
-              '@Keep\n  @JvmOverloads\n  fun register(api: HostApi, binding: FlutterPlugin.FlutterPluginBinding, name: String = defaultInstanceName) {',
-            ),
+      for (final enabled in <bool>[false, true]) {
+        test('public host Java overloads enabled=$enabled (${transport.name})', () {
+          final String code = generate(
+            buildRoot(flutter: false),
+            transport: transport,
+            includeJavaCompatibility: enabled,
           );
-          expect(
-            code,
-            contains(
-              '@Keep\n  @JvmOverloads\n  fun register(api: HostApi, engine: FlutterEngine, name: String = defaultInstanceName) {',
-            ),
-          );
-          expect(
-            code,
-            contains(
-              '@Keep\n  @JvmOverloads\n  fun unregister(api: HostApi, binding: FlutterPlugin.FlutterPluginBinding, name: String = defaultInstanceName) {',
-            ),
-          );
-          expect(
-            code,
-            contains(
-              '@Keep\n  @JvmOverloads\n  fun unregister(api: HostApi, engine: FlutterEngine, name: String = defaultInstanceName) {',
-            ),
-          );
-        },
-      );
+          expect('@JvmOverloads'.allMatches(code).length, enabled ? 4 : 0);
+          for (final method in <String>['register', 'unregister']) {
+            for (final parameter in <String>[
+              'binding: FlutterPlugin.FlutterPluginBinding',
+              'engine: FlutterEngine',
+            ]) {
+              final annotation = enabled ? '  @JvmOverloads\n' : '';
+              expect(
+                code,
+                contains(
+                  '@Keep\n$annotation  fun $method(api: HostApi, $parameter, name: String = defaultInstanceName)',
+                ),
+              );
+            }
+          }
+          expect(code, contains('@JvmStatic\n    @Keep\n    fun pigeonResolveInstance'));
+        });
+      }
     }
 
     test('host API register and unregister compute engine keys', () {
@@ -2325,19 +2319,6 @@ void main() {
       expect(code, contains('return instance.engineKey'));
     });
 
-    test(
-      'host API pigeonResolveInstance is annotated @JvmOverloads so Java callers can omit name',
-      () {
-        final String code = generate(buildRoot(flutter: false));
-        expect(
-          code,
-          contains(
-            '@JvmStatic\n    @Keep\n    @JvmOverloads\n    fun pigeonResolveInstance(engineId: Long, affinityKey: Long, name: String = defaultInstanceName): HostApiRegistrar? {',
-          ),
-        );
-      },
-    );
-
     for (final NativeInteropTransport transport in NativeInteropTransport.values) {
       // In hybrid mode Dart registers a `FlutterApiBridge`, but native lookups
       // still return `FlutterApi`.
@@ -2361,34 +2342,30 @@ void main() {
         },
       );
 
-      test('Flutter API registerInstance, unregisterInstance, and getInstance are annotated '
-          '@JvmOverloads so Java callers can omit name (${transport.name})', () {
-        final String code = generate(buildRoot(host: false), transport: transport);
-        expect(
-          code,
-          contains(
-            '@Keep\n  @JvmOverloads\n  fun registerInstance(api: $dartApiType, engineId: Long, affinityKey: Long, name: String = defaultInstanceName) {',
-          ),
-        );
-        expect(
-          code,
-          contains(
-            '@Keep\n  @JvmOverloads\n  fun unregisterInstance(api: $dartApiType, name: String = defaultInstanceName) {',
-          ),
-        );
-        expect(
-          code,
-          contains(
-            '@Keep\n  @JvmOverloads\n  fun getInstance(binding: FlutterPlugin.FlutterPluginBinding, name: String = defaultInstanceName): FlutterApi? {',
-          ),
-        );
-        expect(
-          code,
-          contains(
-            '@Keep\n  @JvmOverloads\n  fun getInstance(engine: FlutterEngine, name: String = defaultInstanceName): FlutterApi? {',
-          ),
-        );
-      });
+      for (final enabled in <bool>[false, true]) {
+        test('public Flutter Java overloads enabled=$enabled (${transport.name})', () {
+          final String code = generate(
+            buildRoot(host: false),
+            transport: transport,
+            includeJavaCompatibility: enabled,
+          );
+          expect('@JvmOverloads'.allMatches(code).length, enabled ? 2 : 0);
+          expect(code, contains('@Keep\n  fun registerInstance'));
+          expect(code, contains('@Keep\n  fun unregisterInstance'));
+          for (final parameter in <String>[
+            'binding: FlutterPlugin.FlutterPluginBinding',
+            'engine: FlutterEngine',
+          ]) {
+            final annotation = enabled ? '  @JvmOverloads\n' : '';
+            expect(
+              code,
+              contains(
+                '@Keep\n$annotation  fun getInstance($parameter, name: String = defaultInstanceName)',
+              ),
+            );
+          }
+        });
+      }
 
       test(
         'Flutter API registration dedups by identity and looks up by engine (${transport.name})',

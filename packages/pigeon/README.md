@@ -174,6 +174,13 @@ const bool aBoolConstant = true;
 
 These constants will be translated into static constants or final variables in the target languages (e.g., `public static final` in Java, `let` in Swift, `const` in Dart, etc.). Only `String`, `int`, `double`, and `bool` constant types are supported.
 
+### Java compatibility for Kotlin native interop
+
+Set `KotlinOptions(includeJavaCompatibility: true)` or pass
+`--kotlin_include_java_compatibility` to generate Java-callable overloads
+for native interop `register`, `unregister`, and `getInstance` methods.
+The option defaults to `false`.
+
 ## Usage
 
 1) Add pigeon as a `dev_dependency`.

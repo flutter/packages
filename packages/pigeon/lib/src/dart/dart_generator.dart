@@ -2167,7 +2167,9 @@ $dartApiName? ${classMemberNamePrefix}getInstance_${api.name}({
       // renamed first by JNIgen. The instance methods follow in declaration
       // order: `register(api, binding, name)`, `register(api, engine, name)`,
       // the matching `unregister` overloads, and the overridden API methods.
-      // The `@JvmStatic` bridge methods of the companion come last.
+      // Kotlin appends the `@JvmOverloads` methods after the API methods,
+      // so they do not shift API binding names. The `@JvmStatic` bridge
+      // methods of the companion also come after the API methods.
       final jniNamer = _JniBindingNamer(
         isInterface: false,
         declaredFirst: const <String>['Companion'],

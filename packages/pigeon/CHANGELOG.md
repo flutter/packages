@@ -1,6 +1,6 @@
-## 30.0.5
+## 30.1.0
 
-* Adds @JvmOverloads to generated Kotlin native-interop (JNI) registration functions so Java callers can omit the optional instance name argument.
+* Adds `KotlinOptions.includeJavaCompatibility` to enable `@JvmOverloads` on public native interop registration and lookup methods for Java callers.
 
 ## 30.0.4
 

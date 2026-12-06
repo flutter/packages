@@ -2403,7 +2403,6 @@ private constructor(private val engineKey: Long) {
      */
     @JvmStatic
     @Keep
-    @JvmOverloads
     fun pigeonResolveInstance(
         engineId: Long,
         affinityKey: Long,
@@ -6739,7 +6738,6 @@ class NativeInteropFlutterIntegrationCoreApiRegistrar() {
    * This is called by the generated Dart code and is not intended for direct use.
    */
   @Keep
-  @JvmOverloads
   fun registerInstance(
       api: NativeInteropFlutterIntegrationCoreApiBridge,
       engineId: Long,
@@ -6772,7 +6770,6 @@ class NativeInteropFlutterIntegrationCoreApiRegistrar() {
    * This is called by the generated Dart code and is not intended for direct use.
    */
   @Keep
-  @JvmOverloads
   fun unregisterInstance(
       api: NativeInteropFlutterIntegrationCoreApiBridge,
       name: String = defaultInstanceName
@@ -8460,7 +8457,6 @@ class NativeInteropReservedNamesHostApiRegistrar private constructor(private val
      */
     @JvmStatic
     @Keep
-    @JvmOverloads
     fun pigeonResolveInstance(
         engineId: Long,
         affinityKey: Long,
@@ -8844,7 +8840,6 @@ class NativeInteropReservedNamesFlutterApiRegistrar() {
    * This is called by the generated Dart code and is not intended for direct use.
    */
   @Keep
-  @JvmOverloads
   fun registerInstance(
       api: NativeInteropReservedNamesFlutterApiBridge,
       engineId: Long,
@@ -8877,7 +8872,6 @@ class NativeInteropReservedNamesFlutterApiRegistrar() {
    * This is called by the generated Dart code and is not intended for direct use.
    */
   @Keep
-  @JvmOverloads
   fun unregisterInstance(
       api: NativeInteropReservedNamesFlutterApiBridge,
       name: String = defaultInstanceName
@@ -9175,7 +9169,6 @@ class NativeInteropSealedClassHostApiRegistrar private constructor(private val e
      */
     @JvmStatic
     @Keep
-    @JvmOverloads
     fun pigeonResolveInstance(
         engineId: Long,
         affinityKey: Long,
@@ -9346,7 +9339,6 @@ class NativeInteropSealedClassFlutterApiRegistrar() {
    * This is called by the generated Dart code and is not intended for direct use.
    */
   @Keep
-  @JvmOverloads
   fun registerInstance(
       api: NativeInteropSealedClassFlutterApiBridge,
       engineId: Long,
@@ -9379,7 +9371,6 @@ class NativeInteropSealedClassFlutterApiRegistrar() {
    * This is called by the generated Dart code and is not intended for direct use.
    */
   @Keep
-  @JvmOverloads
   fun unregisterInstance(
       api: NativeInteropSealedClassFlutterApiBridge,
       name: String = defaultInstanceName
