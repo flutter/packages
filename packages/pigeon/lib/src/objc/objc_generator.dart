@@ -517,7 +517,12 @@ class ObjcSourceGenerator extends StructuredGenerator<InternalObjcOptions> {
         indent.writeln('const BOOL $constantName = $boolVal;');
       } else {
         final _ObjcType objcType = _objcTypeForDartType(generatorOptions.prefix, constant.type);
-        indent.writeln('const $objcType $constantName = ${constant.value};');
+        // `-9223372036854775808` is the negation of a literal that is too large
+        // for `long long`.
+        final value = type == 'int' && constant.value == -9223372036854775808
+            ? 'NSIntegerMin'
+            : constant.value.toString();
+        indent.writeln('const $objcType $constantName = $value;');
       }
     }
   }
