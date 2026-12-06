@@ -620,6 +620,11 @@ class CameraPlugin extends CameraPlatform {
   }
 
   @override
+  Future<void> setJpegImageQuality(int cameraId, int quality) async {
+    getCamera(cameraId).setJpegImageQuality(quality);
+  }
+
+  @override
   Stream<CameraImageData> onStreamedFrameAvailable(
     int cameraId, {
     CameraImageStreamOptions? options,
