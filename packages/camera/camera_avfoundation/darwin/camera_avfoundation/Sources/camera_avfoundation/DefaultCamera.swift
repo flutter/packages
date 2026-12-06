@@ -61,7 +61,14 @@ final class DefaultCamera: NSObject, Camera {
   private(set) var captureDevice: CaptureDevice
   // Setter exposed for tests.
   var captureVideoOutput: CaptureVideoDataOutput {
-    didSet { portraitVideoRotationAngle = nil }
+    didSet {
+      // Writing a property of the output through this protocol-typed property also calls didSet,
+      // as setting `videoFormat` does, and by then the connection may already be rotated. Only a
+      // different output brings a new connection whose initial angle has to be read again.
+      if captureVideoOutput.avOutput !== oldValue.avOutput {
+        portraitVideoRotationAngle = nil
+      }
+    }
   }
   // Setter exposed for tests.
   var capturePhotoOutput: CapturePhotoOutput

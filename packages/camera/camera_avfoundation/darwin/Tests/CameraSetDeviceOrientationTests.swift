@@ -256,6 +256,25 @@ struct CameraSetDeviceOrientationTests {
 
     #expect(setAngles == [90, 90, 0, 0])
   }
+
+  @available(iOS 17.0, *)
+  @Test func setVideoFormat_keepsTheInitialAngle() {
+    let (camera, mockConnections) = createCamera(position: .front, initialVideoRotationAngle: 270)
+    var setAngles: [CGFloat] = []
+    for connection in mockConnections {
+      connection.setVideoRotationAngleStub = { setAngles.append($0) }
+    }
+
+    // CameraPlugin sets the video format while it initializes the camera, after the connections
+    // were first rotated. That writes the video output's settings, which must not make the camera
+    // read the rotated angle as its initial angle.
+    camera.deviceOrientation = .landscapeLeft
+    camera.videoFormat = kCVPixelFormatType_420YpCbCr8BiPlanarFullRange
+    camera.deviceOrientation = .portrait
+
+    #expect(setAngles == [90, 90, 0, 0])
+  }
+
   @available(iOS 17.0, *)
   @Test func rotateNewVideoConnection_mapsTheOrientationForTheNewCamera() {
     // Switching to a front camera with a rotated sensor while the old camera was rotated for
