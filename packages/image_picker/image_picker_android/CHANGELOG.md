@@ -1,3 +1,8 @@
+## 0.8.13+26
+
+* Requests the rear camera for photo and video capture on supported stock
+  camera apps.
+
 ## 0.8.13+25
 
 * Fixes resizing with `maxWidth` or `maxHeight` always decoding the full-size

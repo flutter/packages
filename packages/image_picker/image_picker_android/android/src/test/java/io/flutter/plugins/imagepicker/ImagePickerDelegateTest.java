@@ -50,6 +50,7 @@ import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowBuild;
 import org.robolectric.shadows.ShadowLog;
 
 @RunWith(RobolectricTestRunner.class)
@@ -337,6 +338,74 @@ public class ImagePickerDelegateTest {
     verify(mockActivity)
         .startActivityForResult(
             any(Intent.class), eq(ImagePickerDelegate.REQUEST_CODE_TAKE_IMAGE_WITH_CAMERA));
+  }
+
+  @Test
+  public void takeImageWithCamera_whenRearCameraPreferredOnSamsung_sendsSamsungHint() {
+    Intent intent = launchRearImageCapture("samsung");
+
+    assertEquals("back", intent.getStringExtra("camerafacing"));
+    assertFalse(intent.hasExtra("default_camera"));
+    assertFalse(intent.hasExtra("android.intent.extras.CAMERA_FACING"));
+  }
+
+  @Test
+  public void takeImageWithCamera_whenRearCameraPreferredOnHuawei_sendsHuaweiHint() {
+    Intent intent = launchRearImageCapture("HUAWEI");
+
+    assertEquals("0", intent.getStringExtra("default_camera"));
+    assertFalse(intent.hasExtra("camerafacing"));
+    assertFalse(intent.hasExtra("android.intent.extras.CAMERA_FACING"));
+  }
+
+  @Test
+  public void takeImageWithCamera_whenRearCameraPreferredOnXiaomi_sendsLegacyFacingHint() {
+    Intent intent = launchRearImageCapture("Xiaomi");
+
+    assertEquals(0, intent.getIntExtra("android.intent.extras.CAMERA_FACING", -1));
+    assertFalse(intent.hasExtra("default_camera"));
+    assertFalse(intent.hasExtra("camerafacing"));
+  }
+
+  @Test
+  public void takeImageWithCamera_whenRearCameraPreferredOnOtherManufacturer_omitsPrivateHints() {
+    Intent intent = launchRearImageCapture("Google");
+
+    assertFalse(intent.hasExtra("camerafacing"));
+    assertFalse(intent.hasExtra("default_camera"));
+    assertFalse(intent.hasExtra("android.intent.extras.CAMERA_FACING"));
+  }
+
+  @Test
+  public void takeVideoWithCamera_whenRearCameraPreferredOnOppo_sendsLegacyFacingHint() {
+    ShadowBuild.setManufacturer("OPPO");
+    ImagePickerDelegate delegate = createDelegate();
+    delegate.setCameraDevice(ImagePickerDelegate.CameraDevice.REAR);
+
+    delegate.takeVideoWithCamera(
+        DEFAULT_VIDEO_OPTIONS, ResultCompat.asCompatCallback(reply -> null));
+
+    ArgumentCaptor<Intent> intent = ArgumentCaptor.forClass(Intent.class);
+    verify(mockActivity)
+        .startActivityForResult(
+            intent.capture(), eq(ImagePickerDelegate.REQUEST_CODE_TAKE_VIDEO_WITH_CAMERA));
+    assertEquals(0, intent.getValue().getIntExtra("android.intent.extras.CAMERA_FACING", -1));
+    assertFalse(intent.getValue().hasExtra("default_camera"));
+    assertFalse(intent.getValue().hasExtra("camerafacing"));
+  }
+
+  private Intent launchRearImageCapture(String manufacturer) {
+    ShadowBuild.setManufacturer(manufacturer);
+    ImagePickerDelegate delegate = createDelegate();
+    delegate.setCameraDevice(ImagePickerDelegate.CameraDevice.REAR);
+    delegate.takeImageWithCamera(
+        DEFAULT_IMAGE_OPTIONS, ResultCompat.asCompatCallback(reply -> null));
+
+    ArgumentCaptor<Intent> intent = ArgumentCaptor.forClass(Intent.class);
+    verify(mockActivity)
+        .startActivityForResult(
+            intent.capture(), eq(ImagePickerDelegate.REQUEST_CODE_TAKE_IMAGE_WITH_CAMERA));
+    return intent.getValue();
   }
 
   @Test
