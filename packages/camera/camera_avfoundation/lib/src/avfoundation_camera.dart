@@ -53,10 +53,11 @@ class AVFoundationCamera extends CameraPlatform {
   final Map<int, HostCameraMessageHandler> hostCameraHandlers = <int, HostCameraMessageHandler>{};
 
   // The stream to receive frames from the native code.
-  StreamSubscription<dynamic>? _platformImageStreamSubscription;
+  StreamSubscription<PlatformCameraImageData>? _platformImageStreamSubscription;
 
-  // The stream for vending frames to platform interface clients.
-  StreamController<CameraImageData>? _frameStreamController;
+  // There is one native image event channel. Finish stopping and unsubscribing
+  // before starting a replacement stream on it.
+  Future<void> _imageStreamOperation = Future<void>.value();
 
   Stream<CameraEvent> _cameraEvents(int cameraId) =>
       cameraEventStreamController.stream.where((CameraEvent event) => event.cameraId == cameraId);
@@ -133,7 +134,7 @@ class AVFoundationCamera extends CameraPlatform {
     final HostCameraMessageHandler? handler = hostCameraHandlers.remove(cameraId);
     handler?.dispose();
 
-    await _hostApi.dispose(cameraId);
+    await _runImageStreamOperation(() => _hostApi.dispose(cameraId));
   }
 
   @override
@@ -199,15 +200,17 @@ class AVFoundationCamera extends CameraPlatform {
   }
 
   @override
-  Future<void> startVideoCapturing(VideoCaptureOptions options) async {
-    // Max video duration is currently not supported.
-    await _hostApi.startVideoRecording(options.streamCallback != null, options.videoOutputPath);
+  Future<void> startVideoCapturing(VideoCaptureOptions options) {
+    return _runImageStreamOperation(() async {
+      // Max video duration is currently not supported.
+      await _hostApi.startVideoRecording(options.streamCallback != null, options.videoOutputPath);
 
-    if (options.streamCallback != null) {
-      _frameStreamController = _createStreamController();
-      _frameStreamController!.stream.listen(options.streamCallback);
-      _startStreamListener();
-    }
+      if (options.streamCallback != null) {
+        final controller = StreamController<CameraImageData>();
+        controller.stream.listen(options.streamCallback);
+        _startStreamListener(controller);
+      }
+    });
   }
 
   @override
@@ -234,29 +237,30 @@ class AVFoundationCamera extends CameraPlatform {
     int cameraId, {
     CameraImageStreamOptions? options,
   }) {
-    _frameStreamController = _createStreamController(onListen: _onFrameStreamListen);
-    return _frameStreamController!.stream;
-  }
-
-  StreamController<CameraImageData> _createStreamController({void Function()? onListen}) {
-    return StreamController<CameraImageData>(
-      onListen: onListen ?? () {},
+    late final StreamController<CameraImageData> controller;
+    controller = StreamController<CameraImageData>(
+      onListen: () {
+        unawaited(
+          _runImageStreamOperation(() async {
+            await _hostApi.startImageStream();
+            _startStreamListener(controller);
+          }).onError(controller.addError),
+        );
+      },
       onPause: _onFrameStreamPauseResume,
       onResume: _onFrameStreamPauseResume,
-      onCancel: _onFrameStreamCancel,
+      onCancel: () => _runImageStreamOperation(_stopPlatformStream),
     );
+    return controller.stream;
   }
 
-  void _onFrameStreamListen() {
-    _startPlatformStream();
+  Future<void> _runImageStreamOperation(Future<void> Function() operation) {
+    final Future<void> result = _imageStreamOperation.then((_) => operation());
+    _imageStreamOperation = result.then<void>((_) {}, onError: (Object _, StackTrace _) {});
+    return result;
   }
 
-  Future<void> _startPlatformStream() async {
-    await _hostApi.startImageStream();
-    _startStreamListener();
-  }
-
-  void _startStreamListener() {
+  void _startStreamListener(StreamController<CameraImageData> controller) {
     _platformImageStreamSubscription = imageDataStream().listen((
       PlatformCameraImageData imageData,
     ) {
@@ -265,15 +269,18 @@ class AVFoundationCamera extends CameraPlatform {
       } on PlatformException catch (e) {
         throw CameraException(e.code, e.message);
       }
-      _frameStreamController!.add(cameraImageFromPlatformData(imageData));
+      controller.add(cameraImageFromPlatformData(imageData));
     });
   }
 
-  FutureOr<void> _onFrameStreamCancel() async {
-    await _hostApi.stopImageStream();
-    await _platformImageStreamSubscription?.cancel();
-    _platformImageStreamSubscription = null;
-    _frameStreamController = null;
+  Future<void> _stopPlatformStream() async {
+    try {
+      await _hostApi.stopImageStream();
+    } finally {
+      final Future<void>? cancellation = _platformImageStreamSubscription?.cancel();
+      _platformImageStreamSubscription = null;
+      await cancellation;
+    }
   }
 
   void _onFrameStreamPauseResume() {

@@ -1,3 +1,7 @@
+## 0.12.2+1
+
+* Keeps a restarted image stream subscribed when an earlier stop completes.
+
 ## 0.12.2
 
 * Adds `CameraController.isZeroShutterLagSupported` and

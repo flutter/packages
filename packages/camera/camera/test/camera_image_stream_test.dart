@@ -181,6 +181,30 @@ void main() {
     ]);
   });
 
+  test('A pending stop keeps a restarted stream available to stop', () async {
+    final cameraController = CameraController(
+      const CameraDescription(
+        name: 'cam',
+        lensDirection: CameraLensDirection.back,
+        sensorOrientation: 90,
+      ),
+      ResolutionPreset.max,
+    );
+    addTearDown(cameraController.dispose);
+    await cameraController.initialize();
+    await cameraController.startImageStream((CameraImage image) {});
+
+    final cancellation = Completer<void>();
+    mockPlatform.pendingCancellation = cancellation.future;
+    final Future<void> stopping = cameraController.stopImageStream();
+    await cameraController.startImageStream((CameraImage image) {});
+    cancellation.complete();
+    await stopping;
+
+    await cameraController.stopImageStream();
+    expect(mockPlatform.streamCallLog.where((String call) => call == 'cancel'), hasLength(2));
+  });
+
   test('startVideoRecording() can stream images', () async {
     final cameraController = CameraController(
       const CameraDescription(
@@ -218,6 +242,7 @@ void main() {
 
 class MockStreamingCameraPlatform extends MockCameraPlatform {
   List<String> streamCallLog = <String>[];
+  Future<void>? pendingCancellation;
 
   StreamController<CameraImageData>? _streamController;
 
@@ -264,5 +289,6 @@ class MockStreamingCameraPlatform extends MockCameraPlatform {
   FutureOr<void> _onFrameStreamCancel() async {
     streamCallLog.add('cancel');
     _streamController = null;
+    await pendingCancellation;
   }
 }

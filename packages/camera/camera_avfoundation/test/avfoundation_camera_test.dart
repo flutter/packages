@@ -762,6 +762,7 @@ void main() {
           .onStreamedFrameAvailable(cameraId)
           .listen((CameraImageData imageData) {});
 
+      await pumpEventQueue();
       verify(mockApi.startImageStream());
 
       await subscription.cancel();
@@ -773,8 +774,64 @@ void main() {
           .listen((CameraImageData imageData) {});
       await subscription.cancel();
 
-      verify(mockApi.startImageStream());
-      verify(mockApi.stopImageStream());
+      verifyInOrder(<Future<void>>[mockApi.startImageStream(), mockApi.stopImageStream()]);
+    });
+
+    test('Restarts frame delivery when a new stream starts during a stop', () async {
+      const channel = EventChannel(
+        'dev.flutter.pigeon.camera_avfoundation.CameraImageStreamEventApi.imageDataStream',
+        pigeonMethodCodec,
+      );
+      final channelCalls = <String>[];
+      late MockStreamHandlerEventSink frameSink;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockStreamHandler(
+        channel,
+        MockStreamHandler.inline(
+          onListen: (_, MockStreamHandlerEventSink sink) {
+            channelCalls.add('listen');
+            frameSink = sink;
+          },
+          onCancel: (_) => channelCalls.add('cancel'),
+        ),
+      );
+      final stopReply = Completer<void>();
+      when(mockApi.stopImageStream()).thenAnswer((_) => stopReply.future);
+
+      final StreamSubscription<CameraImageData> first = camera
+          .onStreamedFrameAvailable(cameraId)
+          .listen((CameraImageData _) {});
+      await pumpEventQueue();
+      expect(channelCalls, <String>['listen']);
+      verify(mockApi.startImageStream()).called(1);
+
+      final Future<void> stopping = first.cancel();
+      final frames = <CameraImageData>[];
+      final StreamSubscription<CameraImageData> next = camera
+          .onStreamedFrameAvailable(cameraId)
+          .listen(frames.add);
+      await pumpEventQueue();
+      verify(mockApi.stopImageStream()).called(1);
+      verifyNever(mockApi.startImageStream());
+
+      stopReply.complete();
+      await stopping;
+      await pumpEventQueue();
+      expect(channelCalls, <String>['listen', 'cancel', 'listen']);
+      frameSink.success(
+        PlatformCameraImageData(
+          formatCode: 1111970369,
+          width: 40,
+          height: 30,
+          planes: <PlatformCameraImagePlane>[],
+          lensAperture: 0,
+          sensorExposureTimeNanoseconds: 0,
+          sensorSensitivity: 0,
+        ),
+      );
+      await pumpEventQueue();
+      expect(frames.single.width, 40);
+      verify(mockApi.receivedImageStreamData()).called(1);
+      await next.cancel();
     });
 
     test('Should set the ImageFileFormat to heif', () async {

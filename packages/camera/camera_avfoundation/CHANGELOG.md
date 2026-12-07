@@ -1,5 +1,6 @@
-## NEXT
+## 0.11.1+1
 
+* Fixes frame delivery when restarting an image stream while the previous stream is stopping.
 * Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
 
 ## 0.11.1

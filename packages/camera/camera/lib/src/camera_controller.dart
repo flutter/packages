@@ -544,9 +544,10 @@ class CameraController extends ValueNotifier<CameraValue> {
     }
 
     try {
-      value = value.copyWith(isStreamingImages: false);
-      await _imageStreamSubscription?.cancel();
+      final Future<void>? cancellation = _imageStreamSubscription?.cancel();
       _imageStreamSubscription = null;
+      value = value.copyWith(isStreamingImages: false);
+      await cancellation;
     } on PlatformException catch (e) {
       throw CameraException(e.code, e.message);
     }
