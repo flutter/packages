@@ -181,6 +181,7 @@ class InternalSwiftOptions extends InternalOptions {
     this.configDirectory,
     this.appleSdkPath,
     this.appleSdkTriple,
+    this.nativeInteropTransport = NativeInteropTransport.hybrid,
   });
 
   /// Creates InternalSwiftOptions from SwiftOptions.
@@ -190,6 +191,7 @@ class InternalSwiftOptions extends InternalOptions {
     String? swiftOut,
     Iterable<String>? copyrightHeader,
     String? fileSpecificClassNameComponent,
+    this.nativeInteropTransport = NativeInteropTransport.hybrid,
   }) : copyrightHeader = options.copyrightHeader ?? copyrightHeader,
        fileSpecificClassNameComponent = toUpperCamelCase(
          (options.useFfi
@@ -263,6 +265,12 @@ class InternalSwiftOptions extends InternalOptions {
   /// `appleSdkPath`, defaulting to `arm64-apple-ios` (or `x86_64-apple-macosx14.0`
   /// if `appleSdkPath` contains "macosx").
   final String? appleSdkTriple;
+
+  /// How native interop moves values between Dart and Swift.
+  final NativeInteropTransport nativeInteropTransport;
+
+  /// Whether FFI calls use the hybrid transport.
+  bool get useFfiHybrid => useFfi && nativeInteropTransport == NativeInteropTransport.hybrid;
 }
 
 /// Options that control how Swift code will be generated for a specific
@@ -369,6 +377,15 @@ class SwiftGenerator extends StructuredGenerator<InternalSwiftOptions> {
   ${preconcurrency}import FlutterMacOS
 #else
   #error("Unsupported platform.")
+#endif''');
+    } else if (_needsEngineKeys(generatorOptions, root)) {
+      // swiftgen compiles FFI output without the Flutter module, so the
+      // import and every Flutter-typed member must be conditional.
+      indent.format('''
+#if canImport(Flutter)
+  import Flutter
+#elseif canImport(FlutterMacOS)
+  import FlutterMacOS
 #endif''');
     }
   }
@@ -569,6 +586,760 @@ private class _PigeonFfiCodec {
     ''');
   }
 
+  /// Writes the codec that encodes and decodes the buffers of the hybrid
+  /// native interop transport.
+  ///
+  /// It reads and writes the format of Flutter's standard message codec, but
+  /// depends only on Foundation, because swiftgen compiles this file without
+  /// Flutter. All of its types are `private`, so they add no Objective-C
+  /// symbols.
+  void _writeFfiInteropCodec(InternalSwiftOptions generatorOptions, Root root, Indent indent) {
+    final String prefix = _classNamePrefix;
+    final codec = '${prefix}PigeonInteropCodec';
+    final List<EnumeratedType> enumeratedTypes = getEnumeratedTypes(
+      root,
+      excludeSealedClasses: true,
+    ).toList();
+
+    void writeCustomBody(EnumeratedType customType, String value) {
+      final Class? dataClass = customType.associatedClass;
+      final writePayload = dataClass != null
+          ? 'write${customType.name}($value)'
+          : 'writeValue(Int64($value.rawValue))';
+      if (customType.enumeration < maximumCodecFieldKey) {
+        indent.writeln('writeByte(${customType.enumeration})');
+        indent.writeln(writePayload);
+      } else {
+        indent.writeln('writeByte($maximumCodecFieldKey)');
+        indent.writeln('writeByte($codec.typeList)');
+        indent.writeln('writeSize(2)');
+        indent.writeln('writeValue(Int64(${customType.enumeration - maximumCodecFieldKey}))');
+        indent.writeln(writePayload);
+      }
+      indent.writeln('return true');
+    }
+
+    void writeDecodeCustom(EnumeratedType customType, String value) {
+      if (customType.associatedClass != null) {
+        indent.writeln('return read${customType.name}()');
+      } else {
+        indent.writeln('guard let raw = $value as? Int64 else { return nil }');
+        indent.writeln('return ${customType.name}(rawValue: Int(raw))');
+      }
+    }
+
+    indent.newln();
+    indent.writeln("/// Writes values in the format of Flutter's standard message codec.");
+    indent.writeln('///');
+    indent.writeln(
+      '/// Implemented against Foundation rather than `FlutterStandardWriter` so that',
+    );
+    indent.writeln('/// swiftgen can compile this file without importing Flutter.');
+    indent.writeScoped('private struct ${prefix}PigeonInteropWriter {', '}', () {
+      indent.format('''
+  private(set) var bytes: [UInt8] = []
+
+  mutating func writeByte(_ byte: UInt8) {
+    bytes.append(byte)
+  }
+
+  mutating func writeRaw<T: FixedWidthInteger>(_ value: T) {
+    withUnsafeBytes(of: value.littleEndian) { bytes.append(contentsOf: \$0) }
+  }
+
+  mutating func writeSize(_ size: Int) {
+    if size < Int($codec.sizeUInt16) {
+      writeByte(UInt8(size))
+    } else if size <= Int(UInt16.max) {
+      writeByte($codec.sizeUInt16)
+      writeRaw(UInt16(size))
+    } else {
+      writeByte($codec.sizeUInt32)
+      writeRaw(UInt32(size))
+    }
+  }
+
+  mutating func writeAlignment(_ alignment: Int) {
+    let mod = bytes.count % alignment
+    if mod != 0 {
+      bytes.append(contentsOf: repeatElement(0, count: alignment - mod))
+    }
+  }
+
+  mutating func writeTypedData<T>(_ type: UInt8, _ array: [T], alignment: Int) {
+    writeByte(type)
+    writeSize(array.count)
+    writeAlignment(alignment)
+    array.withUnsafeBytes { bytes.append(contentsOf: \$0) }
+  }
+
+  mutating func writeTypedData<T>(_ type: UInt8, _ array: [T]?, alignment: Int) {
+    guard let array = array else {
+      writeByte($codec.typeNull)
+      return
+    }
+    writeTypedData(type, array, alignment: alignment)
+  }
+
+  mutating func writeString(_ string: String) {
+    writeByte($codec.typeString)
+    var string = string
+    string.withUTF8 { utf8 in
+      writeSize(utf8.count)
+      bytes.append(contentsOf: utf8)
+    }
+  }
+
+  mutating func writeData(_ data: Foundation.Data) {
+    writeByte($codec.typeUint8List)
+    writeSize(data.count)
+    bytes.append(contentsOf: data)
+  }
+
+  mutating func writeValue(_ value: Any?) {
+    guard let value = value else {
+      writeByte($codec.typeNull)
+      return
+    }
+    // The most common types are matched by exact type first, because
+    // comparing metatypes is much cheaper than dynamic casts.
+    let valueType = Swift.type(of: value)
+    if valueType == String.self {
+      writeString(value as! String)
+      return
+    }
+    if valueType == Int64.self {
+      writeByte($codec.typeInt64)
+      writeRaw(value as! Int64)
+      return
+    }
+    if valueType == Bool.self {
+      writeByte((value as! Bool) ? $codec.typeTrue : $codec.typeFalse)
+      return
+    }
+    if valueType == Double.self {
+      writeByte($codec.typeFloat64)
+      writeAlignment(8)
+      writeRaw((value as! Double).bitPattern)
+      return
+    }
+    if valueType == [Any?].self {
+      writeList(value as! [Any?])
+      return
+    }
+    if writeCustomValue(value, type: valueType) {
+      return
+    }
+    // Typed data is matched by exact type, because casting an empty array of
+    // any element type to an array of numbers succeeds.
+    if valueType == [UInt8].self {
+      writeTypedData($codec.typeUint8List, value as! [UInt8], alignment: 1)
+      return
+    }
+    if valueType == [Int32].self {
+      writeTypedData($codec.typeInt32List, value as! [Int32], alignment: 4)
+      return
+    }
+    if valueType == [Int64].self {
+      writeTypedData($codec.typeInt64List, value as! [Int64], alignment: 8)
+      return
+    }
+    if valueType == [Float64].self {
+      writeTypedData($codec.typeFloat64List, value as! [Float64], alignment: 8)
+      return
+    }
+    if valueType == [Float32].self {
+      writeTypedData($codec.typeFloat32List, value as! [Float32], alignment: 4)
+      return
+    }
+    if valueType == AnyHashable.self {
+      writeValue((value as! AnyHashable).base)
+      return
+    }
+    if valueType == Foundation.Data.self {
+      writeData(value as! Foundation.Data)
+      return
+    }
+    // Collections are matched by protocol before any cast to a class, such as
+    // `NSNumber`, because those casts can bridge a whole Swift collection to
+    // Objective-C just to fail.
+    if let list = value as? ${prefix}PigeonInteropList {
+      list.pigeonWrite(to: &self)
+      return
+    }
+    if let map = value as? ${prefix}PigeonInteropMap {
+      map.pigeonWrite(to: &self)
+      return
+    }
+    if let optional = value as? ${prefix}PigeonInteropOptional {
+      writeValue(optional.pigeonWrapped)
+      return
+    }
+    if ${prefix}PigeonInternal.isNullish(value) {
+      writeByte($codec.typeNull)
+      return
+    }
+    if let number = value as? NSNumber {
+      if CFGetTypeID(number) == CFBooleanGetTypeID() {
+        writeByte(number.boolValue ? $codec.typeTrue : $codec.typeFalse)
+      } else if CFNumberIsFloatType(number) {
+        writeByte($codec.typeFloat64)
+        writeAlignment(8)
+        writeRaw(number.doubleValue.bitPattern)
+      } else {
+        writeByte($codec.typeInt64)
+        writeRaw(number.int64Value)
+      }
+      return
+    }
+    if let string = value as? String {
+      writeString(string)
+      return
+    }
+    if let data = value as? Foundation.Data {
+      writeData(data)
+      return
+    }
+    if let array = value as? NSArray {
+      writeByte($codec.typeList)
+      writeSize(array.count)
+      for item in array {
+        writeValue(item)
+      }
+      return
+    }
+    if let dictionary = value as? NSDictionary {
+      writeByte($codec.typeMap)
+      writeSize(dictionary.count)
+      for (key, item) in dictionary {
+        writeValue(key)
+        writeValue(item)
+      }
+      return
+    }
+    if writeCustomValueFallback(value) {
+      return
+    }
+    preconditionFailure("Unsupported value: \\(value) of type \\(valueType)")
+  }
+
+  mutating func writeList(_ list: [Any?]) {
+    writeByte($codec.typeList)
+    writeSize(list.count)
+    for item in list {
+      writeValue(item)
+    }
+  }
+
+  mutating func writeList<T>(_ list: [T]?) {
+    guard let list = list else {
+      writeByte($codec.typeNull)
+      return
+    }
+    writeByte($codec.typeList)
+    writeSize(list.count)
+    for item in list {
+      writeValue(item)
+    }
+  }
+
+  mutating func writeList<T>(_ list: [T?]?) {
+    guard let list = list else {
+      writeByte($codec.typeNull)
+      return
+    }
+    writeByte($codec.typeList)
+    writeSize(list.count)
+    for item in list {
+      writeOptional(item)
+    }
+  }
+
+  mutating func writeList<T>(_ list: [T]?, _ writeElement: (inout Self, T) -> Void) {
+    guard let list = list else {
+      writeByte($codec.typeNull)
+      return
+    }
+    writeByte($codec.typeList)
+    writeSize(list.count)
+    for item in list {
+      writeElement(&self, item)
+    }
+  }
+
+  mutating func writeOptional<T>(_ value: T?) {
+    if let value = value {
+      writeValue(value)
+    } else {
+      writeByte($codec.typeNull)
+    }
+  }
+
+  mutating func writeMap<K, V>(_ map: [K: V]?) {
+    guard let map = map else {
+      writeByte($codec.typeNull)
+      return
+    }
+    writeByte($codec.typeMap)
+    writeSize(map.count)
+    for (key, item) in map {
+      writeValue(key)
+      writeValue(item)
+    }
+  }
+
+  mutating func writeMap<K, V>(_ map: [K?: V]?) {
+    guard let map = map else {
+      writeByte($codec.typeNull)
+      return
+    }
+    writeByte($codec.typeMap)
+    writeSize(map.count)
+    for (key, item) in map {
+      writeOptional(key)
+      writeValue(item)
+    }
+  }
+
+  mutating func writeMap<K, V>(_ map: [K: V?]?) {
+    guard let map = map else {
+      writeByte($codec.typeNull)
+      return
+    }
+    writeByte($codec.typeMap)
+    writeSize(map.count)
+    for (key, item) in map {
+      writeValue(key)
+      writeOptional(item)
+    }
+  }
+
+  mutating func writeMap<K, V>(_ map: [K?: V?]?) {
+    guard let map = map else {
+      writeByte($codec.typeNull)
+      return
+    }
+    writeByte($codec.typeMap)
+    writeSize(map.count)
+    for (key, item) in map {
+      writeOptional(key)
+      writeOptional(item)
+    }
+  }
+
+  mutating func writeMap<K, V>(_ map: [K: V]?, _ writeEntry: (inout Self, K, V) -> Void) {
+    guard let map = map else {
+      writeByte($codec.typeNull)
+      return
+    }
+    writeByte($codec.typeMap)
+    writeSize(map.count)
+    for (key, item) in map {
+      writeEntry(&self, key, item)
+    }
+  }
+''');
+      for (final customType in enumeratedTypes) {
+        final Class? dataClass = customType.associatedClass;
+        if (dataClass != null) {
+          // Fields are written by their declared types, so that a `List<int>`
+          // stays a list rather than becoming typed data, and optional fields
+          // aren't boxed.
+          final List<NamedType> fields = getFieldsInSerializationOrder(dataClass).toList();
+          indent.newln();
+          indent.writeScoped(
+            'mutating func write${customType.name}(_ value: ${customType.name}) {',
+            '}',
+            () {
+              indent.writeln('writeByte($codec.typeList)');
+              indent.writeln('writeSize(${fields.length})');
+              for (final field in fields) {
+                indent.writeln(_swiftInteropWrite('value.${field.name}', field.type, codec));
+              }
+            },
+          );
+        }
+      }
+      indent.newln();
+      // Exact type matches are checked first, because comparing metatypes is
+      // much cheaper than a failed dynamic cast for every value.
+      indent.writeScoped(
+        'mutating func writeCustomValue(_ value: Any, type valueType: Any.Type) -> Bool {',
+        '}',
+        () {
+          for (final customType in enumeratedTypes) {
+            indent.writeScoped('if valueType == ${customType.name}.self {', '}', () {
+              writeCustomBody(customType, '(value as! ${customType.name})');
+            });
+          }
+          indent.writeln('return false');
+        },
+      );
+      indent.newln();
+      indent.writeScoped('mutating func writeCustomValueFallback(_ value: Any) -> Bool {', '}', () {
+        for (final customType in enumeratedTypes) {
+          indent.writeScoped('if let value = value as? ${customType.name} {', '}', () {
+            writeCustomBody(customType, 'value');
+          });
+        }
+        indent.writeln('return false');
+      });
+    });
+
+    indent.newln();
+    indent.format('''
+/// Unwraps optionals that a generic context boxed into `Any`.
+private protocol ${prefix}PigeonInteropOptional {
+  var pigeonWrapped: Any? { get }
+}
+
+extension Optional: ${prefix}PigeonInteropOptional {
+  fileprivate var pigeonWrapped: Any? {
+    switch self {
+    case .some(let wrapped):
+      return wrapped
+    case .none:
+      return nil
+    }
+  }
+}
+
+/// Writes typed lists without converting them to `[Any?]` first.
+private protocol ${prefix}PigeonInteropList {
+  func pigeonWrite(to writer: inout ${prefix}PigeonInteropWriter)
+}
+
+extension Array: ${prefix}PigeonInteropList {
+  fileprivate func pigeonWrite(to writer: inout ${prefix}PigeonInteropWriter) {
+    writer.writeByte($codec.typeList)
+    writer.writeSize(count)
+    for item in self {
+      writer.writeValue(item)
+    }
+  }
+}
+
+/// Writes typed maps without converting them to `[AnyHashable?: Any?]` first.
+private protocol ${prefix}PigeonInteropMap {
+  func pigeonWrite(to writer: inout ${prefix}PigeonInteropWriter)
+}
+
+extension Dictionary: ${prefix}PigeonInteropMap {
+  fileprivate func pigeonWrite(to writer: inout ${prefix}PigeonInteropWriter) {
+    writer.writeByte($codec.typeMap)
+    writer.writeSize(count)
+    for (key, item) in self {
+      writer.writeValue(key)
+      writer.writeValue(item)
+    }
+  }
+}
+''');
+
+    indent.newln();
+    indent.writeln("/// Reads values in the format of Flutter's standard message codec.");
+    indent.writeScoped('private struct ${prefix}PigeonInteropReader {', '}', () {
+      indent.format('''
+  private let data: NSData
+  private let bytes: UnsafeRawBufferPointer
+  private var position = 0
+
+  init(_ data: NSData) {
+    self.data = data
+    self.bytes = UnsafeRawBufferPointer(start: data.bytes, count: data.length)
+  }
+
+  var isAtEnd: Bool { position >= bytes.count }
+
+  mutating func readByte() -> UInt8 {
+    let byte = bytes[position]
+    position += 1
+    return byte
+  }
+
+  mutating func readRaw<T: FixedWidthInteger>(_ type: T.Type) -> T {
+    let value = bytes.loadUnaligned(fromByteOffset: position, as: T.self)
+    position += MemoryLayout<T>.size
+    return T(littleEndian: value)
+  }
+
+  mutating func readSize() -> Int {
+    let byte = readByte()
+    if byte < $codec.sizeUInt16 {
+      return Int(byte)
+    } else if byte == $codec.sizeUInt16 {
+      return Int(readRaw(UInt16.self))
+    }
+    return Int(readRaw(UInt32.self))
+  }
+
+  mutating func readAlignment(_ alignment: Int) {
+    let mod = position % alignment
+    if mod != 0 {
+      position += alignment - mod
+    }
+  }
+
+  mutating func readTypedData<T>(_ type: T.Type, alignment: Int) -> [T] {
+    let count = readSize()
+    readAlignment(alignment)
+    let byteCount = count * MemoryLayout<T>.stride
+    let result = [T](unsafeUninitializedCapacity: count) { buffer, initializedCount in
+      if byteCount > 0 {
+        UnsafeMutableRawBufferPointer(buffer).copyMemory(
+          from: UnsafeRawBufferPointer(rebasing: bytes[position..<(position + byteCount)]))
+      }
+      initializedCount = count
+    }
+    position += byteCount
+    return result
+  }
+
+  mutating func readValue() -> Any? {
+    return readValue(ofType: readByte())
+  }
+
+  mutating func readValue(ofType type: UInt8) -> Any? {
+    switch type {
+    case $codec.typeNull:
+      return nil
+    case $codec.typeTrue:
+      return true
+    case $codec.typeFalse:
+      return false
+    case $codec.typeInt32:
+      return Int64(readRaw(Int32.self))
+    case $codec.typeInt64:
+      return readRaw(Int64.self)
+    case $codec.typeLargeInt, $codec.typeString:
+      let count = readSize()
+      let string = String(
+        decoding: UnsafeRawBufferPointer(rebasing: bytes[position..<(position + count)]),
+        as: UTF8.self)
+      position += count
+      return string
+    case $codec.typeFloat64:
+      readAlignment(8)
+      return Double(bitPattern: readRaw(UInt64.self))
+    case $codec.typeUint8List:
+      return readTypedData(UInt8.self, alignment: 1)
+    case $codec.typeInt32List:
+      return readTypedData(Int32.self, alignment: 4)
+    case $codec.typeInt64List:
+      return readTypedData(Int64.self, alignment: 8)
+    case $codec.typeFloat64List:
+      return readTypedData(Float64.self, alignment: 8)
+    case $codec.typeList:
+      let count = readSize()
+      var list: [Any?] = []
+      list.reserveCapacity(count)
+      for _ in 0..<count {
+        list.append(readValue())
+      }
+      return list
+    case $codec.typeMap:
+      let count = readSize()
+      var map: [AnyHashable?: Any?] = [:]
+      map.reserveCapacity(count)
+      for _ in 0..<count {
+        let key = readValue() as? AnyHashable
+        map[key] = readValue()
+      }
+      return map
+    case $codec.typeFloat32List:
+      return readTypedData(Float32.self, alignment: 4)
+    default:
+      return readCustomValue(ofType: type)
+    }
+  }
+
+  mutating func readListHeader() {
+    _ = readByte()
+    _ = readSize()
+  }
+
+  mutating func read<T>(_ type: T.Type) -> T {
+    return readValue() as! T
+  }
+
+  mutating func read<E>(_ type: [E].Type) -> [E] {
+    let tag = readByte()
+    guard tag == $codec.typeList else {
+      return readValue(ofType: tag) as! [E]
+    }
+    let count = readSize()
+    var list: [E] = []
+    list.reserveCapacity(count)
+    for _ in 0..<count {
+      list.append(readValue() as! E)
+    }
+    return list
+  }
+
+  mutating func read<E>(_ type: [E]?.Type) -> [E]? {
+    if bytes[position] == $codec.typeNull {
+      position += 1
+      return nil
+    }
+    return read([E].self)
+  }
+
+  mutating func read<K: Hashable, V>(_ type: [K: V].Type) -> [K: V] {
+    let tag = readByte()
+    guard tag == $codec.typeMap else {
+      return readValue(ofType: tag) as! [K: V]
+    }
+    let count = readSize()
+    var map: [K: V] = [:]
+    map.reserveCapacity(count)
+    for _ in 0..<count {
+      let key = readValue() as! K
+      map[key] = (readValue() as! V)
+    }
+    return map
+  }
+
+  mutating func read<K: Hashable, V>(_ type: [K: V]?.Type) -> [K: V]? {
+    if bytes[position] == $codec.typeNull {
+      position += 1
+      return nil
+    }
+    return read([K: V].self)
+  }
+''');
+      for (final customType in enumeratedTypes) {
+        final Class? dataClass = customType.associatedClass;
+        if (dataClass != null) {
+          // Fields are read by their declared types, which avoids converting
+          // untyped collections afterwards.
+          final List<NamedType> fields = getFieldsInSerializationOrder(dataClass).toList();
+          indent.newln();
+          indent.writeScoped(
+            'mutating func read${customType.name}() -> ${customType.name} {',
+            '}',
+            () {
+              indent.writeln('readListHeader()');
+              if (fields.isEmpty) {
+                indent.writeln('return ${customType.name}()');
+              } else {
+                indent.writeScoped('return ${customType.name}(', ')', () {
+                  for (final (int index, NamedType field) in fields.indexed) {
+                    final comma = index < fields.length - 1 ? ',' : '';
+                    indent.writeln('${field.name}: ${_swiftInteropRead(field.type)}$comma');
+                  }
+                });
+              }
+            },
+          );
+        }
+      }
+      indent.newln();
+      indent.writeScoped('mutating func readCustomValue(ofType type: UInt8) -> Any? {', '}', () {
+        indent.writeScoped('switch type {', '}', nestCount: 0, () {
+          for (final customType in enumeratedTypes) {
+            if (customType.enumeration < maximumCodecFieldKey) {
+              indent.writeScoped('case ${customType.enumeration}:', null, () {
+                writeDecodeCustom(customType, 'readValue()');
+              });
+            }
+          }
+          if (root.requiresOverflowClass) {
+            indent.writeScoped('case $maximumCodecFieldKey:', null, () {
+              indent.writeln('readListHeader()');
+              indent.writeScoped('switch read(Int64.self) {', '}', nestCount: 0, () {
+                for (final customType in enumeratedTypes) {
+                  if (customType.enumeration >= maximumCodecFieldKey) {
+                    indent.writeScoped(
+                      'case ${customType.enumeration - maximumCodecFieldKey}:',
+                      null,
+                      () {
+                        writeDecodeCustom(customType, 'readValue()');
+                      },
+                    );
+                  }
+                }
+                indent.writeScoped('default:', null, () {
+                  indent.writeln('return nil');
+                });
+              });
+            });
+          }
+          indent.writeScoped('default:', null, () {
+            indent.writeln(r'preconditionFailure("Unsupported type: \(type)")');
+          });
+        });
+      });
+    });
+
+    indent.newln();
+    indent.format('''
+/// Encodes and decodes the buffers that native interop calls pass to and from
+/// Dart, in the same format as the message codec.
+private enum $codec {
+  static let typeNull: UInt8 = 0
+  static let typeTrue: UInt8 = 1
+  static let typeFalse: UInt8 = 2
+  static let typeInt32: UInt8 = 3
+  static let typeInt64: UInt8 = 4
+  static let typeLargeInt: UInt8 = 5
+  static let typeFloat64: UInt8 = 6
+  static let typeString: UInt8 = 7
+  static let typeUint8List: UInt8 = 8
+  static let typeInt32List: UInt8 = 9
+  static let typeInt64List: UInt8 = 10
+  static let typeFloat64List: UInt8 = 11
+  static let typeList: UInt8 = 12
+  static let typeMap: UInt8 = 13
+  static let typeFloat32List: UInt8 = 14
+  static let sizeUInt16: UInt8 = 254
+  static let sizeUInt32: UInt8 = 255
+
+  static func encode(_ value: Any?) -> NSData {
+    var writer = ${prefix}PigeonInteropWriter()
+    writer.writeValue(value)
+    return writer.bytes.withUnsafeBytes { NSData(bytes: \$0.baseAddress, length: \$0.count) }
+  }
+
+  static func encodeOrNil(_ value: Any?) -> NSData? {
+    return ${prefix}PigeonInternal.isNullish(value) ? nil : encode(value)
+  }
+
+  static func encode(_ write: (inout ${prefix}PigeonInteropWriter) -> Void) -> NSData {
+    var writer = ${prefix}PigeonInteropWriter()
+    write(&writer)
+    return writer.bytes.withUnsafeBytes { NSData(bytes: \$0.baseAddress, length: \$0.count) }
+  }
+
+  static func decode(_ data: NSData?) -> Any? {
+    guard let data = data else {
+      return nil
+    }
+    var reader = ${prefix}PigeonInteropReader(data)
+    return reader.readValue()
+  }
+
+  static func decodeArguments(_ data: NSData) -> [Any?] {
+    return decode(data) as! [Any?]
+  }
+
+  static func typedData<T>(_ data: NSData, as type: T.Type) -> [T] {
+    let count = data.length / MemoryLayout<T>.stride
+    return [T](unsafeUninitializedCapacity: count) { buffer, initializedCount in
+      if data.length > 0 {
+        UnsafeMutableRawBufferPointer(buffer).copyMemory(
+          from: UnsafeRawBufferPointer(start: data.bytes, count: count * MemoryLayout<T>.stride))
+      }
+      initializedCount = count
+    }
+  }
+
+  static func data<T>(_ array: [T]) -> NSData {
+    return array.withUnsafeBytes { NSData(bytes: \$0.baseAddress, length: \$0.count) }
+  }
+}
+''');
+  }
+
   @override
   void writeGeneralCodec(
     InternalSwiftOptions generatorOptions,
@@ -578,6 +1349,9 @@ private class _PigeonFfiCodec {
   }) {
     if (generatorOptions.useFfi && !root.containsEventChannel && !root.containsProxyApi) {
       _writeFfiCodec(indent, root);
+      if (generatorOptions.useFfiHybrid) {
+        _writeFfiInteropCodec(generatorOptions, root, indent);
+      }
       return;
     }
     final String codecName = _getMessageCodecName(generatorOptions);
@@ -624,83 +1398,141 @@ private class _PigeonFfiCodec {
 
     final nonisolated = generatorOptions.strictConcurrency ? 'nonisolated ' : '';
 
+    void writeReaderBody() {
+      indent.write('switch type ');
+      indent.addScoped('{', '}', nestCount: 0, () {
+        for (final customType in enumeratedTypes) {
+          if (customType.enumeration < maximumCodecFieldKey) {
+            writeDecodeLogic(customType);
+          }
+        }
+        if (root.requiresOverflowClass) {
+          writeDecodeLogic(overflowClass);
+        }
+        indent.writeln('default:');
+        indent.nest(1, () {
+          indent.writeln('return super.readValue(ofType: type)');
+        });
+      });
+    }
+
+    void writeWriterBody() {
+      indent.write('');
+      for (final customType in enumeratedTypes) {
+        indent.add('if let value = value as? ${customType.name} ');
+        indent.addScoped('{', '} else ', () {
+          final encodeString = customType.type == CustomTypes.customClass ? 'toList()' : 'rawValue';
+          final valueString = customType.enumeration < maximumCodecFieldKey
+              ? 'value.$encodeString'
+              : 'wrap.toList()';
+          final int enumeration = customType.enumeration < maximumCodecFieldKey
+              ? customType.enumeration
+              : maximumCodecFieldKey;
+          if (customType.enumeration >= maximumCodecFieldKey) {
+            indent.writeln(
+              'let wrap = $_overflowClassName(type: ${customType.enumeration - maximumCodecFieldKey}, wrapped: value.$encodeString)',
+            );
+          }
+          indent.writeln('super.writeByte($enumeration)');
+          indent.writeln('super.writeValue($valueString)');
+        }, addTrailingNewline: false);
+      }
+      indent.addScoped('{', '}', () {
+        indent.writeln('super.writeValue(value)');
+      });
+    }
+
     indent.newln();
     // Generate Reader
-    indent.write('private class $readerName: FlutterStandardReader ');
-    indent.addScoped('{', '}', () {
-      if (generatorOptions.strictConcurrency) {
-        indent.writeScoped('nonisolated override init(data: Data) {', '}', () {
-          indent.writeln('super.init(data: data)');
-        });
-        if (enumeratedTypes.isNotEmpty) {
-          indent.newln();
-        }
-      }
-      if (enumeratedTypes.isNotEmpty) {
-        indent.write('${nonisolated}override func readValue(ofType type: UInt8) -> Any? ');
+    if (generatorOptions.strictConcurrency) {
+      void writeReaderDeclaration({required bool nonisolatedType}) {
+        final typePrefix = nonisolatedType ? 'private nonisolated ' : 'private ';
+        indent.write('${typePrefix}class $readerName: FlutterStandardReader ');
         indent.addScoped('{', '}', () {
-          indent.write('switch type ');
-          indent.addScoped('{', '}', nestCount: 0, () {
-            for (final customType in enumeratedTypes) {
-              if (customType.enumeration < maximumCodecFieldKey) {
-                writeDecodeLogic(customType);
-              }
-            }
-            if (root.requiresOverflowClass) {
-              writeDecodeLogic(overflowClass);
-            }
-            indent.writeln('default:');
-            indent.nest(1, () {
-              indent.writeln('return super.readValue(ofType: type)');
+          if (enumeratedTypes.isNotEmpty) {
+            indent.writeScoped('override func readValue(ofType type: UInt8) -> Any? {', '}', () {
+              indent.writeln('return pigeonReadValue(ofType: type)');
             });
-          });
+          }
         });
       }
-    });
+
+      indent.writeln('#if compiler(>=6.2)');
+      indent.nest(1, () {
+        writeReaderDeclaration(nonisolatedType: true);
+      });
+      indent.writeln('#else');
+      indent.nest(1, () {
+        writeReaderDeclaration(nonisolatedType: false);
+      });
+      indent.writeln('#endif');
+      if (enumeratedTypes.isNotEmpty) {
+        indent.newln();
+        indent.writeScoped('extension $readerName {', '}', () {
+          indent.writeScoped(
+            'fileprivate nonisolated func pigeonReadValue(ofType type: UInt8) -> Any? {',
+            '}',
+            () {
+              writeReaderBody();
+            },
+          );
+        });
+      }
+    } else {
+      indent.write('private class $readerName: FlutterStandardReader ');
+      indent.addScoped('{', '}', () {
+        if (enumeratedTypes.isNotEmpty) {
+          indent.write('override func readValue(ofType type: UInt8) -> Any? ');
+          indent.addScoped('{', '}', writeReaderBody);
+        }
+      });
+    }
 
     // Generate Writer
     indent.newln();
-    indent.write('private class $writerName: FlutterStandardWriter ');
-    indent.addScoped('{', '}', () {
-      if (generatorOptions.strictConcurrency) {
-        indent.writeScoped('nonisolated override init(data: NSMutableData) {', '}', () {
-          indent.writeln('super.init(data: data)');
-        });
-        if (enumeratedTypes.isNotEmpty) {
-          indent.newln();
-        }
-      }
-      if (enumeratedTypes.isNotEmpty) {
-        indent.write('${nonisolated}override func writeValue(_ value: Any) ');
+    if (generatorOptions.strictConcurrency) {
+      void writeWriterDeclaration({required bool nonisolatedType}) {
+        final typePrefix = nonisolatedType ? 'private nonisolated ' : 'private ';
+        indent.write('${typePrefix}class $writerName: FlutterStandardWriter ');
         indent.addScoped('{', '}', () {
-          indent.write('');
-          for (final customType in enumeratedTypes) {
-            indent.add('if let value = value as? ${customType.name} ');
-            indent.addScoped('{', '} else ', () {
-              final encodeString = customType.type == CustomTypes.customClass
-                  ? 'toList()'
-                  : 'rawValue';
-              final valueString = customType.enumeration < maximumCodecFieldKey
-                  ? 'value.$encodeString'
-                  : 'wrap.toList()';
-              final int enumeration = customType.enumeration < maximumCodecFieldKey
-                  ? customType.enumeration
-                  : maximumCodecFieldKey;
-              if (customType.enumeration >= maximumCodecFieldKey) {
-                indent.writeln(
-                  'let wrap = $_overflowClassName(type: ${customType.enumeration - maximumCodecFieldKey}, wrapped: value.$encodeString)',
-                );
-              }
-              indent.writeln('super.writeByte($enumeration)');
-              indent.writeln('super.writeValue($valueString)');
-            }, addTrailingNewline: false);
+          if (enumeratedTypes.isNotEmpty) {
+            indent.writeScoped('override func writeValue(_ value: Any) {', '}', () {
+              indent.writeln('pigeonWriteValue(value)');
+            });
           }
-          indent.addScoped('{', '}', () {
-            indent.writeln('super.writeValue(value)');
-          });
         });
       }
-    });
+
+      indent.writeln('#if compiler(>=6.2)');
+      indent.nest(1, () {
+        writeWriterDeclaration(nonisolatedType: true);
+      });
+      indent.writeln('#else');
+      indent.nest(1, () {
+        writeWriterDeclaration(nonisolatedType: false);
+      });
+      indent.writeln('#endif');
+      if (enumeratedTypes.isNotEmpty) {
+        indent.newln();
+        indent.writeScoped('extension $writerName {', '}', () {
+          indent.writeScoped(
+            'fileprivate nonisolated func pigeonWriteValue(_ value: Any) {',
+            '}',
+            () {
+              writeWriterBody();
+            },
+          );
+        });
+      }
+    } else {
+      indent.write('private class $writerName: FlutterStandardWriter ');
+      indent.addScoped('{', '}', () {
+        if (enumeratedTypes.isNotEmpty) {
+          indent.write('override func writeValue(_ value: Any) ');
+          indent.addScoped('{', '}', writeWriterBody);
+        }
+      });
+    }
     indent.newln();
 
     // Generate ReaderWriter
@@ -754,11 +1586,12 @@ private class _PigeonFfiCodec {
     bool useFfiTypedData = false,
     bool hashable = true,
     bool customStringConvertible = true,
-    bool nonisolated = false,
+    bool nonisolatedType = false,
+    bool closeBrace = false,
   }) {
     final privateString = private ? 'private ' : '';
+    final nonisolatedTypeString = nonisolatedType ? 'nonisolated ' : '';
     final objcString = useFfi ? '@objc ' : '';
-    final nonisolatedString = nonisolated ? 'nonisolated ' : '';
     final bridge = useFfi ? 'Bridge' : '';
     final protocols = <String>[];
     if (useFfi) {
@@ -783,15 +1616,17 @@ private class _PigeonFfiCodec {
     final extendsString = protocols.isEmpty ? '' : ': ${protocols.join(', ')}';
     if (classDefinition.isSwiftClass || useFfi) {
       indent.write(
-        '$privateString${objcString}class ${classDefinition.name}$bridge$extendsString ',
+        '$privateString$nonisolatedTypeString${objcString}class ${classDefinition.name}$bridge$extendsString ',
       );
     } else if (classDefinition.isSealed) {
-      indent.write('protocol ${classDefinition.name} ');
+      indent.write('${nonisolatedTypeString}protocol ${classDefinition.name} ');
     } else {
-      indent.write('${privateString}struct ${classDefinition.name}$extendsString ');
+      indent.write(
+        '$privateString${nonisolatedTypeString}struct ${classDefinition.name}$extendsString ',
+      );
     }
 
-    indent.addScoped('{', '', () {
+    indent.addScoped('{', closeBrace ? '}' : '', () {
       final Iterable<NamedType> fields = getFieldsInSerializationOrder(classDefinition);
 
       if (classDefinition.isSwiftClass || useFfi) {
@@ -801,13 +1636,12 @@ private class _PigeonFfiCodec {
           objcString,
           useFfi: useFfi,
           useFfiTypedData: useFfiTypedData,
-          nonisolated: nonisolated,
         );
       }
 
       for (final field in fields) {
         addDocumentationComments(indent, field.documentationComments, _docCommentSpec);
-        indent.write('$nonisolatedString${objcString}var ');
+        indent.write('${objcString}var ');
         _writeClassField(
           indent,
           field,
@@ -817,7 +1651,7 @@ private class _PigeonFfiCodec {
         );
         indent.newln();
       }
-    }, addTrailingNewline: false);
+    }, addTrailingNewline: closeBrace);
   }
 
   void _writeCodecOverflowUtilities(
@@ -838,16 +1672,8 @@ private class _PigeonFfiCodec {
     );
     final overflowFields = <NamedType>[overflowInt, overflowObject];
     final overflowClass = Class(name: _overflowClassName, fields: overflowFields);
-    indent.newln();
-    _writeDataClassSignature(
-      indent,
-      overflowClass,
-      private: true,
-      hashable: false,
-      customStringConvertible: false,
-      nonisolated: generatorOptions.strictConcurrency,
-    );
-    indent.addScoped('', '}', () {
+
+    void writeOverflowMembers() {
       writeClassEncode(
         generatorOptions,
         root,
@@ -892,7 +1718,46 @@ if (wrapped == nil) {
           }, addTrailingNewline: false);
         });
       });
-    });
+    }
+
+    indent.newln();
+    if (generatorOptions.strictConcurrency) {
+      indent.writeln('#if compiler(>=6.2)');
+      indent.nest(1, () {
+        _writeDataClassSignature(
+          indent,
+          overflowClass,
+          private: true,
+          hashable: false,
+          customStringConvertible: false,
+          nonisolatedType: true,
+          closeBrace: true,
+        );
+      });
+      indent.writeln('#else');
+      indent.nest(1, () {
+        _writeDataClassSignature(
+          indent,
+          overflowClass,
+          private: true,
+          hashable: false,
+          customStringConvertible: false,
+          closeBrace: true,
+        );
+      });
+      indent.writeln('#endif');
+      indent.newln();
+      indent.writeScoped('extension $_overflowClassName {', '}', writeOverflowMembers);
+    } else {
+      _writeDataClassSignature(
+        indent,
+        overflowClass,
+        private: true,
+        hashable: false,
+        customStringConvertible: false,
+      );
+      indent.addScoped('', '}', writeOverflowMembers);
+    }
   }
 
   @override
@@ -911,24 +1776,8 @@ if (wrapped == nil) {
         ' This protocol should not be extended by any user class outside of the generated file.',
       );
     }
-    indent.newln();
-    addDocumentationComments(
-      indent,
-      classDefinition.documentationComments,
-      _docCommentSpec,
-      generatorComments: generatedComments,
-    );
-    _writeDataClassSignature(
-      indent,
-      classDefinition,
-      useFfiTypedData: generatorOptions.useFfi,
-      nonisolated: generatorOptions.strictConcurrency && !generatorOptions.useFfi,
-    );
-    indent.writeScoped('', '}', () {
-      if (classDefinition.isSealed) {
-        return;
-      }
-      indent.newln();
+
+    void writeDataClassMembers() {
       writeClassDecode(
         generatorOptions,
         root,
@@ -959,7 +1808,54 @@ if (wrapped == nil) {
         classDefinition,
         dartPackageName: dartPackageName,
       );
-    });
+    }
+
+    indent.newln();
+    if (generatorOptions.strictConcurrency && !generatorOptions.useFfi) {
+      void writeDeclaration({required bool nonisolatedType}) {
+        addDocumentationComments(
+          indent,
+          classDefinition.documentationComments,
+          _docCommentSpec,
+          generatorComments: generatedComments,
+        );
+        _writeDataClassSignature(
+          indent,
+          classDefinition,
+          nonisolatedType: nonisolatedType,
+          closeBrace: true,
+        );
+      }
+
+      indent.writeln('#if compiler(>=6.2)');
+      indent.nest(1, () {
+        writeDeclaration(nonisolatedType: true);
+      });
+      indent.writeln('#else');
+      indent.nest(1, () {
+        writeDeclaration(nonisolatedType: false);
+      });
+      indent.writeln('#endif');
+      if (!classDefinition.isSealed) {
+        indent.newln();
+        indent.writeScoped('extension ${classDefinition.name} {', '}', writeDataClassMembers);
+      }
+    } else {
+      addDocumentationComments(
+        indent,
+        classDefinition.documentationComments,
+        _docCommentSpec,
+        generatorComments: generatedComments,
+      );
+      _writeDataClassSignature(indent, classDefinition, useFfiTypedData: generatorOptions.useFfi);
+      indent.writeScoped('', '}', () {
+        if (classDefinition.isSealed) {
+          return;
+        }
+        indent.newln();
+        writeDataClassMembers();
+      });
+    }
     if (generatorOptions.useFfi) {
       _writeFfiBridgeClass(
         generatorOptions,
@@ -1039,13 +1935,11 @@ if (wrapped == nil) {
       () {
         indent.writeScoped('switch ${varNamePrefix}Class {', '}', () {
           for (final Class child in classDefinition.children) {
-            indent.writeln('case let ${varNamePrefix}value as ${child.name}:');
-            indent.nest(1, () {
+            indent.writeScoped('case let ${varNamePrefix}value as ${child.name}:', null, () {
               indent.writeln('return ${child.name}Bridge.fromSwift(${varNamePrefix}value)');
             });
           }
-          indent.writeln('default:');
-          indent.nest(1, () {
+          indent.writeScoped('default:', null, () {
             indent.writeln('return nil');
           });
         });
@@ -1058,13 +1952,11 @@ if (wrapped == nil) {
       () {
         indent.writeScoped('switch ${varNamePrefix}bridge {', '}', () {
           for (final Class child in classDefinition.children) {
-            indent.writeln('case let ${varNamePrefix}value as ${child.name}Bridge:');
-            indent.nest(1, () {
+            indent.writeScoped('case let ${varNamePrefix}value as ${child.name}Bridge:', null, () {
               indent.writeln('return ${varNamePrefix}value.toSwift()');
             });
           }
-          indent.writeln('default:');
-          indent.nest(1, () {
+          indent.writeScoped('default:', null, () {
             indent.writeln('return nil');
           });
         });
@@ -1184,11 +2076,9 @@ if (wrapped == nil) {
     String objc, {
     bool useFfi = false,
     bool useFfiTypedData = false,
-    bool nonisolated = false,
   }) {
     final override = useFfi && fields.isEmpty ? 'override ' : '';
-    final nonisolatedString = nonisolated ? 'nonisolated ' : '';
-    indent.writeScoped('$nonisolatedString$objc${override}init(', ')', () {
+    indent.writeScoped('$objc${override}init(', ')', () {
       for (var i = 0; i < fields.length; i++) {
         indent.write('');
         _writeClassField(indent, fields[i], useFfi: useFfi, useFfiTypedData: useFfiTypedData);
@@ -1489,10 +2379,27 @@ if (wrapped == nil) {
     required String dartPackageName,
   }) {
     final String errorClassName = _getErrorClassName(generatorOptions);
+    final bool hybrid = generatorOptions.useFfiHybrid;
+    final codec = '${_classNamePrefix}PigeonInteropCodec';
     indent.write('@objc protocol ${api.name}Bridge ');
     indent.addScoped('{', '}', () {
       for (final Method method in api.methods) {
         addDocumentationComments(indent, method.documentationComments, _docCommentSpec);
+        if (hybrid) {
+          if (nativeInteropEncodedParameters(method.parameters).isNotEmpty) {
+            indent.writeln('// swift-format-ignore: AlwaysUseLowerCamelCase');
+          }
+          final String parameters = _hybridSwiftEntryPointParameters(
+            method.parameters,
+            errorLabel: 'error',
+            errorType: errorClassName,
+          );
+          final async = method.isAsynchronous ? ' async' : '';
+          indent.writeln(
+            '@objc func ${method.name}($parameters)$async${_hybridSwiftEntryPointReturnType(method.returnType)}',
+          );
+          continue;
+        }
         final List<String> parameters = indexMap(method.parameters, (int index, NamedType param) {
           return '${_getArgumentName(index, param)} ${_getSafeArgumentName(index, param)}: ${_nullSafeFfiTypeForDartType(param.type, forceNullable: true)}';
         }).toList();
@@ -1516,45 +2423,150 @@ if (wrapped == nil) {
     indent.write('@objc class ${api.name}Registrar: NSObject ');
     indent.addScoped('{', '}', () {
       final isolation = generatorOptions.strictConcurrency ? 'nonisolated(unsafe) ' : '';
-      indent.writeln('${isolation}static var registered${api.name} = [String: ${api.name}]()');
+      indent.writeln('${isolation}static var registered${api.name} = [String: [${api.name}]]()');
+      _writeRegistrationLockDocs(indent);
+      indent.writeln('static let lock = NSLock()');
       indent.newln();
+      indent.writeln(
+        '$_docCommentPrefix Registers the Dart implementation `api` under `name` (or the default instance',
+      );
+      indent.writeln('$_docCommentPrefix when `name` is omitted).');
+      indent.writeln(_docCommentPrefix);
+      indent.writeln(
+        '$_docCommentPrefix Called by generated Dart code. `engineId` and `affinityKey` identify the engine',
+      );
+      indent.writeln('$_docCommentPrefix that registered `api`, or are `Int64.min` when unknown.');
+      indent.writeln(
+        '$_docCommentPrefix Registering an instance that is already registered under `name` updates its',
+      );
+      indent.writeln('$_docCommentPrefix keys and keeps its position.');
       indent.write(
-        '@objc static func registerInstance(api: ${api.name}Bridge?, name: String = ${_classNamePrefix}PigeonInternal.defaultInstanceName) ',
+        '@objc static func registerInstance(api: ${api.name}Bridge, engineId: Int64, affinityKey: Int64, name: String = ${_classNamePrefix}PigeonInternal.defaultInstanceName) ',
       );
       indent.addScoped('{', '}', () {
-        indent.writeScoped('if let api = api {', '}', () {
-          indent.writeln(
-            '${api.name}Registrar.registered${api.name}[name] = ${api.name}(api: api)',
-          );
-        }, addTrailingNewline: false);
+        indent.writeln('let apiObject = api as AnyObject');
+        indent.writeln('${api.name}Registrar.lock.lock()');
+        indent.writeln('defer { ${api.name}Registrar.lock.unlock() }');
+        indent.writeln('var list = ${api.name}Registrar.registered${api.name}[name] ?? []');
+        indent.writeln(
+          'let registration = ${api.name}(api: api, engineId: engineId, affinityKey: affinityKey)',
+        );
+        indent.writeScoped(
+          r'if let index = list.firstIndex(where: { ($0.api as AnyObject) === apiObject }) {',
+          '}',
+          () {
+            indent.writeln('list[index] = registration');
+          },
+          addTrailingNewline: false,
+        );
         indent.addScoped(' else {', '}', () {
-          indent.writeln('${api.name}Registrar.registered${api.name}.removeValue(forKey: name)');
+          indent.writeln('list.append(registration)');
         });
+        indent.writeln('${api.name}Registrar.registered${api.name}[name] = list');
       });
       indent.newln();
+      _writeNativeInteropUnregisterDocs(indent);
       indent.write(
-        'static func getInstance(name: String = ${_classNamePrefix}PigeonInternal.defaultInstanceName) -> ${api.name}? ',
+        '@objc static func unregisterInstance(api: ${api.name}Bridge, name: String = ${_classNamePrefix}PigeonInternal.defaultInstanceName) ',
       );
       indent.addScoped('{', '}', () {
-        indent.writeln('return ${api.name}Registrar.registered${api.name}[name]');
+        indent.writeln('let apiObject = api as AnyObject');
+        _writeDisplacedLifetimeComment(indent);
+        indent.writeln('var displaced: [${api.name}] = []');
+        indent.writeScoped('do {', '}', () {
+          indent.writeln('${api.name}Registrar.lock.lock()');
+          indent.writeln('defer { ${api.name}Registrar.lock.unlock() }');
+          indent.writeScoped(
+            'guard var list = ${api.name}Registrar.registered${api.name}[name] else {',
+            '}',
+            () {
+              indent.writeln('return');
+            },
+          );
+          indent.writeScoped('list.removeAll { entry in', '}', () {
+            indent.writeScoped('if (entry.api as AnyObject) === apiObject {', '}', () {
+              indent.writeln('displaced.append(entry)');
+              indent.writeln('return true');
+            });
+            indent.writeln('return false');
+          });
+          indent.writeScoped('if list.isEmpty {', '}', () {
+            indent.writeln('${api.name}Registrar.registered${api.name}.removeValue(forKey: name)');
+          }, addTrailingNewline: false);
+          indent.addScoped(' else {', '}', () {
+            indent.writeln('${api.name}Registrar.registered${api.name}[name] = list');
+          });
+        });
+        indent.writeln('withExtendedLifetime(displaced) {}');
+      });
+      indent.newln();
+      indent.writeln('#if canImport(Flutter) || canImport(FlutterMacOS)');
+      indent.nest(1, () {
+        indent.writeln(
+          '$_docCommentPrefix Returns the instance for `name` (or the default instance when `name` is omitted)',
+        );
+        indent.writeln(
+          '$_docCommentPrefix that was registered from the engine that owns `registrar`.',
+        );
+        indent.writeln(_docCommentPrefix);
+        indent.writeln(
+          '$_docCommentPrefix When no instance is known to belong to that engine, falls back to the most',
+        );
+        indent.writeln(
+          '$_docCommentPrefix recent registration for `name`. Returns nil if none is registered.',
+        );
+        indent.writeScoped(
+          'static func getInstance(registrar: FlutterPluginRegistrar, name: String = ${_classNamePrefix}PigeonInternal.defaultInstanceName) -> ${api.name}? {',
+          '}',
+          () {
+            indent.writeln(
+              'return getInstance(engineKey: PigeonEngineKeys.key(for: registrar), name: name)',
+            );
+          },
+        );
+      });
+      indent.writeln('#endif');
+      indent.newln();
+      indent.write(
+        'fileprivate static func getInstance(engineKey: Int64, name: String) -> ${api.name}? ',
+      );
+      indent.addScoped('{', '}', () {
+        indent.writeln('${api.name}Registrar.lock.lock()');
+        indent.writeln('defer { ${api.name}Registrar.lock.unlock() }');
+        indent.writeScoped(
+          'guard let list = ${api.name}Registrar.registered${api.name}[name] else {',
+          '}',
+          () {
+            indent.writeln('return nil');
+          },
+        );
+        // Prefer the isolate running on the engine over isolates that only
+        // learned an affinity for it.
+        indent.writeScoped(
+          r'if engineKey != Int64.min, let match = list.last(where: { $0.engineId == engineKey }) ?? list.last(where: { $0.affinityKey == engineKey }) {',
+          '}',
+          () {
+            indent.writeln('return match');
+          },
+        );
+        indent.writeln('return list.last');
       });
     });
 
     indent.newln();
     indent.write('class ${api.name} ');
     indent.addScoped('{', '}', () {
-      indent.writeln('private let api: ${api.name}Bridge');
-      indent.newln();
-      indent.write('fileprivate init(api: ${api.name}Bridge) ');
-      indent.addScoped('{', '}', () {
-        indent.writeln('self.api = api');
-      });
+      indent.writeln('fileprivate let api: ${api.name}Bridge');
+      indent.writeln('fileprivate let engineId: Int64');
+      indent.writeln('fileprivate let affinityKey: Int64');
       indent.newln();
       indent.write(
-        'static func getInstance(name: String = ${_classNamePrefix}PigeonInternal.defaultInstanceName) -> ${api.name}? ',
+        'fileprivate init(api: ${api.name}Bridge, engineId: Int64, affinityKey: Int64) ',
       );
       indent.addScoped('{', '}', () {
-        indent.writeln('return ${api.name}Registrar.getInstance(name: name)');
+        indent.writeln('self.api = api');
+        indent.writeln('self.engineId = engineId');
+        indent.writeln('self.affinityKey = affinityKey');
       });
 
       for (final Method method in api.methods) {
@@ -1568,6 +2580,12 @@ if (wrapped == nil) {
         }).join(', ');
         final asyncString = method.isAsynchronous ? ' async' : '';
         indent.write('func ${method.name}($parameters)$asyncString throws$returnTypeString ');
+        if (hybrid) {
+          indent.addScoped('{', '}', () {
+            _writeFfiHybridFlutterMethodBody(indent, method, errorClassName, codec);
+          });
+          continue;
+        }
         indent.addScoped('{', '}', () {
           indent.writeln('let error = $errorClassName()');
           final List<String> params = indexMap(method.parameters, (int index, NamedType param) {
@@ -1617,6 +2635,286 @@ if (wrapped == nil) {
     });
   }
 
+  void _writeNativeInteropRegisterDocs(Indent indent) {
+    indent.writeln(
+      '$_docCommentPrefix Registers `api` under `name` (or the default instance when `name` is omitted).',
+    );
+    indent.writeln(_docCommentPrefix);
+    indent.writeln(
+      '$_docCommentPrefix The registration is tied to its engine: unregistering it for one engine leaves',
+    );
+    indent.writeln(
+      "$_docCommentPrefix other engines' registrations in place, and Dart code running on an engine uses",
+    );
+    indent.writeln('$_docCommentPrefix the instance registered for that engine when it is known.');
+  }
+
+  void _writeNativeInteropUnregisterDocs(Indent indent) {
+    indent.writeln(
+      '$_docCommentPrefix Removes `api` from the registrations under `name` (or the default instance',
+    );
+    indent.writeln(
+      '$_docCommentPrefix when `name` is omitted), leaving other registrations in place.',
+    );
+    indent.writeln(_docCommentPrefix);
+    indent.writeln(
+      '$_docCommentPrefix Instances are matched by identity. Does nothing if `api` is not registered.',
+    );
+  }
+
+  /// Emits the doc comment for a registration lock.
+  void _writeRegistrationLockDocs(Indent indent) {
+    indent.writeln(
+      '$_docCommentPrefix Guards the registrations, which Native Interop calls can read from any thread.',
+    );
+  }
+
+  /// Emits a comment explaining why removed registrations are collected in
+  /// `displaced` instead of being released inline.
+  void _writeDisplacedLifetimeComment(Indent indent) {
+    indent.writeln(
+      '// Removed entries are kept alive until after unlocking so their deinit cannot run while the',
+    );
+    indent.writeln('// non-recursive lock is held.');
+  }
+
+  /// Writes the engine-keyed registration statics of an FFI HostApi `Setup`
+  /// class.
+  ///
+  /// The registrar-based entry points are Swift-only and wrapped in
+  /// `canImport` guards because swiftgen compiles the file without Flutter.
+  void _writeFfiHostApiRegistration(Indent indent, AstHostApi api) {
+    final setupName = '${api.name}Setup';
+    final tracker = '${api.name}InstanceTracker';
+    final instances = '$tracker.instancesOf${api.name}';
+    final defaultName = '${_classNamePrefix}PigeonInternal.defaultInstanceName';
+
+    indent.writeln(
+      '$_docCommentPrefix The engine key this wrapper was registered with. Set before the wrapper is published.',
+    );
+    indent.writeln('private var engineKey: Int64 = Int64.min');
+    indent.newln();
+    indent.writeln('#if canImport(Flutter) || canImport(FlutterMacOS)');
+    indent.nest(1, () {
+      _writeNativeInteropRegisterDocs(indent);
+      indent.writeln(_docCommentPrefix);
+      indent.writeln(
+        '$_docCommentPrefix The registration is associated with the engine that owns `registrar`. The same',
+      );
+      indent.writeln(
+        '$_docCommentPrefix `api` registered from different engines is tracked as separate registrations.',
+      );
+      indent.writeScoped(
+        'static func register(api: ${api.name}, registrar: FlutterPluginRegistrar, name: String = $defaultName) {',
+        '}',
+        () {
+          indent.writeln(
+            'register(api: api, engineKey: PigeonEngineKeys.key(for: registrar), name: name)',
+          );
+        },
+      );
+      indent.newln();
+      _writeNativeInteropUnregisterDocs(indent);
+      indent.writeln(_docCommentPrefix);
+      indent.writeln(
+        '$_docCommentPrefix Prefers the registration made from the engine that owns `registrar`, and',
+      );
+      indent.writeln(
+        '$_docCommentPrefix otherwise removes the registration of `api` under `name` if exactly one engine',
+      );
+      indent.writeln('$_docCommentPrefix holds it.');
+      indent.writeScoped(
+        'static func unregister(api: ${api.name}, registrar: FlutterPluginRegistrar, name: String = $defaultName) {',
+        '}',
+        () {
+          indent.writeln(
+            'unregister(api: api, engineKey: PigeonEngineKeys.key(for: registrar), name: name)',
+          );
+        },
+      );
+    });
+    indent.writeln('#endif');
+    indent.newln();
+    indent.writeScoped(
+      'fileprivate static func register(api: ${api.name}, engineKey: Int64, name: String) {',
+      '}',
+      () {
+        indent.writeln('$tracker.lock.lock()');
+        indent.writeln('defer { $tracker.lock.unlock() }');
+        indent.writeln('var list = $instances[name] ?? []');
+        // Reuse the existing wrapper so Dart handles that already resolved
+        // it keep working after the instance moves back to the top.
+        indent.writeScoped(
+          r'if let index = list.firstIndex(where: { $0.api === api && $0.engineKey == engineKey }) {',
+          '}',
+          () {
+            indent.writeln('list.append(list.remove(at: index))');
+          },
+          addTrailingNewline: false,
+        );
+        indent.addScoped(' else {', '}', () {
+          indent.writeln('let wrapper = $setupName()');
+          indent.writeln('wrapper.engineKey = engineKey');
+          indent.writeln('wrapper.api = api');
+          indent.writeln('list.append(wrapper)');
+        });
+        indent.writeln('$instances[name] = list');
+      },
+    );
+    indent.newln();
+    indent.writeScoped(
+      'fileprivate static func unregister(api: ${api.name}, engineKey: Int64, name: String) {',
+      '}',
+      () {
+        _writeDisplacedLifetimeComment(indent);
+        indent.writeln('var displaced: [Any] = []');
+        indent.writeScoped('do {', '}', () {
+          indent.writeln('$tracker.lock.lock()');
+          indent.writeln('defer { $tracker.lock.unlock() }');
+          indent.writeScoped('guard var list = $instances[name] else {', '}', () {
+            indent.writeln('return');
+          });
+          // Fall back to identity when no entry has this engine key, but only
+          // when a single engine holds `api` so that other engines'
+          // registrations of a shared instance are never removed.
+          indent.writeln('let removeKey: Int64');
+          indent.writeScoped(
+            r'if list.contains(where: { $0.api === api && $0.engineKey == engineKey }) {',
+            '}',
+            () {
+              indent.writeln('removeKey = engineKey');
+            },
+            addTrailingNewline: false,
+          );
+          indent.addScoped(' else {', '}', () {
+            indent.writeln(r'let keys = Set(list.filter { $0.api === api }.map { $0.engineKey })');
+            indent.writeScoped('guard keys.count == 1, let onlyKey = keys.first else {', '}', () {
+              indent.writeln('return');
+            });
+            indent.writeln('removeKey = onlyKey');
+          });
+          indent.writeScoped('list.removeAll { entry in', '}', () {
+            indent.writeScoped('guard let existing = entry.api else {', '}', () {
+              indent.writeln('return false');
+            });
+            indent.writeScoped('if existing === api && entry.engineKey == removeKey {', '}', () {
+              indent.writeln('displaced.append(existing)');
+              indent.writeln('displaced.append(entry)');
+              indent.writeln('entry.api = nil');
+              indent.writeln('return true');
+            });
+            indent.writeln('return false');
+          });
+          indent.writeScoped('if list.isEmpty {', '}', () {
+            indent.writeln('$instances.removeValue(forKey: name)');
+          }, addTrailingNewline: false);
+          indent.addScoped(' else {', '}', () {
+            indent.writeln('$instances[name] = list');
+          });
+        });
+        indent.writeln('withExtendedLifetime(displaced) {}');
+      },
+    );
+    indent.newln();
+    indent.writeln(
+      '$_docCommentPrefix Returns the instance generated Dart code should use for `name` (or the default',
+    );
+    indent.writeln('$_docCommentPrefix instance).');
+    indent.writeln(_docCommentPrefix);
+    indent.writeln(
+      '$_docCommentPrefix Prefers the most recent registration whose engine key is `engineId`, then',
+    );
+    indent.writeln(
+      '$_docCommentPrefix `affinityKey`, then the most recent registration. `Int64.min` means unknown.',
+    );
+    indent.writeScoped(
+      '@objc static func pigeonResolveInstance(engineId: Int64, affinityKey: Int64, name: String = $defaultName) -> $setupName? {',
+      '}',
+      () {
+        indent.writeln('$tracker.lock.lock()');
+        indent.writeln('defer { $tracker.lock.unlock() }');
+        indent.writeScoped('guard let list = $instances[name] else {', '}', () {
+          indent.writeln('return nil');
+        });
+        indent.writeScoped(
+          r'if engineId != Int64.min, let match = list.last(where: { $0.engineKey == engineId }) {',
+          '}',
+          () {
+            indent.writeln('return match');
+          },
+        );
+        indent.writeScoped(
+          r'if affinityKey != Int64.min, let match = list.last(where: { $0.engineKey == affinityKey }) {',
+          '}',
+          () {
+            indent.writeln('return match');
+          },
+        );
+        indent.writeln('return list.last');
+      },
+    );
+    indent.newln();
+    indent.writeln(
+      '$_docCommentPrefix Returns the engine key `instance` was registered with, or `Int64.min` if unknown.',
+    );
+    indent.writeScoped(
+      '@objc static func pigeonEngineKey(of instance: $setupName) -> Int64 {',
+      '}',
+      () {
+        indent.writeln('return instance.engineKey');
+      },
+    );
+  }
+
+  /// Writes the body of the user-facing method that calls the Flutter API
+  /// [method] through the hybrid transport.
+  void _writeFfiHybridFlutterMethodBody(
+    Indent indent,
+    Method method,
+    String errorClassName,
+    String codec,
+  ) {
+    indent.writeln('let error = $errorClassName()');
+    final List<Parameter> encodedParameters = nativeInteropEncodedParameters(method.parameters);
+    final String? encodedArgs = encodedParameters.isEmpty
+        ? null
+        : '$codec.encode { \$0.writeByte($codec.typeList); \$0.writeSize(${encodedParameters.length}); ${encodedParameters.map((Parameter p) => _swiftInteropWrite(_getSafeArgumentName(method.parameters.indexOf(p), p), p.type, codec, writer: r'$0')).join('; ')} }';
+    final String arguments = _hybridSwiftEntryPointArguments(
+      method.parameters,
+      directValue: (int index, Parameter parameter) =>
+          _swiftToHybridParameter(_getSafeArgumentName(index, parameter), parameter.type, codec),
+      encodedArgs: encodedArgs,
+      errorLabel: 'error',
+      error: 'error',
+    );
+    final await = method.isAsynchronous ? 'await ' : '';
+    final call = '${await}api.${method.name}($arguments)';
+    if (method.returnType.isVoid) {
+      indent.writeln(call);
+    } else {
+      indent.writeln('let res = $call');
+    }
+    indent.writeScoped('if (error.code != nil) {', '}', () {
+      indent.writeln('throw error');
+    });
+    if (method.returnType.isVoid) {
+      return;
+    }
+    if (nativeInteropReturnsBuffer(method.returnType)) {
+      if (method.returnType.isNullable) {
+        indent.writeScoped('guard let res = res else {', '}', () {
+          indent.writeln('return nil');
+        });
+      }
+      indent.writeln(
+        'var reader = ${_classNamePrefix}PigeonInteropReader(res${method.returnType.isNullable ? '' : '!'})',
+      );
+      indent.writeln('return ${_swiftInteropRead(method.returnType, reader: 'reader')}');
+    } else {
+      indent.writeln('return ${_hybridSwiftReturnToSwift('res', method.returnType, codec)}');
+    }
+  }
+
   void _writeFfiHostApi(
     InternalSwiftOptions generatorOptions,
     Root root,
@@ -1632,31 +2930,26 @@ if (wrapped == nil) {
       if (generatorOptions.useFfi) {
         indent.writeln('private var api: ${api.name}?');
         indent.writeln('override init() {}');
-        indent.writeScoped(
-          'static func register(api: ${api.name}?, name: String = ${_classNamePrefix}PigeonInternal.defaultInstanceName) {',
-          '}',
-          () {
-            indent.writeScoped('if let api = api {', '}', () {
-              indent.writeln('let wrapper = ${api.name}Setup()');
-              indent.writeln('wrapper.api = api');
-              indent.writeln('${api.name}InstanceTracker.instancesOf${api.name}[name] = wrapper');
-            }, addTrailingNewline: false);
-            indent.addScoped(' else {', '}', () {
-              indent.writeln(
-                '${api.name}InstanceTracker.instancesOf${api.name}.removeValue(forKey: name)',
-              );
+        indent.writeScoped('private func resolveApi() throws -> ${api.name} {', '}', () {
+          indent.writeln('${api.name}InstanceTracker.lock.lock()');
+          indent.writeln('let registeredApi = api');
+          indent.writeln('${api.name}InstanceTracker.lock.unlock()');
+          indent.writeScoped('guard let currentApi = registeredApi else {', '}', () {
+            indent.writeScoped('throw ${_getErrorClassName(generatorOptions)}(', ')', () {
+              indent.writeln('code: "unregistered-instance",');
+              indent.writeln('message: "${api.name} has not been registered.",');
+              indent.writeln('details: nil');
             });
-          },
-        );
-        indent.writeScoped(
-          '@objc static func getInstance(name: String) -> ${api.name}Setup? {',
-          '}',
-          () {
-            indent.writeln('return ${api.name}InstanceTracker.instancesOf${api.name}[name] ?? nil');
-          },
-        );
+          });
+          indent.writeln('return currentApi');
+        });
+        _writeFfiHostApiRegistration(indent, api);
       }
       for (final Method method in api.methods) {
+        if (generatorOptions.useFfiHybrid) {
+          _writeFfiHybridHostEntryPoint(generatorOptions, indent, method);
+          continue;
+        }
         addDocumentationComments(indent, method.documentationComments, _docCommentSpec);
         final components = _SwiftFunctionComponents(
           name: method.name,
@@ -1693,6 +2986,7 @@ if (wrapped == nil) {
               : 'Void';
           final resultDeclaration = returnsValue ? 'let res: $swiftReturnType = ' : '';
           indent.writeScoped('do {', '}', () {
+            indent.writeln('let activeApi = try resolveApi()');
             if (method.isAsynchronousCallback) {
               final completion =
                   '${arguments.isEmpty ? '' : ', '}completion: { continuation.resume(with: \$0) }';
@@ -1700,12 +2994,12 @@ if (wrapped == nil) {
                 '${resultDeclaration}try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<$swiftReturnType, Error>) in',
                 '}',
                 () {
-                  indent.writeln('api!.${components.name}($arguments$completion)');
+                  indent.writeln('activeApi.${components.name}($arguments$completion)');
                 },
               );
             } else {
               indent.writeln(
-                '${resultDeclaration}try ${method.isAsynchronous ? 'await ' : ''}api!.${components.name}($arguments)',
+                '${resultDeclaration}try ${method.isAsynchronous ? 'await ' : ''}activeApi.${components.name}($arguments)',
               );
             }
             if (!returnsValue) {
@@ -1744,6 +3038,111 @@ if (wrapped == nil) {
     });
   }
 
+  /// Writes the hybrid transport entry point for the host API [method].
+  void _writeFfiHybridHostEntryPoint(
+    InternalSwiftOptions generatorOptions,
+    Indent indent,
+    Method method,
+  ) {
+    final codec = '${_classNamePrefix}PigeonInteropCodec';
+    final String errorClassName = _getErrorClassName(generatorOptions);
+    final components = _SwiftFunctionComponents(
+      name: method.name,
+      parameters: method.parameters,
+      returnType: method.returnType,
+      swiftFunction: method.swiftFunction,
+    );
+    final List<Parameter> encodedParameters = nativeInteropEncodedParameters(method.parameters);
+    final String parameters = _hybridSwiftEntryPointParameters(
+      method.parameters,
+      errorLabel: 'wrappedError',
+      errorType: errorClassName,
+    );
+    final async = method.isAsynchronous ? ' async' : '';
+    addDocumentationComments(indent, method.documentationComments, _docCommentSpec);
+    if (encodedParameters.isNotEmpty) {
+      indent.writeln('// swift-format-ignore: AlwaysUseLowerCamelCase');
+    }
+    indent.writeScoped(
+      '@objc func ${method.name}($parameters)$async${_hybridSwiftEntryPointReturnType(method.returnType)} {',
+      '}',
+      () {
+        indent.writeScoped('do {', '}', () {
+          indent.writeln('let activeApi = try resolveApi()');
+          if (encodedParameters.isNotEmpty) {
+            indent.writeln(
+              'var reader = ${_classNamePrefix}PigeonInteropReader($nativeInteropArgsParameterName)',
+            );
+            indent.writeln('reader.readListHeader()');
+          }
+          final argumentValues = <String>[];
+          for (final (int index, Parameter parameter) in method.parameters.indexed) {
+            if (isNativeInteropDirectType(parameter.type)) {
+              argumentValues.add(
+                _hybridSwiftParameterToSwift(
+                  _hybridSwiftParameterName(parameter),
+                  parameter.type,
+                  codec,
+                ),
+              );
+            } else {
+              final String argName = _getSafeArgumentName(index, parameter);
+              indent.writeln(
+                'let $argName = ${_swiftInteropRead(parameter.type, reader: 'reader')}',
+              );
+              argumentValues.add(argName);
+            }
+          }
+          final String arguments = indexMap(components.arguments, (
+            int index,
+            _SwiftFunctionArgument argument,
+          ) {
+            final label = argument.label == '_' ? '' : '${argument.label ?? argument.name}: ';
+            return '$label${argumentValues[index]}';
+          }).join(', ');
+          final bool returnsValue = !method.returnType.isVoid;
+          final String swiftReturnType = returnsValue
+              ? _nullSafeSwiftTypeForDartType(method.returnType, ffiTypedData: true)
+              : 'Void';
+          final resultDeclaration = returnsValue ? 'let res: $swiftReturnType = ' : '';
+          if (method.isAsynchronousCallback) {
+            final completion =
+                '${arguments.isEmpty ? '' : ', '}completion: { continuation.resume(with: \$0) }';
+            indent.writeScoped(
+              '${resultDeclaration}try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<$swiftReturnType, Error>) in',
+              '}',
+              () {
+                indent.writeln('activeApi.${components.name}($arguments$completion)');
+              },
+            );
+          } else {
+            indent.writeln(
+              '${resultDeclaration}try ${method.isAsynchronous ? 'await ' : ''}activeApi.${components.name}($arguments)',
+            );
+          }
+          if (!returnsValue) {
+            indent.writeln('return');
+          } else if (nativeInteropReturnsBuffer(method.returnType)) {
+            indent.writeln('return ${_swiftInteropEncode('res', method.returnType, codec)}');
+          } else {
+            indent.writeln('return ${_swiftToHybridReturn('res', method.returnType, codec)}');
+          }
+        }, addTrailingNewline: false);
+        indent.addScoped(' catch let error as $errorClassName {', '}', () {
+          indent.writeln('wrappedError.code = error.code');
+          indent.writeln('wrappedError.message = error.message');
+          indent.writeln('wrappedError.details = error.details');
+        }, addTrailingNewline: false);
+        indent.addScoped(' catch let error {', '}', () {
+          indent.writeln(r'wrappedError.code = "\(error)"');
+          indent.writeln(r'wrappedError.message = "\(Swift.type(of: error))"');
+          indent.writeln(r'wrappedError.details = "Stacktrace: \(Thread.callStackSymbols)"');
+        });
+        indent.writeln('return${method.returnType.isVoid ? '' : ' nil'}');
+      },
+    );
+  }
+
   /// Write the swift code that represents a host [Api], [api].
   /// Example:
   /// protocol Foo {
@@ -1760,11 +3159,13 @@ if (wrapped == nil) {
     final String apiName = api.name;
     if (generatorOptions.useFfi) {
       final isolation = generatorOptions.strictConcurrency ? 'nonisolated(unsafe) ' : '';
-      indent.format('''
-        class ${apiName}InstanceTracker {
-          ${isolation}static var instancesOf$apiName = [String: ${apiName}Setup?]()
-        }
-        ''');
+      indent.writeScoped('class ${apiName}InstanceTracker {', '}', () {
+        indent.writeln(
+          '${isolation}static var instancesOf$apiName = [String: [${apiName}Setup]]()',
+        );
+        _writeRegistrationLockDocs(indent);
+        indent.writeln('static let lock = NSLock()');
+      });
     }
 
     const generatedComments = <String>[
@@ -1777,11 +3178,13 @@ if (wrapped == nil) {
       generatorComments: generatedComments,
     );
 
-    final inheritance =
-        generatorOptions.strictConcurrency &&
-            api.methods.any((Method m) => m.taskQueueType == TaskQueueType.serialBackgroundThread)
-        ? ': Sendable '
-        : ' ';
+    final protocolConstraints = <String>[
+      if (generatorOptions.useFfi) 'AnyObject',
+      if (generatorOptions.strictConcurrency &&
+          api.methods.any((Method m) => m.taskQueueType == TaskQueueType.serialBackgroundThread))
+        'Sendable',
+    ];
+    final inheritance = protocolConstraints.isEmpty ? ' ' : ': ${protocolConstraints.join(', ')} ';
     indent.write('protocol $apiName$inheritance');
     indent.addScoped('{', '}', () {
       for (final Method method in api.methods) {
@@ -1988,201 +3391,311 @@ if (wrapped == nil) {
     final String filePrefix = generatorOptions.fileSpecificClassNameComponent ?? '';
 
     final String registrarName = proxyApiRegistrarName(generatorOptions);
-    final nonisolated = generatorOptions.strictConcurrency ? 'nonisolated ' : '';
+    final String readerWriterName = proxyApiReaderWriterName(generatorOptions);
+    final proxyApiReaderName = '$filePrefix${classNamePrefix}ProxyApiCodecReader';
+    final proxyApiWriterName = '$filePrefix${classNamePrefix}ProxyApiCodecWriter';
+    final String baseCodecName = _getMessageCodecName(generatorOptions);
 
-    indent.writeScoped(
-      'private class ${proxyApiReaderWriterName(generatorOptions)}: FlutterStandardReaderWriter {',
-      '}',
-      () {
-        indent.writeln('unowned ${nonisolated}let pigeonRegistrar: $registrarName');
-        indent.newln();
+    void writeProxyApiReaderBody() {
+      indent.format('''
+        switch type {
+        case $proxyApiCodecInstanceManagerKey:
+          let identifier = self.readValue()
+          let instance: AnyObject? = pigeonRegistrar.instanceManager.instance(
+            forIdentifier: identifier is Int64 ? identifier as! Int64 : Int64(identifier as! Int32))
+          if instance == nil {
+            print("Failed to find instance with identifier: \\(identifier!)")
+          }
+          return instance
+        default:
+          return super.readValue(ofType: type)
+        }''');
+    }
 
-        indent.writeScoped(
-          'private class $filePrefix${classNamePrefix}ProxyApiCodecReader: ${_getMessageCodecName(generatorOptions)}Reader {',
-          '}',
-          () {
-            indent.writeln('unowned ${nonisolated}let pigeonRegistrar: $registrarName');
-            indent.newln();
+    void writeProxyApiWriterBody() {
+      final nonProxyApiTypes = <String>[
+        '[Any]',
+        'Bool',
+        'Data',
+        '[AnyHashable: Any]',
+        'Double',
+        'FlutterStandardTypedData',
+        'Int64',
+        'String',
+        ...root.enums.map((Enum anEnum) => anEnum.name),
+      ];
+      final String isBuiltinExpression = nonProxyApiTypes
+          .map((String swiftType) => 'value is $swiftType')
+          .join(' || ');
+      // Non ProxyApi types are checked first to prevent the scenario
+      // where a client wraps the `NSObject` class which all the
+      // classes above extend.
+      indent.writeScoped('if $isBuiltinExpression {', '}', () {
+        indent.writeln('super.writeValue(value)');
+        indent.writeln('return');
+      });
+      indent.newln();
 
-            indent.writeScoped(
-              '${nonisolated}init(data: Data, pigeonRegistrar: $registrarName) {',
-              '}',
-              () {
-                indent.writeln('self.pigeonRegistrar = pigeonRegistrar');
-                indent.writeln('super.init(data: data)');
-              },
-            );
-            indent.newln();
+      // Sort APIs where edges are an API's super class and interfaces.
+      //
+      // This sorts the APIs to have child classes be listed before their parent
+      // classes. This prevents the scenario where a method might return the super
+      // class of the actual class, so the incorrect Dart class gets created
+      // because the 'value is <SuperClass>' was checked first in the codec. For
+      // example:
+      //
+      // class Shape {}
+      // class Circle extends Shape {}
+      //
+      // class SomeClass {
+      //   Shape giveMeAShape() => Circle();
+      // }
+      final List<AstProxyApi> sortedApis = topologicalSort(allProxyApis, (AstProxyApi api) {
+        return <AstProxyApi>[
+          if (api.superClass?.associatedProxyApi != null) api.superClass!.associatedProxyApi!,
+          ...api.interfaces.map((TypeDeclaration interface) => interface.associatedProxyApi!),
+        ];
+      });
 
-            indent.writeScoped(
-              '${nonisolated}override func readValue(ofType type: UInt8) -> Any? {',
-              '}',
-              () {
-                indent.format('''
-                  switch type {
-                  case $proxyApiCodecInstanceManagerKey:
-                    let identifier = self.readValue()
-                    let instance: AnyObject? = pigeonRegistrar.instanceManager.instance(
-                      forIdentifier: identifier is Int64 ? identifier as! Int64 : Int64(identifier as! Int32))
-                    if instance == nil {
-                      print("Failed to find instance with identifier: \\(identifier!)")
-                    }
-                    return instance
-                  default:
-                    return super.readValue(ofType: type)
-                  }''');
-              },
-            );
-          },
+      enumerate(sortedApis, (int index, AstProxyApi api) {
+        final apiAsTypeDecl = TypeDeclaration(
+          baseName: api.name,
+          isNullable: false,
+          associatedProxyApi: api,
         );
-        indent.newln();
+        final String? availability = _tryGetAvailabilityAnnotation(<TypeDeclaration>[
+          apiAsTypeDecl,
+        ]);
+        final String? unsupportedPlatforms = _tryGetUnsupportedPlatformsCondition(<TypeDeclaration>[
+          apiAsTypeDecl,
+        ]);
+        final String className = api.swiftOptions?.name ?? api.name;
+        if (generatorOptions.strictConcurrency) {
+          indent.format('''
+              ${unsupportedPlatforms != null ? '#if $unsupportedPlatforms' : ''}
+              if ${availability != null ? '#$availability, ' : ''}let instance = value as? $className {
+                nonisolated(unsafe) let instance = instance
+                nonisolated(unsafe) let pigeonRegistrar = pigeonRegistrar
+                let identifier = MainActor.assumeIsolated {
+                  pigeonRegistrar.apiDelegate.pigeonApi${api.name}(pigeonRegistrar).pigeonNewInstance(
+                  pigeonInstance: instance
+                  ) { _ in }
+                  return pigeonRegistrar.instanceManager.identifierWithStrongReference(forInstance: instance as AnyObject)!
+                }
+                super.writeByte($proxyApiCodecInstanceManagerKey)
+                super.writeValue(identifier)
+                return
+              }
+              ${unsupportedPlatforms != null ? '#endif' : ''}''');
+        } else {
+          indent.format('''
+              ${unsupportedPlatforms != null ? '#if $unsupportedPlatforms' : ''}
+              if ${availability != null ? '#$availability, ' : ''}let instance = value as? $className {
+                pigeonRegistrar.apiDelegate.pigeonApi${api.name}(pigeonRegistrar).pigeonNewInstance(
+                  pigeonInstance: instance
+                ) { _ in }
+                super.writeByte($proxyApiCodecInstanceManagerKey)
+                super.writeValue(
+                  pigeonRegistrar.instanceManager.identifierWithStrongReference(forInstance: instance as AnyObject)!)
+                return
+              }
+              ${unsupportedPlatforms != null ? '#endif' : ''}''');
+        }
+      });
+      indent.newln();
 
+      indent.format('''
+          if let instance = value as AnyObject?, pigeonRegistrar.instanceManager.containsInstance(instance)
+          {
+            super.writeByte($proxyApiCodecInstanceManagerKey)
+            super.writeValue(
+              pigeonRegistrar.instanceManager.identifierWithStrongReference(forInstance: instance)!)
+          } else {
+            print("Unsupported value: \\(value) of \\(type(of: value))")
+            assert(false, "Unsupported value for $proxyApiWriterName")
+          }
+          ''');
+    }
+
+    if (generatorOptions.strictConcurrency) {
+      indent.newln();
+      void writeReaderDeclaration({required bool nonisolatedType}) {
+        final typePrefix = nonisolatedType ? 'private nonisolated ' : 'private ';
         indent.writeScoped(
-          'private class $filePrefix${classNamePrefix}ProxyApiCodecWriter: ${_getMessageCodecName(generatorOptions)}Writer {',
+          '${typePrefix}class $proxyApiReaderName: ${baseCodecName}Reader {',
           '}',
           () {
-            indent.writeln('unowned ${nonisolated}let pigeonRegistrar: $registrarName');
+            indent.writeln('unowned let pigeonRegistrar: $registrarName');
             indent.newln();
-
-            indent.writeScoped(
-              '${nonisolated}init(data: NSMutableData, pigeonRegistrar: $registrarName) {',
-              '}',
-              () {
-                indent.writeln('self.pigeonRegistrar = pigeonRegistrar');
-                indent.writeln('super.init(data: data)');
-              },
-            );
+            indent.writeScoped('init(data: Data, pigeonRegistrar: $registrarName) {', '}', () {
+              indent.writeln('self.pigeonRegistrar = pigeonRegistrar');
+              indent.writeln('super.init(data: data)');
+            });
             indent.newln();
-
-            indent.writeScoped('${nonisolated}override func writeValue(_ value: Any) {', '}', () {
-              final nonProxyApiTypes = <String>[
-                '[Any]',
-                'Bool',
-                'Data',
-                '[AnyHashable: Any]',
-                'Double',
-                'FlutterStandardTypedData',
-                'Int64',
-                'String',
-                ...root.enums.map((Enum anEnum) => anEnum.name),
-              ];
-              final String isBuiltinExpression = nonProxyApiTypes
-                  .map((String swiftType) => 'value is $swiftType')
-                  .join(' || ');
-              // Non ProxyApi types are checked first to prevent the scenario
-              // where a client wraps the `NSObject` class which all the
-              // classes above extend.
-              indent.writeScoped('if $isBuiltinExpression {', '}', () {
-                indent.writeln('super.writeValue(value)');
-                indent.writeln('return');
-              });
-              indent.newln();
-
-              // Sort APIs where edges are an API's super class and interfaces.
-              //
-              // This sorts the APIs to have child classes be listed before their parent
-              // classes. This prevents the scenario where a method might return the super
-              // class of the actual class, so the incorrect Dart class gets created
-              // because the 'value is <SuperClass>' was checked first in the codec. For
-              // example:
-              //
-              // class Shape {}
-              // class Circle extends Shape {}
-              //
-              // class SomeClass {
-              //   Shape giveMeAShape() => Circle();
-              // }
-              final List<AstProxyApi> sortedApis = topologicalSort(allProxyApis, (AstProxyApi api) {
-                return <AstProxyApi>[
-                  if (api.superClass?.associatedProxyApi != null)
-                    api.superClass!.associatedProxyApi!,
-                  ...api.interfaces.map(
-                    (TypeDeclaration interface) => interface.associatedProxyApi!,
-                  ),
-                ];
-              });
-
-              enumerate(sortedApis, (int index, AstProxyApi api) {
-                final apiAsTypeDecl = TypeDeclaration(
-                  baseName: api.name,
-                  isNullable: false,
-                  associatedProxyApi: api,
-                );
-                final String? availability = _tryGetAvailabilityAnnotation(<TypeDeclaration>[
-                  apiAsTypeDecl,
-                ]);
-                final String? unsupportedPlatforms = _tryGetUnsupportedPlatformsCondition(
-                  <TypeDeclaration>[apiAsTypeDecl],
-                );
-                final String className = api.swiftOptions?.name ?? api.name;
-                if (generatorOptions.strictConcurrency) {
-                  indent.format('''
-                      ${unsupportedPlatforms != null ? '#if $unsupportedPlatforms' : ''}
-                      if ${availability != null ? '#$availability, ' : ''}let instance = value as? $className {
-                        nonisolated(unsafe) let instance = instance
-                        nonisolated(unsafe) let pigeonRegistrar = pigeonRegistrar
-                        let identifier = MainActor.assumeIsolated {
-                          pigeonRegistrar.apiDelegate.pigeonApi${api.name}(pigeonRegistrar).pigeonNewInstance(
-                          pigeonInstance: instance
-                          ) { _ in }
-                          return pigeonRegistrar.instanceManager.identifierWithStrongReference(forInstance: instance as AnyObject)!
-                        }
-                        super.writeByte($proxyApiCodecInstanceManagerKey)
-                        super.writeValue(identifier)
-                        return
-                      }
-                      ${unsupportedPlatforms != null ? '#endif' : ''}''');
-                } else {
-                  indent.format('''
-                      ${unsupportedPlatforms != null ? '#if $unsupportedPlatforms' : ''}
-                      if ${availability != null ? '#$availability, ' : ''}let instance = value as? $className {
-                        pigeonRegistrar.apiDelegate.pigeonApi${api.name}(pigeonRegistrar).pigeonNewInstance(
-                          pigeonInstance: instance
-                        ) { _ in }
-                        super.writeByte($proxyApiCodecInstanceManagerKey)
-                        super.writeValue(
-                          pigeonRegistrar.instanceManager.identifierWithStrongReference(forInstance: instance as AnyObject)!)
-                        return
-                      }
-                      ${unsupportedPlatforms != null ? '#endif' : ''}''');
-                }
-              });
-              indent.newln();
-
-              indent.format('''
-                  if let instance = value as AnyObject?, pigeonRegistrar.instanceManager.containsInstance(instance)
-                  {
-                    super.writeByte($proxyApiCodecInstanceManagerKey)
-                    super.writeValue(
-                      pigeonRegistrar.instanceManager.identifierWithStrongReference(forInstance: instance)!)
-                  } else {
-                    print("Unsupported value: \\(value) of \\(type(of: value))")
-                    assert(false, "Unsupported value for $filePrefix${classNamePrefix}ProxyApiCodecWriter")
-                  }
-                  ''');
+            indent.writeScoped('override func readValue(ofType type: UInt8) -> Any? {', '}', () {
+              indent.writeln('return pigeonProxyApiReadValue(ofType: type)');
             });
           },
         );
+      }
+
+      indent.writeln('#if compiler(>=6.2)');
+      indent.nest(1, () {
+        writeReaderDeclaration(nonisolatedType: true);
+      });
+      indent.writeln('#else');
+      indent.nest(1, () {
+        writeReaderDeclaration(nonisolatedType: false);
+      });
+      indent.writeln('#endif');
+      indent.newln();
+      indent.writeScoped('extension $proxyApiReaderName {', '}', () {
+        indent.writeScoped(
+          'fileprivate nonisolated func pigeonProxyApiReadValue(ofType type: UInt8) -> Any? {',
+          '}',
+          writeProxyApiReaderBody,
+        );
+      });
+      indent.newln();
+
+      void writeWriterDeclaration({required bool nonisolatedType}) {
+        final typePrefix = nonisolatedType ? 'private nonisolated ' : 'private ';
+        indent.writeScoped(
+          '${typePrefix}class $proxyApiWriterName: ${baseCodecName}Writer {',
+          '}',
+          () {
+            indent.writeln('unowned let pigeonRegistrar: $registrarName');
+            indent.newln();
+            indent.writeScoped(
+              'init(data: NSMutableData, pigeonRegistrar: $registrarName) {',
+              '}',
+              () {
+                indent.writeln('self.pigeonRegistrar = pigeonRegistrar');
+                indent.writeln('super.init(data: data)');
+              },
+            );
+            indent.newln();
+            indent.writeScoped('override func writeValue(_ value: Any) {', '}', () {
+              indent.writeln('pigeonProxyApiWriteValue(value)');
+            });
+          },
+        );
+      }
+
+      indent.writeln('#if compiler(>=6.2)');
+      indent.nest(1, () {
+        writeWriterDeclaration(nonisolatedType: true);
+      });
+      indent.writeln('#else');
+      indent.nest(1, () {
+        writeWriterDeclaration(nonisolatedType: false);
+      });
+      indent.writeln('#endif');
+      indent.newln();
+      indent.writeScoped('extension $proxyApiWriterName {', '}', () {
+        indent.writeScoped(
+          'fileprivate nonisolated func pigeonProxyApiWriteValue(_ value: Any) {',
+          '}',
+          writeProxyApiWriterBody,
+        );
+      });
+      indent.newln();
+
+      void writeReaderWriterDeclaration({required bool nonisolatedType}) {
+        final typePrefix = nonisolatedType ? 'private nonisolated ' : 'private ';
+        indent.writeScoped(
+          '${typePrefix}class $readerWriterName: FlutterStandardReaderWriter {',
+          '}',
+          () {
+            indent.writeln('unowned let pigeonRegistrar: $registrarName');
+            indent.newln();
+            indent.format('''
+              init(pigeonRegistrar: $registrarName) {
+                self.pigeonRegistrar = pigeonRegistrar
+              }''');
+            indent.newln();
+            indent.format('''
+              override func reader(with data: Data) -> FlutterStandardReader {
+                return $proxyApiReaderName(data: data, pigeonRegistrar: pigeonRegistrar)
+              }''');
+            indent.newln();
+            indent.format('''
+              override func writer(with data: NSMutableData) -> FlutterStandardWriter {
+                return $proxyApiWriterName(data: data, pigeonRegistrar: pigeonRegistrar)
+              }''');
+          },
+        );
+      }
+
+      indent.writeln('#if compiler(>=6.2)');
+      indent.nest(1, () {
+        writeReaderWriterDeclaration(nonisolatedType: true);
+      });
+      indent.writeln('#else');
+      indent.nest(1, () {
+        writeReaderWriterDeclaration(nonisolatedType: false);
+      });
+      indent.writeln('#endif');
+      return;
+    }
+
+    indent.writeScoped('private class $readerWriterName: FlutterStandardReaderWriter {', '}', () {
+      indent.writeln('unowned let pigeonRegistrar: $registrarName');
+      indent.newln();
+
+      indent.writeScoped('private class $proxyApiReaderName: ${baseCodecName}Reader {', '}', () {
+        indent.writeln('unowned let pigeonRegistrar: $registrarName');
         indent.newln();
 
-        indent.format('''
-          ${nonisolated}init(pigeonRegistrar: $registrarName) {
+        indent.writeScoped('init(data: Data, pigeonRegistrar: $registrarName) {', '}', () {
+          indent.writeln('self.pigeonRegistrar = pigeonRegistrar');
+          indent.writeln('super.init(data: data)');
+        });
+        indent.newln();
+
+        indent.writeScoped(
+          'override func readValue(ofType type: UInt8) -> Any? {',
+          '}',
+          writeProxyApiReaderBody,
+        );
+      });
+      indent.newln();
+
+      indent.writeScoped('private class $proxyApiWriterName: ${baseCodecName}Writer {', '}', () {
+        indent.writeln('unowned let pigeonRegistrar: $registrarName');
+        indent.newln();
+
+        indent.writeScoped('init(data: NSMutableData, pigeonRegistrar: $registrarName) {', '}', () {
+          indent.writeln('self.pigeonRegistrar = pigeonRegistrar');
+          indent.writeln('super.init(data: data)');
+        });
+        indent.newln();
+
+        indent.writeScoped(
+          'override func writeValue(_ value: Any) {',
+          '}',
+          writeProxyApiWriterBody,
+        );
+      });
+      indent.newln();
+
+      indent.format('''
+          init(pigeonRegistrar: $registrarName) {
             self.pigeonRegistrar = pigeonRegistrar
           }''');
-        indent.newln();
+      indent.newln();
 
-        indent.format('''
-          ${nonisolated}override func reader(with data: Data) -> FlutterStandardReader {
-            return $filePrefix${classNamePrefix}ProxyApiCodecReader(data: data, pigeonRegistrar: pigeonRegistrar)
+      indent.format('''
+          override func reader(with data: Data) -> FlutterStandardReader {
+            return $proxyApiReaderName(data: data, pigeonRegistrar: pigeonRegistrar)
           }''');
-        indent.newln();
+      indent.newln();
 
-        indent.format('''
-          ${nonisolated}override func writer(with data: NSMutableData) -> FlutterStandardWriter {
-            return $filePrefix${classNamePrefix}ProxyApiCodecWriter(data: data, pigeonRegistrar: pigeonRegistrar)
+      indent.format('''
+          override func writer(with data: NSMutableData) -> FlutterStandardWriter {
+            return $proxyApiWriterName(data: data, pigeonRegistrar: pigeonRegistrar)
           }''');
-      },
-    );
+    });
   }
 
   @override
@@ -2435,7 +3948,7 @@ ${nonisolated}static func isNullish(_ value: Any?) -> Bool {
 /// `FlutterReply` isn't annotated as `Sendable`, but Flutter documents that it
 /// can be invoked from any thread.
 private struct $_sendableReplyName: @unchecked Sendable {
-  nonisolated let reply: FlutterReply
+  nonisolated(unsafe) let reply: FlutterReply
 
   nonisolated init(_ reply: @escaping FlutterReply) {
     self.reply = reply
@@ -2657,19 +4170,17 @@ ${nonisolated}static func deepHash(value: Any?, hasher: inout Hasher) {
           indent.writeScoped('switch number {', '}', () {
             var caseNum = 4;
             for (final Enum anEnum in root.enums) {
-              indent.writeln('case let value as ${anEnum.name}:');
-              indent.inc();
-              indent.writeln(
-                'return ${_classNamePrefix}NumberWrapper(number: NSNumber(value: value.rawValue), type: ${caseNum++})',
-              );
-              indent.dec();
+              indent.writeScoped('case let value as ${anEnum.name}:', null, () {
+                indent.writeln(
+                  'return ${_classNamePrefix}NumberWrapper(number: NSNumber(value: value.rawValue), type: ${caseNum++})',
+                );
+              });
             }
-            indent.writeln('default:');
-            indent.inc();
-            indent.writeln(
-              'return ${_classNamePrefix}NumberWrapper(number: NSNumber(value: 0), type: 0)',
-            );
-            indent.dec();
+            indent.writeScoped('default:', null, () {
+              indent.writeln(
+                'return ${_classNamePrefix}NumberWrapper(number: NSNumber(value: 0), type: 0)',
+              );
+            });
           });
         } else {
           indent.writeln(
@@ -2693,15 +4204,13 @@ ${nonisolated}static func deepHash(value: Any?, hasher: inout Hasher) {
     case 3:
       return wrappedNumber.number.boolValue''');
           for (final Enum anEnum in root.enums) {
-            indent.writeln('case ${caseNum++}:');
-            indent.inc();
-            indent.writeln('return ${anEnum.name}(rawValue: wrappedNumber.number.intValue)!');
-            indent.dec();
+            indent.writeScoped('case ${caseNum++}:', null, () {
+              indent.writeln('return ${anEnum.name}(rawValue: wrappedNumber.number.intValue)!');
+            });
           }
-          indent.writeln('default:');
-          indent.inc();
-          indent.writeln('return wrappedNumber.number.int64Value');
-          indent.dec();
+          indent.writeScoped('default:', null, () {
+            indent.writeln('return wrappedNumber.number.int64Value');
+          });
         });
       },
     );
@@ -2840,6 +4349,91 @@ enum ${_classNamePrefix}PigeonInternalNumberType: Int {
 
     _writePigeonInternal(generatorOptions, root, indent);
     _writeNilOrValue(generatorOptions, indent);
+    if (_needsEngineKeys(generatorOptions, root)) {
+      _writePigeonEngineKeys(generatorOptions, indent);
+    }
+  }
+
+  /// Whether the file needs the engine-key helper and the Flutter import used
+  /// by the registrar-based Native Interop registration APIs.
+  bool _needsEngineKeys(InternalSwiftOptions generatorOptions, Root root) {
+    return generatorOptions.useFfi &&
+        root.apis.any((Api api) => api is AstHostApi || api is AstFlutterApi);
+  }
+
+  /// Writes the file-private helper that maps a Flutter engine to the key
+  /// used to route Native Interop registrations.
+  ///
+  /// Keys match Dart's `PlatformDispatcher.instance.engineId` when the
+  /// embedder exposes `engineIdentifier`, and are otherwise synthetic negative
+  /// values unique to each engine messenger.
+  void _writePigeonEngineKeys(InternalSwiftOptions generatorOptions, Indent indent) {
+    // TODO(tarrinneal): Read FlutterPluginRegistrar.engineIdentifier directly
+    // instead of through `responds(to:)`/KVC, and drop the messenger-based
+    // fallback, once it is available on stable Flutter.
+    // https://github.com/flutter/flutter/issues/195877
+    final isolation = generatorOptions.strictConcurrency ? 'nonisolated(unsafe) ' : '';
+    indent.newln();
+    indent.format('''
+/// Computes the keys that associate Native Interop registrations with a Flutter engine.
+///
+/// `Int64.min` means "no key". Exact keys match Dart's `PlatformDispatcher.instance.engineId`.
+/// When an exact key is unavailable, each engine messenger is assigned a negative synthetic key.
+fileprivate enum PigeonEngineKeys {
+  /// The sentinel for an unknown engine.
+  static let noKey: Int64 = Int64.min
+  /// Guards the key caches. Recursive because `key(for:)` calls `key(messenger:)`.
+  private static let lock = NSRecursiveLock()
+  private ${isolation}static let syntheticKeys = NSMapTable<AnyObject, NSNumber>.weakToStrongObjects()
+  private ${isolation}static var nextSyntheticKey: Int64 = -1
+
+  /// Returns the key previously assigned to `messenger`, or assigns and returns a new synthetic
+  /// key for `messenger`.
+  static func key(messenger: AnyObject) -> Int64 {
+    lock.lock()
+    defer { lock.unlock() }
+    if let existing = syntheticKeys.object(forKey: messenger) {
+      return existing.int64Value
+    }
+    let key = nextSyntheticKey
+    nextSyntheticKey -= 1
+    syntheticKeys.setObject(NSNumber(value: key), forKey: messenger)
+    return key
+  }
+
+  #if canImport(Flutter) || canImport(FlutterMacOS)
+    /// Keys already computed for each registrar, so `unregister` during engine teardown reuses the
+    /// key from registration even after the registrar's engine and messenger are gone.
+    private ${isolation}static let registrarKeys = NSMapTable<AnyObject, NSNumber>.weakToStrongObjects()
+
+    /// Returns the key for the engine that owns `registrar`, or `noKey` if it can't be determined.
+    static func key(for registrar: FlutterPluginRegistrar) -> Int64 {
+      let registrarObject = registrar as AnyObject
+      lock.lock()
+      defer { lock.unlock() }
+      if let cached = registrarKeys.object(forKey: registrarObject) {
+        return cached.int64Value
+      }
+      var resolved = noKey
+      if registrarObject.responds(to: NSSelectorFromString("engineIdentifier")),
+        let identifier = registrarObject.value(forKey: "engineIdentifier") as? NSNumber,
+        identifier.int64Value != 0
+      {
+        // Real engine identifiers are never 0. 0 comes from a registrar whose engine is already
+        // deallocating, or from a test double, and must not be shared between engines.
+        resolved = identifier.int64Value
+      } else if let messenger = registrarObject.value(forKey: "messenger") as AnyObject? {
+        // Read through KVC because the messenger can be nil while the engine is deallocating,
+        // even though it is declared non-null.
+        resolved = key(messenger: messenger)
+      }
+      if resolved != noKey {
+        registrarKeys.setObject(NSNumber(value: resolved), forKey: registrarObject)
+      }
+      return resolved
+    }
+  #endif
+}''');
   }
 
   @override
@@ -2932,19 +4526,45 @@ ${pigeonStreamHandlerDeclaration(preconcurrency: false)}
     }
     addDocumentationComments(indent, api.documentationComments, _docCommentSpec);
     for (final Method func in api.methods) {
+      final channelClassName = '${toUpperCamelCase(func.name)}EventChannel';
+      final streamHandlerClassName = '${toUpperCamelCase(func.name)}StreamHandler';
+      final mainActorLine = mainActor.isEmpty ? '' : '$mainActor\n        ';
       indent.format('''
-        $mainActor
-        class ${toUpperCamelCase(func.name)}StreamHandler: PigeonEventChannelWrapper<${_swiftTypeForDartType(func.returnType)}> {
-          static func register(with messenger: FlutterBinaryMessenger,
-                              instanceName: String = "",
-                              streamHandler: ${toUpperCamelCase(func.name)}StreamHandler) {
+        /// A typed channel for communicating with the Flutter application using asynchronous event streams.
+        ${mainActorLine}class $channelClassName {
+          private let channel: FlutterEventChannel
+
+          init(messenger: FlutterBinaryMessenger, instanceName: String = "") {
             var channelName = "${makeChannelName(api, func, dartPackageName)}"
             if !instanceName.isEmpty {
               channelName += ".\\(instanceName)"
             }
-            let internalStreamHandler = PigeonStreamHandler<${_swiftTypeForDartType(func.returnType)}>(wrapper: streamHandler)
-            let channel = FlutterEventChannel(name: channelName, binaryMessenger: messenger, codec: ${_getMethodCodecVarName(generatorOptions)})
-            channel.setStreamHandler(internalStreamHandler)
+            channel = FlutterEventChannel(name: channelName, binaryMessenger: messenger, codec: ${_getMethodCodecVarName(generatorOptions)})
+          }
+
+          /// Sets the stream handler for this channel, replacing any previous handler.
+          ///
+          /// Pass `nil` to remove the event channel registration.
+          func setStreamHandler(_ streamHandler: $streamHandlerClassName?) {
+            let internalHandler = streamHandler.map({ PigeonStreamHandler<${_swiftTypeForDartType(func.returnType)}>(wrapper: \$0) })
+            channel.setStreamHandler(internalHandler)
+          }
+        }
+
+        ${mainActorLine}class $streamHandlerClassName: PigeonEventChannelWrapper<${_swiftTypeForDartType(func.returnType)}> {
+          /// Creates and returns a new event channel that calls the provided stream handler.
+          ///
+          /// The returned channel can be stored to allow changing or removing the stream handler.
+          /// If the handler will not be changed for the lifetime of the engine associated with the messenger,
+          /// the return value can be ignored.
+          @discardableResult static func register(
+            with messenger: FlutterBinaryMessenger,
+            instanceName: String = "",
+            streamHandler: $streamHandlerClassName
+          ) -> $channelClassName {
+            let channel = $channelClassName(messenger: messenger, instanceName: instanceName)
+            channel.setStreamHandler(streamHandler)
+            return channel
           }
         }
       ''');
@@ -3353,7 +4973,7 @@ ${pigeonStreamHandlerDeclaration(preconcurrency: false)}
       // TODO(tarrinneal): Prefix this class to avoid name collisions.
       indent.format('''
         final private class InstanceManagerApiFinalizerDelegate: ${instanceManagerFinalizerDelegateName(generatorOptions)} {
-          let api: $instanceManagerApiName
+          ${nonisolated}let api: $instanceManagerApiName
 
           init(_ api: $instanceManagerApiName) {
             self.api = api
@@ -3363,7 +4983,7 @@ ${pigeonStreamHandlerDeclaration(preconcurrency: false)}
             // `api` is owned by `InstanceManager`, so it is only deallocated when the
             // entire `InstanceManager` (and registrar/engine) is torn down, in which
             // case Dart no longer needs to be notified.
-            ${generatorOptions.strictConcurrency ? 'nonisolated(unsafe) let api = self.api\n            ' : ''}DispatchQueue.main.async { [weak api] in
+            DispatchQueue.main.async { [weak api] in
               api?.removeStrongReference(identifier: identifier) {_ in }
             }
           }
@@ -4582,4 +6202,267 @@ class _SwiftFunctionComponents {
   final String name;
   final List<_SwiftFunctionArgument> arguments;
   final TypeDeclaration returnType;
+}
+
+/// The Swift element type of the typed data type [typedDataName].
+String _swiftTypedDataElement(String typedDataName) => switch (typedDataName) {
+  'Uint8List' => 'UInt8',
+  'Int32List' => 'Int32',
+  'Int64List' => 'Int64',
+  'Float32List' => 'Float32',
+  'Float64List' => 'Float64',
+  _ => throw ArgumentError.value(typedDataName),
+};
+
+bool _isSwiftTypedData(TypeDeclaration type) => const <String>{
+  'Uint8List',
+  'Int32List',
+  'Int64List',
+  'Float32List',
+  'Float64List',
+}.contains(type.baseName);
+
+/// The Objective-C compatible Swift type of a parameter of [type] that the
+/// hybrid native interop transport passes directly.
+///
+/// Enums are passed as their raw index, with [nativeInteropNullEnumIndex] for
+/// null.
+String _hybridSwiftDirectParameterType(TypeDeclaration type) {
+  final nullable = type.isNullable ? '?' : '';
+  if (type.isEnum) {
+    return 'Int64';
+  }
+  if (_isSwiftTypedData(type)) {
+    return 'NSData$nullable';
+  }
+  return switch (type.baseName) {
+    'bool' => type.isNullable ? 'NSNumber?' : 'Bool',
+    'int' => type.isNullable ? 'NSNumber?' : 'Int64',
+    'double' => type.isNullable ? 'NSNumber?' : 'Double',
+    'String' => 'NSString$nullable',
+    _ => throw ArgumentError.value(type.baseName),
+  };
+}
+
+/// The Objective-C compatible Swift type of a return value of [type] that the
+/// hybrid native interop transport passes directly.
+///
+/// Return values are always optional, so that errors can return `nil`.
+String _hybridSwiftDirectReturnType(TypeDeclaration type) {
+  if (type.isEnum || const <String>{'bool', 'int', 'double'}.contains(type.baseName)) {
+    return 'NSNumber?';
+  }
+  if (_isSwiftTypedData(type)) {
+    return 'NSData?';
+  }
+  if (type.baseName == 'String') {
+    return 'NSString?';
+  }
+  throw ArgumentError.value(type.baseName);
+}
+
+/// Converts [value], a parameter of [type] passed directly by the hybrid
+/// transport, to the type the API uses.
+String _hybridSwiftParameterToSwift(String value, TypeDeclaration type, String codec) {
+  if (type.isEnum) {
+    final rawValue = '${type.baseName}(rawValue: Int($value))';
+    return type.isNullable
+        ? '$value == $nativeInteropNullEnumIndex ? nil : $rawValue'
+        : '$rawValue!';
+  }
+  if (_isSwiftTypedData(type)) {
+    final String element = _swiftTypedDataElement(type.baseName);
+    return type.isNullable
+        ? '$value.map { $codec.typedData(\$0, as: $element.self) }'
+        : '$codec.typedData($value, as: $element.self)';
+  }
+  return switch (type.baseName) {
+    'bool' => type.isNullable ? '$value?.boolValue' : value,
+    'int' => type.isNullable ? '$value?.int64Value' : value,
+    'double' => type.isNullable ? '$value?.doubleValue' : value,
+    'String' => type.isNullable ? '$value as String?' : '$value as String',
+    _ => throw ArgumentError.value(type.baseName),
+  };
+}
+
+/// Converts [value] of [type] to a parameter that the hybrid transport passes
+/// directly.
+String _swiftToHybridParameter(String value, TypeDeclaration type, String codec) {
+  if (type.isEnum) {
+    return type.isNullable
+        ? '$value.map { Int64(\$0.rawValue) } ?? $nativeInteropNullEnumIndex'
+        : 'Int64($value.rawValue)';
+  }
+  if (_isSwiftTypedData(type)) {
+    return type.isNullable ? '$value.map { $codec.data(\$0) }' : '$codec.data($value)';
+  }
+  return switch (type.baseName) {
+    'bool' || 'int' || 'double' => type.isNullable ? '$value.map { NSNumber(value: \$0) }' : value,
+    'String' => type.isNullable ? '$value as NSString?' : '$value as NSString',
+    _ => throw ArgumentError.value(type.baseName),
+  };
+}
+
+/// Converts [value] of [type] to a return value that the hybrid transport
+/// passes directly.
+String _swiftToHybridReturn(String value, TypeDeclaration type, String codec) {
+  if (type.isEnum) {
+    return type.isNullable
+        ? '$value.map { NSNumber(value: Int64(\$0.rawValue)) }'
+        : 'NSNumber(value: Int64($value.rawValue))';
+  }
+  if (_isSwiftTypedData(type)) {
+    return type.isNullable ? '$value.map { $codec.data(\$0) }' : '$codec.data($value)';
+  }
+  return switch (type.baseName) {
+    'bool' ||
+    'int' ||
+    'double' => type.isNullable ? '$value.map { NSNumber(value: \$0) }' : 'NSNumber(value: $value)',
+    'String' => type.isNullable ? '$value as NSString?' : '$value as NSString',
+    _ => throw ArgumentError.value(type.baseName),
+  };
+}
+
+/// Converts [value], a return value of [type] passed directly by the hybrid
+/// transport, to the type the API uses.
+String _hybridSwiftReturnToSwift(String value, TypeDeclaration type, String codec) {
+  final unwrap = type.isNullable ? '?' : '!';
+  if (type.isEnum) {
+    return type.isNullable
+        ? '$value.map { ${type.baseName}(rawValue: \$0.intValue)! }'
+        : '${type.baseName}(rawValue: $value!.intValue)!';
+  }
+  if (_isSwiftTypedData(type)) {
+    final String element = _swiftTypedDataElement(type.baseName);
+    return type.isNullable
+        ? '$value.map { $codec.typedData(\$0, as: $element.self) }'
+        : '$codec.typedData($value!, as: $element.self)';
+  }
+  return switch (type.baseName) {
+    'bool' => '$value$unwrap.boolValue',
+    'int' => '$value$unwrap.int64Value',
+    'double' => '$value$unwrap.doubleValue',
+    'String' => type.isNullable ? '$value as String?' : '$value! as String',
+    _ => throw ArgumentError.value(type.baseName),
+  };
+}
+
+/// The parameter list of a hybrid transport entry point for a method with
+/// [parameters], ending with an error parameter labeled [errorLabel] of type
+/// [errorType].
+String _hybridSwiftEntryPointParameters(
+  List<Parameter> parameters, {
+  required String errorLabel,
+  required String errorType,
+}) {
+  return <String>[
+    for (final Parameter parameter in parameters)
+      if (isNativeInteropDirectType(parameter.type))
+        '${parameter.name} ${_hybridSwiftParameterName(parameter)}: ${_hybridSwiftDirectParameterType(parameter.type)}',
+    if (nativeInteropEncodedParameters(parameters).isNotEmpty)
+      '$nativeInteropArgsParameterName: NSData',
+    '$errorLabel: $errorType',
+  ].join(', ');
+}
+
+/// Whether [type] is or contains a non-nullable `List<int>` or `List<double>`,
+/// which Swift represents with the same array type as `Int64List` or
+/// `Float64List`.
+bool _hasAmbiguousSwiftListType(TypeDeclaration type) {
+  if (type.baseName == 'List' && type.typeArguments.length == 1) {
+    final TypeDeclaration element = type.typeArguments.first;
+    if (!element.isNullable && (element.baseName == 'int' || element.baseName == 'double')) {
+      return true;
+    }
+  }
+  return (type.baseName == 'List' || type.baseName == 'Map') &&
+      type.typeArguments.any(_hasAmbiguousSwiftListType);
+}
+
+/// The statement that writes [value] of the declared [type] with the hybrid
+/// transport's writer, using the type tags defined by [codec].
+///
+/// Lists, maps and typed data are written by their declared types, because
+/// Swift represents `Int64List` and a `List<int>` with the same type.
+String _swiftInteropWrite(String value, TypeDeclaration type, String codec, {String writer = ''}) {
+  final prefix = writer.isEmpty ? '' : '$writer.';
+  if (_isSwiftTypedData(type)) {
+    final (String tag, int alignment) = switch (type.baseName) {
+      'Uint8List' => ('typeUint8List', 1),
+      'Int32List' => ('typeInt32List', 4),
+      'Int64List' => ('typeInt64List', 8),
+      'Float64List' => ('typeFloat64List', 8),
+      'Float32List' => ('typeFloat32List', 4),
+      _ => throw ArgumentError.value(type.baseName),
+    };
+    return '${prefix}writeTypedData($codec.$tag, $value, alignment: $alignment)';
+  }
+  if (type.baseName == 'List') {
+    if (type.typeArguments.length == 1 && _hasAmbiguousSwiftListType(type.typeArguments.first)) {
+      return '${prefix}writeList($value) { ${_swiftInteropWrite(r'$1', type.typeArguments.first, codec, writer: r'$0')} }';
+    }
+    return '${prefix}writeList($value)';
+  }
+  if (type.baseName == 'Map') {
+    if (type.typeArguments.length == 2 &&
+        (_hasAmbiguousSwiftListType(type.typeArguments[0]) ||
+            _hasAmbiguousSwiftListType(type.typeArguments[1]))) {
+      return '${prefix}writeMap($value) { '
+          '${_swiftInteropWrite(r'$1', type.typeArguments[0], codec, writer: r'$0')}; '
+          '${_swiftInteropWrite(r'$2', type.typeArguments[1], codec, writer: r'$0')} }';
+    }
+    return '${prefix}writeMap($value)';
+  }
+  return '${prefix}writeValue($value)';
+}
+
+/// The expression that reads a value of the declared [type] with the hybrid
+/// transport's reader.
+String _swiftInteropRead(TypeDeclaration type, {String reader = ''}) {
+  final prefix = reader.isEmpty ? '' : '$reader.';
+  if (type.baseName == 'Object') {
+    return type.isNullable ? '${prefix}readValue()' : '${prefix}readValue()!';
+  }
+  return '${prefix}read(${_nullSafeSwiftTypeForDartType(type, ffiTypedData: true)}.self)';
+}
+
+/// The expression that encodes [value] of the declared [type] into a buffer,
+/// or `nil` if [value] is `nil`.
+String _swiftInteropEncode(String value, TypeDeclaration type, String codec) {
+  if (type.baseName != 'List' && type.baseName != 'Map') {
+    return '$codec.encodeOrNil($value)';
+  }
+  final encode = '$codec.encode { ${_swiftInteropWrite(value, type, codec, writer: r'$0')} }';
+  return type.isNullable ? '$value == nil ? nil : $encode' : encode;
+}
+
+/// The internal name of [parameter] in hybrid transport entry points.
+String _hybridSwiftParameterName(Parameter parameter) => '${parameter.name}Arg';
+
+/// The arguments of a call to a hybrid transport entry point, where
+/// [directValue] converts each directly passed parameter, [encodedArgs] is
+/// the buffer of all other parameters, and [error] is the error argument.
+String _hybridSwiftEntryPointArguments(
+  List<Parameter> parameters, {
+  required String Function(int index, Parameter parameter) directValue,
+  required String? encodedArgs,
+  required String errorLabel,
+  required String error,
+}) {
+  return <String>[
+    for (final (int index, Parameter parameter) in parameters.indexed)
+      if (isNativeInteropDirectType(parameter.type))
+        '${parameter.name}: ${directValue(index, parameter)}',
+    if (encodedArgs != null) '$nativeInteropArgsParameterName: $encodedArgs',
+    '$errorLabel: $error',
+  ].join(', ');
+}
+
+/// The return type suffix of a hybrid transport entry point for [returnType],
+/// including the leading ` -> `, or an empty string for `void`.
+String _hybridSwiftEntryPointReturnType(TypeDeclaration returnType) {
+  if (returnType.isVoid) {
+    return '';
+  }
+  return ' -> ${nativeInteropReturnsBuffer(returnType) ? 'NSData?' : _hybridSwiftDirectReturnType(returnType)}';
 }

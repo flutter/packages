@@ -68,7 +68,7 @@ private nonisolated func wrapError(_ error: Any) -> [Any?] {
 /// `FlutterReply` isn't annotated as `Sendable`, but Flutter documents that it
 /// can be invoked from any thread.
 private struct PigeonInternalSendableReply: @unchecked Sendable {
-  nonisolated let reply: FlutterReply
+  nonisolated(unsafe) let reply: FlutterReply
 
   nonisolated init(_ reply: @escaping FlutterReply) {
     self.reply = reply
@@ -218,13 +218,25 @@ enum Code: Int, CaseIterable {
   case two = 1
 }
 
-/// Generated class from Pigeon that represents data sent in messages.
-struct MessageData: Hashable, CustomStringConvertible {
-  nonisolated var name: String? = nil
-  nonisolated var messageDescription: String? = nil
-  nonisolated var code: Code
-  nonisolated var data: [String: String]
+#if compiler(>=6.2)
+  /// Generated class from Pigeon that represents data sent in messages.
+  nonisolated struct MessageData: Hashable, CustomStringConvertible {
+    var name: String? = nil
+    var messageDescription: String? = nil
+    var code: Code
+    var data: [String: String]
+  }
+#else
+  /// Generated class from Pigeon that represents data sent in messages.
+  struct MessageData: Hashable, CustomStringConvertible {
+    var name: String? = nil
+    var messageDescription: String? = nil
+    var code: Code
+    var data: [String: String]
+  }
+#endif
 
+extension MessageData {
   // swift-format-ignore: AlwaysUseLowerCamelCase
   nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> MessageData? {
     let name: String? = nilOrValue(pigeonVar_list[0])
@@ -271,12 +283,22 @@ struct MessageData: Hashable, CustomStringConvertible {
   }
 }
 
-private class MessagesPigeonCodecReader: FlutterStandardReader {
-  nonisolated override init(data: Data) {
-    super.init(data: data)
+#if compiler(>=6.2)
+  private nonisolated class MessagesPigeonCodecReader: FlutterStandardReader {
+    override func readValue(ofType type: UInt8) -> Any? {
+      return pigeonReadValue(ofType: type)
+    }
   }
+#else
+  private class MessagesPigeonCodecReader: FlutterStandardReader {
+    override func readValue(ofType type: UInt8) -> Any? {
+      return pigeonReadValue(ofType: type)
+    }
+  }
+#endif
 
-  nonisolated override func readValue(ofType type: UInt8) -> Any? {
+extension MessagesPigeonCodecReader {
+  fileprivate nonisolated func pigeonReadValue(ofType type: UInt8) -> Any? {
     switch type {
     case 129:
       let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
@@ -292,12 +314,22 @@ private class MessagesPigeonCodecReader: FlutterStandardReader {
   }
 }
 
-private class MessagesPigeonCodecWriter: FlutterStandardWriter {
-  nonisolated override init(data: NSMutableData) {
-    super.init(data: data)
+#if compiler(>=6.2)
+  private nonisolated class MessagesPigeonCodecWriter: FlutterStandardWriter {
+    override func writeValue(_ value: Any) {
+      pigeonWriteValue(value)
+    }
   }
+#else
+  private class MessagesPigeonCodecWriter: FlutterStandardWriter {
+    override func writeValue(_ value: Any) {
+      pigeonWriteValue(value)
+    }
+  }
+#endif
 
-  nonisolated override func writeValue(_ value: Any) {
+extension MessagesPigeonCodecWriter {
+  fileprivate nonisolated func pigeonWriteValue(_ value: Any) {
     if let value = value as? Code {
       super.writeByte(129)
       super.writeValue(value.rawValue)

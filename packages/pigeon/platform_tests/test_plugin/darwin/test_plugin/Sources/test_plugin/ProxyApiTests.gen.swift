@@ -64,7 +64,7 @@ private nonisolated func wrapError(_ error: Any) -> [Any?] {
 /// `FlutterReply` isn't annotated as `Sendable`, but Flutter documents that it
 /// can be invoked from any thread.
 private struct PigeonInternalSendableReply: @unchecked Sendable {
-  nonisolated let reply: FlutterReply
+  nonisolated(unsafe) let reply: FlutterReply
 
   nonisolated init(_ reply: @escaping FlutterReply) {
     self.reply = reply
@@ -179,11 +179,11 @@ final class ProxyApiTestsPigeonInstanceManager: @unchecked Sendable {
   private nonisolated static let minHostCreatedIdentifier: Int64 = 65536
 
   private nonisolated let lockQueue = DispatchQueue(label: "ProxyApiTestsPigeonInstanceManager")
-  private nonisolated let identifiers: NSMapTable<AnyObject, NSNumber> = NSMapTable(
+  private nonisolated(unsafe) let identifiers: NSMapTable<AnyObject, NSNumber> = NSMapTable(
     keyOptions: [.weakMemory, .objectPointerPersonality], valueOptions: .strongMemory)
-  private nonisolated let weakInstances: NSMapTable<NSNumber, AnyObject> = NSMapTable(
+  private nonisolated(unsafe) let weakInstances: NSMapTable<NSNumber, AnyObject> = NSMapTable(
     keyOptions: .strongMemory, valueOptions: [.weakMemory, .objectPointerPersonality])
-  private nonisolated let strongInstances: NSMapTable<NSNumber, AnyObject> = NSMapTable(
+  private nonisolated(unsafe) let strongInstances: NSMapTable<NSNumber, AnyObject> = NSMapTable(
     keyOptions: .strongMemory, valueOptions: [.strongMemory, .objectPointerPersonality])
   private nonisolated let finalizerDelegate: ProxyApiTestsPigeonInternalFinalizerDelegate
   private nonisolated(unsafe) var nextIdentifier: Int64 = minHostCreatedIdentifier
@@ -466,7 +466,7 @@ open class ProxyApiTestsPigeonProxyApiRegistrar {
   final private class InstanceManagerApiFinalizerDelegate:
     ProxyApiTestsPigeonInternalFinalizerDelegate
   {
-    let api: ProxyApiTestsPigeonInstanceManagerApi
+    nonisolated let api: ProxyApiTestsPigeonInstanceManagerApi
 
     init(_ api: ProxyApiTestsPigeonInstanceManagerApi) {
       self.api = api
@@ -476,7 +476,6 @@ open class ProxyApiTestsPigeonProxyApiRegistrar {
       // `api` is owned by `InstanceManager`, so it is only deallocated when the
       // entire `InstanceManager` (and registrar/engine) is torn down, in which
       // case Dart no longer needs to be notified.
-      nonisolated(unsafe) let api = self.api
       DispatchQueue.main.async { [weak api] in
         api?.removeStrongReference(identifier: identifier) { _ in }
       }
@@ -512,140 +511,208 @@ open class ProxyApiTestsPigeonProxyApiRegistrar {
       binaryMessenger: binaryMessenger, api: nil)
   }
 }
-private class ProxyApiTestsPigeonInternalProxyApiCodecReaderWriter: FlutterStandardReaderWriter {
-  unowned nonisolated let pigeonRegistrar: ProxyApiTestsPigeonProxyApiRegistrar
 
+#if compiler(>=6.2)
+  private nonisolated class ProxyApiTestsPigeonInternalProxyApiCodecReader:
+    ProxyApiTestsPigeonCodecReader
+  {
+    unowned let pigeonRegistrar: ProxyApiTestsPigeonProxyApiRegistrar
+
+    init(data: Data, pigeonRegistrar: ProxyApiTestsPigeonProxyApiRegistrar) {
+      self.pigeonRegistrar = pigeonRegistrar
+      super.init(data: data)
+    }
+
+    override func readValue(ofType type: UInt8) -> Any? {
+      return pigeonProxyApiReadValue(ofType: type)
+    }
+  }
+#else
   private class ProxyApiTestsPigeonInternalProxyApiCodecReader: ProxyApiTestsPigeonCodecReader {
-    unowned nonisolated let pigeonRegistrar: ProxyApiTestsPigeonProxyApiRegistrar
+    unowned let pigeonRegistrar: ProxyApiTestsPigeonProxyApiRegistrar
 
-    nonisolated init(data: Data, pigeonRegistrar: ProxyApiTestsPigeonProxyApiRegistrar) {
+    init(data: Data, pigeonRegistrar: ProxyApiTestsPigeonProxyApiRegistrar) {
       self.pigeonRegistrar = pigeonRegistrar
       super.init(data: data)
     }
 
-    nonisolated override func readValue(ofType type: UInt8) -> Any? {
-      switch type {
-      case 128:
-        let identifier = self.readValue()
-        let instance: AnyObject? = pigeonRegistrar.instanceManager.instance(
-          forIdentifier: identifier is Int64 ? identifier as! Int64 : Int64(identifier as! Int32))
-        if instance == nil {
-          print("Failed to find instance with identifier: \(identifier!)")
-        }
-        return instance
-      default:
-        return super.readValue(ofType: type)
-      }
+    override func readValue(ofType type: UInt8) -> Any? {
+      return pigeonProxyApiReadValue(ofType: type)
     }
   }
+#endif
 
-  private class ProxyApiTestsPigeonInternalProxyApiCodecWriter: ProxyApiTestsPigeonCodecWriter {
-    unowned nonisolated let pigeonRegistrar: ProxyApiTestsPigeonProxyApiRegistrar
-
-    nonisolated init(data: NSMutableData, pigeonRegistrar: ProxyApiTestsPigeonProxyApiRegistrar) {
-      self.pigeonRegistrar = pigeonRegistrar
-      super.init(data: data)
+extension ProxyApiTestsPigeonInternalProxyApiCodecReader {
+  fileprivate nonisolated func pigeonProxyApiReadValue(ofType type: UInt8) -> Any? {
+    switch type {
+    case 128:
+      let identifier = self.readValue()
+      let instance: AnyObject? = pigeonRegistrar.instanceManager.instance(
+        forIdentifier: identifier is Int64 ? identifier as! Int64 : Int64(identifier as! Int32))
+      if instance == nil {
+        print("Failed to find instance with identifier: \(identifier!)")
+      }
+      return instance
+    default:
+      return super.readValue(ofType: type)
     }
-
-    nonisolated override func writeValue(_ value: Any) {
-      if value is [Any] || value is Bool || value is Data || value is [AnyHashable: Any]
-        || value is Double || value is FlutterStandardTypedData || value is Int64 || value is String
-        || value is ProxyApiTestEnum
-      {
-        super.writeValue(value)
-        return
-      }
-
-      if let instance = value as? ProxyApiTestClass {
-        nonisolated(unsafe) let instance = instance
-        nonisolated(unsafe) let pigeonRegistrar = pigeonRegistrar
-        let identifier = MainActor.assumeIsolated {
-          pigeonRegistrar.apiDelegate.pigeonApiProxyApiTestClass(pigeonRegistrar).pigeonNewInstance(
-            pigeonInstance: instance
-          ) { _ in }
-          return pigeonRegistrar.instanceManager.identifierWithStrongReference(
-            forInstance: instance as AnyObject)!
-        }
-        super.writeByte(128)
-        super.writeValue(identifier)
-        return
-      }
-
-      if let instance = value as? ProxyApiSuperClass {
-        nonisolated(unsafe) let instance = instance
-        nonisolated(unsafe) let pigeonRegistrar = pigeonRegistrar
-        let identifier = MainActor.assumeIsolated {
-          pigeonRegistrar.apiDelegate.pigeonApiProxyApiSuperClass(pigeonRegistrar)
-            .pigeonNewInstance(
-              pigeonInstance: instance
-            ) { _ in }
-          return pigeonRegistrar.instanceManager.identifierWithStrongReference(
-            forInstance: instance as AnyObject)!
-        }
-        super.writeByte(128)
-        super.writeValue(identifier)
-        return
-      }
-
-      if let instance = value as? ProxyApiInterface {
-        nonisolated(unsafe) let instance = instance
-        nonisolated(unsafe) let pigeonRegistrar = pigeonRegistrar
-        let identifier = MainActor.assumeIsolated {
-          pigeonRegistrar.apiDelegate.pigeonApiProxyApiInterface(pigeonRegistrar).pigeonNewInstance(
-            pigeonInstance: instance
-          ) { _ in }
-          return pigeonRegistrar.instanceManager.identifierWithStrongReference(
-            forInstance: instance as AnyObject)!
-        }
-        super.writeByte(128)
-        super.writeValue(identifier)
-        return
-      }
-
-      if #available(iOS 15.0.0, macOS 10.0.0, *), let instance = value as? ClassWithApiRequirement {
-        nonisolated(unsafe) let instance = instance
-        nonisolated(unsafe) let pigeonRegistrar = pigeonRegistrar
-        let identifier = MainActor.assumeIsolated {
-          pigeonRegistrar.apiDelegate.pigeonApiClassWithApiRequirement(pigeonRegistrar)
-            .pigeonNewInstance(
-              pigeonInstance: instance
-            ) { _ in }
-          return pigeonRegistrar.instanceManager.identifierWithStrongReference(
-            forInstance: instance as AnyObject)!
-        }
-        super.writeByte(128)
-        super.writeValue(identifier)
-        return
-      }
-
-      if let instance = value as AnyObject?,
-        pigeonRegistrar.instanceManager.containsInstance(instance)
-      {
-        super.writeByte(128)
-        super.writeValue(
-          pigeonRegistrar.instanceManager.identifierWithStrongReference(forInstance: instance)!)
-      } else {
-        print("Unsupported value: \(value) of \(type(of: value))")
-        assert(false, "Unsupported value for ProxyApiTestsPigeonInternalProxyApiCodecWriter")
-      }
-
-    }
-  }
-
-  nonisolated init(pigeonRegistrar: ProxyApiTestsPigeonProxyApiRegistrar) {
-    self.pigeonRegistrar = pigeonRegistrar
-  }
-
-  nonisolated override func reader(with data: Data) -> FlutterStandardReader {
-    return ProxyApiTestsPigeonInternalProxyApiCodecReader(
-      data: data, pigeonRegistrar: pigeonRegistrar)
-  }
-
-  nonisolated override func writer(with data: NSMutableData) -> FlutterStandardWriter {
-    return ProxyApiTestsPigeonInternalProxyApiCodecWriter(
-      data: data, pigeonRegistrar: pigeonRegistrar)
   }
 }
+
+#if compiler(>=6.2)
+  private nonisolated class ProxyApiTestsPigeonInternalProxyApiCodecWriter:
+    ProxyApiTestsPigeonCodecWriter
+  {
+    unowned let pigeonRegistrar: ProxyApiTestsPigeonProxyApiRegistrar
+
+    init(data: NSMutableData, pigeonRegistrar: ProxyApiTestsPigeonProxyApiRegistrar) {
+      self.pigeonRegistrar = pigeonRegistrar
+      super.init(data: data)
+    }
+
+    override func writeValue(_ value: Any) {
+      pigeonProxyApiWriteValue(value)
+    }
+  }
+#else
+  private class ProxyApiTestsPigeonInternalProxyApiCodecWriter: ProxyApiTestsPigeonCodecWriter {
+    unowned let pigeonRegistrar: ProxyApiTestsPigeonProxyApiRegistrar
+
+    init(data: NSMutableData, pigeonRegistrar: ProxyApiTestsPigeonProxyApiRegistrar) {
+      self.pigeonRegistrar = pigeonRegistrar
+      super.init(data: data)
+    }
+
+    override func writeValue(_ value: Any) {
+      pigeonProxyApiWriteValue(value)
+    }
+  }
+#endif
+
+extension ProxyApiTestsPigeonInternalProxyApiCodecWriter {
+  fileprivate nonisolated func pigeonProxyApiWriteValue(_ value: Any) {
+    if value is [Any] || value is Bool || value is Data || value is [AnyHashable: Any]
+      || value is Double || value is FlutterStandardTypedData || value is Int64 || value is String
+      || value is ProxyApiTestEnum
+    {
+      super.writeValue(value)
+      return
+    }
+
+    if let instance = value as? ProxyApiTestClass {
+      nonisolated(unsafe) let instance = instance
+      nonisolated(unsafe) let pigeonRegistrar = pigeonRegistrar
+      let identifier = MainActor.assumeIsolated {
+        pigeonRegistrar.apiDelegate.pigeonApiProxyApiTestClass(pigeonRegistrar).pigeonNewInstance(
+          pigeonInstance: instance
+        ) { _ in }
+        return pigeonRegistrar.instanceManager.identifierWithStrongReference(
+          forInstance: instance as AnyObject)!
+      }
+      super.writeByte(128)
+      super.writeValue(identifier)
+      return
+    }
+
+    if let instance = value as? ProxyApiSuperClass {
+      nonisolated(unsafe) let instance = instance
+      nonisolated(unsafe) let pigeonRegistrar = pigeonRegistrar
+      let identifier = MainActor.assumeIsolated {
+        pigeonRegistrar.apiDelegate.pigeonApiProxyApiSuperClass(pigeonRegistrar).pigeonNewInstance(
+          pigeonInstance: instance
+        ) { _ in }
+        return pigeonRegistrar.instanceManager.identifierWithStrongReference(
+          forInstance: instance as AnyObject)!
+      }
+      super.writeByte(128)
+      super.writeValue(identifier)
+      return
+    }
+
+    if let instance = value as? ProxyApiInterface {
+      nonisolated(unsafe) let instance = instance
+      nonisolated(unsafe) let pigeonRegistrar = pigeonRegistrar
+      let identifier = MainActor.assumeIsolated {
+        pigeonRegistrar.apiDelegate.pigeonApiProxyApiInterface(pigeonRegistrar).pigeonNewInstance(
+          pigeonInstance: instance
+        ) { _ in }
+        return pigeonRegistrar.instanceManager.identifierWithStrongReference(
+          forInstance: instance as AnyObject)!
+      }
+      super.writeByte(128)
+      super.writeValue(identifier)
+      return
+    }
+
+    if #available(iOS 15.0.0, macOS 10.0.0, *), let instance = value as? ClassWithApiRequirement {
+      nonisolated(unsafe) let instance = instance
+      nonisolated(unsafe) let pigeonRegistrar = pigeonRegistrar
+      let identifier = MainActor.assumeIsolated {
+        pigeonRegistrar.apiDelegate.pigeonApiClassWithApiRequirement(pigeonRegistrar)
+          .pigeonNewInstance(
+            pigeonInstance: instance
+          ) { _ in }
+        return pigeonRegistrar.instanceManager.identifierWithStrongReference(
+          forInstance: instance as AnyObject)!
+      }
+      super.writeByte(128)
+      super.writeValue(identifier)
+      return
+    }
+
+    if let instance = value as AnyObject?,
+      pigeonRegistrar.instanceManager.containsInstance(instance)
+    {
+      super.writeByte(128)
+      super.writeValue(
+        pigeonRegistrar.instanceManager.identifierWithStrongReference(forInstance: instance)!)
+    } else {
+      print("Unsupported value: \(value) of \(type(of: value))")
+      assert(false, "Unsupported value for ProxyApiTestsPigeonInternalProxyApiCodecWriter")
+    }
+
+  }
+}
+
+#if compiler(>=6.2)
+  private nonisolated class ProxyApiTestsPigeonInternalProxyApiCodecReaderWriter:
+    FlutterStandardReaderWriter
+  {
+    unowned let pigeonRegistrar: ProxyApiTestsPigeonProxyApiRegistrar
+
+    init(pigeonRegistrar: ProxyApiTestsPigeonProxyApiRegistrar) {
+      self.pigeonRegistrar = pigeonRegistrar
+    }
+
+    override func reader(with data: Data) -> FlutterStandardReader {
+      return ProxyApiTestsPigeonInternalProxyApiCodecReader(
+        data: data, pigeonRegistrar: pigeonRegistrar)
+    }
+
+    override func writer(with data: NSMutableData) -> FlutterStandardWriter {
+      return ProxyApiTestsPigeonInternalProxyApiCodecWriter(
+        data: data, pigeonRegistrar: pigeonRegistrar)
+    }
+  }
+#else
+  private class ProxyApiTestsPigeonInternalProxyApiCodecReaderWriter: FlutterStandardReaderWriter {
+    unowned let pigeonRegistrar: ProxyApiTestsPigeonProxyApiRegistrar
+
+    init(pigeonRegistrar: ProxyApiTestsPigeonProxyApiRegistrar) {
+      self.pigeonRegistrar = pigeonRegistrar
+    }
+
+    override func reader(with data: Data) -> FlutterStandardReader {
+      return ProxyApiTestsPigeonInternalProxyApiCodecReader(
+        data: data, pigeonRegistrar: pigeonRegistrar)
+    }
+
+    override func writer(with data: NSMutableData) -> FlutterStandardWriter {
+      return ProxyApiTestsPigeonInternalProxyApiCodecWriter(
+        data: data, pigeonRegistrar: pigeonRegistrar)
+    }
+  }
+#endif
 
 enum ProxyApiTestEnum: Int, CaseIterable {
   case one = 0
@@ -653,12 +720,22 @@ enum ProxyApiTestEnum: Int, CaseIterable {
   case three = 2
 }
 
-private class ProxyApiTestsPigeonCodecReader: FlutterStandardReader {
-  nonisolated override init(data: Data) {
-    super.init(data: data)
+#if compiler(>=6.2)
+  private nonisolated class ProxyApiTestsPigeonCodecReader: FlutterStandardReader {
+    override func readValue(ofType type: UInt8) -> Any? {
+      return pigeonReadValue(ofType: type)
+    }
   }
+#else
+  private class ProxyApiTestsPigeonCodecReader: FlutterStandardReader {
+    override func readValue(ofType type: UInt8) -> Any? {
+      return pigeonReadValue(ofType: type)
+    }
+  }
+#endif
 
-  nonisolated override func readValue(ofType type: UInt8) -> Any? {
+extension ProxyApiTestsPigeonCodecReader {
+  fileprivate nonisolated func pigeonReadValue(ofType type: UInt8) -> Any? {
     switch type {
     case 129:
       let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
@@ -672,12 +749,22 @@ private class ProxyApiTestsPigeonCodecReader: FlutterStandardReader {
   }
 }
 
-private class ProxyApiTestsPigeonCodecWriter: FlutterStandardWriter {
-  nonisolated override init(data: NSMutableData) {
-    super.init(data: data)
+#if compiler(>=6.2)
+  private nonisolated class ProxyApiTestsPigeonCodecWriter: FlutterStandardWriter {
+    override func writeValue(_ value: Any) {
+      pigeonWriteValue(value)
+    }
   }
+#else
+  private class ProxyApiTestsPigeonCodecWriter: FlutterStandardWriter {
+    override func writeValue(_ value: Any) {
+      pigeonWriteValue(value)
+    }
+  }
+#endif
 
-  nonisolated override func writeValue(_ value: Any) {
+extension ProxyApiTestsPigeonCodecWriter {
+  fileprivate nonisolated func pigeonWriteValue(_ value: Any) {
     if let value = value as? ProxyApiTestEnum {
       super.writeByte(129)
       super.writeValue(value.rawValue)

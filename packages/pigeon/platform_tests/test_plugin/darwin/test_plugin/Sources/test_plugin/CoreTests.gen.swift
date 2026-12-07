@@ -70,7 +70,7 @@ private nonisolated func wrapError(_ error: Any) -> [Any?] {
 /// `FlutterReply` isn't annotated as `Sendable`, but Flutter documents that it
 /// can be invoked from any thread.
 private struct PigeonInternalSendableReply: @unchecked Sendable {
-  nonisolated let reply: FlutterReply
+  nonisolated(unsafe) let reply: FlutterReply
 
   nonisolated init(_ reply: @escaping FlutterReply) {
     self.reply = reply
@@ -227,10 +227,19 @@ enum AnotherEnum: Int, CaseIterable {
   case justInCase = 0
 }
 
-/// Generated class from Pigeon that represents data sent in messages.
-struct UnusedClass: Hashable, CustomStringConvertible {
-  nonisolated var aField: Any? = nil
+#if compiler(>=6.2)
+  /// Generated class from Pigeon that represents data sent in messages.
+  nonisolated struct UnusedClass: Hashable, CustomStringConvertible {
+    var aField: Any? = nil
+  }
+#else
+  /// Generated class from Pigeon that represents data sent in messages.
+  struct UnusedClass: Hashable, CustomStringConvertible {
+    var aField: Any? = nil
+  }
+#endif
 
+extension UnusedClass {
   // swift-format-ignore: AlwaysUseLowerCamelCase
   nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> UnusedClass? {
     let aField: Any? = pigeonVar_list[0]
@@ -261,39 +270,77 @@ struct UnusedClass: Hashable, CustomStringConvertible {
   }
 }
 
-/// A class containing all supported types.
-///
-/// Generated class from Pigeon that represents data sent in messages.
-struct AllTypes: Hashable, CustomStringConvertible {
-  nonisolated var aBool: Bool
-  nonisolated var anInt: Int64
-  nonisolated var anInt64: Int64
-  nonisolated var aDouble: Double
-  nonisolated var aByteArray: FlutterStandardTypedData
-  nonisolated var a4ByteArray: FlutterStandardTypedData
-  nonisolated var a8ByteArray: FlutterStandardTypedData
-  nonisolated var aFloatArray: FlutterStandardTypedData
-  nonisolated var anEnum: AnEnum
-  nonisolated var anotherEnum: AnotherEnum
-  nonisolated var aString: String
-  nonisolated var anObject: Any
-  nonisolated var list: [Any?]
-  nonisolated var stringList: [String]
-  nonisolated var intList: [Int64]
-  nonisolated var doubleList: [Double]
-  nonisolated var boolList: [Bool]
-  nonisolated var enumList: [AnEnum]
-  nonisolated var objectList: [Any]
-  nonisolated var listList: [[Any?]]
-  nonisolated var mapList: [[AnyHashable?: Any?]]
-  nonisolated var map: [AnyHashable?: Any?]
-  nonisolated var stringMap: [String: String]
-  nonisolated var intMap: [Int64: Int64]
-  nonisolated var enumMap: [AnEnum: AnEnum]
-  nonisolated var objectMap: [AnyHashable: Any]
-  nonisolated var listMap: [Int64: [Any?]]
-  nonisolated var mapMap: [Int64: [AnyHashable?: Any?]]
+#if compiler(>=6.2)
+  /// A class containing all supported types.
+  ///
+  /// Generated class from Pigeon that represents data sent in messages.
+  nonisolated struct AllTypes: Hashable, CustomStringConvertible {
+    var aBool: Bool
+    var anInt: Int64
+    var anInt64: Int64
+    var aDouble: Double
+    var aByteArray: FlutterStandardTypedData
+    var a4ByteArray: FlutterStandardTypedData
+    var a8ByteArray: FlutterStandardTypedData
+    var aFloatArray: FlutterStandardTypedData
+    var anEnum: AnEnum
+    var anotherEnum: AnotherEnum
+    var aString: String
+    var anObject: Any
+    var list: [Any?]
+    var stringList: [String]
+    var intList: [Int64]
+    var doubleList: [Double]
+    var boolList: [Bool]
+    var enumList: [AnEnum]
+    var objectList: [Any]
+    var listList: [[Any?]]
+    var mapList: [[AnyHashable?: Any?]]
+    var map: [AnyHashable?: Any?]
+    var stringMap: [String: String]
+    var intMap: [Int64: Int64]
+    var enumMap: [AnEnum: AnEnum]
+    var objectMap: [AnyHashable: Any]
+    var listMap: [Int64: [Any?]]
+    var mapMap: [Int64: [AnyHashable?: Any?]]
+  }
+#else
+  /// A class containing all supported types.
+  ///
+  /// Generated class from Pigeon that represents data sent in messages.
+  struct AllTypes: Hashable, CustomStringConvertible {
+    var aBool: Bool
+    var anInt: Int64
+    var anInt64: Int64
+    var aDouble: Double
+    var aByteArray: FlutterStandardTypedData
+    var a4ByteArray: FlutterStandardTypedData
+    var a8ByteArray: FlutterStandardTypedData
+    var aFloatArray: FlutterStandardTypedData
+    var anEnum: AnEnum
+    var anotherEnum: AnotherEnum
+    var aString: String
+    var anObject: Any
+    var list: [Any?]
+    var stringList: [String]
+    var intList: [Int64]
+    var doubleList: [Double]
+    var boolList: [Bool]
+    var enumList: [AnEnum]
+    var objectList: [Any]
+    var listList: [[Any?]]
+    var mapList: [[AnyHashable?: Any?]]
+    var map: [AnyHashable?: Any?]
+    var stringMap: [String: String]
+    var intMap: [Int64: Int64]
+    var enumMap: [AnEnum: AnEnum]
+    var objectMap: [AnyHashable: Any]
+    var listMap: [Int64: [Any?]]
+    var mapMap: [Int64: [AnyHashable?: Any?]]
+  }
+#endif
 
+extension AllTypes {
   // swift-format-ignore: AlwaysUseLowerCamelCase
   nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> AllTypes? {
     let aBool = pigeonVar_list[0] as! Bool
@@ -460,107 +507,213 @@ struct AllTypes: Hashable, CustomStringConvertible {
   }
 }
 
-/// A class containing all supported nullable types.
-///
-/// Generated class from Pigeon that represents data sent in messages.
-class AllNullableTypes: Hashable, CustomStringConvertible {
-  nonisolated init(
-    aNullableBool: Bool? = nil,
-    aNullableInt: Int64? = nil,
-    aNullableInt64: Int64? = nil,
-    aNullableDouble: Double? = nil,
-    aNullableByteArray: FlutterStandardTypedData? = nil,
-    aNullable4ByteArray: FlutterStandardTypedData? = nil,
-    aNullable8ByteArray: FlutterStandardTypedData? = nil,
-    aNullableFloatArray: FlutterStandardTypedData? = nil,
-    aNullableEnum: AnEnum? = nil,
-    anotherNullableEnum: AnotherEnum? = nil,
-    aNullableString: String? = nil,
-    aNullableObject: Any? = nil,
-    allNullableTypes: AllNullableTypes? = nil,
-    list: [Any?]? = nil,
-    stringList: [String?]? = nil,
-    intList: [Int64?]? = nil,
-    doubleList: [Double?]? = nil,
-    boolList: [Bool?]? = nil,
-    enumList: [AnEnum?]? = nil,
-    objectList: [Any?]? = nil,
-    listList: [[Any?]?]? = nil,
-    mapList: [[AnyHashable?: Any?]?]? = nil,
-    recursiveClassList: [AllNullableTypes?]? = nil,
-    map: [AnyHashable?: Any?]? = nil,
-    stringMap: [String?: String?]? = nil,
-    intMap: [Int64?: Int64?]? = nil,
-    enumMap: [AnEnum?: AnEnum?]? = nil,
-    objectMap: [AnyHashable?: Any?]? = nil,
-    listMap: [Int64?: [Any?]?]? = nil,
-    mapMap: [Int64?: [AnyHashable?: Any?]?]? = nil,
-    recursiveClassMap: [Int64?: AllNullableTypes?]? = nil
-  ) {
-    self.aNullableBool = aNullableBool
-    self.aNullableInt = aNullableInt
-    self.aNullableInt64 = aNullableInt64
-    self.aNullableDouble = aNullableDouble
-    self.aNullableByteArray = aNullableByteArray
-    self.aNullable4ByteArray = aNullable4ByteArray
-    self.aNullable8ByteArray = aNullable8ByteArray
-    self.aNullableFloatArray = aNullableFloatArray
-    self.aNullableEnum = aNullableEnum
-    self.anotherNullableEnum = anotherNullableEnum
-    self.aNullableString = aNullableString
-    self.aNullableObject = aNullableObject
-    self.allNullableTypes = allNullableTypes
-    self.list = list
-    self.stringList = stringList
-    self.intList = intList
-    self.doubleList = doubleList
-    self.boolList = boolList
-    self.enumList = enumList
-    self.objectList = objectList
-    self.listList = listList
-    self.mapList = mapList
-    self.recursiveClassList = recursiveClassList
-    self.map = map
-    self.stringMap = stringMap
-    self.intMap = intMap
-    self.enumMap = enumMap
-    self.objectMap = objectMap
-    self.listMap = listMap
-    self.mapMap = mapMap
-    self.recursiveClassMap = recursiveClassMap
+#if compiler(>=6.2)
+  /// A class containing all supported nullable types.
+  ///
+  /// Generated class from Pigeon that represents data sent in messages.
+  nonisolated class AllNullableTypes: Hashable, CustomStringConvertible {
+    init(
+      aNullableBool: Bool? = nil,
+      aNullableInt: Int64? = nil,
+      aNullableInt64: Int64? = nil,
+      aNullableDouble: Double? = nil,
+      aNullableByteArray: FlutterStandardTypedData? = nil,
+      aNullable4ByteArray: FlutterStandardTypedData? = nil,
+      aNullable8ByteArray: FlutterStandardTypedData? = nil,
+      aNullableFloatArray: FlutterStandardTypedData? = nil,
+      aNullableEnum: AnEnum? = nil,
+      anotherNullableEnum: AnotherEnum? = nil,
+      aNullableString: String? = nil,
+      aNullableObject: Any? = nil,
+      allNullableTypes: AllNullableTypes? = nil,
+      list: [Any?]? = nil,
+      stringList: [String?]? = nil,
+      intList: [Int64?]? = nil,
+      doubleList: [Double?]? = nil,
+      boolList: [Bool?]? = nil,
+      enumList: [AnEnum?]? = nil,
+      objectList: [Any?]? = nil,
+      listList: [[Any?]?]? = nil,
+      mapList: [[AnyHashable?: Any?]?]? = nil,
+      recursiveClassList: [AllNullableTypes?]? = nil,
+      map: [AnyHashable?: Any?]? = nil,
+      stringMap: [String?: String?]? = nil,
+      intMap: [Int64?: Int64?]? = nil,
+      enumMap: [AnEnum?: AnEnum?]? = nil,
+      objectMap: [AnyHashable?: Any?]? = nil,
+      listMap: [Int64?: [Any?]?]? = nil,
+      mapMap: [Int64?: [AnyHashable?: Any?]?]? = nil,
+      recursiveClassMap: [Int64?: AllNullableTypes?]? = nil
+    ) {
+      self.aNullableBool = aNullableBool
+      self.aNullableInt = aNullableInt
+      self.aNullableInt64 = aNullableInt64
+      self.aNullableDouble = aNullableDouble
+      self.aNullableByteArray = aNullableByteArray
+      self.aNullable4ByteArray = aNullable4ByteArray
+      self.aNullable8ByteArray = aNullable8ByteArray
+      self.aNullableFloatArray = aNullableFloatArray
+      self.aNullableEnum = aNullableEnum
+      self.anotherNullableEnum = anotherNullableEnum
+      self.aNullableString = aNullableString
+      self.aNullableObject = aNullableObject
+      self.allNullableTypes = allNullableTypes
+      self.list = list
+      self.stringList = stringList
+      self.intList = intList
+      self.doubleList = doubleList
+      self.boolList = boolList
+      self.enumList = enumList
+      self.objectList = objectList
+      self.listList = listList
+      self.mapList = mapList
+      self.recursiveClassList = recursiveClassList
+      self.map = map
+      self.stringMap = stringMap
+      self.intMap = intMap
+      self.enumMap = enumMap
+      self.objectMap = objectMap
+      self.listMap = listMap
+      self.mapMap = mapMap
+      self.recursiveClassMap = recursiveClassMap
+    }
+    var aNullableBool: Bool?
+    var aNullableInt: Int64?
+    var aNullableInt64: Int64?
+    var aNullableDouble: Double?
+    var aNullableByteArray: FlutterStandardTypedData?
+    var aNullable4ByteArray: FlutterStandardTypedData?
+    var aNullable8ByteArray: FlutterStandardTypedData?
+    var aNullableFloatArray: FlutterStandardTypedData?
+    var aNullableEnum: AnEnum?
+    var anotherNullableEnum: AnotherEnum?
+    var aNullableString: String?
+    var aNullableObject: Any?
+    var allNullableTypes: AllNullableTypes?
+    var list: [Any?]?
+    var stringList: [String?]?
+    var intList: [Int64?]?
+    var doubleList: [Double?]?
+    var boolList: [Bool?]?
+    var enumList: [AnEnum?]?
+    var objectList: [Any?]?
+    var listList: [[Any?]?]?
+    var mapList: [[AnyHashable?: Any?]?]?
+    var recursiveClassList: [AllNullableTypes?]?
+    var map: [AnyHashable?: Any?]?
+    var stringMap: [String?: String?]?
+    var intMap: [Int64?: Int64?]?
+    var enumMap: [AnEnum?: AnEnum?]?
+    var objectMap: [AnyHashable?: Any?]?
+    var listMap: [Int64?: [Any?]?]?
+    var mapMap: [Int64?: [AnyHashable?: Any?]?]?
+    var recursiveClassMap: [Int64?: AllNullableTypes?]?
   }
-  nonisolated var aNullableBool: Bool?
-  nonisolated var aNullableInt: Int64?
-  nonisolated var aNullableInt64: Int64?
-  nonisolated var aNullableDouble: Double?
-  nonisolated var aNullableByteArray: FlutterStandardTypedData?
-  nonisolated var aNullable4ByteArray: FlutterStandardTypedData?
-  nonisolated var aNullable8ByteArray: FlutterStandardTypedData?
-  nonisolated var aNullableFloatArray: FlutterStandardTypedData?
-  nonisolated var aNullableEnum: AnEnum?
-  nonisolated var anotherNullableEnum: AnotherEnum?
-  nonisolated var aNullableString: String?
-  nonisolated var aNullableObject: Any?
-  nonisolated var allNullableTypes: AllNullableTypes?
-  nonisolated var list: [Any?]?
-  nonisolated var stringList: [String?]?
-  nonisolated var intList: [Int64?]?
-  nonisolated var doubleList: [Double?]?
-  nonisolated var boolList: [Bool?]?
-  nonisolated var enumList: [AnEnum?]?
-  nonisolated var objectList: [Any?]?
-  nonisolated var listList: [[Any?]?]?
-  nonisolated var mapList: [[AnyHashable?: Any?]?]?
-  nonisolated var recursiveClassList: [AllNullableTypes?]?
-  nonisolated var map: [AnyHashable?: Any?]?
-  nonisolated var stringMap: [String?: String?]?
-  nonisolated var intMap: [Int64?: Int64?]?
-  nonisolated var enumMap: [AnEnum?: AnEnum?]?
-  nonisolated var objectMap: [AnyHashable?: Any?]?
-  nonisolated var listMap: [Int64?: [Any?]?]?
-  nonisolated var mapMap: [Int64?: [AnyHashable?: Any?]?]?
-  nonisolated var recursiveClassMap: [Int64?: AllNullableTypes?]?
+#else
+  /// A class containing all supported nullable types.
+  ///
+  /// Generated class from Pigeon that represents data sent in messages.
+  class AllNullableTypes: Hashable, CustomStringConvertible {
+    init(
+      aNullableBool: Bool? = nil,
+      aNullableInt: Int64? = nil,
+      aNullableInt64: Int64? = nil,
+      aNullableDouble: Double? = nil,
+      aNullableByteArray: FlutterStandardTypedData? = nil,
+      aNullable4ByteArray: FlutterStandardTypedData? = nil,
+      aNullable8ByteArray: FlutterStandardTypedData? = nil,
+      aNullableFloatArray: FlutterStandardTypedData? = nil,
+      aNullableEnum: AnEnum? = nil,
+      anotherNullableEnum: AnotherEnum? = nil,
+      aNullableString: String? = nil,
+      aNullableObject: Any? = nil,
+      allNullableTypes: AllNullableTypes? = nil,
+      list: [Any?]? = nil,
+      stringList: [String?]? = nil,
+      intList: [Int64?]? = nil,
+      doubleList: [Double?]? = nil,
+      boolList: [Bool?]? = nil,
+      enumList: [AnEnum?]? = nil,
+      objectList: [Any?]? = nil,
+      listList: [[Any?]?]? = nil,
+      mapList: [[AnyHashable?: Any?]?]? = nil,
+      recursiveClassList: [AllNullableTypes?]? = nil,
+      map: [AnyHashable?: Any?]? = nil,
+      stringMap: [String?: String?]? = nil,
+      intMap: [Int64?: Int64?]? = nil,
+      enumMap: [AnEnum?: AnEnum?]? = nil,
+      objectMap: [AnyHashable?: Any?]? = nil,
+      listMap: [Int64?: [Any?]?]? = nil,
+      mapMap: [Int64?: [AnyHashable?: Any?]?]? = nil,
+      recursiveClassMap: [Int64?: AllNullableTypes?]? = nil
+    ) {
+      self.aNullableBool = aNullableBool
+      self.aNullableInt = aNullableInt
+      self.aNullableInt64 = aNullableInt64
+      self.aNullableDouble = aNullableDouble
+      self.aNullableByteArray = aNullableByteArray
+      self.aNullable4ByteArray = aNullable4ByteArray
+      self.aNullable8ByteArray = aNullable8ByteArray
+      self.aNullableFloatArray = aNullableFloatArray
+      self.aNullableEnum = aNullableEnum
+      self.anotherNullableEnum = anotherNullableEnum
+      self.aNullableString = aNullableString
+      self.aNullableObject = aNullableObject
+      self.allNullableTypes = allNullableTypes
+      self.list = list
+      self.stringList = stringList
+      self.intList = intList
+      self.doubleList = doubleList
+      self.boolList = boolList
+      self.enumList = enumList
+      self.objectList = objectList
+      self.listList = listList
+      self.mapList = mapList
+      self.recursiveClassList = recursiveClassList
+      self.map = map
+      self.stringMap = stringMap
+      self.intMap = intMap
+      self.enumMap = enumMap
+      self.objectMap = objectMap
+      self.listMap = listMap
+      self.mapMap = mapMap
+      self.recursiveClassMap = recursiveClassMap
+    }
+    var aNullableBool: Bool?
+    var aNullableInt: Int64?
+    var aNullableInt64: Int64?
+    var aNullableDouble: Double?
+    var aNullableByteArray: FlutterStandardTypedData?
+    var aNullable4ByteArray: FlutterStandardTypedData?
+    var aNullable8ByteArray: FlutterStandardTypedData?
+    var aNullableFloatArray: FlutterStandardTypedData?
+    var aNullableEnum: AnEnum?
+    var anotherNullableEnum: AnotherEnum?
+    var aNullableString: String?
+    var aNullableObject: Any?
+    var allNullableTypes: AllNullableTypes?
+    var list: [Any?]?
+    var stringList: [String?]?
+    var intList: [Int64?]?
+    var doubleList: [Double?]?
+    var boolList: [Bool?]?
+    var enumList: [AnEnum?]?
+    var objectList: [Any?]?
+    var listList: [[Any?]?]?
+    var mapList: [[AnyHashable?: Any?]?]?
+    var recursiveClassList: [AllNullableTypes?]?
+    var map: [AnyHashable?: Any?]?
+    var stringMap: [String?: String?]?
+    var intMap: [Int64?: Int64?]?
+    var enumMap: [AnEnum?: AnEnum?]?
+    var objectMap: [AnyHashable?: Any?]?
+    var listMap: [Int64?: [Any?]?]?
+    var mapMap: [Int64?: [AnyHashable?: Any?]?]?
+    var recursiveClassMap: [Int64?: AllNullableTypes?]?
+  }
+#endif
 
+extension AllNullableTypes {
   // swift-format-ignore: AlwaysUseLowerCamelCase
   nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> AllNullableTypes? {
     let aNullableBool: Bool? = nilOrValue(pigeonVar_list[0])
@@ -745,41 +898,81 @@ class AllNullableTypes: Hashable, CustomStringConvertible {
   }
 }
 
-/// The primary purpose for this class is to ensure coverage of Swift structs
-/// with nullable items, as the primary [AllNullableTypes] class is being used to
-/// test Swift classes.
-///
-/// Generated class from Pigeon that represents data sent in messages.
-struct AllNullableTypesWithoutRecursion: Hashable, CustomStringConvertible {
-  nonisolated var aNullableBool: Bool? = nil
-  nonisolated var aNullableInt: Int64? = nil
-  nonisolated var aNullableInt64: Int64? = nil
-  nonisolated var aNullableDouble: Double? = nil
-  nonisolated var aNullableByteArray: FlutterStandardTypedData? = nil
-  nonisolated var aNullable4ByteArray: FlutterStandardTypedData? = nil
-  nonisolated var aNullable8ByteArray: FlutterStandardTypedData? = nil
-  nonisolated var aNullableFloatArray: FlutterStandardTypedData? = nil
-  nonisolated var aNullableEnum: AnEnum? = nil
-  nonisolated var anotherNullableEnum: AnotherEnum? = nil
-  nonisolated var aNullableString: String? = nil
-  nonisolated var aNullableObject: Any? = nil
-  nonisolated var list: [Any?]? = nil
-  nonisolated var stringList: [String?]? = nil
-  nonisolated var intList: [Int64?]? = nil
-  nonisolated var doubleList: [Double?]? = nil
-  nonisolated var boolList: [Bool?]? = nil
-  nonisolated var enumList: [AnEnum?]? = nil
-  nonisolated var objectList: [Any?]? = nil
-  nonisolated var listList: [[Any?]?]? = nil
-  nonisolated var mapList: [[AnyHashable?: Any?]?]? = nil
-  nonisolated var map: [AnyHashable?: Any?]? = nil
-  nonisolated var stringMap: [String?: String?]? = nil
-  nonisolated var intMap: [Int64?: Int64?]? = nil
-  nonisolated var enumMap: [AnEnum?: AnEnum?]? = nil
-  nonisolated var objectMap: [AnyHashable?: Any?]? = nil
-  nonisolated var listMap: [Int64?: [Any?]?]? = nil
-  nonisolated var mapMap: [Int64?: [AnyHashable?: Any?]?]? = nil
+#if compiler(>=6.2)
+  /// The primary purpose for this class is to ensure coverage of Swift structs
+  /// with nullable items, as the primary [AllNullableTypes] class is being used to
+  /// test Swift classes.
+  ///
+  /// Generated class from Pigeon that represents data sent in messages.
+  nonisolated struct AllNullableTypesWithoutRecursion: Hashable, CustomStringConvertible {
+    var aNullableBool: Bool? = nil
+    var aNullableInt: Int64? = nil
+    var aNullableInt64: Int64? = nil
+    var aNullableDouble: Double? = nil
+    var aNullableByteArray: FlutterStandardTypedData? = nil
+    var aNullable4ByteArray: FlutterStandardTypedData? = nil
+    var aNullable8ByteArray: FlutterStandardTypedData? = nil
+    var aNullableFloatArray: FlutterStandardTypedData? = nil
+    var aNullableEnum: AnEnum? = nil
+    var anotherNullableEnum: AnotherEnum? = nil
+    var aNullableString: String? = nil
+    var aNullableObject: Any? = nil
+    var list: [Any?]? = nil
+    var stringList: [String?]? = nil
+    var intList: [Int64?]? = nil
+    var doubleList: [Double?]? = nil
+    var boolList: [Bool?]? = nil
+    var enumList: [AnEnum?]? = nil
+    var objectList: [Any?]? = nil
+    var listList: [[Any?]?]? = nil
+    var mapList: [[AnyHashable?: Any?]?]? = nil
+    var map: [AnyHashable?: Any?]? = nil
+    var stringMap: [String?: String?]? = nil
+    var intMap: [Int64?: Int64?]? = nil
+    var enumMap: [AnEnum?: AnEnum?]? = nil
+    var objectMap: [AnyHashable?: Any?]? = nil
+    var listMap: [Int64?: [Any?]?]? = nil
+    var mapMap: [Int64?: [AnyHashable?: Any?]?]? = nil
+  }
+#else
+  /// The primary purpose for this class is to ensure coverage of Swift structs
+  /// with nullable items, as the primary [AllNullableTypes] class is being used to
+  /// test Swift classes.
+  ///
+  /// Generated class from Pigeon that represents data sent in messages.
+  struct AllNullableTypesWithoutRecursion: Hashable, CustomStringConvertible {
+    var aNullableBool: Bool? = nil
+    var aNullableInt: Int64? = nil
+    var aNullableInt64: Int64? = nil
+    var aNullableDouble: Double? = nil
+    var aNullableByteArray: FlutterStandardTypedData? = nil
+    var aNullable4ByteArray: FlutterStandardTypedData? = nil
+    var aNullable8ByteArray: FlutterStandardTypedData? = nil
+    var aNullableFloatArray: FlutterStandardTypedData? = nil
+    var aNullableEnum: AnEnum? = nil
+    var anotherNullableEnum: AnotherEnum? = nil
+    var aNullableString: String? = nil
+    var aNullableObject: Any? = nil
+    var list: [Any?]? = nil
+    var stringList: [String?]? = nil
+    var intList: [Int64?]? = nil
+    var doubleList: [Double?]? = nil
+    var boolList: [Bool?]? = nil
+    var enumList: [AnEnum?]? = nil
+    var objectList: [Any?]? = nil
+    var listList: [[Any?]?]? = nil
+    var mapList: [[AnyHashable?: Any?]?]? = nil
+    var map: [AnyHashable?: Any?]? = nil
+    var stringMap: [String?: String?]? = nil
+    var intMap: [Int64?: Int64?]? = nil
+    var enumMap: [AnEnum?: AnEnum?]? = nil
+    var objectMap: [AnyHashable?: Any?]? = nil
+    var listMap: [Int64?: [Any?]?]? = nil
+    var mapMap: [Int64?: [AnyHashable?: Any?]?]? = nil
+  }
+#endif
 
+extension AllNullableTypesWithoutRecursion {
   // swift-format-ignore: AlwaysUseLowerCamelCase
   nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> AllNullableTypesWithoutRecursion? {
     let aNullableBool: Bool? = nilOrValue(pigeonVar_list[0])
@@ -948,11 +1141,21 @@ struct AllNullableTypesWithoutRecursion: Hashable, CustomStringConvertible {
   }
 }
 
-/// A data class without fields for testing empty classes.
-///
-/// Generated class from Pigeon that represents data sent in messages.
-struct AnEmptyClass: Hashable, CustomStringConvertible {
+#if compiler(>=6.2)
+  /// A data class without fields for testing empty classes.
+  ///
+  /// Generated class from Pigeon that represents data sent in messages.
+  nonisolated struct AnEmptyClass: Hashable, CustomStringConvertible {
+  }
+#else
+  /// A data class without fields for testing empty classes.
+  ///
+  /// Generated class from Pigeon that represents data sent in messages.
+  struct AnEmptyClass: Hashable, CustomStringConvertible {
+  }
+#endif
 
+extension AnEmptyClass {
   // swift-format-ignore: AlwaysUseLowerCamelCase
   nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> AnEmptyClass? {
 
@@ -977,23 +1180,45 @@ struct AnEmptyClass: Hashable, CustomStringConvertible {
   }
 }
 
-/// A class for testing nested class handling.
-///
-/// This is needed to test nested nullable and non-nullable classes,
-/// `AllNullableTypes` is non-nullable here as it is easier to instantiate
-/// than `AllTypes` when testing doesn't require both (ie. testing null classes).
-///
-/// Generated class from Pigeon that represents data sent in messages.
-struct AllClassesWrapper: Hashable, CustomStringConvertible {
-  nonisolated var allNullableTypes: AllNullableTypes
-  nonisolated var allNullableTypesWithoutRecursion: AllNullableTypesWithoutRecursion? = nil
-  nonisolated var allTypes: AllTypes? = nil
-  nonisolated var classList: [AllTypes?]
-  nonisolated var nullableClassList: [AllNullableTypesWithoutRecursion?]? = nil
-  nonisolated var classMap: [Int64?: AllTypes?]
-  nonisolated var nullableClassMap: [Int64?: AllNullableTypesWithoutRecursion?]? = nil
-  nonisolated var anEmptyClass: AnEmptyClass? = nil
+#if compiler(>=6.2)
+  /// A class for testing nested class handling.
+  ///
+  /// This is needed to test nested nullable and non-nullable classes,
+  /// `AllNullableTypes` is non-nullable here as it is easier to instantiate
+  /// than `AllTypes` when testing doesn't require both (ie. testing null classes).
+  ///
+  /// Generated class from Pigeon that represents data sent in messages.
+  nonisolated struct AllClassesWrapper: Hashable, CustomStringConvertible {
+    var allNullableTypes: AllNullableTypes
+    var allNullableTypesWithoutRecursion: AllNullableTypesWithoutRecursion? = nil
+    var allTypes: AllTypes? = nil
+    var classList: [AllTypes?]
+    var nullableClassList: [AllNullableTypesWithoutRecursion?]? = nil
+    var classMap: [Int64?: AllTypes?]
+    var nullableClassMap: [Int64?: AllNullableTypesWithoutRecursion?]? = nil
+    var anEmptyClass: AnEmptyClass? = nil
+  }
+#else
+  /// A class for testing nested class handling.
+  ///
+  /// This is needed to test nested nullable and non-nullable classes,
+  /// `AllNullableTypes` is non-nullable here as it is easier to instantiate
+  /// than `AllTypes` when testing doesn't require both (ie. testing null classes).
+  ///
+  /// Generated class from Pigeon that represents data sent in messages.
+  struct AllClassesWrapper: Hashable, CustomStringConvertible {
+    var allNullableTypes: AllNullableTypes
+    var allNullableTypesWithoutRecursion: AllNullableTypesWithoutRecursion? = nil
+    var allTypes: AllTypes? = nil
+    var classList: [AllTypes?]
+    var nullableClassList: [AllNullableTypesWithoutRecursion?]? = nil
+    var classMap: [Int64?: AllTypes?]
+    var nullableClassMap: [Int64?: AllNullableTypesWithoutRecursion?]? = nil
+    var anEmptyClass: AnEmptyClass? = nil
+  }
+#endif
 
+extension AllClassesWrapper {
   // swift-format-ignore: AlwaysUseLowerCamelCase
   nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> AllClassesWrapper? {
     let allNullableTypes = pigeonVar_list[0] as! AllNullableTypes
@@ -1063,12 +1288,23 @@ struct AllClassesWrapper: Hashable, CustomStringConvertible {
   }
 }
 
-/// A data class containing a List, used in unit tests.
-///
-/// Generated class from Pigeon that represents data sent in messages.
-struct TestMessage: Hashable, CustomStringConvertible {
-  nonisolated var testList: [Any?]? = nil
+#if compiler(>=6.2)
+  /// A data class containing a List, used in unit tests.
+  ///
+  /// Generated class from Pigeon that represents data sent in messages.
+  nonisolated struct TestMessage: Hashable, CustomStringConvertible {
+    var testList: [Any?]? = nil
+  }
+#else
+  /// A data class containing a List, used in unit tests.
+  ///
+  /// Generated class from Pigeon that represents data sent in messages.
+  struct TestMessage: Hashable, CustomStringConvertible {
+    var testList: [Any?]? = nil
+  }
+#endif
 
+extension TestMessage {
   // swift-format-ignore: AlwaysUseLowerCamelCase
   nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> TestMessage? {
     let testList: [Any?]? = nilOrValue(pigeonVar_list[0])
@@ -1099,12 +1335,22 @@ struct TestMessage: Hashable, CustomStringConvertible {
   }
 }
 
-private class CoreTestsPigeonCodecReader: FlutterStandardReader {
-  nonisolated override init(data: Data) {
-    super.init(data: data)
+#if compiler(>=6.2)
+  private nonisolated class CoreTestsPigeonCodecReader: FlutterStandardReader {
+    override func readValue(ofType type: UInt8) -> Any? {
+      return pigeonReadValue(ofType: type)
+    }
   }
+#else
+  private class CoreTestsPigeonCodecReader: FlutterStandardReader {
+    override func readValue(ofType type: UInt8) -> Any? {
+      return pigeonReadValue(ofType: type)
+    }
+  }
+#endif
 
-  nonisolated override func readValue(ofType type: UInt8) -> Any? {
+extension CoreTestsPigeonCodecReader {
+  fileprivate nonisolated func pigeonReadValue(ofType type: UInt8) -> Any? {
     switch type {
     case 129:
       let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
@@ -1138,12 +1384,22 @@ private class CoreTestsPigeonCodecReader: FlutterStandardReader {
   }
 }
 
-private class CoreTestsPigeonCodecWriter: FlutterStandardWriter {
-  nonisolated override init(data: NSMutableData) {
-    super.init(data: data)
+#if compiler(>=6.2)
+  private nonisolated class CoreTestsPigeonCodecWriter: FlutterStandardWriter {
+    override func writeValue(_ value: Any) {
+      pigeonWriteValue(value)
+    }
   }
+#else
+  private class CoreTestsPigeonCodecWriter: FlutterStandardWriter {
+    override func writeValue(_ value: Any) {
+      pigeonWriteValue(value)
+    }
+  }
+#endif
 
-  nonisolated override func writeValue(_ value: Any) {
+extension CoreTestsPigeonCodecWriter {
+  fileprivate nonisolated func pigeonWriteValue(_ value: Any) {
     if let value = value as? AnEnum {
       super.writeByte(129)
       super.writeValue(value.rawValue)

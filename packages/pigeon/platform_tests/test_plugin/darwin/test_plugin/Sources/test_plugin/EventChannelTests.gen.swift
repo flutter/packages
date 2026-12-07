@@ -173,107 +173,213 @@ enum AnotherEventEnum: Int, CaseIterable {
   case justInCase = 0
 }
 
-/// A class containing all supported nullable types.
-///
-/// Generated class from Pigeon that represents data sent in messages.
-class EventAllNullableTypes: Hashable, CustomStringConvertible {
-  nonisolated init(
-    aNullableBool: Bool? = nil,
-    aNullableInt: Int64? = nil,
-    aNullableInt64: Int64? = nil,
-    aNullableDouble: Double? = nil,
-    aNullableByteArray: FlutterStandardTypedData? = nil,
-    aNullable4ByteArray: FlutterStandardTypedData? = nil,
-    aNullable8ByteArray: FlutterStandardTypedData? = nil,
-    aNullableFloatArray: FlutterStandardTypedData? = nil,
-    aNullableEnum: EventEnum? = nil,
-    anotherNullableEnum: AnotherEventEnum? = nil,
-    aNullableString: String? = nil,
-    aNullableObject: Any? = nil,
-    allNullableTypes: EventAllNullableTypes? = nil,
-    list: [Any?]? = nil,
-    stringList: [String?]? = nil,
-    intList: [Int64?]? = nil,
-    doubleList: [Double?]? = nil,
-    boolList: [Bool?]? = nil,
-    enumList: [EventEnum?]? = nil,
-    objectList: [Any?]? = nil,
-    listList: [[Any?]?]? = nil,
-    mapList: [[AnyHashable?: Any?]?]? = nil,
-    recursiveClassList: [EventAllNullableTypes?]? = nil,
-    map: [AnyHashable?: Any?]? = nil,
-    stringMap: [String?: String?]? = nil,
-    intMap: [Int64?: Int64?]? = nil,
-    enumMap: [EventEnum?: EventEnum?]? = nil,
-    objectMap: [AnyHashable?: Any?]? = nil,
-    listMap: [Int64?: [Any?]?]? = nil,
-    mapMap: [Int64?: [AnyHashable?: Any?]?]? = nil,
-    recursiveClassMap: [Int64?: EventAllNullableTypes?]? = nil
-  ) {
-    self.aNullableBool = aNullableBool
-    self.aNullableInt = aNullableInt
-    self.aNullableInt64 = aNullableInt64
-    self.aNullableDouble = aNullableDouble
-    self.aNullableByteArray = aNullableByteArray
-    self.aNullable4ByteArray = aNullable4ByteArray
-    self.aNullable8ByteArray = aNullable8ByteArray
-    self.aNullableFloatArray = aNullableFloatArray
-    self.aNullableEnum = aNullableEnum
-    self.anotherNullableEnum = anotherNullableEnum
-    self.aNullableString = aNullableString
-    self.aNullableObject = aNullableObject
-    self.allNullableTypes = allNullableTypes
-    self.list = list
-    self.stringList = stringList
-    self.intList = intList
-    self.doubleList = doubleList
-    self.boolList = boolList
-    self.enumList = enumList
-    self.objectList = objectList
-    self.listList = listList
-    self.mapList = mapList
-    self.recursiveClassList = recursiveClassList
-    self.map = map
-    self.stringMap = stringMap
-    self.intMap = intMap
-    self.enumMap = enumMap
-    self.objectMap = objectMap
-    self.listMap = listMap
-    self.mapMap = mapMap
-    self.recursiveClassMap = recursiveClassMap
+#if compiler(>=6.2)
+  /// A class containing all supported nullable types.
+  ///
+  /// Generated class from Pigeon that represents data sent in messages.
+  nonisolated class EventAllNullableTypes: Hashable, CustomStringConvertible {
+    init(
+      aNullableBool: Bool? = nil,
+      aNullableInt: Int64? = nil,
+      aNullableInt64: Int64? = nil,
+      aNullableDouble: Double? = nil,
+      aNullableByteArray: FlutterStandardTypedData? = nil,
+      aNullable4ByteArray: FlutterStandardTypedData? = nil,
+      aNullable8ByteArray: FlutterStandardTypedData? = nil,
+      aNullableFloatArray: FlutterStandardTypedData? = nil,
+      aNullableEnum: EventEnum? = nil,
+      anotherNullableEnum: AnotherEventEnum? = nil,
+      aNullableString: String? = nil,
+      aNullableObject: Any? = nil,
+      allNullableTypes: EventAllNullableTypes? = nil,
+      list: [Any?]? = nil,
+      stringList: [String?]? = nil,
+      intList: [Int64?]? = nil,
+      doubleList: [Double?]? = nil,
+      boolList: [Bool?]? = nil,
+      enumList: [EventEnum?]? = nil,
+      objectList: [Any?]? = nil,
+      listList: [[Any?]?]? = nil,
+      mapList: [[AnyHashable?: Any?]?]? = nil,
+      recursiveClassList: [EventAllNullableTypes?]? = nil,
+      map: [AnyHashable?: Any?]? = nil,
+      stringMap: [String?: String?]? = nil,
+      intMap: [Int64?: Int64?]? = nil,
+      enumMap: [EventEnum?: EventEnum?]? = nil,
+      objectMap: [AnyHashable?: Any?]? = nil,
+      listMap: [Int64?: [Any?]?]? = nil,
+      mapMap: [Int64?: [AnyHashable?: Any?]?]? = nil,
+      recursiveClassMap: [Int64?: EventAllNullableTypes?]? = nil
+    ) {
+      self.aNullableBool = aNullableBool
+      self.aNullableInt = aNullableInt
+      self.aNullableInt64 = aNullableInt64
+      self.aNullableDouble = aNullableDouble
+      self.aNullableByteArray = aNullableByteArray
+      self.aNullable4ByteArray = aNullable4ByteArray
+      self.aNullable8ByteArray = aNullable8ByteArray
+      self.aNullableFloatArray = aNullableFloatArray
+      self.aNullableEnum = aNullableEnum
+      self.anotherNullableEnum = anotherNullableEnum
+      self.aNullableString = aNullableString
+      self.aNullableObject = aNullableObject
+      self.allNullableTypes = allNullableTypes
+      self.list = list
+      self.stringList = stringList
+      self.intList = intList
+      self.doubleList = doubleList
+      self.boolList = boolList
+      self.enumList = enumList
+      self.objectList = objectList
+      self.listList = listList
+      self.mapList = mapList
+      self.recursiveClassList = recursiveClassList
+      self.map = map
+      self.stringMap = stringMap
+      self.intMap = intMap
+      self.enumMap = enumMap
+      self.objectMap = objectMap
+      self.listMap = listMap
+      self.mapMap = mapMap
+      self.recursiveClassMap = recursiveClassMap
+    }
+    var aNullableBool: Bool?
+    var aNullableInt: Int64?
+    var aNullableInt64: Int64?
+    var aNullableDouble: Double?
+    var aNullableByteArray: FlutterStandardTypedData?
+    var aNullable4ByteArray: FlutterStandardTypedData?
+    var aNullable8ByteArray: FlutterStandardTypedData?
+    var aNullableFloatArray: FlutterStandardTypedData?
+    var aNullableEnum: EventEnum?
+    var anotherNullableEnum: AnotherEventEnum?
+    var aNullableString: String?
+    var aNullableObject: Any?
+    var allNullableTypes: EventAllNullableTypes?
+    var list: [Any?]?
+    var stringList: [String?]?
+    var intList: [Int64?]?
+    var doubleList: [Double?]?
+    var boolList: [Bool?]?
+    var enumList: [EventEnum?]?
+    var objectList: [Any?]?
+    var listList: [[Any?]?]?
+    var mapList: [[AnyHashable?: Any?]?]?
+    var recursiveClassList: [EventAllNullableTypes?]?
+    var map: [AnyHashable?: Any?]?
+    var stringMap: [String?: String?]?
+    var intMap: [Int64?: Int64?]?
+    var enumMap: [EventEnum?: EventEnum?]?
+    var objectMap: [AnyHashable?: Any?]?
+    var listMap: [Int64?: [Any?]?]?
+    var mapMap: [Int64?: [AnyHashable?: Any?]?]?
+    var recursiveClassMap: [Int64?: EventAllNullableTypes?]?
   }
-  nonisolated var aNullableBool: Bool?
-  nonisolated var aNullableInt: Int64?
-  nonisolated var aNullableInt64: Int64?
-  nonisolated var aNullableDouble: Double?
-  nonisolated var aNullableByteArray: FlutterStandardTypedData?
-  nonisolated var aNullable4ByteArray: FlutterStandardTypedData?
-  nonisolated var aNullable8ByteArray: FlutterStandardTypedData?
-  nonisolated var aNullableFloatArray: FlutterStandardTypedData?
-  nonisolated var aNullableEnum: EventEnum?
-  nonisolated var anotherNullableEnum: AnotherEventEnum?
-  nonisolated var aNullableString: String?
-  nonisolated var aNullableObject: Any?
-  nonisolated var allNullableTypes: EventAllNullableTypes?
-  nonisolated var list: [Any?]?
-  nonisolated var stringList: [String?]?
-  nonisolated var intList: [Int64?]?
-  nonisolated var doubleList: [Double?]?
-  nonisolated var boolList: [Bool?]?
-  nonisolated var enumList: [EventEnum?]?
-  nonisolated var objectList: [Any?]?
-  nonisolated var listList: [[Any?]?]?
-  nonisolated var mapList: [[AnyHashable?: Any?]?]?
-  nonisolated var recursiveClassList: [EventAllNullableTypes?]?
-  nonisolated var map: [AnyHashable?: Any?]?
-  nonisolated var stringMap: [String?: String?]?
-  nonisolated var intMap: [Int64?: Int64?]?
-  nonisolated var enumMap: [EventEnum?: EventEnum?]?
-  nonisolated var objectMap: [AnyHashable?: Any?]?
-  nonisolated var listMap: [Int64?: [Any?]?]?
-  nonisolated var mapMap: [Int64?: [AnyHashable?: Any?]?]?
-  nonisolated var recursiveClassMap: [Int64?: EventAllNullableTypes?]?
+#else
+  /// A class containing all supported nullable types.
+  ///
+  /// Generated class from Pigeon that represents data sent in messages.
+  class EventAllNullableTypes: Hashable, CustomStringConvertible {
+    init(
+      aNullableBool: Bool? = nil,
+      aNullableInt: Int64? = nil,
+      aNullableInt64: Int64? = nil,
+      aNullableDouble: Double? = nil,
+      aNullableByteArray: FlutterStandardTypedData? = nil,
+      aNullable4ByteArray: FlutterStandardTypedData? = nil,
+      aNullable8ByteArray: FlutterStandardTypedData? = nil,
+      aNullableFloatArray: FlutterStandardTypedData? = nil,
+      aNullableEnum: EventEnum? = nil,
+      anotherNullableEnum: AnotherEventEnum? = nil,
+      aNullableString: String? = nil,
+      aNullableObject: Any? = nil,
+      allNullableTypes: EventAllNullableTypes? = nil,
+      list: [Any?]? = nil,
+      stringList: [String?]? = nil,
+      intList: [Int64?]? = nil,
+      doubleList: [Double?]? = nil,
+      boolList: [Bool?]? = nil,
+      enumList: [EventEnum?]? = nil,
+      objectList: [Any?]? = nil,
+      listList: [[Any?]?]? = nil,
+      mapList: [[AnyHashable?: Any?]?]? = nil,
+      recursiveClassList: [EventAllNullableTypes?]? = nil,
+      map: [AnyHashable?: Any?]? = nil,
+      stringMap: [String?: String?]? = nil,
+      intMap: [Int64?: Int64?]? = nil,
+      enumMap: [EventEnum?: EventEnum?]? = nil,
+      objectMap: [AnyHashable?: Any?]? = nil,
+      listMap: [Int64?: [Any?]?]? = nil,
+      mapMap: [Int64?: [AnyHashable?: Any?]?]? = nil,
+      recursiveClassMap: [Int64?: EventAllNullableTypes?]? = nil
+    ) {
+      self.aNullableBool = aNullableBool
+      self.aNullableInt = aNullableInt
+      self.aNullableInt64 = aNullableInt64
+      self.aNullableDouble = aNullableDouble
+      self.aNullableByteArray = aNullableByteArray
+      self.aNullable4ByteArray = aNullable4ByteArray
+      self.aNullable8ByteArray = aNullable8ByteArray
+      self.aNullableFloatArray = aNullableFloatArray
+      self.aNullableEnum = aNullableEnum
+      self.anotherNullableEnum = anotherNullableEnum
+      self.aNullableString = aNullableString
+      self.aNullableObject = aNullableObject
+      self.allNullableTypes = allNullableTypes
+      self.list = list
+      self.stringList = stringList
+      self.intList = intList
+      self.doubleList = doubleList
+      self.boolList = boolList
+      self.enumList = enumList
+      self.objectList = objectList
+      self.listList = listList
+      self.mapList = mapList
+      self.recursiveClassList = recursiveClassList
+      self.map = map
+      self.stringMap = stringMap
+      self.intMap = intMap
+      self.enumMap = enumMap
+      self.objectMap = objectMap
+      self.listMap = listMap
+      self.mapMap = mapMap
+      self.recursiveClassMap = recursiveClassMap
+    }
+    var aNullableBool: Bool?
+    var aNullableInt: Int64?
+    var aNullableInt64: Int64?
+    var aNullableDouble: Double?
+    var aNullableByteArray: FlutterStandardTypedData?
+    var aNullable4ByteArray: FlutterStandardTypedData?
+    var aNullable8ByteArray: FlutterStandardTypedData?
+    var aNullableFloatArray: FlutterStandardTypedData?
+    var aNullableEnum: EventEnum?
+    var anotherNullableEnum: AnotherEventEnum?
+    var aNullableString: String?
+    var aNullableObject: Any?
+    var allNullableTypes: EventAllNullableTypes?
+    var list: [Any?]?
+    var stringList: [String?]?
+    var intList: [Int64?]?
+    var doubleList: [Double?]?
+    var boolList: [Bool?]?
+    var enumList: [EventEnum?]?
+    var objectList: [Any?]?
+    var listList: [[Any?]?]?
+    var mapList: [[AnyHashable?: Any?]?]?
+    var recursiveClassList: [EventAllNullableTypes?]?
+    var map: [AnyHashable?: Any?]?
+    var stringMap: [String?: String?]?
+    var intMap: [Int64?: Int64?]?
+    var enumMap: [EventEnum?: EventEnum?]?
+    var objectMap: [AnyHashable?: Any?]?
+    var listMap: [Int64?: [Any?]?]?
+    var mapMap: [Int64?: [AnyHashable?: Any?]?]?
+    var recursiveClassMap: [Int64?: EventAllNullableTypes?]?
+  }
+#endif
 
+extension EventAllNullableTypes {
   // swift-format-ignore: AlwaysUseLowerCamelCase
   nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> EventAllNullableTypes? {
     let aNullableBool: Bool? = nilOrValue(pigeonVar_list[0])
@@ -462,16 +568,31 @@ class EventAllNullableTypes: Hashable, CustomStringConvertible {
   }
 }
 
-/// Generated class from Pigeon that represents data sent in messages.
-/// This protocol should not be extended by any user class outside of the generated file.
-protocol PlatformEvent {
+#if compiler(>=6.2)
+  /// Generated class from Pigeon that represents data sent in messages.
+  /// This protocol should not be extended by any user class outside of the generated file.
+  nonisolated protocol PlatformEvent {
+  }
+#else
+  /// Generated class from Pigeon that represents data sent in messages.
+  /// This protocol should not be extended by any user class outside of the generated file.
+  protocol PlatformEvent {
+  }
+#endif
 
-}
+#if compiler(>=6.2)
+  /// Generated class from Pigeon that represents data sent in messages.
+  nonisolated struct IntEvent: PlatformEvent, Hashable, CustomStringConvertible {
+    var value: Int64
+  }
+#else
+  /// Generated class from Pigeon that represents data sent in messages.
+  struct IntEvent: PlatformEvent, Hashable, CustomStringConvertible {
+    var value: Int64
+  }
+#endif
 
-/// Generated class from Pigeon that represents data sent in messages.
-struct IntEvent: PlatformEvent, Hashable, CustomStringConvertible {
-  nonisolated var value: Int64
-
+extension IntEvent {
   // swift-format-ignore: AlwaysUseLowerCamelCase
   nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> IntEvent? {
     let value = pigeonVar_list[0] as! Int64
@@ -502,10 +623,19 @@ struct IntEvent: PlatformEvent, Hashable, CustomStringConvertible {
   }
 }
 
-/// Generated class from Pigeon that represents data sent in messages.
-struct StringEvent: PlatformEvent, Hashable, CustomStringConvertible {
-  nonisolated var value: String
+#if compiler(>=6.2)
+  /// Generated class from Pigeon that represents data sent in messages.
+  nonisolated struct StringEvent: PlatformEvent, Hashable, CustomStringConvertible {
+    var value: String
+  }
+#else
+  /// Generated class from Pigeon that represents data sent in messages.
+  struct StringEvent: PlatformEvent, Hashable, CustomStringConvertible {
+    var value: String
+  }
+#endif
 
+extension StringEvent {
   // swift-format-ignore: AlwaysUseLowerCamelCase
   nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> StringEvent? {
     let value = pigeonVar_list[0] as! String
@@ -536,10 +666,19 @@ struct StringEvent: PlatformEvent, Hashable, CustomStringConvertible {
   }
 }
 
-/// Generated class from Pigeon that represents data sent in messages.
-struct BoolEvent: PlatformEvent, Hashable, CustomStringConvertible {
-  nonisolated var value: Bool
+#if compiler(>=6.2)
+  /// Generated class from Pigeon that represents data sent in messages.
+  nonisolated struct BoolEvent: PlatformEvent, Hashable, CustomStringConvertible {
+    var value: Bool
+  }
+#else
+  /// Generated class from Pigeon that represents data sent in messages.
+  struct BoolEvent: PlatformEvent, Hashable, CustomStringConvertible {
+    var value: Bool
+  }
+#endif
 
+extension BoolEvent {
   // swift-format-ignore: AlwaysUseLowerCamelCase
   nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> BoolEvent? {
     let value = pigeonVar_list[0] as! Bool
@@ -570,10 +709,19 @@ struct BoolEvent: PlatformEvent, Hashable, CustomStringConvertible {
   }
 }
 
-/// Generated class from Pigeon that represents data sent in messages.
-struct DoubleEvent: PlatformEvent, Hashable, CustomStringConvertible {
-  nonisolated var value: Double
+#if compiler(>=6.2)
+  /// Generated class from Pigeon that represents data sent in messages.
+  nonisolated struct DoubleEvent: PlatformEvent, Hashable, CustomStringConvertible {
+    var value: Double
+  }
+#else
+  /// Generated class from Pigeon that represents data sent in messages.
+  struct DoubleEvent: PlatformEvent, Hashable, CustomStringConvertible {
+    var value: Double
+  }
+#endif
 
+extension DoubleEvent {
   // swift-format-ignore: AlwaysUseLowerCamelCase
   nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> DoubleEvent? {
     let value = pigeonVar_list[0] as! Double
@@ -604,10 +752,19 @@ struct DoubleEvent: PlatformEvent, Hashable, CustomStringConvertible {
   }
 }
 
-/// Generated class from Pigeon that represents data sent in messages.
-struct ObjectsEvent: PlatformEvent, Hashable, CustomStringConvertible {
-  nonisolated var value: Any
+#if compiler(>=6.2)
+  /// Generated class from Pigeon that represents data sent in messages.
+  nonisolated struct ObjectsEvent: PlatformEvent, Hashable, CustomStringConvertible {
+    var value: Any
+  }
+#else
+  /// Generated class from Pigeon that represents data sent in messages.
+  struct ObjectsEvent: PlatformEvent, Hashable, CustomStringConvertible {
+    var value: Any
+  }
+#endif
 
+extension ObjectsEvent {
   // swift-format-ignore: AlwaysUseLowerCamelCase
   nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> ObjectsEvent? {
     let value = pigeonVar_list[0]!
@@ -638,10 +795,19 @@ struct ObjectsEvent: PlatformEvent, Hashable, CustomStringConvertible {
   }
 }
 
-/// Generated class from Pigeon that represents data sent in messages.
-struct EnumEvent: PlatformEvent, Hashable, CustomStringConvertible {
-  nonisolated var value: EventEnum
+#if compiler(>=6.2)
+  /// Generated class from Pigeon that represents data sent in messages.
+  nonisolated struct EnumEvent: PlatformEvent, Hashable, CustomStringConvertible {
+    var value: EventEnum
+  }
+#else
+  /// Generated class from Pigeon that represents data sent in messages.
+  struct EnumEvent: PlatformEvent, Hashable, CustomStringConvertible {
+    var value: EventEnum
+  }
+#endif
 
+extension EnumEvent {
   // swift-format-ignore: AlwaysUseLowerCamelCase
   nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> EnumEvent? {
     let value = pigeonVar_list[0] as! EventEnum
@@ -672,10 +838,19 @@ struct EnumEvent: PlatformEvent, Hashable, CustomStringConvertible {
   }
 }
 
-/// Generated class from Pigeon that represents data sent in messages.
-struct ClassEvent: PlatformEvent, Hashable, CustomStringConvertible {
-  nonisolated var value: EventAllNullableTypes
+#if compiler(>=6.2)
+  /// Generated class from Pigeon that represents data sent in messages.
+  nonisolated struct ClassEvent: PlatformEvent, Hashable, CustomStringConvertible {
+    var value: EventAllNullableTypes
+  }
+#else
+  /// Generated class from Pigeon that represents data sent in messages.
+  struct ClassEvent: PlatformEvent, Hashable, CustomStringConvertible {
+    var value: EventAllNullableTypes
+  }
+#endif
 
+extension ClassEvent {
   // swift-format-ignore: AlwaysUseLowerCamelCase
   nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> ClassEvent? {
     let value = pigeonVar_list[0] as! EventAllNullableTypes
@@ -706,9 +881,17 @@ struct ClassEvent: PlatformEvent, Hashable, CustomStringConvertible {
   }
 }
 
-/// Generated class from Pigeon that represents data sent in messages.
-struct EmptyEvent: PlatformEvent, Hashable, CustomStringConvertible {
+#if compiler(>=6.2)
+  /// Generated class from Pigeon that represents data sent in messages.
+  nonisolated struct EmptyEvent: PlatformEvent, Hashable, CustomStringConvertible {
+  }
+#else
+  /// Generated class from Pigeon that represents data sent in messages.
+  struct EmptyEvent: PlatformEvent, Hashable, CustomStringConvertible {
+  }
+#endif
 
+extension EmptyEvent {
   // swift-format-ignore: AlwaysUseLowerCamelCase
   nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> EmptyEvent? {
 
@@ -733,12 +916,22 @@ struct EmptyEvent: PlatformEvent, Hashable, CustomStringConvertible {
   }
 }
 
-private class EventChannelTestsPigeonCodecReader: FlutterStandardReader {
-  nonisolated override init(data: Data) {
-    super.init(data: data)
+#if compiler(>=6.2)
+  private nonisolated class EventChannelTestsPigeonCodecReader: FlutterStandardReader {
+    override func readValue(ofType type: UInt8) -> Any? {
+      return pigeonReadValue(ofType: type)
+    }
   }
+#else
+  private class EventChannelTestsPigeonCodecReader: FlutterStandardReader {
+    override func readValue(ofType type: UInt8) -> Any? {
+      return pigeonReadValue(ofType: type)
+    }
+  }
+#endif
 
-  nonisolated override func readValue(ofType type: UInt8) -> Any? {
+extension EventChannelTestsPigeonCodecReader {
+  fileprivate nonisolated func pigeonReadValue(ofType type: UInt8) -> Any? {
     switch type {
     case 129:
       let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
@@ -776,12 +969,22 @@ private class EventChannelTestsPigeonCodecReader: FlutterStandardReader {
   }
 }
 
-private class EventChannelTestsPigeonCodecWriter: FlutterStandardWriter {
-  nonisolated override init(data: NSMutableData) {
-    super.init(data: data)
+#if compiler(>=6.2)
+  private nonisolated class EventChannelTestsPigeonCodecWriter: FlutterStandardWriter {
+    override func writeValue(_ value: Any) {
+      pigeonWriteValue(value)
+    }
   }
+#else
+  private class EventChannelTestsPigeonCodecWriter: FlutterStandardWriter {
+    override func writeValue(_ value: Any) {
+      pigeonWriteValue(value)
+    }
+  }
+#endif
 
-  nonisolated override func writeValue(_ value: Any) {
+extension EventChannelTestsPigeonCodecWriter {
+  fileprivate nonisolated func pigeonWriteValue(_ value: Any) {
     if let value = value as? EventEnum {
       super.writeByte(129)
       super.writeValue(value.rawValue)
@@ -930,57 +1133,127 @@ class PigeonEventSink<ReturnType> {
 
 }
 
+/// A typed channel for communicating with the Flutter application using asynchronous event streams.
 @MainActor
-class StreamIntsStreamHandler: PigeonEventChannelWrapper<Int64> {
-  static func register(
-    with messenger: FlutterBinaryMessenger,
-    instanceName: String = "",
-    streamHandler: StreamIntsStreamHandler
-  ) {
+class StreamIntsEventChannel {
+  private let channel: FlutterEventChannel
+
+  init(messenger: FlutterBinaryMessenger, instanceName: String = "") {
     var channelName = "dev.flutter.pigeon.pigeon_integration_tests.EventChannelMethods.streamInts"
     if !instanceName.isEmpty {
       channelName += ".\(instanceName)"
     }
-    let internalStreamHandler = PigeonStreamHandler<Int64>(wrapper: streamHandler)
-    let channel = FlutterEventChannel(
+    channel = FlutterEventChannel(
       name: channelName, binaryMessenger: messenger, codec: eventChannelTestsPigeonMethodCodec)
-    channel.setStreamHandler(internalStreamHandler)
+  }
+
+  /// Sets the stream handler for this channel, replacing any previous handler.
+  ///
+  /// Pass `nil` to remove the event channel registration.
+  func setStreamHandler(_ streamHandler: StreamIntsStreamHandler?) {
+    let internalHandler = streamHandler.map({ PigeonStreamHandler<Int64>(wrapper: $0) })
+    channel.setStreamHandler(internalHandler)
+  }
+}
+
+@MainActor
+class StreamIntsStreamHandler: PigeonEventChannelWrapper<Int64> {
+  /// Creates and returns a new event channel that calls the provided stream handler.
+  ///
+  /// The returned channel can be stored to allow changing or removing the stream handler.
+  /// If the handler will not be changed for the lifetime of the engine associated with the messenger,
+  /// the return value can be ignored.
+  @discardableResult static func register(
+    with messenger: FlutterBinaryMessenger,
+    instanceName: String = "",
+    streamHandler: StreamIntsStreamHandler
+  ) -> StreamIntsEventChannel {
+    let channel = StreamIntsEventChannel(messenger: messenger, instanceName: instanceName)
+    channel.setStreamHandler(streamHandler)
+    return channel
+  }
+}
+
+/// A typed channel for communicating with the Flutter application using asynchronous event streams.
+@MainActor
+class StreamEventsEventChannel {
+  private let channel: FlutterEventChannel
+
+  init(messenger: FlutterBinaryMessenger, instanceName: String = "") {
+    var channelName = "dev.flutter.pigeon.pigeon_integration_tests.EventChannelMethods.streamEvents"
+    if !instanceName.isEmpty {
+      channelName += ".\(instanceName)"
+    }
+    channel = FlutterEventChannel(
+      name: channelName, binaryMessenger: messenger, codec: eventChannelTestsPigeonMethodCodec)
+  }
+
+  /// Sets the stream handler for this channel, replacing any previous handler.
+  ///
+  /// Pass `nil` to remove the event channel registration.
+  func setStreamHandler(_ streamHandler: StreamEventsStreamHandler?) {
+    let internalHandler = streamHandler.map({ PigeonStreamHandler<PlatformEvent>(wrapper: $0) })
+    channel.setStreamHandler(internalHandler)
   }
 }
 
 @MainActor
 class StreamEventsStreamHandler: PigeonEventChannelWrapper<PlatformEvent> {
-  static func register(
+  /// Creates and returns a new event channel that calls the provided stream handler.
+  ///
+  /// The returned channel can be stored to allow changing or removing the stream handler.
+  /// If the handler will not be changed for the lifetime of the engine associated with the messenger,
+  /// the return value can be ignored.
+  @discardableResult static func register(
     with messenger: FlutterBinaryMessenger,
     instanceName: String = "",
     streamHandler: StreamEventsStreamHandler
-  ) {
-    var channelName = "dev.flutter.pigeon.pigeon_integration_tests.EventChannelMethods.streamEvents"
-    if !instanceName.isEmpty {
-      channelName += ".\(instanceName)"
-    }
-    let internalStreamHandler = PigeonStreamHandler<PlatformEvent>(wrapper: streamHandler)
-    let channel = FlutterEventChannel(
-      name: channelName, binaryMessenger: messenger, codec: eventChannelTestsPigeonMethodCodec)
-    channel.setStreamHandler(internalStreamHandler)
+  ) -> StreamEventsEventChannel {
+    let channel = StreamEventsEventChannel(messenger: messenger, instanceName: instanceName)
+    channel.setStreamHandler(streamHandler)
+    return channel
   }
 }
 
+/// A typed channel for communicating with the Flutter application using asynchronous event streams.
 @MainActor
-class StreamConsistentNumbersStreamHandler: PigeonEventChannelWrapper<Int64> {
-  static func register(
-    with messenger: FlutterBinaryMessenger,
-    instanceName: String = "",
-    streamHandler: StreamConsistentNumbersStreamHandler
-  ) {
+class StreamConsistentNumbersEventChannel {
+  private let channel: FlutterEventChannel
+
+  init(messenger: FlutterBinaryMessenger, instanceName: String = "") {
     var channelName =
       "dev.flutter.pigeon.pigeon_integration_tests.EventChannelMethods.streamConsistentNumbers"
     if !instanceName.isEmpty {
       channelName += ".\(instanceName)"
     }
-    let internalStreamHandler = PigeonStreamHandler<Int64>(wrapper: streamHandler)
-    let channel = FlutterEventChannel(
+    channel = FlutterEventChannel(
       name: channelName, binaryMessenger: messenger, codec: eventChannelTestsPigeonMethodCodec)
-    channel.setStreamHandler(internalStreamHandler)
+  }
+
+  /// Sets the stream handler for this channel, replacing any previous handler.
+  ///
+  /// Pass `nil` to remove the event channel registration.
+  func setStreamHandler(_ streamHandler: StreamConsistentNumbersStreamHandler?) {
+    let internalHandler = streamHandler.map({ PigeonStreamHandler<Int64>(wrapper: $0) })
+    channel.setStreamHandler(internalHandler)
+  }
+}
+
+@MainActor
+class StreamConsistentNumbersStreamHandler: PigeonEventChannelWrapper<Int64> {
+  /// Creates and returns a new event channel that calls the provided stream handler.
+  ///
+  /// The returned channel can be stored to allow changing or removing the stream handler.
+  /// If the handler will not be changed for the lifetime of the engine associated with the messenger,
+  /// the return value can be ignored.
+  @discardableResult static func register(
+    with messenger: FlutterBinaryMessenger,
+    instanceName: String = "",
+    streamHandler: StreamConsistentNumbersStreamHandler
+  ) -> StreamConsistentNumbersEventChannel {
+    let channel = StreamConsistentNumbersEventChannel(
+      messenger: messenger, instanceName: instanceName)
+    channel.setStreamHandler(streamHandler)
+    return channel
   }
 }

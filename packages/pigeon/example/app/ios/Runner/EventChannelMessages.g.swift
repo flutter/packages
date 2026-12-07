@@ -142,16 +142,31 @@ private nonisolated func nilOrValue<T>(_ value: Any?) -> T? {
   return value as! T?
 }
 
-/// Generated class from Pigeon that represents data sent in messages.
-/// This protocol should not be extended by any user class outside of the generated file.
-protocol PlatformEvent {
+#if compiler(>=6.2)
+  /// Generated class from Pigeon that represents data sent in messages.
+  /// This protocol should not be extended by any user class outside of the generated file.
+  nonisolated protocol PlatformEvent {
+  }
+#else
+  /// Generated class from Pigeon that represents data sent in messages.
+  /// This protocol should not be extended by any user class outside of the generated file.
+  protocol PlatformEvent {
+  }
+#endif
 
-}
+#if compiler(>=6.2)
+  /// Generated class from Pigeon that represents data sent in messages.
+  nonisolated struct IntEvent: PlatformEvent, Hashable, CustomStringConvertible {
+    var data: Int64
+  }
+#else
+  /// Generated class from Pigeon that represents data sent in messages.
+  struct IntEvent: PlatformEvent, Hashable, CustomStringConvertible {
+    var data: Int64
+  }
+#endif
 
-/// Generated class from Pigeon that represents data sent in messages.
-struct IntEvent: PlatformEvent, Hashable, CustomStringConvertible {
-  nonisolated var data: Int64
-
+extension IntEvent {
   // swift-format-ignore: AlwaysUseLowerCamelCase
   nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> IntEvent? {
     let data = pigeonVar_list[0] as! Int64
@@ -182,10 +197,19 @@ struct IntEvent: PlatformEvent, Hashable, CustomStringConvertible {
   }
 }
 
-/// Generated class from Pigeon that represents data sent in messages.
-struct StringEvent: PlatformEvent, Hashable, CustomStringConvertible {
-  nonisolated var data: String
+#if compiler(>=6.2)
+  /// Generated class from Pigeon that represents data sent in messages.
+  nonisolated struct StringEvent: PlatformEvent, Hashable, CustomStringConvertible {
+    var data: String
+  }
+#else
+  /// Generated class from Pigeon that represents data sent in messages.
+  struct StringEvent: PlatformEvent, Hashable, CustomStringConvertible {
+    var data: String
+  }
+#endif
 
+extension StringEvent {
   // swift-format-ignore: AlwaysUseLowerCamelCase
   nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> StringEvent? {
     let data = pigeonVar_list[0] as! String
@@ -216,12 +240,22 @@ struct StringEvent: PlatformEvent, Hashable, CustomStringConvertible {
   }
 }
 
-private class EventChannelMessagesPigeonCodecReader: FlutterStandardReader {
-  nonisolated override init(data: Data) {
-    super.init(data: data)
+#if compiler(>=6.2)
+  private nonisolated class EventChannelMessagesPigeonCodecReader: FlutterStandardReader {
+    override func readValue(ofType type: UInt8) -> Any? {
+      return pigeonReadValue(ofType: type)
+    }
   }
+#else
+  private class EventChannelMessagesPigeonCodecReader: FlutterStandardReader {
+    override func readValue(ofType type: UInt8) -> Any? {
+      return pigeonReadValue(ofType: type)
+    }
+  }
+#endif
 
-  nonisolated override func readValue(ofType type: UInt8) -> Any? {
+extension EventChannelMessagesPigeonCodecReader {
+  fileprivate nonisolated func pigeonReadValue(ofType type: UInt8) -> Any? {
     switch type {
     case 129:
       return IntEvent.fromList(self.readValue() as! [Any?])
@@ -233,12 +267,22 @@ private class EventChannelMessagesPigeonCodecReader: FlutterStandardReader {
   }
 }
 
-private class EventChannelMessagesPigeonCodecWriter: FlutterStandardWriter {
-  nonisolated override init(data: NSMutableData) {
-    super.init(data: data)
+#if compiler(>=6.2)
+  private nonisolated class EventChannelMessagesPigeonCodecWriter: FlutterStandardWriter {
+    override func writeValue(_ value: Any) {
+      pigeonWriteValue(value)
+    }
   }
+#else
+  private class EventChannelMessagesPigeonCodecWriter: FlutterStandardWriter {
+    override func writeValue(_ value: Any) {
+      pigeonWriteValue(value)
+    }
+  }
+#endif
 
-  nonisolated override func writeValue(_ value: Any) {
+extension EventChannelMessagesPigeonCodecWriter {
+  fileprivate nonisolated func pigeonWriteValue(_ value: Any) {
     if let value = value as? IntEvent {
       super.writeByte(129)
       super.writeValue(value.toList())
@@ -360,20 +404,43 @@ class PigeonEventSink<ReturnType> {
 
 }
 
+/// A typed channel for communicating with the Flutter application using asynchronous event streams.
 @MainActor
-class StreamEventsStreamHandler: PigeonEventChannelWrapper<PlatformEvent> {
-  static func register(
-    with messenger: FlutterBinaryMessenger,
-    instanceName: String = "",
-    streamHandler: StreamEventsStreamHandler
-  ) {
+class StreamEventsEventChannel {
+  private let channel: FlutterEventChannel
+
+  init(messenger: FlutterBinaryMessenger, instanceName: String = "") {
     var channelName = "dev.flutter.pigeon.pigeon_example_package.EventChannelMethods.streamEvents"
     if !instanceName.isEmpty {
       channelName += ".\(instanceName)"
     }
-    let internalStreamHandler = PigeonStreamHandler<PlatformEvent>(wrapper: streamHandler)
-    let channel = FlutterEventChannel(
+    channel = FlutterEventChannel(
       name: channelName, binaryMessenger: messenger, codec: eventChannelMessagesPigeonMethodCodec)
-    channel.setStreamHandler(internalStreamHandler)
+  }
+
+  /// Sets the stream handler for this channel, replacing any previous handler.
+  ///
+  /// Pass `nil` to remove the event channel registration.
+  func setStreamHandler(_ streamHandler: StreamEventsStreamHandler?) {
+    let internalHandler = streamHandler.map({ PigeonStreamHandler<PlatformEvent>(wrapper: $0) })
+    channel.setStreamHandler(internalHandler)
+  }
+}
+
+@MainActor
+class StreamEventsStreamHandler: PigeonEventChannelWrapper<PlatformEvent> {
+  /// Creates and returns a new event channel that calls the provided stream handler.
+  ///
+  /// The returned channel can be stored to allow changing or removing the stream handler.
+  /// If the handler will not be changed for the lifetime of the engine associated with the messenger,
+  /// the return value can be ignored.
+  @discardableResult static func register(
+    with messenger: FlutterBinaryMessenger,
+    instanceName: String = "",
+    streamHandler: StreamEventsStreamHandler
+  ) -> StreamEventsEventChannel {
+    let channel = StreamEventsEventChannel(messenger: messenger, instanceName: instanceName)
+    channel.setStreamHandler(streamHandler)
+    return channel
   }
 }

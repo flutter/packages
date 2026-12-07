@@ -109,11 +109,11 @@ final class ${swiftInstanceManagerClassName(options)}${options.strictConcurrency
   private ${nonisolated}static let minHostCreatedIdentifier: Int64 = 65536
 
   private ${nonisolated}let lockQueue = DispatchQueue(label: "${swiftInstanceManagerClassName(options)}")
-  private ${nonisolated}let identifiers: NSMapTable<AnyObject, NSNumber> = NSMapTable(
+  private ${unsafeNonisolated}let identifiers: NSMapTable<AnyObject, NSNumber> = NSMapTable(
     keyOptions: [.weakMemory, .objectPointerPersonality], valueOptions: .strongMemory)
-  private ${nonisolated}let weakInstances: NSMapTable<NSNumber, AnyObject> = NSMapTable(
+  private ${unsafeNonisolated}let weakInstances: NSMapTable<NSNumber, AnyObject> = NSMapTable(
     keyOptions: .strongMemory, valueOptions: [.weakMemory, .objectPointerPersonality])
-  private ${nonisolated}let strongInstances: NSMapTable<NSNumber, AnyObject> = NSMapTable(
+  private ${unsafeNonisolated}let strongInstances: NSMapTable<NSNumber, AnyObject> = NSMapTable(
     keyOptions: .strongMemory, valueOptions: [.strongMemory, .objectPointerPersonality])
   private ${nonisolated}let finalizerDelegate: ${instanceManagerFinalizerDelegateName(options)}
   private ${unsafeNonisolated}var nextIdentifier: Int64 = minHostCreatedIdentifier
