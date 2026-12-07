@@ -131,7 +131,7 @@ public class ImagePickerDelegateTest {
 
     Uri mockUri = mock(Uri.class);
     when(mockUri.toString()).thenReturn("content://media/external/images/media/1");
-      when(mockUri.getScheme()).thenReturn("content");
+    when(mockUri.getScheme()).thenReturn("content");
     when(mockIntent.getData()).thenReturn(mockUri);
   }
 
@@ -1113,7 +1113,7 @@ public class ImagePickerDelegateTest {
     ClipData.Item mockItem = mock(ClipData.Item.class);
     Uri mockUri = mock(Uri.class);
     when(mockUri.toString()).thenReturn("content://media/external/images/media/1");
-      when(mockUri.getScheme()).thenReturn("content");
+    when(mockUri.getScheme()).thenReturn("content");
     when(mockItem.getUri()).thenReturn(mockUri);
     when(mockClipData.getItemCount()).thenReturn(1);
     when(mockClipData.getItemAt(0)).thenReturn(mockItem);
@@ -1360,74 +1360,61 @@ public class ImagePickerDelegateTest {
     assertTrue(callbackCalled[0]);
   }
 
-    @Test
-    public void shouldResizeImages_withQualityLessThan100_returnsTrue() {
-        Mockito.doAnswer(
-                        invocation -> {
-                            ((Runnable) invocation.getArgument(0)).run();
-                            return null;
-                        })
-                .when(mockExecutor)
-                .execute(any(Runnable.class));
-        when(cache.getSavedDimensionsMap()).thenReturn(Map.of(ImagePickerCache.MAP_KEY_IMAGE_QUALITY, 50));
-        ImagePickerDelegate delegate =
-                createDelegateWithPendingCallbackAndOptions(
-                        null,
-                        null,
-                        null);
-        assertTrue(delegate.shouldResizeImages());
-    }
+  @Test
+  public void shouldResizeImages_withQualityLessThan100_returnsTrue() {
+    Mockito.doAnswer(
+            invocation -> {
+              ((Runnable) invocation.getArgument(0)).run();
+              return null;
+            })
+        .when(mockExecutor)
+        .execute(any(Runnable.class));
+    when(cache.getSavedDimensionsMap())
+        .thenReturn(Map.of(ImagePickerCache.MAP_KEY_IMAGE_QUALITY, 50));
+    ImagePickerDelegate delegate = createDelegateWithPendingCallbackAndOptions(null, null, null);
+    assertTrue(delegate.shouldResizeImages());
+  }
 
-    @Test
-    public void shouldResizeImages_withMaxHeight_returnsTrue() {
-        Mockito.doAnswer(
-                        invocation -> {
-                            ((Runnable) invocation.getArgument(0)).run();
-                            return null;
-                        })
-                .when(mockExecutor)
-                .execute(any(Runnable.class));
-        when(cache.getSavedDimensionsMap()).thenReturn(Map.of(ImagePickerCache.MAP_KEY_MAX_HEIGHT, 100.0));
-        ImagePickerDelegate delegate =
-                createDelegateWithPendingCallbackAndOptions(
-                        null,
-                        null,
-                        null);
-        assertTrue(delegate.shouldResizeImages());
-    }
+  @Test
+  public void shouldResizeImages_withMaxHeight_returnsTrue() {
+    Mockito.doAnswer(
+            invocation -> {
+              ((Runnable) invocation.getArgument(0)).run();
+              return null;
+            })
+        .when(mockExecutor)
+        .execute(any(Runnable.class));
+    when(cache.getSavedDimensionsMap())
+        .thenReturn(Map.of(ImagePickerCache.MAP_KEY_MAX_HEIGHT, 100.0));
+    ImagePickerDelegate delegate = createDelegateWithPendingCallbackAndOptions(null, null, null);
+    assertTrue(delegate.shouldResizeImages());
+  }
 
-    @Test
-    public void shouldResizeImages_withMaxWidth_returnsTrue() {
-        Mockito.doAnswer(
-                        invocation -> {
-                            ((Runnable) invocation.getArgument(0)).run();
-                            return null;
-                        })
-                .when(mockExecutor)
-                .execute(any(Runnable.class));
-        when(cache.getSavedDimensionsMap()).thenReturn(Map.of(ImagePickerCache.MAP_KEY_MAX_WIDTH, 100.0));
-        ImagePickerDelegate delegate =
-                createDelegateWithPendingCallbackAndOptions(
-                        null,
-                        null,
-                        null);
-        assertTrue(delegate.shouldResizeImages());
-    }
+  @Test
+  public void shouldResizeImages_withMaxWidth_returnsTrue() {
+    Mockito.doAnswer(
+            invocation -> {
+              ((Runnable) invocation.getArgument(0)).run();
+              return null;
+            })
+        .when(mockExecutor)
+        .execute(any(Runnable.class));
+    when(cache.getSavedDimensionsMap())
+        .thenReturn(Map.of(ImagePickerCache.MAP_KEY_MAX_WIDTH, 100.0));
+    ImagePickerDelegate delegate = createDelegateWithPendingCallbackAndOptions(null, null, null);
+    assertTrue(delegate.shouldResizeImages());
+  }
 
-    @Test
-    public void shouldResizeImages_withoutDimensions_returnsFalse() {
-        Mockito.doAnswer(
-                        invocation -> {
-                            ((Runnable) invocation.getArgument(0)).run();
-                            return null;
-                        })
-                .when(mockExecutor)
-                .execute(any(Runnable.class));
-        ImagePickerDelegate delegate =
-                createDelegateWithPendingCallbackAndOptions(
-                        null,
-                        null,
-                        null);
-        assertFalse(delegate.shouldResizeImages());
-    }
+  @Test
+  public void shouldResizeImages_withoutDimensions_returnsFalse() {
+    Mockito.doAnswer(
+            invocation -> {
+              ((Runnable) invocation.getArgument(0)).run();
+              return null;
+            })
+        .when(mockExecutor)
+        .execute(any(Runnable.class));
+    ImagePickerDelegate delegate = createDelegateWithPendingCallbackAndOptions(null, null, null);
+    assertFalse(delegate.shouldResizeImages());
+  }
 }

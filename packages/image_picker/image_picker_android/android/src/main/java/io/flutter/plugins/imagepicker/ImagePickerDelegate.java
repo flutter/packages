@@ -747,7 +747,8 @@ public class ImagePickerDelegate
           return null;
         }
         final String path;
-        if (ContentResolver.SCHEME_CONTENT.equals(uri.getScheme()) && (isVideo || !copyImagesToTempDirectories)) {
+        if (ContentResolver.SCHEME_CONTENT.equals(uri.getScheme())
+            && (isVideo || !copyImagesToTempDirectories)) {
           path = uri.toString();
         } else {
           path = fileUtils.getPathFromUri(activity, uri);
@@ -764,7 +765,8 @@ public class ImagePickerDelegate
       boolean isVideo = mimeType != null && mimeType.startsWith("video/");
 
       final String path;
-      if (ContentResolver.SCHEME_CONTENT.equals(uri.getScheme()) && (isVideo || !copyImagesToTempDirectories)) {
+      if (ContentResolver.SCHEME_CONTENT.equals(uri.getScheme())
+          && (isVideo || !copyImagesToTempDirectories)) {
         path = uri.toString();
       } else {
         path = fileUtils.getPathFromUri(activity, uri);
@@ -954,7 +956,8 @@ public class ImagePickerDelegate
       if (!dimensionsMap.isEmpty()) {
         maxWidth = (Double) dimensionsMap.get(ImagePickerCache.MAP_KEY_MAX_WIDTH);
         maxHeight = (Double) dimensionsMap.get(ImagePickerCache.MAP_KEY_MAX_HEIGHT);
-        final Integer intQuality = (Integer) dimensionsMap.get(ImagePickerCache.MAP_KEY_IMAGE_QUALITY);
+        final Integer intQuality =
+            (Integer) dimensionsMap.get(ImagePickerCache.MAP_KEY_IMAGE_QUALITY);
         quality = intQuality != null ? intQuality.longValue() : null;
       }
     }

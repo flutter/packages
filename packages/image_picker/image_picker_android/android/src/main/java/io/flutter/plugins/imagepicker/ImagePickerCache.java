@@ -132,7 +132,7 @@ class ImagePickerCache {
     Map<String, Object> resultMap = new HashMap<>();
 
     final SharedPreferences prefs =
-            context.getSharedPreferences(SHARED_PREFERENCES_NAME, Context.MODE_PRIVATE);
+        context.getSharedPreferences(SHARED_PREFERENCES_NAME, Context.MODE_PRIVATE);
     if (prefs.contains(SHARED_PREFERENCE_MAX_WIDTH_KEY)) {
       final long maxWidthValue = prefs.getLong(SHARED_PREFERENCE_MAX_WIDTH_KEY, 0);
       resultMap.put(MAP_KEY_MAX_WIDTH, Double.longBitsToDouble(maxWidthValue));
