@@ -378,6 +378,46 @@ public class ImagePickerDelegateTest {
   }
 
   @Test
+  public void takeImageWithCamera_grantsReadAndWriteUriPermissionsExplicitly() {
+    when(mockPermissionManager.isPermissionGranted(Manifest.permission.CAMERA)).thenReturn(true);
+
+    ImagePickerDelegate delegate = createDelegate();
+    delegate.takeImageWithCamera(
+        DEFAULT_IMAGE_OPTIONS, ResultCompat.asCompatCallback(reply -> null));
+
+    ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
+    verify(mockActivity)
+        .startActivityForResult(
+            intentCaptor.capture(), eq(ImagePickerDelegate.REQUEST_CODE_TAKE_IMAGE_WITH_CAMERA));
+    assertGrantsReadAndWriteUriPermissions(intentCaptor.getValue());
+  }
+
+  @Test
+  public void takeVideoWithCamera_grantsReadAndWriteUriPermissionsExplicitly() {
+    when(mockPermissionManager.isPermissionGranted(Manifest.permission.CAMERA)).thenReturn(true);
+
+    ImagePickerDelegate delegate = createDelegate();
+    delegate.takeVideoWithCamera(
+        DEFAULT_VIDEO_OPTIONS, ResultCompat.asCompatCallback(reply -> null));
+
+    ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
+    verify(mockActivity)
+        .startActivityForResult(
+            intentCaptor.capture(), eq(ImagePickerDelegate.REQUEST_CODE_TAKE_VIDEO_WITH_CAMERA));
+    assertGrantsReadAndWriteUriPermissions(intentCaptor.getValue());
+  }
+
+  private static void assertGrantsReadAndWriteUriPermissions(Intent intent) {
+    int flags = intent.getFlags();
+    assertTrue(
+        "Expected FLAG_GRANT_READ_URI_PERMISSION",
+        (flags & Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0);
+    assertTrue(
+        "Expected FLAG_GRANT_WRITE_URI_PERMISSION",
+        (flags & Intent.FLAG_GRANT_WRITE_URI_PERMISSION) != 0);
+  }
+
+  @Test
   public void takeImageWithCamera_writesImageToCacheDirectory() {
     when(mockPermissionManager.isPermissionGranted(Manifest.permission.CAMERA)).thenReturn(true);
 

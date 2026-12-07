@@ -612,6 +612,10 @@ public class ImagePickerDelegate
 
   @SuppressWarnings("QueryPermissionsNeeded")
   private void grantUriPermissions(Intent intent, Uri imageUri) {
+    // Apps targeting Android 18 (API 38) no longer get these grants implicitly for capture
+    // intents, and package visibility can hide the camera app from the query below.
+    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+
     PackageManager packageManager = activity.getPackageManager();
     List<ResolveInfo> compatibleActivities;
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
