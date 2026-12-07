@@ -1810,6 +1810,7 @@ class _BaselineAlignedStack
   final Widget editableText;
   final Widget? placeholder;
   final bool placeholderVisible;
+
   @override
   Iterable<_BaselineAlignedStackSlot> get slots => _BaselineAlignedStackSlot.values;
 
@@ -1964,32 +1965,35 @@ class _RenderBaselineAlignedStack extends RenderBox
     );
 
     assert(placeholder != null || placeholderBaselineValue == null);
-    final Offset baselineDiff = placeholderBaselineValue != null
-        ? Offset(0.0, editableTextBaselineValue - placeholderBaselineValue)
-        : Offset.zero;
     final verticalAlignment = Alignment(0.0, textAlignVertical.y);
 
-    editableTextParentData.offset = verticalAlignment.alongOffset(
-      size - editableText.size as Offset,
-    );
-    // Baseline-align the placeholder to the editable text.
-    placeholderParentData?.offset = editableTextParentData.offset + baselineDiff;
-
     if (placeholderVisible && placeholder != null && placeholderParentData != null) {
-      final double overflowBottom =
-          (placeholderParentData.offset.dy + placeholder.size.height) - size.height;
-      if (overflowBottom > 0.0) {
-        placeholderParentData.offset = placeholderParentData.offset.translate(0.0, -overflowBottom);
-        editableTextParentData.offset = editableTextParentData.offset.translate(
-          0.0,
-          -overflowBottom,
-        );
-      }
-      if (placeholderParentData.offset.dy < 0.0) {
-        final double overflowTop = -placeholderParentData.offset.dy;
-        placeholderParentData.offset = placeholderParentData.offset.translate(0.0, overflowTop);
-        editableTextParentData.offset = editableTextParentData.offset.translate(0.0, overflowTop);
-      }
+      final double maxAscent = math.max(editableTextBaselineValue, placeholderBaselineValue!);
+      final double editableTextDescent = editableText.size.height - editableTextBaselineValue;
+      final double placeholderDescent = placeholder.size.height - placeholderBaselineValue;
+      final double combinedHeight = maxAscent + math.max(editableTextDescent, placeholderDescent);
+      final double groupTopDy = verticalAlignment
+          .alongOffset(Offset(0.0, size.height - combinedHeight))
+          .dy;
+      final double editableTextDy = (groupTopDy + maxAscent - editableTextBaselineValue).clamp(
+        0.0,
+        math.max(0.0, size.height - editableText.size.height),
+      );
+      final double placeholderDy = (groupTopDy + maxAscent - placeholderBaselineValue).clamp(
+        0.0,
+        math.max(0.0, size.height - placeholder.size.height),
+      );
+      editableTextParentData.offset = Offset(0.0, editableTextDy);
+      placeholderParentData.offset = Offset(0.0, placeholderDy);
+    } else {
+      final Offset baselineDiff = placeholderBaselineValue != null
+          ? Offset(0.0, editableTextBaselineValue - placeholderBaselineValue)
+          : Offset.zero;
+      editableTextParentData.offset = verticalAlignment.alongOffset(
+        size - editableText.size as Offset,
+      );
+      // Baseline-align the placeholder to the editable text.
+      placeholderParentData?.offset = editableTextParentData.offset + baselineDiff;
     }
   }
 

@@ -10294,11 +10294,21 @@ void main() {
     final Rect editableTextRect = tester.getRect(find.byType(EditableText));
     expect(editableTextRect.top, greaterThanOrEqualTo(updatedFieldRect.top));
     expect(editableTextRect.bottom, lessThanOrEqualTo(updatedFieldRect.bottom));
+
+    // Clearing text restores placeholder without overflowing.
+    await tester.enterText(find.byType(CupertinoTextField), '');
+    await tester.pump();
+
+    final Rect clearedFieldRect = tester.getRect(find.byType(CupertinoTextField));
+    final Rect restoredPlaceholderRect = tester.getRect(find.text('1111\n222\n333'));
+    expect(restoredPlaceholderRect.top, greaterThanOrEqualTo(clearedFieldRect.top));
+    expect(restoredPlaceholderRect.bottom, lessThanOrEqualTo(clearedFieldRect.bottom));
   });
 
   testWidgets(
     'Multiline placeholder with custom textAlignVertical does not overflow CupertinoTextField when maxLines is null',
     (WidgetTester tester) async {
+      const defaultPadding = 7.0;
       for (final alignment in const <TextAlignVertical>[
         TextAlignVertical.top,
         TextAlignVertical.center,
@@ -10325,7 +10335,102 @@ void main() {
 
         expect(placeholderRect.top, greaterThanOrEqualTo(textFieldRect.top));
         expect(placeholderRect.bottom, lessThanOrEqualTo(textFieldRect.bottom));
+
+        switch (alignment) {
+          case TextAlignVertical.top:
+            expect(placeholderRect.top, textFieldRect.top + defaultPadding);
+          case TextAlignVertical.center:
+            expect(placeholderRect.center.dy, textFieldRect.center.dy);
+          case TextAlignVertical.bottom:
+            expect(placeholderRect.bottom, textFieldRect.bottom - defaultPadding);
+        }
       }
+
+      // Larger placeholderStyle with TextAlignVertical.top aligns placeholder to top edge.
+      await tester.pumpWidget(
+        const CupertinoApp(
+          home: Center(
+            child: SizedBox(
+              height: 200,
+              width: 200,
+              child: CupertinoTextField(
+                maxLines: null,
+                placeholder: '1111\n222\n333',
+                placeholderStyle: TextStyle(fontSize: 40),
+                style: TextStyle(fontSize: 10),
+                textAlignVertical: TextAlignVertical.top,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final Rect textFieldRect = tester.getRect(find.byType(CupertinoTextField));
+      final Rect placeholderRect = tester.getRect(find.text('1111\n222\n333'));
+      final Rect editableTextRect = tester.getRect(find.byType(EditableText));
+      expect(placeholderRect.top, textFieldRect.top + defaultPadding);
+      expect(placeholderRect.bottom, lessThanOrEqualTo(textFieldRect.bottom));
+      expect(editableTextRect.top, greaterThanOrEqualTo(textFieldRect.top));
+      expect(editableTextRect.bottom, lessThanOrEqualTo(textFieldRect.bottom));
+    },
+  );
+
+  testWidgets(
+    'EditableText and placeholder stay within constrained CupertinoTextField with differing font sizes',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const CupertinoApp(
+          home: Center(
+            child: SizedBox(
+              height: 60,
+              width: 200,
+              child: CupertinoTextField(
+                maxLines: null,
+                placeholder: '1\n2\n3\n4',
+                style: TextStyle(fontSize: 40),
+                placeholderStyle: TextStyle(fontSize: 10),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      Rect textFieldRect = tester.getRect(find.byType(CupertinoTextField));
+      Rect editableTextRect = tester.getRect(find.byType(EditableText));
+      Rect placeholderRect = tester.getRect(find.text('1\n2\n3\n4'));
+
+      expect(placeholderRect.top, greaterThanOrEqualTo(textFieldRect.top));
+      expect(placeholderRect.bottom, lessThanOrEqualTo(textFieldRect.bottom));
+      expect(editableTextRect.top, greaterThanOrEqualTo(textFieldRect.top));
+      expect(editableTextRect.bottom, lessThanOrEqualTo(textFieldRect.bottom));
+
+      // Symmetric case: larger placeholderStyle than style under tight height constraint.
+      await tester.pumpWidget(
+        const CupertinoApp(
+          home: Center(
+            child: SizedBox(
+              height: 60,
+              width: 200,
+              child: CupertinoTextField(
+                minLines: 4,
+                maxLines: 6,
+                placeholder: 'hint',
+                style: TextStyle(fontSize: 10),
+                placeholderStyle: TextStyle(fontSize: 40),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      textFieldRect = tester.getRect(find.byType(CupertinoTextField));
+      editableTextRect = tester.getRect(find.byType(EditableText));
+      placeholderRect = tester.getRect(find.text('hint'));
+
+      expect(placeholderRect.top, greaterThanOrEqualTo(textFieldRect.top));
+      expect(placeholderRect.bottom, lessThanOrEqualTo(textFieldRect.bottom));
+      expect(editableTextRect.top, greaterThanOrEqualTo(textFieldRect.top));
+      expect(editableTextRect.bottom, lessThanOrEqualTo(textFieldRect.bottom));
     },
   );
 
