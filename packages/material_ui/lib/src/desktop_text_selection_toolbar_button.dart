@@ -7,7 +7,9 @@ import 'package:flutter/widgets.dart';
 import 'colors.dart';
 import 'constants.dart';
 import 'text_button.dart';
+import 'text_button_theme.dart';
 import 'theme.dart';
+import 'theme_data.dart';
 
 const TextStyle _kToolbarButtonFontStyle = TextStyle(
   inherit: false,
@@ -59,18 +61,26 @@ class DesktopTextSelectionToolbarButton extends StatelessWidget {
 
     return SizedBox(
       width: double.infinity,
-      child: TextButton(
-        style: TextButton.styleFrom(
-          alignment: Alignment.centerLeft,
-          enabledMouseCursor: SystemMouseCursors.basic,
-          disabledMouseCursor: SystemMouseCursors.basic,
-          foregroundColor: foregroundColor,
-          shape: const RoundedRectangleBorder(),
-          minimumSize: const Size(kMinInteractiveDimension, 36.0),
-          padding: _kToolbarButtonPadding,
+      child: TextButtonTheme(
+        // DesktopTextSelectionToolbarButton relies on Material 3 TextButton
+        // defaults for density, tap target size, and disabled background color.
+        data: TextButtonThemeData(
+          style: TextButtonTheme.of(context).style,
+          variant: StyleVariant.material3,
         ),
-        onPressed: onPressed,
-        child: child,
+        child: TextButton(
+          style: TextButton.styleFrom(
+            alignment: Alignment.centerLeft,
+            enabledMouseCursor: SystemMouseCursors.basic,
+            disabledMouseCursor: SystemMouseCursors.basic,
+            foregroundColor: foregroundColor,
+            shape: const RoundedRectangleBorder(),
+            minimumSize: const Size(kMinInteractiveDimension, 36.0),
+            padding: _kToolbarButtonPadding,
+          ),
+          onPressed: onPressed,
+          child: child,
+        ),
       ),
     );
   }

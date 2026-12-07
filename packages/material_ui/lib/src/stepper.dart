@@ -15,8 +15,10 @@ import 'material.dart';
 import 'material_localizations.dart';
 import 'material_state.dart';
 import 'text_button.dart';
+import 'text_button_theme.dart';
 import 'text_theme.dart';
 import 'theme.dart';
+import 'theme_data.dart';
 
 // TODO(dragostis): Missing functionality:
 //   * mobile horizontal mode with adding/removing steps
@@ -640,50 +642,63 @@ class _StepperState extends State<Stepper> with TickerProviderStateMixin {
       padding: const EdgeInsets.only(top: 16.0),
       child: SizedBox(
         height: 48.0,
-        child: Row(
-          // The Material spec no longer includes a Stepper widget. The continue
-          // and cancel button styles have been configured to match the original
-          // version of this widget.
-          children: <Widget>[
-            TextButton(
-              onPressed: widget.onStepContinue,
-              style: ButtonStyle(
-                foregroundColor: WidgetStateProperty.resolveWith<Color?>((Set<WidgetState> states) {
-                  return states.contains(WidgetState.disabled)
-                      ? null
-                      : (_isDark() ? colorScheme.onSurface : colorScheme.onPrimary);
-                }),
-                backgroundColor: WidgetStateProperty.resolveWith<Color?>((Set<WidgetState> states) {
-                  return _isDark() || states.contains(WidgetState.disabled)
-                      ? null
-                      : colorScheme.primary;
-                }),
-                padding: const MaterialStatePropertyAll<EdgeInsetsGeometry>(buttonPadding),
-                shape: const MaterialStatePropertyAll<OutlinedBorder>(buttonShape),
-              ),
-              child: Text(
-                themeData.useMaterial3
-                    ? localizations.continueButtonLabel
-                    : localizations.continueButtonLabel.toUpperCase(),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsetsDirectional.only(start: 8.0),
-              child: TextButton(
-                onPressed: widget.onStepCancel,
-                style: TextButton.styleFrom(
-                  foregroundColor: cancelColor,
-                  padding: buttonPadding,
-                  shape: buttonShape,
+        child: TextButtonTheme(
+          // Stepper's Continue and Cancel buttons rely on Material 3 TextButton
+          // defaults for density, tap target size, and disabled background
+          // color.
+          data: TextButtonThemeData(
+            style: TextButtonTheme.of(context).style,
+            variant: StyleVariant.material3,
+          ),
+          child: Row(
+            // The Material spec no longer includes a Stepper widget. The continue
+            // and cancel button styles have been configured to match the original
+            // version of this widget.
+            children: <Widget>[
+              TextButton(
+                onPressed: widget.onStepContinue,
+                style: ButtonStyle(
+                  foregroundColor: WidgetStateProperty.resolveWith<Color?>((
+                    Set<WidgetState> states,
+                  ) {
+                    return states.contains(WidgetState.disabled)
+                        ? null
+                        : (_isDark() ? colorScheme.onSurface : colorScheme.onPrimary);
+                  }),
+                  backgroundColor: WidgetStateProperty.resolveWith<Color?>((
+                    Set<WidgetState> states,
+                  ) {
+                    return _isDark() || states.contains(WidgetState.disabled)
+                        ? null
+                        : colorScheme.primary;
+                  }),
+                  padding: const MaterialStatePropertyAll<EdgeInsetsGeometry>(buttonPadding),
+                  shape: const MaterialStatePropertyAll<OutlinedBorder>(buttonShape),
                 ),
                 child: Text(
                   themeData.useMaterial3
-                      ? localizations.cancelButtonLabel
-                      : localizations.cancelButtonLabel.toUpperCase(),
+                      ? localizations.continueButtonLabel
+                      : localizations.continueButtonLabel.toUpperCase(),
                 ),
               ),
-            ),
-          ],
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 8.0),
+                child: TextButton(
+                  onPressed: widget.onStepCancel,
+                  style: TextButton.styleFrom(
+                    foregroundColor: cancelColor,
+                    padding: buttonPadding,
+                    shape: buttonShape,
+                  ),
+                  child: Text(
+                    themeData.useMaterial3
+                        ? localizations.cancelButtonLabel
+                        : localizations.cancelButtonLabel.toUpperCase(),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
