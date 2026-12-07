@@ -9,42 +9,42 @@ import io.flutter.embedding.engine.plugins.FlutterPlugin.FlutterPluginBinding
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 
-/** Native portion of the Android platform implementation of the file_selector plugin.  */
+/** Native portion of the Android platform implementation of the file_selector plugin. */
 class FileSelectorAndroidPlugin : FlutterPlugin, ActivityAware {
-    private var fileSelectorApi: FileSelectorApiImpl? = null
-    private var pluginBinding: FlutterPluginBinding? = null
+  private var fileSelectorApi: FileSelectorApiImpl? = null
+  private var pluginBinding: FlutterPluginBinding? = null
 
-    override fun onAttachedToEngine(binding: FlutterPluginBinding) {
-        pluginBinding = binding
-    }
+  override fun onAttachedToEngine(binding: FlutterPluginBinding) {
+    pluginBinding = binding
+  }
 
-    override fun onDetachedFromEngine(binding: FlutterPluginBinding) {
-        pluginBinding = null
-    }
+  override fun onDetachedFromEngine(binding: FlutterPluginBinding) {
+    pluginBinding = null
+  }
 
-    override fun onAttachedToActivity(binding: ActivityPluginBinding) {
-        fileSelectorApi = FileSelectorApiImpl(binding)
-        setUp(pluginBinding!!.getBinaryMessenger(), fileSelectorApi)
-    }
+  override fun onAttachedToActivity(binding: ActivityPluginBinding) {
+    fileSelectorApi = FileSelectorApiImpl(binding)
+    setUp(pluginBinding!!.getBinaryMessenger(), fileSelectorApi)
+  }
 
-    override fun onDetachedFromActivityForConfigChanges() {
-        if (fileSelectorApi != null) {
-            fileSelectorApi!!.setActivityPluginBinding(null)
-        }
+  override fun onDetachedFromActivityForConfigChanges() {
+    if (fileSelectorApi != null) {
+      fileSelectorApi!!.setActivityPluginBinding(null)
     }
+  }
 
-    override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) {
-        if (fileSelectorApi != null) {
-            fileSelectorApi!!.setActivityPluginBinding(binding)
-        } else {
-            fileSelectorApi = FileSelectorApiImpl(binding)
-            setUp(pluginBinding!!.getBinaryMessenger(), fileSelectorApi)
-        }
+  override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) {
+    if (fileSelectorApi != null) {
+      fileSelectorApi!!.setActivityPluginBinding(binding)
+    } else {
+      fileSelectorApi = FileSelectorApiImpl(binding)
+      setUp(pluginBinding!!.getBinaryMessenger(), fileSelectorApi)
     }
+  }
 
-    override fun onDetachedFromActivity() {
-        if (fileSelectorApi != null) {
-            fileSelectorApi!!.setActivityPluginBinding(null)
-        }
+  override fun onDetachedFromActivity() {
+    if (fileSelectorApi != null) {
+      fileSelectorApi!!.setActivityPluginBinding(null)
     }
+  }
 }
