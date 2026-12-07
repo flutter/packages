@@ -4,8 +4,8 @@
 
 import AVFoundation
 import Testing
+
 @preconcurrency @testable import video_player_avfoundation
-import video_player_avfoundation_objc
 
 #if os(iOS)
   import Flutter
@@ -55,7 +55,7 @@ private let hlsAudioTestURI =
 
   @Test func playerForPlatformViewDoesNotRegisterTexture() async throws {
     let textureRegistry = TestTextureRegistry()
-    let stubDisplayLinkFactory = StubFVPDisplayLinkFactory()
+    let stubDisplayLinkFactory = StubDisplayLinkFactory()
     let videoPlayerPlugin = try createInitializedPlugin(
       displayLinkFactory: stubDisplayLinkFactory,
       textureRegistry: textureRegistry)
@@ -67,7 +67,7 @@ private let hlsAudioTestURI =
   }
 
   @Test func seekToWhilePausedStartsDisplayLinkTemporarily() async throws {
-    let stubDisplayLinkFactory = StubFVPDisplayLinkFactory()
+    let stubDisplayLinkFactory = StubDisplayLinkFactory()
     let mockVideoOutput = TestPixelBufferSource()
     let url = hlsTestURI
     // Display link and frame updater wire-up is currently done in VideoPlayerPlugin, so create
@@ -101,7 +101,7 @@ private let hlsAudioTestURI =
   }
 
   @Test func initStartsDisplayLinkTemporarily() async throws {
-    let stubDisplayLinkFactory = StubFVPDisplayLinkFactory()
+    let stubDisplayLinkFactory = StubDisplayLinkFactory()
     let mockVideoOutput = TestPixelBufferSource()
     let url = hlsTestURI
     let videoPlayerPlugin = try createInitializedPlugin(
@@ -128,7 +128,7 @@ private let hlsAudioTestURI =
   }
 
   @Test func seekToWhilePlayingDoesNotStopDisplayLink() async throws {
-    let stubDisplayLinkFactory = StubFVPDisplayLinkFactory()
+    let stubDisplayLinkFactory = StubDisplayLinkFactory()
     let mockVideoOutput = TestPixelBufferSource()
     let url = hlsTestURI
     let videoPlayerPlugin = try createInitializedPlugin(
@@ -158,7 +158,7 @@ private let hlsAudioTestURI =
   }
 
   @Test func pauseWhileWaitingForFrameDoesNotStopDisplayLink() async throws {
-    let stubDisplayLinkFactory = StubFVPDisplayLinkFactory()
+    let stubDisplayLinkFactory = StubDisplayLinkFactory()
     // Display link and frame updater wire-up is currently done in VideoPlayerPlugin, so create
     // the player via the plugin instead of directly to include that logic in the test.
     let videoPlayerPlugin = try createInitializedPlugin(displayLinkFactory: stubDisplayLinkFactory)
@@ -177,7 +177,7 @@ private let hlsAudioTestURI =
   }
 
   @Test func disposeWhilePlayingStopsDisplayLink() async throws {
-    let stubDisplayLinkFactory = StubFVPDisplayLinkFactory()
+    let stubDisplayLinkFactory = StubDisplayLinkFactory()
     let mockVideoOutput = TestPixelBufferSource()
     let videoPlayerPlugin = try createInitializedPlugin(
       avFactory: StubAVFactory(pixelBufferSource: mockVideoOutput),
@@ -218,18 +218,14 @@ private let hlsAudioTestURI =
     avPlayer.play()
 
     let eventSink: FlutterEventSink = { event in
-      guard let event = event as? [String: Any], let eventType = event["event"] as? String else {
-        return
-      }
-      if eventType == "bufferingEnd" {
+      if event is BufferingEndEvent {
         #expect(avPlayer.currentItem!.isPlaybackLikelyToKeepUp)
-      }
-      if eventType == "bufferingStart" {
+      } else if event is BufferingStartEvent {
         #expect(!avPlayer.currentItem!.isPlaybackLikelyToKeepUp)
       }
     }
-    (player.eventListener as? FlutterStreamHandler)?.onListen(
-      withArguments: nil, eventSink: eventSink)
+    (player.eventListener as? VideoEventsStreamHandler)?.onListen(
+      withArguments: nil, sink: PigeonEventSink(eventSink))
 
     // Load for a while to let some buffer events happen.
     try await Task.sleep(nanoseconds: 10 * 1_000_000_000)
@@ -486,14 +482,14 @@ private let hlsAudioTestURI =
 
     await withCheckedContinuation { continuation in
       // TODO(stuartmorgan): Update this test to instead use a mock listener, and add separate unit
-      // tests of FVPEventBridge.
+      // tests of EventBridge.
       let eventSink: FlutterEventSink = { event in
         if event is FlutterError {
           continuation.resume()
         }
       }
-      (player.eventListener as? FlutterStreamHandler)?.onListen(
-        withArguments: nil, eventSink: eventSink)
+      (player.eventListener as? VideoEventsStreamHandler)?.onListen(
+        withArguments: nil, sink: PigeonEventSink(eventSink))
     }
   }
 
@@ -517,7 +513,7 @@ private let hlsAudioTestURI =
 
   @Test func playerShouldNotDropEverySecondFrame() async throws {
     let textureRegistry = TestTextureRegistry()
-    let stubDisplayLinkFactory = StubFVPDisplayLinkFactory()
+    let stubDisplayLinkFactory = StubDisplayLinkFactory()
     let mockVideoOutput = TestPixelBufferSource()
     let videoPlayerPlugin = try createInitializedPlugin(
       avFactory: StubAVFactory(pixelBufferSource: mockVideoOutput),
@@ -935,17 +931,52 @@ private let hlsAudioTestURI =
     #expect(!frameDurationIsValid(CMTime.indefinite))
   }
 
+  @Test func apiBridgeHandlesPlayerDestruction() async throws {
+    weak var weakPlayer: VideoPlayer?
+    var apiBridge: VideoPlayerInstanceBridge?
+
+    let videoPlayerPlugin = try createInitializedPlugin(avFactory: StubAVFactory())
+
+    let identifier = try await videoPlayerPlugin.createPlatformViewPlayer(
+      options: CreationOptions(uri: mp4TestURI, httpHeaders: [:]))
+
+    // Simulation a temporary lifetime extension of the bridge, which can happen if an
+    // async Pigeon closure is executing when `dispose()` is called.
+    autoreleasepool {
+      let player = videoPlayerPlugin.playersByIdentifier[identifier]
+      weakPlayer = player
+      apiBridge = player?.hostApiBridge
+
+      player?.dispose()
+    }
+
+    // Wait for the weak pointer to be invalidated, indicating that the player has been deallocated.
+    let checkInterval = 0.1
+    let maxTries = Int64(30 / checkInterval)
+    for _ in 1...maxTries {
+      if weakPlayer == nil {
+        break
+      }
+      try await Task.sleep(nanoseconds: UInt64(checkInterval * 1_000_000_000))
+    }
+
+    #expect(weakPlayer == nil)
+    #expect(apiBridge != nil)
+    // Calling the bridge should return a placeholder value rather than crash.
+    #expect(try apiBridge?.getPosition() == 0)
+  }
+
   // MARK: - Helper Methods
 
   /// Creates a plugin with the given dependencies, and default stubs for any that aren't provided,
   /// then initializes it.
   private func createInitializedPlugin(
     avFactory: WrappedAVObjectFactory = StubAVFactory(),
-    displayLinkFactory: DisplayLinkFactory = StubFVPDisplayLinkFactory(),
+    displayLinkFactory: DisplayLinkFactory = StubDisplayLinkFactory(),
     binaryMessenger: FlutterBinaryMessenger = StubBinaryMessenger(),
     textureRegistry: FlutterTextureRegistry = TestTextureRegistry(),
-    viewProvider: FVPViewProvider = StubViewProvider(),
-    assetProvider: FVPAssetProvider = StubAssetProvider()
+    viewProvider: ViewProvider = StubViewProvider(),
+    assetProvider: AssetProvider = StubAssetProvider()
   ) throws -> VideoPlayerPlugin {
     let plugin = VideoPlayerPlugin(
       avFactory: avFactory,
