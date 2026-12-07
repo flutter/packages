@@ -41,6 +41,23 @@ void main() {
     return rotation;
   }
 
+  /// Returns the bounds of the shape that the indicator paints, before the
+  /// canvas is transformed to fit it to the indicator.
+  Rect paintedShapeBounds(WidgetTester tester) {
+    late Rect bounds;
+    expect(
+      find.byType(LoadingIndicator),
+      paints..something((Symbol methodName, List<dynamic> arguments) {
+        if (methodName != #drawPath) {
+          return false;
+        }
+        bounds = (arguments[0] as Path).getBounds();
+        return true;
+      }),
+    );
+    return bounds;
+  }
+
   ShapeDecoration? containerDecorationOf(WidgetTester tester) {
     final Finder finder = find.descendant(
       of: find.byType(LoadingIndicator),
@@ -61,10 +78,39 @@ void main() {
   });
 
   testWidgets('LoadingIndicator fills tight constraints', (WidgetTester tester) async {
+    /// Returns the translation and the scale of the canvas that the indicator
+    /// paints its shape with.
+    (Offset, double) paintedTransform() {
+      Offset? translation;
+      late double scale;
+      expect(
+        find.byType(LoadingIndicator),
+        paints..everything((Symbol methodName, List<dynamic> arguments) {
+          if (methodName == #translate) {
+            translation ??= Offset(arguments[0] as double, arguments[1] as double);
+          } else if (methodName == #scale) {
+            scale = arguments[0] as double;
+          }
+          return true;
+        }),
+      );
+      return (translation!, scale);
+    }
+
+    await tester.pumpWidget(
+      buildApp(const SizedBox.square(dimension: 100, child: LoadingIndicator.contained())),
+    );
+    final (_, double squareScale) = paintedTransform();
+
     await tester.pumpWidget(
       buildApp(const SizedBox(width: 200, height: 100, child: LoadingIndicator.contained())),
     );
     expect(tester.getSize(find.byType(LoadingIndicator)), const Size(200, 100));
+
+    // The shape is centered, and sized by the shortest side.
+    final (Offset translation, double scale) = paintedTransform();
+    expect(translation, const Offset(100, 50));
+    expect(scale, moreOrLessEquals(squareScale));
   });
 
   testWidgets('LoadingIndicator respects constraints', (WidgetTester tester) async {
@@ -139,6 +185,30 @@ void main() {
     expect(tester.hasRunningAnimations, isTrue);
   });
 
+  testWidgets('Indeterminate LoadingIndicator loops back to its first polygon', (
+    WidgetTester tester,
+  ) async {
+    // Each rectangle has its own aspect ratio, which tells which one is drawn.
+    await tester.pumpWidget(
+      buildApp(
+        LoadingIndicator(
+          polygons: <RoundedPolygon>[
+            RoundedPolygon.rectangle(width: 4, height: 1),
+            RoundedPolygon.rectangle(width: 1, height: 4),
+          ],
+        ),
+      ),
+    );
+    expect(paintedShapeBounds(tester).size.aspectRatio, moreOrLessEquals(4.0));
+
+    // Each morph takes 650ms, after which the next one starts.
+    await tester.pump(const Duration(milliseconds: 650));
+    expect(paintedShapeBounds(tester).size.aspectRatio, moreOrLessEquals(0.25));
+
+    await tester.pump(const Duration(milliseconds: 650));
+    expect(paintedShapeBounds(tester).size.aspectRatio, moreOrLessEquals(4.0));
+  });
+
   testWidgets('Indeterminate LoadingIndicator repaints without rebuilding', (
     WidgetTester tester,
   ) async {
@@ -184,6 +254,17 @@ void main() {
 
     await tester.pumpWidget(buildApp(const LoadingIndicator(value: -1.0)));
     expect(painterOf(tester).shouldRepaint(zeroPainter), isFalse);
+  });
+
+  testWidgets('LoadingIndicator clamps its semantics value', (WidgetTester tester) async {
+    final SemanticsHandle handle = tester.ensureSemantics();
+
+    await tester.pumpWidget(buildApp(const LoadingIndicator(value: 2.0)));
+    expect(tester.getSemantics(find.byType(LoadingIndicator)).value, '100');
+
+    await tester.pumpWidget(buildApp(const LoadingIndicator(value: -1.0)));
+    expect(tester.getSemantics(find.byType(LoadingIndicator)).value, '0');
+    handle.dispose();
   });
 
   testWidgets('A complete determinate LoadingIndicator turns indeterminate without a seam', (
@@ -321,6 +402,30 @@ void main() {
       ),
     );
     expect(painterOf(tester).shouldRepaint(endPainter), isTrue);
+  });
+
+  testWidgets('Determinate LoadingIndicator morphs through each of its polygons', (
+    WidgetTester tester,
+  ) async {
+    // Each rectangle has its own aspect ratio, which tells which one is drawn.
+    final polygons = <RoundedPolygon>[
+      RoundedPolygon.rectangle(width: 4, height: 1),
+      RoundedPolygon.rectangle(),
+      RoundedPolygon.rectangle(width: 1, height: 4),
+    ];
+
+    for (final (double value, double aspectRatio) in <(double, double)>[
+      (0.0, 4.0),
+      (0.5, 1.0),
+      (1.0, 0.25),
+    ]) {
+      await tester.pumpWidget(buildApp(LoadingIndicator(value: value, polygons: polygons)));
+      expect(
+        paintedShapeBounds(tester).size.aspectRatio,
+        moreOrLessEquals(aspectRatio),
+        reason: 'value: $value',
+      );
+    }
   });
 
   testWidgets('LoadingIndicator updates when its polygons list is changed in place', (
@@ -473,12 +578,14 @@ void main() {
 
   testWidgets('LoadingIndicator implements debugFillProperties', (WidgetTester tester) async {
     final builder = DiagnosticPropertiesBuilder();
-    const LoadingIndicator.contained(
+    final polygons = <RoundedPolygon>[MaterialShapes.square, MaterialShapes.heart];
+    LoadingIndicator.contained(
       value: 0.5,
-      color: Color(0xfffffff0),
-      containerColor: Color(0xfffffff1),
-      containerShape: CircleBorder(),
-      constraints: BoxConstraints.tightFor(width: 24, height: 24),
+      color: const Color(0xfffffff0),
+      containerColor: const Color(0xfffffff1),
+      containerShape: const CircleBorder(),
+      polygons: polygons,
+      constraints: const BoxConstraints.tightFor(width: 24, height: 24),
       semanticsLabel: 'label',
     ).debugFillProperties(builder);
 
@@ -492,6 +599,7 @@ void main() {
       'color: ${const Color(0xfffffff0)}',
       'containerColor: ${const Color(0xfffffff1)}',
       'containerShape: CircleBorder(BorderSide(width: 0.0, style: none))',
+      'polygons: ${polygons.join(', ')}',
       'constraints: BoxConstraints(w=24.0, h=24.0)',
       'semanticsLabel: "label"',
       'contained',
