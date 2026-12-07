@@ -559,25 +559,24 @@ void main() {
     });
 
     test('does not accept an invalid limit argument', () {
-      final Matcher throwsLimitArgumentError = throwsA(
-        isA<ArgumentError>()
-            .having((ArgumentError error) => error.name, 'name', 'limit')
-            .having((ArgumentError error) => error.message, 'message', 'cannot be lower than 2'),
+      final Matcher throwsLimitRangeError = throwsA(
+        isA<RangeError>()
+            .having((RangeError error) => error.name, 'name', 'limit')
       );
 
       expect(
         () => picker.pickMedia(options: const MediaPickerOptions(allowMultiple: true, limit: -1)),
-        throwsLimitArgumentError,
+        throwsLimitRangeError,
       );
 
       expect(
         () => picker.pickMedia(options: const MediaPickerOptions(allowMultiple: true, limit: 0)),
-        throwsLimitArgumentError,
+        throwsLimitRangeError,
       );
 
       expect(
         () => picker.pickMedia(options: const MediaPickerOptions(allowMultiple: true, limit: 1)),
-        throwsLimitArgumentError,
+        throwsLimitRangeError,
       );
     });
 

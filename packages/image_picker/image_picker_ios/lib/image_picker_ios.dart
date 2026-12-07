@@ -116,8 +116,8 @@ base class ImagePickerIOS extends ImagePickerPlatform {
       );
     }
 
-    if (limit != null && limit < 2) {
-      throw ArgumentError.value(limit, 'limit', 'cannot be lower than 2');
+    if (allowMultiple && limit != null && limit < 2) {
+      throw RangeError.range(limit, 2, null, 'limit');
     }
 
     final selectionOptions = MediaSelectionOptions(

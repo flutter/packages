@@ -127,6 +127,18 @@ base class ImagePickerAndroid extends ImagePickerPlatform {
 
   @override
   Future<List<XFile>> pickMedia({required MediaPickerOptions options}) async {
+    if (!options.allowMultiple && options.limit != null) {
+      throw ArgumentError.value(
+        options.allowMultiple,
+        'allowMultiple',
+        'cannot be false, when limit is not null',
+      );
+    }
+
+    if (options.allowMultiple && options.limit != null && options.limit! < 2) {
+      throw RangeError.range(options.limit!, 2, null, 'limit');
+    }
+
     return (await _hostApi.pickMedia(
       _mediaOptionsToMediaSelectionOptions(options),
       _mediaOptionsToGeneralOptions(options),
