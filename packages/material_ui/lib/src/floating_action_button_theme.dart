@@ -15,6 +15,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+import 'style_variant_lookup.dart';
 import 'theme.dart';
 import 'theme_data.dart';
 
@@ -459,26 +460,11 @@ class FloatingActionButtonTheme extends InheritedTheme {
   /// final StyleVariant variant = FloatingActionButtonTheme.variantOf(context);
   /// ```
   static StyleVariant variantOf(BuildContext context) {
-    InheritedElement? element = context
-        .getElementForInheritedWidgetOfExactType<FloatingActionButtonTheme>();
-    while (element != null) {
-      // Depend on every theme that is visited, so that a change to any of them
-      // rebuilds the dependent.
-      context.dependOnInheritedElement(element);
-      final StyleVariant? variant = (element.widget as FloatingActionButtonTheme).data.variant;
-      if (variant != null) {
-        return variant;
-      }
-      // Calling getElementForInheritedWidgetOfExactType on the element itself
-      // would return the same element, so continue the search from its parent.
-      Element? parent;
-      element.visitAncestorElements((Element ancestor) {
-        parent = ancestor;
-        return false;
-      });
-      element = parent?.getElementForInheritedWidgetOfExactType<FloatingActionButtonTheme>();
-    }
-    return Theme.of(context).floatingActionButtonTheme.variant ?? StyleVariant.material3;
+    return resolveStyleVariant<FloatingActionButtonTheme>(
+      context,
+      inheritedComponentVariant: (FloatingActionButtonTheme theme) => theme.data.variant,
+      themeDataComponentVariant: (ThemeData theme) => theme.floatingActionButtonTheme.variant,
+    );
   }
 
   @override
