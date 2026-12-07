@@ -19,7 +19,6 @@ dev_dependencies:
   cross_file_platform_interface: ^1.0.0
   flutter_test:
     sdk: flutter
-  web: ^1.1.0
 
 topics:
   - image-picker
