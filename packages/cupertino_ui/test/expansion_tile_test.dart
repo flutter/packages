@@ -549,6 +549,100 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Content'), findsOneWidget);
   });
+
+  testWidgets('Can be expanded by its controller while its route is covered', (
+    WidgetTester tester,
+  ) async {
+    final controller = ExpansibleController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      CupertinoApp(
+        initialRoute: '/detail',
+        routes: <String, WidgetBuilder>{
+          '/': (BuildContext context) => CupertinoPageScaffold(
+            child: CupertinoExpansionTile(
+              controller: controller,
+              title: const Text('Title'),
+              child: const Text('Content'),
+            ),
+          ),
+          '/detail': (BuildContext context) => const CupertinoPageScaffold(child: Text('Detail')),
+        },
+      ),
+    );
+
+    // The tile's route has never been laid out; it is laid out for the first
+    // time while the tile is already animating.
+    controller.expand();
+    await tester.pump();
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    await tester.pumpAndSettle();
+    expect(find.text('Content'), findsOneWidget);
+  });
+
+  testWidgets('Can be collapsed by its controller after being kept alive off screen mid-fade', (
+    WidgetTester tester,
+  ) async {
+    final controller = ExpansibleController();
+    addTearDown(controller.dispose);
+    final scrollController = ScrollController();
+    addTearDown(scrollController.dispose);
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: CupertinoPageScaffold(
+          child: ListView(
+            controller: scrollController,
+            children: <Widget>[
+              _KeepAlive(
+                child: CupertinoExpansionTile(
+                  controller: controller,
+                  title: const Text('Title'),
+                  child: const Text('Content'),
+                ),
+              ),
+              for (int i = 0; i < 50; i++) const SizedBox(height: 100),
+            ],
+          ),
+        ),
+      ),
+    );
+    controller.expand();
+    await tester.pump();
+    await tester.pump(expansionDuration ~/ 2);
+    scrollController.jumpTo(3000);
+    await tester.pumpAndSettle();
+
+    controller.collapse();
+    await tester.pump();
+    await tester.pump(expansionDuration ~/ 2);
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Content', skipOffstage: false).hitTestable(), findsNothing);
+    await tester.pumpAndSettle();
+  });
+}
+
+class _KeepAlive extends StatefulWidget {
+  const _KeepAlive({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_KeepAlive> createState() => _KeepAliveState();
+}
+
+class _KeepAliveState extends State<_KeepAlive> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
+  }
 }
 
 /// Mirrors [expanded] into its controller, the way a declarative parent would.

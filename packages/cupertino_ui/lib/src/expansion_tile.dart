@@ -259,7 +259,17 @@ class _CupertinoExpansionTileState extends State<CupertinoExpansionTile> {
             final BuildContext headerContext = _headerKey.currentContext!;
             final overlay = Overlay.of(headerContext).context.findRenderObject()! as RenderBox;
             final headerBox = headerContext.findRenderObject()! as RenderBox;
+            // A route that becomes visible for the first time can lay this tile
+            // out before the header has a size.
+            if (!headerBox.hasSize) {
+              return const SizedBox.shrink();
+            }
             final Offset headerOffset = headerBox.localToGlobal(Offset.zero, ancestor: overlay);
+            // A list that keeps this tile alive without painting it zeroes its
+            // paint transform, so the offset isn't finite.
+            if (!headerOffset.isFinite) {
+              return const SizedBox.shrink();
+            }
             return Positioned(
               top: headerOffset.dy + _kHeaderHeight,
               left: headerOffset.dx,
