@@ -43,7 +43,7 @@ base class MediaPickerOptions {
 
   /// Validates that all values are within required ranges.
   ///
-  /// Throws if limit is lower than 2,
+  /// Throws if limit is lower than 2 while allowMultiple is true,
   /// or allowMultiple is false and limit is not null.
   static void _validate({required bool allowMultiple, int? limit}) {
     if (!allowMultiple && limit != null) {
@@ -54,8 +54,8 @@ base class MediaPickerOptions {
       );
     }
 
-    if (limit != null && limit < 2) {
-      throw ArgumentError.value(limit, 'limit', 'cannot be lower than 2');
+    if (allowMultiple && limit != null && limit < 2) {
+      throw RangeError.range(limit, 2, null, 'limit');
     }
   }
 }
