@@ -21,20 +21,27 @@ void main() {
       constraints: BoxConstraints.tightFor(width: 24, height: 24),
     );
     expect(data.copyWith(), data);
+    expect(data.copyWith().hashCode, data.hashCode);
+
+    const otherData = LoadingIndicatorThemeData(
+      color: Color(0xFFFFFFF2),
+      containerColor: Color(0xFFFFFFF3),
+      containerShape: StadiumBorder(),
+      constraints: BoxConstraints.tightFor(width: 32, height: 32),
+    );
     expect(
-      data.copyWith(color: const Color(0xFFFFFFF2)),
-      const LoadingIndicatorThemeData(
-        color: Color(0xFFFFFFF2),
-        containerColor: Color(0xFFFFFFF1),
-        containerShape: CircleBorder(),
-        constraints: BoxConstraints.tightFor(width: 24, height: 24),
+      data.copyWith(
+        color: otherData.color,
+        containerColor: otherData.containerColor,
+        containerShape: otherData.containerShape,
+        constraints: otherData.constraints,
       ),
+      otherData,
     );
-    expect(data, isNot(data.copyWith(color: const Color(0xFFFFFFF2))));
-    expect(
-      data,
-      isNot(data.copyWith(constraints: const BoxConstraints.tightFor(width: 32, height: 32))),
-    );
+    expect(data, isNot(data.copyWith(color: otherData.color)));
+    expect(data, isNot(data.copyWith(containerColor: otherData.containerColor)));
+    expect(data, isNot(data.copyWith(containerShape: otherData.containerShape)));
+    expect(data, isNot(data.copyWith(constraints: otherData.constraints)));
   });
 
   test('LoadingIndicatorThemeData lerp special cases', () {
@@ -148,6 +155,80 @@ void main() {
 
     expect(globalTheme, themeData);
     expect(localTheme, localThemeData);
+  });
+
+  testWidgets('LoadingIndicatorTheme.wrap', (WidgetTester tester) async {
+    const color = Color(0xFFFFFFF0);
+    const Widget indicator = Center(child: LoadingIndicator(value: 0.5));
+    late BuildContext themedContext;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: LoadingIndicatorTheme(
+          data: const LoadingIndicatorThemeData(color: color),
+          child: Builder(
+            builder: (BuildContext context) {
+              themedContext = context;
+              return const SizedBox();
+            },
+          ),
+        ),
+      ),
+    );
+
+    // A route is built under the Navigator, outside of the LoadingIndicatorTheme,
+    // unless the theme is captured.
+    Navigator.of(themedContext).push<void>(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => InheritedTheme.captureAll(themedContext, indicator),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(LoadingIndicator), paints..path(color: color));
+
+    Navigator.of(themedContext).pop();
+    await tester.pumpAndSettle();
+
+    Navigator.of(themedContext)
+        .push<void>(MaterialPageRoute<void>(builder: (BuildContext context) => indicator));
+    await tester.pumpAndSettle();
+    expect(find.byType(LoadingIndicator), paints..path(color: ThemeData().colorScheme.primary));
+  });
+
+  testWidgets('LoadingIndicator repaints when the LoadingIndicatorTheme changes', (
+    WidgetTester tester,
+  ) async {
+    const color = Color(0xFFFFFFF0);
+    const otherColor = Color(0xFFFFFFF1);
+
+    Widget buildFrame(Color color) {
+      return MaterialApp(
+        home: Center(
+          child: LoadingIndicatorTheme(
+            data: LoadingIndicatorThemeData(color: color),
+            // The indicator is const, so it is only rebuilt when the theme
+            // notifies it of the change.
+            child: const LoadingIndicator(value: 0.5),
+          ),
+        ),
+      );
+    }
+
+    CustomPainter painterOf() {
+      return tester
+          .widget<CustomPaint>(
+            find.descendant(of: find.byType(LoadingIndicator), matching: find.byType(CustomPaint)),
+          )
+          .painter!;
+    }
+
+    await tester.pumpWidget(buildFrame(color));
+    final CustomPainter painter = painterOf();
+    expect(find.byType(LoadingIndicator), paints..path(color: color));
+
+    await tester.pumpWidget(buildFrame(otherColor));
+    expect(painterOf().shouldRepaint(painter), isTrue);
+    expect(find.byType(LoadingIndicator), paints..path(color: otherColor));
   });
 
   testWidgets('LoadingIndicatorTheme overrides the default colors and shape', (
