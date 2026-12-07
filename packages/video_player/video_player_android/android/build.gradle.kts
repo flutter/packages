@@ -61,7 +61,7 @@ android {
         implementation("androidx.media3:media3-exoplayer-smoothstreaming:${exoplayerVersion}")
         testImplementation("junit:junit:4.13.2")
         testImplementation("androidx.test:core:1.7.0")
-        testImplementation("org.mockito:mockito-core:5.24.0")
+        testImplementation("org.mockito:mockito-core:5.25.0")
         testImplementation("org.robolectric:robolectric:4.18")
         // Robolectric 4.17 added a JSR 305 @GuardedBy annotation to ShadowView (the
         // superclass of ShadowSurfaceView, used by PlatformVideoViewTest) without
