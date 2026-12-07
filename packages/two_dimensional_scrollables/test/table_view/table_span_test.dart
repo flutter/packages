@@ -187,6 +187,8 @@ void main() {
 
     testWidgets('Vertical main axis, vertical reversed', (WidgetTester tester) async {
       final table = TableView.builder(
+        // Pin cacheExtent so assertions do not depend on the framework default.
+        cacheExtent: 250.0,
         verticalDetails: ScrollableDetails.vertical(controller: verticalController, reverse: true),
         horizontalDetails: ScrollableDetails.horizontal(controller: horizontalController),
         rowCount: 10,
@@ -281,6 +283,8 @@ void main() {
 
     testWidgets('Vertical main axis, horizontal reversed', (WidgetTester tester) async {
       final table = TableView.builder(
+        // Pin cacheExtent so assertions do not depend on the framework default.
+        cacheExtent: 250.0,
         verticalDetails: ScrollableDetails.vertical(controller: verticalController),
         horizontalDetails: ScrollableDetails.horizontal(
           controller: horizontalController,
@@ -375,6 +379,8 @@ void main() {
 
     testWidgets('Vertical main axis, both reversed', (WidgetTester tester) async {
       final table = TableView.builder(
+        // Pin cacheExtent so assertions do not depend on the framework default.
+        cacheExtent: 250.0,
         verticalDetails: ScrollableDetails.vertical(controller: verticalController, reverse: true),
         horizontalDetails: ScrollableDetails.horizontal(
           controller: horizontalController,
@@ -475,6 +481,8 @@ void main() {
 
     testWidgets('Horizontal main axis, vertical reversed', (WidgetTester tester) async {
       final table = TableView.builder(
+        // Pin cacheExtent so assertions do not depend on the framework default.
+        cacheExtent: 250.0,
         mainAxis: Axis.horizontal,
         verticalDetails: ScrollableDetails.vertical(controller: verticalController, reverse: true),
         horizontalDetails: ScrollableDetails.horizontal(controller: horizontalController),
@@ -570,6 +578,8 @@ void main() {
 
     testWidgets('Horizontal main axis, horizontal reversed', (WidgetTester tester) async {
       final table = TableView.builder(
+        // Pin cacheExtent so assertions do not depend on the framework default.
+        cacheExtent: 250.0,
         mainAxis: Axis.horizontal,
         verticalDetails: ScrollableDetails.vertical(controller: verticalController),
         horizontalDetails: ScrollableDetails.horizontal(
@@ -665,6 +675,8 @@ void main() {
 
     testWidgets('Horizontal main axis, both reversed', (WidgetTester tester) async {
       final table = TableView.builder(
+        // Pin cacheExtent so assertions do not depend on the framework default.
+        cacheExtent: 250.0,
         mainAxis: Axis.horizontal,
         verticalDetails: ScrollableDetails.vertical(controller: verticalController, reverse: true),
         horizontalDetails: ScrollableDetails.horizontal(

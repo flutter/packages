@@ -1,6 +1,11 @@
 ## NEXT
 
+* Requires `override: allow breaking change` for PRs adding or modifying a
+  `version: major` pending changelog in batch-release packages, and adds
+  `--ignore-breaking-changes` (deprecating `--ignore-platform-interface-breaks`).
 * Exempts `test_apps/` from requiring version and changelog changes.
+* Applies the `build.gradle` version and changelog exemptions to `build.gradle.kts`.
+* Applies the diff-based version exemptions in `update-release-info --version=minimal`.
 * Fixes `dart-test --package-tags` not matching any packages when the
   repository is checked out into a directory named `packages`, as it is in CI.
 * Runs `chromedriver` for `drive-examples --run-chromedriver` on an
