@@ -5855,6 +5855,161 @@ void main() {
     expect(getIconStyle(tester, deleteIcon)?.color, iconColor);
   });
 
+  testWidgets('Chip resolves a WidgetStateColor iconTheme color for the avatar', (
+    WidgetTester tester,
+  ) async {
+    const IconData avatarIcon = Icons.person;
+    const defaultColor = Color(0xff0000ff);
+    const selectedColor = Color(0xff00ff00);
+    const disabledColor = Color(0xff888888);
+    const hoveredColor = Color(0xffff0000);
+
+    final iconTheme = IconThemeData(
+      color: WidgetStateColor.resolveWith((Set<WidgetState> states) {
+        if (states.contains(WidgetState.disabled)) {
+          return disabledColor;
+        }
+        if (states.contains(WidgetState.selected)) {
+          return selectedColor;
+        }
+        if (states.contains(WidgetState.hovered)) {
+          return hoveredColor;
+        }
+        return defaultColor;
+      }),
+    );
+
+    Widget buildChip({bool selected = false, bool enabled = true}) {
+      return wrapForChip(
+        child: Center(
+          child: FilterChip(
+            avatar: const Icon(avatarIcon),
+            iconTheme: iconTheme,
+            label: const Text('Label'),
+            selected: selected,
+            onSelected: enabled ? (bool value) {} : null,
+          ),
+        ),
+      );
+    }
+
+    await tester.pumpWidget(buildChip());
+    expect(getIconStyle(tester, avatarIcon)?.color, defaultColor);
+
+    final TestGesture gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await gesture.addPointer();
+    await gesture.moveTo(tester.getCenter(find.byType(FilterChip)));
+    await tester.pumpAndSettle();
+    expect(getIconStyle(tester, avatarIcon)?.color, hoveredColor);
+
+    await gesture.moveTo(Offset.zero);
+    await tester.pumpAndSettle();
+    expect(getIconStyle(tester, avatarIcon)?.color, defaultColor);
+
+    await tester.pumpWidget(buildChip(selected: true));
+    await tester.pumpAndSettle();
+    expect(getIconStyle(tester, avatarIcon)?.color, selectedColor);
+
+    await tester.pumpWidget(buildChip(enabled: false));
+    await tester.pumpAndSettle();
+    expect(getIconStyle(tester, avatarIcon)?.color, disabledColor);
+  });
+
+  testWidgets('Chip resolves a WidgetStateColor ChipThemeData.iconTheme color for all icons', (
+    WidgetTester tester,
+  ) async {
+    const IconData avatarIcon = Icons.person;
+    const IconData deleteIcon = Icons.clear;
+    const defaultColor = Color(0xff0000ff);
+    const selectedColor = Color(0xff00ff00);
+
+    Widget buildChip({bool selected = false}) {
+      return wrapForChip(
+        child: ChipTheme(
+          data: ChipThemeData(
+            iconTheme: IconThemeData(
+              color: WidgetStateColor.resolveWith((Set<WidgetState> states) {
+                return states.contains(WidgetState.selected) ? selectedColor : defaultColor;
+              }),
+            ),
+          ),
+          child: InputChip(
+            avatar: const Icon(avatarIcon),
+            deleteIcon: const Icon(deleteIcon),
+            label: const Text('Label'),
+            selected: selected,
+            onSelected: (bool value) {},
+            onDeleted: () {},
+          ),
+        ),
+      );
+    }
+
+    await tester.pumpWidget(buildChip());
+    expect(getIconStyle(tester, avatarIcon)?.color, defaultColor);
+    expect(getIconStyle(tester, deleteIcon)?.color, defaultColor);
+
+    await tester.pumpWidget(buildChip(selected: true));
+    await tester.pumpAndSettle();
+    expect(getIconStyle(tester, avatarIcon)?.color, selectedColor);
+    expect(getIconStyle(tester, deleteIcon)?.color, selectedColor);
+  });
+
+  testWidgets('Chip avatar keeps a plain iconTheme color in all states', (
+    WidgetTester tester,
+  ) async {
+    const IconData avatarIcon = Icons.person;
+    const iconColor = Color(0xffff00ff);
+
+    Widget buildChip({bool selected = false, bool enabled = true}) {
+      return wrapForChip(
+        child: FilterChip(
+          avatar: const Icon(avatarIcon),
+          iconTheme: const IconThemeData(color: iconColor),
+          label: const Text('Label'),
+          selected: selected,
+          onSelected: enabled ? (bool value) {} : null,
+        ),
+      );
+    }
+
+    await tester.pumpWidget(buildChip());
+    expect(getIconStyle(tester, avatarIcon)?.color, iconColor);
+
+    await tester.pumpWidget(buildChip(selected: true));
+    await tester.pumpAndSettle();
+    expect(getIconStyle(tester, avatarIcon)?.color, iconColor);
+
+    await tester.pumpWidget(buildChip(enabled: false));
+    await tester.pumpAndSettle();
+    expect(getIconStyle(tester, avatarIcon)?.color, iconColor);
+  });
+
+  testWidgets('RawChip applies iconTheme to the avatar when defaultProperties has no iconTheme', (
+    WidgetTester tester,
+  ) async {
+    const IconData avatarIcon = Icons.person;
+    const iconColor = Color(0xffff00ff);
+
+    await tester.pumpWidget(
+      wrapForChip(
+        child: const RawChip(
+          defaultProperties: ChipThemeData(
+            showCheckmark: true,
+            padding: EdgeInsets.all(4.0),
+            labelStyle: TextStyle(),
+          ),
+          iconTheme: IconThemeData(color: iconColor),
+          avatar: Icon(avatarIcon),
+          label: Text('Label'),
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(getIconStyle(tester, avatarIcon)?.color, iconColor);
+  });
+
   testWidgets('RawChip.deleteIconColor overrides iconTheme color', (WidgetTester tester) async {
     const iconColor = Color(0xffff00ff);
     const deleteIconColor = Color(0xffff00ff);

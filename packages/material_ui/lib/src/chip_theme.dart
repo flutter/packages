@@ -405,6 +405,9 @@ class ChipThemeData with Diagnosticable {
   /// Overrides the default for [ChipAttributes.iconTheme],
   /// the theme used for all icons in the chip.
   ///
+  /// The [IconThemeData.color] can be a [WidgetStateColor], in which case it is
+  /// resolved against the chip's current [WidgetState]s.
+  ///
   /// This property applies to [ActionChip], [Chip], [ChoiceChip],
   /// [FilterChip], [InputChip], [RawChip].
   final IconThemeData? iconTheme;
