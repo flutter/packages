@@ -88,25 +88,23 @@ internal constructor(
                 val uri = data.getData()
                 if (uri == null) {
                   // No data retrieved from opening file.
-                  completeWithError<FileResponse?>(
-                      callback, Exception("Failed to retrieve data from opening file."))
+                  callback(Result.failure(Exception("Failed to retrieve data from opening file.")))
                   return
                 }
 
                 val file = toFileResponse(uri)
                 if (file != null) {
-                  completeWithValue<FileResponse?>(callback, file)
+                  callback(Result.success(file))
                 } else {
-                  completeWithError<FileResponse?>(
-                      callback, Exception("Failed to read file: " + uri))
+                  callback(Result.failure(Exception("Failed to read file: " + uri)))
                 }
               } else {
-                completeWithValue<FileResponse?>(callback, null)
+                callback(Result.success(null))
               }
             }
           })
     } catch (exception: Exception) {
-      completeWithError<FileResponse?>(callback, exception)
+      callback(Result.failure(exception))
     }
   }
 
@@ -134,11 +132,9 @@ internal constructor(
                 if (uri != null) {
                   val file = toFileResponse(uri)
                   if (file != null) {
-                    completeWithValue<MutableList<FileResponse>?>(
-                        callback, mutableListOf<FileResponse>(file))
+                    callback(Result.success(mutableListOf<FileResponse>(file)))
                   } else {
-                    completeWithError<MutableList<FileResponse>>(
-                        callback, Exception("Failed to read file: " + uri))
+                    callback(Result.failure(Exception("Failed to read file: " + uri)))
                   }
                 }
 
@@ -153,20 +149,19 @@ internal constructor(
                     if (file != null) {
                       files.add(file)
                     } else {
-                      completeWithError<MutableList<FileResponse>>(
-                          callback, Exception("Failed to read file: " + uri))
+                      callback(Result.failure(Exception("Failed to read file: " + uri)))
                       return
                     }
                   }
-                  completeWithValue<MutableList<FileResponse?>?>(callback, files)
+                  callback(Result.success(files))
                 }
               } else {
-                completeWithValue<ArrayList<FileResponse>?>(callback, ArrayList<FileResponse?>())
+                callback(Result.success(ArrayList()))
               }
             }
           })
     } catch (exception: Exception) {
-      completeWithError<MutableList<FileResponse>>(callback, exception)
+      callback(Result.failure(exception))
     }
   }
 
@@ -187,8 +182,8 @@ internal constructor(
                 val uri = data.getData()
                 if (uri == null) {
                   // No data retrieved from opening directory.
-                  completeWithError<String?>(
-                      callback, Exception("Failed to retrieve data from opening directory."))
+                  callback(
+                      Result.failure(Exception("Failed to retrieve data from opening directory.")))
                   return
                 }
 
@@ -197,17 +192,17 @@ internal constructor(
                         uri, DocumentsContract.getTreeDocumentId(uri))
                 try {
                   val path = FileUtils.getPathFromUri(activityPluginBinding!!.getActivity(), docUri)
-                  completeWithValue<String?>(callback, path)
+                  callback(Result.success(path))
                 } catch (exception: UnsupportedOperationException) {
-                  completeWithError<String?>(callback, exception)
+                  callback(Result.failure(exception))
                 }
               } else {
-                completeWithValue<String?>(callback, null)
+                callback(Result.success(null))
               }
             }
           })
     } catch (exception: Exception) {
-      completeWithError<String?>(callback, exception)
+      callback(Result.failure(exception))
     }
   }
 
