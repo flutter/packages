@@ -1,3 +1,24 @@
+## 1.13.0
+
+- Fixes `DropdownButtonFormField` and `DropdownButton` with `isDense` clipping the selected item's text when the font is taller than its font size, or when the text scaling is nonlinear.
+- Adds Material 3 Expressive support and selectable states for OutlinedButton.
+- Adds `OutlinedButtonTheme.variantOf`, which returns the closest non-null `OutlinedButtonThemeData.variant`, or `StyleVariant.material3` if none is set.
+- Updates `ModalBottomSheetRoute` and `showModalBottomSheet` so dragging, flinging, or otherwise closing a modal bottom sheet now respects `PopScope` (and `WillPopScope`). When a pop is prevented (`canPop: false`), `onPopInvokedWithResult` is called with `didPop: false` and the sheet animates back to its open position instead of dismissing.
+- Fixes `OutlineInputBorder` appearing straight instead of rounded during the floating label animation by correctly resuming corner arcs when the gap ends inside a radius (ported from flutter/flutter#182910).
+- Fixes `RefreshIndicator` on Android not calling `onRefresh` when the drag is released after `onStatusChange` reports `RefreshIndicatorStatus.armed`. Android now triggers a refresh at the same pull distance as iOS.
+- Fixes `RefreshIndicator` staying armed when the drag moves back above the armed threshold. The status now returns to `RefreshIndicatorStatus.drag`, and releasing cancels the refresh.
+- Fixes `DropdownButton` menu not following the button when the window is resized.
+- Adds `Typography.material2025`, which provides Material 3 Expressive typography, along with the `Typography.englishLike2025`, `Typography.dense2025`, and `Typography.tall2025` geometry text themes.
+- Adds emphasized text styles to `TextTheme` (e.g. `TextTheme.titleMediumEmphasized`). These are only populated by `Typography.material2025`.
+- Adds the `Typography.mountainView`, `Typography.redmond`, `Typography.helsinki`, `Typography.cupertino`, and `Typography.redwoodCity` text themes, which provide each platform's typeface without color or geometry.
+- Changes the default `ThemeData.typography` to `Typography.material2025` when `ThemeData.useMaterial3` is true. The baseline text styles have the same values as before, but the default text theme now also includes the emphasized styles, and its `TextStyle.debugLabel`s change (e.g. `englishLike bodyMedium 2025`).
+- Adds Material 3 Expressive support and selectable states for FilledButton and FilledButton.tonal.
+- Adds `FilledButtonTheme.variantOf`, which returns the closest non-null `FilledButtonThemeData.variant`, or `StyleVariant.material3` if none is set.
+- Fixes outdated `MenuAnchor.childFocusNode` documentation that said the arrow keys move focus from the menu back to the anchor.
+- Fixes several errors in the `OutlinedButton` and `TextButton` documentation.
+- Documents why `TableRowInkWell` ink effects are hidden by an opaque `TableRow.decoration` color, and how to keep them visible.
+- Fixes `AppBar` changing to its scrolled-under appearance when content painted in an `Overlay`, such as `Autocomplete` options or a `MenuAnchor` menu, is scrolled.
+
 ## 1.12.0
 
 - Exposes a `Drawer` shown by a `DrawerController`, such as `Scaffold.drawer`, with the dialog semantics role, and always applies the default drawer label on the web so the drawer has an accessible name.
