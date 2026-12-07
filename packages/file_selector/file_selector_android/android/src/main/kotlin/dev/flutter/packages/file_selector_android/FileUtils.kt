@@ -211,11 +211,11 @@ object FileUtils {
       return null
     }
 
-    val badCharacters: Array<String?> = arrayOf<String>("..", "/")
+    val badCharacters: Array<String> = arrayOf<String>("..", "/")
     val segments = displayName.split("/".toRegex()).dropLastWhile { it.isEmpty() }.toTypedArray()
     var fileName = segments[segments.size - 1]
     for (suspString in badCharacters) {
-      fileName = fileName.replace(suspString!!, "_")
+      fileName = fileName.replace(suspString, "_")
     }
     return fileName
   }

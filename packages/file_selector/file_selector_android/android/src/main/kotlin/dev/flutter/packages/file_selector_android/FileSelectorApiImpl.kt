@@ -18,7 +18,6 @@ import io.flutter.plugin.common.PluginRegistry.ActivityResultListener
 import java.io.DataInputStream
 import java.io.IOException
 import java.io.InputStream
-import kotlin.jvm.functions.Function1
 
 class FileSelectorApiImpl
 @VisibleForTesting
@@ -70,7 +69,7 @@ internal constructor(
   override fun openFile(
       initialDirectory: String?,
       allowedTypes: FileTypes,
-      callback: Function1<in Result<FileResponse?>, Unit>
+      callback: (Result<FileResponse?>) -> Unit
   ) {
     val intent = objectFactory.newIntent(Intent.ACTION_OPEN_DOCUMENT)
     intent.addCategory(Intent.CATEGORY_OPENABLE)
@@ -111,7 +110,7 @@ internal constructor(
   override fun openFiles(
       initialDirectory: String?,
       allowedTypes: FileTypes,
-      callback: Function1<in Result<out MutableList<FileResponse>>, Unit>
+      callback: (Result<List<FileResponse>>) -> Unit
   ) {
     val intent = objectFactory.newIntent(Intent.ACTION_OPEN_DOCUMENT)
     intent.addCategory(Intent.CATEGORY_OPENABLE)
@@ -132,7 +131,7 @@ internal constructor(
                 if (uri != null) {
                   val file = toFileResponse(uri)
                   if (file != null) {
-                    callback(Result.success(mutableListOf<FileResponse>(file)))
+                    callback(Result.success(listOf(file)))
                   } else {
                     callback(Result.failure(Exception("Failed to read file: " + uri)))
                   }
@@ -141,8 +140,7 @@ internal constructor(
                 // Multiple files were returned.
                 val clipData = data.getClipData()
                 if (clipData != null) {
-                  val files: MutableList<FileResponse?> =
-                      ArrayList<FileResponse?>(clipData.getItemCount())
+                  val files: MutableList<FileResponse> = ArrayList(clipData.getItemCount())
                   for (i in 0 ..< clipData.getItemCount()) {
                     val clipItem = clipData.getItemAt(i)
                     val file = toFileResponse(clipItem.getUri())
@@ -156,7 +154,7 @@ internal constructor(
                   callback(Result.success(files))
                 }
               } else {
-                callback(Result.success(ArrayList()))
+                callback(Result.success(emptyList()))
               }
             }
           })
@@ -165,10 +163,7 @@ internal constructor(
     }
   }
 
-  override fun getDirectoryPath(
-      initialDirectory: String?,
-      callback: Function1<in Result<String?>, Unit>
-  ) {
+  override fun getDirectoryPath(initialDirectory: String?, callback: (Result<String?>) -> Unit) {
     val intent = objectFactory.newIntent(Intent.ACTION_OPEN_DOCUMENT_TREE)
     trySetInitialDirectory(intent, initialDirectory)
 
@@ -214,7 +209,7 @@ internal constructor(
   // mimeType based on the `mimeTypes` list and converts extensions to mimeTypes.
   // See https://developer.android.com/guide/components/intents-common#OpenFile
   private fun setMimeTypes(intent: Intent, allowedTypes: FileTypes) {
-    val allMimetypes: MutableSet<String?> = HashSet<String?>()
+    val allMimetypes: MutableSet<String> = HashSet()
     allMimetypes.addAll(allowedTypes.mimeTypes)
     allMimetypes.addAll(tryConvertExtensionsToMimetypes(allowedTypes.extensions))
 
@@ -224,21 +219,19 @@ internal constructor(
       intent.setType(allMimetypes.iterator().next())
     } else {
       intent.setType("*/*")
-      intent.putExtra(Intent.EXTRA_MIME_TYPES, allMimetypes.toTypedArray<String?>())
+      intent.putExtra(Intent.EXTRA_MIME_TYPES, allMimetypes.toTypedArray<String>())
     }
   }
 
   // Attempts to convert each extension to Android compatible mimeType. Logs a warning if an
   // extension could not be converted.
-  private fun tryConvertExtensionsToMimetypes(
-      extensions: MutableList<String?>
-  ): MutableList<String?> {
+  private fun tryConvertExtensionsToMimetypes(extensions: List<String>): List<String> {
     if (extensions.isEmpty()) {
-      return mutableListOf<String?>()
+      return emptyList()
     }
 
     val mimeTypeMap = MimeTypeMap.getSingleton()
-    val mimeTypes: MutableSet<String?> = HashSet<String?>()
+    val mimeTypes: MutableSet<String> = HashSet()
     for (extension in extensions) {
       val mimetype = mimeTypeMap.getMimeTypeFromExtension(extension)
       if (mimetype != null) {
@@ -248,7 +241,7 @@ internal constructor(
       }
     }
 
-    return ArrayList<String?>(mimeTypes)
+    return ArrayList<String>(mimeTypes)
   }
 
   private fun trySetInitialDirectory(intent: Intent, initialDirectory: String?) {
