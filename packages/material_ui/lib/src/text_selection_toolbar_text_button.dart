@@ -165,8 +165,8 @@ class TextSelectionToolbarTextButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
     return TextButtonTheme(
-      // TextSelectionToolbarTextButton relies on Material 3 TextButton defaults
-      // for density and tap target size.
+      // TextSelectionToolbarTextButton is not part of the Material 3 Expressive
+      // update, so preserve its Material 3 style.
       data: TextButtonThemeData(
         style: TextButtonTheme.of(context).style,
         variant: StyleVariant.material3,

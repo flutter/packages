@@ -643,9 +643,8 @@ class _StepperState extends State<Stepper> with TickerProviderStateMixin {
       child: SizedBox(
         height: 48.0,
         child: TextButtonTheme(
-          // Stepper's Continue and Cancel buttons rely on Material 3 TextButton
-          // defaults for density, tap target size, and disabled background
-          // color.
+          // Stepper is not part of the Material 3 Expressive update, so
+          // preserve its Material 3 button style.
           data: TextButtonThemeData(
             style: TextButtonTheme.of(context).style,
             variant: StyleVariant.material3,

@@ -62,8 +62,8 @@ class DesktopTextSelectionToolbarButton extends StatelessWidget {
     return SizedBox(
       width: double.infinity,
       child: TextButtonTheme(
-        // DesktopTextSelectionToolbarButton relies on Material 3 TextButton
-        // defaults for density, tap target size, and disabled background color.
+        // DesktopTextSelectionToolbarButton is not part of the Material 3
+        // Expressive update, so preserve its Material 3 style.
         data: TextButtonThemeData(
           style: TextButtonTheme.of(context).style,
           variant: StyleVariant.material3,
