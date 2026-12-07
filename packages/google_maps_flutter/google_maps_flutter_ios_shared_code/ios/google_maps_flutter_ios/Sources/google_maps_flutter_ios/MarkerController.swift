@@ -218,7 +218,7 @@ class MarkersController {
   func didTapMarker(withIdentifier identifier: String) -> Bool {
     guard let controller = markerIdentifierToController[identifier] else { return false }
     Task {
-      try? await eventDelegate?.didTapMarker(withIdentifier: identifier)
+      try await eventDelegate?.didTapMarker(withIdentifier: identifier)
     }
     return controller.consumeTapEvents
   }
@@ -226,7 +226,7 @@ class MarkersController {
   func didStartDraggingMarker(withIdentifier identifier: String, location: CLLocationCoordinate2D) {
     guard markerIdentifierToController[identifier] != nil else { return }
     Task {
-      try? await eventDelegate?.didStartDragForMarker(
+      try await eventDelegate?.didStartDragForMarker(
         withIdentifier: identifier,
         at: PlatformLatLng.make(from: location)
       )
@@ -236,7 +236,7 @@ class MarkersController {
   func didDragMarker(withIdentifier identifier: String, location: CLLocationCoordinate2D) {
     guard markerIdentifierToController[identifier] != nil else { return }
     Task {
-      try? await eventDelegate?.didDragMarker(
+      try await eventDelegate?.didDragMarker(
         withIdentifier: identifier,
         at: PlatformLatLng.make(from: location)
       )
@@ -246,7 +246,7 @@ class MarkersController {
   func didEndDraggingMarker(withIdentifier identifier: String, location: CLLocationCoordinate2D) {
     guard markerIdentifierToController[identifier] != nil else { return }
     Task {
-      try? await eventDelegate?.didEndDragForMarker(
+      try await eventDelegate?.didEndDragForMarker(
         withIdentifier: identifier,
         at: PlatformLatLng.make(from: location)
       )
@@ -256,7 +256,7 @@ class MarkersController {
   func didTapInfoWindowOfMarker(withIdentifier identifier: String) {
     if markerIdentifierToController[identifier] != nil {
       Task {
-        try? await eventDelegate?.didTapInfoWindowOfMarker(withIdentifier: identifier)
+        try await eventDelegate?.didTapInfoWindowOfMarker(withIdentifier: identifier)
       }
     }
   }

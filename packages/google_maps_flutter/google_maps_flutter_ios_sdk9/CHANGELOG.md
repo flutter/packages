@@ -1,7 +1,3 @@
-## 2.19.2
-
-* Explicitly ignores errors when sending map events to Dart.
-
 ## 2.19.1
 
 * Updates README to reflect that this is now the default endorsed iOS implementation.

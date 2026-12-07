@@ -1,6 +1,5 @@
-## 2.19.1
+## NEXT
 
-* Explicitly ignores errors when sending map events to Dart.
 * Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
 
 ## 2.19.0
