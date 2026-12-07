@@ -782,6 +782,9 @@ abstract class NativeInteropHostIntegrationCoreApi {
   int echoCallbackInt(int value);
 
   @asyncCallback
+  int echoCallbackIgnoringDuplicateCompletion(int value);
+
+  @asyncCallback
   String? echoCallbackNullableString(String? value);
 
   @asyncCallback

@@ -1,6 +1,6 @@
 ## 30.0.5
 
-* [swift] Fixes Swift FFI `@asyncCallback` host methods to enter on the calling thread in invocation order.
+* [swift] Fixes Swift FFI `@asyncCallback` host methods to enter on the calling thread in invocation order and ignore duplicate completions.
 
 ## 30.0.4
 

@@ -4652,6 +4652,37 @@ class _NativeInteropHostIntegrationCoreApiForNativeInterop
   }
 
   @override
+  Future<int> echoCallbackIgnoringDuplicateCompletion(int value) async {
+    try {
+      if (_jniApi != null) {
+        final JLong pigeonVar_res = await _jniApi.echoCallbackIgnoringDuplicateCompletion(value);
+        return pigeonVar_res.toDartInt(releaseOriginal: true);
+      } else if (_ffiApi != null) {
+        final pigeonVar_error = ffi_bridge.NativeInteropTestsError();
+        final Completer<int> pigeonVar_completer = Completer<int>();
+        _ffiApi.echoCallbackIgnoringDuplicateCompletionWithValue(
+          value,
+          wrappedError: pigeonVar_error,
+          completionHandler: ffi_bridge.ObjCBlock_ffiVoid_NSNumber.listener((
+            NSNumber? pigeonVar_res,
+          ) {
+            if (pigeonVar_error.code != null) {
+              pigeonVar_completer.completeError(_wrapFfiError(pigeonVar_error));
+            } else {
+              pigeonVar_completer.complete(pigeonVar_res!.longValue);
+            }
+          }),
+        );
+        return await pigeonVar_completer.future;
+      } else {
+        throw Exception('No JNI or FFI api available');
+      }
+    } on JThrowable catch (e) {
+      throw _wrapJniException(e);
+    }
+  }
+
+  @override
   Future<String?> echoCallbackNullableString(String? value) async {
     try {
       if (_jniApi != null) {

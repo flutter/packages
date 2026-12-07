@@ -3332,6 +3332,12 @@ void runPigeonNativeInteropIntegrationTests(TargetGenerator targetGenerator) {
       );
     });
 
+    testWidgets('ignores duplicate completions', (WidgetTester _) async {
+      final api = NativeInteropHostIntegrationCoreApiForNativeInterop.getInstance()!;
+      expect(await api.echoCallbackIgnoringDuplicateCompletion(42), 42);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+
     testWidgets('propagates a callback failure', (WidgetTester _) async {
       final api = NativeInteropHostIntegrationCoreApiForNativeInterop.getInstance()!;
       await expectLater(

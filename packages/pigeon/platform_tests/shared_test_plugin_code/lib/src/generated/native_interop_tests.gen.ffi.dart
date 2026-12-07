@@ -17633,6 +17633,24 @@ extension NativeInteropHostIntegrationCoreApiSetup$Methods
     );
   }
 
+  /// echoCallbackIgnoringDuplicateCompletionWithValue:wrappedError:completionHandler:
+  void echoCallbackIgnoringDuplicateCompletionWithValue(
+    int valueArg, {
+    required NativeInteropTestsError wrappedError,
+    required objc.ObjCBlock<ffi.Void Function(objc.NSNumber?)> completionHandler,
+  }) {
+    final _$$ref = object$.ref;
+    final _$$ref$1 = wrappedError.ref;
+    final _$$ref$2 = completionHandler.ref;
+    _objc_msgSend_1bf2hie(
+      _$$ref.pointer,
+      _sel_echoCallbackIgnoringDuplicateCompletionWithValue_wrappedError_completionHandler_,
+      valueArg,
+      _$$ref$1.pointer,
+      _$$ref$2.pointer,
+    );
+  }
+
   /// echoCallbackIntWithValue:wrappedError:completionHandler:
   void echoCallbackIntWithValue(
     int valueArg, {
@@ -30378,6 +30396,10 @@ late final _sel_echoBoolWithABool_wrappedError_ = objc.registerName(
 );
 late final _sel_echoCallbackAllTypesWithPigeonVar_args_wrappedError_completionHandler_ = objc
     .registerName("echoCallbackAllTypesWithPigeonVar_args:wrappedError:completionHandler:");
+late final _sel_echoCallbackIgnoringDuplicateCompletionWithValue_wrappedError_completionHandler_ =
+    objc.registerName(
+      "echoCallbackIgnoringDuplicateCompletionWithValue:wrappedError:completionHandler:",
+    );
 late final _sel_echoCallbackIntWithValue_wrappedError_completionHandler_ = objc.registerName(
   "echoCallbackIntWithValue:wrappedError:completionHandler:",
 );

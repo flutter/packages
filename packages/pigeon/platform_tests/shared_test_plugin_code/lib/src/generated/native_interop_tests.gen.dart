@@ -1571,6 +1571,8 @@ abstract class NativeInteropHostIntegrationCoreApiForNativeInterop {
 
   Future<int> echoCallbackInt(int value);
 
+  Future<int> echoCallbackIgnoringDuplicateCompletion(int value);
+
   Future<String?> echoCallbackNullableString(String? value);
 
   Future<NativeInteropAllTypes> echoCallbackAllTypes(NativeInteropAllTypes value);
@@ -3819,6 +3821,27 @@ class NativeInteropHostIntegrationCoreApi {
     }
     final pigeonVar_channelName =
         'dev.flutter.pigeon.pigeon_integration_tests.NativeInteropHostIntegrationCoreApi.echoCallbackInt$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[value]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as int;
+  }
+
+  Future<int> echoCallbackIgnoringDuplicateCompletion(int value) async {
+    if (_nativeInteropApi != null) {
+      return _nativeInteropApi.echoCallbackIgnoringDuplicateCompletion(value);
+    }
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.pigeon_integration_tests.NativeInteropHostIntegrationCoreApi.echoCallbackIgnoringDuplicateCompletion$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,

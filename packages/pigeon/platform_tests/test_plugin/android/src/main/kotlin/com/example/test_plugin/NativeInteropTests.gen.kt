@@ -1793,6 +1793,8 @@ interface NativeInteropHostIntegrationCoreApi {
 
   suspend fun echoCallbackInt(value: Long): Long
 
+  suspend fun echoCallbackIgnoringDuplicateCompletion(value: Long): Long
+
   suspend fun echoCallbackNullableString(value: String?): String?
 
   suspend fun echoCallbackAllTypes(value: NativeInteropAllTypes): NativeInteropAllTypes
@@ -3796,6 +3798,21 @@ private constructor(private val engineKey: Long) {
                 "NativeInteropHostIntegrationCoreApi has not been registered.")
     try {
       return pigeonVar_api.echoCallbackInt(value)
+    } catch (e: NativeInteropTestsError) {
+      throw NativeInteropTestsError(
+              e.code, e.message, NativeInteropTestsPigeonInteropCodec.encodeOrNull(e.details))
+          .apply { stackTrace = e.stackTrace }
+    }
+  }
+
+  suspend fun echoCallbackIgnoringDuplicateCompletion(value: Long): Long {
+    val pigeonVar_api =
+        this.api
+            ?: throw NativeInteropTestsError(
+                "unregistered-instance",
+                "NativeInteropHostIntegrationCoreApi has not been registered.")
+    try {
+      return pigeonVar_api.echoCallbackIgnoringDuplicateCompletion(value)
     } catch (e: NativeInteropTestsError) {
       throw NativeInteropTestsError(
               e.code, e.message, NativeInteropTestsPigeonInteropCodec.encodeOrNull(e.details))

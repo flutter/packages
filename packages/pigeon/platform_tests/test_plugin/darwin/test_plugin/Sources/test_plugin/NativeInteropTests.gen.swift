@@ -199,6 +199,23 @@ enum NativeInteropTestsPigeonInternalNumberType: Int {
   }
 }
 
+private final class PigeonOneShotCallback<Handler>: @unchecked Sendable {
+  private let lock = NSLock()
+  private var handler: Handler?
+
+  init(_ handler: Handler) {
+    self.handler = handler
+  }
+
+  func take() -> Handler? {
+    lock.lock()
+    defer { lock.unlock() }
+    let current = handler
+    handler = nil
+    return current
+  }
+}
+
 enum NativeInteropTestsPigeonInternal {
   static let defaultInstanceName = "PigeonDefaultClassName32uh4ui3lh445uh4h3l2l455g4y34u"
   static func isNullish(_ value: Any?) -> Bool {
@@ -4140,6 +4157,8 @@ protocol NativeInteropHostIntegrationCoreApi: AnyObject {
   func echoNamed(_ aNullableString: String?) throws -> String?
   func noopCallback(completion: @escaping (Result<Void, Error>) -> Void)
   func echoCallbackInt(value: Int64, completion: @escaping (Result<Int64, Error>) -> Void)
+  func echoCallbackIgnoringDuplicateCompletion(
+    value: Int64, completion: @escaping (Result<Int64, Error>) -> Void)
   func echoCallbackNullableString(
     value: String?, completion: @escaping (Result<String?, Error>) -> Void)
   func echoCallbackAllTypes(
@@ -6214,20 +6233,24 @@ protocol NativeInteropHostIntegrationCoreApi: AnyObject {
   ) {
     do {
       let activeApi = try resolveApi()
+      let once = PigeonOneShotCallback(completionHandler)
       activeApi.noopCallback(completion: { (result: Result<Void, Error>) in
+        guard let reply = once.take() else {
+          return
+        }
         switch result {
         case .success:
-          completionHandler()
+          reply()
         case .failure(let error as NativeInteropTestsError):
           wrappedError.code = error.code
           wrappedError.message = error.message
           wrappedError.details = error.details
-          completionHandler()
+          reply()
         case .failure(let error):
           wrappedError.code = "\(error)"
           wrappedError.message = "\(Swift.type(of: error))"
           wrappedError.details = "Stacktrace: \(Thread.callStackSymbols)"
-          completionHandler()
+          reply()
         }
       })
       return
@@ -6248,22 +6271,66 @@ protocol NativeInteropHostIntegrationCoreApi: AnyObject {
   ) {
     do {
       let activeApi = try resolveApi()
+      let once = PigeonOneShotCallback(completionHandler)
       activeApi.echoCallbackInt(
         value: valueArg,
         completion: { (result: Result<Int64, Error>) in
+          guard let reply = once.take() else {
+            return
+          }
           switch result {
           case .success(let res):
-            completionHandler(NSNumber(value: res))
+            reply(NSNumber(value: res))
           case .failure(let error as NativeInteropTestsError):
             wrappedError.code = error.code
             wrappedError.message = error.message
             wrappedError.details = error.details
-            completionHandler(nil)
+            reply(nil)
           case .failure(let error):
             wrappedError.code = "\(error)"
             wrappedError.message = "\(Swift.type(of: error))"
             wrappedError.details = "Stacktrace: \(Thread.callStackSymbols)"
-            completionHandler(nil)
+            reply(nil)
+          }
+        })
+      return
+    } catch let error as NativeInteropTestsError {
+      wrappedError.code = error.code
+      wrappedError.message = error.message
+      wrappedError.details = error.details
+    } catch let error {
+      wrappedError.code = "\(error)"
+      wrappedError.message = "\(Swift.type(of: error))"
+      wrappedError.details = "Stacktrace: \(Thread.callStackSymbols)"
+    }
+    completionHandler(nil)
+  }
+  @objc func echoCallbackIgnoringDuplicateCompletion(
+    value valueArg: Int64, wrappedError: NativeInteropTestsError,
+    completionHandler: @escaping (NSNumber?) -> Void
+  ) {
+    do {
+      let activeApi = try resolveApi()
+      let once = PigeonOneShotCallback(completionHandler)
+      activeApi.echoCallbackIgnoringDuplicateCompletion(
+        value: valueArg,
+        completion: { (result: Result<Int64, Error>) in
+          guard let reply = once.take() else {
+            return
+          }
+          switch result {
+          case .success(let res):
+            reply(NSNumber(value: res))
+          case .failure(let error as NativeInteropTestsError):
+            wrappedError.code = error.code
+            wrappedError.message = error.message
+            wrappedError.details = error.details
+            reply(nil)
+          case .failure(let error):
+            wrappedError.code = "\(error)"
+            wrappedError.message = "\(Swift.type(of: error))"
+            wrappedError.details = "Stacktrace: \(Thread.callStackSymbols)"
+            reply(nil)
           }
         })
       return
@@ -6284,22 +6351,26 @@ protocol NativeInteropHostIntegrationCoreApi: AnyObject {
   ) {
     do {
       let activeApi = try resolveApi()
+      let once = PigeonOneShotCallback(completionHandler)
       activeApi.echoCallbackNullableString(
         value: valueArg as String?,
         completion: { (result: Result<String?, Error>) in
+          guard let reply = once.take() else {
+            return
+          }
           switch result {
           case .success(let res):
-            completionHandler(res as NSString?)
+            reply(res as NSString?)
           case .failure(let error as NativeInteropTestsError):
             wrappedError.code = error.code
             wrappedError.message = error.message
             wrappedError.details = error.details
-            completionHandler(nil)
+            reply(nil)
           case .failure(let error):
             wrappedError.code = "\(error)"
             wrappedError.message = "\(Swift.type(of: error))"
             wrappedError.details = "Stacktrace: \(Thread.callStackSymbols)"
-            completionHandler(nil)
+            reply(nil)
           }
         })
       return
@@ -6324,22 +6395,26 @@ protocol NativeInteropHostIntegrationCoreApi: AnyObject {
       var reader = NativeInteropTestsPigeonInteropReader(pigeonVar_args)
       reader.readListHeader()
       let valueArg = reader.read(NativeInteropAllTypes.self)
+      let once = PigeonOneShotCallback(completionHandler)
       activeApi.echoCallbackAllTypes(
         value: valueArg,
         completion: { (result: Result<NativeInteropAllTypes, Error>) in
+          guard let reply = once.take() else {
+            return
+          }
           switch result {
           case .success(let res):
-            completionHandler(NativeInteropTestsPigeonInteropCodec.encodeOrNil(res))
+            reply(NativeInteropTestsPigeonInteropCodec.encodeOrNil(res))
           case .failure(let error as NativeInteropTestsError):
             wrappedError.code = error.code
             wrappedError.message = error.message
             wrappedError.details = error.details
-            completionHandler(nil)
+            reply(nil)
           case .failure(let error):
             wrappedError.code = "\(error)"
             wrappedError.message = "\(Swift.type(of: error))"
             wrappedError.details = "Stacktrace: \(Thread.callStackSymbols)"
-            completionHandler(nil)
+            reply(nil)
           }
         })
       return
@@ -6359,20 +6434,24 @@ protocol NativeInteropHostIntegrationCoreApi: AnyObject {
   ) {
     do {
       let activeApi = try resolveApi()
+      let once = PigeonOneShotCallback(completionHandler)
       activeApi.throwCallbackError(completion: { (result: Result<Void, Error>) in
+        guard let reply = once.take() else {
+          return
+        }
         switch result {
         case .success:
-          completionHandler()
+          reply()
         case .failure(let error as NativeInteropTestsError):
           wrappedError.code = error.code
           wrappedError.message = error.message
           wrappedError.details = error.details
-          completionHandler()
+          reply()
         case .failure(let error):
           wrappedError.code = "\(error)"
           wrappedError.message = "\(Swift.type(of: error))"
           wrappedError.details = "Stacktrace: \(Thread.callStackSymbols)"
-          completionHandler()
+          reply()
         }
       })
       return
@@ -6393,20 +6472,24 @@ protocol NativeInteropHostIntegrationCoreApi: AnyObject {
   ) {
     do {
       let activeApi = try resolveApi()
+      let once = PigeonOneShotCallback(completionHandler)
       activeApi.callbackEnteredOnMainThread(completion: { (result: Result<Bool, Error>) in
+        guard let reply = once.take() else {
+          return
+        }
         switch result {
         case .success(let res):
-          completionHandler(NSNumber(value: res))
+          reply(NSNumber(value: res))
         case .failure(let error as NativeInteropTestsError):
           wrappedError.code = error.code
           wrappedError.message = error.message
           wrappedError.details = error.details
-          completionHandler(nil)
+          reply(nil)
         case .failure(let error):
           wrappedError.code = "\(error)"
           wrappedError.message = "\(Swift.type(of: error))"
           wrappedError.details = "Stacktrace: \(Thread.callStackSymbols)"
-          completionHandler(nil)
+          reply(nil)
         }
       })
       return
@@ -6427,20 +6510,24 @@ protocol NativeInteropHostIntegrationCoreApi: AnyObject {
   ) {
     do {
       let activeApi = try resolveApi()
+      let once = PigeonOneShotCallback(completionHandler)
       activeApi.callbackEntryIndex(completion: { (result: Result<Int64, Error>) in
+        guard let reply = once.take() else {
+          return
+        }
         switch result {
         case .success(let res):
-          completionHandler(NSNumber(value: res))
+          reply(NSNumber(value: res))
         case .failure(let error as NativeInteropTestsError):
           wrappedError.code = error.code
           wrappedError.message = error.message
           wrappedError.details = error.details
-          completionHandler(nil)
+          reply(nil)
         case .failure(let error):
           wrappedError.code = "\(error)"
           wrappedError.message = "\(Swift.type(of: error))"
           wrappedError.details = "Stacktrace: \(Thread.callStackSymbols)"
-          completionHandler(nil)
+          reply(nil)
         }
       })
       return

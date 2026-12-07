@@ -2942,17 +2942,21 @@ if (wrapped == nil) {
     required String? result,
   }) {
     final separator = arguments.isEmpty ? '' : ', ';
-    final failure = 'completionHandler(${result == null ? '' : 'nil'})';
+    final failure = 'reply(${result == null ? '' : 'nil'})';
+    indent.writeln('let once = PigeonOneShotCallback(completionHandler)');
     indent.writeScoped(
       'activeApi.$methodName($arguments${separator}completion: { (result: Result<$swiftReturnType, Error>) in',
       '})',
       () {
+        indent.writeScoped('guard let reply = once.take() else {', '}', () {
+          indent.writeln('return');
+        });
         indent.writeScoped('switch result {', '}', () {
           indent.writeScoped(
             result == null ? 'case .success:' : 'case .success(let res):',
             null,
             () {
-              indent.writeln('completionHandler(${result ?? ''})');
+              indent.writeln('reply(${result ?? ''})');
             },
           );
           indent.writeScoped('case .failure(let error as $errorClassName):', null, () {
@@ -3935,6 +3939,28 @@ enum ${_classNamePrefix}PigeonInternalNumberType: Int {
     }
     if (generatorOptions.useFfi) {
       _writeNumberWrapper(root, indent);
+      if (root.apis.whereType<AstHostApi>().any(
+        (AstHostApi api) => api.methods.any((Method method) => method.isAsynchronousCallback),
+      )) {
+        indent.newln();
+        indent.format('''
+private final class PigeonOneShotCallback<Handler>: @unchecked Sendable {
+  private let lock = NSLock()
+  private var handler: Handler?
+
+  init(_ handler: Handler) {
+    self.handler = handler
+  }
+
+  func take() -> Handler? {
+    lock.lock()
+    defer { lock.unlock() }
+    let current = handler
+    handler = nil
+    return current
+  }
+}''');
+      }
     }
 
     _writePigeonInternal(generatorOptions, root, indent);

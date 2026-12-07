@@ -944,6 +944,8 @@ class NativeInteropIntegrationTests(
 
   override suspend fun echoCallbackInt(value: Long): Long = value
 
+  override suspend fun echoCallbackIgnoringDuplicateCompletion(value: Long): Long = value
+
   override suspend fun echoCallbackNullableString(value: String?): String? = value
 
   override suspend fun echoCallbackAllTypes(value: NativeInteropAllTypes): NativeInteropAllTypes =

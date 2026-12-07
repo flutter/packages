@@ -908,6 +908,18 @@ class NativeInteropTestsClass: NSObject, NativeInteropHostIntegrationCoreApi {
     completion(.success(value))
   }
 
+  func echoCallbackIgnoringDuplicateCompletion(
+    value: Int64, completion: @escaping (Result<Int64, Error>) -> Void
+  ) {
+    completion(.success(value))
+    completion(
+      .failure(NativeInteropTestsError(code: "duplicate", message: "ignored", details: nil)))
+    DispatchQueue.global().async {
+      completion(
+        .failure(NativeInteropTestsError(code: "duplicate", message: "ignored", details: nil)))
+    }
+  }
+
   func echoCallbackNullableString(
     value: String?, completion: @escaping (Result<String?, Error>) -> Void
   ) {

@@ -1356,6 +1356,14 @@ SWIFT_CLASS("_TtC11test_plugin40NativeInteropHostIntegrationCoreApiSetup")
                     wrappedError:(NativeInteropTestsError* _Nonnull)wrappedError
                completionHandler:
                    (void (^_Nonnull)(NSNumber* _Nullable))completionHandler;
+- (void)
+    echoCallbackIgnoringDuplicateCompletionWithValue:(int64_t)valueArg
+                                        wrappedError:
+                                            (NativeInteropTestsError* _Nonnull)
+                                                wrappedError
+                                   completionHandler:
+                                       (void (^_Nonnull)(NSNumber* _Nullable))
+                                           completionHandler;
 - (void)echoCallbackNullableStringWithValue:(NSString* _Nullable)valueArg
                                wrappedError:(NativeInteropTestsError* _Nonnull)
                                                 wrappedError

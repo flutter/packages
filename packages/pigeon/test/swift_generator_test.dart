@@ -1970,6 +1970,8 @@ void main() {
       expect(match.group(0), isNot(contains('@objc')));
     }
 
+    expect(code, isNot(contains('PigeonOneShotCallback')));
+
     // Engine key helper.
     expect(code, contains('fileprivate enum PigeonEngineKeys {'));
     expect(code, contains('NSMapTable<AnyObject, NSNumber>.weakToStrongObjects()'));
@@ -2188,7 +2190,15 @@ void main() {
     expect(code, contains('case .success(let res):'));
     expect(code, contains('case .failure(let error as PigeonError):'));
     expect(code, contains('case .failure(let error):'));
-    expect(code, contains('completionHandler(res as NSString?)'));
+    expect(
+      code,
+      contains('private final class PigeonOneShotCallback<Handler>: @unchecked Sendable {'),
+    );
+    expect(code, contains('let once = PigeonOneShotCallback(completionHandler)'));
+    expect(code, contains('guard let reply = once.take() else {'));
+    expect(code, contains('reply(res as NSString?)'));
+    expect(code, contains('reply(nil)'));
+    expect(code, contains('reply()'));
     expect(code, contains(outerCallbackCatchTail('nil')));
     expect(code, contains(outerCallbackCatchTail('')));
     expect(code, isNot(contains('withCheckedThrowingContinuation')));
@@ -2386,7 +2396,15 @@ void main() {
           '@objc func echoCallbackData(pigeonVar_args: NSData, wrappedError: PigeonError, completionHandler: @escaping (NSData?) -> Void) {',
         ),
       );
-      expect(code, contains('completionHandler(FooPigeonInteropCodec.encodeOrNil(res))'));
+      expect(
+        code,
+        contains('private final class PigeonOneShotCallback<Handler>: @unchecked Sendable {'),
+      );
+      expect(code, contains('let once = PigeonOneShotCallback(completionHandler)'));
+      expect(code, contains('guard let reply = once.take() else {'));
+      expect(code, contains('reply(FooPigeonInteropCodec.encodeOrNil(res))'));
+      expect(code, contains('reply(nil)'));
+      expect(code, contains('reply()'));
       expect(outerCallbackCatchTail('nil').allMatches(code), hasLength(2));
       expect(
         code,
@@ -2394,7 +2412,7 @@ void main() {
           '@objc func echoCallbackInt(wrappedError: PigeonError, completionHandler: @escaping (NSNumber?) -> Void) {',
         ),
       );
-      expect(code, contains('completionHandler(NSNumber(value: res))'));
+      expect(code, contains('reply(NSNumber(value: res))'));
       expect(
         code,
         contains(
