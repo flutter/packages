@@ -30,6 +30,7 @@ import 'progress_indicator/circular_progress_indicator.0.dart'
 import 'dropdown_menu/dropdown_menu.1.dart' as dropdown_menu_1;
 import 'material_shapes/material_shapes.0.dart' as material_shapes_0;
 import 'motion/springs.0.dart' as springs_0;
+import 'typography/typography.0.dart' as typography_0;
 import 'navigation_bar/navigation_bar.1.dart' as navigation_bar_1;
 import 'navigation_rail/navigation_rail.0.dart' as navigation_rail_0;
 import 'navigation_drawer/navigation_drawer.0.dart' as navigation_drawer_0;
@@ -250,6 +251,12 @@ class ExampleApp extends StatelessWidget {
       filepath: 'tooltip/tooltip.0.dart',
       title: 'Tooltip',
       builder: (BuildContext context) => const tooltip_0.TooltipExampleApp(),
+    ),
+    _Example(
+      filepath: 'typography/typography.0.dart',
+      title: 'Typography',
+      builder: (BuildContext context) =>
+          const typography_0.TypographyExampleApp(),
     ),
   ];
 

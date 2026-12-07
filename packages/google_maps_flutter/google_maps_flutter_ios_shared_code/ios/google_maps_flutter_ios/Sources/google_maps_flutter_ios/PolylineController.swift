@@ -97,7 +97,7 @@ class PolylinesController {
   func didTapPolyline(withIdentifier identifier: String) {
     if hasPolyline(withIdentifier: identifier) {
       Task {
-        try await eventDelegate?.didTapPolyline(withIdentifier: identifier)
+        try? await eventDelegate?.didTapPolyline(withIdentifier: identifier)
       }
     }
   }
