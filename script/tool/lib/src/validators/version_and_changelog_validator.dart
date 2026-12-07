@@ -96,8 +96,8 @@ class VersionAndChangelogValidator {
   final List<String> _changedFiles;
   final Set<String> _prLabels;
 
-  /// The label that must be on a PR to allow a breaking
-  /// change to a platform interface.
+  /// The label that must be on a PR to allow a breaking change to a platform
+  /// interface or a batch-release package.
   static const String _breakingChangeOverrideLabel = 'override: allow breaking change';
 
   /// The label that must be on a PR to allow skipping a version change for a PR
@@ -116,7 +116,7 @@ class VersionAndChangelogValidator {
   Future<List<String>> validateChangelogAndVersion(
     RepositoryPackage package, {
     required bool checkForMissingChanges,
-    required bool ignorePlatformInterfaceBreaks,
+    required bool ignoreBreakingChanges,
   }) async {
     final Pubspec? pubspec = _tryParsePubspec(package);
     if (pubspec == null) {
@@ -162,7 +162,7 @@ class VersionAndChangelogValidator {
     final _CurrentVersionState versionState = await _getVersionState(
       package,
       pubspec: pubspec,
-      ignorePlatformInterfaceBreaks: ignorePlatformInterfaceBreaks,
+      ignoreBreakingChanges: ignoreBreakingChanges,
     );
     // PR with override: batch-<package> label is batching the pending
     // changelogs into CHANGELOG.md, so do the standard checks instead of batch
@@ -178,6 +178,7 @@ class VersionAndChangelogValidator {
         changedFiles: _changedFiles,
         errors: errors,
         versionState: versionState,
+        ignoreBreakingChanges: ignoreBreakingChanges,
       );
       if (errors.isNotEmpty) {
         return errors;
@@ -232,7 +233,7 @@ class VersionAndChangelogValidator {
   Future<_CurrentVersionState> _getVersionState(
     RepositoryPackage package, {
     required Pubspec pubspec,
-    required bool ignorePlatformInterfaceBreaks,
+    required bool ignoreBreakingChanges,
   }) async {
     // This method isn't called unless `version` is non-null.
     final Version currentVersion = pubspec.version!;
@@ -289,10 +290,8 @@ class VersionAndChangelogValidator {
         ? currentVersion.nextPatch
         : currentVersion;
     if (allowedNextVersions[targetReleaseVersion] == NextVersionType.BREAKING_MAJOR &&
-        !_validateBreakingChange(
-          package,
-          ignorePlatformInterfaceBreaks: ignorePlatformInterfaceBreaks,
-        )) {
+        package.isPlatformInterface &&
+        !_validateBreakingChange(package, ignoreBreakingChanges: ignoreBreakingChanges)) {
       printError(
         '${_indentation}Breaking change detected.\n'
         '${_indentation}Breaking changes to platform interfaces are not '
@@ -437,16 +436,8 @@ ${_indentation}The first version listed in CHANGELOG.md is $fromChangeLog.
 
   /// Checks whether the current breaking change to [package] should be allowed,
   /// logging extra information for auditing when allowing unusual cases.
-  bool _validateBreakingChange(
-    RepositoryPackage package, {
-    required bool ignorePlatformInterfaceBreaks,
-  }) {
-    // Only platform interfaces have breaking change restrictions.
-    if (!package.isPlatformInterface) {
-      return true;
-    }
-
-    if (ignorePlatformInterfaceBreaks) {
+  bool _validateBreakingChange(RepositoryPackage package, {required bool ignoreBreakingChanges}) {
+    if (ignoreBreakingChanges) {
       _logWarning(
         '${_indentation}Ignoring breaking change to ${package.displayName} '
         'due to command configuration.',
@@ -591,10 +582,11 @@ ${_indentation}The first version listed in CHANGELOG.md is $fromChangeLog.
     required List<String> changedFiles,
     required List<String> errors,
     required _CurrentVersionState versionState,
+    required bool ignoreBreakingChanges,
   }) async {
     final String relativePackagePath = await _getRelativePackagePath(package);
     final List<String> changedFilesInPackage = changedFiles
-        .where((String path) => path.startsWith(relativePackagePath))
+        .where((String path) => path.startsWith('$relativePackagePath/'))
         .toList();
 
     // For batch release, only check pending changelog files.
@@ -608,8 +600,8 @@ ${_indentation}The first version listed in CHANGELOG.md is $fromChangeLog.
 
     final List<PendingChangelogEntry> newEntries = allChangelogs
         .where(
-          (PendingChangelogEntry entry) => changedFilesInPackage.any(
-            (String path) => path.endsWith(entry.file.path.split('/').last),
+          (PendingChangelogEntry entry) => changedFilesInPackage.contains(
+            relativePosixPath(entry.file, from: _repoRoot, platformContext: _path),
           ),
         )
         .toList();
@@ -644,6 +636,24 @@ ${_indentation}The first version listed in CHANGELOG.md is $fromChangeLog.
         printError('"promote" is only valid for pre-1.0 packages.');
         errors.add('Invalid promote version change for post-1.0 package');
       }
+    }
+
+    final bool hasNewMajorChange = newEntries.any(
+      (PendingChangelogEntry entry) => entry.version == VersionChange.major,
+    );
+    if (hasNewMajorChange &&
+        !_validateBreakingChange(package, ignoreBreakingChanges: ignoreBreakingChanges)) {
+      printError(
+        '${_indentation}Breaking change detected in batch-release package.\n'
+        '${_indentation}Batch-release packages bundle breaking changes into '
+        'the next scheduled major release. Add (or ask a reviewer to add) the '
+        '"$_breakingChangeOverrideLabel" label once the breaking change is '
+        'scheduled.\n'
+        '${_indentation}See '
+        'https://github.com/flutter/flutter/blob/master/docs/ecosystem/contributing/README.md#batched-release-packages '
+        'for more information.',
+      );
+      errors.add('Detected breaking change in batch-release package.');
     }
 
     return versionChanged;
