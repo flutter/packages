@@ -134,6 +134,9 @@ base class MyCameraDelegate extends ImagePickerCameraDelegate {
 
 // ···
 void setUpCameraDelegate() {
+  // Dart plugin registration sets this value automatically before an app the
+  // app is ran. `ImagePickerPlatform.instance` needs to be set manually when
+  // used in unit tests.
   final ImagePickerPlatform instance = ImagePickerPlatform.instance!;
   if (instance is CameraDelegatingImagePickerPlatform) {
     instance.cameraDelegate = MyCameraDelegate();
