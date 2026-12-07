@@ -44,14 +44,19 @@ class LoadingIndicatorThemeData with Diagnosticable {
 
   /// Overrides the default value for [LoadingIndicator.color].
   ///
-  /// Applies to both the default and the [LoadingIndicator.contained] loading
-  /// indicators, even though their own defaults differ.
+  /// Applies to both the [LoadingIndicator] and the
+  /// [LoadingIndicator.contained] loading indicators, even though their own
+  /// defaults differ.
   final Color? color;
 
   /// Overrides the default value for [LoadingIndicator.containerColor].
+  ///
+  /// Only used by the [LoadingIndicator.contained] loading indicator.
   final Color? containerColor;
 
   /// Overrides the default value for [LoadingIndicator.containerShape].
+  ///
+  /// Only used by the [LoadingIndicator.contained] loading indicator.
   final ShapeBorder? containerShape;
 
   /// Overrides the default value for [LoadingIndicator.constraints].
