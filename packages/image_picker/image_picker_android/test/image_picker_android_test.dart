@@ -382,6 +382,42 @@ void main() {
       expect(api.passedVideoOptions?.maxDurationSeconds, 10);
       expect(api.limit, 5);
     });
+
+    test('passes null as the default duration', () async {
+      await picker.pickMultiVideo();
+
+      expect(api.passedVideoOptions, isNotNull);
+      expect(api.passedVideoOptions?.maxDurationSeconds, null);
+    });
+
+    test('passes the duration argument correctly', () async {
+      await picker.pickMultiVideo(
+        options: const MultiVideoPickerOptions(
+          videoOptions: VideoOptions(maxDuration: Duration(minutes: 1)),
+        ),
+      );
+
+      expect(api.passedVideoOptions?.maxDurationSeconds, 60);
+    });
+
+    test('handles a empty video path list response gracefully', () async {
+      api.returnValue = <String>[];
+
+      expect(await picker.pickMultiVideo(), isEmpty);
+    });
+
+    test('defaults to not using Android Photo Picker', () async {
+      await picker.pickMultiVideo();
+
+      expect(api.passedPhotoPickerFlag, isFalse);
+    });
+
+    test('allows using Android Photo Picker', () async {
+      picker.useAndroidPhotoPicker = true;
+      await picker.pickMultiVideo();
+
+      expect(api.passedPhotoPickerFlag, isTrue);
+    });
   });
 
   group('#getLostData', () {
@@ -560,8 +596,7 @@ void main() {
 
     test('does not accept an invalid limit argument', () {
       final Matcher throwsLimitRangeError = throwsA(
-        isA<RangeError>()
-            .having((RangeError error) => error.name, 'name', 'limit')
+        isA<RangeError>().having((RangeError error) => error.name, 'name', 'limit'),
       );
 
       expect(
