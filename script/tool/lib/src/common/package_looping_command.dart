@@ -403,7 +403,7 @@ abstract class PackageLoopingCommand extends PackageCommand {
       from: rootDir,
     );
     for (final file in files) {
-      if (file.startsWith(packagesDirPath) || file.startsWith(thirdPartyPackagesDirPath)) {
+      if (file.startsWith('$packagesDirPath/') || file.startsWith('$thirdPartyPackagesDirPath/')) {
         if (!shouldIgnorePackageLevelFile(file)) {
           return false;
         }
