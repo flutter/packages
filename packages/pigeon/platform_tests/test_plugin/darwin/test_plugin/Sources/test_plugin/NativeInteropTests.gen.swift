@@ -474,8 +474,8 @@ struct NativeInteropAllTypes: Hashable, CustomStringConvertible {
   var a4ByteArray: [Int32]
   var a8ByteArray: [Int64]
   var aFloatArray: [Float64]
-  var anEnum: NativeInteropAnEnum = .one
-  var anotherEnum: NativeInteropAnotherEnum = .justInCase
+  var anEnum: NativeInteropAnEnum = NativeInteropAnEnum.one
+  var anotherEnum: NativeInteropAnotherEnum = NativeInteropAnotherEnum.justInCase
   var aString: String = ""
   var anObject: Any
   var list: [Any?]

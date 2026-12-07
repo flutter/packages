@@ -257,8 +257,8 @@ struct AllTypes: Hashable, CustomStringConvertible {
   var a4ByteArray: FlutterStandardTypedData
   var a8ByteArray: FlutterStandardTypedData
   var aFloatArray: FlutterStandardTypedData
-  var anEnum: AnEnum = .one
-  var anotherEnum: AnotherEnum = .justInCase
+  var anEnum: AnEnum = AnEnum.one
+  var anotherEnum: AnotherEnum = AnotherEnum.justInCase
   var aString: String = ""
   var anObject: Any
   var list: [Any?]

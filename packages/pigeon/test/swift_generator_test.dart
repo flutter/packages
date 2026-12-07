@@ -55,6 +55,7 @@ void main() {
       members: <EnumMember>[
         EnumMember(name: 'red'),
         EnumMember(name: 'darkBlue'),
+        EnumMember(name: 'none'),
       ],
     );
     final classDefinition = Class(
@@ -89,6 +90,12 @@ void main() {
           name: 'aColor',
           defaultValue: 'Color.darkBlue',
           literalDefaultValue: EnumMember(name: 'darkBlue'),
+        ),
+        NamedType(
+          type: TypeDeclaration(baseName: 'Color', isNullable: true, associatedEnum: anEnum),
+          name: 'aNullableColor',
+          defaultValue: 'Color.none',
+          literalDefaultValue: EnumMember(name: 'none'),
         ),
         NamedType(
           type: const TypeDeclaration(baseName: 'int', isNullable: true),
@@ -127,7 +134,8 @@ void main() {
     expect(code, contains('var aDouble: Double = 0.0\n'));
     expect(code, contains('var aBool: Bool = true\n'));
     expect(code, contains('var aString: String = "\$5 \\"a\\""\n'));
-    expect(code, contains('var aColor: Color = .darkBlue\n'));
+    expect(code, contains('var aColor: Color = Color.darkBlue\n'));
+    expect(code, contains('var aNullableColor: Color? = Color.none\n'));
     expect(code, contains('var aNullableInt: Int64? = 7\n'));
     expect(code, contains('var aList: [Any?]\n'));
     expect(code, contains('var aMinInt: Int64 = -9223372036854775808\n'));
@@ -145,7 +153,7 @@ void main() {
     );
     final code = sink.toString();
     expect(code, contains('var anInt: Int64 = -5\n'));
-    expect(code, contains('var aColor: Color = .darkBlue\n'));
+    expect(code, contains('var aColor: Color = Color.darkBlue\n'));
     expect(code, contains('var aNullableInt: Int64? = 7\n'));
     expect(code, contains('@objc class FoobarBridge'));
     expect(code, contains('    anInt: Int64,\n'));

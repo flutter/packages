@@ -1907,7 +1907,9 @@ if (wrapped == nil) {
   String? _swiftDefaultValue(NamedType field, {required bool useFfi}) {
     // Native interop bridge classes use other Swift types for the fields.
     return switch (useFfi ? null : field.literalDefaultValue) {
-      EnumMember(:final String name) => '.${_camelCase(name)}',
+      // An implicit member like `.none` reads as `Optional.none` on a nullable
+      // field.
+      EnumMember(:final String name) => '${field.type.baseName}.${_camelCase(name)}',
       null => field.type.isNullable ? 'nil' : null,
       final Object value => _formatSwiftValue(field.type.baseName, value),
     };
