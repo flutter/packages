@@ -284,6 +284,8 @@ class _PigeonJniCodec {
       return value.map<JDouble>((e) => writeValue<JDouble>(e)).toJList() as T;
     } else if (value is List<bool>) {
       return value.map<JBoolean>((e) => writeValue<JBoolean>(e)).toJList() as T;
+    } else if (value is List<Uint8List>) {
+      return value.map<JByteArray>((e) => writeValue<JByteArray>(e)).toJList() as T;
     } else if (value is List<NativeInteropAllTypes?>) {
       return value
               .map<jni_bridge.NativeInteropAllTypes?>(
@@ -334,6 +336,8 @@ class _PigeonJniCodec {
               )
               .toJList()
           as T;
+    } else if (value is List<Uint8List?>) {
+      return value.map<JByteArray?>((e) => writeValue<JByteArray?>(e)).toJList() as T;
     } else if (value is List<List<Object?>>) {
       return value.map<JList<JObject?>>((e) => writeValue<JList<JObject?>>(e)).toJList() as T;
     } else if (value is List<List<Object?>?>) {
@@ -357,6 +361,13 @@ class _PigeonJniCodec {
               .map<JString, jni_bridge.NativeInteropShape>(
                 (k, v) =>
                     MapEntry(writeValue<JString>(k), writeValue<jni_bridge.NativeInteropShape>(v)),
+              )
+              .toJMap()
+          as T;
+    } else if (value is Map<String, Uint8List>) {
+      return value
+              .map<JString, JByteArray>(
+                (k, v) => MapEntry(writeValue<JString>(k), writeValue<JByteArray>(v)),
               )
               .toJMap()
           as T;
@@ -441,6 +452,13 @@ class _PigeonJniCodec {
                   writeValue<JLong?>(k),
                   writeValue<jni_bridge.NativeInteropAllNullableTypesWithoutRecursion?>(v),
                 ),
+              )
+              .toJMap()
+          as T;
+    } else if (value is Map<String?, Uint8List?>) {
+      return value
+              .map<JString?, JByteArray?>(
+                (k, v) => MapEntry(writeValue<JString?>(k), writeValue<JByteArray?>(v)),
               )
               .toJMap()
           as T;
@@ -708,6 +726,14 @@ class _PigeonFfiCodec {
         res.addObject(writeValue<NSNumber>(entry, generic: true));
       }
       return res as T;
+    } else if (value is List<Uint8List> && _isTypeOrNullableType<NSMutableArray>(T)) {
+      final NSMutableArray res = NSMutableArray();
+      for (final Uint8List entry in value) {
+        res.addObject(
+          writeValue<ffi_bridge.NativeInteropTestsPigeonTypedData>(entry, generic: true),
+        );
+      }
+      return res as T;
     } else if (value is List<NativeInteropAllTypes?> && _isTypeOrNullableType<NSMutableArray>(T)) {
       final NSMutableArray res = NSMutableArray();
       for (final NativeInteropAllTypes? entry in value) {
@@ -808,6 +834,16 @@ class _PigeonFfiCodec {
         );
       }
       return res as T;
+    } else if (value is List<Uint8List?> && _isTypeOrNullableType<NSMutableArray>(T)) {
+      final NSMutableArray res = NSMutableArray();
+      for (final Uint8List? entry in value) {
+        res.addObject(
+          entry == null
+              ? ffi_bridge.NativeInteropTestsPigeonInternalNull()
+              : writeValue<ffi_bridge.NativeInteropTestsPigeonTypedData>(entry, generic: true),
+        );
+      }
+      return res as T;
     } else if (value is List<List<Object?>> && _isTypeOrNullableType<NSMutableArray>(T)) {
       final NSMutableArray res = NSMutableArray();
       for (final List<Object?> entry in value) {
@@ -853,6 +889,15 @@ class _PigeonFfiCodec {
     } else if (value is Map<String, NativeInteropShape> && _isTypeOrNullableType<NSDictionary>(T)) {
       final NSMutableDictionary res = NSMutableDictionary();
       for (final MapEntry<String, NativeInteropShape> entry in value.entries) {
+        res.setObject(
+          writeValue(entry.value, generic: true),
+          forKey: NSCopying.as(writeValue(entry.key, generic: true)),
+        );
+      }
+      return res as T;
+    } else if (value is Map<String, Uint8List> && _isTypeOrNullableType<NSDictionary>(T)) {
+      final NSMutableDictionary res = NSMutableDictionary();
+      for (final MapEntry<String, Uint8List> entry in value.entries) {
         res.setObject(
           writeValue(entry.value, generic: true),
           forKey: NSCopying.as(writeValue(entry.key, generic: true)),
@@ -950,6 +995,15 @@ class _PigeonFfiCodec {
       final NSMutableDictionary res = NSMutableDictionary();
       for (final MapEntry<int?, NativeInteropAllNullableTypesWithoutRecursion?> entry
           in value.entries) {
+        res.setObject(
+          writeValue(entry.value, generic: true),
+          forKey: NSCopying.as(writeValue(entry.key, generic: true)),
+        );
+      }
+      return res as T;
+    } else if (value is Map<String?, Uint8List?> && _isTypeOrNullableType<NSDictionary>(T)) {
+      final NSMutableDictionary res = NSMutableDictionary();
+      for (final MapEntry<String?, Uint8List?> entry in value.entries) {
         res.setObject(
           writeValue(entry.value, generic: true),
           forKey: NSCopying.as(writeValue(entry.key, generic: true)),
@@ -1332,6 +1386,7 @@ extension PigeonInternalNativeInteropAllTypesNativeInterop on NativeInteropAllTy
       _PigeonJniCodec.writeValue<JList<JObject>>(objectList),
       _PigeonJniCodec.writeValue<JList<JList<JObject?>>>(listList),
       _PigeonJniCodec.writeValue<JList<JMap<JObject?, JObject?>>>(mapList),
+      _PigeonJniCodec.writeValue<JList<JByteArray>>(byteArrayList),
       _PigeonJniCodec.writeValue<JMap<JObject, JObject?>>(map),
       _PigeonJniCodec.writeValue<JMap<JString, JString>>(stringMap),
       _PigeonJniCodec.writeValue<JMap<JLong, JLong>>(intMap),
@@ -1341,6 +1396,7 @@ extension PigeonInternalNativeInteropAllTypesNativeInterop on NativeInteropAllTy
       _PigeonJniCodec.writeValue<JMap<JObject, JObject>>(objectMap),
       _PigeonJniCodec.writeValue<JMap<JLong, JList<JObject?>>>(listMap),
       _PigeonJniCodec.writeValue<JMap<JLong, JMap<JObject?, JObject?>>>(mapMap),
+      _PigeonJniCodec.writeValue<JMap<JString, JByteArray>>(byteArrayMap),
     );
   }
 
@@ -1377,6 +1433,8 @@ extension PigeonInternalNativeInteropAllTypesNativeInterop on NativeInteropAllTy
                 .cast<List<Object?>>(),
             mapList: (_PigeonJniCodec.readValue(jniClass.mapList)! as List<Object?>)
                 .cast<Map<Object?, Object?>>(),
+            byteArrayList: (_PigeonJniCodec.readValue(jniClass.byteArrayList)! as List<Object?>)
+                .cast<Uint8List>(),
             map: (_PigeonJniCodec.readValue(jniClass.map)! as Map<Object?, Object?>)
                 .cast<Object?, Object?>(),
             stringMap: (_PigeonJniCodec.readValue(jniClass.stringMap)! as Map<Object?, Object?>)
@@ -1391,6 +1449,9 @@ extension PigeonInternalNativeInteropAllTypesNativeInterop on NativeInteropAllTy
                 .cast<int, List<Object?>>(),
             mapMap: (_PigeonJniCodec.readValue(jniClass.mapMap)! as Map<Object?, Object?>)
                 .cast<int, Map<Object?, Object?>>(),
+            byteArrayMap:
+                (_PigeonJniCodec.readValue(jniClass.byteArrayMap)! as Map<Object?, Object?>)
+                    .cast<String, Uint8List>(),
           );
   }
 
@@ -1425,6 +1486,7 @@ extension PigeonInternalNativeInteropAllTypesNativeInterop on NativeInteropAllTy
       objectList: _PigeonFfiCodec.writeValue<NSMutableArray>(objectList),
       listList: _PigeonFfiCodec.writeValue<NSMutableArray>(listList),
       mapList: _PigeonFfiCodec.writeValue<NSMutableArray>(mapList),
+      byteArrayList: _PigeonFfiCodec.writeValue<NSMutableArray>(byteArrayList),
       map: _PigeonFfiCodec.writeValue<NSDictionary>(map),
       stringMap: _PigeonFfiCodec.writeValue<NSDictionary>(stringMap),
       intMap: _PigeonFfiCodec.writeValue<NSDictionary>(intMap),
@@ -1432,6 +1494,7 @@ extension PigeonInternalNativeInteropAllTypesNativeInterop on NativeInteropAllTy
       objectMap: _PigeonFfiCodec.writeValue<NSDictionary>(objectMap),
       listMap: _PigeonFfiCodec.writeValue<NSDictionary>(listMap),
       mapMap: _PigeonFfiCodec.writeValue<NSDictionary>(mapMap),
+      byteArrayMap: _PigeonFfiCodec.writeValue<NSDictionary>(byteArrayMap),
     );
   }
 
@@ -1470,6 +1533,8 @@ extension PigeonInternalNativeInteropAllTypesNativeInterop on NativeInteropAllTy
                 .cast<List<Object?>>(),
             mapList: (_PigeonFfiCodec.readValue(ffiClass.mapList)! as List<Object?>)
                 .cast<Map<Object?, Object?>>(),
+            byteArrayList: (_PigeonFfiCodec.readValue(ffiClass.byteArrayList)! as List<Object?>)
+                .cast<Uint8List>(),
             map: (_PigeonFfiCodec.readValue(ffiClass.map)! as Map<Object?, Object?>)
                 .cast<Object?, Object?>(),
             stringMap: (_PigeonFfiCodec.readValue(ffiClass.stringMap)! as Map<Object?, Object?>)
@@ -1490,6 +1555,9 @@ extension PigeonInternalNativeInteropAllTypesNativeInterop on NativeInteropAllTy
                 .cast<int, List<Object?>>(),
             mapMap: (_PigeonFfiCodec.readValue(ffiClass.mapMap, int)! as Map<Object?, Object?>)
                 .cast<int, Map<Object?, Object?>>(),
+            byteArrayMap:
+                (_PigeonFfiCodec.readValue(ffiClass.byteArrayMap)! as Map<Object?, Object?>)
+                    .cast<String, Uint8List>(),
           );
   }
 }
@@ -1520,6 +1588,7 @@ extension PigeonInternalNativeInteropAllNullableTypesNativeInterop
       _PigeonJniCodec.writeValue<JList<JObject?>?>(objectList),
       _PigeonJniCodec.writeValue<JList<JList<JObject?>?>?>(listList),
       _PigeonJniCodec.writeValue<JList<JMap<JObject?, JObject?>?>?>(mapList),
+      _PigeonJniCodec.writeValue<JList<JByteArray?>?>(byteArrayList),
       _PigeonJniCodec.writeValue<JList<jni_bridge.NativeInteropAllNullableTypes?>?>(
         recursiveClassList,
       ),
@@ -1532,6 +1601,7 @@ extension PigeonInternalNativeInteropAllNullableTypesNativeInterop
       _PigeonJniCodec.writeValue<JMap<JObject?, JObject?>?>(objectMap),
       _PigeonJniCodec.writeValue<JMap<JLong?, JList<JObject?>?>?>(listMap),
       _PigeonJniCodec.writeValue<JMap<JLong?, JMap<JObject?, JObject?>?>?>(mapMap),
+      _PigeonJniCodec.writeValue<JMap<JString?, JByteArray?>?>(byteArrayMap),
       _PigeonJniCodec.writeValue<JMap<JLong?, jni_bridge.NativeInteropAllNullableTypes?>?>(
         recursiveClassMap,
       ),
@@ -1579,6 +1649,8 @@ extension PigeonInternalNativeInteropAllNullableTypesNativeInterop
                 ?.cast<List<Object?>?>(),
             mapList: (_PigeonJniCodec.readValue(jniClass.mapList) as List<Object?>?)
                 ?.cast<Map<Object?, Object?>?>(),
+            byteArrayList: (_PigeonJniCodec.readValue(jniClass.byteArrayList) as List<Object?>?)
+                ?.cast<Uint8List?>(),
             recursiveClassList:
                 (_PigeonJniCodec.readValue(jniClass.recursiveClassList) as List<Object?>?)
                     ?.cast<NativeInteropAllNullableTypes?>(),
@@ -1596,6 +1668,9 @@ extension PigeonInternalNativeInteropAllNullableTypesNativeInterop
                 ?.cast<int?, List<Object?>?>(),
             mapMap: (_PigeonJniCodec.readValue(jniClass.mapMap) as Map<Object?, Object?>?)
                 ?.cast<int?, Map<Object?, Object?>?>(),
+            byteArrayMap:
+                (_PigeonJniCodec.readValue(jniClass.byteArrayMap) as Map<Object?, Object?>?)
+                    ?.cast<String?, Uint8List?>(),
             recursiveClassMap:
                 (_PigeonJniCodec.readValue(jniClass.recursiveClassMap) as Map<Object?, Object?>?)
                     ?.cast<int?, NativeInteropAllNullableTypes?>(),
@@ -1637,6 +1712,7 @@ extension PigeonInternalNativeInteropAllNullableTypesNativeInterop
       objectList: _PigeonFfiCodec.writeValue<NSMutableArray?>(objectList),
       listList: _PigeonFfiCodec.writeValue<NSMutableArray?>(listList),
       mapList: _PigeonFfiCodec.writeValue<NSMutableArray?>(mapList),
+      byteArrayList: _PigeonFfiCodec.writeValue<NSMutableArray?>(byteArrayList),
       recursiveClassList: _PigeonFfiCodec.writeValue<NSMutableArray?>(recursiveClassList),
       map: _PigeonFfiCodec.writeValue<NSDictionary?>(map),
       stringMap: _PigeonFfiCodec.writeValue<NSDictionary?>(stringMap),
@@ -1645,6 +1721,7 @@ extension PigeonInternalNativeInteropAllNullableTypesNativeInterop
       objectMap: _PigeonFfiCodec.writeValue<NSDictionary?>(objectMap),
       listMap: _PigeonFfiCodec.writeValue<NSDictionary?>(listMap),
       mapMap: _PigeonFfiCodec.writeValue<NSDictionary?>(mapMap),
+      byteArrayMap: _PigeonFfiCodec.writeValue<NSDictionary?>(byteArrayMap),
       recursiveClassMap: _PigeonFfiCodec.writeValue<NSDictionary?>(recursiveClassMap),
     );
   }
@@ -1697,6 +1774,8 @@ extension PigeonInternalNativeInteropAllNullableTypesNativeInterop
                 ?.cast<List<Object?>?>(),
             mapList: (_PigeonFfiCodec.readValue(ffiClass.mapList) as List<Object?>?)
                 ?.cast<Map<Object?, Object?>?>(),
+            byteArrayList: (_PigeonFfiCodec.readValue(ffiClass.byteArrayList) as List<Object?>?)
+                ?.cast<Uint8List?>(),
             recursiveClassList:
                 (_PigeonFfiCodec.readValue(ffiClass.recursiveClassList) as List<Object?>?)
                     ?.cast<NativeInteropAllNullableTypes?>(),
@@ -1720,6 +1799,9 @@ extension PigeonInternalNativeInteropAllNullableTypesNativeInterop
                 ?.cast<int?, List<Object?>?>(),
             mapMap: (_PigeonFfiCodec.readValue(ffiClass.mapMap, int) as Map<Object?, Object?>?)
                 ?.cast<int?, Map<Object?, Object?>?>(),
+            byteArrayMap:
+                (_PigeonFfiCodec.readValue(ffiClass.byteArrayMap) as Map<Object?, Object?>?)
+                    ?.cast<String?, Uint8List?>(),
             recursiveClassMap:
                 (_PigeonFfiCodec.readValue(ffiClass.recursiveClassMap, int)
                         as Map<Object?, Object?>?)
