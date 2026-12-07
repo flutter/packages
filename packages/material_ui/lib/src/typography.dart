@@ -87,16 +87,9 @@ enum ScriptCategory {
 ///    specification and include emphasized variants for each of the 2021 text
 ///    styles.
 ///
-/// By default, [ThemeData.typography] is `Typography.material2025(platform:
-/// platform, colorScheme: colorScheme)` (or `Typography.material2014(platform:
-/// platform)` when [ThemeData.useMaterial3] is false). To use a different set
-/// of text theme geometries, specify a value using one of the [Typography]
-/// constructors, such as [Typography.material2021] or
-/// [Typography.material2018]:
-///
-/// ```dart
-/// typography: Typography.material2018(platform: platform)
-/// ```
+/// [ThemeData.typography] defaults to [Typography.material2025] for Material 3
+/// and [Typography.material2018] for Material 2. To use the 2014 text styles,
+/// set [ThemeData.typography] to [Typography.material2014].
 ///
 /// See also:
 ///
