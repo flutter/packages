@@ -691,25 +691,38 @@ T? _firstOrNull<T>(List<T> list) {
 }
 
 /// Widget that builds an [Image] from an XFile.
-class ImageBuilder extends StatelessWidget {
+class ImageBuilder extends StatefulWidget {
   /// Default Constructor.
   const ImageBuilder(this.file, {super.key});
 
   /// The selected file.
   final XFile file;
 
+  @override
+  State<ImageBuilder> createState() => _ImageBuilderState();
+}
+
+class _ImageBuilderState extends State<ImageBuilder> {
+  late final Future<Image> getImageFuture;
+
   Future<Image> _getImage() async {
-    if (file case final FileSystemXFile file) {
+    if (widget.file case final FileSystemXFile file) {
       return Image.file(File(file.path));
     }
 
-    return Image.memory(await file.readAsBytes());
+    return Image.memory(await widget.file.readAsBytes());
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    getImageFuture = _getImage();
   }
 
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<Image>(
-      future: _getImage(),
+      future: getImageFuture,
       builder: (_, AsyncSnapshot<Image> snapshot) {
         if (snapshot.hasData) {
           return snapshot.data!;
