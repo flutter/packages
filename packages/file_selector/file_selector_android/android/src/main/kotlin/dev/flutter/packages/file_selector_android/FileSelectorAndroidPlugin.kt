@@ -24,7 +24,7 @@ class FileSelectorAndroidPlugin : FlutterPlugin, ActivityAware {
 
   override fun onAttachedToActivity(binding: ActivityPluginBinding) {
     fileSelectorApi = FileSelectorApiImpl(binding)
-    setUp(pluginBinding!!.getBinaryMessenger(), fileSelectorApi)
+    setUp(pluginBinding!!.binaryMessenger, fileSelectorApi)
   }
 
   override fun onDetachedFromActivityForConfigChanges() {
@@ -38,7 +38,7 @@ class FileSelectorAndroidPlugin : FlutterPlugin, ActivityAware {
       fileSelectorApi!!.setActivityPluginBinding(binding)
     } else {
       fileSelectorApi = FileSelectorApiImpl(binding)
-      setUp(pluginBinding!!.getBinaryMessenger(), fileSelectorApi)
+      setUp(pluginBinding!!.binaryMessenger, fileSelectorApi)
     }
   }
 

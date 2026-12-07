@@ -52,7 +52,7 @@ object FileUtils {
    * Will return the path for on-device directories, but does not handle external storage volumes.
    */
   fun getPathFromUri(context: Context, uri: Uri): String {
-    val uriAuthority = uri.getAuthority()
+    val uriAuthority = uri.authority
 
     if (EXTERNAL_DOCUMENT_AUTHORITY == uriAuthority) {
       val uriDocumentId = DocumentsContract.getDocumentId(uri)
@@ -80,10 +80,10 @@ object FileUtils {
                 documentStorageVolume +
                 " is unsupported by this plugin."))
       }
-      val innermostDirectoryName: String? = uriDocumentIdSplit[1]
-      val externalStorageDirectory = Environment.getExternalStorageDirectory().getPath()
+      val innermostDirectoryName: String = uriDocumentIdSplit[1]
+      val externalStorageDirectory = Environment.getExternalStorageDirectory().path
 
-      return externalStorageDirectory + "/" + innermostDirectoryName
+      return "$externalStorageDirectory/$innermostDirectoryName"
     } else {
       throw UnsupportedOperationException(
           ("Retrieving the path from URIs with authority " +
@@ -113,16 +113,15 @@ object FileUtils {
    * Will return null if copying the URI contents into a new file does not complete successfully or
    * if a security exception is encountered when opening the input stream to start the copying.
    */
-  @Throws(IOException::class, SecurityException::class, IllegalArgumentException::class)
   fun getPathFromCopyOfFileFromUri(context: Context, uri: Uri): String? {
-    context.getContentResolver().openInputStream(uri).use { inputStream ->
+    context.contentResolver.openInputStream(uri).use { inputStream ->
       if (inputStream == null) {
         // The provider cannot serve the file (see `FileSelectorApiImpl#toFileResponse`); surface
         // it as the IO failure it is instead of dereferencing the null stream in `copy()`.
         throw IOException("The content provider returned no stream for the file.")
       }
       val uuid = UUID.nameUUIDFromBytes(uri.toString().toByteArray()).toString()
-      val targetDirectory = File(context.getCacheDir(), uuid)
+      val targetDirectory = File(context.cacheDir, uuid)
       targetDirectory.mkdir()
       targetDirectory.deleteOnExit()
       var fileName = getFileName(context, uri)
@@ -130,16 +129,16 @@ object FileUtils {
 
       if (fileName == null) {
         checkNotNull(extension != null) { "No name nor extension found for file." }
-        fileName = "file_selector" + extension
+        fileName = "file_selector$extension"
       } else if (extension != null) {
         fileName = getBaseName(fileName) + extension
       }
 
-      val filePath = File(targetDirectory, fileName).getPath()
-      val outputFile = saferOpenFile(filePath, targetDirectory.getCanonicalPath())
+      val filePath = File(targetDirectory, fileName).path
+      val outputFile = saferOpenFile(filePath, targetDirectory.canonicalPath)
       FileOutputStream(outputFile).use { outputStream ->
         copy(inputStream, outputStream)
-        return outputFile.getPath()
+        return outputFile.path
       }
     }
   }
@@ -148,20 +147,21 @@ object FileUtils {
   private fun getFileExtension(context: Context, uriFile: Uri): String? {
     val extension: String?
 
-    if (uriFile.getScheme() == ContentResolver.SCHEME_CONTENT) {
+    if (uriFile.scheme == ContentResolver.SCHEME_CONTENT) {
       val mime = MimeTypeMap.getSingleton()
-      extension = mime.getExtensionFromMimeType(context.getContentResolver().getType(uriFile))
+      extension = mime.getExtensionFromMimeType(context.contentResolver.getType(uriFile))
     } else {
       try {
-        val uriFromFile = Uri.fromFile(File(uriFile.getPath()))
+        val filePath = uriFile.path ?: return null
+        val uriFromFile = Uri.fromFile(File(filePath))
         extension = MimeTypeMap.getFileExtensionFromUrl(uriFromFile.toString())
-      } catch (e: NullPointerException) {
+      } catch (_: NullPointerException) {
         // File created from uriFile was null.
         return null
       }
     }
 
-    if (extension == null || extension.isEmpty()) {
+    if (extension.isNullOrEmpty()) {
       return null
     }
 
@@ -171,7 +171,7 @@ object FileUtils {
   /** Returns the name of the file provided by ContentResolver; this may be null. */
   private fun getFileName(context: Context, uriFile: Uri): String? {
     queryFileName(context, uriFile).use { cursor ->
-      if (cursor == null || !cursor.moveToFirst() || cursor.getColumnCount() < 1) {
+      if (cursor == null || !cursor.moveToFirst() || cursor.columnCount < 1) {
         return null
       }
       val unsanitizedFileName = cursor.getString(0)
@@ -180,12 +180,10 @@ object FileUtils {
   }
 
   private fun queryFileName(context: Context, uriFile: Uri): Cursor? {
-    return context
-        .getContentResolver()
-        .query(uriFile, arrayOf<String>(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)
+    return context.contentResolver.query(
+        uriFile, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)
   }
 
-  @Throws(IOException::class)
   private fun copy(`in`: InputStream, out: OutputStream) {
     val buffer = ByteArray(4 * 1024)
     var bytesRead: Int
@@ -211,26 +209,26 @@ object FileUtils {
       return null
     }
 
-    val badCharacters: Array<String> = arrayOf<String>("..", "/")
+    val badCharacters: Array<String> = arrayOf("..", "/")
     val segments = displayName.split("/".toRegex()).dropLastWhile { it.isEmpty() }.toTypedArray()
     var fileName = segments[segments.size - 1]
-    for (suspString in badCharacters) {
-      fileName = fileName.replace(suspString, "_")
+    for (suspiciousString in badCharacters) {
+      fileName = fileName.replace(suspiciousString, "_")
     }
     return fileName
   }
 
   /**
-   * Use with file name sanatization and an non-guessable directory. From
+   * Use with file name sanitization and a non-guessable directory. From
    * https://developer.android.com/privacy-and-security/risks/path-traversal#path-traversal-mitigations.
    */
   @Throws(IllegalArgumentException::class, IOException::class)
   internal fun saferOpenFile(path: String, expectedDir: String): File {
     val f = File(path)
-    val canonicalPath = f.getCanonicalPath()
+    val canonicalPath = f.canonicalPath
     require(canonicalPath.startsWith(expectedDir)) {
       ("Trying to open path outside of the expected directory. File: " +
-          f.getCanonicalPath() +
+          f.canonicalPath +
           " was expected to be within directory: " +
           expectedDir +
           ".")
