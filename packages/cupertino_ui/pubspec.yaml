@@ -29,7 +29,7 @@ dev_dependencies:
 
 flutter:
   shaders:
-    - lib/src/third_party/progressive_blur/progressive_blur.frag
+    - lib/src/liquid_glass/shaders/progressive_blur.frag
 
 topics:
   - ui

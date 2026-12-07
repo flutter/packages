@@ -109,7 +109,7 @@ void main() {
     () async {
       // The package's own tests see its assets under the bare key.
       final ui.FragmentProgram program = await ui.FragmentProgram.fromAsset(
-        'lib/src/third_party/progressive_blur/progressive_blur.frag',
+        'lib/src/liquid_glass/shaders/progressive_blur.frag',
       );
       final ui.FragmentShader shader = program.fragmentShader();
       addTearDown(shader.dispose);

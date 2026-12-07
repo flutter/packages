@@ -129,8 +129,8 @@ class ProgressiveBlur extends StatefulWidget {
     }
     // Package-qualified asset key (the shader is declared in cupertino_ui's
     // pubspec). The bare key is how the package's own tests see the asset.
-    const path = 'packages/cupertino_ui/lib/src/third_party/progressive_blur/progressive_blur.frag';
-    const testPath = 'lib/src/third_party/progressive_blur/progressive_blur.frag';
+    const path = 'packages/cupertino_ui/lib/src/liquid_glass/shaders/progressive_blur.frag';
+    const testPath = 'lib/src/liquid_glass/shaders/progressive_blur.frag';
     final Future<ui.FragmentProgram> loading = _loading ??= _loadProgram(path, testPath);
     try {
       _program = await loading;
