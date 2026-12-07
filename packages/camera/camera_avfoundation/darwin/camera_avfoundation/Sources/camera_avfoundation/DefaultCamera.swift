@@ -989,22 +989,34 @@ final class DefaultCamera: NSObject, Camera {
   /// zero-shutter-lag and enabled after it, re-reading support once
   /// zero-shutter-lag is on.
   private func applyCaptureOptions() {
-    var zslTarget = capturePhotoOutput.flutterZeroShutterLagEnabled
+    var zeroShutterLagTarget = capturePhotoOutput.flutterZeroShutterLagEnabled
     if let requested = zeroShutterLagRequested,
       !requested || capturePhotoOutput.flutterZeroShutterLagSupported
     {
-      zslTarget = requested
+      zeroShutterLagTarget = requested
     }
-    let responsiveRequested = responsiveCaptureRequested == true
+    let zeroShutterLagNeedsChange =
+      capturePhotoOutput.flutterZeroShutterLagEnabled != zeroShutterLagTarget
+
     let responsiveEnabled = capturePhotoOutput.flutterResponsiveCaptureEnabled
 
-    let zslNeedsChange = capturePhotoOutput.flutterZeroShutterLagEnabled != zslTarget
+    // Disable responsive capture if it was turned off, or if zero shutter lag
+    // will be off, since responsive capture requires it.
+    let responsiveTurnedOff = responsiveCaptureRequested == false
     let responsiveNeedsDisable =
-      responsiveEnabled && (responsiveCaptureRequested == false || !zslTarget)
+      responsiveEnabled && (responsiveTurnedOff || !zeroShutterLagTarget)
+
+    // Try to enable responsive capture if it was requested and zero shutter lag
+    // will be on. Support depends on the zero shutter lag state, so when that
+    // state is about to change, support is checked again after the change.
+    let responsiveRequested = responsiveCaptureRequested == true
+    let responsiveMayBeSupported =
+      zeroShutterLagNeedsChange || capturePhotoOutput.flutterResponsiveCaptureSupported
     let responsiveMayNeedEnable =
-      responsiveRequested && zslTarget && !responsiveEnabled
-      && (zslNeedsChange || capturePhotoOutput.flutterResponsiveCaptureSupported)
-    if !zslNeedsChange && !responsiveNeedsDisable && !responsiveMayNeedEnable {
+      responsiveRequested && zeroShutterLagTarget && !responsiveEnabled
+      && responsiveMayBeSupported
+
+    if !zeroShutterLagNeedsChange && !responsiveNeedsDisable && !responsiveMayNeedEnable {
       return
     }
 
@@ -1012,8 +1024,8 @@ final class DefaultCamera: NSObject, Camera {
     if responsiveNeedsDisable {
       capturePhotoOutput.flutterResponsiveCaptureEnabled = false
     }
-    if zslNeedsChange {
-      capturePhotoOutput.flutterZeroShutterLagEnabled = zslTarget
+    if zeroShutterLagNeedsChange {
+      capturePhotoOutput.flutterZeroShutterLagEnabled = zeroShutterLagTarget
     }
     if responsiveMayNeedEnable && capturePhotoOutput.flutterResponsiveCaptureSupported {
       capturePhotoOutput.flutterResponsiveCaptureEnabled = true
