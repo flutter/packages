@@ -1671,6 +1671,17 @@ void main() {
       await pumpFab(tester, FloatingActionButton.small(key: key, onPressed: () {}));
       expect(tester.getSize(find.byKey(key)), const Size(48.0, 48.0));
       expect(tester.getSize(materialFinder()), const Size(40.0, 40.0));
+
+      await pumpFab(
+        tester,
+        FloatingActionButton.small(
+          key: key,
+          onPressed: () {},
+          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+      );
+      expect(tester.getSize(find.byKey(key)), const Size(40.0, 40.0));
+      expect(tester.getSize(materialFinder()), const Size(40.0, 40.0));
     });
 
     for (final TextDirection textDirection in TextDirection.values) {
@@ -1721,6 +1732,46 @@ void main() {
         }
       });
     }
+
+    testWidgets('Extended floating action button extendedIconLabelSpacing, extendedPadding, and '
+        'extendedTextStyle take priority over the theme', (WidgetTester tester) async {
+      const iconKey = Key('icon');
+      const labelKey = Key('label');
+      const iconLabelSpacing = 33.0;
+      const padding = EdgeInsetsDirectional.only(start: 5.0, end: 6.0);
+      const textStyle = TextStyle(letterSpacing: 2.0);
+
+      await pumpFab(
+        tester,
+        FloatingActionButton.extended(
+          onPressed: () {},
+          icon: const Icon(Icons.add, key: iconKey),
+          label: const Text('Extended', key: labelKey),
+          extendedIconLabelSpacing: iconLabelSpacing,
+          extendedPadding: padding,
+          extendedTextStyle: textStyle,
+        ),
+        theme: m3eTheme.copyWith(
+          floatingActionButtonTheme: m3eTheme.floatingActionButtonTheme.copyWith(
+            extendedIconLabelSpacing: 25.0,
+            extendedPadding: const EdgeInsetsDirectional.only(start: 7.0, end: 8.0),
+            extendedTextStyle: const TextStyle(letterSpacing: 3.0),
+          ),
+        ),
+      );
+
+      final Rect materialRect = tester.getRect(materialFinder());
+      final Rect iconRect = tester.getRect(find.byKey(iconKey));
+      final Rect labelRect = tester.getRect(find.byKey(labelKey));
+      expect(labelRect.left - iconRect.right, iconLabelSpacing);
+      expect(iconRect.left - materialRect.left, padding.start);
+      expect(materialRect.right - labelRect.right, padding.end);
+      final ThemeData theme = Theme.of(tester.element(find.byType(FloatingActionButton)));
+      expect(
+        getMaterial(tester).textStyle,
+        textStyle.copyWith(color: theme.colorScheme.onPrimaryContainer),
+      );
+    });
 
     testWidgets('Extended floating action button does not overflow when narrower than its label', (
       WidgetTester tester,
@@ -1828,6 +1879,8 @@ void main() {
 
       expect(find.text('Extended'), findsNothing);
       expect(find.byIcon(Icons.add), findsOneWidget);
+      // The symmetric 16.0 padding around the 24.0 icon makes it a 56x56 square.
+      expect(tester.getSize(materialFinder()), const Size(56.0, 56.0));
     });
 
     testWidgets('The state layer follows foregroundColor', (WidgetTester tester) async {
@@ -2052,13 +2105,17 @@ void main() {
     });
 
     testWidgets('Widget elevations map to each state', (WidgetTester tester) async {
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
       await pumpFab(
         tester,
         FloatingActionButton(
           onPressed: () {},
+          focusNode: focusNode,
           elevation: 1.0,
           hoverElevation: 2.0,
           highlightElevation: 3.0,
+          focusElevation: 4.0,
           child: const Icon(Icons.add),
         ),
       );
@@ -2075,6 +2132,14 @@ void main() {
       await tester.pump();
       expect(getMaterial(tester).elevation, 3.0);
       await gesture.up();
+      await gesture.moveTo(Offset.zero);
+      await tester.pumpAndSettle();
+
+      FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
+      focusNode.requestFocus();
+      await tester.pumpAndSettle();
+      expect(getMaterial(tester).elevation, 4.0);
+      FocusManager.instance.highlightStrategy = FocusHighlightStrategy.automatic;
     });
 
     testWidgets('A disabled floating action button uses elevation when disabledElevation is null', (
@@ -2176,7 +2241,6 @@ void main() {
           shape: const StadiumBorder(),
           mouseCursor: SystemMouseCursors.text,
           clipBehavior: Clip.antiAlias,
-          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
           child: const Icon(Icons.add),
         ),
       );
@@ -2195,6 +2259,47 @@ void main() {
       expect(
         RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1),
         SystemMouseCursors.text,
+      );
+    });
+
+    testWidgets('A WidgetStateMouseCursor resolves for each state', (WidgetTester tester) async {
+      final mouseCursor = WidgetStateMouseCursor.resolveWith((Set<WidgetState> states) {
+        if (states.contains(WidgetState.disabled)) {
+          return SystemMouseCursors.forbidden;
+        }
+        return SystemMouseCursors.text;
+      });
+      await pumpFab(
+        tester,
+        FloatingActionButton(
+          onPressed: () {},
+          mouseCursor: mouseCursor,
+          child: const Icon(Icons.add),
+        ),
+      );
+
+      final TestGesture gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await gesture.addPointer();
+      addTearDown(gesture.removePointer);
+      await gesture.moveTo(tester.getCenter(find.byType(FloatingActionButton)));
+      await tester.pumpAndSettle();
+      expect(
+        RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1),
+        SystemMouseCursors.text,
+      );
+
+      await pumpFab(
+        tester,
+        FloatingActionButton(
+          onPressed: null,
+          mouseCursor: mouseCursor,
+          child: const Icon(Icons.add),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1),
+        SystemMouseCursors.forbidden,
       );
     });
   });

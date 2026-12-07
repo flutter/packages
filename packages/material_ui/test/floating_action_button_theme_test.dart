@@ -903,6 +903,40 @@ void main() {
       );
     });
 
+    testWidgets(
+      'FloatingActionButtonThemeData state layer colors take priority over the state layer '
+      'derived from FloatingActionButton.foregroundColor',
+      (WidgetTester tester) async {
+        const splashColor = Color(0x00000001);
+        const hoverColor = Color(0x00000002);
+        const focusColor = Color(0x00000003);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(
+              floatingActionButtonTheme: m3eTheme.copyWith(
+                splashColor: splashColor,
+                hoverColor: hoverColor,
+                focusColor: focusColor,
+              ),
+            ),
+            home: Scaffold(
+              floatingActionButton: FloatingActionButton(
+                onPressed: () {},
+                foregroundColor: const Color(0xFF00FF00),
+                child: const Icon(Icons.add),
+              ),
+            ),
+          ),
+        );
+
+        final WidgetStateProperty<Color?> overlayColor = _getInkWell(tester).overlayColor!;
+        expect(overlayColor.resolve(<WidgetState>{WidgetState.pressed}), splashColor);
+        expect(overlayColor.resolve(<WidgetState>{WidgetState.hovered}), hoverColor);
+        expect(overlayColor.resolve(<WidgetState>{WidgetState.focused}), focusColor);
+      },
+    );
+
     testWidgets('Local FloatingActionButtonTheme opts in and its properties are used', (
       WidgetTester tester,
     ) async {
