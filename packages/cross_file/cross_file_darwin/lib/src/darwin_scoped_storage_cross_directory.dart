@@ -104,7 +104,7 @@ base class SecurityScopedDarwinScopedStorageXDirectory extends DarwinScopedStora
 
   @override
   Future<bool> startAccessingSecurityScopedResource() async {
-    final NSURL? url = NSURL.URLWithString(NSString(params.uri));
+    final NSURL? url = NSURL.URLWithString(params.uri.toNSString());
     if (url == null) {
       return false;
     }
@@ -113,7 +113,7 @@ base class SecurityScopedDarwinScopedStorageXDirectory extends DarwinScopedStora
 
   @override
   Future<void> stopAccessingSecurityScopedResource() async {
-    final NSURL? url = NSURL.URLWithString(NSString(params.uri));
+    final NSURL? url = NSURL.URLWithString(params.uri.toNSString());
     url?.stopAccessingSecurityScopedResource();
   }
 
