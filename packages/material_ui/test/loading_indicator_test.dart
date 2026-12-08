@@ -2,6 +2,8 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'dart:math' as math;
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -39,6 +41,22 @@ void main() {
       }),
     );
     return rotation;
+  }
+
+  /// Returns the scale of the canvas that the indicator paints its shape with.
+  double paintedScale(WidgetTester tester) {
+    late double scale;
+    expect(
+      find.byType(LoadingIndicator),
+      paints..something((Symbol methodName, List<dynamic> arguments) {
+        if (methodName != #scale) {
+          return false;
+        }
+        scale = arguments[0] as double;
+        return true;
+      }),
+    );
+    return scale;
   }
 
   /// Returns the bounds of the shape that the indicator paints, before the
@@ -123,6 +141,22 @@ void main() {
     expect(tester.getSize(find.byType(LoadingIndicator)), const Size.square(24));
   });
 
+  testWidgets('LoadingIndicator draws its shapes at the active indicator size', (
+    WidgetTester tester,
+  ) async {
+    // A circle needs no extra room to rotate, so it fills the 38dp active
+    // indicator of a 48dp indicator.
+    await tester.pumpWidget(
+      buildApp(
+        LoadingIndicator(
+          value: 0.0,
+          polygons: <RoundedPolygon>[MaterialShapes.circle, MaterialShapes.circle],
+        ),
+      ),
+    );
+    expect(paintedScale(tester), moreOrLessEquals(38.0, epsilon: 0.001));
+  });
+
   testWidgets('LoadingIndicator does not crash at zero area', (WidgetTester tester) async {
     await tester.pumpWidget(buildApp(const SizedBox.shrink(child: LoadingIndicator())));
     expect(tester.getSize(find.byType(LoadingIndicator)), Size.zero);
@@ -185,6 +219,22 @@ void main() {
     expect(tester.hasRunningAnimations, isTrue);
   });
 
+  testWidgets('Indeterminate LoadingIndicator rotates a quarter turn per morph', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(buildApp(const LoadingIndicator()));
+    expect(paintedRotation(tester), moreOrLessEquals(0.0));
+
+    // The spring overshoots, which turns the shape past its quarter turn.
+    await tester.pump(const Duration(milliseconds: 280));
+    expect(paintedRotation(tester), greaterThan(2 * math.pi * (280 / 4666 + 1 / 4)));
+
+    // Each 650ms morph adds a quarter turn to a constant rotation of one turn
+    // per 4666ms.
+    await tester.pump(const Duration(milliseconds: 370));
+    expect(paintedRotation(tester), moreOrLessEquals(2 * math.pi * (650 / 4666 + 1 / 4)));
+  });
+
   testWidgets('Indeterminate LoadingIndicator loops back to its first polygon', (
     WidgetTester tester,
   ) async {
@@ -240,6 +290,19 @@ void main() {
 
     await tester.pumpWidget(buildApp(const LoadingIndicator(value: 0.75)));
     expect(painterOf(tester).shouldRepaint(painter), isTrue);
+  });
+
+  testWidgets('Determinate LoadingIndicator rotates counterclockwise as its value grows', (
+    WidgetTester tester,
+  ) async {
+    for (final (double value, double rotation) in <(double, double)>[
+      (0.0, 0.0),
+      (0.5, -math.pi / 2),
+      (1.0, -math.pi),
+    ]) {
+      await tester.pumpWidget(buildApp(LoadingIndicator(value: value)));
+      expect(paintedRotation(tester), moreOrLessEquals(rotation), reason: 'value: $value');
+    }
   });
 
   testWidgets('LoadingIndicator clamps its value', (WidgetTester tester) async {
@@ -444,23 +507,6 @@ void main() {
   testWidgets('LoadingIndicator ignores collapsed polygons when scaling its shapes', (
     WidgetTester tester,
   ) async {
-    /// Returns the scale of the canvas that the indicator paints its shape
-    /// with.
-    double paintedScale() {
-      late double scale;
-      expect(
-        find.byType(LoadingIndicator),
-        paints..something((Symbol methodName, List<dynamic> arguments) {
-          if (methodName != #scale) {
-            return false;
-          }
-          scale = arguments[0] as double;
-          return true;
-        }),
-      );
-      return scale;
-    }
-
     await tester.pumpWidget(
       buildApp(
         LoadingIndicator(
@@ -469,7 +515,7 @@ void main() {
         ),
       ),
     );
-    final double expectedScale = paintedScale();
+    final double expectedScale = paintedScale(tester);
 
     await tester.pumpWidget(
       buildApp(
@@ -479,7 +525,7 @@ void main() {
         ),
       ),
     );
-    expect(paintedScale(), moreOrLessEquals(expectedScale));
+    expect(paintedScale(tester), moreOrLessEquals(expectedScale));
   });
 
   testWidgets('LoadingIndicator asserts that it has at least two polygons', (
