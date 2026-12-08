@@ -126,7 +126,7 @@ abstract base class PlatformXFile extends PlatformXEntity {
   /// [Future]s returned by [StreamSink.done] and [StreamSink.close] will
   /// complete with an error.
   StreamSink<Uint8List> openWrite(PlatformOpenWriteParams params) {
-    throw UnimplementedError('`openWrite` is not implemented on the current platform.');
+    throw UnsupportedError('`openWrite` is not implemented on the current platform.');
   }
 
   /// Writes a string to a resource.
@@ -135,16 +135,16 @@ abstract base class PlatformXFile extends PlatformXEntity {
   ///
   /// Platforms may throw an exception if there is an error opening or writing
   /// to the resource.
-  Future<void> writeAsString(PlatformWriteAsStringParams params) {
-    throw UnimplementedError('`writeAsString` is not implemented on the current platform.');
+  Future<void> writeAsString(PlatformWriteAsStringParams params) async {
+    throw UnsupportedError('`writeAsString` is not implemented on the current platform.');
   }
 
   /// Deletes the resource.
   ///
   /// Platforms may throw an exception if there is an error deleting the
   /// resource.
-  Future<void> delete(PlatformFileDeleteParams params) {
-    throw UnimplementedError('`delete` is not implemented on the current platform.');
+  Future<void> delete(PlatformFileDeleteParams params) async {
+    throw UnsupportedError('`delete` is not implemented on the current platform.');
   }
 
   /// The name of the resource represented by this object or null if the
