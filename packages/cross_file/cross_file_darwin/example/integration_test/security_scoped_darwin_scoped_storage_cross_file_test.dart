@@ -11,7 +11,7 @@ import 'package:integration_test/integration_test.dart';
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  test('toFilePath', () {
+  testWidgets('toFilePath', (_) async {
     final testFile = File('/my/file.txt');
 
     final file = PlatformScopedStorageXFile(
@@ -21,7 +21,7 @@ void main() {
     expect(file.toFilePath(), testFile.path);
   });
 
-  test('toFilePath with a path with spaces', () {
+  testWidgets('toFilePath with a path with spaces', (_) async {
     final file = PlatformScopedStorageXFile(
       const PlatformScopedStorageXFileCreationParams(uri: 'dir/my file.txt'),
     );
@@ -29,7 +29,7 @@ void main() {
     expect(file.toFilePath(), 'dir/my file.txt');
   });
 
-  test('toFilePath with a path with spaces with uri encoded spaces', () {
+  testWidgets('toFilePath with a path with spaces with uri encoded spaces', (_) async {
     final file = PlatformScopedStorageXFile(
       const PlatformScopedStorageXFileCreationParams(uri: 'file:///dir/my%20file.txt'),
     );
@@ -37,7 +37,7 @@ void main() {
     expect(file.toFilePath(), '/dir/my file.txt');
   });
 
-  test('toFilePath path does not contain a scheme', () {
+  testWidgets('toFilePath path does not contain a scheme', (_) async {
     final testFile = File('/my/file.txt');
 
     final file = PlatformScopedStorageXFile(
