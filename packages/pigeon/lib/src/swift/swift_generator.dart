@@ -1551,7 +1551,7 @@ private enum $codec {
     bool hashable = true,
     bool customStringConvertible = true,
     bool nonisolatedType = false,
-    bool closeBrace = false,
+    void Function()? body,
   }) {
     final privateString = private ? 'private ' : '';
     final nonisolatedTypeString = nonisolatedType ? 'nonisolated ' : '';
@@ -1590,7 +1590,7 @@ private enum $codec {
       );
     }
 
-    indent.addScoped('{', closeBrace ? '}' : '', () {
+    indent.addScoped('{', '}', () {
       final Iterable<NamedType> fields = getFieldsInSerializationOrder(classDefinition);
 
       if (classDefinition.isSwiftClass || useFfi) {
@@ -1615,7 +1615,12 @@ private enum $codec {
         );
         indent.newln();
       }
-    }, addTrailingNewline: closeBrace);
+
+      if (body != null) {
+        indent.newln();
+        body();
+      }
+    });
   }
 
   void _writeCodecOverflowUtilities(
@@ -1695,7 +1700,6 @@ if (wrapped == nil) {
           hashable: false,
           customStringConvertible: false,
           nonisolatedType: true,
-          closeBrace: true,
         );
       });
       indent.writeln('#else');
@@ -1706,7 +1710,6 @@ if (wrapped == nil) {
           private: true,
           hashable: false,
           customStringConvertible: false,
-          closeBrace: true,
         );
       });
       indent.writeln('#endif');
@@ -1719,8 +1722,8 @@ if (wrapped == nil) {
         private: true,
         hashable: false,
         customStringConvertible: false,
+        body: writeOverflowMembers,
       );
-      indent.addScoped('', '}', writeOverflowMembers);
     }
   }
 
@@ -1783,12 +1786,7 @@ if (wrapped == nil) {
           _docCommentSpec,
           generatorComments: generatedComments,
         );
-        _writeDataClassSignature(
-          indent,
-          classDefinition,
-          nonisolatedType: nonisolatedType,
-          closeBrace: true,
-        );
+        _writeDataClassSignature(indent, classDefinition, nonisolatedType: nonisolatedType);
       }
 
       indent.writeln('#if compiler(>=6.2)');
@@ -1811,14 +1809,12 @@ if (wrapped == nil) {
         _docCommentSpec,
         generatorComments: generatedComments,
       );
-      _writeDataClassSignature(indent, classDefinition, useFfiTypedData: generatorOptions.useFfi);
-      indent.writeScoped('', '}', () {
-        if (classDefinition.isSealed) {
-          return;
-        }
-        indent.newln();
-        writeDataClassMembers();
-      });
+      _writeDataClassSignature(
+        indent,
+        classDefinition,
+        useFfiTypedData: generatorOptions.useFfi,
+        body: classDefinition.isSealed ? null : writeDataClassMembers,
+      );
     }
     if (generatorOptions.useFfi) {
       _writeFfiBridgeClass(
@@ -1848,41 +1844,46 @@ if (wrapped == nil) {
       _docCommentSpec,
       generatorComments: generatedComments,
     );
-    _writeDataClassSignature(indent, classDefinition, useFfi: true, hashable: false);
-    indent.writeScoped('', '}', () {
-      if (classDefinition.isSealed) {
-        _writeSealedFfiBridgeConversions(indent, classDefinition);
-        return;
-      }
-      indent.writeln('// swift-format-ignore: AlwaysUseLowerCamelCase');
-      indent.writeScoped(
-        'static func fromSwift(_ ${varNamePrefix}Class: ${classDefinition.name}?) -> ${classDefinition.name}Bridge? {',
-        '}',
-        () {
-          indent.writeScoped(
-            'if (${_classNamePrefix}PigeonInternal.isNullish(${varNamePrefix}Class)) {',
-            '}',
-            () {
-              indent.writeln('return nil');
-            },
-          );
-          indent.writeScoped('return ${classDefinition.name}Bridge(', ')', () {
+    _writeDataClassSignature(
+      indent,
+      classDefinition,
+      useFfi: true,
+      hashable: false,
+      body: () {
+        if (classDefinition.isSealed) {
+          _writeSealedFfiBridgeConversions(indent, classDefinition);
+          return;
+        }
+        indent.writeln('// swift-format-ignore: AlwaysUseLowerCamelCase');
+        indent.writeScoped(
+          'static func fromSwift(_ ${varNamePrefix}Class: ${classDefinition.name}?) -> ${classDefinition.name}Bridge? {',
+          '}',
+          () {
+            indent.writeScoped(
+              'if (${_classNamePrefix}PigeonInternal.isNullish(${varNamePrefix}Class)) {',
+              '}',
+              () {
+                indent.writeln('return nil');
+              },
+            );
+            indent.writeScoped('return ${classDefinition.name}Bridge(', ')', () {
+              for (final NamedType field in classDefinition.fields) {
+                indent.writeln(
+                  '${field.name}: ${_varToObjc('${varNamePrefix}Class!.${field.name}', field.type)},',
+                );
+              }
+            });
+          },
+        );
+        indent.writeScoped('func toSwift() -> ${classDefinition.name} {', '}', () {
+          indent.writeScoped('return ${classDefinition.name} (', ')', () {
             for (final NamedType field in classDefinition.fields) {
-              indent.writeln(
-                '${field.name}: ${_varToObjc('${varNamePrefix}Class!.${field.name}', field.type)},',
-              );
+              indent.writeln('${field.name}: ${_varToSwift(field.name, field.type)},');
             }
           });
-        },
-      );
-      indent.writeScoped('func toSwift() -> ${classDefinition.name} {', '}', () {
-        indent.writeScoped('return ${classDefinition.name} (', ')', () {
-          for (final NamedType field in classDefinition.fields) {
-            indent.writeln('${field.name}: ${_varToSwift(field.name, field.type)},');
-          }
         });
-      });
-    });
+      },
+    );
   }
 
   /// Writes the conversions of a sealed class's bridge.
