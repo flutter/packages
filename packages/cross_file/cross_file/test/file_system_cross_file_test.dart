@@ -147,19 +147,19 @@ void main() {
       test('lastModified throws AssertionError', () async {
         final file = FileSystemXFile('to/myFile.txt');
         await file.dispose();
-        await expectLater(() => file.lastModified(), throwsAssertionError);
+        await expectLater(file.lastModified(), throwsAssertionError);
       });
 
       test('length throws AssertionError', () async {
         final file = FileSystemXFile('to/myFile.txt');
         await file.dispose();
-        await expectLater(() => file.length(), throwsAssertionError);
+        await expectLater(file.length(), throwsAssertionError);
       });
 
       test('calling openRead does not throw AssertionError', () async {
         final file = FileSystemXFile('to/myFile.txt');
         await file.dispose();
-        await expectLater(() => file.openRead(), isNot(throwsAssertionError));
+        await expectLater(file.openRead(), isNot(throwsAssertionError));
       });
 
       test('listening to openRead stream after dispose throws AssertionError', () async {
@@ -172,25 +172,25 @@ void main() {
       test('readAsBytes throws AssertionError', () async {
         final file = FileSystemXFile('to/myFile.txt');
         await file.dispose();
-        await expectLater(() => file.readAsBytes(), throwsAssertionError);
+        await expectLater(file.readAsBytes(), throwsAssertionError);
       });
 
       test('readAsString throws AssertionError', () async {
         final file = FileSystemXFile('to/myFile.txt');
         await file.dispose();
-        await expectLater(() => file.readAsString(), throwsAssertionError);
+        await expectLater(file.readAsString(), throwsAssertionError);
       });
 
       test('name throws AssertionError', () async {
         final file = FileSystemXFile('to/myFile.txt');
         await file.dispose();
-        await expectLater(() => file.name(), throwsAssertionError);
+        await expectLater(file.name(), throwsAssertionError);
       });
 
       test('writeAsBytes throws AssertionError', () async {
         final file = FileSystemXFile('to/myFile.txt');
         await file.dispose();
-        await expectLater(() => file.writeAsBytes(Uint8List(0)), throwsAssertionError);
+        await expectLater(file.writeAsBytes(Uint8List(0)), throwsAssertionError);
       });
     });
   });

@@ -30,7 +30,7 @@ void main() {
           ),
         );
         await entity.dispose();
-        await expectLater(() => entity.exists(), throwsAssertionError);
+        await expectLater(entity.exists(), throwsAssertionError);
       });
 
       test('getExtension throws AssertionError', () async {

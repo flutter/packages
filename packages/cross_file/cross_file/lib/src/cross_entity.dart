@@ -62,7 +62,7 @@ base class XEntity {
   /// Once called, this instance can no longer be used.
   @mustCallSuper
   Future<void> dispose() {
-    return _disposeFuture ??= platform.dispose();
+    return _disposeFuture ??= Future<void>.sync(platform.dispose);
   }
 
   @override
