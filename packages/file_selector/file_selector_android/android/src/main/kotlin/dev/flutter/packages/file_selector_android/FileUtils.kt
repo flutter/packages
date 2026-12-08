@@ -54,6 +54,7 @@ internal object FileUtils {
    *
    * Will return the path for on-device directories, but does not handle external storage volumes.
    */
+  @JvmStatic // For static mocking in unit tests; see the TODO on this class.
   internal fun getPathFromUri(context: Context, uri: Uri): String {
     val uriAuthority = uri.authority
 
@@ -110,6 +111,7 @@ internal object FileUtils {
    * If the original file name is unknown, a predefined "file_selector" filename is used and the
    * file extension is deduced from the mime type.
    */
+  @JvmStatic // For static mocking in unit tests; see the TODO on this class.
   internal fun getPathFromCopyOfFileFromUri(context: Context, uri: Uri): String {
     context.contentResolver.openInputStream(uri).use { inputStream ->
       if (inputStream == null) {
