@@ -1879,10 +1879,6 @@ TEST(CaptureController, TakePictureWithJpegQualityEncodesViaWic) {
                                                        &fixed_size_samples));
         EXPECT_HRESULT_SUCCEEDED(
             media_type->GetUINT32(MF_MT_COMPRESSED, &compressed));
-        EXPECT_HRESULT_SUCCEEDED(media_type->GetUINT32(
-            MF_MT_FIXED_SIZE_SAMPLES, &fixed_size_samples));
-        EXPECT_HRESULT_SUCCEEDED(
-            media_type->GetUINT32(MF_MT_COMPRESSED, &compressed));
         EXPECT_EQ(major_type, MFMediaType_Video);
         EXPECT_EQ(sub_type, MFVideoFormat_RGB32);
         EXPECT_EQ(fixed_size_samples, static_cast<UINT32>(TRUE));
