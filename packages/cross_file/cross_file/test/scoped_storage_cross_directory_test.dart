@@ -84,10 +84,10 @@ void main() {
         );
       });
 
-      test('list does not throw AssertionError', () async {
+      test('list does not throw', () async {
         final directory = ScopedStorageXDirectory(uri: 'my/dir/');
         await directory.dispose();
-        expect(() => directory.list(), isNot(throwsAssertionError));
+        expect(() => directory.list(), returnsNormally);
       });
 
       test('listening to list stream after dispose throws AssertionError', () async {

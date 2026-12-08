@@ -161,10 +161,10 @@ void main() {
         await expectLater(() => file.length(), throwsAssertionError);
       });
 
-      test('calling openRead does not throw AssertionError', () async {
+      test('calling openRead does not throw', () async {
         final file = ScopedStorageXFile(uri: 'to/myFile.txt');
         await file.dispose();
-        expect(file.openRead(), isNot(throwsAssertionError));
+        expect(() => file.openRead(), returnsNormally);
       });
 
       test('listening to openRead stream after dispose throws AssertionError', () async {
