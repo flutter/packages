@@ -1854,7 +1854,7 @@ TEST(CaptureController, TakePictureWithJpegQualityEncodesViaWic) {
   MockAvailableMediaTypes(engine.Get(), capture_source.Get(), width, height);
 
   ComPtr<MockCapturePhotoSink> photo_sink = new MockCapturePhotoSink();
-  EXPECT_CALL(*engine, GetSink(MF_CAPTURE_ENGINE_SINK_TYPE_PHOTO, _))
+  EXPECT_CALL(*(engine.Get()), GetSink(MF_CAPTURE_ENGINE_SINK_TYPE_PHOTO, _))
       .Times(1)
       .WillOnce(
           [src_sink = photo_sink.Get()](MF_CAPTURE_ENGINE_SINK_TYPE sink_type,
@@ -1863,8 +1863,10 @@ TEST(CaptureController, TakePictureWithJpegQualityEncodesViaWic) {
             src_sink->AddRef();
             return S_OK;
           });
-  EXPECT_CALL(*photo_sink, RemoveAllStreams).Times(1).WillOnce(Return(S_OK));
-  EXPECT_CALL(*photo_sink, AddStream)
+  EXPECT_CALL(*(photo_sink.Get()), RemoveAllStreams)
+      .Times(1)
+      .WillOnce(Return(S_OK));
+  EXPECT_CALL(*(photo_sink.Get()), AddStream)
       .Times(1)
       .WillOnce([](DWORD source_stream_index, IMFMediaType* media_type,
                    IMFAttributes* attributes, DWORD* sink_stream_index) {
@@ -1886,8 +1888,8 @@ TEST(CaptureController, TakePictureWithJpegQualityEncodesViaWic) {
         *sink_stream_index = 0;
         return S_OK;
       });
-  EXPECT_CALL(*photo_sink, SetOutputFileName).Times(0);
-  EXPECT_CALL(*photo_sink, SetSampleCallback)
+  EXPECT_CALL(*(photo_sink.Get()), SetOutputFileName).Times(0);
+  EXPECT_CALL(*(photo_sink.Get()), SetSampleCallback)
       .Times(1)
       .WillOnce([sink = photo_sink.Get()](
                     IMFCaptureEngineOnSampleCallback* callback) {
@@ -2014,9 +2016,11 @@ TEST(CaptureController,
 
   // Setting JPEG quality reconfigures the existing photo sink to sample mode.
   capture_controller->SetJpegImageQuality(60);
-  EXPECT_CALL(*photo_sink, RemoveAllStreams).Times(1).WillOnce(Return(S_OK));
-  EXPECT_CALL(*photo_sink, AddStream).Times(1).WillOnce(Return(S_OK));
-  EXPECT_CALL(*photo_sink, SetSampleCallback)
+  EXPECT_CALL(*(photo_sink.Get()), RemoveAllStreams)
+      .Times(1)
+      .WillOnce(Return(S_OK));
+  EXPECT_CALL(*(photo_sink.Get()), AddStream).Times(1).WillOnce(Return(S_OK));
+  EXPECT_CALL(*(photo_sink.Get()), SetSampleCallback)
       .Times(1)
       .WillOnce([sink = photo_sink.Get()](
                     IMFCaptureEngineOnSampleCallback* callback) {
@@ -2066,7 +2070,7 @@ TEST(CaptureController,
   MockAvailableMediaTypes(engine.Get(), capture_source.Get(), 8, 8);
 
   ComPtr<MockCapturePhotoSink> photo_sink = new MockCapturePhotoSink();
-  EXPECT_CALL(*engine, GetSink(MF_CAPTURE_ENGINE_SINK_TYPE_PHOTO, _))
+  EXPECT_CALL(*(engine.Get()), GetSink(MF_CAPTURE_ENGINE_SINK_TYPE_PHOTO, _))
       .Times(1)
       .WillOnce(
           [src_sink = photo_sink.Get()](MF_CAPTURE_ENGINE_SINK_TYPE sink_type,
@@ -2075,9 +2079,13 @@ TEST(CaptureController,
             src_sink->AddRef();
             return S_OK;
           });
-  EXPECT_CALL(*photo_sink, RemoveAllStreams).Times(1).WillOnce(Return(S_OK));
-  EXPECT_CALL(*photo_sink, AddStream).Times(1).WillOnce(Return(S_OK));
-  EXPECT_CALL(*photo_sink, SetSampleCallback).Times(1).WillOnce(Return(S_OK));
+  EXPECT_CALL(*(photo_sink.Get()), RemoveAllStreams)
+      .Times(1)
+      .WillOnce(Return(S_OK));
+  EXPECT_CALL(*(photo_sink.Get()), AddStream).Times(1).WillOnce(Return(S_OK));
+  EXPECT_CALL(*(photo_sink.Get()), SetSampleCallback)
+      .Times(1)
+      .WillOnce(Return(S_OK));
 
   capture_controller->SetJpegImageQuality(50);
   EXPECT_CALL(*(engine.Get()), TakePhoto()).Times(1).WillOnce(Return(S_OK));
