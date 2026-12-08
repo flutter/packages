@@ -118,12 +118,12 @@ final class _DefaultFileSystemXDirectory extends PlatformFileSystemXDirectory {
   }
 
   @override
-  Future<PlatformXFile> createFile(PlatformCreateParams params) {
+  Future<PlatformXFile> createFile(PlatformCreateFileParams params) {
     throw UnsupportedError('This instance does not represent any directory.');
   }
 
   @override
-  Future<PlatformXDirectory> createDirectory(PlatformCreateParams params) {
+  Future<PlatformXDirectory> createDirectory(PlatformCreateDirectoryParams params) {
     throw UnsupportedError('This instance does not represent any directory.');
   }
 
@@ -210,12 +210,12 @@ final class _DefaultScopedStorageXDirectory extends PlatformScopedStorageXDirect
   Future<bool> canWrite() async => false;
 
   @override
-  Future<PlatformXFile> createFile(PlatformCreateParams params) {
+  Future<PlatformXFile> createFile(PlatformCreateFileParams params) {
     throw UnsupportedError('This instance does not represent any directory.');
   }
 
   @override
-  Future<PlatformXDirectory> createDirectory(PlatformCreateParams params) {
+  Future<PlatformXDirectory> createDirectory(PlatformCreateDirectoryParams params) {
     throw UnsupportedError('This instance does not represent any directory.');
   }
 
