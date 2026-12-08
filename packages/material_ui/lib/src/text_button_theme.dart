@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'button_style.dart';
+import 'style_variant_lookup.dart';
 import 'theme.dart';
 import 'theme_data.dart';
 
@@ -163,25 +164,11 @@ class TextButtonTheme extends InheritedTheme {
   /// final StyleVariant variant = TextButtonTheme.variantOf(context);
   /// ```
   static StyleVariant variantOf(BuildContext context) {
-    InheritedElement? element = context.getElementForInheritedWidgetOfExactType<TextButtonTheme>();
-    while (element != null) {
-      // Depend on every theme that is visited, so that a change to any of them
-      // rebuilds the dependent.
-      context.dependOnInheritedElement(element);
-      final StyleVariant? variant = (element.widget as TextButtonTheme).data.variant;
-      if (variant != null) {
-        return variant;
-      }
-      // Calling getElementForInheritedWidgetOfExactType on the element itself
-      // would return the same element, so continue the search from its parent.
-      Element? parent;
-      element.visitAncestorElements((Element ancestor) {
-        parent = ancestor;
-        return false;
-      });
-      element = parent?.getElementForInheritedWidgetOfExactType<TextButtonTheme>();
-    }
-    return Theme.of(context).textButtonTheme.variant ?? StyleVariant.material3;
+    return resolveStyleVariant<TextButtonTheme>(
+      context,
+      inheritedComponentVariant: (TextButtonTheme theme) => theme.data.variant,
+      themeDataComponentVariant: (ThemeData theme) => theme.textButtonTheme.variant,
+    );
   }
 
   @override
