@@ -2,6 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -1283,6 +1284,26 @@ void main() {
       tester.getTopLeft(find.byKey(titleKey)),
       const Offset(10 + NavigationToolbar.kMiddleSpacing, 72),
     );
+  });
+
+  testWidgets('AppBar title has a heading level', (WidgetTester tester) async {
+    await tester.pumpWidget(MaterialApp(home: AppBar(title: const Text('Title'))));
+
+    final SemanticsNode title = tester.getSemantics(find.text('Title'));
+    expect(title.flagsCollection.isHeader, isTrue);
+    expect(title.headingLevel, kIsWeb ? 0 : 1);
+  });
+
+  testWidgets('AppBar title has no heading level when excluding header semantics', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(home: AppBar(title: const Text('Title'), excludeHeaderSemantics: true)),
+    );
+
+    final SemanticsNode title = tester.getSemantics(find.text('Title'));
+    expect(title.flagsCollection.isHeader, isFalse);
+    expect(title.headingLevel, 0);
   });
 
   testWidgets('AppBar excludes header semantics correctly', (WidgetTester tester) async {
