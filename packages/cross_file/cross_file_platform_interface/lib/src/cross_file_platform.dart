@@ -74,17 +74,17 @@ final class _DefaultFileSystemXFile extends PlatformFileSystemXFile {
   }
 
   @override
-  Future<Uint8List> readAsBytes() {
+  Future<Uint8List> readAsBytes() async {
     throw UnsupportedError('This instance does not represent any resource.');
   }
 
   @override
-  Future<String> readAsString({Encoding encoding = utf8}) {
+  Future<String> readAsString({Encoding encoding = utf8}) async {
     throw UnsupportedError('This instance does not represent any resource.');
   }
 
   @override
-  Future<PlatformFileSystemXFile> writeAsBytes(PlatformWriteAsBytesParams params) {
+  Future<PlatformFileSystemXFile> writeAsBytes(PlatformWriteAsBytesParams params) async {
     throw UnsupportedError('This instance does not represent any resource.');
   }
 
@@ -94,12 +94,12 @@ final class _DefaultFileSystemXFile extends PlatformFileSystemXFile {
   }
 
   @override
-  Future<void> writeAsString(PlatformWriteAsStringParams params) {
+  Future<void> writeAsString(PlatformWriteAsStringParams params) async {
     throw UnsupportedError('This instance does not represent any resource.');
   }
 
   @override
-  Future<void> delete(PlatformFileDeleteParams params) {
+  Future<void> delete(PlatformFileDeleteParams params) async {
     throw UnsupportedError('This instance does not represent any resource.');
   }
 }
@@ -118,17 +118,17 @@ final class _DefaultFileSystemXDirectory extends PlatformFileSystemXDirectory {
   }
 
   @override
-  Future<PlatformXFile> createFile(PlatformCreateFileParams params) {
+  Future<PlatformXFile> createFile(PlatformCreateFileParams params) async {
     throw UnsupportedError('This instance does not represent any directory.');
   }
 
   @override
-  Future<PlatformXDirectory> createDirectory(PlatformCreateDirectoryParams params) {
+  Future<PlatformXDirectory> createDirectory(PlatformCreateDirectoryParams params) async {
     throw UnsupportedError('This instance does not represent any directory.');
   }
 
   @override
-  Future<void> delete(PlatformDirectoryDeleteParams params) {
+  Future<void> delete(PlatformDirectoryDeleteParams params) async {
     throw UnsupportedError('This instance does not represent any directory.');
   }
 }
@@ -159,12 +159,12 @@ final class _DefaultScopedStorageXFile extends PlatformScopedStorageXFile {
   }
 
   @override
-  Future<Uint8List> readAsBytes() {
+  Future<Uint8List> readAsBytes() async {
     throw UnsupportedError('This instance does not represent any resource.');
   }
 
   @override
-  Future<String> readAsString({Encoding encoding = utf8}) {
+  Future<String> readAsString({Encoding encoding = utf8}) async {
     throw UnsupportedError('This instance does not represent any resource.');
   }
 
@@ -177,12 +177,12 @@ final class _DefaultScopedStorageXFile extends PlatformScopedStorageXFile {
   }
 
   @override
-  Future<void> writeAsString(PlatformWriteAsStringParams params) {
+  Future<void> writeAsString(PlatformWriteAsStringParams params) async {
     throw UnsupportedError('This instance does not represent any resource.');
   }
 
   @override
-  Future<void> delete(PlatformFileDeleteParams params) {
+  Future<void> delete(PlatformFileDeleteParams params) async {
     throw UnsupportedError('This instance does not represent any resource.');
   }
 
@@ -210,17 +210,17 @@ final class _DefaultScopedStorageXDirectory extends PlatformScopedStorageXDirect
   Future<bool> canWrite() async => false;
 
   @override
-  Future<PlatformXFile> createFile(PlatformCreateFileParams params) {
+  Future<PlatformXFile> createFile(PlatformCreateFileParams params) async {
     throw UnsupportedError('This instance does not represent any directory.');
   }
 
   @override
-  Future<PlatformXDirectory> createDirectory(PlatformCreateDirectoryParams params) {
+  Future<PlatformXDirectory> createDirectory(PlatformCreateDirectoryParams params) async {
     throw UnsupportedError('This instance does not represent any directory.');
   }
 
   @override
-  Future<void> delete(PlatformDirectoryDeleteParams params) {
+  Future<void> delete(PlatformDirectoryDeleteParams params) async {
     throw UnsupportedError('This instance does not represent any directory.');
   }
 
