@@ -2,16 +2,16 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-/// @docImport 'package:intl/intl.dart';
-library;
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
-import 'package:flutter_localizations/src/utils/date_localizations.dart'; //ignore: implementation_imports
-import 'package:intl/intl.dart' as intl;
+import 'package:intl4x/case_mapping.dart' hide Locale;
+import 'package:intl4x/datetime_format.dart' as intl_datetime;
+import 'package:intl4x/locale.dart' as intl_locale;
+import 'package:intl4x/number_format.dart' as intl_number;
 
 import 'l10n/generated_cupertino_localizations.dart';
+import 'l10n/plural_rules.dart' as plural_rules;
 import 'localizations.dart';
 
 // Examples can assume:
@@ -75,41 +75,92 @@ abstract class GlobalCupertinoLocalizations implements CupertinoLocalizations {
   });
 
   final String _localeName;
-  final intl.DateFormat _fullYearFormat;
-  final intl.DateFormat _dayFormat;
-  final intl.DateFormat _weekdayFormat;
-  final intl.DateFormat _mediumDateFormat;
-  final intl.DateFormat _singleDigitHourFormat;
-  final intl.DateFormat _singleDigitMinuteFormat;
-  final intl.DateFormat _doubleDigitMinuteFormat;
-  final intl.DateFormat _singleDigitSecondFormat;
-  final intl.NumberFormat _decimalFormat;
+  final intl_datetime.DateTimeFormatterStandalone _fullYearFormat;
+  final intl_datetime.DateTimeFormatter _dayFormat;
+  final intl_datetime.DateTimeFormatter _weekdayFormat;
+  final intl_datetime.DateTimeFormatter _mediumDateFormat;
+  final intl_number.NumberFormat _singleDigitHourFormat;
+  final intl_number.NumberFormat _singleDigitMinuteFormat;
+  final intl_number.NumberFormat _doubleDigitMinuteFormat;
+  final intl_number.NumberFormat _singleDigitSecondFormat;
+  final intl_number.NumberFormat _decimalFormat;
 
   @override
   String datePickerYear(int yearIndex) {
     return _fullYearFormat.format(DateTime.utc(yearIndex));
   }
 
+  static final Map<String, List<String>> _monthsCache = <String, List<String>>{};
+  static final Map<String, List<String>> _standaloneMonthsCache = <String, List<String>>{};
+
+  List<String> _getMonths() {
+    // TODO(intl4x): Replace with in-context month symbols or formatToParts()
+    // once available in intl4x/icu4x.
+    return _monthsCache.putIfAbsent(_localeName, () {
+      final intl_locale.Locale intlLocale = intl_locale.Locale.parse(
+        _localeName.replaceAll('_', '-'),
+      );
+      final intl_datetime.DateTimeFormatter mdFormatter = intl_datetime.DateTimeFormat.monthDay(
+        locale: intlLocale,
+        length: intl_datetime.DateTimeLength.long,
+      );
+      final intl_datetime.DateTimeFormatter dFormatter = intl_datetime.DateTimeFormat.day(
+        locale: intlLocale,
+      );
+      return List<String>.unmodifiable(
+        List<String>.generate(12, (int index) {
+          final date = DateTime.utc(2026, index + 1, 15);
+          final String mdStr = mdFormatter.format(date);
+          final String dStr = dFormatter.format(date);
+          return mdStr
+              .replaceAll(dStr, '')
+              .replaceAll(
+                RegExp(
+                  r'^[\s,.\u200f\u200e\u202f\u200b\u200c\u200d]+|[\s,.\u200f\u200e\u202f\u200b\u200c\u200d]+$',
+                ),
+                '',
+              )
+              .replaceFirst(RegExp(r'^de\s+'), '');
+        }),
+      );
+    });
+  }
+
+  List<String> _getStandaloneMonths() {
+    return _standaloneMonthsCache.putIfAbsent(_localeName, () {
+      final intl_locale.Locale intlLocale = intl_locale.Locale.parse(
+        _localeName.replaceAll('_', '-'),
+      );
+      final intl_datetime.DateTimeFormatterStandalone formatter =
+          intl_datetime.DateTimeFormat.month(
+            locale: intlLocale,
+            length: intl_datetime.DateTimeLength.long,
+          );
+      return List<String>.unmodifiable(
+        List<String>.generate(12, (int index) => formatter.format(DateTime.utc(2026, index + 1))),
+      );
+    });
+  }
+
   @override
   String datePickerMonth(int monthIndex) {
-    // It doesn't actually have anything to do with _fullYearFormat. It's just
-    // taking advantage of the fact that _fullYearFormat loaded the needed
-    // locale's symbols.
-    return _fullYearFormat.dateSymbols.MONTHS[monthIndex - 1];
+    return _getMonths()[monthIndex - 1];
   }
 
   @override
   String datePickerStandaloneMonth(int monthIndex) {
-    // It doesn't actually have anything to do with _fullYearFormat. It's just
-    // taking advantage of the fact that _fullYearFormat loaded the needed
-    // locale's symbols.
-    //
-    // Because this will be used without specifying any day of month,
-    // in most cases it should be capitalized (according to rules in specific language).
-    return intl.toBeginningOfSentenceCase(
-          _fullYearFormat.dateSymbols.STANDALONEMONTHS[monthIndex - 1],
-        ) ??
-        _fullYearFormat.dateSymbols.STANDALONEMONTHS[monthIndex - 1];
+    // TODO(intl4x): Replace with TitlecaseMapper / toBeginningOfSentenceCase
+    // once exposed in intl4x.
+    final String month = _getStandaloneMonths()[monthIndex - 1];
+    if (month.isEmpty) {
+      return month;
+    }
+    final intl_locale.Locale intlLocale = intl_locale.Locale.parse(
+      _localeName.replaceAll('_', '-'),
+    );
+    final int firstRune = month.runes.first;
+    final firstChar = String.fromCharCode(firstRune);
+    return firstChar.toLocaleUpperCase(intlLocale) + month.substring(firstChar.length);
   }
 
   @override
@@ -127,12 +178,12 @@ abstract class GlobalCupertinoLocalizations implements CupertinoLocalizations {
 
   @override
   String datePickerHour(int hour) {
-    return _singleDigitHourFormat.format(DateTime.utc(0, 0, 0, hour));
+    return _singleDigitHourFormat.format(hour);
   }
 
   @override
   String datePickerMinute(int minute) {
-    return _doubleDigitMinuteFormat.format(DateTime.utc(0, 0, 0, 0, minute));
+    return _doubleDigitMinuteFormat.format(minute);
   }
 
   /// Subclasses should provide the optional zero pluralization of [datePickerHourSemanticsLabel] based on the ARB file.
@@ -161,7 +212,7 @@ abstract class GlobalCupertinoLocalizations implements CupertinoLocalizations {
 
   @override
   String? datePickerHourSemanticsLabel(int hour) {
-    return intl.Intl.pluralLogic(
+    return plural_rules.pluralLogic(
       hour,
       zero: datePickerHourSemanticsLabelZero,
       one: datePickerHourSemanticsLabelOne,
@@ -199,7 +250,7 @@ abstract class GlobalCupertinoLocalizations implements CupertinoLocalizations {
 
   @override
   String? datePickerMinuteSemanticsLabel(int minute) {
-    return intl.Intl.pluralLogic(
+    return plural_rules.pluralLogic(
       minute,
       zero: datePickerMinuteSemanticsLabelZero,
       one: datePickerMinuteSemanticsLabelOne,
@@ -296,17 +347,17 @@ abstract class GlobalCupertinoLocalizations implements CupertinoLocalizations {
 
   @override
   String timerPickerHour(int hour) {
-    return _singleDigitHourFormat.format(DateTime.utc(0, 0, 0, hour));
+    return _singleDigitHourFormat.format(hour);
   }
 
   @override
   String timerPickerMinute(int minute) {
-    return _singleDigitMinuteFormat.format(DateTime.utc(0, 0, 0, 0, minute));
+    return _singleDigitMinuteFormat.format(minute);
   }
 
   @override
   String timerPickerSecond(int second) {
-    return _singleDigitSecondFormat.format(DateTime.utc(0, 0, 0, 0, 0, second));
+    return _singleDigitSecondFormat.format(second);
   }
 
   /// Subclasses should provide the optional zero pluralization of [timerPickerHourLabel] based on the ARB file.
@@ -335,7 +386,7 @@ abstract class GlobalCupertinoLocalizations implements CupertinoLocalizations {
 
   @override
   String? timerPickerHourLabel(int hour) {
-    return intl.Intl.pluralLogic(
+    return plural_rules.pluralLogic(
       hour,
       zero: timerPickerHourLabelZero,
       one: timerPickerHourLabelOne,
@@ -383,7 +434,7 @@ abstract class GlobalCupertinoLocalizations implements CupertinoLocalizations {
 
   @override
   String? timerPickerMinuteLabel(int minute) {
-    return intl.Intl.pluralLogic(
+    return plural_rules.pluralLogic(
       minute,
       zero: timerPickerMinuteLabelZero,
       one: timerPickerMinuteLabelOne,
@@ -431,7 +482,7 @@ abstract class GlobalCupertinoLocalizations implements CupertinoLocalizations {
 
   @override
   String? timerPickerSecondLabel(int second) {
-    return intl.Intl.pluralLogic(
+    return plural_rules.pluralLogic(
       second,
       zero: timerPickerSecondLabelZero,
       one: timerPickerSecondLabelOne,
@@ -501,47 +552,46 @@ class _GlobalCupertinoLocalizationsDelegate extends LocalizationsDelegate<Cupert
   Future<CupertinoLocalizations> load(Locale locale) {
     assert(isSupported(locale));
     return _loadedTranslations.putIfAbsent(locale, () {
-      loadDateIntlDataIfNotLoaded();
+      final intl_locale.Locale intlLocale = intl_locale.Locale.parse(locale.toLanguageTag());
 
-      final String localeName = intl.Intl.canonicalizedLocale(locale.toString());
-      assert(
-        locale.toString() == localeName,
-        'Flutter does not support the non-standard locale form $locale (which '
-        'might be $localeName',
+      final intl_datetime.DateTimeFormatterStandalone fullYearFormat =
+          intl_datetime.DateTimeFormat.year(
+            locale: intlLocale,
+            yearStyle: intl_datetime.YearStyle.full,
+          );
+      final intl_datetime.DateTimeFormatter dayFormat = intl_datetime.DateTimeFormat.day(
+        locale: intlLocale,
       );
-
-      late intl.DateFormat fullYearFormat;
-      late intl.DateFormat dayFormat;
-      late intl.DateFormat weekdayFormat;
-      late intl.DateFormat mediumDateFormat;
+      final intl_datetime.DateTimeFormatter weekdayFormat = intl_datetime.DateTimeFormat.weekday(
+        locale: intlLocale,
+        length: intl_datetime.DateTimeLength.short,
+      );
+      final intl_datetime.DateTimeFormatter mediumDateFormat =
+          intl_datetime.DateTimeFormat.monthDayWeekday(
+            locale: intlLocale,
+            length: intl_datetime.DateTimeLength.medium,
+          );
       // We don't want any additional decoration here. The am/pm is handled in
-      // the date picker. We just want an hour number localized.
-      late intl.DateFormat singleDigitHourFormat;
-      late intl.DateFormat singleDigitMinuteFormat;
-      late intl.DateFormat doubleDigitMinuteFormat;
-      late intl.DateFormat singleDigitSecondFormat;
-      late intl.NumberFormat decimalFormat;
-
-      void loadFormats(String? locale) {
-        fullYearFormat = intl.DateFormat.y(locale);
-        dayFormat = intl.DateFormat.d(locale);
-        weekdayFormat = intl.DateFormat.E(locale);
-        mediumDateFormat = intl.DateFormat.MMMEd(locale);
-        // TODO(xster): fix when https://github.com/dart-lang/intl/issues/207 is resolved.
-        singleDigitHourFormat = intl.DateFormat('HH', locale);
-        singleDigitMinuteFormat = intl.DateFormat.m(locale);
-        doubleDigitMinuteFormat = intl.DateFormat('mm', locale);
-        singleDigitSecondFormat = intl.DateFormat.s(locale);
-        decimalFormat = intl.NumberFormat.decimalPattern(locale);
-      }
-
-      if (intl.DateFormat.localeExists(localeName)) {
-        loadFormats(localeName);
-      } else if (intl.DateFormat.localeExists(locale.languageCode)) {
-        loadFormats(locale.languageCode);
-      } else {
-        loadFormats(null);
-      }
+      // the date picker. We just want an hour/minute/second number localized.
+      final singleDigitHourFormat = intl_number.NumberFormat(
+        locale: intlLocale,
+        minimumIntegerDigits: 2,
+        useGrouping: intl_number.Grouping.never,
+      );
+      final singleDigitMinuteFormat = intl_number.NumberFormat(
+        locale: intlLocale,
+        useGrouping: intl_number.Grouping.never,
+      );
+      final doubleDigitMinuteFormat = intl_number.NumberFormat(
+        locale: intlLocale,
+        minimumIntegerDigits: 2,
+        useGrouping: intl_number.Grouping.never,
+      );
+      final singleDigitSecondFormat = intl_number.NumberFormat(
+        locale: intlLocale,
+        useGrouping: intl_number.Grouping.never,
+      );
+      final decimalFormat = intl_number.NumberFormat(locale: intlLocale);
 
       return SynchronousFuture<CupertinoLocalizations>(
         getCupertinoTranslation(
