@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes screen readers reading the `InputDecoration.errorText` of a text field twice on Android and iOS, once on the field and again on the error text below it.
+version: patch
