@@ -113,17 +113,17 @@ void main() {
   test('light, dark and fallback constructors support useMaterial3', () {
     final lightTheme = ThemeData();
     expect(lightTheme.useMaterial3, true);
-    expect(lightTheme.typography, Typography.material2025(colorScheme: lightTheme.colorScheme));
+    expect(lightTheme.typography, Typography.material2021(colorScheme: lightTheme.colorScheme));
 
     final darkTheme = ThemeData.dark();
     expect(darkTheme.useMaterial3, true);
-    expect(darkTheme.typography, Typography.material2025(colorScheme: darkTheme.colorScheme));
+    expect(darkTheme.typography, Typography.material2021(colorScheme: darkTheme.colorScheme));
 
     final fallbackTheme = ThemeData();
     expect(fallbackTheme.useMaterial3, true);
     expect(
       fallbackTheme.typography,
-      Typography.material2025(colorScheme: fallbackTheme.colorScheme),
+      Typography.material2021(colorScheme: fallbackTheme.colorScheme),
     );
   });
 
@@ -1404,7 +1404,6 @@ void main() {
         style: FilledButton.styleFrom(foregroundColor: Colors.green),
       ),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(backgroundColor: Colors.black),
-      focusRingTheme: const FocusRingThemeData(color: Colors.black),
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(foregroundColor: Colors.pink),
       ),
@@ -1530,7 +1529,6 @@ void main() {
       expansionTileTheme: const ExpansionTileThemeData(backgroundColor: Colors.black),
       filledButtonTheme: const FilledButtonThemeData(),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(backgroundColor: Colors.white),
-      focusRingTheme: const FocusRingThemeData(visible: true, color: Colors.white),
       iconButtonTheme: const IconButtonThemeData(),
       listTileTheme: const ListTileThemeData(),
       menuBarTheme: const MenuBarThemeData(
@@ -1631,7 +1629,6 @@ void main() {
       expansionTileTheme: otherTheme.expansionTileTheme,
       filledButtonTheme: otherTheme.filledButtonTheme,
       floatingActionButtonTheme: otherTheme.floatingActionButtonTheme,
-      focusRingTheme: otherTheme.focusRingTheme,
       iconButtonTheme: otherTheme.iconButtonTheme,
       listTileTheme: otherTheme.listTileTheme,
       menuBarTheme: otherTheme.menuBarTheme,
@@ -1724,7 +1721,6 @@ void main() {
     expect(themeDataCopy.expansionTileTheme, equals(otherTheme.expansionTileTheme));
     expect(themeDataCopy.filledButtonTheme, equals(otherTheme.filledButtonTheme));
     expect(themeDataCopy.floatingActionButtonTheme, equals(otherTheme.floatingActionButtonTheme));
-    expect(themeDataCopy.focusRingTheme, equals(otherTheme.focusRingTheme));
     expect(themeDataCopy.iconButtonTheme, equals(otherTheme.iconButtonTheme));
     expect(themeDataCopy.listTileTheme, equals(otherTheme.listTileTheme));
     expect(themeDataCopy.menuBarTheme, equals(otherTheme.menuBarTheme));
@@ -1873,7 +1869,6 @@ void main() {
       'expansionTileTheme',
       'filledButtonTheme',
       'floatingActionButtonTheme',
-      'focusRingTheme',
       'iconButtonTheme',
       'listTileTheme',
       'menuBarTheme',

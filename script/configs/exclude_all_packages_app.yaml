@@ -22,6 +22,8 @@
 # already, so exclude it from the direct dependency list to allow including
 # google_maps_flutter_ios_sdk10 to ensure that they don't conflict at build
 # time (if they did, it would be impossible to select the SDK-specific
-# version).
-# When new SDK versions are added, all but one will need to be listed here.
+# version). Build-all should use the lowest non-default option, so that the
+# min iOS version of the app doesn't need to be raised any higher than
+# necessary; the others must all be excluded.
 - google_maps_flutter_ios_sdk9
+- google_maps_flutter_ios_sdk11
