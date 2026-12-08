@@ -3,7 +3,6 @@
 // found in the LICENSE file.
 package dev.flutter.packages.file_selector_android
 
-import dev.flutter.packages.file_selector_android.FileSelectorApi.Companion.setUp
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.FlutterPlugin.FlutterPluginBinding
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
@@ -24,27 +23,24 @@ class FileSelectorAndroidPlugin : FlutterPlugin, ActivityAware {
 
   override fun onAttachedToActivity(binding: ActivityPluginBinding) {
     fileSelectorApi = FileSelectorApiImpl(binding)
-    setUp(pluginBinding!!.binaryMessenger, fileSelectorApi)
+    pluginBinding?.let { FileSelectorApi.setUp(it.binaryMessenger, fileSelectorApi) }
   }
 
   override fun onDetachedFromActivityForConfigChanges() {
-    if (fileSelectorApi != null) {
-      fileSelectorApi!!.setActivityPluginBinding(null)
-    }
+    fileSelectorApi?.activityPluginBinding = null
   }
 
   override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) {
-    if (fileSelectorApi != null) {
-      fileSelectorApi!!.setActivityPluginBinding(binding)
+    val api = fileSelectorApi
+    if (api != null) {
+      api.activityPluginBinding = binding
     } else {
       fileSelectorApi = FileSelectorApiImpl(binding)
-      setUp(pluginBinding!!.binaryMessenger, fileSelectorApi)
+      pluginBinding?.let { FileSelectorApi.setUp(it.binaryMessenger, fileSelectorApi) }
     }
   }
 
   override fun onDetachedFromActivity() {
-    if (fileSelectorApi != null) {
-      fileSelectorApi!!.setActivityPluginBinding(null)
-    }
+    fileSelectorApi?.activityPluginBinding = null
   }
 }

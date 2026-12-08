@@ -11,7 +11,6 @@ import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.util.Log
 import android.webkit.MimeTypeMap
-import androidx.annotation.VisibleForTesting
 import androidx.core.net.toUri
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.PluginRegistry.ActivityResultListener
@@ -19,22 +18,12 @@ import java.io.DataInputStream
 import java.io.IOException
 import java.io.InputStream
 
-class FileSelectorApiImpl
-@VisibleForTesting
-internal constructor(
-    activityPluginBinding: ActivityPluginBinding,
-    objectFactory: NativeObjectFactory
+internal class FileSelectorApiImpl(
+    var activityPluginBinding: ActivityPluginBinding?,
+    private val objectFactory: NativeObjectFactory = NativeObjectFactory()
 ) : FileSelectorApi {
-  private val objectFactory: NativeObjectFactory
-  var activityPluginBinding: ActivityPluginBinding?
-
-  private abstract class OnResultListener {
-    abstract fun onResult(resultCode: Int, data: Intent?)
-  }
-
   // Handles instantiating class objects that are needed by this class. This is provided to be
   // overridden for tests.
-  @VisibleForTesting
   internal class NativeObjectFactory {
     fun newIntent(action: String): Intent {
       return Intent(action)
@@ -43,15 +32,6 @@ internal constructor(
     fun newDataInputStream(inputStream: InputStream?): DataInputStream {
       return DataInputStream(inputStream)
     }
-  }
-
-  constructor(
-      activityPluginBinding: ActivityPluginBinding
-  ) : this(activityPluginBinding, NativeObjectFactory())
-
-  init {
-    this.activityPluginBinding = activityPluginBinding
-    this.objectFactory = objectFactory
   }
 
   override fun openFile(
@@ -66,30 +46,27 @@ internal constructor(
     trySetInitialDirectory(intent, initialDirectory)
 
     try {
-      startActivityForResult(
-          intent,
-          OPEN_FILE,
-          object : OnResultListener() {
-            override fun onResult(resultCode: Int, data: Intent?) {
-              if (resultCode == Activity.RESULT_OK && data != null) {
-                val uri = data.data
-                if (uri == null) {
-                  // No data retrieved from opening file.
-                  callback(Result.failure(Exception("Failed to retrieve data from opening file.")))
-                  return
-                }
+      startActivityForResult(intent, OPEN_FILE) listener@{ resultCode, data ->
+        if (resultCode == Activity.RESULT_OK && data != null) {
+          val uri =
+              data.data
+                  ?: run {
+                    // No data retrieved from opening file.
+                    callback(
+                        Result.failure(Exception("Failed to retrieve data from opening file.")))
+                    return@listener
+                  }
 
-                val file = toFileResponse(uri)
-                if (file != null) {
-                  callback(Result.success(file))
-                } else {
-                  callback(Result.failure(Exception("Failed to read file: $uri")))
-                }
-              } else {
-                callback(Result.success(null))
-              }
-            }
-          })
+          val file = toFileResponse(uri)
+          if (file != null) {
+            callback(Result.success(file))
+          } else {
+            callback(Result.failure(Exception("Failed to read file: $uri")))
+          }
+        } else {
+          callback(Result.success(null))
+        }
+      }
     } catch (exception: Exception) {
       callback(Result.failure(exception))
     }
@@ -108,44 +85,40 @@ internal constructor(
     trySetInitialDirectory(intent, initialDirectory)
 
     try {
-      startActivityForResult(
-          intent,
-          OPEN_FILES,
-          object : OnResultListener() {
-            override fun onResult(resultCode: Int, data: Intent?) {
-              if (resultCode == Activity.RESULT_OK && data != null) {
-                // Only one file was returned.
-                val uri = data.data
-                if (uri != null) {
-                  val file = toFileResponse(uri)
-                  if (file != null) {
-                    callback(Result.success(listOf(file)))
-                  } else {
-                    callback(Result.failure(Exception("Failed to read file: $uri")))
-                  }
-                }
+      startActivityForResult(intent, OPEN_FILES) listener@{ resultCode, data ->
+        if (resultCode == Activity.RESULT_OK && data != null) {
+          // Only one file was returned.
+          data.data?.let { uri ->
+            val file = toFileResponse(uri)
+            if (file != null) {
+              callback(Result.success(listOf(file)))
+            } else {
+              callback(Result.failure(Exception("Failed to read file: $uri")))
+            }
+            return@listener
+          }
 
-                // Multiple files were returned.
-                val clipData = data.clipData
-                if (clipData != null) {
-                  val files: MutableList<FileResponse> = ArrayList(clipData.itemCount)
-                  for (i in 0 ..< clipData.itemCount) {
-                    val clipItem = clipData.getItemAt(i)
-                    val file = toFileResponse(clipItem.uri)
-                    if (file != null) {
-                      files.add(file)
-                    } else {
-                      callback(Result.failure(Exception("Failed to read file: $uri")))
-                      return
-                    }
-                  }
-                  callback(Result.success(files))
-                }
+          // Multiple files were returned.
+          data.clipData?.let { clipData ->
+            val files: MutableList<FileResponse> = ArrayList(clipData.itemCount)
+            for (i in 0 ..< clipData.itemCount) {
+              val clipItem = clipData.getItemAt(i)
+              val file = toFileResponse(clipItem.uri)
+              if (file != null) {
+                files.add(file)
               } else {
-                callback(Result.success(emptyList()))
+                callback(Result.failure(Exception("Failed to read file: ${clipItem.uri}")))
+                return@listener
               }
             }
-          })
+            callback(Result.success(files))
+            return@listener
+          }
+          callback(Result.success(emptyList()))
+        } else {
+          callback(Result.success(emptyList()))
+        }
+      }
     } catch (exception: Exception) {
       callback(Result.failure(exception))
     }
@@ -156,58 +129,58 @@ internal constructor(
     trySetInitialDirectory(intent, initialDirectory)
 
     try {
-      startActivityForResult(
-          intent,
-          OPEN_DIR,
-          object : OnResultListener() {
-            override fun onResult(resultCode: Int, data: Intent?) {
-              if (resultCode == Activity.RESULT_OK && data != null) {
-                val uri = data.data
-                if (uri == null) {
-                  // No data retrieved from opening directory.
-                  callback(
-                      Result.failure(Exception("Failed to retrieve data from opening directory.")))
-                  return
-                }
+      startActivityForResult(intent, OPEN_DIR) listener@{ resultCode, data ->
+        if (resultCode == Activity.RESULT_OK && data != null) {
+          val uri =
+              data.data
+                  ?: run {
+                    // No data retrieved from opening directory.
+                    callback(
+                        Result.failure(
+                            Exception("Failed to retrieve data from opening directory.")))
+                    return@listener
+                  }
 
-                val docUri =
-                    DocumentsContract.buildDocumentUriUsingTree(
-                        uri, DocumentsContract.getTreeDocumentId(uri))
-                try {
-                  val path = FileUtils.getPathFromUri(activityPluginBinding!!.activity, docUri)
-                  callback(Result.success(path))
-                } catch (exception: UnsupportedOperationException) {
-                  callback(Result.failure(exception))
-                }
-              } else {
-                callback(Result.success(null))
-              }
-            }
-          })
+          val docUri =
+              DocumentsContract.buildDocumentUriUsingTree(
+                  uri, DocumentsContract.getTreeDocumentId(uri))
+          try {
+            val activity =
+                activityPluginBinding?.activity
+                    ?: run {
+                      callback(Result.failure(Exception("No activity is available.")))
+                      return@listener
+                    }
+            val path = FileUtils.getPathFromUri(activity, docUri)
+            callback(Result.success(path))
+          } catch (exception: UnsupportedOperationException) {
+            callback(Result.failure(exception))
+          }
+        } else {
+          callback(Result.success(null))
+        }
+      }
     } catch (exception: Exception) {
       callback(Result.failure(exception))
     }
-  }
-
-  fun setActivityPluginBinding(activityPluginBinding: ActivityPluginBinding?) {
-    this.activityPluginBinding = activityPluginBinding
   }
 
   // Setting the mimeType with `setType` is required when opening files. This handles setting the
   // mimeType based on the `mimeTypes` list and converts extensions to mimeTypes.
   // See https://developer.android.com/guide/components/intents-common#OpenFile
   private fun setMimeTypes(intent: Intent, allowedTypes: FileTypes) {
-    val allMimetypes: MutableSet<String> = HashSet()
-    allMimetypes.addAll(allowedTypes.mimeTypes)
-    allMimetypes.addAll(tryConvertExtensionsToMimetypes(allowedTypes.extensions))
+    val allMimetypes = buildSet {
+      addAll(allowedTypes.mimeTypes)
+      addAll(tryConvertExtensionsToMimetypes(allowedTypes.extensions))
+    }
 
-    if (allMimetypes.isEmpty()) {
-      intent.type = "*/*"
-    } else if (allMimetypes.size == 1) {
-      intent.type = allMimetypes.iterator().next()
-    } else {
-      intent.type = "*/*"
-      intent.putExtra(Intent.EXTRA_MIME_TYPES, allMimetypes.toTypedArray<String>())
+    when (allMimetypes.size) {
+      0 -> intent.type = "*/*"
+      1 -> intent.type = allMimetypes.first()
+      else -> {
+        intent.type = "*/*"
+        intent.putExtra(Intent.EXTRA_MIME_TYPES, allMimetypes.toTypedArray())
+      }
     }
   }
 
@@ -219,17 +192,13 @@ internal constructor(
     }
 
     val mimeTypeMap = MimeTypeMap.getSingleton()
-    val mimeTypes: MutableSet<String> = HashSet()
-    for (extension in extensions) {
-      val mimetype = mimeTypeMap.getMimeTypeFromExtension(extension)
-      if (mimetype != null) {
-        mimeTypes.add(mimetype)
-      } else {
-        Log.w(TAG, "Extension not supported: $extension")
+    return extensions.mapNotNull {
+      val mimetype = mimeTypeMap.getMimeTypeFromExtension(it)
+      if (mimetype == null) {
+        Log.w(TAG, "Extension not supported: $it")
       }
+      mimetype
     }
-
-    return ArrayList<String>(mimeTypes)
   }
 
   private fun trySetInitialDirectory(intent: Intent, initialDirectory: String?) {
@@ -241,33 +210,33 @@ internal constructor(
   private fun startActivityForResult(
       intent: Intent,
       attemptRequestCode: Int,
-      resultListener: OnResultListener
+      resultListener: (resultCode: Int, data: Intent?) -> Unit
   ) {
-    if (activityPluginBinding == null) {
-      throw Exception("No activity is available.")
-    }
-    activityPluginBinding!!.addActivityResultListener(
+    val binding = activityPluginBinding ?: throw Exception("No activity is available.")
+    binding.addActivityResultListener(
         object : ActivityResultListener {
           override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
             if (requestCode == attemptRequestCode) {
-              resultListener.onResult(resultCode, data)
-              activityPluginBinding!!.removeActivityResultListener(this)
+              resultListener(resultCode, data)
+              binding.removeActivityResultListener(this)
               return true
             }
 
             return false
           }
         })
-    activityPluginBinding!!.activity.startActivityForResult(intent, attemptRequestCode)
+    binding.activity.startActivityForResult(intent, attemptRequestCode)
   }
 
-  fun toFileResponse(uri: Uri): FileResponse? {
-    if (activityPluginBinding == null) {
-      Log.d(TAG, "Activity is not available.")
-      return null
-    }
+  private fun toFileResponse(uri: Uri): FileResponse? {
+    val activityPluginBinding =
+        activityPluginBinding
+            ?: run {
+              Log.d(TAG, "Activity is not available.")
+              return null
+            }
 
-    val contentResolver = activityPluginBinding!!.activity.contentResolver
+    val contentResolver = activityPluginBinding.activity.contentResolver
 
     var name: String? = null
     var size: Int? = null
@@ -307,41 +276,39 @@ internal constructor(
         dataInputStream.readFully(bytes)
       }
     } catch (exception: IOException) {
-      Log.w(TAG, exception.message!!)
+      Log.w(TAG, exception.message ?: "Unknown exception")
       return null
     }
 
-    var uriPath: String?
     var nativeError: FileSelectorNativeException? = null
 
-    try {
-      uriPath = FileUtils.getPathFromCopyOfFileFromUri(activityPluginBinding!!.activity, uri)
-    } catch (_: IOException) {
-      // If closing the output stream fails, we cannot be sure that the
-      // target file was written in full. Flushing the stream merely moves
-      // the bytes into the OS, not necessarily to the file.
-      uriPath = null
-    } catch (_: SecurityException) {
-      // Calling `ContentResolver#openInputStream()` has been reported to throw a
-      // `SecurityException` on some devices in certain circumstances. Instead of crashing, we
-      // return `null`.
-      //
-      // See https://github.com/flutter/flutter/issues/100025 for more details.
-      uriPath = null
-    } catch (e: IllegalArgumentException) {
-      uriPath = FileUtils.FILE_SELECTOR_EXCEPTION_PLACEHOLDER_PATH
-      nativeError =
-          FileSelectorNativeException(
-              FileSelectorExceptionCode.ILLEGAL_ARGUMENT_EXCEPTION,
-              (if (e.message == null) "" else e.message)!!)
-    }
+    val uriPath =
+        try {
+          FileUtils.getPathFromCopyOfFileFromUri(activityPluginBinding.activity, uri)
+        } catch (_: IOException) {
+          // If closing the output stream fails, we cannot be sure that the
+          // target file was written in full. Flushing the stream merely moves
+          // the bytes into the OS, not necessarily to the file.
+          null
+        } catch (_: SecurityException) {
+          // Calling `ContentResolver#openInputStream()` has been reported to throw a
+          // `SecurityException` on some devices in certain circumstances. Instead of crashing, we
+          // return `null`.
+          //
+          // See https://github.com/flutter/flutter/issues/100025 for more details.
+          null
+        } catch (e: IllegalArgumentException) {
+          nativeError =
+              FileSelectorNativeException(
+                  FileSelectorExceptionCode.ILLEGAL_ARGUMENT_EXCEPTION, e.message ?: "")
+          FileUtils.FILE_SELECTOR_EXCEPTION_PLACEHOLDER_PATH
+        }
 
     if (uriPath == null) {
-      // `getPathFromCopyOfFileFromUri` can fail to produce a path: either by
-      // throwing (handled above by returning a null `uriPath`) or by returning
-      // null directly. Return null so the caller surfaces the failure to Dart,
-      // instead of building a `FileResponse` with a null `path`, which the
-      // non-null field rejects at runtime.
+      // `getPathFromCopyOfFileFromUri` can fail to produce a path: by throwing (handled above by
+      // returning a null `uriPath`). Return null so the caller surfaces the failure to Dart,
+      // instead of building a `FileResponse` with a null `path`, which the non-null field rejects
+      // at runtime.
       // See https://github.com/flutter/flutter/issues/159568.
       return null
     }
@@ -350,16 +317,16 @@ internal constructor(
         uriPath, contentResolver.getType(uri), name, size.toLong(), bytes, nativeError)
   }
 
-  companion object {
-    private const val TAG = "FileSelectorApiImpl"
+  private companion object {
+    const val TAG = "FileSelectorApiImpl"
 
     // Request code for selecting a file.
-    private const val OPEN_FILE = 221
+    const val OPEN_FILE = 221
 
     // Request code for selecting files.
-    private const val OPEN_FILES = 222
+    const val OPEN_FILES = 222
 
     // Request code for selecting a directory.
-    private const val OPEN_DIR = 223
+    const val OPEN_DIR = 223
   }
 }

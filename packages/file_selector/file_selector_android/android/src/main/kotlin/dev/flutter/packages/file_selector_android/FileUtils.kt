@@ -36,11 +36,14 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.util.UUID
 
-object FileUtils {
+// TODO(stuartmorgan): Remove this class, and make these functions injectable in the plugin
+//  implementation instead of having the tests use static mocking of the FileUtils class. This
+//  structure dates to the Java implementation, where the wrapper class was necessary.
+internal object FileUtils {
   /** URI authority that represents access to external storage providers. */
-  const val EXTERNAL_DOCUMENT_AUTHORITY: String = "com.android.externalstorage.documents"
+  private const val EXTERNAL_DOCUMENT_AUTHORITY: String = "com.android.externalstorage.documents"
 
-  const val FILE_SELECTOR_EXCEPTION_PLACEHOLDER_PATH: String = "FILE_SELECTOR_EXCEPTION"
+  internal const val FILE_SELECTOR_EXCEPTION_PLACEHOLDER_PATH: String = "FILE_SELECTOR_EXCEPTION"
 
   /**
    * Retrieves path of directory represented by the specified `Uri`.
@@ -51,13 +54,12 @@ object FileUtils {
    *
    * Will return the path for on-device directories, but does not handle external storage volumes.
    */
-  fun getPathFromUri(context: Context, uri: Uri): String {
+  internal fun getPathFromUri(context: Context, uri: Uri): String {
     val uriAuthority = uri.authority
 
-    if (EXTERNAL_DOCUMENT_AUTHORITY == uriAuthority) {
+    if (uriAuthority == EXTERNAL_DOCUMENT_AUTHORITY) {
       val uriDocumentId = DocumentsContract.getDocumentId(uri)
-      val uriDocumentIdSplit =
-          uriDocumentId.split(":".toRegex()).dropLastWhile { it.isEmpty() }.toTypedArray()
+      val uriDocumentIdSplit = uriDocumentId.split(":").dropLastWhile { it.isEmpty() }
 
       if (uriDocumentIdSplit.size < 2) {
         // We expect the URI document ID to contain its storage volume and name to
@@ -76,9 +78,8 @@ object FileUtils {
       // https://cs.android.com/android/platform/superproject/main/+/main:frameworks/base/core/java/android/provider/DocumentsContract.java;l=255?q=Documentscont&ss=android%2Fplatform%2Fsuperproject%2Fmain.
       if (documentStorageVolume != "primary") {
         throw UnsupportedOperationException(
-            ("Retrieving the path of a document from storage volume " +
-                documentStorageVolume +
-                " is unsupported by this plugin."))
+            "Retrieving the path of a document from storage volume $documentStorageVolume " +
+                "is unsupported by this plugin.")
       }
       val innermostDirectoryName: String = uriDocumentIdSplit[1]
       val externalStorageDirectory = Environment.getExternalStorageDirectory().path
@@ -86,9 +87,8 @@ object FileUtils {
       return "$externalStorageDirectory/$innermostDirectoryName"
     } else {
       throw UnsupportedOperationException(
-          ("Retrieving the path from URIs with authority " +
-              uriAuthority.toString() +
-              " is unsupported by this plugin."))
+          "Retrieving the path from URIs with authority $uriAuthority " +
+              "is unsupported by this plugin.")
     }
   }
 
@@ -109,11 +109,8 @@ object FileUtils {
    *
    * If the original file name is unknown, a predefined "file_selector" filename is used and the
    * file extension is deduced from the mime type.
-   *
-   * Will return null if copying the URI contents into a new file does not complete successfully or
-   * if a security exception is encountered when opening the input stream to start the copying.
    */
-  fun getPathFromCopyOfFileFromUri(context: Context, uri: Uri): String? {
+  internal fun getPathFromCopyOfFileFromUri(context: Context, uri: Uri): String {
     context.contentResolver.openInputStream(uri).use { inputStream ->
       if (inputStream == null) {
         // The provider cannot serve the file (see `FileSelectorApiImpl#toFileResponse`); surface
@@ -128,7 +125,7 @@ object FileUtils {
       val extension = getFileExtension(context, uri)
 
       if (fileName == null) {
-        checkNotNull(extension != null) { "No name nor extension found for file." }
+        checkNotNull(extension) { "No name nor extension found for file." }
         fileName = "file_selector$extension"
       } else if (extension != null) {
         fileName = getBaseName(fileName) + extension
@@ -145,27 +142,22 @@ object FileUtils {
 
   /** Returns the extension of file with dot, or null if it's empty. */
   private fun getFileExtension(context: Context, uriFile: Uri): String? {
-    val extension: String?
-
-    if (uriFile.scheme == ContentResolver.SCHEME_CONTENT) {
-      val mime = MimeTypeMap.getSingleton()
-      extension = mime.getExtensionFromMimeType(context.contentResolver.getType(uriFile))
-    } else {
-      try {
-        val filePath = uriFile.path ?: return null
-        val uriFromFile = Uri.fromFile(File(filePath))
-        extension = MimeTypeMap.getFileExtensionFromUrl(uriFromFile.toString())
-      } catch (_: NullPointerException) {
-        // File created from uriFile was null.
-        return null
-      }
-    }
+    val extension =
+        if (uriFile.scheme == ContentResolver.SCHEME_CONTENT) {
+          val mime = MimeTypeMap.getSingleton()
+          mime.getExtensionFromMimeType(context.contentResolver.getType(uriFile))
+        } else {
+          uriFile.path?.let { path ->
+            val uriFromFile = Uri.fromFile(File(path))
+            MimeTypeMap.getFileExtensionFromUrl(uriFromFile.toString())
+          }
+        }
 
     if (extension.isNullOrEmpty()) {
       return null
     }
 
-    return "." + sanitizeFilename(extension)
+    return ".${sanitizeFilename(extension)}"
   }
 
   /** Returns the name of the file provided by ContentResolver; this may be null. */
@@ -193,25 +185,17 @@ object FileUtils {
     out.flush()
   }
 
-  private fun getBaseName(fileName: String): String {
-    val lastDotIndex = fileName.lastIndexOf('.')
-    if (lastDotIndex < 0) {
-      return fileName
-    }
-    // Basename is everything before the last '.'.
-    return fileName.substring(0, lastDotIndex)
-  }
+  private fun getBaseName(fileName: String) = fileName.substringBeforeLast('.')
 
   // From
   // https://developer.android.com/privacy-and-security/risks/untrustworthy-contentprovider-provided-filename#sanitize-provided-filenames.
-  internal fun sanitizeFilename(displayName: String?): String? {
+  private fun sanitizeFilename(displayName: String?): String? {
     if (displayName == null) {
       return null
     }
 
     val badCharacters: Array<String> = arrayOf("..", "/")
-    val segments = displayName.split("/".toRegex()).dropLastWhile { it.isEmpty() }.toTypedArray()
-    var fileName = segments[segments.size - 1]
+    var fileName = displayName.trimEnd('/').substringAfterLast('/')
     for (suspiciousString in badCharacters) {
       fileName = fileName.replace(suspiciousString, "_")
     }
@@ -222,16 +206,12 @@ object FileUtils {
    * Use with file name sanitization and a non-guessable directory. From
    * https://developer.android.com/privacy-and-security/risks/path-traversal#path-traversal-mitigations.
    */
-  @Throws(IllegalArgumentException::class, IOException::class)
-  internal fun saferOpenFile(path: String, expectedDir: String): File {
+  private fun saferOpenFile(path: String, expectedDir: String): File {
     val f = File(path)
     val canonicalPath = f.canonicalPath
     require(canonicalPath.startsWith(expectedDir)) {
-      ("Trying to open path outside of the expected directory. File: " +
-          f.canonicalPath +
-          " was expected to be within directory: " +
-          expectedDir +
-          ".")
+      "Trying to open path outside of the expected directory. File: $canonicalPath " +
+          "was expected to be within directory: $expectedDir."
     }
     return f
   }
