@@ -12,16 +12,12 @@ void main() {
         const PlatformScopedStorageXDirectoryCreationParams(uri: 'uri'),
       );
 
-      await expectLater(
-        directory.canWrite(),
-        throwsUnsupportedError,
-      );
+      await expectLater(directory.canWrite(), throwsUnsupportedError);
     });
   });
 }
 
-final class ExtendsPlatformScopedStorageXDirectory
-    extends PlatformScopedStorageXDirectory {
+final class ExtendsPlatformScopedStorageXDirectory extends PlatformScopedStorageXDirectory {
   ExtendsPlatformScopedStorageXDirectory(super.params) : super.implementation();
 
   @override
@@ -34,6 +30,5 @@ final class ExtendsPlatformScopedStorageXDirectory
   Future<bool> exists() async => false;
 
   @override
-  Stream<PlatformXEntity> list(PlatformListParams params) =>
-      const Stream<PlatformXEntity>.empty();
+  Stream<PlatformXEntity> list(PlatformListParams params) => const Stream<PlatformXEntity>.empty();
 }
