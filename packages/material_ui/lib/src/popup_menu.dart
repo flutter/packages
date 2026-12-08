@@ -1463,6 +1463,9 @@ class PopupMenuButton<T> extends StatefulWidget {
   /// the closest [IconButtonTheme], then its defaults. This allows
   /// [ButtonStyle.iconButtonWidth] and [ButtonStyle.sizeVariant] to affect
   /// the padding. The default is 8 dps on all sides.
+  ///
+  /// If [ThemeData.useMaterial3] is false, [style] and [IconButtonTheme] are
+  /// not used and a null padding is 8 dps on all sides.
   final EdgeInsetsGeometry? padding;
 
   /// If provided, menu padding is used for empty space around the outside
@@ -1680,11 +1683,15 @@ class PopupMenuButtonState<T> extends State<PopupMenuButton<T>> {
   // by the padding the button actually has. The padding of the Material 3
   // Expressive size variants is private to IconButton and is not accounted for.
   EdgeInsetsGeometry _effectiveIconPadding(BuildContext context) {
-    final states = <WidgetState>{};
-    return widget.style?.padding?.resolve(states) ??
+    const defaultPadding = EdgeInsets.all(8.0);
+    // The Material 2 IconButton ignores both the style and the IconButtonTheme.
+    if (!Theme.of(context).useMaterial3) {
+      return widget.padding ?? defaultPadding;
+    }
+    return widget.style?.padding?.resolve(const <WidgetState>{}) ??
         widget.padding ??
-        IconButtonTheme.of(context).style?.padding?.resolve(states) ??
-        const EdgeInsets.all(8.0);
+        IconButtonTheme.of(context).style?.padding?.resolve(const <WidgetState>{}) ??
+        defaultPadding;
   }
 
   RelativeRect _getDefaultPosition(BoxConstraints constraints) {

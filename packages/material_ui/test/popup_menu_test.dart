@@ -5218,41 +5218,91 @@ void main() {
       expect(iconButtonMaterialSize(tester), const Size(64, 64));
     });
 
+    Future<Offset> menuTopLeft(
+      WidgetTester tester, {
+      EdgeInsetsGeometry? padding,
+      ButtonStyle? style,
+      ThemeData? theme,
+    }) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          // A new key skips the animation between themes of consecutive calls.
+          key: UniqueKey(),
+          theme: theme,
+          home: Scaffold(
+            body: Material(
+              child: buildButton(padding: padding, style: style, position: PopupMenuPosition.under),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byType(IconButton));
+      await tester.pumpAndSettle();
+      final Offset topLeft = tester.getTopLeft(
+        find.byWidgetPredicate((Widget w) => '${w.runtimeType}' == '_PopupMenu<int?>'),
+      );
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
+      return topLeft;
+    }
+
     testWidgets('menu under the button accounts for the resolved padding', (
       WidgetTester tester,
     ) async {
-      Future<Offset> menuTopLeft({EdgeInsetsGeometry? padding, ButtonStyle? style}) async {
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: Material(
-                child: buildButton(
-                  padding: padding,
-                  style: style,
-                  position: PopupMenuPosition.under,
-                ),
-              ),
-            ),
-          ),
-        );
-        await tester.tap(find.byType(IconButton));
-        await tester.pumpAndSettle();
-        final Offset topLeft = tester.getTopLeft(
-          find.byWidgetPredicate((Widget w) => '${w.runtimeType}' == '_PopupMenu<int?>'),
-        );
-        await tester.tapAt(Offset.zero);
-        await tester.pumpAndSettle();
-        return topLeft;
-      }
-
       // The default padding is 8, which is the same as before padding was nullable.
-      expect(await menuTopLeft(), const Offset(8.0, 40.0));
+      expect(await menuTopLeft(tester), const Offset(8.0, 40.0));
 
-      final Offset withPadding = await menuTopLeft(padding: const EdgeInsets.all(20));
+      final Offset withPadding = await menuTopLeft(tester, padding: const EdgeInsets.all(20));
       final Offset withStylePadding = await menuTopLeft(
+        tester,
         style: IconButton.styleFrom(padding: const EdgeInsets.all(20)),
       );
       expect(withStylePadding, withPadding);
+
+      final Offset withThemePadding = await menuTopLeft(
+        tester,
+        theme: ThemeData(
+          iconButtonTheme: IconButtonThemeData(
+            style: IconButton.styleFrom(padding: const EdgeInsets.all(20)),
+          ),
+        ),
+      );
+      expect(withThemePadding, withPadding);
+    });
+
+    testWidgets('style padding takes precedence over padding', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        buildApp(
+          buildButton(
+            padding: const EdgeInsets.all(4),
+            style: IconButton.styleFrom(padding: const EdgeInsets.all(20)),
+          ),
+        ),
+      );
+
+      expect(iconButtonMaterialSize(tester), const Size(64, 64));
+    });
+
+    testWidgets('Material 2 menu offset ignores style and IconButtonTheme padding', (
+      WidgetTester tester,
+    ) async {
+      final ButtonStyle style = IconButton.styleFrom(padding: const EdgeInsets.all(20));
+      final Offset defaultTopLeft = await menuTopLeft(
+        tester,
+        theme: ThemeData(useMaterial3: false),
+      );
+
+      expect(
+        await menuTopLeft(tester, style: style, theme: ThemeData(useMaterial3: false)),
+        defaultTopLeft,
+      );
+      expect(
+        await menuTopLeft(
+          tester,
+          theme: ThemeData(useMaterial3: false, iconButtonTheme: IconButtonThemeData(style: style)),
+        ),
+        defaultTopLeft,
+      );
     });
   });
 }
