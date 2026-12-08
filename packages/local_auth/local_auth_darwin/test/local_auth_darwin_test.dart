@@ -147,7 +147,7 @@ void main() {
         // - they are different from the defaults, and
         // - they are different from each other.
         const reason = 'A';
-        const localizedFallbackTitle = 'C';
+        const localizedFallbackTitle = 'B';
 
         await plugin.authenticate(
           localizedReason: reason,
@@ -173,7 +173,7 @@ void main() {
         // - they are different from the defaults, and
         // - they are different from each other.
         const reason = 'A';
-        const localizedFallbackTitle = 'C';
+        const localizedFallbackTitle = 'B';
         await plugin.authenticate(
           localizedReason: reason,
           authMessages: <AuthMessages>[
@@ -184,32 +184,6 @@ void main() {
 
         final VerificationResult result = verify(api.authenticate(any, captureAny));
         final strings = result.captured[0] as AuthStrings;
-        expect(strings.reason, reason);
-        expect(strings.localizedFallbackTitle, localizedFallbackTitle);
-      });
-
-      test('passes provided messages with default fallbacks', () async {
-        plugin = LocalAuthDarwin(api: api, overrideUseMacOSAuthMessages: false);
-
-        when(
-          api.authenticate(any, any),
-        ).thenAnswer((_) async => AuthResultDetails(result: AuthResult.success));
-
-        // These are arbitrary values; all that matters is that:
-        // - they are different from the defaults, and
-        // - they are different from each other.
-        const reason = 'A';
-        const localizedFallbackTitle = 'B';
-        await plugin.authenticate(
-          localizedReason: reason,
-          authMessages: <AuthMessages>[
-            const IOSAuthMessages(localizedFallbackTitle: localizedFallbackTitle),
-          ],
-        );
-
-        final VerificationResult result = verify(api.authenticate(any, captureAny));
-        final strings = result.captured[0] as AuthStrings;
-        // These should all be the provided values.
         expect(strings.reason, reason);
         expect(strings.localizedFallbackTitle, localizedFallbackTitle);
       });
