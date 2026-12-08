@@ -84,7 +84,7 @@ base class ScopedStorageXDirectory extends XDirectory {
 
   /// Whether the files in this directory represented by this reference can be
   /// viewed.
-  Future<bool> canRead() {
+  Future<bool> canRead() async  {
     assert(debugAssertNotDisposed());
     return platform.canRead();
   }

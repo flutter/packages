@@ -85,7 +85,7 @@ base class ScopedStorageXFile extends XFile {
   PlatformScopedStorageXFile get platform => super.platform as PlatformScopedStorageXFile;
 
   /// Whether the resource represented by this reference can be read.
-  Future<bool> canRead() {
+  Future<bool> canRead() async {
     assert(debugAssertNotDisposed());
     return platform.canRead();
   }

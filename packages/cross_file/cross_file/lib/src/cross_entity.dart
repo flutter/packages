@@ -45,7 +45,7 @@ base class XEntity {
   String get uri => platform.params.uri;
 
   /// Whether the resource represented by this reference exists.
-  Future<bool> exists() {
+  Future<bool> exists() async {
     assert(debugAssertNotDisposed());
     return platform.exists();
   }

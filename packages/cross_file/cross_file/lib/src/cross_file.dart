@@ -38,7 +38,7 @@ abstract base class XFile extends XEntity {
 
   /// Date and time when the resource was last modified, if the information is
   /// available.
-  Future<DateTime?> lastModified() {
+  Future<DateTime?> lastModified() async {
     assert(debugAssertNotDisposed());
     return platform.lastModified();
   }
@@ -46,7 +46,7 @@ abstract base class XFile extends XEntity {
   /// The length of the data represented by this uri, in bytes.
   ///
   /// Returns null if the information is not available.
-  Future<int?> length() {
+  Future<int?> length() async {
     assert(debugAssertNotDisposed());
     return platform.length();
   }
@@ -78,7 +78,7 @@ abstract base class XFile extends XEntity {
   ///
   /// Platforms may throw an exception if there is an error opening or reading
   /// the resource.
-  Future<Uint8List> readAsBytes() {
+  Future<Uint8List> readAsBytes() async {
     assert(debugAssertNotDisposed());
     return platform.readAsBytes();
   }
@@ -87,7 +87,7 @@ abstract base class XFile extends XEntity {
   ///
   /// Platforms may throw an exception if there is an error opening or reading
   /// the resource.
-  Future<String> readAsString({Encoding encoding = utf8}) {
+  Future<String> readAsString({Encoding encoding = utf8}) async {
     assert(debugAssertNotDisposed());
     return platform.readAsString(encoding: encoding);
   }
@@ -97,7 +97,7 @@ abstract base class XFile extends XEntity {
   ///
   /// If the file is identified by a path, only the base name of the file will
   /// be included in the name.
-  Future<String?> name() {
+  Future<String?> name() async {
     assert(debugAssertNotDisposed());
     return platform.name();
   }
