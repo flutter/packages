@@ -17,28 +17,27 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class PlatformVideoViewFactoryTest {
-    @Test
-    fun createsPlatformVideoViewBasedOnSuppliedArguments() {
-        val videoPlayerProvider =
-            Mockito.mock<VideoPlayerProvider>(VideoPlayerProvider::class.java)
-        val videoPlayer = Mockito.mock<VideoPlayer>(VideoPlayer::class.java)
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val exoPlayer = ExoPlayer.Builder(context).build()
-        val playerId = 1L
+  @Test
+  fun createsPlatformVideoViewBasedOnSuppliedArguments() {
+    val videoPlayerProvider = Mockito.mock<VideoPlayerProvider>(VideoPlayerProvider::class.java)
+    val videoPlayer = Mockito.mock<VideoPlayer>(VideoPlayer::class.java)
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val exoPlayer = ExoPlayer.Builder(context).build()
+    val playerId = 1L
 
-        Mockito.`when`<VideoPlayer>(videoPlayerProvider.getVideoPlayer(playerId))
-            .thenReturn(videoPlayer)
-        Mockito.`when`<ExoPlayer>(videoPlayer.exoPlayer).thenReturn(exoPlayer)
+    Mockito.`when`<VideoPlayer>(videoPlayerProvider.getVideoPlayer(playerId))
+        .thenReturn(videoPlayer)
+    Mockito.`when`<ExoPlayer>(videoPlayer.exoPlayer).thenReturn(exoPlayer)
 
-        val factory = PlatformVideoViewFactory(videoPlayerProvider)
-        val args = PlatformVideoViewCreationParams(playerId)
+    val factory = PlatformVideoViewFactory(videoPlayerProvider)
+    val args = PlatformVideoViewCreationParams(playerId)
 
-        val view = factory.create(context, 0, args)
+    val view = factory.create(context, 0, args)
 
-        Assert.assertTrue(view is PlatformVideoView)
-        Mockito.verify<VideoPlayerProvider?>(videoPlayerProvider).getVideoPlayer(playerId)
-        Mockito.verify<VideoPlayer?>(videoPlayer).exoPlayer
+    Assert.assertTrue(view is PlatformVideoView)
+    Mockito.verify<VideoPlayerProvider?>(videoPlayerProvider).getVideoPlayer(playerId)
+    Mockito.verify<VideoPlayer?>(videoPlayer).exoPlayer
 
-        exoPlayer.release()
-    }
+    exoPlayer.release()
+  }
 }

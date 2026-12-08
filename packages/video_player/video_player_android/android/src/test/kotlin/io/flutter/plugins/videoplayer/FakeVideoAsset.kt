@@ -8,15 +8,17 @@ import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.test.utils.FakeMediaSourceFactory
 
-/** A fake implementation of the [VideoAsset] class.  */
-internal class FakeVideoAsset @JvmOverloads constructor(
+/** A fake implementation of the [VideoAsset] class. */
+internal class FakeVideoAsset
+@JvmOverloads
+constructor(
     assetUrl: String?,
     private val mediaSourceFactory: MediaSource.Factory = FakeMediaSourceFactory()
 ) : VideoAsset(assetUrl) {
-    val mediaItem: MediaItem
-        get() = MediaItem.Builder().setUri(assetUrl).build()
+  val mediaItem: MediaItem
+    get() = MediaItem.Builder().setUri(assetUrl).build()
 
-    public override fun getMediaSourceFactory(context: Context): MediaSource.Factory {
-        return mediaSourceFactory
-    }
+  public override fun getMediaSourceFactory(context: Context): MediaSource.Factory {
+    return mediaSourceFactory
+  }
 }

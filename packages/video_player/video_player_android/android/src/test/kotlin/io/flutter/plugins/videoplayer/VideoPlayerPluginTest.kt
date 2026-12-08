@@ -25,115 +25,110 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class VideoPlayerPluginTest {
-    @Mock
-    private val mockTextureRegistry: TextureRegistry? = null
+  @Mock private val mockTextureRegistry: TextureRegistry? = null
 
-    @Mock
-    private val mockSurfaceProducer: SurfaceProducer? = null
+  @Mock private val mockSurfaceProducer: SurfaceProducer? = null
 
-    @Mock
-    private val mockPlatformViewRegistry: PlatformViewRegistry? = null
-    private var plugin: VideoPlayerPlugin? = null
+  @Mock private val mockPlatformViewRegistry: PlatformViewRegistry? = null
+  private var plugin: VideoPlayerPlugin? = null
 
-    @Before
-    fun setUp() {
-        MockitoAnnotations.openMocks(this)
-        Mockito.`when`<SurfaceProducer?>(mockTextureRegistry!!.createSurfaceProducer())
-            .thenReturn(mockSurfaceProducer)
+  @Before
+  fun setUp() {
+    MockitoAnnotations.openMocks(this)
+    Mockito.`when`<SurfaceProducer?>(mockTextureRegistry!!.createSurfaceProducer())
+        .thenReturn(mockSurfaceProducer)
+  }
+
+  private fun createMockBinding(): FlutterPluginBinding {
+    val binding = Mockito.mock<FlutterPluginBinding>(FlutterPluginBinding::class.java)
+    Mockito.`when`<Context?>(binding.getApplicationContext())
+        .thenReturn(Mockito.mock<Context?>(Context::class.java))
+    Mockito.`when`<TextureRegistry?>(binding.getTextureRegistry()).thenReturn(mockTextureRegistry)
+    Mockito.`when`<BinaryMessenger?>(binding.getBinaryMessenger())
+        .thenReturn(Mockito.mock<BinaryMessenger?>(BinaryMessenger::class.java))
+    Mockito.`when`<PlatformViewRegistry?>(binding.getPlatformViewRegistry())
+        .thenReturn(mockPlatformViewRegistry)
+    return binding
+  }
+
+  @get:Throws(Exception::class)
+  private val videoPlayers: LongSparseArray<VideoPlayer?>?
+    get() {
+      val field = VideoPlayerPlugin::class.java.getDeclaredField("videoPlayers")
+      field.setAccessible(true)
+      return field.get(plugin) as LongSparseArray<VideoPlayer?>?
     }
 
-    private fun createMockBinding(): FlutterPluginBinding {
-        val binding = Mockito.mock<FlutterPluginBinding>(FlutterPluginBinding::class.java)
-        Mockito.`when`<Context?>(binding.getApplicationContext())
-            .thenReturn(Mockito.mock<Context?>(Context::class.java))
-        Mockito.`when`<TextureRegistry?>(binding.getTextureRegistry())
-            .thenReturn(mockTextureRegistry)
-        Mockito.`when`<BinaryMessenger?>(binding.getBinaryMessenger())
-            .thenReturn(Mockito.mock<BinaryMessenger?>(BinaryMessenger::class.java))
-        Mockito.`when`<PlatformViewRegistry?>(binding.getPlatformViewRegistry())
-            .thenReturn(mockPlatformViewRegistry)
-        return binding
-    }
+  // This is only a placeholder test and doesn't actually initialize the plugin.
+  @Test
+  fun initPluginDoesNotThrow() {
+    val plugin = VideoPlayerPlugin()
+  }
 
-    @get:Throws(Exception::class)
-    private val videoPlayers: LongSparseArray<VideoPlayer?>?
-        get() {
-            val field =
-                VideoPlayerPlugin::class.java.getDeclaredField("videoPlayers")
-            field.setAccessible(true)
-            return field.get(plugin) as LongSparseArray<VideoPlayer?>?
+  @Test
+  fun registersPlatformVideoViewFactory() {
+    plugin = VideoPlayerPlugin()
+    plugin!!.onAttachedToEngine(createMockBinding())
+    Mockito.verify<PlatformViewRegistry?>(mockPlatformViewRegistry)
+        .registerViewFactory(
+            ArgumentMatchers.eq<String?>("plugins.flutter.dev/video_player_android"),
+            ArgumentMatchers.any<PlatformVideoViewFactory?>(PlatformVideoViewFactory::class.java))
+  }
+
+  @Test
+  @Throws(Exception::class)
+  fun createsPlatformViewVideoPlayer() {
+    plugin =
+        VideoPlayerPlugin(
+            {
+                context: Context?,
+                callbacks: VideoPlayerCallbacks?,
+                asset: VideoAsset?,
+                options: VideoPlayerOptions? ->
+              Mockito.mock<PlatformViewVideoPlayer?>(PlatformViewVideoPlayer::class.java)
+            },
+            null)
+    plugin!!.onAttachedToEngine(createMockBinding())
+
+    val options =
+        CreationOptions(
+            "https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4",
+            null,
+            HashMap<String?, String?>(),
+            null,
+            null)
+
+    val playerId = plugin!!.createForPlatformView(options)
+
+    val videoPlayers = this.videoPlayers
+    Assert.assertTrue(videoPlayers!!.get(playerId) is PlatformViewVideoPlayer)
+  }
+
+  @Test
+  @Throws(Exception::class)
+  fun createsTextureVideoPlayer() {
+    plugin =
+        VideoPlayerPlugin(null) {
+            context: Context?,
+            callbacks: VideoPlayerCallbacks?,
+            producer: SurfaceProducer?,
+            asset: VideoAsset?,
+            options: VideoPlayerOptions? ->
+          Mockito.mock<TextureVideoPlayer?>(TextureVideoPlayer::class.java)
         }
+    plugin!!.onAttachedToEngine(createMockBinding())
 
-    // This is only a placeholder test and doesn't actually initialize the plugin.
-    @Test
-    fun initPluginDoesNotThrow() {
-        val plugin = VideoPlayerPlugin()
-    }
+    val options =
+        CreationOptions(
+            "https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4",
+            null,
+            HashMap<String?, String?>(),
+            null,
+            null)
 
-    @Test
-    fun registersPlatformVideoViewFactory() {
-        plugin = VideoPlayerPlugin()
-        plugin!!.onAttachedToEngine(createMockBinding())
-        Mockito.verify<PlatformViewRegistry?>(mockPlatformViewRegistry)
-            .registerViewFactory(
-                ArgumentMatchers.eq<String?>("plugins.flutter.dev/video_player_android"),
-                ArgumentMatchers.any<PlatformVideoViewFactory?>(PlatformVideoViewFactory::class.java)
-            )
-    }
+    val ids = plugin!!.createForTextureView(options)
 
-    @Test
-    @Throws(Exception::class)
-    fun createsPlatformViewVideoPlayer() {
-        plugin =
-            VideoPlayerPlugin(
-                { context: Context?, callbacks: VideoPlayerCallbacks?, asset: VideoAsset?, options: VideoPlayerOptions? ->
-                    Mockito.mock<PlatformViewVideoPlayer?>(
-                        PlatformViewVideoPlayer::class.java
-                    )
-                }, null
-            )
-        plugin!!.onAttachedToEngine(createMockBinding())
-
-        val options =
-            CreationOptions(
-                "https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4",
-                null,
-                HashMap<String?, String?>(),
-                null,
-                null
-            )
-
-        val playerId = plugin!!.createForPlatformView(options)
-
-        val videoPlayers = this.videoPlayers
-        Assert.assertTrue(videoPlayers!!.get(playerId) is PlatformViewVideoPlayer)
-    }
-
-    @Test
-    @Throws(Exception::class)
-    fun createsTextureVideoPlayer() {
-        plugin =
-            VideoPlayerPlugin(
-                null
-            ) { context: Context?, callbacks: VideoPlayerCallbacks?, producer: SurfaceProducer?, asset: VideoAsset?, options: VideoPlayerOptions? ->
-                Mockito.mock<TextureVideoPlayer?>(
-                    TextureVideoPlayer::class.java
-                )
-            }
-        plugin!!.onAttachedToEngine(createMockBinding())
-
-        val options =
-            CreationOptions(
-                "https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4",
-                null,
-                HashMap<String?, String?>(),
-                null,
-                null
-            )
-
-        val ids = plugin!!.createForTextureView(options)
-
-        val videoPlayers = this.videoPlayers
-        Assert.assertTrue(videoPlayers!!.get(ids.playerId) is TextureVideoPlayer)
-    }
+    val videoPlayers = this.videoPlayers
+    Assert.assertTrue(videoPlayers!!.get(ids.playerId) is TextureVideoPlayer)
+  }
 }
