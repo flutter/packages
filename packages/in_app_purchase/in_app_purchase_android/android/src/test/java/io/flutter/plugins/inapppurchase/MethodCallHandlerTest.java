@@ -179,6 +179,26 @@ public class MethodCallHandlerTest {
   }
 
   @Test
+  public void startConnection_serviceDisconnectsBeforeSetup() {
+    BillingClientStateListener listener =
+        mockStartConnection(
+                PlatformBillingChoiceMode.PLAY_BILLING_ONLY, defaultPendingPurchasesParams)
+            .getValue();
+    assertFalse(platformBillingResult.called);
+
+    listener.onBillingServiceDisconnected();
+
+    assertEquals(1, platformBillingResult.callCount);
+    assertEquals(
+        PlatformBillingResponse.SERVICE_DISCONNECTED,
+        platformBillingResult.result.getOrNull().getResponseCode());
+    verify(mockCallbackApi).onBillingServiceDisconnected(eq(DEFAULT_HANDLE), any());
+
+    listener.onBillingSetupFinished(buildBillingResult());
+    assertEquals(1, platformBillingResult.callCount);
+  }
+
+  @Test
   public void startConnectionAlternativeBillingOnly() {
     ArgumentCaptor<BillingClientStateListener> captor =
         mockStartConnection(

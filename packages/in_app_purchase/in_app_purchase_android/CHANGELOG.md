@@ -1,3 +1,7 @@
+## 0.5.5+1
+
+* Fixes `isAvailable()` hanging when Google Play Billing disconnects during connection setup.
+
 ## 0.5.5
 
 * Updates Google Play Billing Library from 8.0.0 to 9.1.0.

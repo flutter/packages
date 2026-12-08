@@ -488,6 +488,14 @@ class MethodCallHandlerImpl implements Application.ActivityLifecycleCallbacks, I
 
             @Override
             public void onBillingServiceDisconnected() {
+              // Setup may never report a result when the service dies before it finishes.
+              if (!alreadyFinished) {
+                onBillingSetupFinished(
+                    BillingResult.newBuilder()
+                        .setResponseCode(BillingClient.BillingResponseCode.SERVICE_DISCONNECTED)
+                        .setDebugMessage("Billing service disconnected during setup.")
+                        .build());
+              }
               callbackApi.onBillingServiceDisconnected(
                   handle,
                   ResultCompat.asCompatCallback(
