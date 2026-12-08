@@ -4505,6 +4505,10 @@ protocol PigeonApiProtocolProxyApiSuperClass {
   }
 }
 open class PigeonApiDelegateProxyApiInterface {
+  // Without an explicit initializer, `-default-isolation MainActor`
+  // synthesizes a `nonisolated` `init()` on this base class that
+  // clashes with the `@MainActor` `init()` synthesized on subclasses.
+  init() {}
 }
 
 protocol PigeonApiProtocolProxyApiInterface {

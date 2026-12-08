@@ -1177,6 +1177,49 @@ void main() {
         expect(code, isNot(contains('PigeonInternalSendableReply')));
         expect(code, isNot(contains('onMainThread')));
       });
+
+      test('empty open class delegate declares an explicit initializer', () {
+        final root = Root(
+          apis: <Api>[
+            AstProxyApi(
+              name: 'Api',
+              constructors: <Constructor>[],
+              fields: <ApiField>[],
+              methods: <Method>[
+                Method(
+                  name: 'doFlutterWork',
+                  location: ApiLocation.flutter,
+                  returnType: const TypeDeclaration.voidDeclaration(),
+                  parameters: <Parameter>[],
+                ),
+              ],
+            ),
+          ],
+          classes: <Class>[],
+          enums: <Enum>[],
+        );
+        final sink = StringBuffer();
+        const generator = SwiftGenerator();
+        generator.generate(
+          const InternalSwiftOptions(swiftOut: ''),
+          root,
+          sink,
+          dartPackageName: DEFAULT_PACKAGE_NAME,
+        );
+
+        final code = sink.toString();
+        expect(
+          code,
+          contains(
+            'open class PigeonApiDelegateApi {\n'
+            '  // Without an explicit initializer, `-default-isolation MainActor`\n'
+            '  // synthesizes a `nonisolated` `init()` on this base class that\n'
+            '  // clashes with the `@MainActor` `init()` synthesized on subclasses.\n'
+            '  init() {}\n'
+            '}',
+          ),
+        );
+      });
     });
   });
 }

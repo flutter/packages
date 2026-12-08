@@ -3685,9 +3685,16 @@ if (wrapped == nil) {
       associatedProxyApi: api,
     );
 
+    final bool hasMethodsRequiringImplementation = api.hasMethodsRequiringImplementation();
     final swiftApiDelegateName = '${hostProxyApiPrefix}Delegate${api.name}';
-    final type = api.hasMethodsRequiringImplementation() ? 'protocol' : 'open class';
+    final type = hasMethodsRequiringImplementation ? 'protocol' : 'open class';
     indent.writeScoped('$type $swiftApiDelegateName {', '}', () {
+      if (!hasMethodsRequiringImplementation) {
+        indent.writeln('// Without an explicit initializer, `-default-isolation MainActor`');
+        indent.writeln('// synthesizes a `nonisolated` `init()` on this base class that');
+        indent.writeln('// clashes with the `@MainActor` `init()` synthesized on subclasses.');
+        indent.writeln('init() {}');
+      }
       _writeProxyApiConstructorDelegateMethods(
         indent,
         api,
