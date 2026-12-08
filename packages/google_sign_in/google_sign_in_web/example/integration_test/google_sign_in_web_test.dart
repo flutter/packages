@@ -3,8 +3,6 @@
 // found in the LICENSE file.
 
 import 'dart:async';
-import 'dart:js_interop';
-import 'dart:js_interop_unsafe';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
@@ -54,48 +52,52 @@ void main() {
   group('SDK loading', () {
     const options = InitParameters(clientId: 'some-non-null-client-id');
     late int sdkLoads;
+    late Completer<void> sdkLoad;
 
-    // Captures the SDK script instead of adding it to the page, so that these
-    // tests don't depend on the network.
     setUp(() {
       sdkLoads = 0;
-      final web.HTMLHeadElement head = web.document.head!;
-      head['appendChild'] = (web.Node node) {
-        if (node.isA<web.HTMLScriptElement>() &&
-            (node as web.HTMLScriptElement).src.contains('accounts.google.com/gsi/client')) {
-          sdkLoads++;
-          return node;
-        }
-        return head.insertBefore(node, null);
-      }.toJS;
+      sdkLoad = Completer<void>();
     });
 
-    tearDown(() {
-      web.document.head!.delete('appendChild'.toJS);
-    });
+    // Replaces the real SDK loader, so that these tests don't depend on the
+    // network, nor on the SDK script that plugin registration already started
+    // loading.
+    Future<void> fakeLoadWebSdk() {
+      sdkLoads++;
+      return sdkLoad.future;
+    }
 
-    void finishSdkLoad() => web.window.callMethod('onGoogleLibraryLoad'.toJS);
+    void addDeferMetaTag(String content) {
+      final meta = web.document.createElement('meta') as web.HTMLMetaElement
+        ..name = deferSdkMetaName
+        ..content = content;
+      web.document.head!.append(meta);
+      addTearDown(() => meta.remove());
+    }
 
     testWidgets('starts in the constructor by default', (_) async {
-      final plugin = GoogleSignInPlugin(debugOverrideGisSdkClient: MockGisSdkClient());
+      final plugin = GoogleSignInPlugin(
+        debugLoadWebSdk: fakeLoadWebSdk,
+        debugOverrideGisSdkClient: MockGisSdkClient(),
+      );
 
       expect(sdkLoads, 1);
 
       final Future<void> init = plugin.init(options);
-      finishSdkLoad();
+      sdkLoad.complete();
       await init;
 
       expect(sdkLoads, 1);
     });
 
     // Regression test for https://github.com/flutter/flutter/issues/191115.
-    testWidgets('waits for init when the defer meta tag is set', (_) async {
-      final meta = web.document.createElement('meta') as web.HTMLMetaElement
-        ..name = deferSdkMetaName;
-      web.document.head!.append(meta);
-      addTearDown(() => meta.remove());
+    testWidgets('waits for init when the defer meta tag is true', (_) async {
+      addDeferMetaTag('true');
 
-      final plugin = GoogleSignInPlugin(debugOverrideGisSdkClient: MockGisSdkClient());
+      final plugin = GoogleSignInPlugin(
+        debugLoadWebSdk: fakeLoadWebSdk,
+        debugOverrideGisSdkClient: MockGisSdkClient(),
+      );
 
       expect(sdkLoads, 0);
 
@@ -106,8 +108,20 @@ void main() {
       expect(sdkLoads, 1);
       expect(initialized, isFalse);
 
-      finishSdkLoad();
+      sdkLoad.complete();
       await init;
+
+      expect(initialized, isTrue);
+      expect(sdkLoads, 1);
+    });
+
+    testWidgets('starts in the constructor when the defer meta tag is not true', (_) async {
+      addDeferMetaTag('false');
+
+      GoogleSignInPlugin(
+        debugLoadWebSdk: fakeLoadWebSdk,
+        debugOverrideGisSdkClient: MockGisSdkClient(),
+      );
 
       expect(sdkLoads, 1);
     });

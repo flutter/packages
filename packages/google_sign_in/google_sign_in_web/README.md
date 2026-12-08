@@ -57,7 +57,7 @@ contact Google until later, for example because it asks for consent first, add
 this `meta` tag to the `head` of your `web/index.html`:
 
 ```html
-<meta name="google-signin-defer-sdk">
+<meta name="google-signin-defer-sdk" content="true">
 ```
 
 The SDK is then loaded when `GoogleSignIn.instance.initialize()` is called.
