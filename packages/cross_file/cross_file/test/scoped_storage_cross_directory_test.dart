@@ -94,7 +94,7 @@ void main() {
         onCreatePlatformScopedStorageXDirectory:
             (PlatformScopedStorageXDirectoryCreationParams params) => TestScopedStorageXDirectory(
               params,
-              onCreateFile: expectAsync1((PlatformCreateParams createParams) async {
+              onCreateFile: expectAsync1((PlatformCreateFileParams createParams) async {
                 expect(createParams.name, fileName);
                 return TestScopedStorageXFile(
                   const PlatformScopedStorageXFileCreationParams(uri: fileName),
@@ -116,7 +116,7 @@ void main() {
         onCreatePlatformScopedStorageXDirectory:
             (PlatformScopedStorageXDirectoryCreationParams params) => TestScopedStorageXDirectory(
               params,
-              onCreateDirectory: expectAsync1((PlatformCreateParams createParams) async {
+              onCreateDirectory: expectAsync1((PlatformCreateDirectoryParams createParams) async {
                 expect(createParams.name, dirName);
                 return TestScopedStorageXDirectory(
                   const PlatformScopedStorageXDirectoryCreationParams(uri: dirName),

@@ -2,8 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'dart:io';
-
 import 'package:cross_file_android/src/android_library.g.dart' as android;
 import 'package:cross_file_android/src/android_scoped_storage_cross_directory.dart';
 import 'package:cross_file_platform_interface/cross_file_platform_interface.dart';
@@ -132,7 +130,7 @@ void main() {
       const PlatformScopedStorageXDirectoryCreationParams(uri: uri),
     );
 
-    final PlatformXFile file = await directory.createFile(const PlatformCreateParams(fileName));
+    final PlatformXFile file = await directory.createFile(const PlatformCreateFileParams(fileName));
 
     expect(file.params.uri, fileUri);
     verify(mockDirectory.createFile(fileName)).called(1);
@@ -162,7 +160,7 @@ void main() {
     );
 
     final PlatformXDirectory subDir = await directory.createDirectory(
-      const PlatformCreateParams(dirName),
+      const PlatformCreateDirectoryParams(dirName),
     );
 
     expect(subDir.params.uri, subDirUri);

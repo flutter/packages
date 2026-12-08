@@ -54,7 +54,7 @@ void main() {
         onCreatePlatformFileSystemXDirectory: (PlatformFileSystemXDirectoryCreationParams params) =>
             TestFileSystemXDirectory(
               params,
-              onCreateFile: expectAsync1((PlatformCreateParams createParams) async {
+              onCreateFile: expectAsync1((PlatformCreateFileParams createParams) async {
                 expect(createParams.name, fileName);
                 return TestFileSystemXFile(PlatformFileSystemXFileCreationParams(fileName));
               }),
@@ -74,7 +74,7 @@ void main() {
         onCreatePlatformFileSystemXDirectory: (PlatformFileSystemXDirectoryCreationParams params) =>
             TestFileSystemXDirectory(
               params,
-              onCreateDirectory: expectAsync1((PlatformCreateParams createParams) async {
+              onCreateDirectory: expectAsync1((PlatformCreateDirectoryParams createParams) async {
                 expect(createParams.name, dirName);
                 return TestFileSystemXDirectory(
                   PlatformFileSystemXDirectoryCreationParams(dirName),

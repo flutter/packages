@@ -125,7 +125,7 @@ base class SecurityScopedDarwinScopedStorageXDirectory extends DarwinScopedStora
   }
 
   @override
-  Future<PlatformXFile> createFile(PlatformCreateParams params) async {
+  Future<PlatformXFile> createFile(PlatformCreateFileParams params) async {
     var newFile = File(path.join(_directory.path, params.name));
     newFile = await newFile.create();
 
@@ -135,7 +135,7 @@ base class SecurityScopedDarwinScopedStorageXDirectory extends DarwinScopedStora
   }
 
   @override
-  Future<PlatformXDirectory> createDirectory(PlatformCreateParams params) async {
+  Future<PlatformXDirectory> createDirectory(PlatformCreateDirectoryParams params) async {
     var newDirectory = Directory(path.join(_directory.path, params.name));
     newDirectory = await newDirectory.create();
 

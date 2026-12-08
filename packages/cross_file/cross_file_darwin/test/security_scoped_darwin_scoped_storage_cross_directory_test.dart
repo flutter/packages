@@ -46,7 +46,7 @@ void main() {
     );
 
     final PlatformXFile file = await directory.createFile(
-      const PlatformCreateParams('new_file.txt'),
+      const PlatformCreateFileParams('new_file.txt'),
     );
 
     final String fileUri = path.join(tempDir.path, 'new_file.txt');
@@ -63,7 +63,7 @@ void main() {
     );
 
     final PlatformXDirectory subDirectory = await directory.createDirectory(
-      const PlatformCreateParams('new_dir'),
+      const PlatformCreateDirectoryParams('new_dir'),
     );
 
     final String subDirectoryUri = path.join(tempDir.path, 'new_dir');

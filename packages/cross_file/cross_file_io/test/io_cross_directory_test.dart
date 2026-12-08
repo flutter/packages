@@ -48,7 +48,7 @@ void main() {
         PlatformFileSystemXDirectoryCreationParams(tempDir.path),
       );
       final PlatformXFile file = await directory.createFile(
-        const PlatformCreateParams('new_file.txt'),
+        const PlatformCreateFileParams('new_file.txt'),
       );
 
       expect(await file.exists(), true);
@@ -63,7 +63,7 @@ void main() {
         PlatformFileSystemXDirectoryCreationParams(tempDir.path),
       );
       final PlatformXDirectory subDir = await directory.createDirectory(
-        const PlatformCreateParams('new_dir'),
+        const PlatformCreateDirectoryParams('new_dir'),
       );
 
       expect(await subDir.exists(), true);

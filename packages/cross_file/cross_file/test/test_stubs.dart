@@ -166,8 +166,9 @@ final class TestFileSystemXDirectory extends PlatformFileSystemXDirectory {
 
   Future<bool> Function()? onExists;
   Stream<PlatformXEntity> Function(PlatformListParams params)? onList;
-  Future<PlatformXFile> Function(PlatformCreateParams params)? onCreateFile;
-  Future<PlatformFileSystemXDirectory> Function(PlatformCreateParams params)? onCreateDirectory;
+  Future<PlatformXFile> Function(PlatformCreateFileParams params)? onCreateFile;
+  Future<PlatformFileSystemXDirectory> Function(PlatformCreateDirectoryParams params)?
+  onCreateDirectory;
   Future<bool> Function(PlatformDirectoryDeleteParams params)? onDelete;
 
   @override
@@ -183,7 +184,7 @@ final class TestFileSystemXDirectory extends PlatformFileSystemXDirectory {
   }
 
   @override
-  Future<PlatformXFile> createFile(PlatformCreateParams params) async {
+  Future<PlatformXFile> createFile(PlatformCreateFileParams params) async {
     if (onCreateFile != null) {
       return onCreateFile!(params);
     }
@@ -191,7 +192,7 @@ final class TestFileSystemXDirectory extends PlatformFileSystemXDirectory {
   }
 
   @override
-  Future<PlatformFileSystemXDirectory> createDirectory(PlatformCreateParams params) async {
+  Future<PlatformFileSystemXDirectory> createDirectory(PlatformCreateDirectoryParams params) async {
     if (onCreateDirectory != null) {
       return onCreateDirectory!(params);
     }
@@ -328,8 +329,9 @@ final class TestScopedStorageXDirectory extends PlatformScopedStorageXDirectory 
   Future<bool> Function()? onCanRead;
   Future<bool> Function()? onCanWrite;
   Future<void> Function()? onDispose;
-  Future<PlatformXFile> Function(PlatformCreateParams params)? onCreateFile;
-  Future<PlatformScopedStorageXDirectory> Function(PlatformCreateParams params)? onCreateDirectory;
+  Future<PlatformXFile> Function(PlatformCreateFileParams params)? onCreateFile;
+  Future<PlatformScopedStorageXDirectory> Function(PlatformCreateDirectoryParams params)?
+  onCreateDirectory;
   Future<void> Function(PlatformDirectoryDeleteParams params)? onDelete;
 
   @override
@@ -360,7 +362,7 @@ final class TestScopedStorageXDirectory extends PlatformScopedStorageXDirectory 
   }
 
   @override
-  Future<PlatformXFile> createFile(PlatformCreateParams params) async {
+  Future<PlatformXFile> createFile(PlatformCreateFileParams params) async {
     if (onCreateFile != null) {
       return onCreateFile!(params);
     }
@@ -368,7 +370,9 @@ final class TestScopedStorageXDirectory extends PlatformScopedStorageXDirectory 
   }
 
   @override
-  Future<PlatformScopedStorageXDirectory> createDirectory(PlatformCreateParams params) async {
+  Future<PlatformScopedStorageXDirectory> createDirectory(
+    PlatformCreateDirectoryParams params,
+  ) async {
     if (onCreateDirectory != null) {
       return onCreateDirectory!(params);
     }

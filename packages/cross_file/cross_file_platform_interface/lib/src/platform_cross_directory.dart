@@ -92,7 +92,7 @@ abstract base class PlatformXDirectory extends PlatformXEntity {
   ///
   /// Platforms may throw an exception if there is an error creating the
   /// resource.
-  Future<PlatformXFile> createFile(PlatformCreateParams params) {
+  Future<PlatformXFile> createFile(PlatformCreateFileParams params) {
     throw UnimplementedError('`createFile` is not implemented on the current platform.');
   }
 
@@ -100,7 +100,7 @@ abstract base class PlatformXDirectory extends PlatformXEntity {
   ///
   /// Platforms may throw an exception if there is an error creating the
   /// container.
-  Future<PlatformXDirectory> createDirectory(PlatformCreateParams params) {
+  Future<PlatformXDirectory> createDirectory(PlatformCreateDirectoryParams params) {
     throw UnimplementedError('`createDirectory` is not implemented on the current platform.');
   }
 
@@ -120,14 +120,23 @@ base class PlatformListParams {
   const PlatformListParams();
 }
 
-/// Base class for parameters passed to [PlatformXDirectory.createFile] and
-/// [PlatformXDirectory.createDirectory].
+/// Base class for parameters passed to [PlatformXDirectory.createFile].
 @immutable
-base class PlatformCreateParams {
-  /// Constructs a [PlatformCreateParams].
-  const PlatformCreateParams(this.name);
+base class PlatformCreateFileParams {
+  /// Constructs a [PlatformCreateFileParams].
+  const PlatformCreateFileParams(this.name);
 
-  /// The path excluded name of the resource or container being created.
+  /// The path excluded name of the file being created.
+  final String name;
+}
+
+/// Base class for parameters passed to [PlatformXDirectory.createDirectory].
+@immutable
+base class PlatformCreateDirectoryParams {
+  /// Constructs a [PlatformCreateDirectoryParams].
+  const PlatformCreateDirectoryParams(this.name);
+
+  /// The path excluded name of the container being created.
   final String name;
 }
 

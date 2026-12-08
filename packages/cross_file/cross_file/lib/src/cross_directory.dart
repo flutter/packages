@@ -72,7 +72,7 @@ abstract base class XDirectory extends XEntity {
   /// Platforms may throw an exception if there is an error creating the
   /// resource.
   Future<XFile> createFile(String name) async {
-    final PlatformXFile file = await platform.createFile(PlatformCreateParams(name));
+    final PlatformXFile file = await platform.createFile(PlatformCreateFileParams(name));
 
     switch (file) {
       case PlatformScopedStorageXFile():
@@ -91,7 +91,9 @@ abstract base class XDirectory extends XEntity {
   /// Platforms may throw an exception if there is an error creating the
   /// container.
   Future<XDirectory> createDirectory(String name) async {
-    final PlatformXDirectory directory = await platform.createDirectory(PlatformCreateParams(name));
+    final PlatformXDirectory directory = await platform.createDirectory(
+      PlatformCreateDirectoryParams(name),
+    );
 
     switch (directory) {
       case PlatformScopedStorageXDirectory():
