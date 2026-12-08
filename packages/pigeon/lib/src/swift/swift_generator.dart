@@ -26,12 +26,12 @@ const String _sendableReplyName = '${classNamePrefix}SendableReply';
 
 extension on Root {
   /// Whether any ProxyApi has an asynchronous host method.
-  bool get hasAsyncProxyApiHostMethod => apis.whereType<AstProxyApi>().any(
+  bool get _hasAsyncProxyApiHostMethod => apis.whereType<AstProxyApi>().any(
     (AstProxyApi api) => api.hostMethods.any((Method method) => method.isAsynchronous),
   );
 
   /// Whether any HostApi has an asynchronous method.
-  bool get hasAsyncHostApiMethod => apis.whereType<AstHostApi>().any(
+  bool get _hasAsyncHostApiMethod => apis.whereType<AstHostApi>().any(
     (AstHostApi api) => api.methods.any((Method method) => method.isAsynchronous),
   );
 }
@@ -3875,8 +3875,8 @@ ${nonisolated}static func isNullish(_ value: Any?) -> Bool {
   /// `Task` or a `@Sendable` completion, which requires [_sendableReplyName].
   bool _needsSendableReply(InternalSwiftOptions generatorOptions, Root root) {
     return generatorOptions.strictConcurrency &&
-        (root.hasAsyncProxyApiHostMethod ||
-            (!generatorOptions.useFfi && root.hasAsyncHostApiMethod));
+        (root._hasAsyncProxyApiHostMethod ||
+            (!generatorOptions.useFfi && root._hasAsyncHostApiMethod));
   }
 
   /// Writes [_sendableReplyName].
@@ -4296,7 +4296,7 @@ enum ${_classNamePrefix}PigeonInternalNumberType: Int {
       _writeWrapError(generatorOptions, indent);
     }
     if (_needsSendableReply(generatorOptions, root)) {
-      _writeSendableReply(indent, includeOnMainThread: root.hasAsyncProxyApiHostMethod);
+      _writeSendableReply(indent, includeOnMainThread: root._hasAsyncProxyApiHostMethod);
     }
     if (root.containsFlutterApi || root.containsProxyApi) {
       _writeCreateConnectionError(generatorOptions, indent);
