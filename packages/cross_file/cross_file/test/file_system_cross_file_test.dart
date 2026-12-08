@@ -159,7 +159,7 @@ void main() {
       test('calling openRead does not throw AssertionError', () async {
         final file = FileSystemXFile('to/myFile.txt');
         await file.dispose();
-        await expectLater(file.openRead(), isNot(throwsAssertionError));
+        expect(file.openRead(), isNot(throwsAssertionError));
       });
 
       test('listening to openRead stream after dispose throws AssertionError', () async {
