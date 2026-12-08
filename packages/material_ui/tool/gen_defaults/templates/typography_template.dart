@@ -3,56 +3,38 @@
 // found in the LICENSE file.
 
 import '../data/typescale.dart';
-import '../data/typescale_emphasized.dart';
 import '../data/typescale_struct.dart';
 import 'template.dart';
 
-const List<(String, TypescaleStruct)> _baseTextStyles = <(String, TypescaleStruct)>[
-  ('displayLarge', TokenTypescale.displayLarge),
-  ('displayMedium', TokenTypescale.displayMedium),
-  ('displaySmall', TokenTypescale.displaySmall),
-  ('headlineLarge', TokenTypescale.headlineLarge),
-  ('headlineMedium', TokenTypescale.headlineMedium),
-  ('headlineSmall', TokenTypescale.headlineSmall),
-  ('titleLarge', TokenTypescale.titleLarge),
-  ('titleMedium', TokenTypescale.titleMedium),
-  ('titleSmall', TokenTypescale.titleSmall),
-  ('labelLarge', TokenTypescale.labelLarge),
-  ('labelMedium', TokenTypescale.labelMedium),
-  ('labelSmall', TokenTypescale.labelSmall),
-  ('bodyLarge', TokenTypescale.bodyLarge),
-  ('bodyMedium', TokenTypescale.bodyMedium),
-  ('bodySmall', TokenTypescale.bodySmall),
-];
+class TypographyTemplateM3 extends TokenTemplateM3 {
+  const TypographyTemplateM3();
 
-const List<(String, TypescaleStruct)> _emphasizedTextStyles = <(String, TypescaleStruct)>[
-  ('displayLargeEmphasized', TokenTypescaleEmphasized.displayLarge),
-  ('displayMediumEmphasized', TokenTypescaleEmphasized.displayMedium),
-  ('displaySmallEmphasized', TokenTypescaleEmphasized.displaySmall),
-  ('headlineLargeEmphasized', TokenTypescaleEmphasized.headlineLarge),
-  ('headlineMediumEmphasized', TokenTypescaleEmphasized.headlineMedium),
-  ('headlineSmallEmphasized', TokenTypescaleEmphasized.headlineSmall),
-  ('titleLargeEmphasized', TokenTypescaleEmphasized.titleLarge),
-  ('titleMediumEmphasized', TokenTypescaleEmphasized.titleMedium),
-  ('titleSmallEmphasized', TokenTypescaleEmphasized.titleSmall),
-  ('labelLargeEmphasized', TokenTypescaleEmphasized.labelLarge),
-  ('labelMediumEmphasized', TokenTypescaleEmphasized.labelMedium),
-  ('labelSmallEmphasized', TokenTypescaleEmphasized.labelSmall),
-  ('bodyLargeEmphasized', TokenTypescaleEmphasized.bodyLarge),
-  ('bodyMediumEmphasized', TokenTypescaleEmphasized.bodyMedium),
-  ('bodySmallEmphasized', TokenTypescaleEmphasized.bodySmall),
-];
-
-mixin TypographyTokenMixin on TokenTemplate {
   @override
   String get name => 'Typography';
 
   @override
   String get parentFilePath => 'typography.dart';
 
-  String get _typographyYear;
+  @override
+  String get className => '_M3Typography';
 
-  List<(String, TypescaleStruct)> get _textStyles;
+  static const List<(String, TypescaleStruct)> _textStyles = <(String, TypescaleStruct)>[
+    ('displayLarge', TokenTypescale.displayLarge),
+    ('displayMedium', TokenTypescale.displayMedium),
+    ('displaySmall', TokenTypescale.displaySmall),
+    ('headlineLarge', TokenTypescale.headlineLarge),
+    ('headlineMedium', TokenTypescale.headlineMedium),
+    ('headlineSmall', TokenTypescale.headlineSmall),
+    ('titleLarge', TokenTypescale.titleLarge),
+    ('titleMedium', TokenTypescale.titleMedium),
+    ('titleSmall', TokenTypescale.titleSmall),
+    ('labelLarge', TokenTypescale.labelLarge),
+    ('labelMedium', TokenTypescale.labelMedium),
+    ('labelSmall', TokenTypescale.labelSmall),
+    ('bodyLarge', TokenTypescale.bodyLarge),
+    ('bodyMedium', TokenTypescale.bodyMedium),
+    ('bodySmall', TokenTypescale.bodySmall),
+  ];
 
   @override
   String generateContents(String className) =>
@@ -69,9 +51,7 @@ abstract final class $className {
   String _textTheme(String name, String baseline) {
     final theme = StringBuffer('static const TextTheme $name = TextTheme(\n');
     for (final (String styleName, TypescaleStruct token) in _textStyles) {
-      theme.writeln(
-        '    $styleName: ${_textStyleDef(token, '$name $styleName $_typographyYear', baseline)},',
-      );
+      theme.writeln('    $styleName: ${_textStyleDef(token, '$name $styleName 2021', baseline)},');
     }
     theme.write('  );');
     return theme.toString();
@@ -108,33 +88,4 @@ abstract final class $className {
     final double lineHeight = typescaleStruct.lineHeight;
     return (lineHeight / size).toStringAsFixed(2);
   }
-}
-
-class TypographyTemplateM3 extends TokenTemplateM3 with TypographyTokenMixin {
-  const TypographyTemplateM3();
-
-  @override
-  String get className => '_M3Typography';
-
-  @override
-  String get _typographyYear => '2021';
-
-  @override
-  List<(String, TypescaleStruct)> get _textStyles => _baseTextStyles;
-}
-
-class TypographyTemplateM3E extends TokenTemplateM3E with TypographyTokenMixin {
-  const TypographyTemplateM3E();
-
-  @override
-  String get className => '_M3ETypography';
-
-  @override
-  String get _typographyYear => '2025';
-
-  @override
-  List<(String, TypescaleStruct)> get _textStyles => <(String, TypescaleStruct)>[
-    ..._baseTextStyles,
-    ..._emphasizedTextStyles,
-  ];
 }
