@@ -92,9 +92,6 @@ void main() {
         final VerificationResult result = verify(api.authenticate(any, captureAny));
         final strings = result.captured[0] as AuthStrings;
         expect(strings.reason, reason);
-        // These should all be the default values from
-        // auth_messages_ios.dart
-        expect(strings.cancelButton, iOSCancelButton);
         expect(strings.localizedFallbackTitle, null);
       });
 
@@ -114,9 +111,6 @@ void main() {
         final VerificationResult result = verify(api.authenticate(any, captureAny));
         final strings = result.captured[0] as AuthStrings;
         expect(strings.reason, reason);
-        // These should all be the default values from
-        // auth_messages_ios.dart
-        expect(strings.cancelButton, iOSCancelButton);
         expect(strings.localizedFallbackTitle, null);
       });
 
@@ -138,9 +132,6 @@ void main() {
           final VerificationResult result = verify(api.authenticate(any, captureAny));
           final strings = result.captured[0] as AuthStrings;
           expect(strings.reason, reason);
-          // These should all be the default values from
-          // auth_messages_ios.dart
-          expect(strings.cancelButton, macOSCancelButton);
           expect(strings.localizedFallbackTitle, null);
         },
       );
@@ -156,16 +147,12 @@ void main() {
         // - they are different from the defaults, and
         // - they are different from each other.
         const reason = 'A';
-        const cancel = 'B';
         const localizedFallbackTitle = 'C';
 
         await plugin.authenticate(
           localizedReason: reason,
           authMessages: <AuthMessages>[
-            const IOSAuthMessages(
-              cancelButton: cancel,
-              localizedFallbackTitle: localizedFallbackTitle,
-            ),
+            const IOSAuthMessages(localizedFallbackTitle: localizedFallbackTitle),
             AnotherPlatformAuthMessages(),
           ],
         );
@@ -173,7 +160,6 @@ void main() {
         final VerificationResult result = verify(api.authenticate(any, captureAny));
         final strings = result.captured[0] as AuthStrings;
         expect(strings.reason, reason);
-        expect(strings.cancelButton, cancel);
         expect(strings.localizedFallbackTitle, localizedFallbackTitle);
       });
 
@@ -187,15 +173,11 @@ void main() {
         // - they are different from the defaults, and
         // - they are different from each other.
         const reason = 'A';
-        const cancel = 'B';
         const localizedFallbackTitle = 'C';
         await plugin.authenticate(
           localizedReason: reason,
           authMessages: <AuthMessages>[
-            const MacOSAuthMessages(
-              cancelButton: cancel,
-              localizedFallbackTitle: localizedFallbackTitle,
-            ),
+            const MacOSAuthMessages(localizedFallbackTitle: localizedFallbackTitle),
             AnotherPlatformAuthMessages(),
           ],
         );
@@ -203,7 +185,6 @@ void main() {
         final VerificationResult result = verify(api.authenticate(any, captureAny));
         final strings = result.captured[0] as AuthStrings;
         expect(strings.reason, reason);
-        expect(strings.cancelButton, cancel);
         expect(strings.localizedFallbackTitle, localizedFallbackTitle);
       });
 
@@ -231,9 +212,6 @@ void main() {
         // These should all be the provided values.
         expect(strings.reason, reason);
         expect(strings.localizedFallbackTitle, localizedFallbackTitle);
-        // These were not set, so should all be the default values from
-        // auth_messages_ios.dart
-        expect(strings.cancelButton, iOSCancelButton);
       });
     });
 
