@@ -3689,7 +3689,7 @@ if (wrapped == nil) {
     final swiftApiDelegateName = '${hostProxyApiPrefix}Delegate${api.name}';
     final type = hasMethodsRequiringImplementation ? 'protocol' : 'open class';
     indent.writeScoped('$type $swiftApiDelegateName {', '}', () {
-      if (!hasMethodsRequiringImplementation) {
+      if (!hasMethodsRequiringImplementation && generatorOptions.strictConcurrency) {
         indent.writeln('// Without an explicit initializer, `-default-isolation MainActor`');
         indent.writeln('// synthesizes a `nonisolated` `init()` on this base class that');
         indent.writeln('// clashes with the `@MainActor` `init()` synthesized on subclasses.');
