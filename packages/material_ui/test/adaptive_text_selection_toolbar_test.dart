@@ -297,7 +297,7 @@ void main() {
         // selection menu.
         await Clipboard.setData(const ClipboardData(text: 'Clipboard data'));
 
-        var buttonTypes = <ContextMenuButtonType>{};
+        var buttonKinds = <ContextMenuButtonKind>{};
         final controller = TextEditingController();
         final focusNode = FocusNode();
 
@@ -313,8 +313,8 @@ void main() {
                   cursorColor: Colors.red,
                   selectionControls: materialTextSelectionHandleControls,
                   contextMenuBuilder: (BuildContext context, EditableTextState editableTextState) {
-                    buttonTypes = editableTextState.contextMenuButtonItems
-                        .map((ContextMenuButtonItem buttonItem) => buttonItem.type)
+                    buttonKinds = editableTextState.contextMenuButtonItems
+                        .map((ContextMenuButtonItem buttonItem) => buttonItem.kind)
                         .toSet();
                     return const SizedBox.shrink();
                   },
@@ -332,10 +332,10 @@ void main() {
         expect(state.showToolbar(), true);
         await tester.pump();
 
-        expect(buttonTypes, isNot(contains(ContextMenuButtonType.cut)));
-        expect(buttonTypes, isNot(contains(ContextMenuButtonType.copy)));
-        expect(buttonTypes, contains(ContextMenuButtonType.paste));
-        expect(buttonTypes, isNot(contains(ContextMenuButtonType.selectAll)));
+        expect(buttonKinds, isNot(contains(ContextMenuButtonKind.cut)));
+        expect(buttonKinds, isNot(contains(ContextMenuButtonKind.copy)));
+        expect(buttonKinds, contains(ContextMenuButtonKind.paste));
+        expect(buttonKinds, isNot(contains(ContextMenuButtonKind.selectAll)));
 
         // With text but no selection.
         const text = 'lorem ipsum';
@@ -345,9 +345,9 @@ void main() {
         );
         await tester.pump();
 
-        expect(buttonTypes, isNot(contains(ContextMenuButtonType.cut)));
-        expect(buttonTypes, isNot(contains(ContextMenuButtonType.copy)));
-        expect(buttonTypes, contains(ContextMenuButtonType.paste));
+        expect(buttonKinds, isNot(contains(ContextMenuButtonKind.cut)));
+        expect(buttonKinds, isNot(contains(ContextMenuButtonKind.copy)));
+        expect(buttonKinds, contains(ContextMenuButtonKind.paste));
 
         switch (defaultTargetPlatform) {
           case TargetPlatform.android:
@@ -355,9 +355,9 @@ void main() {
           case TargetPlatform.fuchsia:
           case TargetPlatform.linux:
           case TargetPlatform.windows:
-            expect(buttonTypes, contains(ContextMenuButtonType.selectAll));
+            expect(buttonKinds, contains(ContextMenuButtonKind.selectAll));
           case TargetPlatform.macOS:
-            expect(buttonTypes, isNot(contains(ContextMenuButtonType.selectAll)));
+            expect(buttonKinds, isNot(contains(ContextMenuButtonKind.selectAll)));
         }
 
         // With text and selection.
@@ -366,19 +366,19 @@ void main() {
         );
         await tester.pump();
 
-        expect(buttonTypes, contains(ContextMenuButtonType.cut));
-        expect(buttonTypes, contains(ContextMenuButtonType.copy));
-        expect(buttonTypes, contains(ContextMenuButtonType.paste));
+        expect(buttonKinds, contains(ContextMenuButtonKind.cut));
+        expect(buttonKinds, contains(ContextMenuButtonKind.copy));
+        expect(buttonKinds, contains(ContextMenuButtonKind.paste));
 
         switch (defaultTargetPlatform) {
           case TargetPlatform.android:
           case TargetPlatform.fuchsia:
           case TargetPlatform.linux:
           case TargetPlatform.windows:
-            expect(buttonTypes, contains(ContextMenuButtonType.selectAll));
+            expect(buttonKinds, contains(ContextMenuButtonKind.selectAll));
           case TargetPlatform.iOS:
           case TargetPlatform.macOS:
-            expect(buttonTypes, isNot(contains(ContextMenuButtonType.selectAll)));
+            expect(buttonKinds, isNot(contains(ContextMenuButtonKind.selectAll)));
         }
 
         focusNode.dispose();
@@ -442,5 +442,43 @@ void main() {
           expect(find.byType(CupertinoDesktopTextSelectionToolbarButton), findsNothing);
       }
     }, variant: TargetPlatformVariant.all());
+
+    testWidgets(
+      'getButtonLabel returns Translate label for ContextMenuButtonKind.translate',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Center(
+                child: Builder(
+                  builder: (BuildContext context) {
+                    final buttonItems = <ContextMenuButtonItem>[
+                      ContextMenuButtonItem(
+                        onPressed: () {},
+                        kind: ContextMenuButtonKind.translate,
+                      ),
+                    ];
+                    return ListView(
+                      children: AdaptiveTextSelectionToolbar.getAdaptiveButtons(
+                        context,
+                        buttonItems,
+                      ).toList(),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+
+        expect(find.text('Translate'), findsOneWidget);
+      },
+      variant: const TargetPlatformVariant(<TargetPlatform>{
+        TargetPlatform.android,
+        TargetPlatform.fuchsia,
+        TargetPlatform.linux,
+        TargetPlatform.windows,
+      }),
+    );
   });
 }
