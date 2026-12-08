@@ -9,6 +9,7 @@
 #include <mfcaptureengine.h>
 #include <wrl/client.h>
 
+#include <condition_variable>
 #include <cstdint>
 #include <memory>
 #include <mutex>
@@ -101,11 +102,13 @@ class PhotoHandler {
   HRESULT HandleSample(IMFSample* sample);
 
   mutable std::mutex sample_mutex_;
+  std::condition_variable sample_cv_;
   std::string file_path_;
   std::optional<int> jpeg_quality_;
   uint32_t frame_width_ = 0;
   uint32_t frame_height_ = 0;
   bool sample_received_ = false;
+  bool encoding_in_progress_ = false;
   HRESULT sample_result_ = S_OK;
   PhotoState photo_state_ = PhotoState::kNotStarted;
   SinkMode sink_mode_ = SinkMode::kUninitialized;

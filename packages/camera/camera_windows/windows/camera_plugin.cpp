@@ -401,6 +401,9 @@ std::optional<FlutterError> CameraPlugin::SetJpegImageQuality(int64_t camera_id,
 
   auto cc = camera->GetCaptureController();
   assert(cc);
+  if (!cc) {
+    return FlutterError("camera_error", "Capture controller not initialized");
+  }
   cc->SetJpegImageQuality(static_cast<int>(quality));
   return std::nullopt;
 }

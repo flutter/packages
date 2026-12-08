@@ -101,6 +101,20 @@ HRESULT BuildMediaTypeForRgb32PhotoCapture(IMFMediaType* src_media_type,
     return hr;
   }
 
+  hr = new_media_type->SetUINT32(MF_MT_FIXED_SIZE_SAMPLES, TRUE);
+  if (FAILED(hr)) {
+    return hr;
+  }
+
+  hr = new_media_type->SetUINT32(MF_MT_COMPRESSED, FALSE);
+  if (FAILED(hr)) {
+    return hr;
+  }
+
+  // Clear optional compressed-stream attributes inherited via CopyAllItems.
+  (void)new_media_type->DeleteItem(MF_MT_AVG_BITRATE);
+  (void)new_media_type->DeleteItem(MF_MT_USER_DATA);
+
   hr = new_media_type->SetUINT32(MF_MT_DEFAULT_STRIDE,
                                  static_cast<UINT32>(stride64));
   if (FAILED(hr)) {
@@ -158,6 +172,16 @@ HRESULT EncodeRgb32ToJpegFile(const std::wstring& file_path, uint8_t* data,
     return hr;
   }
 
+  struct IncompleteFileCleanup {
+    const wchar_t* path;
+    bool active;
+    ~IncompleteFileCleanup() {
+      if (active) {
+        DeleteFileW(path);
+      }
+    }
+  } file_cleanup{file_path.c_str(), false};
+
   ComPtr<IWICStream> stream;
   hr = wic_factory->CreateStream(&stream);
   if (FAILED(hr)) {
@@ -168,6 +192,7 @@ HRESULT EncodeRgb32ToJpegFile(const std::wstring& file_path, uint8_t* data,
   if (FAILED(hr)) {
     return hr;
   }
+  file_cleanup.active = true;
 
   ComPtr<IWICBitmapEncoder> encoder;
   hr = wic_factory->CreateEncoder(GUID_ContainerFormatJpeg, nullptr, &encoder);
@@ -252,7 +277,11 @@ HRESULT EncodeRgb32ToJpegFile(const std::wstring& file_path, uint8_t* data,
     return hr;
   }
 
-  return encoder->Commit();
+  hr = encoder->Commit();
+  if (SUCCEEDED(hr)) {
+    file_cleanup.active = false;
+  }
+  return hr;
 }
 
 }  // namespace
@@ -331,14 +360,25 @@ HRESULT PhotoHandler::InitPhotoSink(const std::string& file_path,
   const SinkMode desired_mode =
       jpeg_quality.has_value() ? SinkMode::kSampleCallback : SinkMode::kFile;
 
-  if (photo_sink_ && sink_mode_ == desired_mode) {
+  bool already_in_desired_mode = false;
+  {
+    const std::lock_guard<std::mutex> lock(sample_mutex_);
+    already_in_desired_mode = photo_sink_ && sink_mode_ == desired_mode;
+  }
+
+  auto reset_sink = [this]() {
+    photo_sink_ = nullptr;
+    const std::lock_guard<std::mutex> lock(sample_mutex_);
+    sink_mode_ = SinkMode::kUninitialized;
+  };
+
+  if (already_in_desired_mode) {
     if (desired_mode == SinkMode::kFile) {
       // If photo sink already exists in file mode, only update output filename.
       hr = photo_sink_->SetOutputFileName(Utf16FromUtf8(file_path).c_str());
 
       if (FAILED(hr)) {
-        photo_sink_ = nullptr;
-        sink_mode_ = SinkMode::kUninitialized;
+        reset_sink();
       }
     }
     return hr;
@@ -363,8 +403,7 @@ HRESULT PhotoHandler::InitPhotoSink(const std::string& file_path,
 
   hr = photo_sink_->RemoveAllStreams();
   if (FAILED(hr)) {
-    photo_sink_ = nullptr;
-    sink_mode_ = SinkMode::kUninitialized;
+    reset_sink();
     return hr;
   }
 
@@ -380,8 +419,7 @@ HRESULT PhotoHandler::InitPhotoSink(const std::string& file_path,
                                        GUID_ContainerFormatJpeg);
   }
   if (FAILED(hr)) {
-    photo_sink_ = nullptr;
-    sink_mode_ = SinkMode::kUninitialized;
+    reset_sink();
     return hr;
   }
 
@@ -389,8 +427,7 @@ HRESULT PhotoHandler::InitPhotoSink(const std::string& file_path,
   hr = photo_sink_->AddStream(source_stream_index, photo_media_type.Get(),
                               nullptr, &photo_sink_stream_index);
   if (FAILED(hr)) {
-    photo_sink_ = nullptr;
-    sink_mode_ = SinkMode::kUninitialized;
+    reset_sink();
     return hr;
   }
 
@@ -403,17 +440,18 @@ HRESULT PhotoHandler::InitPhotoSink(const std::string& file_path,
     hr = photo_sink_->SetOutputFileName(Utf16FromUtf8(file_path).c_str());
   }
   if (FAILED(hr)) {
-    photo_sink_ = nullptr;
-    sink_mode_ = SinkMode::kUninitialized;
+    reset_sink();
     return hr;
   }
 
-  if (desired_mode == SinkMode::kSampleCallback) {
+  {
     const std::lock_guard<std::mutex> lock(sample_mutex_);
-    frame_width_ = width;
-    frame_height_ = height;
+    if (desired_mode == SinkMode::kSampleCallback) {
+      frame_width_ = width;
+      frame_height_ = height;
+    }
+    sink_mode_ = desired_mode;
   }
-  sink_mode_ = desired_mode;
   return S_OK;
 }
 
@@ -441,6 +479,7 @@ HRESULT PhotoHandler::TakePhoto(const std::string& file_path,
     const std::lock_guard<std::mutex> lock(sample_mutex_);
     jpeg_quality_ = jpeg_quality;
     sample_received_ = false;
+    encoding_in_progress_ = false;
     sample_result_ = jpeg_quality.has_value() ? E_FAIL : S_OK;
     photo_state_ = PhotoState::kTakingPhoto;
   }
@@ -469,14 +508,29 @@ HRESULT PhotoHandler::HandleSample(IMFSample* sample) {
       return S_OK;
     }
     sample_received_ = true;
+    encoding_in_progress_ = true;
     file_path = file_path_;
     quality = jpeg_quality_.value();
     width = frame_width_;
     height = frame_height_;
   }
 
+  HRESULT hr = E_FAIL;
+  struct EncodingGuard {
+    PhotoHandler* handler;
+    HRESULT* result;
+    ~EncodingGuard() {
+      {
+        const std::lock_guard<std::mutex> lock(handler->sample_mutex_);
+        handler->sample_result_ = *result;
+        handler->encoding_in_progress_ = false;
+      }
+      handler->sample_cv_.notify_all();
+    }
+  } encoding_guard{this, &hr};
+
   ComPtr<IMFMediaBuffer> buffer;
-  HRESULT hr = sample->ConvertToContiguousBuffer(&buffer);
+  hr = sample->ConvertToContiguousBuffer(&buffer);
   if (SUCCEEDED(hr) && buffer) {
     DWORD max_length = 0;
     DWORD current_length = 0;
@@ -493,15 +547,12 @@ HRESULT PhotoHandler::HandleSample(IMFSample* sample) {
     hr = E_FAIL;
   }
 
-  {
-    const std::lock_guard<std::mutex> lock(sample_mutex_);
-    sample_result_ = hr;
-  }
   return S_OK;
 }
 
 HRESULT PhotoHandler::OnPhotoTaken() {
-  const std::lock_guard<std::mutex> lock(sample_mutex_);
+  std::unique_lock<std::mutex> lock(sample_mutex_);
+  sample_cv_.wait(lock, [this]() { return !encoding_in_progress_; });
   assert(photo_state_ == PhotoState::kTakingPhoto);
   photo_state_ = PhotoState::kIdle;
   if (sink_mode_ == SinkMode::kSampleCallback) {

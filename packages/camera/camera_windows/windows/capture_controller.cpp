@@ -822,10 +822,10 @@ void CaptureControllerImpl::OnEvent(IMFMediaEvent* event) {
 void CaptureControllerImpl::OnPicture(CameraResult result,
                                       const std::string& error) {
   if (result == CameraResult::kSuccess && photo_handler_) {
+    std::string path = photo_handler_->GetPhotoPath();
     HRESULT finalize_hr = photo_handler_->OnPhotoTaken();
     if (SUCCEEDED(finalize_hr)) {
       if (capture_controller_listener_) {
-        std::string path = photo_handler_->GetPhotoPath();
         capture_controller_listener_->OnTakePictureSucceeded(path);
       }
     } else {
