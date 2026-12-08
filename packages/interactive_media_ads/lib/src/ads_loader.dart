@@ -106,6 +106,18 @@ class AdsLoader {
   Future<void> requestAds(AdsRequest request) {
     return platform.requestAds(request.platform);
   }
+
+  /// Releases all resources held by this loader.
+  ///
+  /// Call this when the loader is no longer needed, after the [AdsManager] it
+  /// created has been destroyed with [AdsManager.destroy]. The loader can't be
+  /// used after it has been released.
+  ///
+  /// On Android, the loader holds a WebView that is only freed by this call.
+  /// On iOS, this does nothing.
+  Future<void> release() {
+    return platform.release();
+  }
 }
 
 /// Data when ads are successfully loaded from the ad server through an

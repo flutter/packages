@@ -1,3 +1,9 @@
+## 0.3.1
+
+* Adds `AdsLoader.release` to release the resources held by an `AdsLoader`. On Android, this frees
+  the loader's WebView, which is otherwise never freed. See
+  https://github.com/flutter/flutter/issues/198002.
+
 ## 0.3.0+18
 
 * Fixes unit test compilation when the Android build uses AGP's built-in Kotlin support.

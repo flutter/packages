@@ -291,6 +291,11 @@ abstract class AdsLoader {
 
   /// Requests ads from a server.
   void requestAds(AdsRequest request);
+
+  /// Releases all resources held by this loader.
+  ///
+  /// See https://developers.google.com/interactive-media-ads/docs/sdks/android/client-side/api/reference/com/google/ads/interactivemedia/v3/api/AdsLoader#release().
+  void release();
 }
 
 /// An event raised when ads are successfully loaded from the ad server through an AdsLoader.
