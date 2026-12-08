@@ -36,7 +36,7 @@ import Foundation
 @objc class NativeInteropExampleNumberWrapper: NSObject, NSCopying {
   @objc required init(
     number: NSNumber,
-    type: Int,
+    type: Int
   ) {
     self.number = number
     self.type = type

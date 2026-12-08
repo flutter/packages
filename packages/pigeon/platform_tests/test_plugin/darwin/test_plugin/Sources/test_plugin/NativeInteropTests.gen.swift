@@ -43,7 +43,7 @@ private func createConnectionError(withChannelName channelName: String) -> Nativ
 @objc class NativeInteropTestsNumberWrapper: NSObject, NSCopying {
   @objc required init(
     number: NSNumber,
-    type: Int,
+    type: Int
   ) {
     self.number = number
     self.type = type
@@ -454,12 +454,12 @@ struct NativeInteropUnusedClass: Hashable, CustomStringConvertible {
     }
     return NativeInteropUnusedClassBridge(
       aField: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.aField, isObject: true)
-        as? NSObject,
+        as? NSObject
     )
   }
   func toSwift() -> NativeInteropUnusedClass {
     return NativeInteropUnusedClass(
-      aField: _PigeonFfiCodec.readValue(value: aField),
+      aField: _PigeonFfiCodec.readValue(value: aField)
     )
   }
 }
@@ -791,7 +791,7 @@ struct NativeInteropAllTypes: Hashable, CustomStringConvertible {
       objectMap: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.objectMap)
         as! [NSObject: NSObject],
       listMap: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.listMap) as! [NSObject: NSObject],
-      mapMap: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.mapMap) as! [NSObject: NSObject],
+      mapMap: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.mapMap) as! [NSObject: NSObject]
     )
   }
   func toSwift() -> NativeInteropAllTypes {
@@ -834,7 +834,7 @@ struct NativeInteropAllTypes: Hashable, CustomStringConvertible {
       listMap: _PigeonFfiCodec.readValue(value: listMap as NSObject, type: "int")
         as! [Int64: [Any?]],
       mapMap: _PigeonFfiCodec.readValue(value: mapMap as NSObject, type: "int")
-        as! [Int64: [AnyHashable?: Any?]],
+        as! [Int64: [AnyHashable?: Any?]]
     )
   }
 }
@@ -1290,7 +1290,7 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
       listMap: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.listMap) as? [NSObject: NSObject],
       mapMap: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.mapMap) as? [NSObject: NSObject],
       recursiveClassMap: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.recursiveClassMap)
-        as? [NSObject: NSObject],
+        as? [NSObject: NSObject]
     )
   }
   func toSwift() -> NativeInteropAllNullableTypes {
@@ -1351,7 +1351,7 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
         as? [Int64?: [AnyHashable?: Any?]?],
       recursiveClassMap: _PigeonFfiCodec.readValue(
         value: recursiveClassMap as NSObject?, type: "int", type2: "NativeInteropAllNullableTypes")
-        as? [Int64?: NativeInteropAllNullableTypes?],
+        as? [Int64?: NativeInteropAllNullableTypes?]
     )
   }
 }
@@ -1723,7 +1723,7 @@ struct NativeInteropAllNullableTypesWithoutRecursion: Hashable, CustomStringConv
       objectMap: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.objectMap)
         as? [NSObject: NSObject],
       listMap: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.listMap) as? [NSObject: NSObject],
-      mapMap: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.mapMap) as? [NSObject: NSObject],
+      mapMap: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.mapMap) as? [NSObject: NSObject]
     )
   }
   func toSwift() -> NativeInteropAllNullableTypesWithoutRecursion {
@@ -1777,7 +1777,7 @@ struct NativeInteropAllNullableTypesWithoutRecursion: Hashable, CustomStringConv
       listMap: _PigeonFfiCodec.readValue(value: listMap as NSObject?, type: "int")
         as? [Int64?: [Any?]?],
       mapMap: _PigeonFfiCodec.readValue(value: mapMap as NSObject?, type: "int")
-        as? [Int64?: [AnyHashable?: Any?]?],
+        as? [Int64?: [AnyHashable?: Any?]?]
     )
   }
 }
@@ -1919,7 +1919,7 @@ struct NativeInteropAllClassesWrapper: Hashable, CustomStringConvertible {
       classMap: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.classMap)
         as! [NSObject: NSObject],
       nullableClassMap: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.nullableClassMap)
-        as? [NSObject: NSObject],
+        as? [NSObject: NSObject]
     )
   }
   func toSwift() -> NativeInteropAllClassesWrapper {
@@ -1939,7 +1939,7 @@ struct NativeInteropAllClassesWrapper: Hashable, CustomStringConvertible {
       nullableClassMap: _PigeonFfiCodec.readValue(
         value: nullableClassMap as NSObject?, type: "int",
         type2: "NativeInteropAllNullableTypesWithoutRecursion")
-        as? [Int64?: NativeInteropAllNullableTypesWithoutRecursion?],
+        as? [Int64?: NativeInteropAllNullableTypesWithoutRecursion?]
     )
   }
 }
@@ -1949,7 +1949,6 @@ struct NativeInteropAllClassesWrapper: Hashable, CustomStringConvertible {
 /// Generated class from Pigeon that represents data sent in messages.
 /// This protocol should not be extended by any user class outside of the generated file.
 protocol NativeInteropSealedClass {
-
 }
 
 /// A sealed class, to test sealed class handling.
@@ -2078,7 +2077,7 @@ struct NativeInteropSealedClassWithFields: NativeInteropSealedClass, Hashable,
       aNullableInt: NativeInteropTestsPigeonInternal.isNullish(pigeonVar_Class!.aNullableInt)
         ? nil : NSNumber(value: pigeonVar_Class!.aNullableInt!),
       anEnum: pigeonVar_Class!.anEnum,
-      aClass: NativeInteropAllNullableTypesWithoutRecursionBridge.fromSwift(pigeonVar_Class!.aClass),
+      aClass: NativeInteropAllNullableTypesWithoutRecursionBridge.fromSwift(pigeonVar_Class!.aClass)
     )
   }
   func toSwift() -> NativeInteropSealedClassWithFields {
@@ -2087,7 +2086,7 @@ struct NativeInteropSealedClassWithFields: NativeInteropSealedClass, Hashable,
       aNullableInt: NativeInteropTestsPigeonInternal.isNullish(aNullableInt)
         ? nil : aNullableInt!.int64Value,
       anEnum: anEnum,
-      aClass: NativeInteropTestsPigeonInternal.isNullish(aClass) ? nil : aClass!.toSwift(),
+      aClass: NativeInteropTestsPigeonInternal.isNullish(aClass) ? nil : aClass!.toSwift()
     )
   }
 }
@@ -2225,7 +2224,7 @@ struct NativeInteropSealedClassWrapper: Hashable, CustomStringConvertible {
       nullableSealedClass: NativeInteropSealedClassBridge.fromSwift(
         pigeonVar_Class!.nullableSealedClass),
       sealedClassList: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.sealedClassList)
-        as! [NSObject],
+        as! [NSObject]
     )
   }
   func toSwift() -> NativeInteropSealedClassWrapper {
@@ -2234,7 +2233,7 @@ struct NativeInteropSealedClassWrapper: Hashable, CustomStringConvertible {
       nullableSealedClass: NativeInteropSealedClassBridge.toSwift(nullableSealedClass),
       sealedClassList: _PigeonFfiCodec.readValue(
         value: sealedClassList as NSObject, type: "NativeInteropSealedClass")
-        as! [NativeInteropSealedClass],
+        as! [NativeInteropSealedClass]
     )
   }
 }
@@ -2435,7 +2434,7 @@ struct NativeInteropReservedNames: Hashable, CustomStringConvertible {
         ? nil : NSNumber(value: pigeonVar_Class!.isMaybe!),
       isCount: NativeInteropTestsPigeonInternal.isNullish(pigeonVar_Class!.isCount)
         ? nil : NSNumber(value: pigeonVar_Class!.isCount!),
-      getValue: pigeonVar_Class!.getValue as NSString?,
+      getValue: pigeonVar_Class!.getValue as NSString?
     )
   }
   func toSwift() -> NativeInteropReservedNames {
@@ -2453,7 +2452,7 @@ struct NativeInteropReservedNames: Hashable, CustomStringConvertible {
       isEnabled: isEnabled,
       isMaybe: NativeInteropTestsPigeonInternal.isNullish(isMaybe) ? nil : isMaybe!.boolValue,
       isCount: NativeInteropTestsPigeonInternal.isNullish(isCount) ? nil : isCount!.int64Value,
-      getValue: getValue as String?,
+      getValue: getValue as String?
     )
   }
 }
@@ -2463,7 +2462,6 @@ struct NativeInteropReservedNames: Hashable, CustomStringConvertible {
 /// Generated class from Pigeon that represents data sent in messages.
 /// This protocol should not be extended by any user class outside of the generated file.
 protocol NativeInteropShape {
-
 }
 
 /// A sealed class passed in the call's buffer with the hybrid transport.
@@ -2546,12 +2544,12 @@ struct NativeInteropCircle: NativeInteropShape, Hashable, CustomStringConvertibl
       return nil
     }
     return NativeInteropCircleBridge(
-      radius: pigeonVar_Class!.radius,
+      radius: pigeonVar_Class!.radius
     )
   }
   func toSwift() -> NativeInteropCircle {
     return NativeInteropCircle(
-      radius: radius,
+      radius: radius
     )
   }
 }
@@ -2616,13 +2614,13 @@ struct NativeInteropSquare: NativeInteropShape, Hashable, CustomStringConvertibl
     }
     return NativeInteropSquareBridge(
       side: pigeonVar_Class!.side,
-      label: pigeonVar_Class!.label as NSString?,
+      label: pigeonVar_Class!.label as NSString?
     )
   }
   func toSwift() -> NativeInteropSquare {
     return NativeInteropSquare(
       side: side,
-      label: label as String?,
+      label: label as String?
     )
   }
 }
