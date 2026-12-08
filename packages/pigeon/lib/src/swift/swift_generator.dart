@@ -1445,36 +1445,19 @@ private enum $codec {
     indent.newln();
     // Generate Reader
     if (generatorOptions.strictConcurrency) {
-      void writeReaderDeclaration({required bool nonisolatedType}) {
-        final typePrefix = nonisolatedType ? 'private nonisolated ' : 'private ';
-        indent.write('${typePrefix}class $readerName: FlutterStandardReader ');
-        indent.addScoped('{', '}', () {
-          if (enumeratedTypes.isNotEmpty) {
-            indent.writeScoped('override func readValue(ofType type: UInt8) -> Any? {', '}', () {
-              indent.writeln('return pigeonReadValue(ofType: type)');
-            });
-          }
-        });
-      }
-
-      indent.writeln('#if compiler(>=6.2)');
-      indent.nest(1, () {
-        writeReaderDeclaration(nonisolatedType: true);
-      });
-      indent.writeln('#else');
-      indent.nest(1, () {
-        writeReaderDeclaration(nonisolatedType: false);
-      });
-      indent.writeln('#endif');
+      indent.format('''
+        #if compiler(>=6.2)
+          private nonisolated class $readerName: FlutterStandardReader {}
+        #else
+          private class $readerName: FlutterStandardReader {}
+        #endif''');
       if (enumeratedTypes.isNotEmpty) {
         indent.newln();
         indent.writeScoped('extension $readerName {', '}', () {
           indent.writeScoped(
-            'fileprivate nonisolated func pigeonReadValue(ofType type: UInt8) -> Any? {',
+            'nonisolated override func readValue(ofType type: UInt8) -> Any? {',
             '}',
-            () {
-              writeReaderBody();
-            },
+            writeReaderBody,
           );
         });
       }
@@ -1491,37 +1474,18 @@ private enum $codec {
     // Generate Writer
     indent.newln();
     if (generatorOptions.strictConcurrency) {
-      void writeWriterDeclaration({required bool nonisolatedType}) {
-        final typePrefix = nonisolatedType ? 'private nonisolated ' : 'private ';
-        indent.write('${typePrefix}class $writerName: FlutterStandardWriter ');
-        indent.addScoped('{', '}', () {
-          if (enumeratedTypes.isNotEmpty) {
-            indent.writeScoped('override func writeValue(_ value: Any) {', '}', () {
-              indent.writeln('pigeonWriteValue(value)');
-            });
-          }
-        });
-      }
-
-      indent.writeln('#if compiler(>=6.2)');
-      indent.nest(1, () {
-        writeWriterDeclaration(nonisolatedType: true);
-      });
-      indent.writeln('#else');
-      indent.nest(1, () {
-        writeWriterDeclaration(nonisolatedType: false);
-      });
-      indent.writeln('#endif');
+      indent.format('''
+        #if compiler(>=6.2)
+          private nonisolated class $writerName: FlutterStandardWriter {}
+        #else
+          private class $writerName: FlutterStandardWriter {}
+        #endif''');
       if (enumeratedTypes.isNotEmpty) {
         indent.newln();
         indent.writeScoped('extension $writerName {', '}', () {
-          indent.writeScoped(
-            'fileprivate nonisolated func pigeonWriteValue(_ value: Any) {',
-            '}',
-            () {
-              writeWriterBody();
-            },
-          );
+          indent.writeScoped('nonisolated override func writeValue(_ value: Any) {', '}', () {
+            writeWriterBody();
+          });
         });
       }
     } else {
@@ -3531,10 +3495,6 @@ if (wrapped == nil) {
               indent.writeln('self.pigeonRegistrar = pigeonRegistrar');
               indent.writeln('super.init(data: data)');
             });
-            indent.newln();
-            indent.writeScoped('override func readValue(ofType type: UInt8) -> Any? {', '}', () {
-              indent.writeln('return pigeonProxyApiReadValue(ofType: type)');
-            });
           },
         );
       }
@@ -3551,7 +3511,7 @@ if (wrapped == nil) {
       indent.newln();
       indent.writeScoped('extension $proxyApiReaderName {', '}', () {
         indent.writeScoped(
-          'fileprivate nonisolated func pigeonProxyApiReadValue(ofType type: UInt8) -> Any? {',
+          'nonisolated override func readValue(ofType type: UInt8) -> Any? {',
           '}',
           writeProxyApiReaderBody,
         );
@@ -3574,10 +3534,6 @@ if (wrapped == nil) {
                 indent.writeln('super.init(data: data)');
               },
             );
-            indent.newln();
-            indent.writeScoped('override func writeValue(_ value: Any) {', '}', () {
-              indent.writeln('pigeonProxyApiWriteValue(value)');
-            });
           },
         );
       }
@@ -3594,7 +3550,7 @@ if (wrapped == nil) {
       indent.newln();
       indent.writeScoped('extension $proxyApiWriterName {', '}', () {
         indent.writeScoped(
-          'fileprivate nonisolated func pigeonProxyApiWriteValue(_ value: Any) {',
+          'nonisolated override func writeValue(_ value: Any) {',
           '}',
           writeProxyApiWriterBody,
         );
@@ -3613,16 +3569,6 @@ if (wrapped == nil) {
               init(pigeonRegistrar: $registrarName) {
                 self.pigeonRegistrar = pigeonRegistrar
               }''');
-            indent.newln();
-            indent.format('''
-              override func reader(with data: Data) -> FlutterStandardReader {
-                return $proxyApiReaderName(data: data, pigeonRegistrar: pigeonRegistrar)
-              }''');
-            indent.newln();
-            indent.format('''
-              override func writer(with data: NSMutableData) -> FlutterStandardWriter {
-                return $proxyApiWriterName(data: data, pigeonRegistrar: pigeonRegistrar)
-              }''');
           },
         );
       }
@@ -3636,6 +3582,18 @@ if (wrapped == nil) {
         writeReaderWriterDeclaration(nonisolatedType: false);
       });
       indent.writeln('#endif');
+      indent.newln();
+      indent.writeScoped('extension $readerWriterName {', '}', () {
+        indent.format('''
+          nonisolated override func reader(with data: Data) -> FlutterStandardReader {
+            return $proxyApiReaderName(data: data, pigeonRegistrar: pigeonRegistrar)
+          }''');
+        indent.newln();
+        indent.format('''
+          nonisolated override func writer(with data: NSMutableData) -> FlutterStandardWriter {
+            return $proxyApiWriterName(data: data, pigeonRegistrar: pigeonRegistrar)
+          }''');
+      });
       return;
     }
 

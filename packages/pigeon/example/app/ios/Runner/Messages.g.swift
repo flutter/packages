@@ -284,21 +284,13 @@ extension MessageData {
 }
 
 #if compiler(>=6.2)
-  private nonisolated class MessagesPigeonCodecReader: FlutterStandardReader {
-    override func readValue(ofType type: UInt8) -> Any? {
-      return pigeonReadValue(ofType: type)
-    }
-  }
+  private nonisolated class MessagesPigeonCodecReader: FlutterStandardReader {}
 #else
-  private class MessagesPigeonCodecReader: FlutterStandardReader {
-    override func readValue(ofType type: UInt8) -> Any? {
-      return pigeonReadValue(ofType: type)
-    }
-  }
+  private class MessagesPigeonCodecReader: FlutterStandardReader {}
 #endif
 
 extension MessagesPigeonCodecReader {
-  fileprivate nonisolated func pigeonReadValue(ofType type: UInt8) -> Any? {
+  nonisolated override func readValue(ofType type: UInt8) -> Any? {
     switch type {
     case 129:
       let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
@@ -315,21 +307,13 @@ extension MessagesPigeonCodecReader {
 }
 
 #if compiler(>=6.2)
-  private nonisolated class MessagesPigeonCodecWriter: FlutterStandardWriter {
-    override func writeValue(_ value: Any) {
-      pigeonWriteValue(value)
-    }
-  }
+  private nonisolated class MessagesPigeonCodecWriter: FlutterStandardWriter {}
 #else
-  private class MessagesPigeonCodecWriter: FlutterStandardWriter {
-    override func writeValue(_ value: Any) {
-      pigeonWriteValue(value)
-    }
-  }
+  private class MessagesPigeonCodecWriter: FlutterStandardWriter {}
 #endif
 
 extension MessagesPigeonCodecWriter {
-  fileprivate nonisolated func pigeonWriteValue(_ value: Any) {
+  nonisolated override func writeValue(_ value: Any) {
     if let value = value as? Code {
       super.writeByte(129)
       super.writeValue(value.rawValue)

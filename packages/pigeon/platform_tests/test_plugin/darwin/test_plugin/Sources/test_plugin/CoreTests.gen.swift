@@ -1336,21 +1336,13 @@ extension TestMessage {
 }
 
 #if compiler(>=6.2)
-  private nonisolated class CoreTestsPigeonCodecReader: FlutterStandardReader {
-    override func readValue(ofType type: UInt8) -> Any? {
-      return pigeonReadValue(ofType: type)
-    }
-  }
+  private nonisolated class CoreTestsPigeonCodecReader: FlutterStandardReader {}
 #else
-  private class CoreTestsPigeonCodecReader: FlutterStandardReader {
-    override func readValue(ofType type: UInt8) -> Any? {
-      return pigeonReadValue(ofType: type)
-    }
-  }
+  private class CoreTestsPigeonCodecReader: FlutterStandardReader {}
 #endif
 
 extension CoreTestsPigeonCodecReader {
-  fileprivate nonisolated func pigeonReadValue(ofType type: UInt8) -> Any? {
+  nonisolated override func readValue(ofType type: UInt8) -> Any? {
     switch type {
     case 129:
       let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
@@ -1385,21 +1377,13 @@ extension CoreTestsPigeonCodecReader {
 }
 
 #if compiler(>=6.2)
-  private nonisolated class CoreTestsPigeonCodecWriter: FlutterStandardWriter {
-    override func writeValue(_ value: Any) {
-      pigeonWriteValue(value)
-    }
-  }
+  private nonisolated class CoreTestsPigeonCodecWriter: FlutterStandardWriter {}
 #else
-  private class CoreTestsPigeonCodecWriter: FlutterStandardWriter {
-    override func writeValue(_ value: Any) {
-      pigeonWriteValue(value)
-    }
-  }
+  private class CoreTestsPigeonCodecWriter: FlutterStandardWriter {}
 #endif
 
 extension CoreTestsPigeonCodecWriter {
-  fileprivate nonisolated func pigeonWriteValue(_ value: Any) {
+  nonisolated override func writeValue(_ value: Any) {
     if let value = value as? AnEnum {
       super.writeByte(129)
       super.writeValue(value.rawValue)

@@ -917,21 +917,13 @@ extension EmptyEvent {
 }
 
 #if compiler(>=6.2)
-  private nonisolated class EventChannelTestsPigeonCodecReader: FlutterStandardReader {
-    override func readValue(ofType type: UInt8) -> Any? {
-      return pigeonReadValue(ofType: type)
-    }
-  }
+  private nonisolated class EventChannelTestsPigeonCodecReader: FlutterStandardReader {}
 #else
-  private class EventChannelTestsPigeonCodecReader: FlutterStandardReader {
-    override func readValue(ofType type: UInt8) -> Any? {
-      return pigeonReadValue(ofType: type)
-    }
-  }
+  private class EventChannelTestsPigeonCodecReader: FlutterStandardReader {}
 #endif
 
 extension EventChannelTestsPigeonCodecReader {
-  fileprivate nonisolated func pigeonReadValue(ofType type: UInt8) -> Any? {
+  nonisolated override func readValue(ofType type: UInt8) -> Any? {
     switch type {
     case 129:
       let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
@@ -970,21 +962,13 @@ extension EventChannelTestsPigeonCodecReader {
 }
 
 #if compiler(>=6.2)
-  private nonisolated class EventChannelTestsPigeonCodecWriter: FlutterStandardWriter {
-    override func writeValue(_ value: Any) {
-      pigeonWriteValue(value)
-    }
-  }
+  private nonisolated class EventChannelTestsPigeonCodecWriter: FlutterStandardWriter {}
 #else
-  private class EventChannelTestsPigeonCodecWriter: FlutterStandardWriter {
-    override func writeValue(_ value: Any) {
-      pigeonWriteValue(value)
-    }
-  }
+  private class EventChannelTestsPigeonCodecWriter: FlutterStandardWriter {}
 #endif
 
 extension EventChannelTestsPigeonCodecWriter {
-  fileprivate nonisolated func pigeonWriteValue(_ value: Any) {
+  nonisolated override func writeValue(_ value: Any) {
     if let value = value as? EventEnum {
       super.writeByte(129)
       super.writeValue(value.rawValue)

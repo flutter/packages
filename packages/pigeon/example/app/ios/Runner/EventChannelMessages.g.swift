@@ -241,21 +241,13 @@ extension StringEvent {
 }
 
 #if compiler(>=6.2)
-  private nonisolated class EventChannelMessagesPigeonCodecReader: FlutterStandardReader {
-    override func readValue(ofType type: UInt8) -> Any? {
-      return pigeonReadValue(ofType: type)
-    }
-  }
+  private nonisolated class EventChannelMessagesPigeonCodecReader: FlutterStandardReader {}
 #else
-  private class EventChannelMessagesPigeonCodecReader: FlutterStandardReader {
-    override func readValue(ofType type: UInt8) -> Any? {
-      return pigeonReadValue(ofType: type)
-    }
-  }
+  private class EventChannelMessagesPigeonCodecReader: FlutterStandardReader {}
 #endif
 
 extension EventChannelMessagesPigeonCodecReader {
-  fileprivate nonisolated func pigeonReadValue(ofType type: UInt8) -> Any? {
+  nonisolated override func readValue(ofType type: UInt8) -> Any? {
     switch type {
     case 129:
       return IntEvent.fromList(self.readValue() as! [Any?])
@@ -268,21 +260,13 @@ extension EventChannelMessagesPigeonCodecReader {
 }
 
 #if compiler(>=6.2)
-  private nonisolated class EventChannelMessagesPigeonCodecWriter: FlutterStandardWriter {
-    override func writeValue(_ value: Any) {
-      pigeonWriteValue(value)
-    }
-  }
+  private nonisolated class EventChannelMessagesPigeonCodecWriter: FlutterStandardWriter {}
 #else
-  private class EventChannelMessagesPigeonCodecWriter: FlutterStandardWriter {
-    override func writeValue(_ value: Any) {
-      pigeonWriteValue(value)
-    }
-  }
+  private class EventChannelMessagesPigeonCodecWriter: FlutterStandardWriter {}
 #endif
 
 extension EventChannelMessagesPigeonCodecWriter {
-  fileprivate nonisolated func pigeonWriteValue(_ value: Any) {
+  nonisolated override func writeValue(_ value: Any) {
     if let value = value as? IntEvent {
       super.writeByte(129)
       super.writeValue(value.toList())

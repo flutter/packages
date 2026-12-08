@@ -522,10 +522,6 @@ open class ProxyApiTestsPigeonProxyApiRegistrar {
       self.pigeonRegistrar = pigeonRegistrar
       super.init(data: data)
     }
-
-    override func readValue(ofType type: UInt8) -> Any? {
-      return pigeonProxyApiReadValue(ofType: type)
-    }
   }
 #else
   private class ProxyApiTestsPigeonInternalProxyApiCodecReader: ProxyApiTestsPigeonCodecReader {
@@ -535,15 +531,11 @@ open class ProxyApiTestsPigeonProxyApiRegistrar {
       self.pigeonRegistrar = pigeonRegistrar
       super.init(data: data)
     }
-
-    override func readValue(ofType type: UInt8) -> Any? {
-      return pigeonProxyApiReadValue(ofType: type)
-    }
   }
 #endif
 
 extension ProxyApiTestsPigeonInternalProxyApiCodecReader {
-  fileprivate nonisolated func pigeonProxyApiReadValue(ofType type: UInt8) -> Any? {
+  nonisolated override func readValue(ofType type: UInt8) -> Any? {
     switch type {
     case 128:
       let identifier = self.readValue()
@@ -569,10 +561,6 @@ extension ProxyApiTestsPigeonInternalProxyApiCodecReader {
       self.pigeonRegistrar = pigeonRegistrar
       super.init(data: data)
     }
-
-    override func writeValue(_ value: Any) {
-      pigeonProxyApiWriteValue(value)
-    }
   }
 #else
   private class ProxyApiTestsPigeonInternalProxyApiCodecWriter: ProxyApiTestsPigeonCodecWriter {
@@ -582,15 +570,11 @@ extension ProxyApiTestsPigeonInternalProxyApiCodecReader {
       self.pigeonRegistrar = pigeonRegistrar
       super.init(data: data)
     }
-
-    override func writeValue(_ value: Any) {
-      pigeonProxyApiWriteValue(value)
-    }
   }
 #endif
 
 extension ProxyApiTestsPigeonInternalProxyApiCodecWriter {
-  fileprivate nonisolated func pigeonProxyApiWriteValue(_ value: Any) {
+  nonisolated override func writeValue(_ value: Any) {
     if value is [Any] || value is Bool || value is Data || value is [AnyHashable: Any]
       || value is Double || value is FlutterStandardTypedData || value is Int64 || value is String
       || value is ProxyApiTestEnum
@@ -683,16 +667,6 @@ extension ProxyApiTestsPigeonInternalProxyApiCodecWriter {
     init(pigeonRegistrar: ProxyApiTestsPigeonProxyApiRegistrar) {
       self.pigeonRegistrar = pigeonRegistrar
     }
-
-    override func reader(with data: Data) -> FlutterStandardReader {
-      return ProxyApiTestsPigeonInternalProxyApiCodecReader(
-        data: data, pigeonRegistrar: pigeonRegistrar)
-    }
-
-    override func writer(with data: NSMutableData) -> FlutterStandardWriter {
-      return ProxyApiTestsPigeonInternalProxyApiCodecWriter(
-        data: data, pigeonRegistrar: pigeonRegistrar)
-    }
   }
 #else
   private class ProxyApiTestsPigeonInternalProxyApiCodecReaderWriter: FlutterStandardReaderWriter {
@@ -701,18 +675,20 @@ extension ProxyApiTestsPigeonInternalProxyApiCodecWriter {
     init(pigeonRegistrar: ProxyApiTestsPigeonProxyApiRegistrar) {
       self.pigeonRegistrar = pigeonRegistrar
     }
-
-    override func reader(with data: Data) -> FlutterStandardReader {
-      return ProxyApiTestsPigeonInternalProxyApiCodecReader(
-        data: data, pigeonRegistrar: pigeonRegistrar)
-    }
-
-    override func writer(with data: NSMutableData) -> FlutterStandardWriter {
-      return ProxyApiTestsPigeonInternalProxyApiCodecWriter(
-        data: data, pigeonRegistrar: pigeonRegistrar)
-    }
   }
 #endif
+
+extension ProxyApiTestsPigeonInternalProxyApiCodecReaderWriter {
+  nonisolated override func reader(with data: Data) -> FlutterStandardReader {
+    return ProxyApiTestsPigeonInternalProxyApiCodecReader(
+      data: data, pigeonRegistrar: pigeonRegistrar)
+  }
+
+  nonisolated override func writer(with data: NSMutableData) -> FlutterStandardWriter {
+    return ProxyApiTestsPigeonInternalProxyApiCodecWriter(
+      data: data, pigeonRegistrar: pigeonRegistrar)
+  }
+}
 
 enum ProxyApiTestEnum: Int, CaseIterable {
   case one = 0
@@ -721,21 +697,13 @@ enum ProxyApiTestEnum: Int, CaseIterable {
 }
 
 #if compiler(>=6.2)
-  private nonisolated class ProxyApiTestsPigeonCodecReader: FlutterStandardReader {
-    override func readValue(ofType type: UInt8) -> Any? {
-      return pigeonReadValue(ofType: type)
-    }
-  }
+  private nonisolated class ProxyApiTestsPigeonCodecReader: FlutterStandardReader {}
 #else
-  private class ProxyApiTestsPigeonCodecReader: FlutterStandardReader {
-    override func readValue(ofType type: UInt8) -> Any? {
-      return pigeonReadValue(ofType: type)
-    }
-  }
+  private class ProxyApiTestsPigeonCodecReader: FlutterStandardReader {}
 #endif
 
 extension ProxyApiTestsPigeonCodecReader {
-  fileprivate nonisolated func pigeonReadValue(ofType type: UInt8) -> Any? {
+  nonisolated override func readValue(ofType type: UInt8) -> Any? {
     switch type {
     case 129:
       let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
@@ -750,21 +718,13 @@ extension ProxyApiTestsPigeonCodecReader {
 }
 
 #if compiler(>=6.2)
-  private nonisolated class ProxyApiTestsPigeonCodecWriter: FlutterStandardWriter {
-    override func writeValue(_ value: Any) {
-      pigeonWriteValue(value)
-    }
-  }
+  private nonisolated class ProxyApiTestsPigeonCodecWriter: FlutterStandardWriter {}
 #else
-  private class ProxyApiTestsPigeonCodecWriter: FlutterStandardWriter {
-    override func writeValue(_ value: Any) {
-      pigeonWriteValue(value)
-    }
-  }
+  private class ProxyApiTestsPigeonCodecWriter: FlutterStandardWriter {}
 #endif
 
 extension ProxyApiTestsPigeonCodecWriter {
-  fileprivate nonisolated func pigeonWriteValue(_ value: Any) {
+  nonisolated override func writeValue(_ value: Any) {
     if let value = value as? ProxyApiTestEnum {
       super.writeByte(129)
       super.writeValue(value.rawValue)
