@@ -417,28 +417,59 @@ class _HelperErrorState extends State<_HelperError> with SingleTickerProviderSta
     }
     return Builder(
       builder: (BuildContext context) {
-        return Semantics(
-          container: true,
-          liveRegion: !MediaQuery.supportsAnnounceOf(context),
-          child: FadeTransition(
-            opacity: _controller,
-            child: FractionalTranslation(
-              translation: Tween<Offset>(
-                begin: const Offset(0.0, -0.25),
-                end: Offset.zero,
-              ).evaluate(_controller.view),
-              child:
-                  capturedError ??
-                  Text(
-                    capturedErrorText!,
-                    style: widget.errorStyle,
-                    textAlign: widget.textAlign,
-                    overflow: TextOverflow.ellipsis,
-                    maxLines: widget.errorMaxLines,
-                  ),
-            ),
+        final bool supportsAnnounce = MediaQuery.supportsAnnounceOf(context);
+        final Widget errorWidget = FadeTransition(
+          opacity: _controller,
+          child: FractionalTranslation(
+            translation: Tween<Offset>(
+              begin: const Offset(0.0, -0.25),
+              end: Offset.zero,
+            ).evaluate(_controller.view),
+            child:
+                capturedError ??
+                Text(
+                  capturedErrorText!,
+                  style: widget.errorStyle,
+                  textAlign: widget.textAlign,
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: widget.errorMaxLines,
+                ),
           ),
         );
+
+        // Outside the web, the error text must not be a separate stop for
+        // screen readers, or the errorText is read twice: once with the input
+        // field (see _InputDecoratorState.build) and once on its own.
+        // See https://github.com/flutter/flutter/issues/197997.
+        //
+        // The web keeps the node: there the hint becomes the aria-description
+        // of the input, and the visible text stays readable as in an
+        // aria-describedby pattern. A custom error widget is not in the hint,
+        // so it keeps its own node.
+        if (!kIsWeb && capturedError == null) {
+          if (supportsAnnounce) {
+            // The errorText is the hint of the input field, and error
+            // announcements are sent with SemanticsService (see Form), so the
+            // node is not needed.
+            return ExcludeSemantics(child: errorWidget);
+          }
+          // Without announcement support, the node is the live region that
+          // announces the error, so it stays in the tree but cannot take
+          // accessibility focus; TalkBack reads it as part of the input field
+          // instead. The label is set on the blocked node itself because the
+          // label of the Text child would not merge into it and would remain
+          // focusable.
+          return Semantics(
+            container: true,
+            liveRegion: true,
+            accessibilityFocusBlockType: AccessibilityFocusBlockType.blockNode,
+            label: capturedErrorText,
+            textDirection: Directionality.of(context),
+            child: ExcludeSemantics(child: errorWidget),
+          );
+        }
+
+        return Semantics(container: true, liveRegion: !supportsAnnounce, child: errorWidget);
       },
     );
   }
@@ -2749,11 +2780,20 @@ class _InputDecoratorState extends State<InputDecorator> with TickerProviderStat
     // in the semantics tree via the hint Text widget that merges up through
     // _RenderDecoration's childSemanticsConfigurationDelegate, so we only
     // need to add errorText here. Adding hintText would cause duplication.
+    //
+    // Without announcement support (Android), the error text stays a live
+    // region that cannot take accessibility focus (see _HelperError), and
+    // TalkBack reads it as part of the field. Adding errorText as a hint there
+    // as well would read it twice, so the hint is only set where _HelperError
+    // removes the error text from the tree, and on the web.
+    // See https://github.com/flutter/flutter/issues/197997.
     // TODO(flutter-zl): A follow-up using aria-describedby with element IDs
     // will address complex cases (custom error widgets, errors outside
     // InputDecoration, custom announcement ordering). See
     // https://github.com/flutter/flutter/issues/180496#issuecomment-3713178684.
-    final String? semanticsHint = decoration.errorText;
+    final String? semanticsHint = kIsWeb || MediaQuery.supportsAnnounceOf(context)
+        ? decoration.errorText
+        : null;
 
     final Widget result = Semantics(hint: semanticsHint, child: decorator);
 
