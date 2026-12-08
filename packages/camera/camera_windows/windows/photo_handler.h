@@ -34,7 +34,7 @@ enum class PhotoState {
 // Handles photo sink initialization and tracks photo capture states.
 class PhotoHandler {
  public:
-  PhotoHandler() {}
+  PhotoHandler();
   virtual ~PhotoHandler();
 
   // Prevent copying.

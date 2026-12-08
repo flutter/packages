@@ -6,8 +6,10 @@
 
 #include <mfapi.h>
 #include <mfcaptureengine.h>
+#include <mferror.h>
 #include <objbase.h>
 #include <wincodec.h>
+#include <windows.h>
 
 #include <cassert>
 #include <climits>
@@ -340,6 +342,8 @@ class PhotoHandler::PhotoSampleCallback
   PhotoHandler* owner_ = nullptr;
   volatile ULONG ref_ = 0;
 };
+
+PhotoHandler::PhotoHandler() = default;
 
 PhotoHandler::~PhotoHandler() {
   if (sample_callback_) {
