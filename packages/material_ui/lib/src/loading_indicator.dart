@@ -478,7 +478,8 @@ class _LoadingIndicatorState extends State<LoadingIndicator> with SingleTickerPr
     var scaleFactor = 1.0;
 
     for (final polygon in polygons) {
-      final Rect bounds = polygon.calculateBounds();
+      // The approximate bounds are what each shape is normalized by.
+      final Rect bounds = polygon.calculateApproximateBounds();
       final Rect maxBounds = polygon.calculateMaxBounds();
       // A shape collapsed into a point, such as the start of a shape that
       // grows in, says nothing about how much the others need to shrink.
