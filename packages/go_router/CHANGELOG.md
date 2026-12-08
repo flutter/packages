@@ -1,3 +1,12 @@
+## 18.2.0
+
+- Fixes `onException` recovery navigation when `onEnter` is configured and preserves an existing error configuration when a later navigation is blocked.
+- Adds `notifyRootObserver` to `StatefulShellRouteData.$route`.
+
+## 18.1.5
+
+- Documents when `GoRouterState.name` and `GoRouterState.path` are null.
+
 ## 18.1.4
 
 - Fixes the system back button being ignored after switching away from a `StatefulShellRoute` branch that still has an active sub-route.
