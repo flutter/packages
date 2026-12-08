@@ -67,7 +67,11 @@ ${getters.map((String e) => "$e,").join('\n')}
     final configs = <RouteBaseConfig>[];
     for (final AnnotatedElement annotatedElement in library.annotatedWith(_typeChecker)) {
       configs.add(
-        _configForAnnotatedElement(annotatedElement.element, annotatedElement.annotation),
+        _configForAnnotatedElement(
+          annotatedElement.element,
+          annotatedElement.annotation,
+          library.element,
+        ),
       );
     }
 
@@ -80,7 +84,11 @@ ${getters.map((String e) => "$e,").join('\n')}
     }
   }
 
-  RouteBaseConfig _configForAnnotatedElement(Element element, ConstantReader annotation) {
+  RouteBaseConfig _configForAnnotatedElement(
+    Element element,
+    ConstantReader annotation,
+    LibraryElement targetLibrary,
+  ) {
     final String typedAnnotation = annotation.objectValue.type!.toStringNonNullable();
     final String type = typedAnnotation.substring(0, typedAnnotation.indexOf('<'));
     final String routeData = _annotations[type]!;
@@ -100,6 +108,6 @@ ${getters.map((String e) => "$e,").join('\n')}
       );
     }
 
-    return RouteBaseConfig.fromAnnotation(annotation, element);
+    return RouteBaseConfig.fromAnnotation(annotation, element, targetLibrary: targetLibrary);
   }
 }

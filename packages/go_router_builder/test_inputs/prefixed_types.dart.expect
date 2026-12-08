@@ -1,0 +1,101 @@
+RouteBase get $prefixedParamsRoute => GoRouteData.$route(
+  path: '/items/:enumId',
+  hasOverriddenOnExit: false,
+  factory: $PrefixedParamsRoute._fromState,
+);
+
+mixin $PrefixedParamsRoute on GoRouteData {
+  static PrefixedParamsRoute _fromState(
+    GoRouterState state,
+  ) => PrefixedParamsRoute(
+    enumId: _$PrefixedEnumEnumMap._$fromName(
+      state.pathParameters['enumId']!,
+    ) as p.EnumId,
+    kind: _$PrefixedEnumEnumMap._$fromName(state.uri.queryParameters['kind']!)!,
+    hiddenKind: _$HiddenEnumAliasEnumMap._$fromName(
+      state.uri.queryParameters['hidden-kind']!,
+    )!,
+    kinds:
+        state.uri.queryParametersAll['kinds']
+            ?.map(_$PrefixedEnumEnumMap._$fromName)
+            .cast<p.PrefixedEnum>()
+            .toList() ??
+        const [],
+    stringId: state.uri.queryParameters['string-id']! as p.StringId,
+    intId:
+        int.tryParse(state.uri.queryParameters['int-id'] ?? '') as p.IntId? ??
+        const p.IntId(1),
+    model: (String json0) {
+      return p.JsonModel.fromJson(jsonDecode(json0) as Map<String, dynamic>);
+    }(state.uri.queryParameters['model']!),
+    aliasedModel: (String json0) {
+      return p.JsonModel.fromJson(jsonDecode(json0) as Map<String, dynamic>);
+    }(state.uri.queryParameters['aliased-model']!),
+    wrapped: (String json0) {
+      return p.JsonWrapper.fromJson(jsonDecode(json0) as Map<String, dynamic>, (
+        Object? json1,
+      ) {
+        return p.JsonModel.fromJson(json1 as Map<String, dynamic>);
+      });
+    }(state.uri.queryParameters['wrapped']!),
+    models:
+        state.uri.queryParametersAll['models']
+            ?.map((String json0) {
+              return p.JsonModel.fromJson(
+                jsonDecode(json0) as Map<String, dynamic>,
+              );
+            })
+            .cast<p.JsonModel>()
+            .toList() ??
+        const [],
+    $extra: state.extra as (p.ExtraPayload, List<p.ExtraAlias?>),
+  );
+
+  PrefixedParamsRoute get _self => this as PrefixedParamsRoute;
+
+  @override
+  String get location => GoRouteData.$location(
+    '/items/${Uri.encodeComponent(_$PrefixedEnumEnumMap[_self.enumId as p.PrefixedEnum]!)}',
+    queryParams: {
+      'kind': _$PrefixedEnumEnumMap[_self.kind],
+      'hidden-kind': _$HiddenEnumAliasEnumMap[_self.hiddenKind],
+      'kinds': _self.kinds.map((e) => _$PrefixedEnumEnumMap[e]).toList(),
+      'string-id': _self.stringId as String,
+      if (_self.intId != const p.IntId(1)) 'int-id': _self.intId.toString(),
+      'model': jsonEncode(_self.model.toJson()),
+      'aliased-model': jsonEncode(_self.aliasedModel.toJson()),
+      'wrapped': jsonEncode(_self.wrapped.toJson()),
+      'models': _self.models.map((e) => jsonEncode(e.toJson())).toList(),
+    },
+  );
+
+  @override
+  void go(BuildContext context) => context.go(location, extra: _self.$extra);
+
+  @override
+  Future<T?> push<T>(BuildContext context) =>
+      context.push<T>(location, extra: _self.$extra);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location, extra: _self.$extra);
+
+  @override
+  void replace(BuildContext context) =>
+      context.replace(location, extra: _self.$extra);
+}
+
+const _$PrefixedEnumEnumMap = {
+  p.PrefixedEnum.firstValue: 'first-value',
+  p.PrefixedEnum.secondValue: 'second-value',
+};
+
+const _$HiddenEnumAliasEnumMap = {
+  p.HiddenEnumAlias.alpha: 'alpha',
+  p.HiddenEnumAlias.beta: 'beta',
+};
+
+extension<T extends Enum> on Map<T, String> {
+  T? _$fromName(String? value) =>
+      entries.where((element) => element.value == value).firstOrNull?.key;
+}

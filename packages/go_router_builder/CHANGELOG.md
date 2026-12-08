@@ -1,3 +1,7 @@
+## 4.5.5
+
+* Qualifies types imported with a prefix in generated route code using `typeToSource` from `package:source_helper` `^1.5.0`, expands out-of-scope type aliases, and reports an `InvalidGenerationSourceError` when an emitted type is not in scope.
+
 ## 4.5.4
 
 * Fixes path parameter regex parsing to support nested parentheses, grouping constructs, and lookahead assertions in `TypedGoRoute` paths. **Requires go_router >= 18.1.3** for these paths to be parsed correctly at runtime.
