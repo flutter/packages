@@ -162,7 +162,7 @@ struct InstanceManagerTests {
 }
 
 final class EmptyFinalizerDelegate: ProxyApiTestsPigeonInternalFinalizerDelegate {
-  func onDeinit(identifier: Int64) {}
+  nonisolated func onDeinit(identifier: Int64) {}
 }
 
 @MainActor
