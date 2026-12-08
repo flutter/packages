@@ -92,7 +92,7 @@ abstract base class PlatformXDirectory extends PlatformXEntity {
   ///
   /// Platforms may throw an exception if there is an error creating the
   /// resource.
-  Future<PlatformXFile> createFile(PlatformCreateFileParams params) {
+  Future<PlatformXFile> createFile(PlatformCreateFileParams params) async {
     throw UnsupportedError('`createFile` is not implemented on the current platform.');
   }
 
@@ -100,7 +100,7 @@ abstract base class PlatformXDirectory extends PlatformXEntity {
   ///
   /// Platforms may throw an exception if there is an error creating the
   /// container.
-  Future<PlatformXDirectory> createDirectory(PlatformCreateDirectoryParams params) {
+  Future<PlatformXDirectory> createDirectory(PlatformCreateDirectoryParams params) async {
     throw UnsupportedError('`createDirectory` is not implemented on the current platform.');
   }
 
@@ -108,7 +108,7 @@ abstract base class PlatformXDirectory extends PlatformXEntity {
   ///
   /// Platforms may throw an exception if there is an error deleting the
   /// container.
-  Future<void> delete(PlatformDirectoryDeleteParams params) {
+  Future<void> delete(PlatformDirectoryDeleteParams params) async {
     throw UnsupportedError('`delete` is not implemented on the current platform.');
   }
 }

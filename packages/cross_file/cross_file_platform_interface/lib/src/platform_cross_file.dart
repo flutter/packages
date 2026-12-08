@@ -135,7 +135,7 @@ abstract base class PlatformXFile extends PlatformXEntity {
   ///
   /// Platforms may throw an exception if there is an error opening or writing
   /// to the resource.
-  Future<void> writeAsString(PlatformWriteAsStringParams params) {
+  Future<void> writeAsString(PlatformWriteAsStringParams params) async {
     throw UnsupportedError('`writeAsString` is not implemented on the current platform.');
   }
 
@@ -143,7 +143,7 @@ abstract base class PlatformXFile extends PlatformXEntity {
   ///
   /// Platforms may throw an exception if there is an error deleting the
   /// resource.
-  Future<void> delete(PlatformFileDeleteParams params) {
+  Future<void> delete(PlatformFileDeleteParams params) async {
     throw UnsupportedError('`delete` is not implemented on the current platform.');
   }
 
