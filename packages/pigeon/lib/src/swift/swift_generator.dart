@@ -24,6 +24,18 @@ const String _overflowClassName = '${classNamePrefix}CodecOverflow';
 
 const String _sendableReplyName = '${classNamePrefix}SendableReply';
 
+extension on Root {
+  /// Whether any ProxyApi has an asynchronous host method.
+  bool get hasAsyncProxyApiHostMethod => apis.whereType<AstProxyApi>().any(
+    (AstProxyApi api) => api.hostMethods.any((Method method) => method.isAsynchronous),
+  );
+
+  /// Whether any HostApi has an asynchronous method.
+  bool get hasAsyncHostApiMethod => apis.whereType<AstHostApi>().any(
+    (AstHostApi api) => api.methods.any((Method method) => method.isAsynchronous),
+  );
+}
+
 /// Options that control how Swift code will be generated.
 class SwiftOptions {
   /// Creates a [SwiftOptions] object
@@ -3859,25 +3871,12 @@ ${nonisolated}static func isNullish(_ value: Any?) -> Bool {
     });
   }
 
-  /// Whether any ProxyApi has an asynchronous host method.
-  bool _hasAsyncProxyApiHostMethod(Root root) {
-    return root.apis.any(
-      (Api api) =>
-          api is AstProxyApi && api.hostMethods.any((Method method) => method.isAsynchronous),
-    );
-  }
-
   /// Whether any generated message handler passes its `FlutterReply` to a
   /// `Task` or a `@Sendable` completion, which requires [_sendableReplyName].
   bool _needsSendableReply(InternalSwiftOptions generatorOptions, Root root) {
     return generatorOptions.strictConcurrency &&
-        (_hasAsyncProxyApiHostMethod(root) ||
-            root.apis.any(
-              (Api api) =>
-                  api is AstHostApi &&
-                  !generatorOptions.useFfi &&
-                  api.methods.any((Method method) => method.isAsynchronous),
-            ));
+        (root.hasAsyncProxyApiHostMethod ||
+            (!generatorOptions.useFfi && root.hasAsyncHostApiMethod));
   }
 
   /// Writes [_sendableReplyName].
@@ -4297,7 +4296,7 @@ enum ${_classNamePrefix}PigeonInternalNumberType: Int {
       _writeWrapError(generatorOptions, indent);
     }
     if (_needsSendableReply(generatorOptions, root)) {
-      _writeSendableReply(indent, includeOnMainThread: _hasAsyncProxyApiHostMethod(root));
+      _writeSendableReply(indent, includeOnMainThread: root.hasAsyncProxyApiHostMethod);
     }
     if (root.containsFlutterApi || root.containsProxyApi) {
       _writeCreateConnectionError(generatorOptions, indent);
