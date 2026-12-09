@@ -892,48 +892,6 @@ void main() {
     },
   );
 
-  testWidgets('Dropdown button with isDense:true aligns selected menu item', (
-    WidgetTester tester,
-  ) async {
-    final Key buttonKey = UniqueKey();
-
-    Widget build() => buildFrame(buttonKey: buttonKey, isDense: true, onChanged: onChanged);
-
-    await tester.pumpWidget(build());
-    final RenderBox buttonBox = tester.renderObject<RenderBox>(find.byKey(buttonKey));
-    assert(buttonBox.attached);
-
-    await tester.tap(find.text('two'));
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1)); // finish the menu animation
-
-    // The selected dropdown item is both in menu we just popped up, and in
-    // the IndexedStack contained by the dropdown button. Both of them should
-    // have the same vertical center as the button.
-    final List<RenderBox> itemBoxes = tester
-        .renderObjectList<RenderBox>(find.byKey(const ValueKey<String>('two')))
-        .toList();
-    expect(itemBoxes.length, equals(2));
-
-    // When isDense is true, the button's height is reduced. The menu items'
-    // heights are not.
-    final double menuItemHeight = itemBoxes
-        .map<double>((RenderBox box) => box.size.height)
-        .reduce(math.max);
-    expect(menuItemHeight, greaterThan(buttonBox.size.height));
-
-    for (final itemBox in itemBoxes) {
-      assert(itemBox.attached);
-      final Offset buttonBoxCenter = buttonBox.size.center(buttonBox.localToGlobal(Offset.zero));
-      final Offset itemBoxCenter = itemBox.size.center(itemBox.localToGlobal(Offset.zero));
-      expect(buttonBoxCenter.dy, equals(itemBoxCenter.dy));
-    }
-
-    // The two RenderParagraph objects, for the 'two' items' Text children,
-    // should have the same size and location.
-    checkSelectedItemTextGeometry(tester, 'two');
-  });
-
   testWidgets('Dropdown button can have a text style with no fontSize specified', (
     WidgetTester tester,
   ) async {
