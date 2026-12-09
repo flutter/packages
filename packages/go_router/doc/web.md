@@ -2,6 +2,7 @@ Flutter apps can use the hash fragment or URL path for navigation. To learn more
 about how to configure your app, visit the [URL strategy on the
 web](https://docs.flutter.dev/development/ui/navigation/url-strategies) page on
 flutter.dev.
+
 ## Browser URL after imperative navigation
 By default, the browser URL bar does not change when you call `push`,
 `pushReplacement`, or `replace`. It keeps showing the location of the last
@@ -10,9 +11,11 @@ By default, the browser URL bar does not change when you call `push`,
 still shows `/books`.
 
 This is intentional. A pushed route is stacked on top of the current routes,
-so its own URL is not always a complete deep link. If the user reloads the
-page or shares the URL, the app is rebuilt only from that URL, and the screens
-underneath the pushed route are lost.
+so its own URL is not always a complete deep link. If the URL bar showed the
+pushed route's path, reloading the page or sharing that URL would rebuild the
+app only from that path, and the screens underneath the pushed route would be
+lost. With the default, a reload keeps the screens underneath (`/books` in the
+example above) and only the pushed screen is dropped.
 
 If the URL should always match the screen the user sees, prefer `context.go()`
 with nested routes, so that the location describes the whole stack:
