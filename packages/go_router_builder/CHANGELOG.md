@@ -1,7 +1,11 @@
-## 4.5.4
+## 4.5.5
 
 - Fixes conditional redirect-only parent routes throwing when a descendant is matched.
-- Supports conditional redirect-only routes with go_router 18.2.0 or later while preserving generated output with older go_router versions.
+- Supports conditional redirect-only routes with go_router 18.3.0 or later while preserving generated output with older go_router versions.
+
+## 4.5.4
+
+* Fixes path parameter regex parsing to support nested parentheses, grouping constructs, and lookahead assertions in `TypedGoRoute` paths. **Requires go_router >= 18.1.3** for these paths to be parsed correctly at runtime.
 
 ## 4.5.3
 
