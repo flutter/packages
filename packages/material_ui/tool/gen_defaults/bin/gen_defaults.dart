@@ -34,15 +34,14 @@ import '../templates/icon_button_template.dart';
 import '../templates/input_chip_template.dart';
 import '../templates/input_decorator_template.dart';
 import '../templates/list_tile_template.dart';
+import '../templates/loading_indicator_template.dart';
 import '../templates/menu_template.dart';
 import '../templates/motion_template.dart';
 import '../templates/navigation_bar_template.dart';
 import '../templates/navigation_drawer_template.dart';
 import '../templates/navigation_rail_template.dart';
-
 import '../templates/popup_menu_template.dart';
 import '../templates/progress_indicator_template.dart';
-
 import '../templates/radio_template.dart';
 import '../templates/range_slider_template.dart';
 import '../templates/search_bar_template.dart';
@@ -52,9 +51,8 @@ import '../templates/slider_template.dart';
 import '../templates/snackbar_template.dart';
 import '../templates/switch_template.dart';
 import '../templates/tabs_template.dart';
-
 import '../templates/text_field_template.dart';
-// import '../templates/time_picker_template.dart';
+import '../templates/time_picker_template.dart';
 import '../templates/typography_template.dart';
 
 Future<void> main(List<String> args) async {
@@ -72,9 +70,13 @@ Future<void> main(List<String> args) async {
   const BottomAppBarTemplateM3().generateFile(verbose: verbose);
   const BottomSheetTemplateM3().generateFile(verbose: verbose);
   const ButtonTemplateM3('Elevated Button').generateFile(verbose: verbose);
+  const ButtonTemplateM3E('Elevated Button').generateFile(verbose: verbose);
   const ButtonTemplateM3('Filled Button').generateFile(verbose: verbose);
+  const ButtonTemplateM3E('Filled Button').generateFile(verbose: verbose);
   const ButtonTemplateM3('Filled Tonal Button').generateFile(verbose: verbose);
+  const ButtonTemplateM3E('Filled Tonal Button').generateFile(verbose: verbose);
   const ButtonTemplateM3('Outlined Button').generateFile(verbose: verbose);
+  const ButtonTemplateM3E('Outlined Button').generateFile(verbose: verbose);
   const ButtonTemplateM3('Text Button').generateFile(verbose: verbose);
   const CardTemplateM3('Card').generateFile(verbose: verbose);
   const CardTemplateM3('Filled Card').generateFile(verbose: verbose);
@@ -89,6 +91,7 @@ Future<void> main(List<String> args) async {
   const DrawerTemplateM3().generateFile(verbose: verbose);
   const ExpansionTileTemplateM3().generateFile(verbose: verbose);
   const FabTemplateM3().generateFile(verbose: verbose);
+  const FabTemplateM3E().generateFile(verbose: verbose);
   const FilterChipTemplateM3().generateFile(verbose: verbose);
   const IconButtonTemplateM3('Icon Button').generateFile(verbose: verbose);
   const IconButtonTemplateM3('Filled Icon Button').generateFile(verbose: verbose);
@@ -101,8 +104,10 @@ Future<void> main(List<String> args) async {
   const InputChipTemplateM3().generateFile(verbose: verbose);
   const InputDecoratorTemplateM3().generateFile(verbose: verbose);
   const ListTileTemplateM3().generateFile(verbose: verbose);
+  const LoadingIndicatorTemplateM3E().generateFile(verbose: verbose);
   const MenuTemplateM3().generateFile(verbose: verbose);
   const MotionTemplateM3().generateFile(verbose: verbose);
+  const MotionTemplateM3E().generateFile(verbose: verbose);
   const NavigationBarTemplateM3().generateFile(verbose: verbose);
   const NavigationDrawerTemplateM3().generateFile(verbose: verbose);
   const NavigationRailTemplateM3().generateFile(verbose: verbose);
@@ -118,6 +123,7 @@ Future<void> main(List<String> args) async {
   const SwitchTemplateM3().generateFile(verbose: verbose);
   const TabsTemplateM3().generateFile(verbose: verbose);
   const TextFieldTemplateM3().generateFile(verbose: verbose);
-  // const TimePickerTemplateM3().generateFile(verbose: verbose);
+  const TimePickerTemplateM3().generateFile(verbose: verbose);
   const TypographyTemplateM3().generateFile(verbose: verbose);
+  const TypographyTemplateM3E().generateFile(verbose: verbose);
 }
