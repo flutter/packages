@@ -22,13 +22,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('the render shader caps the displacement before sampling', () {
-    final source = File('shaders/liquid_glass_render.frag').readAsStringSync();
+    final String source = File('shaders/liquid_glass_render.frag').readAsStringSync();
 
-    final cap = source.indexOf(
-      'float maxReach = 0.5 * min(uGeometrySize.x, uGeometrySize.y);',
-    );
-    final scale = source.indexOf('displacement *= uOpticalProps.w;');
-    final firstSample = source.indexOf('screenUV + displacement * invTexSize');
+    final int cap = source.indexOf('float maxReach = 0.5 * min(uGeometrySize.x, uGeometrySize.y);');
+    final int scale = source.indexOf('displacement *= uOpticalProps.w;');
+    final int firstSample = source.indexOf('screenUV + displacement * invTexSize');
 
     expect(cap, isNonNegative, reason: 'The reach cap is gone.');
     expect(scale, isNonNegative);
@@ -45,27 +43,26 @@ void main() {
     // artefact — thickness 30, refractive index 1.59, a 2× display — on a pill
     // 36 logical pixels tall.
     const dpr = 2.0;
-    const thickness = 30.0 * dpr / 3.0; // uThickness in physical pixels
-    const baseHeight = thickness * 8.0;
+    const double thickness = 30.0 * dpr / 3.0; // uThickness in physical pixels
+    const double baseHeight = thickness * 8.0;
     const index = 1.59;
-    const pillHeight = 36.0 * dpr;
+    const double pillHeight = 36.0 * dpr;
 
     // A normal tilted 80° at the last row inside the rim.
-    const tilt = 80 * math.pi / 180;
-    final normal = [math.sin(tilt), 0.0, math.cos(tilt)];
-    final eta = 1 / index;
+    const double tilt = 80 * math.pi / 180;
+    final List<double> normal = [math.sin(tilt), 0.0, math.cos(tilt)];
+    const double eta = 1 / index;
     // refract(I = (0,0,-1), N, eta)
-    final cosI = normal[2];
-    final k = 1 - eta * eta * (1 - cosI * cosI);
-    final t = [
+    final double cosI = normal[2];
+    final double k = 1 - eta * eta * (1 - cosI * cosI);
+    final List<double> t = [
       -eta * 0 - (eta * -cosI + math.sqrt(k)) * normal[0],
       0.0,
       -eta - (eta * -cosI + math.sqrt(k)) * normal[2],
     ];
-    final reach = t[0].abs() * baseHeight / t[2].abs();
+    final double reach = t[0].abs() * baseHeight / t[2].abs();
 
     expect(reach, greaterThan(pillHeight));
-    expect(
-        math.min(reach, 0.5 * pillHeight), lessThanOrEqualTo(pillHeight / 2));
+    expect(math.min(reach, 0.5 * pillHeight), lessThanOrEqualTo(pillHeight / 2));
   });
 }

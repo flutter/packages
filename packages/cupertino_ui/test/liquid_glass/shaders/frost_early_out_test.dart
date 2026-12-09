@@ -20,25 +20,28 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 String _body(String source, String signature) {
-  final start = source.indexOf(signature);
+  final int start = source.indexOf(signature);
   expect(start, isNonNegative, reason: '$signature is gone.');
   var depth = 0;
-  for (var i = source.indexOf('{', start); i < source.length; i++) {
-    if (source[i] == '{') depth++;
-    if (source[i] == '}' && --depth == 0) return source.substring(start, i + 1);
+  for (int i = source.indexOf('{', start); i < source.length; i++) {
+    if (source[i] == '{') {
+      depth++;
+    }
+    if (source[i] == '}' && --depth == 0) {
+      return source.substring(start, i + 1);
+    }
   }
   fail('unbalanced braces after $signature');
 }
 
 void main() {
-  final render = File('shaders/liquid_glass_render.frag').readAsStringSync();
+  final String render = File('shaders/liquid_glass_render.frag').readAsStringSync();
 
   test('an opaque cloud returns before the ghost taps', () {
-    final frostAt = _body(render, 'vec3 frostAt(');
-    final earlyOut = frostAt.indexOf('if (uFrost.x >= 1.0)');
-    final ghostLoop = frostAt.indexOf('for (int j = -2; j <= 2; j++)');
-    expect(earlyOut, isNonNegative,
-        reason: 'The opaque-cloud early-out is gone.');
+    final String frostAt = _body(render, 'vec3 frostAt(');
+    final int earlyOut = frostAt.indexOf('if (uFrost.x >= 1.0)');
+    final int ghostLoop = frostAt.indexOf('for (int j = -2; j <= 2; j++)');
+    expect(earlyOut, isNonNegative, reason: 'The opaque-cloud early-out is gone.');
     expect(ghostLoop, isNonNegative);
     expect(earlyOut, lessThan(ghostLoop));
     // Exact, not a threshold: below 1 the ghost still shows through the mix.
@@ -47,16 +50,16 @@ void main() {
   });
 
   test('the frosted body takes one texel instead of the bilinear sample', () {
-    final gate = render.indexOf('if (uFrost.x > 0.0 && hairline <= 0.0)');
-    final bilinear = render.indexOf(
+    final int gate = render.indexOf('if (uFrost.x > 0.0 && hairline <= 0.0)');
+    final int bilinear = render.indexOf(
       'refractColor = textureBilinear(screenUV, physTexSize, invTexSize);',
     );
-    final frost = render.indexOf('vec3 frost = frostAt(p, q, invTexSize);');
+    final int frost = render.indexOf('vec3 frost = frostAt(p, q, invTexSize);');
     expect(gate, isNonNegative, reason: 'The frosted-body gate is gone.');
     expect(gate, lessThan(bilinear));
     expect(gate, lessThan(frost));
     // Only the alpha survives in the body, so that is all it reads.
-    final branch = render.substring(gate, bilinear);
+    final String branch = render.substring(gate, bilinear);
     expect(branch, contains('texture(uBackgroundTexture, screenUV).a'));
     expect(branch, contains('refractColor = vec4(0.0, 0.0, 0.0, a);'));
     // The frost block still keeps only whether a backdrop was captured.
@@ -73,16 +76,13 @@ void main() {
     );
     // The touch glint inside scales by uLightIntensity, so skipping the block
     // at zero light loses nothing.
-    expect(
-      render,
-      contains('tSpec * uTouchIntensity * uLightIntensity * 2.5'),
-    );
+    expect(render, contains('tSpec * uTouchIntensity * uLightIntensity * 2.5'));
   });
 
   test('a squircle with equal radii is evaluated once', () {
-    final sdf = File('shaders/sdf.glsl').readAsStringSync();
-    final asym = _body(sdf, 'float sdfSquircleAsym(');
-    final shortcut = asym.indexOf('if (rTop == rBottom)');
+    final String sdf = File('shaders/sdf.glsl').readAsStringSync();
+    final String asym = _body(sdf, 'float sdfSquircleAsym(');
+    final int shortcut = asym.indexOf('if (rTop == rBottom)');
     expect(shortcut, isNonNegative);
     expect(shortcut, lessThan(asym.indexOf('squircleShape(')));
     expect(asym, contains('return sdfSquircle(p, b, rTop);'));

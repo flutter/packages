@@ -20,12 +20,16 @@ import 'dart:math' as math;
 import 'package:flutter_test/flutter_test.dart';
 
 String _body(String source, String signature) {
-  final start = source.indexOf(signature);
+  final int start = source.indexOf(signature);
   expect(start, isNonNegative, reason: '$signature is gone.');
   var depth = 0;
-  for (var i = source.indexOf('{', start); i < source.length; i++) {
-    if (source[i] == '{') depth++;
-    if (source[i] == '}' && --depth == 0) return source.substring(start, i + 1);
+  for (int i = source.indexOf('{', start); i < source.length; i++) {
+    if (source[i] == '{') {
+      depth++;
+    }
+    if (source[i] == '}' && --depth == 0) {
+      return source.substring(start, i + 1);
+    }
   }
   fail('unbalanced braces after $signature');
 }
@@ -43,17 +47,17 @@ double _ghost({
   required bool Function(int column, int row) white,
 }) {
   const sigma = 0.3;
-  const inv2s2 = 1 / (2 * sigma * sigma);
-  final slope = blurWeight - 1;
+  const double inv2s2 = 1 / (2 * sigma * sigma);
+  final double slope = blurWeight - 1;
   var acc = 0.0;
   var wsum = 0.0;
   for (final j in rows) {
-    final dy = 2.0 * j + 0.5 - fy;
-    final wy = math.exp(-dy * dy * inv2s2);
+    final double dy = 2.0 * j + 0.5 - fy;
+    final double wy = math.exp(-dy * dy * inv2s2);
     for (final i in columns) {
-      final dx = i + 0.5 - fx;
+      final double dx = i + 0.5 - fx;
       final c = white(i, j) ? 1.0 : 0.0;
-      final w = wy * math.exp(-dx * dx * inv2s2) * (1 + slope * c);
+      final double w = wy * math.exp(-dx * dx * inv2s2) * (1 + slope * c);
       acc += w * c;
       wsum += w;
     }
@@ -62,15 +66,15 @@ double _ghost({
 }
 
 void main() {
-  final render = File('shaders/liquid_glass_render.frag').readAsStringSync();
+  final String render = File('shaders/liquid_glass_render.frag').readAsStringSync();
 
   test('the floor sigma reads 6 taps, everything else all 45', () {
-    final frostAt = _body(render, 'vec3 frostAt(');
-    final gate = frostAt.indexOf('if (uFrost.z <= 0.3)');
-    final full = frostAt.indexOf('for (int j = -2; j <= 2; j++)');
+    final String frostAt = _body(render, 'vec3 frostAt(');
+    final int gate = frostAt.indexOf('if (uFrost.z <= 0.3)');
+    final int full = frostAt.indexOf('for (int j = -2; j <= 2; j++)');
     expect(gate, isNonNegative, reason: 'The 6-tap branch is gone.');
     expect(gate, lessThan(full));
-    final small = frostAt.substring(gate, full);
+    final String small = frostAt.substring(gate, full);
     expect(small, contains('for (int j = 0; j <= 1; j++)'));
     expect(small, contains('for (int i = 3; i <= 5; i++)'));
     // The same taps with the same weights as the full loop.
@@ -88,15 +92,14 @@ void main() {
     var worst = 0.0;
     for (final blurWeight in [0.5, 0.8, 1.0, 2.5, 4.0]) {
       for (var a = 0; a < 50; a++) {
-        final fx = a / 50;
+        final double fx = a / 50;
         for (var b = 0; b < 100; b++) {
-          final fy = b / 50;
+          final double fy = b / 50;
           // The worst a frame can do: the kept taps one extreme, the
           // skipped ones the other.
           for (final keptWhite in [true, false]) {
-            bool white(int i, int j) =>
-                (kept.contains(i) && keptRows.contains(j)) == keptWhite;
-            final full = _ghost(
+            bool white(int i, int j) => (kept.contains(i) && keptRows.contains(j)) == keptWhite;
+            final double full = _ghost(
               columns: all,
               rows: allRows,
               fx: fx,
@@ -104,7 +107,7 @@ void main() {
               blurWeight: blurWeight,
               white: white,
             );
-            final six = _ghost(
+            final double six = _ghost(
               columns: kept,
               rows: keptRows,
               fx: fx,
