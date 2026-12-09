@@ -328,4 +328,52 @@ void main() {
     // should have the same size and location.
     checkSelectedItemTextGeometry(tester, 'two');
   });
+
+  testWidgets(
+    'DropdownButton should use its own size and color properties over those defined by the theme',
+    (WidgetTester tester) async {
+      final Key iconKey = UniqueKey();
+
+      final customIcon = Icon(Icons.assessment, key: iconKey, size: 40.0, color: Colors.yellow);
+
+      await tester.pumpWidget(
+        buildFrame(
+          child: buildDropdownButton(
+            icon: customIcon,
+            iconSize: 30.0,
+            iconEnabledColor: Colors.pink,
+            iconDisabledColor: Colors.orange,
+            onChanged: onChanged,
+          ),
+        ),
+      );
+
+      // test for size
+      final RenderBox icon = tester.renderObject(find.byKey(iconKey));
+      expect(icon.size, const Size(40.0, 40.0));
+
+      // test for enabled color
+      final RichText enabledRichText = tester.widget<RichText>(
+        findDropdownButtonIconRichText(iconKey),
+      );
+      expect(enabledRichText.text.style!.color, Colors.yellow);
+
+      // test for disabled color
+      await tester.pumpWidget(
+        buildFrame(
+          child: buildDropdownButton(
+            icon: customIcon,
+            iconSize: 30.0,
+            iconEnabledColor: Colors.pink,
+            iconDisabledColor: Colors.orange,
+          ),
+        ),
+      );
+
+      final RichText disabledRichText = tester.widget<RichText>(
+        findDropdownButtonIconRichText(iconKey),
+      );
+      expect(disabledRichText.text.style!.color, Colors.yellow);
+    },
+  );
 }
