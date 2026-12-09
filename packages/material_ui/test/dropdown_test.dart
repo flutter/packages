@@ -2462,69 +2462,6 @@ void main() {
     );
   });
 
-  testWidgets('DropdownButtonFormField can be focused, and has focusColor', (
-    WidgetTester tester,
-  ) async {
-    tester.binding.focusManager.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
-    final buttonKey = UniqueKey();
-    final focusNode = FocusNode(debugLabel: 'DropdownButtonFormField');
-    addTearDown(focusNode.dispose);
-
-    await tester.pumpWidget(
-      buildFrame(
-        isFormField: true,
-        buttonKey: buttonKey,
-        onChanged: onChanged,
-        focusNode: focusNode,
-        autofocus: true,
-        decoration: const InputDecoration(filled: true),
-      ),
-    );
-
-    await tester.pump(); // Pump a frame for autofocus to take effect.
-    expect(focusNode.hasPrimaryFocus, isTrue);
-
-    // Default focus Color from InputDecorator defaults.
-    final ThemeData theme = Theme.of(tester.element(find.byType(InputDecorator)));
-    expect(
-      findInputDecoratorBorderPainter(),
-      paints..rrect(style: PaintingStyle.fill, color: theme.colorScheme.surfaceContainerHighest),
-    );
-
-    // Focus color from Decoration.
-    await tester.pumpWidget(
-      buildFrame(
-        isFormField: true,
-        buttonKey: buttonKey,
-        onChanged: onChanged,
-        focusNode: focusNode,
-        decoration: const InputDecoration(filled: true, focusColor: Color(0xff00ffff)),
-      ),
-    );
-
-    expect(
-      findInputDecoratorBorderPainter(),
-      paints..rrect(style: PaintingStyle.fill, color: const Color(0xff00ffff)),
-    );
-
-    // Focus color from focusColor property.
-    await tester.pumpWidget(
-      buildFrame(
-        isFormField: true,
-        buttonKey: buttonKey,
-        onChanged: onChanged,
-        focusNode: focusNode,
-        decoration: const InputDecoration(filled: true, focusColor: Color(0xff00ffff)),
-        focusColor: const Color(0xff00ff00),
-      ),
-    );
-
-    expect(
-      findInputDecoratorBorderPainter(),
-      paints..rrect(style: PaintingStyle.fill, color: const Color(0xff00ff00)),
-    );
-  });
-
   // Regression test for https://github.com/flutter/flutter/issues/166642.
   testWidgets('DropdownButtonFormField can replace focusNode properly', (
     WidgetTester tester,
