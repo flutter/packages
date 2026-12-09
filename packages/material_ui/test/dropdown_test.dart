@@ -313,52 +313,6 @@ Rect getMenuRect(WidgetTester tester) {
   return menuRect;
 }
 
-Future<void> checkDropdownColor(
-  WidgetTester tester, {
-  Color? color,
-  bool isFormField = false,
-}) async {
-  const text = 'foo';
-  await tester.pumpWidget(
-    MaterialApp(
-      theme: ThemeData(useMaterial3: false),
-      home: Material(
-        child: isFormField
-            ? Form(
-                child: DropdownButtonFormField<String>(
-                  dropdownColor: color,
-                  initialValue: text,
-                  items: const <DropdownMenuItem<String>>[
-                    DropdownMenuItem<String>(value: text, child: Text(text)),
-                  ],
-                  onChanged: (_) {},
-                ),
-              )
-            : DropdownButton<String>(
-                dropdownColor: color,
-                value: text,
-                items: const <DropdownMenuItem<String>>[
-                  DropdownMenuItem<String>(value: text, child: Text(text)),
-                ],
-                onChanged: (_) {},
-              ),
-      ),
-    ),
-  );
-  await tester.tap(find.text(text));
-  await tester.pump();
-
-  expect(
-    find.ancestor(of: find.text(text).last, matching: find.byType(CustomPaint)).at(2),
-    paints
-      ..save()
-      ..rrect()
-      ..rrect()
-      ..rrect()
-      ..rrect(color: color ?? Colors.grey[50], hasMaskFilter: false),
-  );
-}
-
 void main() {
   testWidgets('Dropdown button with no app', (WidgetTester tester) async {
     String? value = 'one';

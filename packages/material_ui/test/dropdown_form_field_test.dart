@@ -123,30 +123,6 @@ class TestApp extends StatefulWidget {
   State<TestApp> createState() => _TestAppState();
 }
 
-void verifyPaintedShadow(Finder customPaint, int elevation) {
-  const originalRectangle = Rect.fromLTRB(0.0, 0.0, 800, 208.0);
-
-  final boxShadows = List<BoxShadow>.generate(
-    3,
-    (int index) => kElevationToShadow[elevation]![index],
-  );
-  final rrects = List<RRect>.generate(3, (int index) {
-    return RRect.fromRectAndRadius(
-      originalRectangle.shift(boxShadows[index].offset).inflate(boxShadows[index].spreadRadius),
-      const Radius.circular(2.0),
-    );
-  });
-
-  expect(
-    customPaint,
-    paints
-      ..save()
-      ..rrect(rrect: rrects[0], color: boxShadows[0].color, hasMaskFilter: true)
-      ..rrect(rrect: rrects[1], color: boxShadows[1].color, hasMaskFilter: true)
-      ..rrect(rrect: rrects[2], color: boxShadows[2].color, hasMaskFilter: true),
-  );
-}
-
 void main() {
   testWidgets('DropdownButtonFormField with autovalidation test', (WidgetTester tester) async {
     String? value = 'one';

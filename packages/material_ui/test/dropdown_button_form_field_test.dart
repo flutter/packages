@@ -2,21 +2,12 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'dart:math' as math;
-import 'dart:ui' show PointerDeviceKind;
-
-import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/rendering.dart' show RenderClipRRect, RenderParagraph, RendererBinding;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'dropdown_button_tester.dart';
 
-const List<String> menuItems = <String>['one', 'two', 'three', 'four'];
 void onChanged<T>(T _) {}
-Finder _iconRichText(Key iconKey) {
-  return find.descendant(of: find.byKey(iconKey), matching: find.byType(RichText));
-}
 
 Future<void> checkDropdownFormFieldColor(WidgetTester tester, {Color? color}) async {
   const text = 'foo';
@@ -457,18 +448,4 @@ void main() {
     verifyPaintedShadow(customPaintTwo, 24);
     debugDisableShadows = true;
   });
-}
-
-// Scales small font sizes more than large ones, like the nonlinear font
-// scaling on Android 14 and above.
-final class _NonlinearTextScaler extends TextScaler {
-  const _NonlinearTextScaler();
-
-  @override
-  double scale(double fontSize) {
-    return fontSize <= 16.0 ? fontSize * 2.0 : 32.0 + (fontSize - 16.0) * 0.5;
-  }
-
-  @override
-  double get textScaleFactor => 2.0;
 }

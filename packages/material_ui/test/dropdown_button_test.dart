@@ -104,10 +104,6 @@ void main() {
     return menuRect;
   }
 
-  Finder findDropdownButtonIconRichText(Key iconKey) {
-    return find.descendant(of: find.byKey(iconKey), matching: find.byType(RichText));
-  }
-
   testWidgets('Default DropdownButton golden', (WidgetTester tester) async {
     final Key buttonKey = UniqueKey();
     Widget build() => buildFrame(
