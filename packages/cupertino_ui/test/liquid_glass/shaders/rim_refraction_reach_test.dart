@@ -11,7 +11,7 @@
 // chromatic dispersion split it. The render shader holds the reach to half the
 // matte's shorter side.
 //
-// Source-level on purpose, like gles_flip_guard_test.dart: `flutter test`
+// Source-level on purpose, like frost_early_out_test.dart: `flutter test`
 // renders through Skia, so the premium shader never runs and no widget or
 // golden test can see the rim.
 
@@ -22,7 +22,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('the render shader caps the displacement before sampling', () {
-    final String source = File('shaders/liquid_glass_render.frag').readAsStringSync();
+    final String source = File(
+      'lib/src/third_party/liquid_glass_renderer/shaders/liquid_glass_render.frag',
+    ).readAsStringSync();
 
     final int cap = source.indexOf('float maxReach = 0.5 * min(uGeometrySize.x, uGeometrySize.y);');
     final int scale = source.indexOf('displacement *= uOpticalProps.w;');
@@ -36,7 +38,7 @@ void main() {
     expect(cap, greaterThan(scale));
     expect(cap, lessThan(firstSample));
     expect(source, contains('displacement *= maxReach / reach;'));
-  });
+  }, skip: isBrowser); // No file i/o on web.
 
   test('uncapped, a pill rim reaches past its own far side', () {
     // Why the guard exists, in numbers: the app-level optics that showed the

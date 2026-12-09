@@ -66,7 +66,9 @@ double _ghost({
 }
 
 void main() {
-  final String render = File('shaders/liquid_glass_render.frag').readAsStringSync();
+  late final String render = File(
+    'lib/src/third_party/liquid_glass_renderer/shaders/liquid_glass_render.frag',
+  ).readAsStringSync();
 
   test('the floor sigma reads 6 taps, everything else all 45', () {
     final String frostAt = _body(render, 'vec3 frostAt(');
@@ -82,7 +84,7 @@ void main() {
     expect(small, contains('* (1.0 + slope * dot(c, LUMA_WEIGHTS));'));
     // The floor the gate relies on.
     expect(frostAt, contains('float sigma = max(uFrost.z, 0.3);'));
-  });
+  }, skip: isBrowser); // No file i/o on web.
 
   test('the 6 taps match the 45 within 0.05/255', () {
     const all = [-4, -3, -2, -1, 0, 1, 2, 3, 4];

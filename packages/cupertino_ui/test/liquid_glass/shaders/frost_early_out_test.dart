@@ -35,7 +35,9 @@ String _body(String source, String signature) {
 }
 
 void main() {
-  final String render = File('shaders/liquid_glass_render.frag').readAsStringSync();
+  late final String render = File(
+    'lib/src/third_party/liquid_glass_renderer/shaders/liquid_glass_render.frag',
+  ).readAsStringSync();
 
   test('an opaque cloud returns before the ghost taps', () {
     final String frostAt = _body(render, 'vec3 frostAt(');
@@ -47,7 +49,7 @@ void main() {
     // Exact, not a threshold: below 1 the ghost still shows through the mix.
     expect(frostAt, isNot(contains('uFrost.x >= 0.9')));
     expect(frostAt.substring(earlyOut, ghostLoop), contains('return cloud;'));
-  });
+  }, skip: isBrowser); // No file i/o on web.
 
   test('the frosted body takes one texel instead of the bilinear sample', () {
     final int gate = render.indexOf('if (uFrost.x > 0.0 && hairline <= 0.0)');
@@ -64,7 +66,7 @@ void main() {
     expect(branch, contains('refractColor = vec4(0.0, 0.0, 0.0, a);'));
     // The frost block still keeps only whether a backdrop was captured.
     expect(render, contains('refractColor.a = step(0.001, refractColor.a);'));
-  });
+  }, skip: isBrowser); // No file i/o on web.
 
   test('the light block needs a light or an ambient term', () {
     expect(
@@ -77,14 +79,15 @@ void main() {
     // The touch glint inside scales by uLightIntensity, so skipping the block
     // at zero light loses nothing.
     expect(render, contains('tSpec * uTouchIntensity * uLightIntensity * 2.5'));
-  });
+  }, skip: isBrowser); // No file i/o on web.
 
   test('a squircle with equal radii is evaluated once', () {
-    final String sdf = File('shaders/sdf.glsl').readAsStringSync();
+    final String sdf = File('lib/src/third_party/liquid_glass_renderer/shaders/sdf.glsl')
+        .readAsStringSync();
     final String asym = _body(sdf, 'float sdfSquircleAsym(');
     final int shortcut = asym.indexOf('if (rTop == rBottom)');
     expect(shortcut, isNonNegative);
     expect(shortcut, lessThan(asym.indexOf('squircleShape(')));
     expect(asym, contains('return sdfSquircle(p, b, rTop);'));
-  });
+  }, skip: isBrowser); // No file i/o on web.
 }

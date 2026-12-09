@@ -34,7 +34,6 @@ precision highp float; // mediump causes colour banding (10-bit mantissa on mobi
 
 #include <flutter/runtime_effect.glsl>
 #include "displacement_encoding.glsl"
-#include "gles_compat.glsl"
 #include "render.glsl"
 
 // Slot 0-1:  uSize           — physical-pixel size of the backdrop capture
@@ -214,9 +213,6 @@ vec4 textureBilinear(vec2 uv, vec2 size, vec2 invSize) {
 // Nearest texel at pixel [p] (pass-relative, whole pixels) as straight RGB.
 vec3 texelAt(vec2 p, vec2 invSize) {
     vec2 uv = (p + 0.5) * invSize;
-    #ifdef LGR_GLES_FLIP_SAMPLE_Y
-        uv.y = 1.0 - uv.y;
-    #endif
     vec4 c = texture(uBackgroundTexture, uv);
     return c.a > 0.001 ? c.rgb / c.a : c.rgb;
 }
@@ -324,18 +320,7 @@ void main() {
     // In BackdropFilter mode uCaptureOffset == vec2(0) so this is a no-op.
     vec2 screenUV = (fragCoord + uCaptureOffset) * invTexSize;
 
-    // Pre-3.46 GLES stored render-to-texture content bottom-up; see
-    // gles_compat.glsl. On 3.46+ the backend absorbs the difference and this
-    // flip must NOT be applied, or the glass samples the backdrop mirrored
-    // about the screen's horizontal centre line.
-    #ifdef LGR_GLES_FLIP_SAMPLE_Y
-        screenUV.y = 1.0 - screenUV.y;
-    #endif
-
     vec2 geometryUV = (fragCoord - uGeometryOffset) / uGeometrySize;
-    #ifdef LGR_GLES_FLIP_SAMPLE_Y
-        geometryUV.y = 1.0 - geometryUV.y;
-    #endif
 
     // Clamp geometryUV to [0, 1] for two reasons:
     // 1. Impeller's texture samplers may default to Repeat mode. Without this
@@ -450,18 +435,6 @@ void main() {
                      * (2.5 * dprScale);
         displacement = mix(displacement, outward, hairline);
     }
-    // On pre-3.46 OpenGL ES, screenUV.y is flipped to (1.0 - y) above to
-    // compensate for the bottom-left texture-origin convention.  The
-    // displacement is computed in Flutter's native Y-down space (outward normal
-    // at the bottom edge has +Y), but adding a positive Y delta to the flipped
-    // UV moves the sample TOWARD the centre rather than away — inverting the
-    // refraction.  Negating displacement.y re-aligns it with the Y-up UV
-    // sampling space.  Gated on the same condition as the UV flip itself: on
-    // 3.46+ the UV is not flipped, so negating here would invert refraction.
-    #ifdef LGR_GLES_FLIP_SAMPLE_Y
-        displacement.y = -displacement.y;
-    #endif
-
     // ── Concave horizontal pinch ──────────────────────────────────────────────
     // iOS 26 indicator pills make the bar content behind the left/right edges
     // appear slightly compressed inward — as if the pill is a convex lens

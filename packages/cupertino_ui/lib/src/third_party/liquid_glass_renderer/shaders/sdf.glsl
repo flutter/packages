@@ -48,7 +48,11 @@
 //   [base+5] cornerRadius     (top corners; or symmetric)
 //   [base+6] bottomCornerRadius (bottom corners; equals [base+5] for symmetric)
 
-#include "gles_compat.glsl"
+#if defined(IMPELLER_TARGET_OPENGLES)
+// Cap shape evaluation at 8 on OpenGL ES / ANGLE to avoid AST node explosion
+// in runtime driver JIT compilers (e.g. Intel Arc ANGLE / PowerVR GE8320).
+#define LGR_OPENGLES_CAP_SHAPES 1
+#endif
 
 #ifndef MAX_SHAPES
 #define MAX_SHAPES 16
