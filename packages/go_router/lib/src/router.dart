@@ -187,6 +187,18 @@ class GoRouter implements RouterConfig<RouteMatchList> {
   /// and an error page builder.
   ///
   /// The `routes` must not be null and must contain an [GoRouter] to match `/`.
+  ///
+  /// {@template go_router.refreshListenable}
+  /// The optional `refreshListenable` triggers a refresh of the current route
+  /// whenever it notifies its listeners. This re-evaluates redirects, so changes
+  /// to application state, such as signing in or out, can redirect without an
+  /// explicit navigation call. Reading a model's fields directly in a redirect
+  /// does not subscribe the router to changes in that model.
+  ///
+  /// The router removes its listener when disposed, but does not dispose the
+  /// supplied [Listenable]. Its owner remains responsible for disposing it.
+  /// To trigger a refresh explicitly, call [refresh].
+  /// {@endtemplate}
   factory GoRouter({
     required List<RouteBase> routes,
     OnEnter? onEnter,
@@ -234,6 +246,8 @@ class GoRouter implements RouterConfig<RouteMatchList> {
   }
 
   /// Creates a [GoRouter] with a dynamic [RoutingConfig].
+  ///
+  /// {@macro go_router.refreshListenable}
   ///
   /// See [routing_config.dart](https://github.com/flutter/packages/blob/main/packages/go_router/example/lib/routing_config.dart).
   GoRouter.routingConfig({
@@ -596,7 +610,12 @@ class GoRouter implements RouterConfig<RouteMatchList> {
     }
   }
 
-  /// Refresh the route.
+  /// Refreshes the current route and re-evaluates redirects.
+  ///
+  /// Call this after changing state used by a redirect if the router is not
+  /// already listening to that state through `refreshListenable` or an inherited
+  /// dependency. This does not replace the route configuration or explicitly
+  /// navigate to a new location.
   void refresh() {
     assert(() {
       log('refreshing ${routerDelegate.currentConfiguration.uri}');
