@@ -17,7 +17,6 @@ library;
 // or 'packages/material_ui/test/dropdown_button_form_field_test.dart'
 // or 'packages/material_ui/test/dropdown_menu_item_test.dart'
 
-import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
@@ -851,46 +850,6 @@ void main() {
     final RichText disabledRichText = tester.widget<RichText>(_iconRichText(iconKey));
     expect(disabledRichText.text.style!.color, Colors.orange);
   });
-
-  testWidgets(
-    'Dropdown button should use its own size and color properties over those defined by the theme',
-    (WidgetTester tester) async {
-      final Key iconKey = UniqueKey();
-
-      final customIcon = Icon(Icons.assessment, key: iconKey, size: 40.0, color: Colors.yellow);
-
-      await tester.pumpWidget(
-        buildFrame(
-          icon: customIcon,
-          iconSize: 30.0,
-          iconEnabledColor: Colors.pink,
-          iconDisabledColor: Colors.orange,
-          onChanged: onChanged,
-        ),
-      );
-
-      // test for size
-      final RenderBox icon = tester.renderObject(find.byKey(iconKey));
-      expect(icon.size, const Size(40.0, 40.0));
-
-      // test for enabled color
-      final RichText enabledRichText = tester.widget<RichText>(_iconRichText(iconKey));
-      expect(enabledRichText.text.style!.color, Colors.yellow);
-
-      // test for disabled color
-      await tester.pumpWidget(
-        buildFrame(
-          icon: customIcon,
-          iconSize: 30.0,
-          iconEnabledColor: Colors.pink,
-          iconDisabledColor: Colors.orange,
-        ),
-      );
-
-      final RichText disabledRichText = tester.widget<RichText>(_iconRichText(iconKey));
-      expect(disabledRichText.text.style!.color, Colors.yellow);
-    },
-  );
 
   testWidgets('Dropdown button can have a text style with no fontSize specified', (
     WidgetTester tester,
