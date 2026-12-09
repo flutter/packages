@@ -3,6 +3,7 @@ about how to configure your app, visit the [URL strategy on the
 web](https://docs.flutter.dev/development/ui/navigation/url-strategies) page on
 flutter.dev.
 
+
 ## Browser URL after imperative navigation
 By default, the browser URL bar does not change when you call `push`,
 `pushReplacement`, or `replace`. It keeps showing the location of the last
