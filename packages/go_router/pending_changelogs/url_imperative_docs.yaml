@@ -1,0 +1,3 @@
+changelog: |
+  - Documents how `optionURLReflectsImperativeAPIs` affects the browser URL after `push`.
+version: patch
