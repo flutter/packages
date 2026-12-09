@@ -1,7 +1,3 @@
-## 1.12.1
-
-- Uses URIs instead of a library name in the `part of` directives of the animated icons.
-
 ## 1.12.0
 
 - Exposes a `Drawer` shown by a `DrawerController`, such as `Scaffold.drawer`, with the dialog semantics role, and always applies the default drawer label on the web so the drawer has an accessible name.
