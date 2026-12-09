@@ -2,12 +2,13 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'dart:async';
+
 import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/dart/analysis/session.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/constant/value.dart';
 import 'package:analyzer/dart/element/element.dart';
-import 'package:analyzer/dart/element/nullability_suffix.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:collection/collection.dart';
 import 'package:source_gen/source_gen.dart';
@@ -55,6 +56,52 @@ const List<_TypeHelper> _helpers = <_TypeHelper>[
   _TypeHelperJson(),
 ];
 
+const Object _targetLibraryKey = #_goRouterTargetLibrary;
+
+/// Runs [action] with [library] as the target library for generated part-file
+/// source references.
+T runWithTargetLibrary<T>(LibraryElement library, T Function() action) =>
+    runZoned(action, zoneValues: <Object?, Object?>{_targetLibraryKey: library});
+
+LibraryElement get _targetLibrary => Zone.current[_targetLibraryKey]! as LibraryElement;
+
+/// Returns Dart source for [type] in the active target library.
+String typeCode(DartType type, {bool? nullable}) => typeToSource(
+  type,
+  library: _targetLibrary,
+  nullable: nullable,
+  onUnresolvable: (Element e) => throwUnresolvableElement(e, _targetLibrary),
+);
+
+/// Returns Dart source for accessing static members on [type] in the active
+/// target library.
+String staticTargetCode(DartType type) => staticTargetToSource(
+  type,
+  library: _targetLibrary,
+  onUnresolvable: (Element e) => throwUnresolvableElement(e, _targetLibrary),
+);
+
+/// Returns Dart source for invoking a constructor on [type] in the active
+/// target library.
+String constructorTargetCode(DartType type) => constructorTargetToSource(
+  type,
+  library: _targetLibrary,
+  onUnresolvable: (Element e) => throwUnresolvableElement(e, _targetLibrary),
+);
+
+/// Returns Dart source referring to [element] in the active target library.
+String elementCode(Element element) => elementToSource(
+  element,
+  library: _targetLibrary,
+  onUnresolvable: (Element e) => throwUnresolvableElement(e, _targetLibrary),
+);
+
+/// Returns Dart source for accessing enum constants on [type] in the active
+/// target library, preferring a direct reference to the enum declaration when
+/// visible and falling back to a visible type alias otherwise.
+String enumTargetCode(InterfaceType type) =>
+    tryElementToSource(type.element, library: _targetLibrary) ?? staticTargetCode(type);
+
 /// Checks if has a function that converts string to string, such as encode and decode.
 bool _isStringToStringFunction(ExecutableElement? executableElement, String name) {
   if (executableElement == null) {
@@ -73,101 +120,9 @@ String? _getCustomCodec(ElementAnnotation annotation, String name) {
       ?.getField(name)
       ?.toFunctionValue();
   if (_isStringToStringFunction(executableElement, name)) {
-    return executableElement!.displayName;
+    return elementCode(executableElement!);
   }
   return null;
-}
-
-/// Returns Dart source for [type] that is valid in [targetLibrary] (and its
-/// `part` files), throwing an [InvalidGenerationSourceError] if a declaration
-/// cannot be referred to in [targetLibrary].
-String typeToCode(DartType type, LibraryElement targetLibrary, {bool forceNullable = false}) {
-  final DartType target = forceNullable && !type.isNullableType
-      ? _makeNullable(type, targetLibrary)
-      : type;
-  return typeToSource(
-    target,
-    library: targetLibrary,
-    onUnresolvable: (Element element) => _throwUnresolvable(element, targetLibrary),
-  );
-}
-
-/// Unwraps any leading type alias whose target is a type parameter.
-///
-/// Dart forbids constructor invocation and static member access on such aliases
-/// (`instantiate_type_alias_expands_to_type_parameter`).
-DartType unwrapTypeParameterAlias(DartType type) {
-  var current = type;
-  while (true) {
-    final InstantiatedTypeAliasElement? alias = current.alias;
-    if (alias == null) {
-      return current;
-    }
-    if (alias.element.aliasedType case final TypeParameterType aliasedParam) {
-      final int index = alias.element.typeParameters.indexOf(aliasedParam.element);
-      if (index >= 0) {
-        current = alias.typeArguments[index];
-        continue;
-      }
-    }
-    return current;
-  }
-}
-
-/// Like [staticTypeToCode], but returns `null` if [type] cannot be referred to
-/// in [targetLibrary] instead of throwing.
-String? tryStaticTargetTypeCode(DartType type, LibraryElement targetLibrary) {
-  final DartType unwrapped = targetLibrary.typeSystem.promoteToNonNull(
-    unwrapTypeParameterAlias(type),
-  );
-  // Return '' for unresolvable elements so private or unimported type arguments
-  // (stripped below) do not fail resolution; if the target itself is
-  // unresolvable, `target` is empty and callers can fall back or throw.
-  final String code = typeToSource(unwrapped, library: targetLibrary, onUnresolvable: (_) => '');
-  final String target = _stripTypeArguments(code);
-  return target.isEmpty ? null : target;
-}
-
-/// Returns Dart source for referencing static members or constructors on
-/// [type] in [targetLibrary], preserving any import prefix or non-identity
-/// alias and omitting type arguments.
-String staticTypeToCode(DartType type, LibraryElement targetLibrary) =>
-    tryStaticTargetTypeCode(type, targetLibrary) ??
-    typeToCode(
-      targetLibrary.typeSystem.promoteToNonNull(unwrapTypeParameterAlias(type)),
-      targetLibrary,
-    );
-
-DartType _makeNullable(DartType type, LibraryElement targetLibrary) {
-  if (type.alias case final InstantiatedTypeAliasElement alias) {
-    return alias.element.instantiate(
-      typeArguments: alias.typeArguments,
-      nullabilitySuffix: NullabilitySuffix.question,
-    );
-  }
-  return targetLibrary.typeSystem.leastUpperBound(type, targetLibrary.typeProvider.nullType);
-}
-
-String _stripTypeArguments(String code) {
-  final int genericStart = code.indexOf('<');
-  return genericStart == -1 ? code : code.substring(0, genericStart);
-}
-
-Never _throwUnresolvable(Element element, LibraryElement targetLibrary) {
-  final String name = element.displayName;
-  final String source = switch (element.library?.uri) {
-    final Uri uri => ' from `$uri`',
-    null => '',
-  };
-  final hint = element.isPrivate
-      ? '`$name` is private to its declaring library.'
-      : targetLibrary.firstFragment.scope.lookup(name).getter != null
-      ? 'Add a prefixed import for `$name`.'
-      : 'Add an import for `$name`.';
-  throw InvalidGenerationSourceError(
-    'Cannot refer to `$name`$source in `${targetLibrary.uri}`. $hint',
-    element: element,
-  );
 }
 
 /// Returns the decoded [String] value for [element], if its type is supported.
@@ -177,10 +132,9 @@ String decodeParameter(
   FormalParameterElement element,
   Set<String> pathParameters,
   List<ElementAnnotation>? metadata,
-  LibraryElement targetLibrary,
 ) {
   if (element.isExtraField) {
-    return 'state.${_stateValueAccess(element, pathParameters, targetLibrary)}';
+    return 'state.${_stateValueAccess(element, pathParameters)}';
   }
 
   final DartType paramType = element.type;
@@ -188,7 +142,7 @@ String decodeParameter(
 
   if (annotatedDecoder != null) {
     // If there is a custom decoder, use it directly.
-    final stateValueAccess = 'state.${_stateValueAccess(element, pathParameters, targetLibrary)}';
+    final stateValueAccess = 'state.${_stateValueAccess(element, pathParameters)}';
     String decoded;
     if (!element.type.isNullableType && !element.hasDefaultValue) {
       decoded = '$annotatedDecoder($stateValueAccess)';
@@ -228,7 +182,7 @@ String decodeParameter(
           );
         }
       }
-      String decoded = helper._decode(element, pathParameters, decoder, targetLibrary);
+      String decoded = helper._decode(element, pathParameters, decoder);
       if (element.isOptional && element.hasDefaultValue) {
         if (element.type.isNullableType) {
           throw NullableDefaultValueError(element);
@@ -253,11 +207,7 @@ String decodeParameter(
 /// Returns the encoded [String] value for [element], if its type is supported.
 ///
 /// Otherwise, throws an [InvalidGenerationSourceError].
-String encodeField(
-  PropertyAccessorElement element,
-  List<ElementAnnotation>? metadata,
-  LibraryElement targetLibrary,
-) {
+String encodeField(PropertyAccessorElement element, List<ElementAnnotation>? metadata) {
   final String? annotatedEncoder = element.encoder;
   if (annotatedEncoder != null) {
     final fieldAccess = '$selfFieldName.${element.displayName}';
@@ -296,7 +246,6 @@ String encodeField(
         '$selfFieldName.${element.displayName}',
         element.returnType,
         encoder,
-        targetLibrary,
       );
       return encoded;
     }
@@ -348,23 +297,16 @@ String compareField(FormalParameterElement param) {
 }
 
 /// Gets the name of the `const` map generated to help encode [Enum] types.
-String enumMapName(InterfaceType type, LibraryElement targetLibrary) {
-  if (tryStaticTargetTypeCode(type.element.thisType, targetLibrary) == null) {
-    final String? aliasName = unwrapTypeParameterAlias(type).alias?.element.name;
-    if (aliasName != null) {
-      return '_\$${aliasName}EnumMap';
-    }
-  }
-  return '_\$${type.element.displayName}EnumMap';
+String enumMapName(InterfaceType type) {
+  final String name = tryElementToSource(type.element, library: _targetLibrary) != null
+      ? type.element.displayName
+      : staticTargetCode(type).split('.').last;
+  return '_\$${name}EnumMap';
 }
 
-String _stateValueAccess(
-  FormalParameterElement element,
-  Set<String> pathParameters,
-  LibraryElement targetLibrary,
-) {
+String _stateValueAccess(FormalParameterElement element, Set<String> pathParameters) {
   if (element.isExtraField) {
-    return 'extra as ${typeToCode(element.type, targetLibrary)}';
+    return 'extra as ${typeCode(element.type)}';
   }
 
   late String access;
@@ -390,16 +332,10 @@ abstract class _TypeHelper {
     FormalParameterElement parameterElement,
     Set<String> pathParameters,
     String? customDecoder,
-    LibraryElement targetLibrary,
   );
 
   /// Encodes the value from its string representation in the URL.
-  String _encode(
-    String fieldName,
-    DartType type,
-    String? customEncoder,
-    LibraryElement targetLibrary,
-  );
+  String _encode(String fieldName, DartType type, String? customEncoder);
 
   bool _matchesType(DartType type);
 
@@ -410,7 +346,7 @@ class _TypeHelperBigInt extends _TypeHelperWithHelper {
   const _TypeHelperBigInt();
 
   @override
-  String helperName(DartType paramType, LibraryElement targetLibrary) {
+  String helperName(DartType paramType) {
     if (paramType.isNullableType) {
       return 'BigInt.tryParse';
     }
@@ -418,12 +354,8 @@ class _TypeHelperBigInt extends _TypeHelperWithHelper {
   }
 
   @override
-  String _encode(
-    String fieldName,
-    DartType type,
-    String? customEncoder,
-    LibraryElement targetLibrary,
-  ) => _fieldWithEncoder('$fieldName${type.ensureNotNull}.toString()', customEncoder);
+  String _encode(String fieldName, DartType type, String? customEncoder) =>
+      _fieldWithEncoder('$fieldName${type.ensureNotNull}.toString()', customEncoder);
 
   @override
   bool _matchesType(DartType type) =>
@@ -434,15 +366,11 @@ class _TypeHelperBool extends _TypeHelperWithHelper {
   const _TypeHelperBool();
 
   @override
-  String helperName(DartType paramType, LibraryElement targetLibrary) => boolConverterHelperName;
+  String helperName(DartType paramType) => boolConverterHelperName;
 
   @override
-  String _encode(
-    String fieldName,
-    DartType type,
-    String? customEncoder,
-    LibraryElement targetLibrary,
-  ) => _fieldWithEncoder('$fieldName${type.ensureNotNull}.toString()', customEncoder);
+  String _encode(String fieldName, DartType type, String? customEncoder) =>
+      _fieldWithEncoder('$fieldName${type.ensureNotNull}.toString()', customEncoder);
 
   @override
   bool _matchesType(DartType type) => type.isDartCoreBool;
@@ -452,7 +380,7 @@ class _TypeHelperDateTime extends _TypeHelperWithHelper {
   const _TypeHelperDateTime();
 
   @override
-  String helperName(DartType paramType, LibraryElement targetLibrary) {
+  String helperName(DartType paramType) {
     if (paramType.isNullableType) {
       return 'DateTime.tryParse';
     }
@@ -460,12 +388,8 @@ class _TypeHelperDateTime extends _TypeHelperWithHelper {
   }
 
   @override
-  String _encode(
-    String fieldName,
-    DartType type,
-    String? customEncoder,
-    LibraryElement targetLibrary,
-  ) => _fieldWithEncoder('$fieldName${type.ensureNotNull}.toString()', customEncoder);
+  String _encode(String fieldName, DartType type, String? customEncoder) =>
+      _fieldWithEncoder('$fieldName${type.ensureNotNull}.toString()', customEncoder);
 
   @override
   bool _matchesType(DartType type) =>
@@ -476,7 +400,7 @@ class _TypeHelperDouble extends _TypeHelperWithHelper {
   const _TypeHelperDouble();
 
   @override
-  String helperName(DartType paramType, LibraryElement targetLibrary) {
+  String helperName(DartType paramType) {
     if (paramType.isNullableType) {
       return 'double.tryParse';
     }
@@ -484,12 +408,8 @@ class _TypeHelperDouble extends _TypeHelperWithHelper {
   }
 
   @override
-  String _encode(
-    String fieldName,
-    DartType type,
-    String? customEncoder,
-    LibraryElement targetLibrary,
-  ) => _fieldWithEncoder('$fieldName${type.ensureNotNull}.toString()', customEncoder);
+  String _encode(String fieldName, DartType type, String? customEncoder) =>
+      _fieldWithEncoder('$fieldName${type.ensureNotNull}.toString()', customEncoder);
 
   @override
   bool _matchesType(DartType type) => type.isDartCoreDouble;
@@ -499,17 +419,12 @@ class _TypeHelperEnum extends _TypeHelperWithHelper {
   const _TypeHelperEnum();
 
   @override
-  String helperName(DartType paramType, LibraryElement targetLibrary) =>
-      '${enumMapName(paramType as InterfaceType, targetLibrary)}.$enumExtensionHelperName';
+  String helperName(DartType paramType) =>
+      '${enumMapName(paramType as InterfaceType)}.$enumExtensionHelperName';
 
   @override
-  String _encode(
-    String fieldName,
-    DartType type,
-    String? customEncoder,
-    LibraryElement targetLibrary,
-  ) => _fieldWithEncoder(
-    '${enumMapName(type as InterfaceType, targetLibrary)}[$fieldName${type.ensureNotNull}]',
+  String _encode(String fieldName, DartType type, String? customEncoder) => _fieldWithEncoder(
+    '${enumMapName(type as InterfaceType)}[$fieldName${type.ensureNotNull}]',
     customEncoder,
   );
 
@@ -536,19 +451,16 @@ class _TypeHelperExtensionType extends _TypeHelper {
     FormalParameterElement parameterElement,
     Set<String> pathParameters,
     String? customDecoder,
-    LibraryElement targetLibrary,
   ) {
     final DartType paramType = parameterElement.type;
     if (paramType.isNullableType && parameterElement.hasDefaultValue) {
       throw NullableDefaultValueError(parameterElement);
     }
 
-    final stateValue =
-        'state.${_stateValueAccess(parameterElement, pathParameters, targetLibrary)}';
-    final String castType = typeToCode(
+    final stateValue = 'state.${_stateValueAccess(parameterElement, pathParameters)}';
+    final String castType = typeCode(
       paramType,
-      targetLibrary,
-      forceNullable: paramType.isNullableType || parameterElement.hasDefaultValue,
+      nullable: parameterElement.hasDefaultValue ? true : null,
     );
 
     final DartType representationType = paramType.extensionTypeErasure;
@@ -557,11 +469,11 @@ class _TypeHelperExtensionType extends _TypeHelper {
     }
 
     if (representationType.isEnum) {
-      return '${enumMapName(representationType as InterfaceType, targetLibrary)}'
+      return '${enumMapName(representationType as InterfaceType)}'
           '.$enumExtensionHelperName($stateValue) as $castType';
     }
 
-    final String representationTypeName = staticTypeToCode(representationType, targetLibrary);
+    final String representationTypeName = staticTargetCode(representationType);
     if (paramType.isNullableType || parameterElement.hasDefaultValue) {
       return "$representationTypeName.tryParse($stateValue ?? '') as $castType";
     } else {
@@ -570,20 +482,15 @@ class _TypeHelperExtensionType extends _TypeHelper {
   }
 
   @override
-  String _encode(
-    String fieldName,
-    DartType type,
-    String? customDecoder,
-    LibraryElement targetLibrary,
-  ) {
+  String _encode(String fieldName, DartType type, String? customDecoder) {
     final DartType representationType = type.extensionTypeErasure;
     if (representationType.isDartCoreString) {
       return '$fieldName${type.ensureNotNull} as String';
     }
 
     if (representationType.isEnum) {
-      return '${enumMapName(representationType as InterfaceType, targetLibrary)}'
-          '[$fieldName${type.ensureNotNull} as ${typeToCode(targetLibrary.typeSystem.promoteToNonNull(representationType), targetLibrary)}]!';
+      return '${enumMapName(representationType as InterfaceType)}'
+          '[$fieldName${type.ensureNotNull} as ${typeCode(representationType, nullable: false)}]!';
     }
 
     return '$fieldName${representationType.ensureNotNull}.toString()';
@@ -616,7 +523,7 @@ class _TypeHelperInt extends _TypeHelperWithHelper {
   const _TypeHelperInt();
 
   @override
-  String helperName(DartType paramType, LibraryElement targetLibrary) {
+  String helperName(DartType paramType) {
     if (paramType.isNullableType) {
       return 'int.tryParse';
     }
@@ -624,12 +531,8 @@ class _TypeHelperInt extends _TypeHelperWithHelper {
   }
 
   @override
-  String _encode(
-    String fieldName,
-    DartType type,
-    String? customEncoder,
-    LibraryElement targetLibrary,
-  ) => _fieldWithEncoder('$fieldName${type.ensureNotNull}.toString()', customEncoder);
+  String _encode(String fieldName, DartType type, String? customEncoder) =>
+      _fieldWithEncoder('$fieldName${type.ensureNotNull}.toString()', customEncoder);
 
   @override
   bool _matchesType(DartType type) => type.isDartCoreInt;
@@ -639,7 +542,7 @@ class _TypeHelperNum extends _TypeHelperWithHelper {
   const _TypeHelperNum();
 
   @override
-  String helperName(DartType paramType, LibraryElement targetLibrary) {
+  String helperName(DartType paramType) {
     if (paramType.isNullableType) {
       return 'num.tryParse';
     }
@@ -647,12 +550,8 @@ class _TypeHelperNum extends _TypeHelperWithHelper {
   }
 
   @override
-  String _encode(
-    String fieldName,
-    DartType type,
-    String? customEncoder,
-    LibraryElement targetLibrary,
-  ) => _fieldWithEncoder('$fieldName${type.ensureNotNull}.toString()', customEncoder);
+  String _encode(String fieldName, DartType type, String? customEncoder) =>
+      _fieldWithEncoder('$fieldName${type.ensureNotNull}.toString()', customEncoder);
 
   @override
   bool _matchesType(DartType type) => type.isDartCoreNum;
@@ -666,16 +565,11 @@ class _TypeHelperString extends _TypeHelper {
     FormalParameterElement parameterElement,
     Set<String> pathParameters,
     String? customDecoder,
-    LibraryElement targetLibrary,
-  ) => 'state.${_stateValueAccess(parameterElement, pathParameters, targetLibrary)}';
+  ) => 'state.${_stateValueAccess(parameterElement, pathParameters)}';
 
   @override
-  String _encode(
-    String fieldName,
-    DartType type,
-    String? customEncoder,
-    LibraryElement targetLibrary,
-  ) => _fieldWithEncoder(fieldName, customEncoder);
+  String _encode(String fieldName, DartType type, String? customEncoder) =>
+      _fieldWithEncoder(fieldName, customEncoder);
 
   @override
   bool _matchesType(DartType type) => type.isDartCoreString;
@@ -685,7 +579,7 @@ class _TypeHelperUri extends _TypeHelperWithHelper {
   const _TypeHelperUri();
 
   @override
-  String helperName(DartType paramType, LibraryElement targetLibrary) {
+  String helperName(DartType paramType) {
     if (paramType.isNullableType) {
       return 'Uri.tryParse';
     }
@@ -693,12 +587,8 @@ class _TypeHelperUri extends _TypeHelperWithHelper {
   }
 
   @override
-  String _encode(
-    String fieldName,
-    DartType type,
-    String? customEncoder,
-    LibraryElement targetLibrary,
-  ) => _fieldWithEncoder('$fieldName${type.ensureNotNull}.toString()', customEncoder);
+  String _encode(String fieldName, DartType type, String? customEncoder) =>
+      _fieldWithEncoder('$fieldName${type.ensureNotNull}.toString()', customEncoder);
 
   @override
   bool _matchesType(DartType type) =>
@@ -709,14 +599,13 @@ class _TypeHelperIterable extends _TypeHelperWithHelper {
   const _TypeHelperIterable();
 
   @override
-  String helperName(DartType paramType, LibraryElement targetLibrary) => iterablesEqualHelperName;
+  String helperName(DartType paramType) => iterablesEqualHelperName;
 
   @override
   String _decode(
     FormalParameterElement parameterElement,
     Set<String> pathParameters,
     String? customDecoder,
-    LibraryElement targetLibrary,
   ) {
     if (parameterElement.type is ParameterizedType) {
       final DartType iterableType =
@@ -729,9 +618,9 @@ class _TypeHelperIterable extends _TypeHelperWithHelper {
       for (final _TypeHelper helper in _helpers) {
         if (helper._matchesType(iterableType) && helper is _TypeHelperWithHelper) {
           if (!iterableType.isNullableType) {
-            convertToNotNull = '.cast<${typeToCode(iterableType, targetLibrary)}>()';
+            convertToNotNull = '.cast<${typeCode(iterableType)}>()';
           }
-          entriesTypeDecoder = helper.helperName(iterableType, targetLibrary);
+          entriesTypeDecoder = helper.helperName(iterableType);
           if (customDecoder != null) {
             entriesTypeDecoder = '(e) => $entriesTypeDecoder($customDecoder(e))';
           }
@@ -769,12 +658,7 @@ state.uri.queryParametersAll[${parameterElement.uriName}]''';
   }
 
   @override
-  String _encode(
-    String fieldName,
-    DartType type,
-    String? customEncoder,
-    LibraryElement targetLibrary,
-  ) {
+  String _encode(String fieldName, DartType type, String? customEncoder) {
     final nullAwareAccess = type.isNullableType ? '?' : '';
     if (type is ParameterizedType) {
       final DartType iterableType = type.typeArguments.first;
@@ -784,7 +668,7 @@ state.uri.queryParametersAll[${parameterElement.uriName}]''';
       for (final _TypeHelper helper in _helpers) {
         if (helper._matchesType(iterableType)) {
           entriesTypeEncoder = '''
-$nullAwareAccess.map((e) => ${helper._encode('e', iterableType, customEncoder, targetLibrary)}).toList()''';
+$nullAwareAccess.map((e) => ${helper._encode('e', iterableType, customEncoder)}).toList()''';
         }
       }
       return '''
@@ -807,17 +691,13 @@ class _TypeHelperJson extends _TypeHelperWithHelper {
   const _TypeHelperJson();
 
   @override
-  String helperName(DartType paramType, LibraryElement targetLibrary) {
-    return _helperNameN(paramType, 0, targetLibrary);
+  String helperName(DartType paramType) {
+    return _helperNameN(paramType, 0);
   }
 
   @override
-  String _encode(
-    String fieldName,
-    DartType type,
-    String? customEncoder,
-    LibraryElement targetLibrary,
-  ) => _fieldWithEncoder('jsonEncode($fieldName${type.ensureNotNull}.toJson())', customEncoder);
+  String _encode(String fieldName, DartType type, String? customEncoder) =>
+      _fieldWithEncoder('jsonEncode($fieldName${type.ensureNotNull}.toJson())', customEncoder);
 
   @override
   bool _matchesType(DartType type) {
@@ -855,7 +735,7 @@ class _TypeHelperJson extends _TypeHelperWithHelper {
     return true;
   }
 
-  String _helperNameN(DartType paramType, int index, LibraryElement targetLibrary) {
+  String _helperNameN(DartType paramType, int index) {
     final mainType = index == 0 ? 'String' : 'Object?';
     final mainDecoder = index == 0
         ? 'jsonDecode(json$index) as Map<String, dynamic>'
@@ -863,15 +743,15 @@ class _TypeHelperJson extends _TypeHelperWithHelper {
     if (_isNestedTemplate(paramType as InterfaceType)) {
       return '''
 ($mainType json$index) {
-  return ${staticTypeToCode(paramType, targetLibrary)}.fromJson(
+  return ${staticTargetCode(paramType)}.fromJson(
     $mainDecoder,
-    ${_helperNameN(paramType.typeArguments.first, index + 1, targetLibrary)},
+    ${_helperNameN(paramType.typeArguments.first, index + 1)},
   );
 }''';
     }
     return '''
 ($mainType json$index) {
-  return ${staticTypeToCode(paramType, targetLibrary)}.fromJson($mainDecoder);
+  return ${staticTargetCode(paramType)}.fromJson($mainDecoder);
 }''';
   }
 
@@ -926,14 +806,13 @@ class _TypeHelperJson extends _TypeHelperWithHelper {
 abstract class _TypeHelperWithHelper extends _TypeHelper {
   const _TypeHelperWithHelper();
 
-  String helperName(DartType paramType, LibraryElement targetLibrary);
+  String helperName(DartType paramType);
 
   @override
   String _decode(
     FormalParameterElement parameterElement,
     Set<String> pathParameters,
     String? customDecoder,
-    LibraryElement targetLibrary,
   ) {
     final DartType paramType = parameterElement.type;
     final String parameterName = parameterElement.displayName;
@@ -943,16 +822,16 @@ abstract class _TypeHelperWithHelper extends _TypeHelper {
       return '$convertMapValueHelperName('
           '${parameterElement.uriName}, '
           'state.uri.queryParameters, '
-          '${helperName(paramType, targetLibrary)})';
+          '${helperName(paramType)})';
     }
     final nullableSuffix =
         paramType.isNullableType || (paramType.isEnum && !paramType.isNullableType) ? '!' : '';
 
     final String decode = _fieldWithEncoder(
-      'state.${_stateValueAccess(parameterElement, pathParameters, targetLibrary)} ${!parameterElement.isRequired ? " ?? '' " : ''}',
+      'state.${_stateValueAccess(parameterElement, pathParameters)} ${!parameterElement.isRequired ? " ?? '' " : ''}',
       customDecoder,
     );
-    return '${helperName(paramType, targetLibrary)}($decode)$nullableSuffix';
+    return '${helperName(paramType)}($decode)$nullableSuffix';
   }
 }
 
@@ -980,35 +859,24 @@ extension FormalParameterElementExtension on FormalParameterElement {
     return escapeDartString(name);
   }
 
+  String? _typedQueryParameterFunction(String field) {
+    final ExecutableElement? function = ConstantReader(
+      _typedQueryParameterChecker.firstAnnotationOf(this),
+    ).peek(field)?.objectValue.toFunctionValue();
+    return function == null ? null : elementCode(function);
+  }
+
   /// Returns the name of the decoder function for this parameter, if it has a
   /// `TypedQueryParameter` annotation with a decoder specified.
-  String? get decoder {
-    final typedQueryParameterReader = ConstantReader(
-      _typedQueryParameterChecker.firstAnnotationOf(this),
-    );
-
-    return typedQueryParameterReader.peek('decoder')?.objectValue.toFunctionValue()?.qualifiedName;
-  }
+  String? get decoder => _typedQueryParameterFunction('decoder');
 
   /// Returns the name of the encoder function for this parameter, if it has a
   /// `TypedQueryParameter` annotation with an encoder specified.
-  String? get encoder {
-    final typedQueryParameterReader = ConstantReader(
-      _typedQueryParameterChecker.firstAnnotationOf(this),
-    );
-
-    return typedQueryParameterReader.peek('encoder')?.objectValue.toFunctionValue()?.qualifiedName;
-  }
+  String? get encoder => _typedQueryParameterFunction('encoder');
 
   /// Returns the name of the compare function for this parameter, if it has a
   /// `TypedQueryParameter` annotation with a compare function specified.
-  String? get compare {
-    final typedQueryParameterReader = ConstantReader(
-      _typedQueryParameterChecker.firstAnnotationOf(this),
-    );
-
-    return typedQueryParameterReader.peek('compare')?.objectValue.toFunctionValue()?.qualifiedName;
-  }
+  String? get compare => _typedQueryParameterFunction('compare');
 }
 
 /// Extension helpers on [PropertyAccessorElement].

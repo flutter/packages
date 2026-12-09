@@ -48,6 +48,22 @@ class JsonWrapper<T> {
 
 typedef _PrivateExtraAlias = ExtraPayload;
 
+String encodeString(String value) => value;
+
+String decodeString(String value) => value;
+
+class PrefixedCodec {
+  const PrefixedCodec(this.value);
+
+  final String value;
+
+  static String encode(PrefixedCodec codec) => codec.value;
+
+  static PrefixedCodec decode(String value) => PrefixedCodec(value);
+
+  static bool compare(PrefixedCodec a, PrefixedCodec b) => a.value != b.value;
+}
+
 class UnimportedExtra {
   const UnimportedExtra();
 }

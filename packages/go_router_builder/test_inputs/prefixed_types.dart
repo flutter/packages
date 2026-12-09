@@ -21,6 +21,13 @@ class PrefixedParamsRoute extends GoRouteData with $PrefixedParamsRoute {
     required this.aliasedModel,
     required this.wrapped,
     required this.models,
+    required this.encodedInt,
+    @TypedQueryParameter<p.PrefixedCodec>(
+      encoder: p.PrefixedCodec.encode,
+      decoder: p.PrefixedCodec.decode,
+      compare: p.PrefixedCodec.compare,
+    )
+    this.customCodec = const p.PrefixedCodec('default'),
     required this.$extra,
   });
 
@@ -34,6 +41,9 @@ class PrefixedParamsRoute extends GoRouteData with $PrefixedParamsRoute {
   final Id<p.JsonModel> aliasedModel;
   final p.JsonWrapper<p.JsonModel> wrapped;
   final List<p.JsonModel> models;
+  @CustomParameterCodec(encode: p.encodeString, decode: p.decodeString)
+  final int encodedInt;
+  final p.PrefixedCodec customCodec;
   final (p.ExtraPayload, List<p.ExtraAlias?>) $extra;
 }
 

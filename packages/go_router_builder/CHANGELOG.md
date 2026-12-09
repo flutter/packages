@@ -1,6 +1,6 @@
 ## 4.5.5
 
-* Qualifies types imported with a prefix in generated route code using `typeToSource` from `package:source_helper` `^1.5.0`, expands out-of-scope type aliases, and reports an `InvalidGenerationSourceError` when an emitted type is not in scope.
+* Qualifies prefixed types and codec functions in generated route code using `package:source_helper` `^1.6.0` (`typeToSource`, `elementToSource`, `staticTargetToSource`, and `constructorTargetToSource`), expands out-of-scope type aliases, and reports an `InvalidGenerationSourceError` when an emitted reference is not in scope.
 
 ## 4.5.4
 

@@ -48,6 +48,16 @@ mixin $PrefixedParamsRoute on GoRouteData {
             .cast<p.JsonModel>()
             .toList() ??
         const [],
+    encodedInt: int.parse(
+      p.decodeString(state.uri.queryParameters['encoded-int']!),
+    ),
+    customCodec:
+        (state.uri.queryParameters['custom-codec'] == null
+            ? null
+            : p.PrefixedCodec.decode(
+                state.uri.queryParameters['custom-codec']!,
+              )) ??
+        const p.PrefixedCodec('default'),
     $extra: state.extra as (p.ExtraPayload, List<p.ExtraAlias?>),
   );
 
@@ -66,6 +76,12 @@ mixin $PrefixedParamsRoute on GoRouteData {
       'aliased-model': jsonEncode(_self.aliasedModel.toJson()),
       'wrapped': jsonEncode(_self.wrapped.toJson()),
       'models': _self.models.map((e) => jsonEncode(e.toJson())).toList(),
+      'encoded-int': p.encodeString(_self.encodedInt.toString()),
+      if (p.PrefixedCodec.compare(
+        _self.customCodec,
+        const p.PrefixedCodec('default'),
+      ))
+        'custom-codec': p.PrefixedCodec.encode(_self.customCodec),
     },
   );
 

@@ -39,9 +39,7 @@ class ShellRouteConfig extends RouteBaseConfig {
   ShellRouteConfig._({
     required this.navigatorKey,
     required this.parentNavigatorKey,
-    required super.routeDataClass,
     required super.routeDataType,
-    required super.targetLibrary,
     required this.observers,
     required super.parent,
     required this.restorationScopeId,
@@ -73,7 +71,7 @@ class ShellRouteConfig extends RouteBaseConfig {
     return <String>[
       '''
   extension $_extensionName on $_classType {
-  static $_classType _fromState(GoRouterState state) =>${isConst ? ' const' : ''} $_classStaticTarget();
+  static $_classType _fromState(GoRouterState state) =>${isConst ? ' const' : ''} $_classCtorTarget();
   }
   ''',
     ];
@@ -100,9 +98,7 @@ class ShellRouteConfig extends RouteBaseConfig {
 class StatefulShellRouteConfig extends RouteBaseConfig {
   StatefulShellRouteConfig._({
     required this.parentNavigatorKey,
-    required super.routeDataClass,
     required super.routeDataType,
-    required super.targetLibrary,
     required super.parent,
     required this.navigatorContainerBuilder,
     required this.restorationScopeId,
@@ -121,7 +117,7 @@ class StatefulShellRouteConfig extends RouteBaseConfig {
   Iterable<String> classDeclarations() => <String>[
     '''
 extension $_extensionName on $_classType {
-  static $_classType _fromState(GoRouterState state) =>${routeDataClass.unnamedConstructor!.isConst ? ' const' : ''}   $_classStaticTarget();
+  static $_classType _fromState(GoRouterState state) =>${routeDataClass.unnamedConstructor!.isConst ? ' const' : ''}   $_classCtorTarget();
 }
 ''',
   ];
@@ -146,9 +142,7 @@ extension $_extensionName on $_classType {
 class StatefulShellBranchConfig extends RouteBaseConfig {
   StatefulShellBranchConfig._({
     required this.navigatorKey,
-    required super.routeDataClass,
     required super.routeDataType,
-    required super.targetLibrary,
     required super.parent,
     required this.observers,
     this.restorationScopeId,
@@ -271,7 +265,7 @@ mixin _GoRouteMixin on RouteBaseConfig {
       buffer.writeln('const ');
     }
 
-    buffer.writeln('$_classStaticTarget(');
+    buffer.writeln('$_classCtorTarget(');
     for (final param in <FormalParameterElement>[
       ..._ctorParams,
       ..._ctorQueryParams,
@@ -303,12 +297,7 @@ mixin _GoRouteMixin on RouteBaseConfig {
       }
     }
     final List<ElementAnnotation>? metadata = _fieldMetadata(element.displayName);
-    final String fromStateExpression = decodeParameter(
-      element,
-      _pathParams,
-      metadata,
-      targetLibrary,
-    );
+    final String fromStateExpression = decodeParameter(element, _pathParams, metadata);
 
     if (element.isPositional) {
       return '$fromStateExpression,';
@@ -334,7 +323,7 @@ mixin _GoRouteMixin on RouteBaseConfig {
     }
 
     final List<ElementAnnotation>? metadata = _fieldMetadata(fieldName);
-    return encodeField(field, metadata, targetLibrary);
+    return encodeField(field, metadata);
   }
 
   String get _locationQueryParams {
@@ -421,7 +410,7 @@ mixin _GoRouteMixin on RouteBaseConfig {
         enumParamTypes.add(representedType as InterfaceType);
       }
     }
-    return enumParamTypes.map<String>((InterfaceType type) => _enumMapConst(type, targetLibrary));
+    return enumParamTypes.map<String>(_enumMapConst);
   }
 
   @override
@@ -439,9 +428,7 @@ class GoRouteConfig extends RouteBaseConfig with _GoRouteMixin {
     required this.caseSensitive,
     required this.hasOverriddenOnExit,
     required this.parentNavigatorKey,
-    required super.routeDataClass,
     required super.routeDataType,
-    required super.targetLibrary,
     required super.parent,
   }) : super._();
 
@@ -528,9 +515,7 @@ class RelativeGoRouteConfig extends RouteBaseConfig with _GoRouteMixin {
     required this.caseSensitive,
     required this.hasOverriddenOnExit,
     required this.parentNavigatorKey,
-    required super.routeDataClass,
     required super.routeDataType,
-    required super.targetLibrary,
     required super.parent,
   }) : super._();
 
@@ -611,25 +596,11 @@ mixin $_mixinName on $routeDataClassName {
 
 /// Represents a `TypedGoRoute` annotation to the builder.
 abstract class RouteBaseConfig {
-  RouteBaseConfig._({
-    required this.routeDataClass,
-    required this.routeDataType,
-    required this.targetLibrary,
-    required this.parent,
-  });
+  RouteBaseConfig._({required this.routeDataType, required this.parent});
 
   /// Creates a new [RouteBaseConfig] represented the annotation data in [reader].
-  factory RouteBaseConfig.fromAnnotation(
-    ConstantReader reader,
-    InterfaceElement element, {
-    LibraryElement? targetLibrary,
-  }) {
-    final definition = RouteBaseConfig._fromAnnotation(
-      reader,
-      element,
-      null,
-      targetLibrary: targetLibrary ?? element.library,
-    );
+  factory RouteBaseConfig.fromAnnotation(ConstantReader reader, InterfaceElement element) {
+    final definition = RouteBaseConfig._fromAnnotation(reader, element, null);
 
     if (element != definition.routeDataClass) {
       throw InvalidGenerationSourceError(
@@ -646,7 +617,6 @@ abstract class RouteBaseConfig {
     ConstantReader reader,
     InterfaceElement element,
     RouteBaseConfig? parent, {
-    required LibraryElement targetLibrary,
     bool isAncestorRelative = false,
   }) {
     assert(!reader.isNull, 'reader should not be null');
@@ -678,84 +648,51 @@ abstract class RouteBaseConfig {
     switch (typeName) {
       case 'TypedShellRoute':
         value = ShellRouteConfig._(
-          routeDataClass: classElement,
           routeDataType: typeParamType,
-          targetLibrary: targetLibrary,
           parent: parent,
-          navigatorKey: _generateParameterGetterCode(
-            typeParamType,
-            parameterName: r'$navigatorKey',
-            targetLibrary: targetLibrary,
-          ),
+          navigatorKey: _generateParameterGetterCode(classElement, parameterName: r'$navigatorKey'),
           parentNavigatorKey: _generateParameterGetterCode(
-            typeParamType,
+            classElement,
             parameterName: r'$parentNavigatorKey',
-            targetLibrary: targetLibrary,
           ),
-          observers: _generateParameterGetterCode(
-            typeParamType,
-            parameterName: r'$observers',
-            targetLibrary: targetLibrary,
-          ),
+          observers: _generateParameterGetterCode(classElement, parameterName: r'$observers'),
           restorationScopeId: _generateParameterGetterCode(
-            typeParamType,
+            classElement,
             parameterName: r'$restorationScopeId',
-            targetLibrary: targetLibrary,
           ),
         );
       case 'TypedStatefulShellRoute':
         value = StatefulShellRouteConfig._(
-          routeDataClass: classElement,
           routeDataType: typeParamType,
-          targetLibrary: targetLibrary,
           parent: parent,
           parentNavigatorKey: _generateParameterGetterCode(
-            typeParamType,
+            classElement,
             parameterName: r'$parentNavigatorKey',
-            targetLibrary: targetLibrary,
           ),
           restorationScopeId: _generateParameterGetterCode(
-            typeParamType,
+            classElement,
             parameterName: r'$restorationScopeId',
-            targetLibrary: targetLibrary,
           ),
           navigatorContainerBuilder: _generateParameterGetterCode(
-            typeParamType,
+            classElement,
             parameterName: r'$navigatorContainerBuilder',
-            targetLibrary: targetLibrary,
           ),
         );
       case 'TypedStatefulShellBranch':
         value = StatefulShellBranchConfig._(
-          routeDataClass: classElement,
           routeDataType: typeParamType,
-          targetLibrary: targetLibrary,
           parent: parent,
-          navigatorKey: _generateParameterGetterCode(
-            typeParamType,
-            parameterName: r'$navigatorKey',
-            targetLibrary: targetLibrary,
-          ),
+          navigatorKey: _generateParameterGetterCode(classElement, parameterName: r'$navigatorKey'),
           restorationScopeId: _generateParameterGetterCode(
-            typeParamType,
+            classElement,
             parameterName: r'$restorationScopeId',
-            targetLibrary: targetLibrary,
           ),
           initialLocation: _generateParameterGetterCode(
-            typeParamType,
+            classElement,
             parameterName: r'$initialLocation',
-            targetLibrary: targetLibrary,
           ),
-          observers: _generateParameterGetterCode(
-            typeParamType,
-            parameterName: r'$observers',
-            targetLibrary: targetLibrary,
-          ),
-          preload: _generateParameterGetterCode(
-            typeParamType,
-            parameterName: r'$preload',
-            targetLibrary: targetLibrary,
-          ),
+          observers: _generateParameterGetterCode(classElement, parameterName: r'$observers'),
+          preload: _generateParameterGetterCode(classElement, parameterName: r'$preload'),
         );
       case 'TypedGoRoute':
         final ConstantReader pathValue = reader.read('path');
@@ -775,14 +712,11 @@ abstract class RouteBaseConfig {
           name: nameValue.isNull ? null : nameValue.stringValue,
           caseSensitive: caseSensitiveValue.boolValue,
           hasOverriddenOnExit: hasOverriddenOnExit,
-          routeDataClass: classElement,
           routeDataType: typeParamType,
-          targetLibrary: targetLibrary,
           parent: parent,
           parentNavigatorKey: _generateParameterGetterCode(
-            typeParamType,
+            classElement,
             parameterName: r'$parentNavigatorKey',
-            targetLibrary: targetLibrary,
           ),
         );
       case 'TypedRelativeGoRoute':
@@ -808,14 +742,11 @@ abstract class RouteBaseConfig {
           path: pathValue.stringValue,
           caseSensitive: caseSensitiveValue.boolValue,
           hasOverriddenOnExit: hasOverriddenOnExit,
-          routeDataClass: classElement,
           routeDataType: typeParamType,
-          targetLibrary: targetLibrary,
           parent: parent,
           parentNavigatorKey: _generateParameterGetterCode(
-            typeParamType,
+            classElement,
             parameterName: r'$parentNavigatorKey',
-            targetLibrary: targetLibrary,
           ),
         );
       default:
@@ -831,7 +762,6 @@ abstract class RouteBaseConfig {
               ConstantReader(e),
               element,
               value,
-              targetLibrary: targetLibrary,
               isAncestorRelative: isRelative,
             ),
           ),
@@ -842,14 +772,11 @@ abstract class RouteBaseConfig {
 
   final List<RouteBaseConfig> _children = <RouteBaseConfig>[];
 
-  /// The `RouteData` class this class represents.
-  final InterfaceElement routeDataClass;
-
   /// The `RouteData` type referenced in the route annotation.
   final InterfaceType routeDataType;
 
-  /// The library into whose generated part file code is being emitted.
-  final LibraryElement targetLibrary;
+  /// The `RouteData` class this class represents.
+  InterfaceElement get routeDataClass => routeDataType.element;
 
   /// The parent of this route config.
   final RouteBaseConfig? parent;
@@ -861,47 +788,39 @@ abstract class RouteBaseConfig {
   }
 
   static String? _generateParameterGetterCode(
-    InterfaceType classType, {
+    InterfaceElement classElement, {
     required String parameterName,
-    required LibraryElement targetLibrary,
   }) {
-    final InterfaceElement classElement = classType.element;
-    final String? fieldDisplayName = classElement.fields
-        .where((FieldElement element) {
-          if (!element.isStatic || element.displayName != parameterName) {
-            return false;
-          }
-          if (parameterName.toLowerCase().contains(RegExp('navigatorKey | observers'))) {
-            final DartType type = element.type;
-            if (type is! ParameterizedType) {
-              return false;
-            }
-            final List<DartType> typeArguments = type.typeArguments;
-            if (typeArguments.length != 1) {
-              return false;
-            }
-            final DartType typeArgument = typeArguments.single;
-            if (typeArgument.toStringNonNullable() != 'NavigatorState') {
-              return false;
-            }
-          }
-          return true;
-        })
-        .map<String>((FieldElement e) => e.displayName)
-        .firstOrNull;
+    final FieldElement? field = classElement.fields.where((FieldElement element) {
+      if (!element.isStatic || element.displayName != parameterName) {
+        return false;
+      }
+      if (parameterName.toLowerCase().contains(RegExp('navigatorKey | observers'))) {
+        final DartType type = element.type;
+        if (type is! ParameterizedType) {
+          return false;
+        }
+        final List<DartType> typeArguments = type.typeArguments;
+        if (typeArguments.length != 1) {
+          return false;
+        }
+        final DartType typeArgument = typeArguments.single;
+        if (typeArgument.toStringNonNullable() != 'NavigatorState') {
+          return false;
+        }
+      }
+      return true;
+    }).firstOrNull;
 
-    if (fieldDisplayName != null) {
-      return '${staticTypeToCode(classType, targetLibrary)}.$fieldDisplayName';
+    if (field != null) {
+      return elementCode(field);
     }
-    final String? methodDisplayName = classElement.methods
-        .where((MethodElement element) {
-          return element.isStatic && element.displayName == parameterName;
-        })
-        .map<String>((MethodElement e) => e.displayName)
-        .firstOrNull;
+    final MethodElement? method = classElement.methods.where((MethodElement element) {
+      return element.isStatic && element.displayName == parameterName;
+    }).firstOrNull;
 
-    if (methodDisplayName != null) {
-      return '${staticTypeToCode(classType, targetLibrary)}.$methodDisplayName';
+    if (method != null) {
+      return elementCode(method);
     }
     return null;
   }
@@ -947,9 +866,9 @@ RouteBase get $_routeGetterName => ${_invokesRouteConstructor()};
 
   String get _className => routeDataClass.displayName;
 
-  String get _classType => typeToCode(routeDataType, targetLibrary);
+  String get _classType => typeCode(routeDataType);
 
-  String get _classStaticTarget => staticTypeToCode(routeDataType, targetLibrary);
+  String get _classCtorTarget => constructorTargetCode(routeDataType);
 
   String get _mixinName => '\$$_className';
 
@@ -996,14 +915,12 @@ $routeDataClassName.$dataConvertionFunctionName(
   Iterable<String> classDeclarations();
 }
 
-String _enumMapConst(InterfaceType type, LibraryElement targetLibrary) {
+String _enumMapConst(InterfaceType type) {
   assert(type.isEnum);
 
-  final String enumName =
-      tryStaticTargetTypeCode(type.element.thisType, targetLibrary) ??
-      staticTypeToCode(type, targetLibrary);
+  final String enumName = enumTargetCode(type);
 
-  final buffer = StringBuffer('const ${enumMapName(type, targetLibrary)} = {');
+  final buffer = StringBuffer('const ${enumMapName(type)} = {');
 
   for (final FieldElement enumField in type.enumConstants) {
     buffer.writeln(
