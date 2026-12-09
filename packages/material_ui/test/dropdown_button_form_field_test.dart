@@ -322,6 +322,12 @@ void main() {
     // The position of the label does not change.
     expect(nonEmptyLabel, nullValueLabel);
   });
+
+  testWidgets('DropdownButtonFormField uses dropdownColor when expanded', (
+    WidgetTester tester,
+  ) async {
+    await checkDropdownFormFieldColor(tester, color: const Color.fromRGBO(120, 220, 70, 0.8));
+  });
 }
 
 // Scales small font sizes more than large ones, like the nonlinear font

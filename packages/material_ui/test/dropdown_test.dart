@@ -2151,16 +2151,6 @@ void main() {
     expect(find.text('Two as an Arabic numeral: 2'), findsOneWidget);
   });
 
-  testWidgets('DropdownButtonFormField uses dropdownColor when expanded', (
-    WidgetTester tester,
-  ) async {
-    await checkDropdownColor(
-      tester,
-      color: const Color.fromRGBO(120, 220, 70, 0.8),
-      isFormField: true,
-    );
-  });
-
   testWidgets('DropdownButton hint displays properly when selectedItemBuilder is defined', (
     WidgetTester tester,
   ) async {
