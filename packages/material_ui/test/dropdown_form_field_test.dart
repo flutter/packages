@@ -677,53 +677,6 @@ void main() {
     expect(disabledRichText.text.style!.color, Colors.orange);
   });
 
-  testWidgets('DropdownButtonFormField - default elevation', (WidgetTester tester) async {
-    final Key buttonKey = UniqueKey();
-    debugDisableShadows = false;
-    await tester.pumpWidget(buildFormFrame(buttonKey: buttonKey, onChanged: onChanged));
-    await tester.tap(find.byKey(buttonKey));
-    await tester.pumpAndSettle();
-
-    final Finder customPaint = find
-        .ancestor(of: find.text('one').last, matching: find.byType(CustomPaint))
-        .last;
-
-    // Verifying whether or not default elevation(i.e. 8) paints desired shadow
-    verifyPaintedShadow(customPaint, 8);
-    debugDisableShadows = true;
-  });
-
-  testWidgets('DropdownButtonFormField - custom elevation', (WidgetTester tester) async {
-    debugDisableShadows = false;
-    final Key buttonKeyOne = UniqueKey();
-    final Key buttonKeyTwo = UniqueKey();
-
-    await tester.pumpWidget(
-      buildFormFrame(buttonKey: buttonKeyOne, elevation: 16, onChanged: onChanged),
-    );
-    await tester.tap(find.byKey(buttonKeyOne));
-    await tester.pumpAndSettle();
-
-    final Finder customPaintOne = find
-        .ancestor(of: find.text('one').last, matching: find.byType(CustomPaint))
-        .last;
-
-    verifyPaintedShadow(customPaintOne, 16);
-    await tester.tap(find.text('one').last);
-    await tester.pumpWidget(
-      buildFormFrame(buttonKey: buttonKeyTwo, elevation: 24, onChanged: onChanged),
-    );
-    await tester.tap(find.byKey(buttonKeyTwo));
-    await tester.pumpAndSettle();
-
-    final Finder customPaintTwo = find
-        .ancestor(of: find.text('one').last, matching: find.byType(CustomPaint))
-        .last;
-
-    verifyPaintedShadow(customPaintTwo, 24);
-    debugDisableShadows = true;
-  });
-
   testWidgets('DropdownButtonFormField does not allow duplicate item values', (
     WidgetTester tester,
   ) async {

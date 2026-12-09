@@ -394,6 +394,69 @@ void main() {
       paints..rrect(style: PaintingStyle.fill, color: const Color(0xFF00FF00)),
     );
   });
+
+  testWidgets('DropdownButtonFormField - default elevation', (WidgetTester tester) async {
+    final Key buttonKey = UniqueKey();
+    debugDisableShadows = false;
+    await tester.pumpWidget(
+      buildFrame(
+        child: buildDropdownButtonFormField(buttonKey: buttonKey, onChanged: onChanged),
+      ),
+    );
+    await tester.tap(find.byKey(buttonKey));
+    await tester.pumpAndSettle();
+
+    final Finder customPaint = find
+        .ancestor(of: find.text('one').last, matching: find.byType(CustomPaint))
+        .last;
+
+    // Verifying whether or not default elevation(i.e. 8) paints desired shadow
+    verifyPaintedShadow(customPaint, 8);
+    debugDisableShadows = true;
+  });
+
+  testWidgets('DropdownButtonFormField - custom elevation', (WidgetTester tester) async {
+    debugDisableShadows = false;
+    final Key buttonKeyOne = UniqueKey();
+    final Key buttonKeyTwo = UniqueKey();
+
+    await tester.pumpWidget(
+      buildFrame(
+        child: buildDropdownButtonFormField(
+          buttonKey: buttonKeyOne,
+          elevation: 16,
+          onChanged: onChanged,
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(buttonKeyOne));
+    await tester.pumpAndSettle();
+
+    final Finder customPaintOne = find
+        .ancestor(of: find.text('one').last, matching: find.byType(CustomPaint))
+        .last;
+
+    verifyPaintedShadow(customPaintOne, 16);
+    await tester.tap(find.text('one').last);
+    await tester.pumpWidget(
+      buildFrame(
+        child: buildDropdownButtonFormField(
+          buttonKey: buttonKeyTwo,
+          elevation: 24,
+          onChanged: onChanged,
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(buttonKeyTwo));
+    await tester.pumpAndSettle();
+
+    final Finder customPaintTwo = find
+        .ancestor(of: find.text('one').last, matching: find.byType(CustomPaint))
+        .last;
+
+    verifyPaintedShadow(customPaintTwo, 24);
+    debugDisableShadows = true;
+  });
 }
 
 // Scales small font sizes more than large ones, like the nonlinear font
