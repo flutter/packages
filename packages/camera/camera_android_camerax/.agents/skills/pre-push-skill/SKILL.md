@@ -105,8 +105,20 @@ Then, move on to the next verification step.
 
 ## 5. Check Integration Tests Pass
 
-Run the full integration test suite in `example/integration_test` locally
-by following the [run-on-emulator](../run-on-emulator/SKILL.md) skill.
+First, check whether this branch changes code that the integration tests run:
+
+```bash
+UPSTREAM_PREPUSH=$(git remote -v | grep 'flutter/packages' | head -n 1 | awk '{print $1}')
+UPSTREAM_PREPUSH=${UPSTREAM_PREPUSH:-upstream}
+git diff --name-only $UPSTREAM_PREPUSH/main...HEAD -- lib android/src/main pigeons example
+```
+
+If this command outputs nothing (e.g., only unit tests, docs, or the CHANGELOG
+changed), mark this check as skipped because no code under test changed,
+and move on to the next verification step.
+
+Otherwise, run the full integration test suite in `example/integration_test`
+locally by following the [run-on-emulator](../run-on-emulator/SKILL.md) skill.
 
 - If emulator setup stops on a missing requirement
   (for example, the Android CLI or an AVD), do not work around it.

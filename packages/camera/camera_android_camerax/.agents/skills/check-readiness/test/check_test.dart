@@ -282,6 +282,25 @@ void main() {
       expect(printLogs, contains('Android CLI 1.1.16717390 is installed.'));
     });
 
+    test('finds the version when the Android CLI prints other lines', () async {
+      processManager.runMock['android --version'] = ProcessResult(
+        0,
+        0,
+        'A new version of Android CLI is available (1.2.3).\n1.1.16717390\n',
+        '',
+      );
+
+      expect(await checker.checkAndroidCli(), isTrue);
+      expect(printLogs, contains('Android CLI 1.1.16717390 is installed.'));
+    });
+
+    test('fails when `android --version` exits with an error', () async {
+      processManager.runMock['android --version'] = ProcessResult(0, 1, '1.1.16717390\n', '');
+
+      expect(await checker.checkAndroidCli(), isFalse);
+      expect(printLogs.any((line) => line.contains('did not print a version')), isTrue);
+    });
+
     test('fails when the Android CLI is not on the PATH', () async {
       processManager.canRunMock['android'] = false;
 

@@ -87,12 +87,17 @@ class ReadinessChecker {
       _log(e.toString());
       return false;
     }
-    final String version = (result.stdout as String).trim();
-    final RegExpMatch? match = RegExp(r'^(\d+)\.(\d+)').firstMatch(version);
+    // Search every line, since the CLI can print notices (e.g., that an update
+    // is available) around the version.
+    final RegExpMatch? match = RegExp(
+      r'^(\d+)\.(\d+)\S*$',
+      multiLine: true,
+    ).firstMatch(result.stdout as String);
     if (result.exitCode != 0 || match == null) {
       _log('Warning: `android --version` did not print a version. $installHint');
       return false;
     }
+    final String version = match.group(0)!;
     final int major = int.parse(match.group(1)!);
     final int minor = int.parse(match.group(2)!);
     if (major < 1 || (major == 1 && minor < 1)) {

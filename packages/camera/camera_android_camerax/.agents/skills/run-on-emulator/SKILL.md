@@ -63,9 +63,10 @@ user learns about the broken setup.
    [check-readiness](../check-readiness/SKILL.md) script:
    `dart run .agents/skills/check-readiness/tool/check.dart --android-cli-only`.
    If it fails, stop and tell the user what it printed.
-2. **Reuse a running emulator:** run `adb devices` (if `adb` is not on the
-   PATH, use `"$ANDROID_HOME/platform-tools/adb"`; if `ANDROID_HOME` is not
-   set, `android info sdk` prints the SDK path). If it lists
+2. **Reuse a running emulator:** run `adb devices`. If `adb` is not on the
+   PATH, use `"$ANDROID_HOME/platform-tools/adb"` here and in every later `adb`
+   command (if `ANDROID_HOME` is not set, `android info sdk` prints the SDK
+   path). If it lists
    `emulator-<port>    device`, note that serial, get its AVD name with
    `adb -s <serial> emu avd name`, run step 4 for that AVD, and then skip to 3a
    or 3b.
@@ -75,13 +76,19 @@ user learns about the broken setup.
    `SurfaceTexture` preview backend, you do not need an older API level (see
    3b). If the task needs an API level that no AVD has, stop and ask the user
    to create one (e.g., in Android Studio's Device Manager). A new AVD needs
-   `hw.camera.back` and `hw.camera.front` set to `emulated` (see step 4).
+   cameras (see step 4).
 4. **Check that the AVD has a camera:** run
-   `grep hw.camera ~/.android/avd/<avd>.avd/config.ini`. If `hw.camera.back`
-   and `hw.camera.front` are both `none`, stop: camera tests would pass without
-   testing anything. Ask the user to approve setting them to `emulated` in
-   that file (with the emulator stopped), or to use or create another AVD
-   (step 3). (A missing `hw.camera.back` means `emulated`.)
+   `grep hw.camera ~/.android/avd/<AVD ID>.avd/config.ini` (the AVD ID, e.g.
+   `Pixel_9`, not its display name). A missing `hw.camera.back` means
+   `emulated`, and a missing `hw.camera.front` means `none`.
+   - If both are `none`, stop: camera tests would pass without testing
+     anything.
+   - If either starts with `webcam`, stop: that camera is the user's real
+     webcam, which your screenshots would capture.
+
+   In either case, ask the user to approve setting them to `emulated` (or
+   `virtualscene` for the back camera) in that file, with the emulator
+   stopped, or to use or create another AVD (step 3).
 5. **Start it:** run `android emulator start --headless <avd>` (omit
    `--headless` if the user wants to watch) and note the serial it prints. If
    it fails, see [Troubleshooting](#4-troubleshooting).
@@ -127,8 +134,9 @@ Continue with the subsection that matches your task:
      `(cd example && flutter test integration_test -d <serial>)` instead.
 
    The full suite takes several minutes, so run it in the background and
-   check its output every 2 minutes. If no new test has started for 3
-   minutes, it is stuck: stop waiting and see
+   check its output every 2 minutes. The first build can take up to 10
+   minutes before any test starts. Once tests are running, if no new test
+   has started for 3 minutes, it is stuck: stop waiting and see
    [Troubleshooting](#4-troubleshooting). Also see Troubleshooting if you
    kill a run.
 3. **Report** each failing test and its error. Re-run each failure once with
@@ -251,8 +259,9 @@ for CameraX errors: run `adb -s <serial> logcat -c` before the test and search
   granted before the run (3a, step 1).
 - **logcat shows
   `Failed to close CameraDevice ... The camera is likely in a bad state`:**
-  the emulator's camera service is stuck, not the code under test. Stop and
-  start the emulator again (section 2, step 5), grant permissions, and rerun.
+  the emulator's camera service is stuck, not the code under test. If you
+  started the emulator, stop and start it again (section 2, step 5), grant
+  permissions, and rerun. Otherwise, ask the user before restarting it.
 - **You killed a test run, or the pre-commit analysis fails on files in
   `example/build/test/`:** delete `example/build/test/`. A killed run leaves
   generated test files there.
