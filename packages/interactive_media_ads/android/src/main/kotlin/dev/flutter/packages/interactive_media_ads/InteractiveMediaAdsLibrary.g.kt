@@ -1399,12 +1399,7 @@ abstract class PigeonApiAdsLoader(
       request: com.google.ads.interactivemedia.v3.api.AdsRequest
   )
 
-  /**
-   * Releases all resources held by this loader.
-   *
-   * See
-   * https://developers.google.com/interactive-media-ads/docs/sdks/android/client-side/api/reference/com/google/ads/interactivemedia/v3/api/AdsLoader#release().
-   */
+  /** Releases all resources used by this loader. */
   abstract fun release(pigeon_instance: com.google.ads.interactivemedia.v3.api.AdsLoader)
 
   companion object {
