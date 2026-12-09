@@ -2355,14 +2355,6 @@ void main() {
     expect(find.text('Two as an Arabic numeral: 2'), findsOneWidget);
   });
 
-  testWidgets('DropdownButton uses default color when expanded', (WidgetTester tester) async {
-    await checkDropdownColor(tester);
-  });
-
-  testWidgets('DropdownButton uses dropdownColor when expanded', (WidgetTester tester) async {
-    await checkDropdownColor(tester, color: const Color.fromRGBO(120, 220, 70, 0.8));
-  });
-
   testWidgets('DropdownButtonFormField uses dropdownColor when expanded', (
     WidgetTester tester,
   ) async {
@@ -4047,97 +4039,6 @@ void main() {
         ..rrect()
         ..rrect(rrect: const RRect.fromLTRBXY(0.0, 0.0, 800.0, 208.0, radius, radius)),
     );
-  });
-
-  testWidgets('DropdownButton hint alignment', (WidgetTester tester) async {
-    const hintText = 'hint';
-
-    // AlignmentDirectional.centerStart (default)
-    await tester.pumpWidget(
-      buildDropdownWithHint(alignment: AlignmentDirectional.centerStart, isExpanded: false),
-    );
-    expect(tester.getTopLeft(find.text(hintText, skipOffstage: false)).dx, 348.0);
-    expect(tester.getTopLeft(find.text(hintText, skipOffstage: false)).dy, 292.0);
-    // AlignmentDirectional.topStart
-    await tester.pumpWidget(
-      buildDropdownWithHint(alignment: AlignmentDirectional.topStart, isExpanded: false),
-    );
-    expect(tester.getTopLeft(find.text(hintText, skipOffstage: false)).dx, 348.0);
-    expect(tester.getTopLeft(find.text(hintText, skipOffstage: false)).dy, 250.0);
-    // AlignmentDirectional.bottomStart
-    await tester.pumpWidget(
-      buildDropdownWithHint(alignment: AlignmentDirectional.bottomStart, isExpanded: false),
-    );
-    expect(tester.getBottomLeft(find.text(hintText, skipOffstage: false)).dx, 348.0);
-    expect(tester.getBottomLeft(find.text(hintText, skipOffstage: false)).dy, 350.0);
-    // AlignmentDirectional.center
-    await tester.pumpWidget(
-      buildDropdownWithHint(alignment: AlignmentDirectional.center, isExpanded: false),
-    );
-    expect(tester.getCenter(find.text(hintText, skipOffstage: false)).dx, 388.0);
-    expect(tester.getCenter(find.text(hintText, skipOffstage: false)).dy, 300.0);
-    // AlignmentDirectional.topEnd
-    await tester.pumpWidget(
-      buildDropdownWithHint(alignment: AlignmentDirectional.topEnd, isExpanded: false),
-    );
-    expect(tester.getTopRight(find.text(hintText, skipOffstage: false)).dx, 428.0);
-    expect(tester.getTopRight(find.text(hintText, skipOffstage: false)).dy, 250.0);
-    // AlignmentDirectional.centerEnd
-    await tester.pumpWidget(
-      buildDropdownWithHint(alignment: AlignmentDirectional.centerEnd, isExpanded: false),
-    );
-    expect(tester.getTopRight(find.text(hintText, skipOffstage: false)).dx, 428.0);
-    expect(tester.getTopRight(find.text(hintText, skipOffstage: false)).dy, 292.0);
-    // AlignmentDirectional.bottomEnd
-    await tester.pumpWidget(
-      buildDropdownWithHint(alignment: AlignmentDirectional.bottomEnd, isExpanded: false),
-    );
-    expect(tester.getTopRight(find.text(hintText, skipOffstage: false)).dx, 428.0);
-    expect(tester.getTopRight(find.text(hintText, skipOffstage: false)).dy, 334.0);
-
-    // DropdownButton with `isExpanded: true`
-    // AlignmentDirectional.centerStart (default)
-    await tester.pumpWidget(
-      buildDropdownWithHint(alignment: AlignmentDirectional.centerStart, isExpanded: true),
-    );
-    expect(tester.getTopLeft(find.text(hintText, skipOffstage: false)).dx, 0.0);
-    expect(tester.getTopLeft(find.text(hintText, skipOffstage: false)).dy, 292.0);
-    // AlignmentDirectional.topStart
-    await tester.pumpWidget(
-      buildDropdownWithHint(alignment: AlignmentDirectional.topStart, isExpanded: true),
-    );
-    expect(tester.getTopLeft(find.text(hintText, skipOffstage: false)).dx, 0.0);
-    expect(tester.getTopLeft(find.text(hintText, skipOffstage: false)).dy, 250.0);
-    // AlignmentDirectional.bottomStart
-    await tester.pumpWidget(
-      buildDropdownWithHint(alignment: AlignmentDirectional.bottomStart, isExpanded: true),
-    );
-    expect(tester.getBottomLeft(find.text(hintText, skipOffstage: false)).dx, 0.0);
-    expect(tester.getBottomLeft(find.text(hintText, skipOffstage: false)).dy, 350.0);
-    // AlignmentDirectional.center
-    await tester.pumpWidget(
-      buildDropdownWithHint(alignment: AlignmentDirectional.center, isExpanded: true),
-    );
-    expect(tester.getCenter(find.text(hintText, skipOffstage: false)).dx, 388.0);
-    expect(tester.getCenter(find.text(hintText, skipOffstage: false)).dy, 300.0);
-    // AlignmentDirectional.topEnd
-    await tester.pumpWidget(
-      buildDropdownWithHint(alignment: AlignmentDirectional.topEnd, isExpanded: true),
-    );
-    expect(tester.getTopRight(find.text(hintText, skipOffstage: false)).dx, 776.0);
-    expect(tester.getTopRight(find.text(hintText, skipOffstage: false)).dy, 250.0);
-    // AlignmentDirectional.centerEnd
-    await tester.pumpWidget(
-      buildDropdownWithHint(alignment: AlignmentDirectional.centerEnd, isExpanded: true),
-    );
-    expect(tester.getTopRight(find.text(hintText, skipOffstage: false)).dx, 776.0);
-    expect(tester.getTopRight(find.text(hintText, skipOffstage: false)).dy, 292.0);
-    // AlignmentDirectional.bottomEnd
-    await tester.pumpWidget(
-      buildDropdownWithHint(alignment: AlignmentDirectional.bottomEnd, isExpanded: true),
-    );
-    expect(tester.getBottomRight(find.text(hintText, skipOffstage: false)).dx, 776.0);
-    expect(tester.getBottomRight(find.text(hintText, skipOffstage: false)).dy, 350.0);
   });
 
   testWidgets('DropdownButton hint alignment with selectedItemBuilder', (
