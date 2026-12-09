@@ -3,18 +3,11 @@
 // found in the LICENSE file.
 
 import 'dart:math' as math;
-import 'dart:ui';
 
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoScrollbar;
-import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride, kIsWeb;
-import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'dropdown_button_tester.dart';
-import 'feedback_tester.dart';
-import 'semantics_tester.dart';
 
 // TODO(navaronbracke): move remaining DropdownButton tests into this file
 
@@ -376,4 +369,121 @@ void main() {
       expect(disabledRichText.text.style!.color, Colors.yellow);
     },
   );
+
+  testWidgets('DropdownButton must fit within the screen', (WidgetTester tester) async {
+    // In all of the tests that follow we're assuming that the dropdown menu
+    // is horizontally aligned with the center of the dropdown button and padded
+    // on the top, left, and right.
+    const buttonPadding = EdgeInsets.only(top: 8.0, left: 16.0, right: 24.0);
+
+    Rect getExpandedButtonRect() {
+      final RenderBox box = tester.renderObject<RenderBox>(find.byType(dropdownButtonType));
+      final Rect buttonRect = box.localToGlobal(Offset.zero) & box.size;
+      return buttonPadding.inflateRect(buttonRect);
+    }
+
+    late Rect buttonRect;
+    late Rect menuRect;
+
+    Future<void> popUpAndDown(Widget frame) async {
+      await tester.pumpWidget(frame);
+      await tester.tap(find.byType(dropdownButtonType));
+      await tester.pumpAndSettle();
+      menuRect = getMenuRect(tester);
+      buttonRect = getExpandedButtonRect();
+      await tester.tap(find.byType(dropdownButtonType, skipOffstage: false), warnIfMissed: false);
+    }
+
+    // Dropdown button is along the top of the app. The top of the menu is
+    // aligned with the top of the expanded button and shifted horizontally
+    // so that it fits within the frame.
+
+    await popUpAndDown(
+      buildFrame(
+        dropdownAlignment: Alignment.topLeft,
+        child: buildDropdownButton(initialValue: menuItems.last, onChanged: onChanged),
+      ),
+    );
+    expect(menuRect.topLeft, Offset.zero);
+    expect(menuRect.topRight, Offset(menuRect.width, 0.0));
+
+    await popUpAndDown(
+      buildFrame(
+        dropdownAlignment: Alignment.topCenter,
+        child: buildDropdownButton(initialValue: menuItems.last, onChanged: onChanged),
+      ),
+    );
+    expect(menuRect.topLeft, Offset(buttonRect.left, 0.0));
+    expect(menuRect.topRight, Offset(buttonRect.right, 0.0));
+
+    await popUpAndDown(
+      buildFrame(
+        dropdownAlignment: Alignment.topRight,
+        child: buildDropdownButton(initialValue: menuItems.last, onChanged: onChanged),
+      ),
+    );
+    expect(menuRect.topLeft, Offset(800.0 - menuRect.width, 0.0));
+    expect(menuRect.topRight, const Offset(800.0, 0.0));
+
+    // Dropdown button is along the middle of the app. The top of the menu is
+    // aligned with the top of the expanded button (because the 1st item
+    // is selected) and shifted horizontally so that it fits within the frame.
+
+    await popUpAndDown(
+      buildFrame(
+        dropdownAlignment: Alignment.centerLeft,
+        child: buildDropdownButton(initialValue: menuItems.first, onChanged: onChanged),
+      ),
+    );
+    expect(menuRect.topLeft, Offset(0.0, buttonRect.top));
+    expect(menuRect.topRight, Offset(menuRect.width, buttonRect.top));
+
+    await popUpAndDown(
+      buildFrame(
+        child: buildDropdownButton(initialValue: menuItems.first, onChanged: onChanged),
+      ),
+    );
+    expect(menuRect.topLeft, buttonRect.topLeft);
+    expect(menuRect.topRight, buttonRect.topRight);
+
+    await popUpAndDown(
+      buildFrame(
+        dropdownAlignment: Alignment.centerRight,
+        child: buildDropdownButton(initialValue: menuItems.first, onChanged: onChanged),
+      ),
+    );
+    expect(menuRect.topLeft, Offset(800.0 - menuRect.width, buttonRect.top));
+    expect(menuRect.topRight, Offset(800.0, buttonRect.top));
+
+    // Dropdown button is along the bottom of the app. The bottom of the menu is
+    // aligned with the bottom of the expanded button and shifted horizontally
+    // so that it fits within the frame.
+
+    await popUpAndDown(
+      buildFrame(
+        dropdownAlignment: Alignment.bottomLeft,
+        child: buildDropdownButton(initialValue: menuItems.first, onChanged: onChanged),
+      ),
+    );
+    expect(menuRect.bottomLeft, const Offset(0.0, 600.0));
+    expect(menuRect.bottomRight, Offset(menuRect.width, 600.0));
+
+    await popUpAndDown(
+      buildFrame(
+        dropdownAlignment: Alignment.bottomCenter,
+        child: buildDropdownButton(initialValue: menuItems.first, onChanged: onChanged),
+      ),
+    );
+    expect(menuRect.bottomLeft, Offset(buttonRect.left, 600.0));
+    expect(menuRect.bottomRight, Offset(buttonRect.right, 600.0));
+
+    await popUpAndDown(
+      buildFrame(
+        dropdownAlignment: Alignment.bottomRight,
+        child: buildDropdownButton(initialValue: menuItems.first, onChanged: onChanged),
+      ),
+    );
+    expect(menuRect.bottomLeft, Offset(800.0 - menuRect.width, 600.0));
+    expect(menuRect.bottomRight, const Offset(800.0, 600.0));
+  });
 }
