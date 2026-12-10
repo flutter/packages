@@ -1002,6 +1002,13 @@ class _PopupMenuRoute<T> extends PopupRoute<T> {
     return super.createAnimation();
   }
 
+  /// Updates [popUpAnimationStyle] while this route is showing.
+  ///
+  /// Applies the new durations and curves to the route's animation. If the
+  /// route is in the middle of a transition and the new style removes that
+  /// transition's duration, the transition completes immediately.
+  ///
+  /// Does nothing if the route has already been disposed.
   void updatePopUpAnimationStyle(AnimationStyle? style) {
     if (_isDisposed) {
       return;
