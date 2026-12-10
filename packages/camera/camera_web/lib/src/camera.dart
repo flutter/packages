@@ -273,9 +273,36 @@ class Camera {
     canvas.context2D.drawImage(videoElement, 0, 0, videoWidth.toDouble(), videoHeight.toDouble());
 
     final blobCompleter = Completer<web.Blob>();
-    final web.BlobCallback callback = (web.Blob blob) {
-      blobCompleter.complete(blob);
-    }.toJS;
+    final int? quality = jpegImageQuality;
+    if (videoWidth == 0 || videoHeight == 0) {
+      blobCompleter.completeError(
+        CameraWebException(
+          textureId,
+          CameraErrorCode.unknown,
+          'Failed to capture image: video has no dimensions.',
+        ),
+      );
+    } else {
+      final web.BlobCallback callback = (web.Blob? blob) {
+        if (blob == null) {
+          blobCompleter.completeError(
+            CameraWebException(
+              textureId,
+              CameraErrorCode.unknown,
+              'Failed to capture image blob.',
+            ),
+          );
+        } else {
+          blobCompleter.complete(blob);
+        }
+      }.toJS;
+
+      if (quality != null) {
+        canvas.toBlob(callback, 'image/jpeg', (quality / 100).toJS);
+      } else {
+        canvas.toBlob(callback, 'image/jpeg');
+      }
+    }
     final int? quality = jpegImageQuality;
     if (quality != null) {
       canvas.toBlob(callback, 'image/jpeg', (quality / 100).toJS);
