@@ -12,12 +12,10 @@ library;
 // See https://github.com/flutter/packages/pull/12782
 // See https://github.com/flutter/flutter/issues/192412
 
-// Instead of adding new tests in this file,
-// move them to
+// Instead of adding new tests in this file, add them to
 // 'packages/material_ui/test/dropdown_button_test.dart'
 // or 'packages/material_ui/test/dropdown_button_form_field_test.dart'
 // or 'packages/material_ui/test/dropdown_menu_item_test.dart'
-// or 'packages/material_ui/test/dropdown_menu_form_field_test.dart'
 
 import 'dart:math' as math;
 import 'dart:ui';
