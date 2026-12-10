@@ -7,7 +7,7 @@ import 'dart:math' as math;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'dropdown_button_tester.dart';
+import 'dropdown_button_test_utils.dart';
 
 // TODO(navaronbracke): move remaining DropdownButton tests into this file
 
