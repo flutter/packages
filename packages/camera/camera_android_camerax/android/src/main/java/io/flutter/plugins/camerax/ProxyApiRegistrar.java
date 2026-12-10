@@ -348,6 +348,12 @@ public class ProxyApiRegistrar extends CameraXLibraryPigeonProxyApiRegistrar {
 
   @NonNull
   @Override
+  public PigeonApiImageStreamAnalyzer getPigeonApiImageStreamAnalyzer() {
+    return new ImageStreamAnalyzerProxyApi(this);
+  }
+
+  @NonNull
+  @Override
   public PigeonApiCameraStateStateError getPigeonApiCameraStateStateError() {
     return new CameraStateStateErrorProxyApi(this);
   }

@@ -14,6 +14,8 @@ import androidx.camera.camera2.interop.ExperimentalCamera2Interop;
 import androidx.camera.core.ImageAnalysis;
 import androidx.camera.core.resolutionselector.ResolutionSelector;
 import androidx.core.content.ContextCompat;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * ProxyApi implementation for {@link ImageAnalysis}. This class may handle instantiating native
@@ -22,6 +24,8 @@ import androidx.core.content.ContextCompat;
  */
 class ImageAnalysisProxyApi extends PigeonApiImageAnalysis {
   static final long CLEAR_FINALIZED_WEAK_REFERENCES_INTERVAL_FOR_IMAGE_ANALYSIS = 1000;
+
+  @Nullable private ExecutorService imageStreamExecutor;
 
   // Range<?> is defined as Range<Integer> in pigeon.
   @SuppressWarnings("unchecked")
@@ -75,8 +79,23 @@ class ImageAnalysisProxyApi extends PigeonApiImageAnalysis {
   }
 
   @Override
+  public void setImageStreamAnalyzer(
+      ImageAnalysis pigeonInstance,
+      @NonNull ImageStreamAnalyzerProxyApi.ImageStreamAnalyzer analyzer) {
+    if (imageStreamExecutor != null) {
+      imageStreamExecutor.shutdown();
+    }
+    imageStreamExecutor = Executors.newSingleThreadExecutor();
+    pigeonInstance.setAnalyzer(imageStreamExecutor, analyzer);
+  }
+
+  @Override
   public void clearAnalyzer(ImageAnalysis pigeonInstance) {
     pigeonInstance.clearAnalyzer();
+    if (imageStreamExecutor != null) {
+      imageStreamExecutor.shutdown();
+      imageStreamExecutor = null;
+    }
     getPigeonRegistrar()
         .getInstanceManager()
         .setClearFinalizedWeakReferencesInterval(

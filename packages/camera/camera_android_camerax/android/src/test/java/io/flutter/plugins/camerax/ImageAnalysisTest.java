@@ -94,6 +94,20 @@ public class ImageAnalysisTest {
   }
 
   @Test
+  public void
+      setImageStreamAnalyzer_makesCallToSetAnalyzerWithBackgroundExecutorOnExpectedInstance() {
+    final PigeonApiImageAnalysis api = new TestProxyApiRegistrar().getPigeonApiImageAnalysis();
+
+    final ImageAnalysis instance = mock(ImageAnalysis.class);
+    final ImageStreamAnalyzerProxyApi.ImageStreamAnalyzer analyzer =
+        mock(ImageStreamAnalyzerProxyApi.ImageStreamAnalyzer.class);
+
+    api.setImageStreamAnalyzer(instance, analyzer);
+
+    verify(instance).setAnalyzer(any(Executor.class), eq(analyzer));
+  }
+
+  @Test
   public void clearAnalyzer_makesCallToClearAnalyzerOnExpectedImageAnalysisInstance() {
     final PigeonApiImageAnalysis api = new TestProxyApiRegistrar().getPigeonApiImageAnalysis();
 
