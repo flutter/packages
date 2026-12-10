@@ -459,6 +459,23 @@ void main() {
         );
       });
 
+      MagnifierInfo magnifierInfoOnLineBelow(double dx) {
+        const lineShift = Offset(0, 50);
+        return MagnifierInfo(
+          currentLineBoundaries: reasonableTextField.shift(lineShift),
+          fieldBounds: reasonableTextField.inflate(farFromLine * 2),
+          caretRect: reasonableTextField.shift(lineShift),
+          globalGesturePosition: Offset(dx, reasonableTextField.center.dy + lineShift.dy),
+        );
+      }
+
+      Duration getPositionAnimationDuration(WidgetTester tester) {
+        final AnimatedPositioned animatedPositioned = tester.firstWidget(
+          find.byType(AnimatedPositioned),
+        );
+        return animatedPositioned.duration;
+      }
+
       testWidgets('should not animate when reappearing on a different line', (
         WidgetTester tester,
       ) async {
@@ -466,28 +483,170 @@ void main() {
         final BuildContext context = tester.firstElement(find.byType(Placeholder));
 
         final magnifierInfo = ValueNotifier<MagnifierInfo>(
-          magnifierInfoWithGestureAt(reasonableTextField.right + farFromLine),
+          magnifierInfoWithGestureAt(reasonableTextField.center.dx),
         );
         addTearDown(magnifierInfo.dispose);
 
         await showMagnifier(context, tester, magnifierInfo);
+        expect(find.byType(Magnifier), findsOneWidget);
+
+        magnifierInfo.value = magnifierInfoWithGestureAt(reasonableTextField.right + farFromLine);
+        await tester.pump();
         expect(find.byType(Magnifier), findsNothing);
 
         // Come back to a line further down.
-        const lineShift = Offset(0, 50);
-        magnifierInfo.value = MagnifierInfo(
-          currentLineBoundaries: reasonableTextField.shift(lineShift),
-          fieldBounds: reasonableTextField.inflate(farFromLine * 2),
-          caretRect: reasonableTextField.shift(lineShift),
-          globalGesturePosition: reasonableTextField.center + lineShift,
-        );
+        magnifierInfo.value = magnifierInfoOnLineBelow(reasonableTextField.center.dx);
         await tester.pump();
 
         expect(find.byType(Magnifier), findsOneWidget);
-        final AnimatedPositioned animatedPositioned = tester.firstWidget(
-          find.byType(AnimatedPositioned),
+        expect(getPositionAnimationDuration(tester), Duration.zero);
+      });
+
+      testWidgets('should stop animating a jump between lines when hidden', (
+        WidgetTester tester,
+      ) async {
+        await tester.pumpWidget(const MaterialApp(home: Placeholder()));
+        final BuildContext context = tester.firstElement(find.byType(Placeholder));
+
+        final magnifierInfo = ValueNotifier<MagnifierInfo>(
+          magnifierInfoWithGestureAt(reasonableTextField.center.dx),
         );
-        expect(animatedPositioned.duration, Duration.zero);
+        addTearDown(magnifierInfo.dispose);
+
+        await showMagnifier(context, tester, magnifierInfo);
+
+        // Jump to the line below, which animates.
+        magnifierInfo.value = magnifierInfoOnLineBelow(reasonableTextField.center.dx);
+        await tester.pump();
+        expect(
+          getPositionAnimationDuration(tester),
+          TextMagnifier.jumpBetweenLinesAnimationDuration,
+        );
+
+        // Hide and come back on the same line before the jump animation is over.
+        magnifierInfo.value = magnifierInfoOnLineBelow(reasonableTextField.right + farFromLine);
+        await tester.pump();
+        expect(find.byType(Magnifier), findsNothing);
+
+        magnifierInfo.value = magnifierInfoOnLineBelow(reasonableTextField.center.dx);
+        await tester.pump();
+        expect(find.byType(Magnifier), findsOneWidget);
+        expect(getPositionAnimationDuration(tester), Duration.zero);
+      });
+
+      testWidgets('should hide when hidden through the controller', (WidgetTester tester) async {
+        await tester.pumpWidget(const MaterialApp(home: Placeholder()));
+        final BuildContext context = tester.firstElement(find.byType(Placeholder));
+
+        final magnifierInfo = ValueNotifier<MagnifierInfo>(
+          magnifierInfoWithGestureAt(reasonableTextField.center.dx),
+        );
+        addTearDown(magnifierInfo.dispose);
+
+        await showMagnifier(context, tester, magnifierInfo);
+        expect(magnifierController.shown, isTrue);
+        expect(find.byType(Magnifier), findsOneWidget);
+
+        await magnifierController.hide(removeFromOverlay: false);
+        await tester.pump();
+        expect(magnifierController.shown, isFalse);
+        expect(find.byType(Magnifier), findsNothing);
+
+        magnifierInfo.value = magnifierInfoWithGestureAt(reasonableTextField.right + farFromLine);
+        await tester.pump();
+        expect(magnifierController.shown, isFalse);
+        expect(find.byType(Magnifier), findsNothing);
+      });
+
+      testWidgets('should hide and reappear without a controller', (WidgetTester tester) async {
+        await tester.pumpWidget(const MaterialApp(home: Placeholder()));
+        final BuildContext context = tester.firstElement(find.byType(Placeholder));
+
+        final magnifierInfo = ValueNotifier<MagnifierInfo>(
+          magnifierInfoWithGestureAt(reasonableTextField.center.dx),
+        );
+        addTearDown(magnifierInfo.dispose);
+
+        magnifierController.show(
+          context: context,
+          builder: (_) => TextMagnifier(magnifierInfo: magnifierInfo),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(Magnifier), findsOneWidget);
+        expect(magnifierController.animationController, isNull);
+
+        magnifierInfo.value = magnifierInfoWithGestureAt(reasonableTextField.right + farFromLine);
+        await tester.pump();
+        expect(find.byType(TextMagnifier), findsOneWidget);
+        expect(find.byType(Magnifier), findsNothing);
+
+        magnifierInfo.value = magnifierInfoWithGestureAt(reasonableTextField.right);
+        await tester.pump();
+        expect(find.byType(Magnifier), findsOneWidget);
+      });
+
+      testWidgets('should move to a new controller', (WidgetTester tester) async {
+        await tester.pumpWidget(const MaterialApp(home: Placeholder()));
+        final BuildContext context = tester.firstElement(find.byType(Placeholder));
+
+        final magnifierInfo = ValueNotifier<MagnifierInfo>(
+          magnifierInfoWithGestureAt(reasonableTextField.center.dx),
+        );
+        addTearDown(magnifierInfo.dispose);
+
+        final otherController = MagnifierController();
+        var currentController = magnifierController;
+        magnifierController.show(
+          context: context,
+          builder: (_) =>
+              TextMagnifier(controller: currentController, magnifierInfo: magnifierInfo),
+        );
+        await tester.pumpAndSettle();
+        expect(magnifierController.animationController, isNotNull);
+
+        currentController = otherController;
+        magnifierController.overlayEntry!.markNeedsBuild();
+        await tester.pump();
+        expect(magnifierController.animationController, isNull);
+        expect(otherController.animationController, isNotNull);
+
+        magnifierInfo.value = magnifierInfoWithGestureAt(reasonableTextField.right + farFromLine);
+        await tester.pump();
+        expect(find.byType(Magnifier), findsNothing);
+        expect(otherController.animationController!.isDismissed, isTrue);
+      });
+
+      testWidgets('should not detach a newer magnifier from the controller', (
+        WidgetTester tester,
+      ) async {
+        await tester.pumpWidget(const MaterialApp(home: Placeholder()));
+        final BuildContext context = tester.firstElement(find.byType(Placeholder));
+
+        final magnifierInfo = ValueNotifier<MagnifierInfo>(
+          magnifierInfoWithGestureAt(reasonableTextField.center.dx),
+        );
+        addTearDown(magnifierInfo.dispose);
+
+        await showMagnifier(context, tester, magnifierInfo);
+        final AnimationController? firstAnimationController =
+            magnifierController.animationController;
+        expect(firstAnimationController, isNotNull);
+
+        // Replace the magnifier. The new one attaches to the controller before
+        // the old one is disposed.
+        await showMagnifier(context, tester, magnifierInfo);
+        expect(magnifierController.animationController, isNotNull);
+        expect(magnifierController.animationController, isNot(firstAnimationController));
+        expect(magnifierController.shown, isTrue);
+
+        magnifierInfo.value = magnifierInfoWithGestureAt(reasonableTextField.right + farFromLine);
+        await tester.pump();
+        expect(magnifierController.shown, isFalse);
+
+        // Disposing the magnifier detaches it from the controller.
+        magnifierController.removeFromOverlay();
+        await tester.pump();
+        expect(magnifierController.animationController, isNull);
       });
     });
 

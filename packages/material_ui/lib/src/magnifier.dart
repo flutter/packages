@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 
 /// A [Magnifier] positioned by rules dictated by the native Android magnifier.
 ///
@@ -113,7 +114,8 @@ class _TextMagnifierState extends State<TextMagnifier> with SingleTickerProvider
   @override
   void initState() {
     super.initState();
-    _visibilityController = AnimationController(vsync: this, duration: Duration.zero);
+    _visibilityController = AnimationController(vsync: this, duration: Duration.zero)
+      ..addListener(_handleVisibilityChanged);
     widget.controller?.animationController = _visibilityController;
     widget.magnifierInfo.addListener(_determineMagnifierPositionAndFocalPoint);
   }
@@ -125,6 +127,25 @@ class _TextMagnifierState extends State<TextMagnifier> with SingleTickerProvider
     widget.magnifierInfo.removeListener(_determineMagnifierPositionAndFocalPoint);
     _positionShouldBeAnimatedTimer?.cancel();
     super.dispose();
+  }
+
+  // Rebuilds when the magnifier is hidden or shown, including when that is done
+  // through [TextMagnifier.controller].
+  void _handleVisibilityChanged() {
+    if (!mounted) {
+      return;
+    }
+    // The magnifier can be hidden in the middle of a frame, for example when
+    // the text field that owns it is disposed. Rebuild once the frame is done.
+    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          setState(() {});
+        }
+      }, debugLabel: 'TextMagnifier.visibility');
+      return;
+    }
+    setState(() {});
   }
 
   void _detachFromController(MagnifierController? controller) {
@@ -171,10 +192,9 @@ class _TextMagnifierState extends State<TextMagnifier> with SingleTickerProvider
       if (!_isHidden) {
         // A hidden magnifier has no jump between lines to animate.
         _positionShouldBeAnimatedTimer?.cancel();
-        setState(() {
-          _positionShouldBeAnimatedTimer = null;
-          _visibilityController.reverse();
-        });
+        _positionShouldBeAnimatedTimer = null;
+        // Rebuilds through _handleVisibilityChanged.
+        _visibilityController.reverse();
       }
       return;
     }
