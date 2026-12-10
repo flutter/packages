@@ -391,12 +391,16 @@ class _HelperErrorState extends State<_HelperError> with SingleTickerProviderSta
 
   Widget _buildHelper() {
     assert(widget.helper != null || widget.helperText != null);
+    Widget? helper = widget.helper;
+    if (helper != null && widget.helperStyle != null) {
+      helper = DefaultTextStyle(style: widget.helperStyle!, child: helper);
+    }
     return Semantics(
       container: true,
       child: FadeTransition(
         opacity: Tween<double>(begin: 1.0, end: 0.0).animate(_controller),
         child:
-            widget.helper ??
+            helper ??
             Text(
               widget.helperText!,
               style: widget.helperStyle,

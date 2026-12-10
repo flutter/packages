@@ -1,0 +1,2 @@
+changelog: Fixes custom `InputDecoration.helper` widgets not inheriting the helper text style.
+version: patch
