@@ -1001,7 +1001,7 @@ void main() {
       await tester.pump();
       expect(
         tester.getRect(findMenuScope),
-        equals(const Rect.fromLTRB(526.0, 214.0, 800.0, 326.0)),
+        equals(const Rect.fromLTRB(518.0, 214.0, 792.0, 326.0)),
       );
     });
 
@@ -1029,7 +1029,7 @@ void main() {
       await tester.pump();
       expect(
         tester.getRect(findMenuScope),
-        equals(const Rect.fromLTRB(526.0, 214.0, 800.0, 326.0)),
+        equals(const Rect.fromLTRB(518.0, 214.0, 792.0, 326.0)),
       );
     });
 
@@ -3661,7 +3661,7 @@ void main() {
         equals(const <Rect>[
           Rect.fromLTRB(4.0, 0.0, 112.0, 48.0),
           Rect.fromLTRB(112.0, 0.0, 220.0, 48.0),
-          Rect.fromLTRB(86.0, 104.0, 300.0, 152.0),
+          Rect.fromLTRB(78.0, 104.0, 292.0, 152.0),
           Rect.fromLTRB(220.0, 0.0, 328.0, 48.0),
           Rect.fromLTRB(328.0, 0.0, 506.0, 48.0),
         ]),
@@ -3754,7 +3754,7 @@ void main() {
         equals(const <Rect>[
           Rect.fromLTRB(188.0, 0.0, 296.0, 48.0),
           Rect.fromLTRB(80.0, 0.0, 188.0, 48.0),
-          Rect.fromLTRB(0.0, 104.0, 214.0, 152.0),
+          Rect.fromLTRB(8.0, 104.0, 222.0, 152.0),
           Rect.fromLTRB(-28.0, 0.0, 80.0, 48.0),
           Rect.fromLTRB(-206.0, 0.0, -28.0, 48.0),
         ]),
@@ -3832,10 +3832,10 @@ void main() {
       expect(
         collectSubmenuRects(),
         equals(const <Rect>[
-          Rect.fromLTRB(0.0, 48.0, 256.0, 112.0),
-          Rect.fromLTRB(266.0, 48.0, 522.0, 112.0),
-          Rect.fromLTRB(522.0, 48.0, 778.0, 112.0),
-          Rect.fromLTRB(256.0, 48.0, 512.0, 112.0),
+          Rect.fromLTRB(8.0, 48.0, 264.0, 112.0),
+          Rect.fromLTRB(274.0, 48.0, 530.0, 112.0),
+          Rect.fromLTRB(530.0, 48.0, 786.0, 112.0),
+          Rect.fromLTRB(264.0, 48.0, 520.0, 112.0),
         ]),
       );
     });
@@ -3911,10 +3911,10 @@ void main() {
       expect(
         collectSubmenuRects(),
         equals(const <Rect>[
-          Rect.fromLTRB(544.0, 48.0, 800.0, 112.0),
-          Rect.fromLTRB(278.0, 48.0, 534.0, 112.0),
-          Rect.fromLTRB(22.0, 48.0, 278.0, 112.0),
-          Rect.fromLTRB(288.0, 48.0, 544.0, 112.0),
+          Rect.fromLTRB(536.0, 48.0, 792.0, 112.0),
+          Rect.fromLTRB(270.0, 48.0, 526.0, 112.0),
+          Rect.fromLTRB(14.0, 48.0, 270.0, 112.0),
+          Rect.fromLTRB(280.0, 48.0, 536.0, 112.0),
         ]),
       );
     });
@@ -3960,7 +3960,7 @@ void main() {
 
       expect(find.byType(MenuItemButton), findsNWidgets(1));
       // Test the default offset (0, 0) vertical position.
-      expect(collectSubmenuRects(), equals(const <Rect>[Rect.fromLTRB(0.0, 488.0, 122.0, 552.0)]));
+      expect(collectSubmenuRects(), equals(const <Rect>[Rect.fromLTRB(8.0, 488.0, 130.0, 552.0)]));
     });
 
     testWidgets(
@@ -4007,7 +4007,7 @@ void main() {
         // Test the offset (0, 50) vertical position.
         expect(
           collectSubmenuRects(),
-          equals(const <Rect>[Rect.fromLTRB(0.0, 438.0, 122.0, 502.0)]),
+          equals(const <Rect>[Rect.fromLTRB(8.0, 438.0, 130.0, 502.0)]),
         );
       },
     );
@@ -7048,7 +7048,181 @@ void main() {
     controller.open();
     await tester.pump();
 
-    expect(tester.getRect(findMenuPanels()).width, 800.0 - reservedPadding.horizontal);
+    final Rect panel = tester.getRect(findMenuPanels());
+    expect(panel.width, 800.0 - reservedPadding.horizontal);
+    // The padding is applied on both sides of the menu, not only to its size.
+    expect(panel.left, 13.0);
+    expect(panel.right, 800.0 - 13.0);
+  });
+
+  group('reservedPadding is measured from the edge of the safe area', () {
+    // Regression tests for https://github.com/flutter/flutter/issues/194952.
+
+    // A view with top and bottom padding, like a phone with a notch and a home
+    // indicator.
+    const viewSize = Size(402, 874);
+    const viewPadding = FakeViewPadding(top: 62, bottom: 34);
+    const safeArea = Rect.fromLTRB(0, 62, 402, 840);
+
+    // Opens a menu that is taller than the safe area, anchored at `alignment`.
+    Future<Rect> openTallMenu(
+      WidgetTester tester, {
+      required AlignmentGeometry alignment,
+      EdgeInsetsGeometry? reservedPadding,
+      TextDirection textDirection = TextDirection.ltr,
+    }) async {
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.physicalSize = viewSize;
+      tester.view.padding = viewPadding;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Directionality(
+            textDirection: textDirection,
+            child: Scaffold(
+              appBar: AppBar(),
+              body: Align(
+                alignment: alignment,
+                child: MenuAnchor(
+                  controller: controller,
+                  reservedPadding: reservedPadding,
+                  menuChildren: <Widget>[
+                    for (int i = 0; i < 100; i++)
+                      MenuItemButton(onPressed: () {}, child: Text('Item $i')),
+                  ],
+                  child: const SizedBox(width: 100, height: 40),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      controller.open();
+      await tester.pumpAndSettle();
+      return tester.getRect(findMenuPanels());
+    }
+
+    testWidgets('left', (WidgetTester tester) async {
+      final Rect menu = await openTallMenu(
+        tester,
+        alignment: Alignment.topLeft,
+        reservedPadding: const EdgeInsets.only(left: 64),
+      );
+      expect(menu.left, safeArea.left + 64);
+      expect(menu.top, safeArea.top);
+      expect(menu.bottom, safeArea.bottom);
+    });
+
+    testWidgets('right', (WidgetTester tester) async {
+      final Rect menu = await openTallMenu(
+        tester,
+        alignment: Alignment.topRight,
+        reservedPadding: const EdgeInsets.only(right: 64),
+      );
+      expect(menu.right, safeArea.right - 64);
+      expect(menu.top, safeArea.top);
+      expect(menu.bottom, safeArea.bottom);
+    });
+
+    testWidgets('bottom', (WidgetTester tester) async {
+      final Rect menu = await openTallMenu(
+        tester,
+        alignment: Alignment.topCenter,
+        reservedPadding: const EdgeInsets.only(bottom: 64),
+      );
+      expect(menu.top, safeArea.top);
+      expect(menu.bottom, safeArea.bottom - 64);
+    });
+
+    testWidgets('default', (WidgetTester tester) async {
+      final Rect menu = await openTallMenu(tester, alignment: Alignment.topCenter);
+      const defaultReservedPadding = 8.0; // See _kMenuViewPadding.
+      expect(menu.top, safeArea.top + defaultReservedPadding);
+      expect(menu.bottom, safeArea.bottom - defaultReservedPadding);
+    });
+
+    testWidgets('directional padding is resolved with the text direction', (
+      WidgetTester tester,
+    ) async {
+      final Rect menu = await openTallMenu(
+        tester,
+        alignment: AlignmentDirectional.topStart,
+        reservedPadding: const EdgeInsetsDirectional.only(start: 64),
+        textDirection: TextDirection.rtl,
+      );
+      expect(menu.right, safeArea.right - 64);
+    });
+  });
+
+  testWidgets('reservedPadding does not offset a menu that follows a LayerLink', (
+    WidgetTester tester,
+  ) async {
+    final contentKey = UniqueKey();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: MenuAnchor(
+              controller: controller,
+              layerLink: LayerLink(),
+              menuChildren: <Widget>[
+                MenuItemButton(onPressed: () {}, child: const Text('Button 1')),
+              ],
+              builder: (BuildContext context, MenuController controller, Widget? child) {
+                return SizedBox(key: contentKey, width: 100, height: 100);
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+
+    controller.open();
+    await tester.pumpAndSettle();
+
+    final Rect menu = tester.getRect(findMenuPanels());
+    final Rect content = tester.getRect(find.byKey(contentKey));
+    expect(menu.left, content.left);
+    expect(menu.top, content.bottom);
+  });
+
+  testWidgets('Menu is laid out again when the view padding changes while it is open', (
+    WidgetTester tester,
+  ) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(800, 600);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Material(
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: MenuAnchor(
+              controller: controller,
+              menuChildren: <Widget>[
+                for (int i = 0; i < 100; i++)
+                  MenuItemButton(onPressed: () {}, child: Text('Item $i')),
+              ],
+              child: const SizedBox(width: 100, height: 40),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    controller.open();
+    await tester.pumpAndSettle();
+
+    const defaultReservedPadding = 8.0; // See _kMenuViewPadding.
+    expect(tester.getRect(findMenuPanels()).bottom, 600.0 - defaultReservedPadding);
+
+    tester.view.padding = const FakeViewPadding(bottom: 100);
+    await tester.pumpAndSettle();
+
+    expect(tester.getRect(findMenuPanels()).bottom, 500.0 - defaultReservedPadding);
   });
 
   testWidgets('MenuAcceleratorLabel does not crash at zero area', (WidgetTester tester) async {
