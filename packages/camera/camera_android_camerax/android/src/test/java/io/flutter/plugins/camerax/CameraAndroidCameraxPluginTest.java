@@ -216,7 +216,7 @@ public class CameraAndroidCameraxPluginTest {
   }
 
   @Test
-  public void onDetachedFromEngine_shutsDownActiveImageStreamExecutors() {
+  public void onDetachedFromEngine_releasesRegistrarResourcesAndClearsRegistrar() {
     when(flutterPluginBinding.getBinaryMessenger()).thenReturn(mock(BinaryMessenger.class));
     when(flutterPluginBinding.getApplicationContext()).thenReturn(mock(Context.class));
     when(flutterPluginBinding.getTextureRegistry()).thenReturn(mock(TextureRegistry.class));
@@ -224,27 +224,14 @@ public class CameraAndroidCameraxPluginTest {
     final CameraAndroidCameraxPlugin plugin = new CameraAndroidCameraxPlugin();
     plugin.onAttachedToEngine(flutterPluginBinding);
     assertNotNull(plugin.proxyApiRegistrar);
-
-    final androidx.camera.core.ImageAnalysis mockImageAnalysis =
-        mock(androidx.camera.core.ImageAnalysis.class);
-    final ImageStreamAnalyzerProxyApi.ImageStreamAnalyzer mockAnalyzer =
-        mock(ImageStreamAnalyzerProxyApi.ImageStreamAnalyzer.class);
-    final org.mockito.ArgumentCaptor<java.util.concurrent.Executor> executorCaptor =
-        org.mockito.ArgumentCaptor.forClass(java.util.concurrent.Executor.class);
-
-    plugin
-        .proxyApiRegistrar
-        .getPigeonApiImageAnalysis()
-        .setImageStreamAnalyzer(mockImageAnalysis, mockAnalyzer);
-    org.mockito.Mockito.verify(mockImageAnalysis)
-        .setAnalyzer(executorCaptor.capture(), org.mockito.Mockito.eq(mockAnalyzer));
-    final java.util.concurrent.ExecutorService executorService =
-        (java.util.concurrent.ExecutorService) executorCaptor.getValue();
+    final ProxyApiRegistrar registrarSpy = org.mockito.Mockito.spy(plugin.proxyApiRegistrar);
+    plugin.proxyApiRegistrar = registrarSpy;
 
     plugin.onDetachedFromEngine(flutterPluginBinding);
 
-    org.mockito.Mockito.verify(mockImageAnalysis).clearAnalyzer();
-    assertTrue(executorService.isShutdown());
+    org.mockito.Mockito.verify(registrarSpy).setIgnoreCallsToDart(true);
+    org.mockito.Mockito.verify(registrarSpy).tearDown();
+    org.mockito.Mockito.verify(registrarSpy).releaseResources();
     assertNull(plugin.proxyApiRegistrar);
   }
 }

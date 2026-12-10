@@ -123,6 +123,28 @@ public class ImageAnalysisTest {
   }
 
   @Test
+  public void releaseResources_clearsAnalyzersAndShutsDownActiveImageStreamExecutors() {
+    final TestProxyApiRegistrar registrar = new TestProxyApiRegistrar();
+    final PigeonApiImageAnalysis api = registrar.getPigeonApiImageAnalysis();
+
+    final ImageAnalysis instance = mock(ImageAnalysis.class);
+    final ImageStreamAnalyzerProxyApi.ImageStreamAnalyzer analyzer =
+        mock(ImageStreamAnalyzerProxyApi.ImageStreamAnalyzer.class);
+
+    api.setImageStreamAnalyzer(instance, analyzer);
+
+    final ArgumentCaptor<Executor> executorCaptor = ArgumentCaptor.forClass(Executor.class);
+    verify(instance).setAnalyzer(executorCaptor.capture(), eq(analyzer));
+    final ExecutorService executorService = (ExecutorService) executorCaptor.getValue();
+    assertFalse(executorService.isShutdown());
+
+    registrar.releaseResources();
+
+    verify(instance).clearAnalyzer();
+    assertTrue(executorService.isShutdown());
+  }
+
+  @Test
   public void clearAnalyzer_makesCallToClearAnalyzerOnExpectedImageAnalysisInstance() {
     final PigeonApiImageAnalysis api = new TestProxyApiRegistrar().getPigeonApiImageAnalysis();
 
