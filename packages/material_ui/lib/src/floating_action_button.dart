@@ -75,27 +75,16 @@ enum _FloatingActionButtonType { regular, small, medium, large, extended }
 ///
 /// <callout-box>
 ///
-/// This sample shows all the variants of [FloatingActionButton] widget as
-/// described in: https://m3.material.io/components/floating-action-button/overview.
+/// This sample shows the Material 3 and Material 3 Expressive
+/// [FloatingActionButton] sizes, including [FloatingActionButton.medium],
+/// which is new in Material 3 Expressive, as described in:
+/// https://m3.material.io/components/floating-action-button/overview.
 ///
 // TODO(framework): Replace the following block with a @dartpad directive
 // when it's supported. https://github.com/dart-lang/dartdoc/issues/4123
 /// {@macro material_ui.dartpad_guide}
 ///
 /// {@example /example/lib/floating_action_button/floating_action_button.1.dart#body}
-///
-/// </callout-box>
-///
-/// <callout-box>
-///
-/// This sample shows [FloatingActionButton] with additional color mappings as
-/// described in: https://m3.material.io/components/floating-action-button/overview.
-///
-// TODO(framework): Replace the following block with a @dartpad directive
-// when it's supported. https://github.com/dart-lang/dartdoc/issues/4123
-/// {@macro material_ui.dartpad_guide}
-///
-/// {@example /example/lib/floating_action_button/floating_action_button.2.dart#body}
 ///
 /// </callout-box>
 ///
@@ -107,6 +96,52 @@ enum _FloatingActionButtonType { regular, small, medium, large, extended }
 /// [FloatingActionButton.medium] always uses the Material 3 Expressive style.
 /// In Material 3 Expressive, use [FloatingActionButton.extendedSizeVariant] to
 /// choose the size of an extended floating action button.
+///
+/// Material 3 Expressive floating action buttons have six color styles. To use
+/// one, set [backgroundColor] and [foregroundColor] to its pair of
+/// [ColorScheme] colors:
+///
+///  * Primary container (the default): [ColorScheme.primaryContainer] and
+///    [ColorScheme.onPrimaryContainer].
+///  * Secondary container: [ColorScheme.secondaryContainer] and
+///    [ColorScheme.onSecondaryContainer].
+///  * Tertiary container: [ColorScheme.tertiaryContainer] and
+///    [ColorScheme.onTertiaryContainer].
+///  * Primary: [ColorScheme.primary] and [ColorScheme.onPrimary].
+///  * Secondary: [ColorScheme.secondary] and [ColorScheme.onSecondary].
+///  * Tertiary: [ColorScheme.tertiary] and [ColorScheme.onTertiary].
+///
+/// The surface color style is no longer recommended in Material 3 Expressive.
+///
+/// <callout-box>
+///
+/// This sample compares the Material 3 and Material 3 Expressive
+/// [FloatingActionButton] color styles, as described in:
+/// https://m3.material.io/components/floating-action-button/overview.
+///
+// TODO(framework): Replace the following block with a @dartpad directive
+// when it's supported. https://github.com/dart-lang/dartdoc/issues/4123
+/// {@macro material_ui.dartpad_guide}
+///
+/// {@example /example/lib/floating_action_button/floating_action_button.2.dart#body}
+///
+/// </callout-box>
+///
+/// <callout-box>
+///
+/// This sample shows the Material 3 Expressive extended floating action button
+/// sizes, chosen with [FloatingActionButton.extendedSizeVariant], and the
+/// Material 3 extended floating action button. Turning off "Extended" hides
+/// the labels, as described in:
+/// https://m3.material.io/components/extended-fab/overview.
+///
+// TODO(framework): Replace the following block with a @dartpad directive
+// when it's supported. https://github.com/dart-lang/dartdoc/issues/4123
+/// {@macro material_ui.dartpad_guide}
+///
+/// {@example /example/lib/floating_action_button/floating_action_button.3.dart#body}
+///
+/// </callout-box>
 ///
 /// See also:
 ///
