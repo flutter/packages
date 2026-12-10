@@ -141,6 +141,12 @@ class FlexibleSpaceBar extends StatefulWidget {
   /// then the title is aligned to the start of the flexible space bar with the
   /// [titlePadding] applied. If [titlePadding] is null, then defaults to start
   /// padding of 72.0 pixels and bottom padding of 16.0 pixels.
+  ///
+  /// The default bottom padding does not account for the app bar's
+  /// [SliverAppBar.bottom] widget, such as a [TabBar], which is drawn over the
+  /// lower part of the flexible space bar. When the app bar has a bottom
+  /// widget, include the height of that widget in the bottom padding so that
+  /// the title does not overlap it. See [SliverAppBar] for an example.
   final EdgeInsetsGeometry? titlePadding;
 
   /// Defines how much the title is scaled when the FlexibleSpaceBar is expanded
