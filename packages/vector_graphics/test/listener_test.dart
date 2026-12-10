@@ -122,6 +122,75 @@ void main() {
     expect(clipRect.positionalArguments.single, const ui.Rect.fromLTRB(0, 0, 100, 100));
   });
 
+  // A pattern fill whose paint (opaque white) a later white draw shares.
+  const patternThenWhite = '''
+<svg width="40" height="20">
+  <defs>
+    <pattern id="p" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="5" height="5" fill="#ff0000"/>
+    </pattern>
+  </defs>
+  <rect width="10" height="10" fill="url(#p)"/>
+  %s
+</svg>
+''';
+
+  Future<Uint32List> renderPixels(String svg) async {
+    final Uint8List bytes = encodeSvg(
+      xml: svg,
+      debugName: 'pattern',
+      enableClippingOptimizer: false,
+      enableMaskingOptimizer: false,
+      enableOverdrawOptimizer: false,
+    );
+    final PictureInfo info = await decodeVectorGraphics(
+      bytes.buffer.asByteData(),
+      locale: ui.PlatformDispatcher.instance.locale,
+      textDirection: ui.TextDirection.ltr,
+      clipViewbox: true,
+      loader: const AssetBytesLoader('test'),
+    );
+    final ui.Image image = info.picture.toImageSync(40, 20);
+    return (await image.toByteData())!.buffer.asUint32List();
+  }
+
+  test('A pattern fill does not carry over to a later path with the same paint', () async {
+    final Uint32List pixels = await renderPixels(
+      patternThenWhite.replaceFirst('%s', '<rect x="20" width="10" height="10" fill="#ffffff"/>'),
+    );
+    expect(pixels[2 * 40 + 2], 0xFF0000FF, reason: 'the pattern draws');
+    expect(pixels[2 * 40 + 22], 0xFFFFFFFF);
+    expect(pixels[7 * 40 + 27], 0xFFFFFFFF);
+  }, skip: kIsWeb);
+
+  test('A pattern fill does not carry over to later text with the same paint', () async {
+    final Uint32List pixels = await renderPixels(
+      patternThenWhite.replaceFirst(
+        '%s',
+        '<text x="20" y="15" font-size="10" fill="#ffffff">A</text>',
+      ),
+    );
+    // The test font's glyphs are filled squares.
+    expect(pixels[12 * 40 + 24], 0xFFFFFFFF);
+  }, skip: kIsWeb);
+
+  test('A pattern fill on text does not carry over to a later path with the same paint', () async {
+    final Uint32List pixels = await renderPixels('''
+<svg width="40" height="20">
+  <defs>
+    <pattern id="p" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="5" height="5" fill="#ff0000"/>
+    </pattern>
+  </defs>
+  <text x="0" y="15" font-size="10" fill="url(#p)">A</text>
+  <rect x="20" width="10" height="10" fill="#ffffff"/>
+</svg>
+''');
+    expect(pixels[12 * 40 + 4], 0xFF0000FF, reason: 'the pattern draws');
+    expect(pixels[2 * 40 + 22], 0xFFFFFFFF);
+    expect(pixels[7 * 40 + 27], 0xFFFFFFFF);
+  }, skip: kIsWeb);
+
   test('Text position is respected', () async {
     final factory = TestPictureFactory();
     final listener = FlutterVectorGraphicsListener(pictureFactory: factory);
