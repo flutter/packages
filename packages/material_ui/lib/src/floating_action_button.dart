@@ -103,8 +103,8 @@ enum _FloatingActionButtonType { regular, small, medium, large, extended }
 ///
 /// To use the Material 3 Expressive style, set
 /// [FloatingActionButtonThemeData.variant] to
-/// [StyleVariant.material3Expressive]. [FloatingActionButton.medium] always
-/// uses the Material 3 Expressive style.
+/// [StyleVariant.material3Expressive].
+/// [FloatingActionButton.medium] always uses the Material 3 Expressive style.
 ///
 /// See also:
 ///
@@ -161,6 +161,11 @@ class FloatingActionButton extends StatelessWidget {
        extendedTextStyle = null;
 
   /// Creates a small circular floating action button.
+  ///
+  /// In Material 3 Expressive, the small floating action button is no longer
+  /// recommended. Use a larger size, such as [FloatingActionButton.medium],
+  /// instead. See the
+  /// [floating action button guidelines](https://m3.material.io/components/floating-action-button/guidelines).
   ///
   /// This constructor overrides the default size constraints of the floating
   /// action button.
@@ -738,6 +743,8 @@ class FloatingActionButton extends StatelessWidget {
         sizeConstraints =
             floatingActionButtonTheme.smallSizeConstraints ?? defaults.smallSizeConstraints!;
       case _FloatingActionButtonType.medium:
+        // FloatingActionButton.medium always uses _buildMaterial3Expressive, so
+        // this is never reached.
         throw StateError(
           'FloatingActionButton.medium always uses the Material 3 Expressive style.',
         );
