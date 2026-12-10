@@ -487,6 +487,7 @@ struct NativeInteropAllTypes: Hashable, CustomStringConvertible {
   var objectList: [Any]
   var listList: [[Any?]]
   var mapList: [[AnyHashable?: Any?]]
+  var byteArrayList: [[UInt8]]
   var map: [AnyHashable?: Any?]
   var stringMap: [String: String]
   var intMap: [Int64: Int64]
@@ -494,6 +495,7 @@ struct NativeInteropAllTypes: Hashable, CustomStringConvertible {
   var objectMap: [AnyHashable: Any]
   var listMap: [Int64: [Any?]]
   var mapMap: [Int64: [AnyHashable?: Any?]]
+  var byteArrayMap: [String: [UInt8]]
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
   static func fromList(_ pigeonVar_list: [Any?]) -> NativeInteropAllTypes? {
@@ -518,13 +520,15 @@ struct NativeInteropAllTypes: Hashable, CustomStringConvertible {
     let objectList = pigeonVar_list[18] as! [Any]
     let listList = pigeonVar_list[19] as! [[Any?]]
     let mapList = pigeonVar_list[20] as! [[AnyHashable?: Any?]]
-    let map = pigeonVar_list[21] as! [AnyHashable?: Any?]
-    let stringMap = pigeonVar_list[22] as! [String: String]
-    let intMap = pigeonVar_list[23] as! [Int64: Int64]
-    let enumMap = pigeonVar_list[24] as? [NativeInteropAnEnum: NativeInteropAnEnum]
-    let objectMap = pigeonVar_list[25] as! [AnyHashable: Any]
-    let listMap = pigeonVar_list[26] as! [Int64: [Any?]]
-    let mapMap = pigeonVar_list[27] as! [Int64: [AnyHashable?: Any?]]
+    let byteArrayList = pigeonVar_list[21] as! [[UInt8]]
+    let map = pigeonVar_list[22] as! [AnyHashable?: Any?]
+    let stringMap = pigeonVar_list[23] as! [String: String]
+    let intMap = pigeonVar_list[24] as! [Int64: Int64]
+    let enumMap = pigeonVar_list[25] as? [NativeInteropAnEnum: NativeInteropAnEnum]
+    let objectMap = pigeonVar_list[26] as! [AnyHashable: Any]
+    let listMap = pigeonVar_list[27] as! [Int64: [Any?]]
+    let mapMap = pigeonVar_list[28] as! [Int64: [AnyHashable?: Any?]]
+    let byteArrayMap = pigeonVar_list[29] as! [String: [UInt8]]
 
     return NativeInteropAllTypes(
       aBool: aBool,
@@ -548,13 +552,15 @@ struct NativeInteropAllTypes: Hashable, CustomStringConvertible {
       objectList: objectList,
       listList: listList,
       mapList: mapList,
+      byteArrayList: byteArrayList,
       map: map,
       stringMap: stringMap,
       intMap: intMap,
       enumMap: enumMap!,
       objectMap: objectMap,
       listMap: listMap,
-      mapMap: mapMap
+      mapMap: mapMap,
+      byteArrayMap: byteArrayMap
     )
   }
   func toList() -> [Any?] {
@@ -580,6 +586,7 @@ struct NativeInteropAllTypes: Hashable, CustomStringConvertible {
       objectList,
       listList,
       mapList,
+      byteArrayList,
       map,
       stringMap,
       intMap,
@@ -587,6 +594,7 @@ struct NativeInteropAllTypes: Hashable, CustomStringConvertible {
       objectMap,
       listMap,
       mapMap,
+      byteArrayMap,
     ]
   }
   static func == (lhs: NativeInteropAllTypes, rhs: NativeInteropAllTypes) -> Bool {
@@ -614,6 +622,7 @@ struct NativeInteropAllTypes: Hashable, CustomStringConvertible {
       && NativeInteropTestsPigeonInternal.deepEquals(lhs.objectList, rhs.objectList)
       && NativeInteropTestsPigeonInternal.deepEquals(lhs.listList, rhs.listList)
       && NativeInteropTestsPigeonInternal.deepEquals(lhs.mapList, rhs.mapList)
+      && NativeInteropTestsPigeonInternal.deepEquals(lhs.byteArrayList, rhs.byteArrayList)
       && NativeInteropTestsPigeonInternal.deepEquals(lhs.map, rhs.map)
       && NativeInteropTestsPigeonInternal.deepEquals(lhs.stringMap, rhs.stringMap)
       && NativeInteropTestsPigeonInternal.deepEquals(lhs.intMap, rhs.intMap)
@@ -621,6 +630,7 @@ struct NativeInteropAllTypes: Hashable, CustomStringConvertible {
       && NativeInteropTestsPigeonInternal.deepEquals(lhs.objectMap, rhs.objectMap)
       && NativeInteropTestsPigeonInternal.deepEquals(lhs.listMap, rhs.listMap)
       && NativeInteropTestsPigeonInternal.deepEquals(lhs.mapMap, rhs.mapMap)
+      && NativeInteropTestsPigeonInternal.deepEquals(lhs.byteArrayMap, rhs.byteArrayMap)
   }
 
   func hash(into hasher: inout Hasher) {
@@ -646,6 +656,7 @@ struct NativeInteropAllTypes: Hashable, CustomStringConvertible {
     NativeInteropTestsPigeonInternal.deepHash(value: objectList, hasher: &hasher)
     NativeInteropTestsPigeonInternal.deepHash(value: listList, hasher: &hasher)
     NativeInteropTestsPigeonInternal.deepHash(value: mapList, hasher: &hasher)
+    NativeInteropTestsPigeonInternal.deepHash(value: byteArrayList, hasher: &hasher)
     NativeInteropTestsPigeonInternal.deepHash(value: map, hasher: &hasher)
     NativeInteropTestsPigeonInternal.deepHash(value: stringMap, hasher: &hasher)
     NativeInteropTestsPigeonInternal.deepHash(value: intMap, hasher: &hasher)
@@ -653,11 +664,12 @@ struct NativeInteropAllTypes: Hashable, CustomStringConvertible {
     NativeInteropTestsPigeonInternal.deepHash(value: objectMap, hasher: &hasher)
     NativeInteropTestsPigeonInternal.deepHash(value: listMap, hasher: &hasher)
     NativeInteropTestsPigeonInternal.deepHash(value: mapMap, hasher: &hasher)
+    NativeInteropTestsPigeonInternal.deepHash(value: byteArrayMap, hasher: &hasher)
   }
 
   public var description: String {
     return
-      "NativeInteropAllTypes(aBool: \(String(describing: aBool)), anInt: \(String(describing: anInt)), anInt64: \(String(describing: anInt64)), aDouble: \(String(describing: aDouble)), aByteArray: \(String(describing: aByteArray)), a4ByteArray: \(String(describing: a4ByteArray)), a8ByteArray: \(String(describing: a8ByteArray)), aFloatArray: \(String(describing: aFloatArray)), anEnum: \(String(describing: anEnum)), anotherEnum: \(String(describing: anotherEnum)), aString: \(String(describing: aString)), anObject: \(String(describing: anObject)), list: \(String(describing: list)), stringList: \(String(describing: stringList)), intList: \(String(describing: intList)), doubleList: \(String(describing: doubleList)), boolList: \(String(describing: boolList)), enumList: \(String(describing: enumList)), objectList: \(String(describing: objectList)), listList: \(String(describing: listList)), mapList: \(String(describing: mapList)), map: \(String(describing: map)), stringMap: \(String(describing: stringMap)), intMap: \(String(describing: intMap)), enumMap: \(String(describing: enumMap)), objectMap: \(String(describing: objectMap)), listMap: \(String(describing: listMap)), mapMap: \(String(describing: mapMap)))"
+      "NativeInteropAllTypes(aBool: \(String(describing: aBool)), anInt: \(String(describing: anInt)), anInt64: \(String(describing: anInt64)), aDouble: \(String(describing: aDouble)), aByteArray: \(String(describing: aByteArray)), a4ByteArray: \(String(describing: a4ByteArray)), a8ByteArray: \(String(describing: a8ByteArray)), aFloatArray: \(String(describing: aFloatArray)), anEnum: \(String(describing: anEnum)), anotherEnum: \(String(describing: anotherEnum)), aString: \(String(describing: aString)), anObject: \(String(describing: anObject)), list: \(String(describing: list)), stringList: \(String(describing: stringList)), intList: \(String(describing: intList)), doubleList: \(String(describing: doubleList)), boolList: \(String(describing: boolList)), enumList: \(String(describing: enumList)), objectList: \(String(describing: objectList)), listList: \(String(describing: listList)), mapList: \(String(describing: mapList)), byteArrayList: \(String(describing: byteArrayList)), map: \(String(describing: map)), stringMap: \(String(describing: stringMap)), intMap: \(String(describing: intMap)), enumMap: \(String(describing: enumMap)), objectMap: \(String(describing: objectMap)), listMap: \(String(describing: listMap)), mapMap: \(String(describing: mapMap)), byteArrayMap: \(String(describing: byteArrayMap)))"
   }
 }
 
@@ -687,13 +699,15 @@ struct NativeInteropAllTypes: Hashable, CustomStringConvertible {
     objectList: [NSObject],
     listList: [NSObject],
     mapList: [NSObject],
+    byteArrayList: [NSObject],
     map: [NSObject: NSObject],
     stringMap: [NSObject: NSObject],
     intMap: [NSObject: NSObject],
     enumMap: [NSObject: NSObject],
     objectMap: [NSObject: NSObject],
     listMap: [NSObject: NSObject],
-    mapMap: [NSObject: NSObject]
+    mapMap: [NSObject: NSObject],
+    byteArrayMap: [NSObject: NSObject]
   ) {
     self.aBool = aBool
     self.anInt = anInt
@@ -716,6 +730,7 @@ struct NativeInteropAllTypes: Hashable, CustomStringConvertible {
     self.objectList = objectList
     self.listList = listList
     self.mapList = mapList
+    self.byteArrayList = byteArrayList
     self.map = map
     self.stringMap = stringMap
     self.intMap = intMap
@@ -723,6 +738,7 @@ struct NativeInteropAllTypes: Hashable, CustomStringConvertible {
     self.objectMap = objectMap
     self.listMap = listMap
     self.mapMap = mapMap
+    self.byteArrayMap = byteArrayMap
   }
   @objc var aBool: Bool
   @objc var anInt: Int64
@@ -745,6 +761,7 @@ struct NativeInteropAllTypes: Hashable, CustomStringConvertible {
   @objc var objectList: [NSObject]
   @objc var listList: [NSObject]
   @objc var mapList: [NSObject]
+  @objc var byteArrayList: [NSObject]
   @objc var map: [NSObject: NSObject]
   @objc var stringMap: [NSObject: NSObject]
   @objc var intMap: [NSObject: NSObject]
@@ -752,6 +769,7 @@ struct NativeInteropAllTypes: Hashable, CustomStringConvertible {
   @objc var objectMap: [NSObject: NSObject]
   @objc var listMap: [NSObject: NSObject]
   @objc var mapMap: [NSObject: NSObject]
+  @objc var byteArrayMap: [NSObject: NSObject]
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
   static func fromSwift(_ pigeonVar_Class: NativeInteropAllTypes?) -> NativeInteropAllTypesBridge? {
@@ -781,6 +799,8 @@ struct NativeInteropAllTypes: Hashable, CustomStringConvertible {
       objectList: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.objectList) as! [NSObject],
       listList: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.listList) as! [NSObject],
       mapList: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.mapList) as! [NSObject],
+      byteArrayList: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.byteArrayList)
+        as! [NSObject],
       map: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.map) as! [NSObject: NSObject],
       stringMap: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.stringMap)
         as! [NSObject: NSObject],
@@ -790,6 +810,8 @@ struct NativeInteropAllTypes: Hashable, CustomStringConvertible {
         as! [NSObject: NSObject],
       listMap: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.listMap) as! [NSObject: NSObject],
       mapMap: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.mapMap) as! [NSObject: NSObject],
+      byteArrayMap: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.byteArrayMap)
+        as! [NSObject: NSObject],
     )
   }
   func toSwift() -> NativeInteropAllTypes {
@@ -819,6 +841,8 @@ struct NativeInteropAllTypes: Hashable, CustomStringConvertible {
         as! [Any],
       listList: _PigeonFfiCodec.readValue(value: listList as NSObject) as! [[Any?]],
       mapList: _PigeonFfiCodec.readValue(value: mapList as NSObject) as! [[AnyHashable?: Any?]],
+      byteArrayList: _PigeonFfiCodec.readValue(value: byteArrayList as NSObject, type: "Uint8List")
+        as! [[UInt8]],
       map: _PigeonFfiCodec.readValue(value: map as NSObject) as! [AnyHashable?: Any?],
       stringMap: _PigeonFfiCodec.readValue(
         value: stringMap as NSObject, type: "String", type2: "String") as! [String: String],
@@ -833,6 +857,8 @@ struct NativeInteropAllTypes: Hashable, CustomStringConvertible {
         as! [Int64: [Any?]],
       mapMap: _PigeonFfiCodec.readValue(value: mapMap as NSObject, type: "int")
         as! [Int64: [AnyHashable?: Any?]],
+      byteArrayMap: _PigeonFfiCodec.readValue(
+        value: byteArrayMap as NSObject, type: "String", type2: "Uint8List") as! [String: [UInt8]],
     )
   }
 }
@@ -864,6 +890,7 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
     objectList: [Any?]? = nil,
     listList: [[Any?]?]? = nil,
     mapList: [[AnyHashable?: Any?]?]? = nil,
+    byteArrayList: [[UInt8]?]? = nil,
     recursiveClassList: [NativeInteropAllNullableTypes?]? = nil,
     map: [AnyHashable?: Any?]? = nil,
     stringMap: [String?: String?]? = nil,
@@ -872,6 +899,7 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
     objectMap: [AnyHashable?: Any?]? = nil,
     listMap: [Int64?: [Any?]?]? = nil,
     mapMap: [Int64?: [AnyHashable?: Any?]?]? = nil,
+    byteArrayMap: [String?: [UInt8]?]? = nil,
     recursiveClassMap: [Int64?: NativeInteropAllNullableTypes?]? = nil
   ) {
     self.aNullableBool = aNullableBool
@@ -896,6 +924,7 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
     self.objectList = objectList
     self.listList = listList
     self.mapList = mapList
+    self.byteArrayList = byteArrayList
     self.recursiveClassList = recursiveClassList
     self.map = map
     self.stringMap = stringMap
@@ -904,6 +933,7 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
     self.objectMap = objectMap
     self.listMap = listMap
     self.mapMap = mapMap
+    self.byteArrayMap = byteArrayMap
     self.recursiveClassMap = recursiveClassMap
   }
   var aNullableBool: Bool?
@@ -928,6 +958,7 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
   var objectList: [Any?]?
   var listList: [[Any?]?]?
   var mapList: [[AnyHashable?: Any?]?]?
+  var byteArrayList: [[UInt8]?]?
   var recursiveClassList: [NativeInteropAllNullableTypes?]?
   var map: [AnyHashable?: Any?]?
   var stringMap: [String?: String?]?
@@ -936,6 +967,7 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
   var objectMap: [AnyHashable?: Any?]?
   var listMap: [Int64?: [Any?]?]?
   var mapMap: [Int64?: [AnyHashable?: Any?]?]?
+  var byteArrayMap: [String?: [UInt8]?]?
   var recursiveClassMap: [Int64?: NativeInteropAllNullableTypes?]?
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
@@ -962,17 +994,19 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
     let objectList: [Any?]? = nilOrValue(pigeonVar_list[19])
     let listList: [[Any?]?]? = nilOrValue(pigeonVar_list[20])
     let mapList: [[AnyHashable?: Any?]?]? = nilOrValue(pigeonVar_list[21])
-    let recursiveClassList: [NativeInteropAllNullableTypes?]? = nilOrValue(pigeonVar_list[22])
-    let map: [AnyHashable?: Any?]? = nilOrValue(pigeonVar_list[23])
-    let stringMap: [String?: String?]? = nilOrValue(pigeonVar_list[24])
-    let intMap: [Int64?: Int64?]? = nilOrValue(pigeonVar_list[25])
+    let byteArrayList: [[UInt8]?]? = nilOrValue(pigeonVar_list[22])
+    let recursiveClassList: [NativeInteropAllNullableTypes?]? = nilOrValue(pigeonVar_list[23])
+    let map: [AnyHashable?: Any?]? = nilOrValue(pigeonVar_list[24])
+    let stringMap: [String?: String?]? = nilOrValue(pigeonVar_list[25])
+    let intMap: [Int64?: Int64?]? = nilOrValue(pigeonVar_list[26])
     let enumMap: [NativeInteropAnEnum?: NativeInteropAnEnum?]? =
-      pigeonVar_list[26] as? [NativeInteropAnEnum?: NativeInteropAnEnum?]
-    let objectMap: [AnyHashable?: Any?]? = nilOrValue(pigeonVar_list[27])
-    let listMap: [Int64?: [Any?]?]? = nilOrValue(pigeonVar_list[28])
-    let mapMap: [Int64?: [AnyHashable?: Any?]?]? = nilOrValue(pigeonVar_list[29])
+      pigeonVar_list[27] as? [NativeInteropAnEnum?: NativeInteropAnEnum?]
+    let objectMap: [AnyHashable?: Any?]? = nilOrValue(pigeonVar_list[28])
+    let listMap: [Int64?: [Any?]?]? = nilOrValue(pigeonVar_list[29])
+    let mapMap: [Int64?: [AnyHashable?: Any?]?]? = nilOrValue(pigeonVar_list[30])
+    let byteArrayMap: [String?: [UInt8]?]? = nilOrValue(pigeonVar_list[31])
     let recursiveClassMap: [Int64?: NativeInteropAllNullableTypes?]? = nilOrValue(
-      pigeonVar_list[30])
+      pigeonVar_list[32])
 
     return NativeInteropAllNullableTypes(
       aNullableBool: aNullableBool,
@@ -997,6 +1031,7 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
       objectList: objectList,
       listList: listList,
       mapList: mapList,
+      byteArrayList: byteArrayList,
       recursiveClassList: recursiveClassList,
       map: map,
       stringMap: stringMap,
@@ -1005,6 +1040,7 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
       objectMap: objectMap,
       listMap: listMap,
       mapMap: mapMap,
+      byteArrayMap: byteArrayMap,
       recursiveClassMap: recursiveClassMap
     )
   }
@@ -1032,6 +1068,7 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
       objectList,
       listList,
       mapList,
+      byteArrayList,
       recursiveClassList,
       map,
       stringMap,
@@ -1040,6 +1077,7 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
       objectMap,
       listMap,
       mapMap,
+      byteArrayMap,
       recursiveClassMap,
     ]
   }
@@ -1076,6 +1114,7 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
       && NativeInteropTestsPigeonInternal.deepEquals(lhs.objectList, rhs.objectList)
       && NativeInteropTestsPigeonInternal.deepEquals(lhs.listList, rhs.listList)
       && NativeInteropTestsPigeonInternal.deepEquals(lhs.mapList, rhs.mapList)
+      && NativeInteropTestsPigeonInternal.deepEquals(lhs.byteArrayList, rhs.byteArrayList)
       && NativeInteropTestsPigeonInternal.deepEquals(lhs.recursiveClassList, rhs.recursiveClassList)
       && NativeInteropTestsPigeonInternal.deepEquals(lhs.map, rhs.map)
       && NativeInteropTestsPigeonInternal.deepEquals(lhs.stringMap, rhs.stringMap)
@@ -1084,6 +1123,7 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
       && NativeInteropTestsPigeonInternal.deepEquals(lhs.objectMap, rhs.objectMap)
       && NativeInteropTestsPigeonInternal.deepEquals(lhs.listMap, rhs.listMap)
       && NativeInteropTestsPigeonInternal.deepEquals(lhs.mapMap, rhs.mapMap)
+      && NativeInteropTestsPigeonInternal.deepEquals(lhs.byteArrayMap, rhs.byteArrayMap)
       && NativeInteropTestsPigeonInternal.deepEquals(lhs.recursiveClassMap, rhs.recursiveClassMap)
   }
 
@@ -1111,6 +1151,7 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
     NativeInteropTestsPigeonInternal.deepHash(value: objectList, hasher: &hasher)
     NativeInteropTestsPigeonInternal.deepHash(value: listList, hasher: &hasher)
     NativeInteropTestsPigeonInternal.deepHash(value: mapList, hasher: &hasher)
+    NativeInteropTestsPigeonInternal.deepHash(value: byteArrayList, hasher: &hasher)
     NativeInteropTestsPigeonInternal.deepHash(value: recursiveClassList, hasher: &hasher)
     NativeInteropTestsPigeonInternal.deepHash(value: map, hasher: &hasher)
     NativeInteropTestsPigeonInternal.deepHash(value: stringMap, hasher: &hasher)
@@ -1119,12 +1160,13 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
     NativeInteropTestsPigeonInternal.deepHash(value: objectMap, hasher: &hasher)
     NativeInteropTestsPigeonInternal.deepHash(value: listMap, hasher: &hasher)
     NativeInteropTestsPigeonInternal.deepHash(value: mapMap, hasher: &hasher)
+    NativeInteropTestsPigeonInternal.deepHash(value: byteArrayMap, hasher: &hasher)
     NativeInteropTestsPigeonInternal.deepHash(value: recursiveClassMap, hasher: &hasher)
   }
 
   public var description: String {
     return
-      "NativeInteropAllNullableTypes(aNullableBool: \(String(describing: aNullableBool)), aNullableInt: \(String(describing: aNullableInt)), aNullableInt64: \(String(describing: aNullableInt64)), aNullableDouble: \(String(describing: aNullableDouble)), aNullableByteArray: \(String(describing: aNullableByteArray)), aNullable4ByteArray: \(String(describing: aNullable4ByteArray)), aNullable8ByteArray: \(String(describing: aNullable8ByteArray)), aNullableFloatArray: \(String(describing: aNullableFloatArray)), aNullableEnum: \(String(describing: aNullableEnum)), anotherNullableEnum: \(String(describing: anotherNullableEnum)), aNullableString: \(String(describing: aNullableString)), aNullableObject: \(String(describing: aNullableObject)), allNullableTypes: \(String(describing: allNullableTypes)), list: \(String(describing: list)), stringList: \(String(describing: stringList)), intList: \(String(describing: intList)), doubleList: \(String(describing: doubleList)), boolList: \(String(describing: boolList)), enumList: \(String(describing: enumList)), objectList: \(String(describing: objectList)), listList: \(String(describing: listList)), mapList: \(String(describing: mapList)), recursiveClassList: \(String(describing: recursiveClassList)), map: \(String(describing: map)), stringMap: \(String(describing: stringMap)), intMap: \(String(describing: intMap)), enumMap: \(String(describing: enumMap)), objectMap: \(String(describing: objectMap)), listMap: \(String(describing: listMap)), mapMap: \(String(describing: mapMap)), recursiveClassMap: \(String(describing: recursiveClassMap)))"
+      "NativeInteropAllNullableTypes(aNullableBool: \(String(describing: aNullableBool)), aNullableInt: \(String(describing: aNullableInt)), aNullableInt64: \(String(describing: aNullableInt64)), aNullableDouble: \(String(describing: aNullableDouble)), aNullableByteArray: \(String(describing: aNullableByteArray)), aNullable4ByteArray: \(String(describing: aNullable4ByteArray)), aNullable8ByteArray: \(String(describing: aNullable8ByteArray)), aNullableFloatArray: \(String(describing: aNullableFloatArray)), aNullableEnum: \(String(describing: aNullableEnum)), anotherNullableEnum: \(String(describing: anotherNullableEnum)), aNullableString: \(String(describing: aNullableString)), aNullableObject: \(String(describing: aNullableObject)), allNullableTypes: \(String(describing: allNullableTypes)), list: \(String(describing: list)), stringList: \(String(describing: stringList)), intList: \(String(describing: intList)), doubleList: \(String(describing: doubleList)), boolList: \(String(describing: boolList)), enumList: \(String(describing: enumList)), objectList: \(String(describing: objectList)), listList: \(String(describing: listList)), mapList: \(String(describing: mapList)), byteArrayList: \(String(describing: byteArrayList)), recursiveClassList: \(String(describing: recursiveClassList)), map: \(String(describing: map)), stringMap: \(String(describing: stringMap)), intMap: \(String(describing: intMap)), enumMap: \(String(describing: enumMap)), objectMap: \(String(describing: objectMap)), listMap: \(String(describing: listMap)), mapMap: \(String(describing: mapMap)), byteArrayMap: \(String(describing: byteArrayMap)), recursiveClassMap: \(String(describing: recursiveClassMap)))"
   }
 }
 
@@ -1155,6 +1197,7 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
     objectList: [NSObject]? = nil,
     listList: [NSObject]? = nil,
     mapList: [NSObject]? = nil,
+    byteArrayList: [NSObject]? = nil,
     recursiveClassList: [NSObject]? = nil,
     map: [NSObject: NSObject]? = nil,
     stringMap: [NSObject: NSObject]? = nil,
@@ -1163,6 +1206,7 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
     objectMap: [NSObject: NSObject]? = nil,
     listMap: [NSObject: NSObject]? = nil,
     mapMap: [NSObject: NSObject]? = nil,
+    byteArrayMap: [NSObject: NSObject]? = nil,
     recursiveClassMap: [NSObject: NSObject]? = nil
   ) {
     self.aNullableBool = aNullableBool
@@ -1187,6 +1231,7 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
     self.objectList = objectList
     self.listList = listList
     self.mapList = mapList
+    self.byteArrayList = byteArrayList
     self.recursiveClassList = recursiveClassList
     self.map = map
     self.stringMap = stringMap
@@ -1195,6 +1240,7 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
     self.objectMap = objectMap
     self.listMap = listMap
     self.mapMap = mapMap
+    self.byteArrayMap = byteArrayMap
     self.recursiveClassMap = recursiveClassMap
   }
   @objc var aNullableBool: NSNumber?
@@ -1219,6 +1265,7 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
   @objc var objectList: [NSObject]?
   @objc var listList: [NSObject]?
   @objc var mapList: [NSObject]?
+  @objc var byteArrayList: [NSObject]?
   @objc var recursiveClassList: [NSObject]?
   @objc var map: [NSObject: NSObject]?
   @objc var stringMap: [NSObject: NSObject]?
@@ -1227,6 +1274,7 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
   @objc var objectMap: [NSObject: NSObject]?
   @objc var listMap: [NSObject: NSObject]?
   @objc var mapMap: [NSObject: NSObject]?
+  @objc var byteArrayMap: [NSObject: NSObject]?
   @objc var recursiveClassMap: [NSObject: NSObject]?
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
@@ -1276,6 +1324,8 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
       objectList: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.objectList) as? [NSObject],
       listList: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.listList) as? [NSObject],
       mapList: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.mapList) as? [NSObject],
+      byteArrayList: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.byteArrayList)
+        as? [NSObject],
       recursiveClassList: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.recursiveClassList)
         as? [NSObject],
       map: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.map) as? [NSObject: NSObject],
@@ -1287,6 +1337,8 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
         as? [NSObject: NSObject],
       listMap: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.listMap) as? [NSObject: NSObject],
       mapMap: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.mapMap) as? [NSObject: NSObject],
+      byteArrayMap: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.byteArrayMap)
+        as? [NSObject: NSObject],
       recursiveClassMap: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.recursiveClassMap)
         as? [NSObject: NSObject],
     )
@@ -1330,6 +1382,8 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
         as? [Any?],
       listList: _PigeonFfiCodec.readValue(value: listList as NSObject?) as? [[Any?]?],
       mapList: _PigeonFfiCodec.readValue(value: mapList as NSObject?) as? [[AnyHashable?: Any?]?],
+      byteArrayList: _PigeonFfiCodec.readValue(value: byteArrayList as NSObject?, type: "Uint8List")
+        as? [[UInt8]?],
       recursiveClassList: _PigeonFfiCodec.readValue(
         value: recursiveClassList as NSObject?, type: "NativeInteropAllNullableTypes")
         as? [NativeInteropAllNullableTypes?],
@@ -1347,6 +1401,9 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
         as? [Int64?: [Any?]?],
       mapMap: _PigeonFfiCodec.readValue(value: mapMap as NSObject?, type: "int")
         as? [Int64?: [AnyHashable?: Any?]?],
+      byteArrayMap: _PigeonFfiCodec.readValue(
+        value: byteArrayMap as NSObject?, type: "String", type2: "Uint8List")
+        as? [String?: [UInt8]?],
       recursiveClassMap: _PigeonFfiCodec.readValue(
         value: recursiveClassMap as NSObject?, type: "int", type2: "NativeInteropAllNullableTypes")
         as? [Int64?: NativeInteropAllNullableTypes?],
@@ -3131,7 +3188,7 @@ private struct NativeInteropTestsPigeonInteropWriter {
 
   mutating func writeNativeInteropAllTypes(_ value: NativeInteropAllTypes) {
     writeByte(NativeInteropTestsPigeonInteropCodec.typeList)
-    writeSize(28)
+    writeSize(30)
     writeValue(value.aBool)
     writeValue(value.anInt)
     writeValue(value.anInt64)
@@ -3157,6 +3214,7 @@ private struct NativeInteropTestsPigeonInteropWriter {
     writeList(value.objectList)
     writeList(value.listList)
     writeList(value.mapList)
+    writeList(value.byteArrayList)
     writeMap(value.map)
     writeMap(value.stringMap)
     writeMap(value.intMap)
@@ -3164,11 +3222,12 @@ private struct NativeInteropTestsPigeonInteropWriter {
     writeMap(value.objectMap)
     writeMap(value.listMap)
     writeMap(value.mapMap)
+    writeMap(value.byteArrayMap)
   }
 
   mutating func writeNativeInteropAllNullableTypes(_ value: NativeInteropAllNullableTypes) {
     writeByte(NativeInteropTestsPigeonInteropCodec.typeList)
-    writeSize(31)
+    writeSize(33)
     writeValue(value.aNullableBool)
     writeValue(value.aNullableInt)
     writeValue(value.aNullableInt64)
@@ -3195,6 +3254,7 @@ private struct NativeInteropTestsPigeonInteropWriter {
     writeList(value.objectList)
     writeList(value.listList)
     writeList(value.mapList)
+    writeList(value.byteArrayList)
     writeList(value.recursiveClassList)
     writeMap(value.map)
     writeMap(value.stringMap)
@@ -3203,6 +3263,7 @@ private struct NativeInteropTestsPigeonInteropWriter {
     writeMap(value.objectMap)
     writeMap(value.listMap)
     writeMap(value.mapMap)
+    writeMap(value.byteArrayMap)
     writeMap(value.recursiveClassMap)
   }
 
@@ -3701,13 +3762,15 @@ private struct NativeInteropTestsPigeonInteropReader {
       objectList: read([Any].self),
       listList: read([[Any?]].self),
       mapList: read([[AnyHashable?: Any?]].self),
+      byteArrayList: read([[UInt8]].self),
       map: read([AnyHashable?: Any?].self),
       stringMap: read([String: String].self),
       intMap: read([Int64: Int64].self),
       enumMap: read([NativeInteropAnEnum: NativeInteropAnEnum].self),
       objectMap: read([AnyHashable: Any].self),
       listMap: read([Int64: [Any?]].self),
-      mapMap: read([Int64: [AnyHashable?: Any?]].self)
+      mapMap: read([Int64: [AnyHashable?: Any?]].self),
+      byteArrayMap: read([String: [UInt8]].self)
     )
   }
 
@@ -3736,6 +3799,7 @@ private struct NativeInteropTestsPigeonInteropReader {
       objectList: read([Any?]?.self),
       listList: read([[Any?]?]?.self),
       mapList: read([[AnyHashable?: Any?]?]?.self),
+      byteArrayList: read([[UInt8]?]?.self),
       recursiveClassList: read([NativeInteropAllNullableTypes?]?.self),
       map: read([AnyHashable?: Any?]?.self),
       stringMap: read([String?: String?]?.self),
@@ -3744,6 +3808,7 @@ private struct NativeInteropTestsPigeonInteropReader {
       objectMap: read([AnyHashable?: Any?]?.self),
       listMap: read([Int64?: [Any?]?]?.self),
       mapMap: read([Int64?: [AnyHashable?: Any?]?]?.self),
+      byteArrayMap: read([String?: [UInt8]?]?.self),
       recursiveClassMap: read([Int64?: NativeInteropAllNullableTypes?]?.self)
     )
   }

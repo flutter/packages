@@ -58,6 +58,7 @@ class NativeInteropAllTypes {
     required this.objectList,
     required this.listList,
     required this.mapList,
+    required this.byteArrayList,
 
     // Maps
     required this.map,
@@ -67,6 +68,7 @@ class NativeInteropAllTypes {
     required this.objectMap,
     required this.listMap,
     required this.mapMap,
+    required this.byteArrayMap,
   });
 
   bool aBool;
@@ -92,6 +94,7 @@ class NativeInteropAllTypes {
   List<Object> objectList;
   List<List<Object?>> listList;
   List<Map<Object?, Object?>> mapList;
+  List<Uint8List> byteArrayList;
 
   // Maps
   Map map;
@@ -101,6 +104,7 @@ class NativeInteropAllTypes {
   Map<Object, Object> objectMap;
   Map<int, List<Object?>> listMap;
   Map<int, Map<Object?, Object?>> mapMap;
+  Map<String, Uint8List> byteArrayMap;
 }
 
 /// A class containing all supported nullable types.
@@ -133,6 +137,7 @@ class NativeInteropAllNullableTypes {
     this.objectList,
     this.listList,
     this.mapList,
+    this.byteArrayList,
     this.recursiveClassList,
 
     // Maps
@@ -143,6 +148,7 @@ class NativeInteropAllNullableTypes {
     this.objectMap,
     this.listMap,
     this.mapMap,
+    this.byteArrayMap,
     this.recursiveClassMap,
   );
 
@@ -170,6 +176,7 @@ class NativeInteropAllNullableTypes {
   List<Object?>? objectList;
   List<List<Object?>?>? listList;
   List<Map<Object?, Object?>?>? mapList;
+  List<Uint8List?>? byteArrayList;
   List<NativeInteropAllNullableTypes?>? recursiveClassList;
 
   // Maps
@@ -180,6 +187,7 @@ class NativeInteropAllNullableTypes {
   Map<Object?, Object?>? objectMap;
   Map<int?, List<Object?>?>? listMap;
   Map<int?, Map<Object?, Object?>?>? mapMap;
+  Map<String?, Uint8List?>? byteArrayMap;
   Map<int?, NativeInteropAllNullableTypes?>? recursiveClassMap;
 }
 

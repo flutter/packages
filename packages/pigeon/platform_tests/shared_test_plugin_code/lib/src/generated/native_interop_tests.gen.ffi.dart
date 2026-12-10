@@ -998,6 +998,22 @@ extension NativeInteropAllNullableTypesBridge$Methods on NativeInteropAllNullabl
     return $ret.address == 0 ? null : objc.NSArray.fromPointer($ret, retain: true, release: true);
   }
 
+  /// byteArrayList
+  objc.NSArray? get byteArrayList {
+    final _$$ref = object$.ref;
+    final $ret = _objc_msgSend_151sglz(_$$ref.pointer, _sel_byteArrayList);
+    return $ret.address == 0 ? null : objc.NSArray.fromPointer($ret, retain: true, release: true);
+  }
+
+  /// byteArrayMap
+  objc.NSDictionary? get byteArrayMap {
+    final _$$ref = object$.ref;
+    final $ret = _objc_msgSend_151sglz(_$$ref.pointer, _sel_byteArrayMap);
+    return $ret.address == 0
+        ? null
+        : objc.NSDictionary.fromPointer($ret, retain: true, release: true);
+  }
+
   /// doubleList
   objc.NSArray? get doubleList {
     final _$$ref = object$.ref;
@@ -1021,7 +1037,7 @@ extension NativeInteropAllNullableTypesBridge$Methods on NativeInteropAllNullabl
         : objc.NSDictionary.fromPointer($ret, retain: true, release: true);
   }
 
-  /// initWithANullableBool:aNullableInt:aNullableInt64:aNullableDouble:aNullableByteArray:aNullable4ByteArray:aNullable8ByteArray:aNullableFloatArray:aNullableEnum:anotherNullableEnum:aNullableString:aNullableObject:allNullableTypes:list:stringList:intList:doubleList:boolList:enumList:objectList:listList:mapList:recursiveClassList:map:stringMap:intMap:enumMap:objectMap:listMap:mapMap:recursiveClassMap:
+  /// initWithANullableBool:aNullableInt:aNullableInt64:aNullableDouble:aNullableByteArray:aNullable4ByteArray:aNullable8ByteArray:aNullableFloatArray:aNullableEnum:anotherNullableEnum:aNullableString:aNullableObject:allNullableTypes:list:stringList:intList:doubleList:boolList:enumList:objectList:listList:mapList:byteArrayList:recursiveClassList:map:stringMap:intMap:enumMap:objectMap:listMap:mapMap:byteArrayMap:recursiveClassMap:
   NativeInteropAllNullableTypesBridge initWithANullableBool(
     objc.NSNumber? aNullableBool, {
     objc.NSNumber? aNullableInt,
@@ -1045,6 +1061,7 @@ extension NativeInteropAllNullableTypesBridge$Methods on NativeInteropAllNullabl
     objc.NSArray? objectList,
     objc.NSArray? listList,
     objc.NSArray? mapList,
+    objc.NSArray? byteArrayList,
     objc.NSArray? recursiveClassList,
     objc.NSDictionary? map,
     objc.NSDictionary? stringMap,
@@ -1053,6 +1070,7 @@ extension NativeInteropAllNullableTypesBridge$Methods on NativeInteropAllNullabl
     objc.NSDictionary? objectMap,
     objc.NSDictionary? listMap,
     objc.NSDictionary? mapMap,
+    objc.NSDictionary? byteArrayMap,
     objc.NSDictionary? recursiveClassMap,
   }) {
     final _$$ref = object$.ref;
@@ -1078,18 +1096,20 @@ extension NativeInteropAllNullableTypesBridge$Methods on NativeInteropAllNullabl
     final _$$ref$20 = objectList?.ref;
     final _$$ref$21 = listList?.ref;
     final _$$ref$22 = mapList?.ref;
-    final _$$ref$23 = recursiveClassList?.ref;
-    final _$$ref$24 = map?.ref;
-    final _$$ref$25 = stringMap?.ref;
-    final _$$ref$26 = intMap?.ref;
-    final _$$ref$27 = enumMap?.ref;
-    final _$$ref$28 = objectMap?.ref;
-    final _$$ref$29 = listMap?.ref;
-    final _$$ref$30 = mapMap?.ref;
-    final _$$ref$31 = recursiveClassMap?.ref;
-    final $ret = _objc_msgSend_etw0ff(
+    final _$$ref$23 = byteArrayList?.ref;
+    final _$$ref$24 = recursiveClassList?.ref;
+    final _$$ref$25 = map?.ref;
+    final _$$ref$26 = stringMap?.ref;
+    final _$$ref$27 = intMap?.ref;
+    final _$$ref$28 = enumMap?.ref;
+    final _$$ref$29 = objectMap?.ref;
+    final _$$ref$30 = listMap?.ref;
+    final _$$ref$31 = mapMap?.ref;
+    final _$$ref$32 = byteArrayMap?.ref;
+    final _$$ref$33 = recursiveClassMap?.ref;
+    final $ret = _objc_msgSend_10h7v3r(
       _$$ref.retainAndReturnPointer(),
-      _sel_initWithANullableBool_aNullableInt_aNullableInt64_aNullableDouble_aNullableByteArray_aNullable4ByteArray_aNullable8ByteArray_aNullableFloatArray_aNullableEnum_anotherNullableEnum_aNullableString_aNullableObject_allNullableTypes_list_stringList_intList_doubleList_boolList_enumList_objectList_listList_mapList_recursiveClassList_map_stringMap_intMap_enumMap_objectMap_listMap_mapMap_recursiveClassMap_,
+      _sel_initWithANullableBool_aNullableInt_aNullableInt64_aNullableDouble_aNullableByteArray_aNullable4ByteArray_aNullable8ByteArray_aNullableFloatArray_aNullableEnum_anotherNullableEnum_aNullableString_aNullableObject_allNullableTypes_list_stringList_intList_doubleList_boolList_enumList_objectList_listList_mapList_byteArrayList_recursiveClassList_map_stringMap_intMap_enumMap_objectMap_listMap_mapMap_byteArrayMap_recursiveClassMap_,
       _$$ref$1?.pointer ?? ffi.nullptr,
       _$$ref$2?.pointer ?? ffi.nullptr,
       _$$ref$3?.pointer ?? ffi.nullptr,
@@ -1121,6 +1141,8 @@ extension NativeInteropAllNullableTypesBridge$Methods on NativeInteropAllNullabl
       _$$ref$29?.pointer ?? ffi.nullptr,
       _$$ref$30?.pointer ?? ffi.nullptr,
       _$$ref$31?.pointer ?? ffi.nullptr,
+      _$$ref$32?.pointer ?? ffi.nullptr,
+      _$$ref$33?.pointer ?? ffi.nullptr,
     );
     return NativeInteropAllNullableTypesBridge.fromPointer($ret, retain: false, release: true);
   }
@@ -1353,6 +1375,20 @@ extension NativeInteropAllNullableTypesBridge$Methods on NativeInteropAllNullabl
     final _$$ref = object$.ref;
     final _$$ref$1 = value?.ref;
     _objc_msgSend_xtuoz7(_$$ref.pointer, _sel_setBoolList_, _$$ref$1?.pointer ?? ffi.nullptr);
+  }
+
+  /// setByteArrayList:
+  set byteArrayList(objc.NSArray? value) {
+    final _$$ref = object$.ref;
+    final _$$ref$1 = value?.ref;
+    _objc_msgSend_xtuoz7(_$$ref.pointer, _sel_setByteArrayList_, _$$ref$1?.pointer ?? ffi.nullptr);
+  }
+
+  /// setByteArrayMap:
+  set byteArrayMap(objc.NSDictionary? value) {
+    final _$$ref = object$.ref;
+    final _$$ref$1 = value?.ref;
+    _objc_msgSend_xtuoz7(_$$ref.pointer, _sel_setByteArrayMap_, _$$ref$1?.pointer ?? ffi.nullptr);
   }
 
   /// setDoubleList:
@@ -2257,6 +2293,20 @@ extension NativeInteropAllTypesBridge$Methods on NativeInteropAllTypesBridge {
     return objc.NSArray.fromPointer($ret, retain: true, release: true);
   }
 
+  /// byteArrayList
+  objc.NSArray get byteArrayList {
+    final _$$ref = object$.ref;
+    final $ret = _objc_msgSend_151sglz(_$$ref.pointer, _sel_byteArrayList);
+    return objc.NSArray.fromPointer($ret, retain: true, release: true);
+  }
+
+  /// byteArrayMap
+  objc.NSDictionary get byteArrayMap {
+    final _$$ref = object$.ref;
+    final $ret = _objc_msgSend_151sglz(_$$ref.pointer, _sel_byteArrayMap);
+    return objc.NSDictionary.fromPointer($ret, retain: true, release: true);
+  }
+
   /// doubleList
   objc.NSArray get doubleList {
     final _$$ref = object$.ref;
@@ -2278,7 +2328,7 @@ extension NativeInteropAllTypesBridge$Methods on NativeInteropAllTypesBridge {
     return objc.NSDictionary.fromPointer($ret, retain: true, release: true);
   }
 
-  /// initWithABool:anInt:anInt64:aDouble:aByteArray:a4ByteArray:a8ByteArray:aFloatArray:anEnum:anotherEnum:aString:anObject:list:stringList:intList:doubleList:boolList:enumList:objectList:listList:mapList:map:stringMap:intMap:enumMap:objectMap:listMap:mapMap:
+  /// initWithABool:anInt:anInt64:aDouble:aByteArray:a4ByteArray:a8ByteArray:aFloatArray:anEnum:anotherEnum:aString:anObject:list:stringList:intList:doubleList:boolList:enumList:objectList:listList:mapList:byteArrayList:map:stringMap:intMap:enumMap:objectMap:listMap:mapMap:byteArrayMap:
   NativeInteropAllTypesBridge initWithABool(
     bool aBool, {
     required int anInt,
@@ -2301,6 +2351,7 @@ extension NativeInteropAllTypesBridge$Methods on NativeInteropAllTypesBridge {
     required objc.NSArray objectList,
     required objc.NSArray listList,
     required objc.NSArray mapList,
+    required objc.NSArray byteArrayList,
     required objc.NSDictionary map,
     required objc.NSDictionary stringMap,
     required objc.NSDictionary intMap,
@@ -2308,6 +2359,7 @@ extension NativeInteropAllTypesBridge$Methods on NativeInteropAllTypesBridge {
     required objc.NSDictionary objectMap,
     required objc.NSDictionary listMap,
     required objc.NSDictionary mapMap,
+    required objc.NSDictionary byteArrayMap,
   }) {
     final _$$ref = object$.ref;
     final _$$ref$1 = aByteArray.ref;
@@ -2325,16 +2377,18 @@ extension NativeInteropAllTypesBridge$Methods on NativeInteropAllTypesBridge {
     final _$$ref$13 = objectList.ref;
     final _$$ref$14 = listList.ref;
     final _$$ref$15 = mapList.ref;
-    final _$$ref$16 = map.ref;
-    final _$$ref$17 = stringMap.ref;
-    final _$$ref$18 = intMap.ref;
-    final _$$ref$19 = enumMap.ref;
-    final _$$ref$20 = objectMap.ref;
-    final _$$ref$21 = listMap.ref;
-    final _$$ref$22 = mapMap.ref;
-    final $ret = _objc_msgSend_1rzlw7q(
+    final _$$ref$16 = byteArrayList.ref;
+    final _$$ref$17 = map.ref;
+    final _$$ref$18 = stringMap.ref;
+    final _$$ref$19 = intMap.ref;
+    final _$$ref$20 = enumMap.ref;
+    final _$$ref$21 = objectMap.ref;
+    final _$$ref$22 = listMap.ref;
+    final _$$ref$23 = mapMap.ref;
+    final _$$ref$24 = byteArrayMap.ref;
+    final $ret = _objc_msgSend_1b455ru(
       _$$ref.retainAndReturnPointer(),
-      _sel_initWithABool_anInt_anInt64_aDouble_aByteArray_a4ByteArray_a8ByteArray_aFloatArray_anEnum_anotherEnum_aString_anObject_list_stringList_intList_doubleList_boolList_enumList_objectList_listList_mapList_map_stringMap_intMap_enumMap_objectMap_listMap_mapMap_,
+      _sel_initWithABool_anInt_anInt64_aDouble_aByteArray_a4ByteArray_a8ByteArray_aFloatArray_anEnum_anotherEnum_aString_anObject_list_stringList_intList_doubleList_boolList_enumList_objectList_listList_mapList_byteArrayList_map_stringMap_intMap_enumMap_objectMap_listMap_mapMap_byteArrayMap_,
       aBool,
       anInt,
       anInt64,
@@ -2363,6 +2417,8 @@ extension NativeInteropAllTypesBridge$Methods on NativeInteropAllTypesBridge {
       _$$ref$20.pointer,
       _$$ref$21.pointer,
       _$$ref$22.pointer,
+      _$$ref$23.pointer,
+      _$$ref$24.pointer,
     );
     return NativeInteropAllTypesBridge.fromPointer($ret, retain: false, release: true);
   }
@@ -2520,6 +2576,20 @@ extension NativeInteropAllTypesBridge$Methods on NativeInteropAllTypesBridge {
     final _$$ref = object$.ref;
     final _$$ref$1 = value.ref;
     _objc_msgSend_xtuoz7(_$$ref.pointer, _sel_setBoolList_, _$$ref$1.pointer);
+  }
+
+  /// setByteArrayList:
+  set byteArrayList(objc.NSArray value) {
+    final _$$ref = object$.ref;
+    final _$$ref$1 = value.ref;
+    _objc_msgSend_xtuoz7(_$$ref.pointer, _sel_setByteArrayList_, _$$ref$1.pointer);
+  }
+
+  /// setByteArrayMap:
+  set byteArrayMap(objc.NSDictionary value) {
+    final _$$ref = object$.ref;
+    final _$$ref$1 = value.ref;
+    _objc_msgSend_xtuoz7(_$$ref.pointer, _sel_setByteArrayMap_, _$$ref$1.pointer);
   }
 
   /// setDoubleList:
@@ -28538,6 +28608,87 @@ final _class__BlockArgs_vskm1m = objc.getClass(
   "_julz8q_BlockArgs_bklti2",
   () => ffi.Native.addressOf<ffi.Pointer<objc.ObjCObjectImpl>>(_class__BlockArgs_vskm1m_raw).cast(),
 );
+final _objc_msgSend_10h7v3r = objc.msgSendPointer
+    .cast<
+      ffi.NativeFunction<
+        ffi.Pointer<objc.ObjCObjectImpl> Function(
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCSelector>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+        )
+      >
+    >()
+    .asFunction<
+      ffi.Pointer<objc.ObjCObjectImpl> Function(
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCSelector>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+      )
+    >();
 final _objc_msgSend_11spmsz = objc.msgSendPointer
     .cast<
       ffi.NativeFunction<
@@ -28724,6 +28875,81 @@ final _objc_msgSend_19nvye5 = objc.msgSendPointer
         ffi.Pointer<objc.ObjCObjectImpl>,
       )
     >();
+final _objc_msgSend_1b455ru = objc.msgSendPointer
+    .cast<
+      ffi.NativeFunction<
+        ffi.Pointer<objc.ObjCObjectImpl> Function(
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCSelector>,
+          ffi.Bool,
+          ffi.Int64,
+          ffi.Int64,
+          ffi.Double,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Long,
+          ffi.Long,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCObjectImpl>,
+        )
+      >
+    >()
+    .asFunction<
+      ffi.Pointer<objc.ObjCObjectImpl> Function(
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCSelector>,
+        bool,
+        int,
+        int,
+        double,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        int,
+        int,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCObjectImpl>,
+      )
+    >();
 final _objc_msgSend_1bf2hie = objc.msgSendPointer
     .cast<
       ffi.NativeFunction<
@@ -28880,77 +29106,6 @@ final _objc_msgSend_1ptq3i3 = objc.msgSendPointer
     >()
     .asFunction<
       void Function(ffi.Pointer<objc.ObjCObjectImpl>, ffi.Pointer<objc.ObjCSelector>, int)
-    >();
-final _objc_msgSend_1rzlw7q = objc.msgSendPointer
-    .cast<
-      ffi.NativeFunction<
-        ffi.Pointer<objc.ObjCObjectImpl> Function(
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCSelector>,
-          ffi.Bool,
-          ffi.Int64,
-          ffi.Int64,
-          ffi.Double,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Long,
-          ffi.Long,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-        )
-      >
-    >()
-    .asFunction<
-      ffi.Pointer<objc.ObjCObjectImpl> Function(
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCSelector>,
-        bool,
-        int,
-        int,
-        double,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        int,
-        int,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-      )
     >();
 final _objc_msgSend_1s3ecd1 = objc.msgSendPointer
     .cast<
@@ -29157,83 +29312,6 @@ final _objc_msgSend_e3qsqz = objc.msgSendPointer
         ffi.Pointer<objc.ObjCObjectImpl>,
         ffi.Pointer<objc.ObjCSelector>,
         ffi.Pointer<objc.ObjCProtocolImpl>,
-      )
-    >();
-final _objc_msgSend_etw0ff = objc.msgSendPointer
-    .cast<
-      ffi.NativeFunction<
-        ffi.Pointer<objc.ObjCObjectImpl> Function(
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCSelector>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-          ffi.Pointer<objc.ObjCObjectImpl>,
-        )
-      >
-    >()
-    .asFunction<
-      ffi.Pointer<objc.ObjCObjectImpl> Function(
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCSelector>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
-        ffi.Pointer<objc.ObjCObjectImpl>,
       )
     >();
 final _objc_msgSend_f0hf0v = objc.msgSendPointer
@@ -29648,6 +29726,8 @@ late final _sel_asyncIsBackgroundThreadWithWrappedError_completionHandler_ = obj
   "asyncIsBackgroundThreadWithWrappedError:completionHandler:",
 );
 late final _sel_boolList = objc.registerName("boolList");
+late final _sel_byteArrayList = objc.registerName("byteArrayList");
+late final _sel_byteArrayMap = objc.registerName("byteArrayMap");
 late final _sel_callFlutterDartApiWithWrappedError_ = objc.registerName(
   "callFlutterDartApiWithWrappedError:",
 );
@@ -30608,14 +30688,14 @@ late final _sel_hash = objc.registerName("hash");
 late final _sel_identity = objc.registerName("identity");
 late final _sel_implementInValue_error_ = objc.registerName("implementInValue:error:");
 late final _sel_init = objc.registerName("init");
-late final _sel_initWithABool_anInt_anInt64_aDouble_aByteArray_a4ByteArray_a8ByteArray_aFloatArray_anEnum_anotherEnum_aString_anObject_list_stringList_intList_doubleList_boolList_enumList_objectList_listList_mapList_map_stringMap_intMap_enumMap_objectMap_listMap_mapMap_ =
+late final _sel_initWithABool_anInt_anInt64_aDouble_aByteArray_a4ByteArray_a8ByteArray_aFloatArray_anEnum_anotherEnum_aString_anObject_list_stringList_intList_doubleList_boolList_enumList_objectList_listList_mapList_byteArrayList_map_stringMap_intMap_enumMap_objectMap_listMap_mapMap_byteArrayMap_ =
     objc.registerName(
-      "initWithABool:anInt:anInt64:aDouble:aByteArray:a4ByteArray:a8ByteArray:aFloatArray:anEnum:anotherEnum:aString:anObject:list:stringList:intList:doubleList:boolList:enumList:objectList:listList:mapList:map:stringMap:intMap:enumMap:objectMap:listMap:mapMap:",
+      "initWithABool:anInt:anInt64:aDouble:aByteArray:a4ByteArray:a8ByteArray:aFloatArray:anEnum:anotherEnum:aString:anObject:list:stringList:intList:doubleList:boolList:enumList:objectList:listList:mapList:byteArrayList:map:stringMap:intMap:enumMap:objectMap:listMap:mapMap:byteArrayMap:",
     );
 late final _sel_initWithAField_ = objc.registerName("initWithAField:");
-late final _sel_initWithANullableBool_aNullableInt_aNullableInt64_aNullableDouble_aNullableByteArray_aNullable4ByteArray_aNullable8ByteArray_aNullableFloatArray_aNullableEnum_anotherNullableEnum_aNullableString_aNullableObject_allNullableTypes_list_stringList_intList_doubleList_boolList_enumList_objectList_listList_mapList_recursiveClassList_map_stringMap_intMap_enumMap_objectMap_listMap_mapMap_recursiveClassMap_ =
+late final _sel_initWithANullableBool_aNullableInt_aNullableInt64_aNullableDouble_aNullableByteArray_aNullable4ByteArray_aNullable8ByteArray_aNullableFloatArray_aNullableEnum_anotherNullableEnum_aNullableString_aNullableObject_allNullableTypes_list_stringList_intList_doubleList_boolList_enumList_objectList_listList_mapList_byteArrayList_recursiveClassList_map_stringMap_intMap_enumMap_objectMap_listMap_mapMap_byteArrayMap_recursiveClassMap_ =
     objc.registerName(
-      "initWithANullableBool:aNullableInt:aNullableInt64:aNullableDouble:aNullableByteArray:aNullable4ByteArray:aNullable8ByteArray:aNullableFloatArray:aNullableEnum:anotherNullableEnum:aNullableString:aNullableObject:allNullableTypes:list:stringList:intList:doubleList:boolList:enumList:objectList:listList:mapList:recursiveClassList:map:stringMap:intMap:enumMap:objectMap:listMap:mapMap:recursiveClassMap:",
+      "initWithANullableBool:aNullableInt:aNullableInt64:aNullableDouble:aNullableByteArray:aNullable4ByteArray:aNullable8ByteArray:aNullableFloatArray:aNullableEnum:anotherNullableEnum:aNullableString:aNullableObject:allNullableTypes:list:stringList:intList:doubleList:boolList:enumList:objectList:listList:mapList:byteArrayList:recursiveClassList:map:stringMap:intMap:enumMap:objectMap:listMap:mapMap:byteArrayMap:recursiveClassMap:",
     );
 late final _sel_initWithANullableBool_aNullableInt_aNullableInt64_aNullableDouble_aNullableByteArray_aNullable4ByteArray_aNullable8ByteArray_aNullableFloatArray_aNullableEnum_anotherNullableEnum_aNullableString_aNullableObject_type_list_stringList_intList_doubleList_boolList_enumList_objectList_listList_mapList_map_stringMap_intMap_enumMap_objectMap_listMap_mapMap_ =
     objc.registerName(
@@ -30774,6 +30854,8 @@ late final _sel_setAnObject_ = objc.registerName("setAnObject:");
 late final _sel_setAnotherEnum_ = objc.registerName("setAnotherEnum:");
 late final _sel_setAnotherNullableEnum_ = objc.registerName("setAnotherNullableEnum:");
 late final _sel_setBoolList_ = objc.registerName("setBoolList:");
+late final _sel_setByteArrayList_ = objc.registerName("setByteArrayList:");
+late final _sel_setByteArrayMap_ = objc.registerName("setByteArrayMap:");
 late final _sel_setClassList_ = objc.registerName("setClassList:");
 late final _sel_setClassMap_ = objc.registerName("setClassMap:");
 late final _sel_setCode_ = objc.registerName("setCode:");
