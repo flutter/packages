@@ -21,6 +21,14 @@ To support Face ID on iOS devices, you must add an
 <string>Explain why your app needs Face ID access here.</string>
 ```
 
+## Dialog customization and localization
+
+To customize or localize the fallback button title in iOS or macOS
+authentication dialogs, pass an `IOSAuthMessages` or `MacOSAuthMessages`
+instance to `LocalAuthentication.authenticate`. See
+[Dialog customization in the `local_auth` README][4] for an example.
+
 [1]: https://pub.dev/packages/local_auth
 [2]: https://flutter.dev/to/endorsed-federated-plugin
 [3]: https://developer.apple.com/documentation/bundleresources/information-property-list/nsfaceidusagedescription
+[4]: https://pub.dev/packages/local_auth#dialog-customization

@@ -122,6 +122,12 @@ import 'package:local_auth_darwin/local_auth_darwin.dart';
 See the platform-specific classes for details about what can be customized on
 each platform.
 
+Default messages on Android are in English and are not automatically localized.
+If your app supports multiple languages, pass your own localized strings via
+`localizedReason` and platform-specific `AuthMessages` (`AndroidAuthMessages`,
+`IOSAuthMessages`, and `MacOSAuthMessages`) using your app's localization
+solution (see [Flutter's internationalization guide](https://docs.flutter.dev/ui/accessibility-and-internationalization/internationalization)).
+
 ### Exceptions
 
 `authenticate` throws `LocalAuthException`s in most failure cases. See

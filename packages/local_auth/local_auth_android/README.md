@@ -80,6 +80,14 @@ the Android theme directly in `android/app/src/main/AndroidManifest.xml`:
 ```
 
 
+## Dialog customization and localization
+
+Default dialog messages on Android are in English and are not automatically
+localized. To customize or localize Android dialog strings, pass an
+`AndroidAuthMessages` instance to `LocalAuthentication.authenticate`. See
+[Dialog customization in the `local_auth` README][4] for an example.
+
 [1]: https://pub.dev/packages/local_auth
 [2]: https://flutter.dev/to/endorsed-federated-plugin
 [3]: https://developer.android.com/reference/android/Manifest.permission#USE_BIOMETRIC
+[4]: https://pub.dev/packages/local_auth#dialog-customization

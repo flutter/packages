@@ -3,7 +3,6 @@
 // found in the LICENSE file.
 
 import 'package:flutter/foundation.dart';
-import 'package:intl/intl.dart';
 import 'package:local_auth_platform_interface/types/auth_messages.dart';
 
 /// Class wrapping all authentication messages needed on iOS.
@@ -54,15 +53,11 @@ class IOSAuthMessages extends AuthMessages {
   int get hashCode => Object.hash(super.hashCode, cancelButton, localizedFallbackTitle);
 }
 
-// Default Strings for IOSAuthMessages plugin. Currently supports English.
-// Intl.message must be string literals.
+// Default unlocalized English string for IOSAuthMessages.
 
 /// Message shown on a button that the user can click to leave the current
 /// dialog.
+///
+/// This string is unlocalized English and unused.
 @Deprecated('This getter is unused and will be removed in a future release.')
-String get iOSCancelButton => Intl.message(
-  'OK',
-  desc:
-      'Message showed on a button that the user can click to leave the '
-      'current dialog. Maximum 30 characters.',
-);
+String get iOSCancelButton => 'OK';
