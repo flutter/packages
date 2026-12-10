@@ -11,11 +11,12 @@ void main() {
   testWidgets(
     'DropdownMenu.filterCallback filters entries using trimmed lowercase query',
     (WidgetTester tester) async {
-      const List<DropdownMenuEntry<Text>> entries = <DropdownMenuEntry<Text>>[
-        DropdownMenuEntry<Text>(value: Text('All'), label: 'All'),
-        DropdownMenuEntry<Text>(value: Text('Unread'), label: 'Unread'),
-        DropdownMenuEntry<Text>(value: Text('Read'), label: 'Read'),
-      ];
+      const List<DropdownMenuEntry<String>> entries =
+          <DropdownMenuEntry<String>>[
+            DropdownMenuEntry<String>(value: 'All', label: 'All'),
+            DropdownMenuEntry<String>(value: 'Unread', label: 'Unread'),
+            DropdownMenuEntry<String>(value: 'Read', label: 'Read'),
+          ];
 
       await tester.pumpWidget(
         MaterialApp(
@@ -30,7 +31,7 @@ void main() {
         return find.widgetWithText(MenuItemButton, label).hitTestable();
       }
 
-      await tester.tap(find.byType(DropdownMenu<Text>));
+      await tester.tap(find.byType(DropdownMenu<String>));
       await tester.pumpAndSettle();
 
       expect(findMenuItem('All'), findsOneWidget);

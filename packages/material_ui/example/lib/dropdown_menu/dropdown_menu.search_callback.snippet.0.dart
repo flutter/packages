@@ -9,22 +9,22 @@ import 'package:material_ui/material_ui.dart';
 class DropdownMenuExample extends StatelessWidget {
   const DropdownMenuExample({
     super.key,
-    this.entries = const <DropdownMenuEntry<Text>>[],
+    this.entries = const <DropdownMenuEntry<String>>[],
   });
 
-  final List<DropdownMenuEntry<Text>> entries;
+  final List<DropdownMenuEntry<String>> entries;
 
   @override
   Widget build(BuildContext context) {
     return
     // #region body
-    DropdownMenu<Text>(
-      searchCallback: (List<DropdownMenuEntry<Text>> entries, String query) {
+    DropdownMenu<String>(
+      searchCallback: (List<DropdownMenuEntry<String>> entries, String query) {
         if (query.isEmpty) {
           return null;
         }
         final int index = entries.indexWhere(
-          (DropdownMenuEntry<Text> entry) => entry.label == query,
+          (DropdownMenuEntry<String> entry) => entry.label == query,
         );
 
         return index != -1 ? index : null;

@@ -9,18 +9,18 @@ import 'package:material_ui/material_ui.dart';
 class DropdownMenuExample extends StatelessWidget {
   const DropdownMenuExample({
     super.key,
-    this.entries = const <DropdownMenuEntry<Text>>[],
+    this.entries = const <DropdownMenuEntry<String>>[],
   });
 
-  final List<DropdownMenuEntry<Text>> entries;
+  final List<DropdownMenuEntry<String>> entries;
 
   @override
   Widget build(BuildContext context) {
     return
     // #region body
-    DropdownMenu<Text>(
+    DropdownMenu<String>(
       enableFilter: true,
-      filterCallback: (List<DropdownMenuEntry<Text>> entries, String filter) {
+      filterCallback: (List<DropdownMenuEntry<String>> entries, String filter) {
         final String trimmedFilter = filter.trim().toLowerCase();
         if (trimmedFilter.isEmpty) {
           return entries;
@@ -28,7 +28,7 @@ class DropdownMenuExample extends StatelessWidget {
 
         return entries
             .where(
-              (DropdownMenuEntry<Text> entry) =>
+              (DropdownMenuEntry<String> entry) =>
                   entry.label.toLowerCase().contains(trimmedFilter),
             )
             .toList();
