@@ -78,7 +78,7 @@ void main() {
 
   bool isItemHighlighted(WidgetTester tester, ThemeData themeData, String itemLabel) {
     final Color? color = getButtonMaterial(tester, itemLabel).color;
-    return color == themeData.colorScheme.onSurface.withOpacity(0.12);
+    return color == themeData.colorScheme.secondaryContainer;
   }
 
   Finder findMenuPanel() {
@@ -224,11 +224,11 @@ void main() {
       await tester.pump();
 
       final Material selectedButtonMaterial = getButtonMaterial(tester, selectedItem.label);
-      expect(selectedButtonMaterial.color, themeData.colorScheme.onSurface.withOpacity(0.12));
-      expect(selectedButtonMaterial.textStyle?.color, themeData.colorScheme.onSurface);
+      expect(selectedButtonMaterial.color, themeData.colorScheme.secondaryContainer);
+      expect(selectedButtonMaterial.textStyle?.color, themeData.colorScheme.onSecondaryContainer);
       expect(
         iconStyle(tester, leadingIconKey(selectedItem))?.color,
-        themeData.colorScheme.onSurfaceVariant,
+        themeData.colorScheme.onSecondaryContainer,
       );
 
       final Material nonSelectedButtonMaterial = getButtonMaterial(tester, nonSelectedItem.label);
@@ -559,6 +559,189 @@ void main() {
 
       expect(getItemLabelStyle(selectedItem.label)?.fontWeight, FontWeight.bold);
       expect(getItemLabelStyle(nonSelectedItem.label)?.fontWeight, FontWeight.normal);
+    });
+
+    testWidgets('can be overridden with WidgetState.selected', (WidgetTester tester) async {
+      const selectedBg = Color(0xff112233);
+      const selectedFg = Color(0xff445566);
+      const selectedIcon = Color(0xff778899);
+      const defaultBg = Color(0xffabcdef);
+      const defaultFg = Color(0xff123456);
+      const defaultIcon = Color(0xff654321);
+
+      final customStyle = ButtonStyle(
+        backgroundColor: WidgetStateProperty.resolveWith((Set<WidgetState> states) {
+          return states.contains(WidgetState.selected) ? selectedBg : defaultBg;
+        }),
+        foregroundColor: WidgetStateProperty.resolveWith((Set<WidgetState> states) {
+          return states.contains(WidgetState.selected) ? selectedFg : defaultFg;
+        }),
+        iconColor: WidgetStateProperty.resolveWith((Set<WidgetState> states) {
+          return states.contains(WidgetState.selected) ? selectedIcon : defaultIcon;
+        }),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: DropdownMenu<TestMenu>(
+              initialSelection: TestMenu.mainMenu3,
+              dropdownMenuEntries: <DropdownMenuEntry<TestMenu>>[
+                for (final DropdownMenuEntry<TestMenu> entry in menuChildrenWithIcons)
+                  DropdownMenuEntry<TestMenu>(
+                    value: entry.value,
+                    label: entry.label,
+                    leadingIcon: entry.leadingIcon,
+                    style: customStyle,
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byType(DropdownMenu<TestMenu>));
+      await tester.pump();
+
+      final Material selectedMaterial = getButtonMaterial(tester, TestMenu.mainMenu3.label);
+      expect(selectedMaterial.color, selectedBg);
+      expect(selectedMaterial.textStyle?.color, selectedFg);
+      expect(iconStyle(tester, leadingIconKey(TestMenu.mainMenu3))?.color, selectedIcon);
+
+      final Material unselectedMaterial = getButtonMaterial(tester, TestMenu.mainMenu2.label);
+      expect(unselectedMaterial.color, defaultBg);
+      expect(unselectedMaterial.textStyle?.color, defaultFg);
+      expect(iconStyle(tester, leadingIconKey(TestMenu.mainMenu2))?.color, defaultIcon);
+    });
+
+    testWidgets('falls back to theme and M3 defaults when entry properties resolve to null', (
+      WidgetTester tester,
+    ) async {
+      final hoverOnlyStyle = ButtonStyle(
+        backgroundColor: WidgetStateProperty.resolveWith((Set<WidgetState> states) {
+          return states.contains(WidgetState.hovered) ? Colors.red : null;
+        }),
+        foregroundColor: WidgetStateProperty.resolveWith((Set<WidgetState> states) {
+          return states.contains(WidgetState.hovered) ? Colors.green : null;
+        }),
+        iconColor: WidgetStateProperty.resolveWith((Set<WidgetState> states) {
+          return states.contains(WidgetState.hovered) ? Colors.blue : null;
+        }),
+        overlayColor: WidgetStateProperty.resolveWith((Set<WidgetState> states) {
+          return states.contains(WidgetState.hovered) ? Colors.yellow : null;
+        }),
+      );
+
+      final themeData = ThemeData(
+        menuButtonTheme: MenuButtonThemeData(
+          style: ButtonStyle(
+            backgroundColor: WidgetStateProperty.resolveWith((Set<WidgetState> states) {
+              return states.contains(WidgetState.selected) ? Colors.teal : null;
+            }),
+          ),
+        ),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: themeData,
+          home: Scaffold(
+            body: DropdownMenu<TestMenu>(
+              initialSelection: TestMenu.mainMenu3,
+              dropdownMenuEntries: <DropdownMenuEntry<TestMenu>>[
+                for (final DropdownMenuEntry<TestMenu> entry in menuChildrenWithIcons)
+                  DropdownMenuEntry<TestMenu>(
+                    value: entry.value,
+                    label: entry.label,
+                    leadingIcon: entry.leadingIcon,
+                    style: hoverOnlyStyle,
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byType(DropdownMenu<TestMenu>));
+      await tester.pump();
+
+      final Material selectedMaterial = getButtonMaterial(tester, TestMenu.mainMenu3.label);
+      // backgroundColor falls back from entry.style -> MenuButtonTheme.
+      expect(selectedMaterial.color, Colors.teal);
+      // foregroundColor, iconColor, and overlayColor fall back to M3 defaults.
+      expect(selectedMaterial.textStyle?.color, themeData.colorScheme.onSecondaryContainer);
+      expect(
+        iconStyle(tester, leadingIconKey(TestMenu.mainMenu3))?.color,
+        themeData.colorScheme.onSecondaryContainer,
+      );
+
+      final TestGesture gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(gesture.removePointer);
+      await gesture.addPointer();
+      await gesture.moveTo(tester.getCenter(findMenuItemButton(TestMenu.mainMenu3.label)));
+      await tester.pumpAndSettle();
+
+      expect(
+        overlayPainter(tester, TestMenu.mainMenu3),
+        paints..rect(color: themeData.colorScheme.onSurface.withOpacity(0.1)),
+      );
+    });
+
+    testWidgets('disabled initialSelection entry keeps transparent background', (
+      WidgetTester tester,
+    ) async {
+      final themeData = ThemeData();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: themeData,
+          home: Scaffold(
+            body: DropdownMenu<TestMenu>(
+              initialSelection: TestMenu.mainMenu3,
+              dropdownMenuEntries: <DropdownMenuEntry<TestMenu>>[
+                for (final TestMenu value in TestMenu.values)
+                  DropdownMenuEntry<TestMenu>(
+                    value: value,
+                    label: value.label,
+                    enabled: value != TestMenu.mainMenu3,
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byType(DropdownMenu<TestMenu>));
+      await tester.pump();
+
+      final Material disabledMaterial = getButtonMaterial(tester, TestMenu.mainMenu3.label);
+      expect(disabledMaterial.color, Colors.transparent);
+      expect(disabledMaterial.textStyle?.color, themeData.colorScheme.onSurface.withOpacity(0.38));
+    });
+
+    testWidgets('disabled DropdownMenu keeps transparent background when opened programmatically', (
+      WidgetTester tester,
+    ) async {
+      final menuController = MenuController();
+      final themeData = ThemeData();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: themeData,
+          home: Scaffold(
+            body: DropdownMenu<TestMenu>(
+              enabled: false,
+              menuController: menuController,
+              initialSelection: TestMenu.mainMenu3,
+              dropdownMenuEntries: menuChildren,
+            ),
+          ),
+        ),
+      );
+
+      menuController.open();
+      await tester.pump();
+
+      final Material disabledMaterial = getButtonMaterial(tester, TestMenu.mainMenu3.label);
+      expect(disabledMaterial.color, Colors.transparent);
+      expect(disabledMaterial.textStyle?.color, themeData.colorScheme.onSurface.withOpacity(0.38));
     });
   });
 
@@ -3140,7 +3323,7 @@ void main() {
           matching: find.byType(Material),
         );
         final Material itemMaterial = tester.widget<Material>(material);
-        expect(itemMaterial.color, theme.colorScheme.onSurface.withOpacity(0.12));
+        expect(itemMaterial.color, theme.colorScheme.secondaryContainer);
       }
 
       for (final nonHighlight in otherItems) {
@@ -5584,296 +5767,6 @@ void main() {
 
     expect(focusNode.canRequestFocus, isFalse);
     expect(tester.widget<TextField>(find.byType(TextField)).readOnly, isTrue);
-  });
-
-  group('Material 3 Expressive', () {
-    final themeData = ThemeData(
-      menuTheme: const MenuThemeData(variant: StyleVariant.material3Expressive),
-    );
-
-    Widget buildExpressive({
-      TestMenu? initialSelection,
-      List<DropdownMenuEntry<TestMenu>>? entries,
-      MenuStyle? menuStyle,
-      ThemeData? theme,
-      bool? requestFocusOnTap,
-    }) {
-      return MaterialApp(
-        theme: theme ?? themeData,
-        home: Scaffold(
-          body: DropdownMenu<TestMenu>(
-            requestFocusOnTap: requestFocusOnTap,
-            initialSelection: initialSelection,
-            menuStyle: menuStyle,
-            dropdownMenuEntries: entries ?? menuChildrenWithIcons,
-          ),
-        ),
-      );
-    }
-
-    RenderObject overlayPainter(WidgetTester tester, TestMenu menuItem) {
-      return tester.renderObject(
-        find
-            .descendant(
-              of: findMenuItemButton(menuItem.label),
-              matching: find.byElementPredicate(
-                (Element element) =>
-                    element.renderObject.runtimeType.toString() == '_RenderInkFeatures',
-              ),
-            )
-            .last,
-      );
-    }
-
-    final Color selectedHighlightedColor = themeData.colorScheme.tertiaryContainer;
-
-    Color? leadingIconColor(WidgetTester tester, TestMenu menuItem) {
-      return tester
-          .widget<RichText>(
-            find
-                .descendant(
-                  of: find.byKey(leadingIconKey(menuItem)),
-                  matching: find.byType(RichText),
-                )
-                .last,
-          )
-          .text
-          .style
-          ?.color;
-    }
-
-    testWidgets('menu container uses surfaceContainerLow', (WidgetTester tester) async {
-      await tester.pumpWidget(buildExpressive());
-      await tester.tap(find.byType(DropdownMenu<TestMenu>));
-      await tester.pump();
-
-      final Material material = tester.widget<Material>(findMenuMaterial());
-      expect(material.color, themeData.colorScheme.surfaceContainerLow);
-      expect(material.shadowColor, themeData.colorScheme.shadow);
-      // Sizes and shapes still use the Material 3 defaults.
-      expect(material.elevation, 3.0);
-    });
-
-    testWidgets('selected entry uses the selected container colors', (WidgetTester tester) async {
-      const TestMenu selectedItem = TestMenu.mainMenu3;
-      const TestMenu nonSelectedItem = TestMenu.mainMenu2;
-      await tester.pumpWidget(buildExpressive(initialSelection: selectedItem));
-      await tester.tap(find.byType(DropdownMenu<TestMenu>));
-      await tester.pump();
-
-      final ColorScheme colors = themeData.colorScheme;
-      // The selected entry is also highlighted, but it only paints the
-      // selected container.
-      final Material selectedMaterial = getButtonMaterial(tester, selectedItem.label);
-      expect(selectedMaterial.color, selectedHighlightedColor);
-      expect(selectedMaterial.textStyle?.color, colors.onTertiaryContainer);
-      expect(leadingIconColor(tester, selectedItem), colors.onTertiaryContainer);
-
-      // Hovering the selected entry paints the selected hovered state layer.
-      final TestGesture gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      addTearDown(gesture.removePointer);
-      await gesture.addPointer();
-      await gesture.moveTo(tester.getCenter(findMenuItemButton(selectedItem.label)));
-      await tester.pumpAndSettle();
-      expect(
-        overlayPainter(tester, selectedItem),
-        paints..rect(color: colors.onTertiaryContainer.withValues(alpha: 0.08)),
-      );
-
-      final Material nonSelectedMaterial = getButtonMaterial(tester, nonSelectedItem.label);
-      expect(nonSelectedMaterial.color, Colors.transparent);
-      expect(nonSelectedMaterial.textStyle?.color, colors.onSurface);
-      expect(leadingIconColor(tester, nonSelectedItem), colors.onSurfaceVariant);
-    });
-
-    testWidgets('selected colors follow keyboard navigation', (WidgetTester tester) async {
-      await tester.pumpWidget(buildExpressive(initialSelection: TestMenu.mainMenu0));
-      await tester.tap(find.byType(DropdownMenu<TestMenu>));
-      await tester.pump();
-
-      expect(getButtonMaterial(tester, TestMenu.mainMenu0.label).color, selectedHighlightedColor);
-
-      // Arrow keys update the text field, so the highlighted entry becomes the
-      // selected one.
-      await simulateKeyDownEvent(LogicalKeyboardKey.arrowDown);
-      await simulateKeyUpEvent(LogicalKeyboardKey.arrowDown);
-      await tester.pump();
-
-      expect(getButtonMaterial(tester, TestMenu.mainMenu0.label).color, Colors.transparent);
-      expect(getButtonMaterial(tester, TestMenu.mainMenu1.label).color, selectedHighlightedColor);
-    });
-
-    testWidgets('entry highlighted by a partial search is not selected', (
-      WidgetTester tester,
-    ) async {
-      await tester.pumpWidget(buildExpressive(requestFocusOnTap: true));
-      await tester.tap(find.byType(DropdownMenu<TestMenu>));
-      await tester.pump();
-
-      await tester.enterText(find.byType(TextField).first, 'Menu');
-      await tester.pump();
-
-      final ColorScheme colors = themeData.colorScheme;
-      final Material highlighted = getButtonMaterial(tester, TestMenu.mainMenu1.label);
-      expect(highlighted.color, isSameColorAs(colors.onSurface.withValues(alpha: 0.1)));
-      expect(highlighted.textStyle?.color, colors.onSurface);
-
-      // Typing the full label selects the entry.
-      await tester.enterText(find.byType(TextField).first, TestMenu.mainMenu1.label);
-      await tester.pump();
-      expect(getButtonMaterial(tester, TestMenu.mainMenu1.label).color, selectedHighlightedColor);
-    });
-
-    testWidgets('entry style overrides the selected colors', (WidgetTester tester) async {
-      final entries = <DropdownMenuEntry<TestMenu>>[
-        for (final TestMenu value in TestMenu.values)
-          DropdownMenuEntry<TestMenu>(
-            value: value,
-            label: value.label,
-            style: MenuItemButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.green,
-            ),
-          ),
-      ];
-      await tester.pumpWidget(
-        buildExpressive(initialSelection: TestMenu.mainMenu3, entries: entries),
-      );
-      await tester.tap(find.byType(DropdownMenu<TestMenu>));
-      await tester.pump();
-
-      final Material selectedMaterial = getButtonMaterial(tester, TestMenu.mainMenu3.label);
-      expect(selectedMaterial.color, Colors.red);
-      expect(selectedMaterial.textStyle?.color, Colors.green);
-    });
-
-    testWidgets('MenuButtonTheme overrides the selected colors', (WidgetTester tester) async {
-      await tester.pumpWidget(
-        buildExpressive(
-          initialSelection: TestMenu.mainMenu3,
-          theme: themeData.copyWith(
-            menuButtonTheme: MenuButtonThemeData(
-              style: MenuItemButton.styleFrom(backgroundColor: Colors.orange),
-            ),
-          ),
-        ),
-      );
-      await tester.tap(find.byType(DropdownMenu<TestMenu>));
-      await tester.pump();
-
-      expect(getButtonMaterial(tester, TestMenu.mainMenu3.label).color, Colors.orange);
-    });
-
-    testWidgets('menuStyle overrides the container color', (WidgetTester tester) async {
-      await tester.pumpWidget(
-        buildExpressive(
-          menuStyle: const MenuStyle(backgroundColor: WidgetStatePropertyAll<Color>(Colors.teal)),
-        ),
-      );
-      await tester.tap(find.byType(DropdownMenu<TestMenu>));
-      await tester.pump();
-
-      expect(tester.widget<Material>(findMenuMaterial()).color, Colors.teal);
-    });
-
-    testWidgets('disabled selected entry uses the selected disabled colors', (
-      WidgetTester tester,
-    ) async {
-      final entries = <DropdownMenuEntry<TestMenu>>[
-        for (final TestMenu value in TestMenu.values)
-          DropdownMenuEntry<TestMenu>(
-            value: value,
-            label: value.label,
-            enabled: value != TestMenu.mainMenu3,
-          ),
-      ];
-      await tester.pumpWidget(
-        buildExpressive(initialSelection: TestMenu.mainMenu3, entries: entries),
-      );
-      await tester.tap(find.byType(DropdownMenu<TestMenu>));
-      await tester.pump();
-
-      final ColorScheme colors = themeData.colorScheme;
-      final Material material = getButtonMaterial(tester, TestMenu.mainMenu3.label);
-      expect(material.color, colors.tertiaryContainer.withValues(alpha: 0.38));
-      expect(material.textStyle?.color, colors.onTertiaryContainer.withValues(alpha: 0.38));
-    });
-
-    testWidgets('only the first entry with a matching label is selected', (
-      WidgetTester tester,
-    ) async {
-      const entries = <DropdownMenuEntry<TestMenu>>[
-        DropdownMenuEntry<TestMenu>(value: TestMenu.mainMenu0, label: 'Same'),
-        DropdownMenuEntry<TestMenu>(value: TestMenu.mainMenu1, label: 'Same'),
-      ];
-      await tester.pumpWidget(
-        buildExpressive(initialSelection: TestMenu.mainMenu0, entries: entries),
-      );
-      await tester.tap(find.byType(DropdownMenu<TestMenu>));
-      await tester.pump();
-
-      final Finder items = find.widgetWithText(MenuItemButton, 'Same');
-      Color? colorAt(int index) => tester
-          .widget<Material>(find.descendant(of: items.at(index), matching: find.byType(Material)))
-          .color;
-      // The first two buttons belong to the invisible menu used for sizing.
-      expect(colorAt(2), themeData.colorScheme.tertiaryContainer);
-      expect(colorAt(3), Colors.transparent);
-    });
-
-    testWidgets('selected entry is found in the filtered entries', (WidgetTester tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: themeData,
-          home: Scaffold(
-            body: DropdownMenu<TestMenu>(
-              enableFilter: true,
-              requestFocusOnTap: true,
-              dropdownMenuEntries: menuChildren,
-            ),
-          ),
-        ),
-      );
-      await tester.tap(find.byType(DropdownMenu<TestMenu>));
-      await tester.pump();
-      await tester.enterText(find.byType(TextField).first, TestMenu.mainMenu4.label);
-      await tester.pump();
-
-      // Only the invisible menu used for sizing still has the filtered out entry.
-      expect(find.widgetWithText(MenuItemButton, TestMenu.mainMenu2.label), findsOneWidget);
-      expect(
-        getButtonMaterial(tester, TestMenu.mainMenu4.label).color,
-        themeData.colorScheme.tertiaryContainer,
-      );
-    });
-
-    testWidgets('a nested MenuTheme with material3 opts out', (WidgetTester tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: themeData,
-          home: Scaffold(
-            body: MenuTheme(
-              data: const MenuThemeData(variant: StyleVariant.material3),
-              child: DropdownMenu<TestMenu>(
-                initialSelection: TestMenu.mainMenu3,
-                dropdownMenuEntries: menuChildren,
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.tap(find.byType(DropdownMenu<TestMenu>));
-      await tester.pump();
-
-      expect(
-        tester.widget<Material>(findMenuMaterial()).color,
-        themeData.colorScheme.surfaceContainer,
-      );
-      expect(
-        getButtonMaterial(tester, TestMenu.mainMenu3.label).color,
-        themeData.colorScheme.onSurface.withOpacity(0.12),
-      );
-    });
   });
 }
 

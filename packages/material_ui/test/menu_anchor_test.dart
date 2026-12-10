@@ -7333,6 +7333,301 @@ void main() {
       expect(find.text('Dialog Title'), findsNothing);
     },
   );
+
+  group('MenuItemButton selected state defaults', () {
+    Material getItemMaterial(WidgetTester tester, String label) {
+      return tester.widget<Material>(
+        find.descendant(
+          of: find.widgetWithText(MenuItemButton, label),
+          matching: find.byType(Material),
+        ),
+      );
+    }
+
+    Color? getIconColor(WidgetTester tester, IconData icon) {
+      return tester
+          .widget<RichText>(find.descendant(of: find.byIcon(icon), matching: find.byType(RichText)))
+          .text
+          .style
+          ?.color;
+    }
+
+    testWidgets('enabled selected MenuItemButton uses secondaryContainer colors', (
+      WidgetTester tester,
+    ) async {
+      final statesController = WidgetStatesController(<WidgetState>{WidgetState.selected});
+      addTearDown(statesController.dispose);
+      final themeData = ThemeData();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: themeData,
+          home: Material(
+            child: MenuAnchor(
+              menuChildren: <Widget>[
+                MenuItemButton(
+                  statesController: statesController,
+                  leadingIcon: const Icon(Icons.check),
+                  onPressed: () {},
+                  child: const Text('Selected'),
+                ),
+                MenuItemButton(
+                  leadingIcon: const Icon(Icons.close),
+                  onPressed: () {},
+                  child: const Text('Unselected'),
+                ),
+              ],
+              builder: (BuildContext context, MenuController controller, Widget? child) {
+                return TextButton(onPressed: controller.open, child: const Text('Open'));
+              },
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      final ColorScheme colors = themeData.colorScheme;
+      final Material selectedMaterial = getItemMaterial(tester, 'Selected');
+      expect(selectedMaterial.color, colors.secondaryContainer);
+      expect(selectedMaterial.textStyle?.color, colors.onSecondaryContainer);
+      expect(getIconColor(tester, Icons.check), colors.onSecondaryContainer);
+
+      final Material unselectedMaterial = getItemMaterial(tester, 'Unselected');
+      expect(unselectedMaterial.color, Colors.transparent);
+      expect(unselectedMaterial.textStyle?.color, colors.onSurface);
+      expect(getIconColor(tester, Icons.close), colors.onSurfaceVariant);
+    });
+
+    for (final Brightness brightness in Brightness.values) {
+      testWidgets(
+        'selected MenuItemButton keeps onSecondaryContainer icon color across interactive states '
+        'at high contrast in ${brightness.name} mode',
+        (WidgetTester tester) async {
+          final statesController = WidgetStatesController(<WidgetState>{WidgetState.selected});
+          addTearDown(statesController.dispose);
+          final colorScheme = ColorScheme.fromSeed(
+            brightness: brightness,
+            seedColor: const Color(0xff6750a4),
+            contrastLevel: 1.0,
+          );
+
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: ThemeData(colorScheme: colorScheme),
+              home: Material(
+                child: MenuAnchor(
+                  menuChildren: <Widget>[
+                    MenuItemButton(
+                      statesController: statesController,
+                      leadingIcon: const Icon(Icons.star),
+                      onPressed: () {},
+                      child: const Text('Selected'),
+                    ),
+                  ],
+                  builder: (BuildContext context, MenuController controller, Widget? child) {
+                    return TextButton(onPressed: controller.open, child: const Text('Open'));
+                  },
+                ),
+              ),
+            ),
+          );
+
+          await tester.tap(find.text('Open'));
+          await tester.pumpAndSettle();
+
+          for (final interactiveState in <WidgetState>[
+            WidgetState.hovered,
+            WidgetState.focused,
+            WidgetState.pressed,
+          ]) {
+            statesController.value = <WidgetState>{WidgetState.selected, interactiveState};
+            await tester.pumpAndSettle();
+
+            final Material item = getItemMaterial(tester, 'Selected');
+            final Color iconColor = getIconColor(tester, Icons.star)!;
+            expect(item.color, colorScheme.secondaryContainer);
+            expect(item.textStyle?.color, colorScheme.onSecondaryContainer);
+            expect(iconColor, colorScheme.onSecondaryContainer);
+
+            final double l1 = iconColor.computeLuminance();
+            final double l2 = item.color!.computeLuminance();
+            final double ratio = ((l1 > l2 ? l1 : l2) + 0.05) / ((l1 > l2 ? l2 : l1) + 0.05);
+            expect(ratio, greaterThanOrEqualTo(3.0));
+          }
+        },
+      );
+    }
+
+    testWidgets('selected MenuItemButton resolves overlayColor for interactive states', (
+      WidgetTester tester,
+    ) async {
+      final statesController = WidgetStatesController(<WidgetState>{WidgetState.selected});
+      addTearDown(statesController.dispose);
+      final themeData = ThemeData();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: themeData,
+          home: Material(
+            child: MenuAnchor(
+              menuChildren: <Widget>[
+                MenuItemButton(
+                  statesController: statesController,
+                  onPressed: () {},
+                  child: const Text('Selected'),
+                ),
+              ],
+              builder: (BuildContext context, MenuController controller, Widget? child) {
+                return TextButton(onPressed: controller.open, child: const Text('Open'));
+              },
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      final Finder itemFinder = find.widgetWithText(MenuItemButton, 'Selected');
+      final ButtonStyle defaultStyle = tester
+          .widget<MenuItemButton>(itemFinder)
+          .defaultStyleOf(tester.element(itemFinder));
+      final ColorScheme colors = themeData.colorScheme;
+      expect(
+        defaultStyle.overlayColor?.resolve(<WidgetState>{WidgetState.selected}),
+        Colors.transparent,
+      );
+      expect(
+        defaultStyle.overlayColor?.resolve(<WidgetState>{
+          WidgetState.selected,
+          WidgetState.hovered,
+        }),
+        colors.onSurface.withOpacity(0.08),
+      );
+      expect(
+        defaultStyle.overlayColor?.resolve(<WidgetState>{
+          WidgetState.selected,
+          WidgetState.focused,
+        }),
+        colors.onSurface.withOpacity(0.1),
+      );
+      expect(
+        defaultStyle.overlayColor?.resolve(<WidgetState>{
+          WidgetState.selected,
+          WidgetState.pressed,
+        }),
+        colors.onSurface.withOpacity(0.1),
+      );
+
+      final TestGesture gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(gesture.removePointer);
+      await gesture.addPointer();
+      await gesture.moveTo(tester.getCenter(itemFinder));
+      await tester.pumpAndSettle();
+
+      final RenderObject inkFeatures = tester.renderObject(
+        find
+            .descendant(
+              of: itemFinder,
+              matching: find.byElementPredicate(
+                (Element element) =>
+                    element.renderObject.runtimeType.toString() == '_RenderInkFeatures',
+              ),
+            )
+            .last,
+      );
+      expect(inkFeatures, paints..rect(color: colors.onSurface.withOpacity(0.08)));
+    });
+
+    testWidgets('disabled selected MenuItemButton keeps transparent background', (
+      WidgetTester tester,
+    ) async {
+      final statesController = WidgetStatesController(<WidgetState>{WidgetState.selected});
+      addTearDown(statesController.dispose);
+      final themeData = ThemeData();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: themeData,
+          home: Material(
+            child: MenuAnchor(
+              menuChildren: <Widget>[
+                MenuItemButton(
+                  statesController: statesController,
+                  leadingIcon: const Icon(Icons.block),
+                  child: const Text('Disabled Selected'),
+                ),
+              ],
+              builder: (BuildContext context, MenuController controller, Widget? child) {
+                return TextButton(onPressed: controller.open, child: const Text('Open'));
+              },
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      final ColorScheme colors = themeData.colorScheme;
+      final Material item = getItemMaterial(tester, 'Disabled Selected');
+      expect(item.color, Colors.transparent);
+      expect(item.textStyle?.color, colors.onSurface.withOpacity(0.38));
+      expect(getIconColor(tester, Icons.block), colors.onSurface.withOpacity(0.38));
+    });
+
+    testWidgets('MenuButtonTheme and MenuItemButton.style override selected defaults', (
+      WidgetTester tester,
+    ) async {
+      final themedController = WidgetStatesController(<WidgetState>{WidgetState.selected});
+      final entryStyledController = WidgetStatesController(<WidgetState>{WidgetState.selected});
+      addTearDown(themedController.dispose);
+      addTearDown(entryStyledController.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(
+            menuButtonTheme: MenuButtonThemeData(
+              style: MenuItemButton.styleFrom(
+                backgroundColor: Colors.teal,
+                foregroundColor: Colors.white,
+              ),
+            ),
+          ),
+          home: Material(
+            child: MenuAnchor(
+              menuChildren: <Widget>[
+                MenuItemButton(
+                  statesController: themedController,
+                  onPressed: () {},
+                  child: const Text('Themed'),
+                ),
+                MenuItemButton(
+                  statesController: entryStyledController,
+                  style: MenuItemButton.styleFrom(backgroundColor: Colors.orange),
+                  onPressed: () {},
+                  child: const Text('Entry Styled'),
+                ),
+              ],
+              builder: (BuildContext context, MenuController controller, Widget? child) {
+                return TextButton(onPressed: controller.open, child: const Text('Open'));
+              },
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      expect(getItemMaterial(tester, 'Themed').color, Colors.teal);
+      expect(getItemMaterial(tester, 'Themed').textStyle?.color, Colors.white);
+      expect(getItemMaterial(tester, 'Entry Styled').color, Colors.orange);
+      expect(getItemMaterial(tester, 'Entry Styled').textStyle?.color, Colors.white);
+    });
+  });
 }
 
 List<Widget> createTestMenus({

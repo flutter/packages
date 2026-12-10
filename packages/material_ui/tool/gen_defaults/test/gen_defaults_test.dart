@@ -920,6 +920,9 @@ void main() {
       expect(contents, contains('class _MenuButtonDefaultsM3 extends ButtonStyle'));
       expect(contents, contains('class _MenuDefaultsM3 extends MenuStyle'));
       expect(contents, contains('MaterialStatePropertyAll<Color?>(_colors.surfaceContainer)'));
+      expect(contents, contains('if (states.contains(WidgetState.selected))'));
+      expect(contents, contains('return _colors.secondaryContainer;'));
+      expect(contents, contains('return _colors.onSecondaryContainer;'));
       expect(contents, contains('return _colors.onSurface.withOpacity(0.38);'));
       expect(contents, contains('return _colors.onSurface.withOpacity(0.1);'));
     });

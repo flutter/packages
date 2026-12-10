@@ -36,21 +36,20 @@ class _MainWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final String pageTitle = getUseCaseName(DropdownMenuUseCase());
     final ThemeData theme = Theme.of(context);
-    // The Material 3 Expressive menu marks the selected option with
-    // tertiaryContainer. Under standard contrast, tertiaryContainer against
-    // surfaceContainerLow does not reach a 3:1 contrast ratio. Medium contrast
-    // (contrastLevel: 0.5) is required to satisfy WCAG 2.1 Success Criterion
-    // 1.4.11 (Non-text Contrast).
-    final ThemeData mediumContrastTheme = theme.copyWith(
+    // The Material 3 menu marks the selected option with secondaryContainer.
+    // Under standard contrast, secondaryContainer against surfaceContainer does
+    // not reach a 3:1 contrast ratio. Medium contrast (contrastLevel: 0.5) is
+    // required to satisfy WCAG 2.1 Success Criterion 1.4.11 (Non-text
+    // Contrast). Preserve high contrast (contrastLevel: 1.0) when active.
+    final ThemeData effectiveTheme = theme.copyWith(
       colorScheme: ColorScheme.fromSeed(
         brightness: theme.brightness,
         seedColor: const Color(0xff6750a4),
-        contrastLevel: 0.5,
+        contrastLevel: MediaQuery.highContrastOf(context) ? 1.0 : 0.5,
       ),
-      menuTheme: const MenuThemeData(variant: StyleVariant.material3Expressive),
     );
     return Theme(
-      data: mediumContrastTheme,
+      data: effectiveTheme,
       child: Scaffold(
         appBar: AppBar(title: Semantics(headingLevel: 1, child: Text('$pageTitle Demo'))),
         body: ListView(
