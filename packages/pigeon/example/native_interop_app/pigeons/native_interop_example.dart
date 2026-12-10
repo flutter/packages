@@ -13,7 +13,9 @@ import 'package:pigeon/pigeon.dart';
     kotlinOptions: KotlinOptions(
       useJni: true,
       // Optional: Paths to search for compiled local classes (primarily needed for standalone apps)
-      jniClassPaths: <String>['build/app/tmp/kotlin-classes/release'],
+      jniClassPaths: <String>[
+        'build/app/intermediates/built_in_kotlinc/release/compileReleaseKotlin/classes',
+      ],
     ),
     swiftOptions: SwiftOptions(useFfi: true, ffiModuleName: 'Runner'),
   ),
