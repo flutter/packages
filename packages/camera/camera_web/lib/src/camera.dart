@@ -286,11 +286,7 @@ class Camera {
       final web.BlobCallback callback = (web.Blob? blob) {
         if (blob == null) {
           blobCompleter.completeError(
-            CameraWebException(
-              textureId,
-              CameraErrorCode.unknown,
-              'Failed to capture image blob.',
-            ),
+            CameraWebException(textureId, CameraErrorCode.unknown, 'Failed to capture image blob.'),
           );
         } else {
           blobCompleter.complete(blob);
@@ -302,12 +298,6 @@ class Camera {
       } else {
         canvas.toBlob(callback, 'image/jpeg');
       }
-    }
-    final int? quality = jpegImageQuality;
-    if (quality != null) {
-      canvas.toBlob(callback, 'image/jpeg', (quality / 100).toJS);
-    } else {
-      canvas.toBlob(callback, 'image/jpeg');
     }
     final web.Blob blob = await blobCompleter.future;
 
