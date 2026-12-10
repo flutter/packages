@@ -11,7 +11,6 @@
 // 'packages/material_ui/test/dropdown_button_test.dart'
 // or 'packages/material_ui/test/dropdown_button_form_field_test.dart'
 // or 'packages/material_ui/test/dropdown_menu_item_test.dart'
-// or 'packages/material_ui/test/dropdown_menu_form_field_test.dart'
 
 import 'dart:math' as math;
 import 'dart:ui' show PointerDeviceKind;
