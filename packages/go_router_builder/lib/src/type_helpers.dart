@@ -2,6 +2,8 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'dart:async';
+
 import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/dart/analysis/session.dart';
 import 'package:analyzer/dart/ast/ast.dart';
@@ -54,6 +56,52 @@ const List<_TypeHelper> _helpers = <_TypeHelper>[
   _TypeHelperJson(),
 ];
 
+const Object _targetLibraryKey = #_goRouterTargetLibrary;
+
+/// Runs [action] with [library] as the target library for generated part-file
+/// source references.
+T runWithTargetLibrary<T>(LibraryElement library, T Function() action) =>
+    runZoned(action, zoneValues: <Object?, Object?>{_targetLibraryKey: library});
+
+LibraryElement get _targetLibrary => Zone.current[_targetLibraryKey]! as LibraryElement;
+
+/// Returns Dart source for [type] in the active target library.
+String typeCode(DartType type, {bool? nullable}) => typeToSource(
+  type,
+  library: _targetLibrary,
+  nullable: nullable,
+  onUnresolvable: (Element e) => throwUnresolvableElement(e, _targetLibrary),
+);
+
+/// Returns Dart source for accessing static members on [type] in the active
+/// target library.
+String staticTargetCode(DartType type) => staticTargetToSource(
+  type,
+  library: _targetLibrary,
+  onUnresolvable: (Element e) => throwUnresolvableElement(e, _targetLibrary),
+);
+
+/// Returns Dart source for invoking a constructor on [type] in the active
+/// target library.
+String constructorTargetCode(DartType type) => constructorTargetToSource(
+  type,
+  library: _targetLibrary,
+  onUnresolvable: (Element e) => throwUnresolvableElement(e, _targetLibrary),
+);
+
+/// Returns Dart source referring to [element] in the active target library.
+String elementCode(Element element) => elementToSource(
+  element,
+  library: _targetLibrary,
+  onUnresolvable: (Element e) => throwUnresolvableElement(e, _targetLibrary),
+);
+
+/// Returns Dart source for accessing enum constants on [type] in the active
+/// target library, preferring a direct reference to the enum declaration when
+/// visible and falling back to a visible type alias otherwise.
+String enumTargetCode(InterfaceType type) =>
+    tryElementToSource(type.element, library: _targetLibrary) ?? staticTargetCode(type);
+
 /// Checks if has a function that converts string to string, such as encode and decode.
 bool _isStringToStringFunction(ExecutableElement? executableElement, String name) {
   if (executableElement == null) {
@@ -72,7 +120,7 @@ String? _getCustomCodec(ElementAnnotation annotation, String name) {
       ?.getField(name)
       ?.toFunctionValue();
   if (_isStringToStringFunction(executableElement, name)) {
-    return executableElement!.displayName;
+    return elementCode(executableElement!);
   }
   return null;
 }
@@ -249,15 +297,16 @@ String compareField(FormalParameterElement param) {
 }
 
 /// Gets the name of the `const` map generated to help encode [Enum] types.
-String enumMapName(InterfaceType type) => '_\$${type.element.displayName}EnumMap';
-
-/// Gets the name of the `const` map generated to help encode [Json] types.
-String jsonMapName(InterfaceType type) => type.element.displayName;
+String enumMapName(InterfaceType type) {
+  final String name = tryElementToSource(type.element, library: _targetLibrary) != null
+      ? type.element.displayName
+      : staticTargetCode(type).split('.').last;
+  return '_\$${name}EnumMap';
+}
 
 String _stateValueAccess(FormalParameterElement element, Set<String> pathParameters) {
   if (element.isExtraField) {
-    // ignore: avoid_redundant_argument_values
-    return 'extra as ${element.type.getDisplayString()}';
+    return 'extra as ${typeCode(element.type)}';
   }
 
   late String access;
@@ -409,12 +458,10 @@ class _TypeHelperExtensionType extends _TypeHelper {
     }
 
     final stateValue = 'state.${_stateValueAccess(parameterElement, pathParameters)}';
-    final String castType;
-    if (paramType.isNullableType || parameterElement.hasDefaultValue) {
-      castType = '$paramType${paramType.isNullableType ? '' : '?'}';
-    } else {
-      castType = '$paramType';
-    }
+    final String castType = typeCode(
+      paramType,
+      nullable: parameterElement.hasDefaultValue ? true : null,
+    );
 
     final DartType representationType = paramType.extensionTypeErasure;
     if (representationType.isDartCoreString) {
@@ -426,7 +473,7 @@ class _TypeHelperExtensionType extends _TypeHelper {
           '.$enumExtensionHelperName($stateValue) as $castType';
     }
 
-    final String representationTypeName = representationType.toStringNonNullable();
+    final String representationTypeName = staticTargetCode(representationType);
     if (paramType.isNullableType || parameterElement.hasDefaultValue) {
       return "$representationTypeName.tryParse($stateValue ?? '') as $castType";
     } else {
@@ -443,7 +490,7 @@ class _TypeHelperExtensionType extends _TypeHelper {
 
     if (representationType.isEnum) {
       return '${enumMapName(representationType as InterfaceType)}'
-          '[$fieldName${type.ensureNotNull} as ${representationType.toStringNonNullable()}]!';
+          '[$fieldName${type.ensureNotNull} as ${typeCode(representationType, nullable: false)}]!';
     }
 
     return '$fieldName${representationType.ensureNotNull}.toString()';
@@ -571,7 +618,7 @@ class _TypeHelperIterable extends _TypeHelperWithHelper {
       for (final _TypeHelper helper in _helpers) {
         if (helper._matchesType(iterableType) && helper is _TypeHelperWithHelper) {
           if (!iterableType.isNullableType) {
-            convertToNotNull = '.cast<$iterableType>()';
+            convertToNotNull = '.cast<${typeCode(iterableType)}>()';
           }
           entriesTypeDecoder = helper.helperName(iterableType);
           if (customDecoder != null) {
@@ -696,7 +743,7 @@ class _TypeHelperJson extends _TypeHelperWithHelper {
     if (_isNestedTemplate(paramType as InterfaceType)) {
       return '''
 ($mainType json$index) {
-  return ${jsonMapName(paramType)}.fromJson(
+  return ${staticTargetCode(paramType)}.fromJson(
     $mainDecoder,
     ${_helperNameN(paramType.typeArguments.first, index + 1)},
   );
@@ -704,7 +751,7 @@ class _TypeHelperJson extends _TypeHelperWithHelper {
     }
     return '''
 ($mainType json$index) {
-  return ${jsonMapName(paramType)}.fromJson($mainDecoder);
+  return ${staticTargetCode(paramType)}.fromJson($mainDecoder);
 }''';
   }
 
@@ -812,35 +859,24 @@ extension FormalParameterElementExtension on FormalParameterElement {
     return escapeDartString(name);
   }
 
+  String? _typedQueryParameterFunction(String field) {
+    final ExecutableElement? function = ConstantReader(
+      _typedQueryParameterChecker.firstAnnotationOf(this),
+    ).peek(field)?.objectValue.toFunctionValue();
+    return function == null ? null : elementCode(function);
+  }
+
   /// Returns the name of the decoder function for this parameter, if it has a
   /// `TypedQueryParameter` annotation with a decoder specified.
-  String? get decoder {
-    final typedQueryParameterReader = ConstantReader(
-      _typedQueryParameterChecker.firstAnnotationOf(this),
-    );
-
-    return typedQueryParameterReader.peek('decoder')?.objectValue.toFunctionValue()?.qualifiedName;
-  }
+  String? get decoder => _typedQueryParameterFunction('decoder');
 
   /// Returns the name of the encoder function for this parameter, if it has a
   /// `TypedQueryParameter` annotation with an encoder specified.
-  String? get encoder {
-    final typedQueryParameterReader = ConstantReader(
-      _typedQueryParameterChecker.firstAnnotationOf(this),
-    );
-
-    return typedQueryParameterReader.peek('encoder')?.objectValue.toFunctionValue()?.qualifiedName;
-  }
+  String? get encoder => _typedQueryParameterFunction('encoder');
 
   /// Returns the name of the compare function for this parameter, if it has a
   /// `TypedQueryParameter` annotation with a compare function specified.
-  String? get compare {
-    final typedQueryParameterReader = ConstantReader(
-      _typedQueryParameterChecker.firstAnnotationOf(this),
-    );
-
-    return typedQueryParameterReader.peek('compare')?.objectValue.toFunctionValue()?.qualifiedName;
-  }
+  String? get compare => _typedQueryParameterFunction('compare');
 }
 
 /// Extension helpers on [PropertyAccessorElement].

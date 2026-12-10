@@ -12,6 +12,7 @@ import 'package:source_helper/source_helper.dart';
 
 import 'duplicate_path_severity.dart';
 import 'route_config.dart';
+import 'type_helpers.dart';
 
 const String _routeDataUrl = 'package:go_router/src/route_data.dart';
 
@@ -61,23 +62,25 @@ ${getters.map((String e) => "$e,").join('\n')}
   /// This public method is for testing purposes and should not be called
   /// directly.
   void generateForAnnotation(LibraryReader library, Set<String> values, Set<String> getters) {
-    // Every annotation in the library contributes a top-level route to the
-    // generated `$appRoutes`, so they all have to be built before their paths
-    // can be compared against each other.
-    final configs = <RouteBaseConfig>[];
-    for (final AnnotatedElement annotatedElement in library.annotatedWith(_typeChecker)) {
-      configs.add(
-        _configForAnnotatedElement(annotatedElement.element, annotatedElement.annotation),
-      );
-    }
+    runWithTargetLibrary(library.element, () {
+      // Every annotation in the library contributes a top-level route to the
+      // generated `$appRoutes`, so they all have to be built before their paths
+      // can be compared against each other.
+      final configs = <RouteBaseConfig>[];
+      for (final AnnotatedElement annotatedElement in library.annotatedWith(_typeChecker)) {
+        configs.add(
+          _configForAnnotatedElement(annotatedElement.element, annotatedElement.annotation),
+        );
+      }
 
-    reportDuplicateRoutePaths(configs, duplicatePathSeverity);
+      reportDuplicateRoutePaths(configs, duplicatePathSeverity);
 
-    for (final config in configs) {
-      final InfoIterable generatedValue = config.generateMembers();
-      getters.add(generatedValue.routeGetterName);
-      values.addAll(generatedValue.members);
-    }
+      for (final config in configs) {
+        final InfoIterable generatedValue = config.generateMembers();
+        getters.add(generatedValue.routeGetterName);
+        values.addAll(generatedValue.members);
+      }
+    });
   }
 
   RouteBaseConfig _configForAnnotatedElement(Element element, ConstantReader annotation) {
