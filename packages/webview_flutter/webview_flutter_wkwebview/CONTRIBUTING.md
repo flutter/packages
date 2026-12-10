@@ -9,7 +9,7 @@ This plugin serves as a platform implementation plugin as outlined in [federated
 The sections below will provide an overview of how this plugin implements this portion with iOS and
 macOS.
 
-For making changes to this package, please take a look at [changing federated plugins](https://github.com/flutter/flutter/blob/master/docs/ecosystem/contributing/README.md#changing-federated-plugins).
+For making changes to this package, please take a look at [changing federated plugins](https://github.com/flutter/packages/blob/main/docs/contributing/README.md#changing-federated-plugins).
 
 ### Quick Overview
 

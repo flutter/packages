@@ -10,7 +10,7 @@ except the code for each package (platform interface, platform implementations, 
 interface) are maintained in this single plugin. The sections below will provide an overview of how
 this plugin implements each portion.
 
-If you are familiar with [changing federated plugin](https://github.com/flutter/flutter/blob/master/docs/ecosystem/contributing/README.md#changing-federated-plugins)
+If you are familiar with [changing federated plugin](https://github.com/flutter/packages/blob/main/docs/contributing/README.md#changing-federated-plugins)
 in the `flutter/packages` repo, the process is similar except that all changes are made in this
 plugin. Therefore, it is not necessary to run the script that makes dependencies path based.
 
@@ -210,5 +210,5 @@ implementation.
 [Android SDK]: https://developers.google.com/interactive-media-ads/docs/sdks/android/client-side/api/reference/com/google/ads/interactivemedia/v3/api/package-summary
 [iOS SDK]: https://developers.google.com/interactive-media-ads/docs/sdks/ios/client-side/reference/Classes
 [mockito]: https://pub.dev/packages/mockito
-[run pigeon]: https://github.com/flutter/flutter/blob/master/docs/ecosystem/contributing/README.md#pigeon
-[run mockito]: https://github.com/flutter/flutter/blob/master/docs/ecosystem/contributing/README.md#mockito
+[run pigeon]: https://github.com/flutter/packages/blob/main/docs/contributing/README.md#pigeon
+[run mockito]: https://github.com/flutter/packages/blob/main/docs/contributing/README.md#mockito

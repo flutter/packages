@@ -297,7 +297,7 @@ class VersionAndChangelogValidator {
         '${_indentation}Breaking changes to platform interfaces are not '
         'allowed without explicit justification.\n'
         '${_indentation}See '
-        'https://github.com/flutter/flutter/blob/master/docs/ecosystem/contributing/README.md '
+        'https://github.com/flutter/packages/blob/main/docs/contributing/README.md '
         'for more information.',
       );
       return _CurrentVersionState.invalidChange;
@@ -650,7 +650,7 @@ ${_indentation}The first version listed in CHANGELOG.md is $fromChangeLog.
         '"$_breakingChangeOverrideLabel" label once the breaking change is '
         'scheduled.\n'
         '${_indentation}See '
-        'https://github.com/flutter/flutter/blob/master/docs/ecosystem/contributing/README.md#batched-release-packages '
+        'https://github.com/flutter/packages/blob/main/docs/contributing/README.md#batched-release-packages '
         'for more information.',
       );
       errors.add('Detected breaking change in batch-release package.');

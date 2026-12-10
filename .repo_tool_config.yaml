@@ -13,7 +13,7 @@ min_flutter: '3.44.0'
 
 # The list of external packages that are allowed as dependencies.
 # All entries here must have an explanation for why they are here. See
-# https://github.com/flutter/flutter/blob/master/docs/ecosystem/contributing/README.md#Dependencies
+# https://github.com/flutter/packages/blob/main/docs/contributing/README.md#dependencies
 allowed_dependencies:
   # Dependencies that are only allowed if pinned. This should be used for the
   # rare case of a dependency on a package that we have no influence over.

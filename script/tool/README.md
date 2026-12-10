@@ -152,7 +152,7 @@ fpt update-excerpts
 fpt update-excerpts --packages package_name
 ```
 
-_See also: https://github.com/flutter/flutter/blob/master/docs/ecosystem/contributing/README.md#readme-code_
+_See also: https://github.com/flutter/packages/blob/main/docs/contributing/README.md#readme-code_
 
 ### Update CHANGELOG and Version
 
@@ -230,7 +230,7 @@ for multiple packages (via the `update-min-sdk` command).
 
 The manual procedure described here is _deprecated_, and should only be used when
 the automated process fails. Please read
-[Releasing a Plugin or Package](https://github.com/flutter/flutter/blob/master/docs/ecosystem/release/README.md)
+[Releasing a Plugin or Package](https://github.com/flutter/packages/blob/main/docs/release/README.md)
 before using `publish`.
 
 ```sh

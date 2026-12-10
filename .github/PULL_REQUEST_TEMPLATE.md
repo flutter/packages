@@ -31,7 +31,7 @@ If you need help, consider asking for advice on the #hackers-new channel on [Dis
 [CLA]: https://cla.developers.google.com/
 [Discord]: https://github.com/flutter/flutter/blob/master/docs/contributing/Chat.md
 [linked to at least one issue that this PR fixes]: https://github.com/flutter/flutter/blob/master/docs/contributing/Tree-hygiene.md#overview
-[the version and CHANGELOG instructions]: https://github.com/flutter/flutter/blob/master/docs/ecosystem/contributing/README.md#version-and-changelog-updates
+[the version and CHANGELOG instructions]: https://github.com/flutter/packages/blob/main/docs/contributing/README.md#version-and-changelog-updates
 [semantic versioning]: https://dart.dev/tools/pub/versioning#semantic-versions
-[repository CHANGELOG style]: https://github.com/flutter/flutter/blob/master/docs/ecosystem/contributing/README.md#changelog-style
+[repository CHANGELOG style]: https://github.com/flutter/packages/blob/main/docs/contributing/README.md#changelog-style
 [test exemption]: https://github.com/flutter/flutter/blob/master/docs/contributing/Tree-hygiene.md#tests

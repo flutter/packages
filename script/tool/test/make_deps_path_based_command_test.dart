@@ -135,7 +135,7 @@ ${overrides.map((String dep) => '  $dep:\n    path: $path').join('\n')}
       packageA.pubspecFile.readAsLinesSync(),
       containsAllInOrder(<String>[
         '# FOR TESTING AND INITIAL REVIEW ONLY. DO NOT MERGE.',
-        '# See https://github.com/flutter/flutter/blob/master/docs/ecosystem/contributing/README.md#changing-federated-plugins',
+        '# See https://github.com/flutter/packages/blob/main/docs/contributing/README.md#changing-federated-plugins',
         'dependency_overrides:',
       ]),
     );
