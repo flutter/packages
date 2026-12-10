@@ -25,6 +25,12 @@ final Enum emptyEnum = Enum(
   members: <EnumMember>[EnumMember(name: 'enumMemberName')],
 );
 
+RegExp outerCallbackCatchTail(String argument) => RegExp(
+  r'} catch let error \{\n(?:[^\n]*\n){3}[ ]*\}\n[ ]*completionHandler\('
+  '$argument'
+  r'\)\n',
+);
+
 void main() {
   test('gen one class', () {
     final classDefinition = Class(
@@ -1964,6 +1970,8 @@ void main() {
       expect(match.group(0), isNot(contains('@objc')));
     }
 
+    expect(code, isNot(contains('PigeonOneShotCallback')));
+
     // Engine key helper.
     expect(code, contains('fileprivate enum PigeonEngineKeys {'));
     expect(code, contains('NSMapTable<AnyObject, NSNumber>.weakToStrongObjects()'));
@@ -2127,6 +2135,14 @@ void main() {
               parameters: <Parameter>[Parameter(name: 'value', type: string)],
               returnType: string,
             ),
+            Method(
+              name: 'laterVoid',
+              location: ApiLocation.host,
+              isAsynchronous: true,
+              isAsynchronousCallback: true,
+              parameters: <Parameter>[],
+              returnType: const TypeDeclaration(baseName: 'void', isNullable: false),
+            ),
           ],
         ),
       ],
@@ -2162,15 +2178,30 @@ void main() {
     expect(
       code,
       contains(
-        'let res: String = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String, Error>) in',
+        '@objc func later(value valueArg: NSString, wrappedError: PigeonError, completionHandler: @escaping (NSString?) -> Void) {',
       ),
     );
     expect(
       code,
       contains(
-        r'activeApi.later(value: valueArg as String, completion: { continuation.resume(with: $0) })',
+        'activeApi.later(value: valueArg as String, completion: { (result: Result<String, Error>) in',
       ),
     );
+    expect(code, contains('case .success(let res):'));
+    expect(code, contains('case .failure(let error as PigeonError):'));
+    expect(code, contains('case .failure(let error):'));
+    expect(
+      code,
+      contains('private final class PigeonOneShotCallback<Handler>: @unchecked Sendable {'),
+    );
+    expect(code, contains('let once = PigeonOneShotCallback(completionHandler)'));
+    expect(code, contains('guard let reply = once.take() else {'));
+    expect(code, contains('reply(res as NSString?)'));
+    expect(code, contains('reply(nil)'));
+    expect(code, contains('reply()'));
+    expect(code, contains(outerCallbackCatchTail('nil')));
+    expect(code, contains(outerCallbackCatchTail('')));
+    expect(code, isNot(contains('withCheckedThrowingContinuation')));
     expect(code, contains(r'wrappedError.message = "\(Swift.type(of: error))"'));
   });
 
@@ -2266,7 +2297,36 @@ void main() {
     String generate({required bool hybrid}) {
       final root = Root(
         apis: <Api>[
-          AstHostApi(name: 'HostApi', methods: methods(ApiLocation.host)),
+          AstHostApi(
+            name: 'HostApi',
+            methods: <Method>[
+              ...methods(ApiLocation.host),
+              Method(
+                name: 'echoCallbackData',
+                location: ApiLocation.host,
+                isAsynchronous: true,
+                isAsynchronousCallback: true,
+                parameters: <Parameter>[Parameter(name: 'data', type: dataType)],
+                returnType: dataType,
+              ),
+              Method(
+                name: 'echoCallbackInt',
+                location: ApiLocation.host,
+                isAsynchronous: true,
+                isAsynchronousCallback: true,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration(baseName: 'int', isNullable: false),
+              ),
+              Method(
+                name: 'callbackVoid',
+                location: ApiLocation.host,
+                isAsynchronous: true,
+                isAsynchronousCallback: true,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration(baseName: 'void', isNullable: false),
+              ),
+            ],
+          ),
           AstFlutterApi(name: 'FlutterApi', methods: methods(ApiLocation.flutter)),
         ],
         classes: <Class>[dataClass],
@@ -2326,6 +2386,45 @@ void main() {
           '@objc func echoAsyncData(pigeonVar_args: NSData, wrappedError: PigeonError) async -> NSData? {',
         ),
       );
+    });
+
+    test('host callbacks accept a completion block and preserve transport conversions', () {
+      final String code = generate(hybrid: true);
+      expect(
+        code,
+        contains(
+          '@objc func echoCallbackData(pigeonVar_args: NSData, wrappedError: PigeonError, completionHandler: @escaping (NSData?) -> Void) {',
+        ),
+      );
+      expect(
+        code,
+        contains('private final class PigeonOneShotCallback<Handler>: @unchecked Sendable {'),
+      );
+      expect(code, contains('let once = PigeonOneShotCallback(completionHandler)'));
+      expect(code, contains('guard let reply = once.take() else {'));
+      expect(code, contains('reply(FooPigeonInteropCodec.encodeOrNil(res))'));
+      expect(code, contains('reply(nil)'));
+      expect(code, contains('reply()'));
+      expect(outerCallbackCatchTail('nil').allMatches(code), hasLength(2));
+      expect(
+        code,
+        contains(
+          '@objc func echoCallbackInt(wrappedError: PigeonError, completionHandler: @escaping (NSNumber?) -> Void) {',
+        ),
+      );
+      expect(code, contains('reply(NSNumber(value: res))'));
+      expect(
+        code,
+        contains(
+          '@objc func callbackVoid(wrappedError: PigeonError, completionHandler: @escaping () -> Void) {',
+        ),
+      );
+      expect(
+        code,
+        contains('activeApi.callbackVoid(completion: { (result: Result<Void, Error>) in'),
+      );
+      expect(code, contains('case .success:\n'));
+      expect(code, contains(outerCallbackCatchTail('')));
     });
 
     test('flutter api protocol takes and returns buffers', () {
