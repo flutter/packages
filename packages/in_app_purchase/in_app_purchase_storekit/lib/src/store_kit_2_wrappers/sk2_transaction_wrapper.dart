@@ -79,6 +79,21 @@ class SK2Transaction {
   /// https://developer.apple.com/documentation/storekit/transaction/3749694-finish
   /// Indicates to the App Store that the app delivered the purchased content
   /// or enabled the service to finish the transaction.
+  ///
+  /// [id] is the identifier of the transaction to finish. It's the same value
+  /// as [SK2Transaction.id], which is a [String], so parse it first:
+  ///
+  /// ```dart
+  /// final List<SK2Transaction> transactions =
+  ///     await SK2Transaction.unfinishedTransactions();
+  /// for (final transaction in transactions) {
+  ///   await SK2Transaction.finish(int.parse(transaction.id));
+  /// }
+  /// ```
+  ///
+  /// Only verified transactions can be finished. If no verified transaction
+  /// in StoreKit's `Transaction.all` has this [id], this method completes
+  /// without doing anything.
   static Future<void> finish(int id) async {
     await hostApi2.finish(id);
   }
