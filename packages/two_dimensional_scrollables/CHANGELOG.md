@@ -1,3 +1,8 @@
+## 0.5.8
+
+* Migrates examples and tests to `material_ui`.
+* Updates minimum supported SDK version to Flutter 3.47/Dart 3.13.
+
 ## 0.5.7
 
 * Fixes `RenderTableViewport` and `RenderTreeViewport` to resolve viewport-relative `scrollCacheExtent` values against `viewportDimension` instead of treating `cacheExtent` as pixels.
