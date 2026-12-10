@@ -1,6 +1,7 @@
-## NEXT
+## 4.14.2
 
 * Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
+* Documents that JavaScript channels are available to every frame of a page.
 
 ## 4.14.1
 
