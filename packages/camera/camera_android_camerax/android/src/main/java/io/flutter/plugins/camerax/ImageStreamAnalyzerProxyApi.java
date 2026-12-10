@@ -37,7 +37,9 @@ public class ImageStreamAnalyzerProxyApi extends PigeonApiImageStreamAnalyzer {
     return (ProxyApiRegistrar) super.getPigeonRegistrar();
   }
 
-  /** Extracted frame payload ready to be forwarded to Dart without holding the {@link ImageProxy}. */
+  /**
+   * Extracted frame payload ready to be forwarded to Dart without holding the {@link ImageProxy}.
+   */
   @VisibleForTesting
   static final class FrameData {
     final long width;
@@ -91,8 +93,15 @@ public class ImageStreamAnalyzerProxyApi extends PigeonApiImageStreamAnalyzer {
         if (convertToNv21) {
           final ByteBuffer nv21Buffer =
               ImageProxyUtils.planesToNV21(Arrays.asList(image.getPlanes()), width, height);
-          final byte[] bytes = new byte[nv21Buffer.remaining()];
-          nv21Buffer.get(bytes, 0, bytes.length);
+          final byte[] bytes;
+          if (nv21Buffer.hasArray()
+              && nv21Buffer.arrayOffset() == 0
+              && nv21Buffer.remaining() == nv21Buffer.array().length) {
+            bytes = nv21Buffer.array();
+          } else {
+            bytes = new byte[nv21Buffer.remaining()];
+            nv21Buffer.get(bytes, 0, bytes.length);
+          }
 
           format = ImageFormat.NV21;
           planeBuffers = Collections.singletonList(bytes);
@@ -117,8 +126,7 @@ public class ImageStreamAnalyzerProxyApi extends PigeonApiImageStreamAnalyzer {
         }
 
         frameData =
-            new FrameData(
-                width, height, format, planeBuffers, planeRowStrides, planePixelStrides);
+            new FrameData(width, height, format, planeBuffers, planeRowStrides, planePixelStrides);
       } catch (IllegalStateException e) {
         Log.w(TAG, "Failed to extract image frame: " + e.getMessage());
         return;
@@ -128,35 +136,54 @@ public class ImageStreamAnalyzerProxyApi extends PigeonApiImageStreamAnalyzer {
 
       // Overwrite any unconsumed frame so a busy UI isolate drops stale frames rather than
       // queuing large buffers.
-      pendingFrame.set(frameData);
+      if (pendingFrame.getAndSet(frameData) == null) {
+        scheduleDispatch();
+      }
+    }
+
+    private boolean frameInFlight = false;
+
+    private void scheduleDispatch() {
       api.getPigeonRegistrar()
           .runOnMainThread(
               new ProxyApiRegistrar.FlutterMethodRunnable() {
                 @Override
                 public void run() {
-                  final FrameData latest = pendingFrame.getAndSet(null);
-                  if (latest == null) {
-                    return;
-                  }
-                  api.onFrame(
-                      ImageStreamAnalyzer.this,
-                      latest.width,
-                      latest.height,
-                      latest.format,
-                      latest.planeBuffers,
-                      latest.planeRowStrides,
-                      latest.planePixelStrides,
-                      ResultCompat.asCompatCallback(
-                          result -> {
-                            if (result.isFailure()) {
-                              onFailure(
-                                  "ImageStreamAnalyzer.onFrame",
-                                  Objects.requireNonNull(result.exceptionOrNull()));
-                            }
-                            return null;
-                          }));
+                  dispatchPendingFrame(this);
                 }
               });
+    }
+
+    private void dispatchPendingFrame(
+        @NonNull ProxyApiRegistrar.FlutterMethodRunnable errorHandler) {
+      if (frameInFlight) {
+        return;
+      }
+      final FrameData latest = pendingFrame.getAndSet(null);
+      if (latest == null) {
+        return;
+      }
+      frameInFlight = true;
+      api.onFrame(
+          ImageStreamAnalyzer.this,
+          latest.width,
+          latest.height,
+          latest.format,
+          latest.planeBuffers,
+          latest.planeRowStrides,
+          latest.planePixelStrides,
+          ResultCompat.asCompatCallback(
+              result -> {
+                frameInFlight = false;
+                if (result.isFailure()) {
+                  errorHandler.onFailure(
+                      "ImageStreamAnalyzer.onFrame",
+                      Objects.requireNonNull(result.exceptionOrNull()));
+                  return null;
+                }
+                dispatchPendingFrame(errorHandler);
+                return null;
+              }));
     }
   }
 
@@ -166,4 +193,3 @@ public class ImageStreamAnalyzerProxyApi extends PigeonApiImageStreamAnalyzer {
     return new ImageStreamAnalyzer(this, convertToNv21);
   }
 }
-

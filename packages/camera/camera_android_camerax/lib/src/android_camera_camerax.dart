@@ -170,6 +170,12 @@ class AndroidCameraCameraX extends CameraPlatform {
   /// frames.
   ImageAnalysis? imageAnalysis;
 
+  /// Receives extracted frame data for the active image stream.
+  ///
+  /// Held by the plugin while streaming so it stays alive until
+  /// [_onFrameStreamCancel] or [dispose] clears the analyzer.
+  ImageStreamAnalyzer? _imageStreamAnalyzer;
+
   /// The [CameraSelector] used to configure the [processCameraProvider] to use
   /// the desired camera.
   @visibleForTesting
@@ -579,6 +585,7 @@ class AndroidCameraCameraX extends CameraPlatform {
     await preview?.releaseSurfaceProvider();
     await liveCameraState?.removeObservers();
     await processCameraProvider?.unbindAll();
+    _imageStreamAnalyzer = null;
     await imageAnalysis?.clearAnalyzer();
     await deviceOrientationManager.stopListeningForDeviceOrientationChange();
 
@@ -1498,6 +1505,7 @@ class AndroidCameraCameraX extends CameraPlatform {
 
   /// Configures the [imageAnalysis] instance for image streaming.
   Future<void> _configureImageAnalysis(int cameraId) async {
+    final StreamController<CameraImageData>? streamController = cameraImageDataStreamController;
     await _bindUseCaseToLifecycle(imageAnalysis!, cameraId);
 
     // Set target rotation to default CameraX rotation only if capture
@@ -1508,13 +1516,20 @@ class AndroidCameraCameraX extends CameraPlatform {
       );
     }
 
+    if (streamController == null ||
+        !streamController.hasListener ||
+        streamController.isClosed ||
+        !identical(streamController, cameraImageDataStreamController)) {
+      return;
+    }
+
     // Create and set ImageStreamAnalyzer that extracts frame data and closes
     // each ImageProxy on a background thread before notifying Dart.
     final weakThis = WeakReference<AndroidCameraCameraX>(this);
     final convertToNv21 = _imageAnalysisOutputImageFormat == imageAnalysisOutputImageFormatNv21;
 
     void onFrame(
-      ImageStreamAnalyzer _,
+      ImageStreamAnalyzer analyzer,
       int width,
       int height,
       int format,
@@ -1522,9 +1537,14 @@ class AndroidCameraCameraX extends CameraPlatform {
       List<int> planeRowStrides,
       List<int> planePixelStrides,
     ) {
-      final StreamController<CameraImageData>? streamController =
-          weakThis.target?.cameraImageDataStreamController;
-      if (streamController == null || streamController.isClosed) {
+      final AndroidCameraCameraX? self = weakThis.target;
+      final StreamController<CameraImageData>? activeStreamController =
+          self?.cameraImageDataStreamController;
+      if (self == null ||
+          !identical(analyzer, self._imageStreamAnalyzer) ||
+          activeStreamController == null ||
+          !activeStreamController.hasListener ||
+          activeStreamController.isClosed) {
         return;
       }
 
@@ -1543,7 +1563,7 @@ class AndroidCameraCameraX extends CameraPlatform {
           ? const CameraImageFormat(ImageFormatGroup.nv21, raw: imageProxyFormatNv21)
           : CameraImageFormat(_imageFormatGroupFromPlatformData(format), raw: format);
 
-      streamController.add(
+      activeStreamController.add(
         CameraImageData(
           format: cameraImageFormat,
           planes: cameraImagePlanes,
@@ -1553,9 +1573,9 @@ class AndroidCameraCameraX extends CameraPlatform {
       );
     }
 
-    await imageAnalysis!.setImageStreamAnalyzer(
-      ImageStreamAnalyzer(convertToNv21: convertToNv21, onFrame: onFrame),
-    );
+    final analyzer = ImageStreamAnalyzer(convertToNv21: convertToNv21, onFrame: onFrame);
+    _imageStreamAnalyzer = analyzer;
+    await imageAnalysis!.setImageStreamAnalyzer(analyzer);
   }
 
   /// Unbinds [useCase] from camera lifecycle controlled by the
@@ -1577,6 +1597,7 @@ class AndroidCameraCameraX extends CameraPlatform {
   /// Removes the previously set analyzer on the [imageAnalysis] instance, since
   /// image information should no longer be streamed.
   FutureOr<void> _onFrameStreamCancel() async {
+    _imageStreamAnalyzer = null;
     await imageAnalysis!.clearAnalyzer();
   }
 

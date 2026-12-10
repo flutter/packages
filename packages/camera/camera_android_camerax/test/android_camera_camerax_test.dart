@@ -5051,6 +5051,87 @@ void main() {
       await imageStreamSubscription.cancel();
 
       verify(mockImageAnalysis.clearAnalyzer());
+      verifyNever(mockImageAnalysis.setImageStreamAnalyzer(any));
+    },
+  );
+
+  test(
+    'onStreamedFrameAvailable ignores stale frames from a previously canceled analyzer',
+    () async {
+      final camera = AndroidCameraCameraX();
+      const cameraId = 33;
+      final mockImageAnalysis = MockImageAnalysis();
+      final mockProcessCameraProvider = MockProcessCameraProvider();
+
+      camera.imageAnalysis = mockImageAnalysis;
+      camera.processCameraProvider = mockProcessCameraProvider;
+      camera.captureOrientationLocked = true;
+
+      PigeonOverrides.imageStreamAnalyzer_new =
+          ({
+            required bool convertToNv21,
+            required void Function(
+              ImageStreamAnalyzer,
+              int,
+              int,
+              int,
+              List<Uint8List>,
+              List<int>,
+              List<int>,
+            )
+            onFrame,
+          }) => ImageStreamAnalyzer.pigeon_detached(onFrame: onFrame);
+
+      when(mockProcessCameraProvider.isBound(mockImageAnalysis)).thenAnswer((_) async => true);
+
+      // Start and cancel first stream subscription.
+      final StreamSubscription<CameraImageData> firstSubscription = camera
+          .onStreamedFrameAvailable(cameraId)
+          .listen((CameraImageData data) {});
+      await untilCalled(mockImageAnalysis.setImageStreamAnalyzer(any));
+      final firstAnalyzer =
+          verify(mockImageAnalysis.setImageStreamAnalyzer(captureAny)).captured.single
+              as ImageStreamAnalyzer;
+      await firstSubscription.cancel();
+
+      // Start second stream subscription.
+      final receivedFrames = <CameraImageData>[];
+      final StreamSubscription<CameraImageData> secondSubscription = camera
+          .onStreamedFrameAvailable(cameraId)
+          .listen(receivedFrames.add);
+      await untilCalled(mockImageAnalysis.setImageStreamAnalyzer(any));
+      final secondAnalyzer =
+          verify(mockImageAnalysis.setImageStreamAnalyzer(captureAny)).captured.single
+              as ImageStreamAnalyzer;
+
+      // Stale callback from firstAnalyzer must not leak into secondSubscription.
+      firstAnalyzer.onFrame(
+        firstAnalyzer,
+        100,
+        50,
+        AndroidCameraCameraX.imageProxyFormatYuv420_888,
+        <Uint8List>[Uint8List(0)],
+        <int>[100],
+        <int>[1],
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(receivedFrames, isEmpty);
+
+      // Callback from active secondAnalyzer is delivered normally.
+      secondAnalyzer.onFrame(
+        secondAnalyzer,
+        200,
+        100,
+        AndroidCameraCameraX.imageProxyFormatYuv420_888,
+        <Uint8List>[Uint8List(0)],
+        <int>[200],
+        <int>[1],
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(receivedFrames, hasLength(1));
+      expect(receivedFrames.single.width, 200);
+
+      await secondSubscription.cancel();
     },
   );
 

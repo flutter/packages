@@ -14,6 +14,8 @@ import androidx.camera.camera2.interop.ExperimentalCamera2Interop;
 import androidx.camera.core.ImageAnalysis;
 import androidx.camera.core.resolutionselector.ResolutionSelector;
 import androidx.core.content.ContextCompat;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -25,7 +27,7 @@ import java.util.concurrent.Executors;
 class ImageAnalysisProxyApi extends PigeonApiImageAnalysis {
   static final long CLEAR_FINALIZED_WEAK_REFERENCES_INTERVAL_FOR_IMAGE_ANALYSIS = 1000;
 
-  @Nullable private ExecutorService imageStreamExecutor;
+  private final Map<ImageAnalysis, ExecutorService> imageStreamExecutors = new WeakHashMap<>();
 
   // Range<?> is defined as Range<Integer> in pigeon.
   @SuppressWarnings("unchecked")
@@ -82,24 +84,42 @@ class ImageAnalysisProxyApi extends PigeonApiImageAnalysis {
   public void setImageStreamAnalyzer(
       ImageAnalysis pigeonInstance,
       @NonNull ImageStreamAnalyzerProxyApi.ImageStreamAnalyzer analyzer) {
-    if (imageStreamExecutor != null) {
-      imageStreamExecutor.shutdown();
+    final ExecutorService newExecutor =
+        Executors.newSingleThreadExecutor(
+            runnable -> {
+              final Thread thread = new Thread(runnable, "CameraX-ImageStreamAnalyzer");
+              thread.setDaemon(true);
+              return thread;
+            });
+    pigeonInstance.setAnalyzer(newExecutor, analyzer);
+    final ExecutorService previousExecutor = imageStreamExecutors.put(pigeonInstance, newExecutor);
+    if (previousExecutor != null) {
+      previousExecutor.shutdown();
     }
-    imageStreamExecutor = Executors.newSingleThreadExecutor();
-    pigeonInstance.setAnalyzer(imageStreamExecutor, analyzer);
   }
 
   @Override
   public void clearAnalyzer(ImageAnalysis pigeonInstance) {
     pigeonInstance.clearAnalyzer();
-    if (imageStreamExecutor != null) {
-      imageStreamExecutor.shutdown();
-      imageStreamExecutor = null;
+    final ExecutorService executor = imageStreamExecutors.remove(pigeonInstance);
+    if (executor != null) {
+      executor.shutdown();
     }
     getPigeonRegistrar()
         .getInstanceManager()
         .setClearFinalizedWeakReferencesInterval(
             getPigeonRegistrar().getDefaultClearFinalizedWeakReferencesInterval());
+  }
+
+  void shutdownAllExecutors() {
+    for (final Map.Entry<ImageAnalysis, ExecutorService> entry : imageStreamExecutors.entrySet()) {
+      final ImageAnalysis imageAnalysis = entry.getKey();
+      if (imageAnalysis != null) {
+        imageAnalysis.clearAnalyzer();
+      }
+      entry.getValue().shutdown();
+    }
+    imageStreamExecutors.clear();
   }
 
   @Override

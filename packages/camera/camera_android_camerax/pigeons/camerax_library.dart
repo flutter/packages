@@ -843,23 +843,12 @@ abstract class ImageAnalysis extends UseCase {
   void setTargetRotation(int rotation);
 }
 
-/// Interface for analyzing images.
-///
-/// See https://developer.android.com/reference/kotlin/androidx/camera/core/ImageAnalysis.Analyzer.
-@ProxyApi(
-  kotlinOptions: KotlinProxyApiOptions(
-    fullClassName: 'androidx.camera.core.ImageAnalysis.Analyzer',
-  ),
-)
-abstract class Analyzer {
-  Analyzer();
-
-  /// Analyzes an image to produce a result.
-  late void Function(ImageProxy image) analyze;
-}
-
 /// An [ImageAnalysis.Analyzer] that extracts image data and closes each
 /// [ImageProxy] on a background thread before forwarding the frame to Dart.
+///
+/// Declared before [Analyzer] because the native `ImageStreamAnalyzer` class
+/// implements `ImageAnalysis.Analyzer`, so its subtype check must precede
+/// [Analyzer] in the generated Pigeon codec.
 @ProxyApi(
   kotlinOptions: KotlinProxyApiOptions(
     fullClassName: 'io.flutter.plugins.camerax.ImageStreamAnalyzerProxyApi.ImageStreamAnalyzer',
@@ -878,6 +867,21 @@ abstract class ImageStreamAnalyzer {
     List<int> planePixelStrides,
   )
   onFrame;
+}
+
+/// Interface for analyzing images.
+///
+/// See https://developer.android.com/reference/kotlin/androidx/camera/core/ImageAnalysis.Analyzer.
+@ProxyApi(
+  kotlinOptions: KotlinProxyApiOptions(
+    fullClassName: 'androidx.camera.core.ImageAnalysis.Analyzer',
+  ),
+)
+abstract class Analyzer {
+  Analyzer();
+
+  /// Analyzes an image to produce a result.
+  late void Function(ImageProxy image) analyze;
 }
 
 /// Code for a `CameraState` error.

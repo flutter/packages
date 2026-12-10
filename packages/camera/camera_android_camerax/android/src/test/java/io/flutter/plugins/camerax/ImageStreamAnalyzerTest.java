@@ -8,6 +8,7 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -20,6 +21,9 @@ import androidx.camera.core.ImageProxy;
 import androidx.camera.core.ImageProxy.PlaneProxy;
 import java.nio.ByteBuffer;
 import java.util.Collections;
+import kotlin.Result;
+import kotlin.Unit;
+import kotlin.jvm.functions.Function1;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
@@ -134,7 +138,76 @@ public class ImageStreamAnalyzerTest {
 
     verify(mockImage).close();
     verify(mockApi, never())
-        .onFrame(any(), eq(0L), eq(0L), eq(0L), any(), any(), any(), any());
+        .onFrame(any(), anyLong(), anyLong(), anyLong(), any(), any(), any(), any());
+  }
+
+  @Test
+  public void analyze_dropsStaleFramesWhileFrameIsInFlightAndDispatchesLatestOnCompletion() {
+    final ImageStreamAnalyzerProxyApi mockApi = mock(ImageStreamAnalyzerProxyApi.class);
+    when(mockApi.getPigeonRegistrar()).thenReturn(new TestProxyApiRegistrar());
+
+    final ImageStreamAnalyzerProxyApi.ImageStreamAnalyzer instance =
+        new ImageStreamAnalyzerProxyApi.ImageStreamAnalyzer(mockApi, false);
+
+    final ImageProxy frame1 = createMockYuvFrame(100, 50, new byte[] {1});
+    final ImageProxy frame2 = createMockYuvFrame(200, 100, new byte[] {2});
+    final ImageProxy frame3 = createMockYuvFrame(300, 150, new byte[] {3});
+
+    // First frame is dispatched immediately and becomes in-flight.
+    instance.analyze(frame1);
+    verify(frame1).close();
+
+    @SuppressWarnings("unchecked")
+    final ArgumentCaptor<Function1<? super Result<Unit>, Unit>> callbackCaptor =
+        ArgumentCaptor.forClass(Function1.class);
+    verify(mockApi)
+        .onFrame(
+            eq(instance),
+            eq(100L),
+            eq(50L),
+            eq((long) ImageFormat.YUV_420_888),
+            any(),
+            any(),
+            any(),
+            callbackCaptor.capture());
+
+    // Subsequent frames arriving while frame1 is still in-flight close their ImageProxy immediately
+    // and overwrite pendingFrame without queuing additional onFrame calls.
+    instance.analyze(frame2);
+    instance.analyze(frame3);
+    verify(frame2).close();
+    verify(frame3).close();
+    verify(mockApi, never())
+        .onFrame(eq(instance), eq(200L), anyLong(), anyLong(), any(), any(), any(), any());
+    verify(mockApi, never())
+        .onFrame(eq(instance), eq(300L), anyLong(), anyLong(), any(), any(), any(), any());
+
+    // Completing frame1 immediately dispatches only the latest pending frame (frame3).
+    ResultCompat.success(Unit.INSTANCE, callbackCaptor.getValue());
+    verify(mockApi, never())
+        .onFrame(eq(instance), eq(200L), anyLong(), anyLong(), any(), any(), any(), any());
+    verify(mockApi)
+        .onFrame(
+            eq(instance),
+            eq(300L),
+            eq(150L),
+            eq((long) ImageFormat.YUV_420_888),
+            any(),
+            any(),
+            any(),
+            any());
+  }
+
+  private static ImageProxy createMockYuvFrame(int width, int height, byte[] bytes) {
+    final ImageProxy mockImage = mock(ImageProxy.class);
+    final PlaneProxy mockPlane = mock(PlaneProxy.class);
+    when(mockImage.getWidth()).thenReturn(width);
+    when(mockImage.getHeight()).thenReturn(height);
+    when(mockImage.getFormat()).thenReturn(ImageFormat.YUV_420_888);
+    when(mockImage.getPlanes()).thenReturn(new PlaneProxy[] {mockPlane});
+    when(mockPlane.getBuffer()).thenReturn(ByteBuffer.wrap(bytes));
+    when(mockPlane.getRowStride()).thenReturn(width);
+    when(mockPlane.getPixelStride()).thenReturn(1);
+    return mockImage;
   }
 }
-

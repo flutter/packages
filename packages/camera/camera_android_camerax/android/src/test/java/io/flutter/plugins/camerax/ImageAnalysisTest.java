@@ -5,6 +5,8 @@
 package io.flutter.plugins.camerax;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.mock;
@@ -20,8 +22,10 @@ import androidx.camera.core.ImageAnalysis.Analyzer;
 import androidx.camera.core.resolutionselector.ResolutionSelector;
 import androidx.core.content.ContextCompat;
 import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
@@ -95,7 +99,7 @@ public class ImageAnalysisTest {
 
   @Test
   public void
-      setImageStreamAnalyzer_makesCallToSetAnalyzerWithBackgroundExecutorOnExpectedInstance() {
+      setImageStreamAnalyzer_makesCallToSetAnalyzerWithBackgroundExecutorAndShutsDownOnClear() {
     final PigeonApiImageAnalysis api = new TestProxyApiRegistrar().getPigeonApiImageAnalysis();
 
     final ImageAnalysis instance = mock(ImageAnalysis.class);
@@ -104,7 +108,18 @@ public class ImageAnalysisTest {
 
     api.setImageStreamAnalyzer(instance, analyzer);
 
-    verify(instance).setAnalyzer(any(Executor.class), eq(analyzer));
+    final ArgumentCaptor<Executor> executorCaptor = ArgumentCaptor.forClass(Executor.class);
+    verify(instance).setAnalyzer(executorCaptor.capture(), eq(analyzer));
+    final ExecutorService executorService = (ExecutorService) executorCaptor.getValue();
+    assertFalse(executorService.isShutdown());
+
+    // Clearing a different ImageAnalysis instance does not shut down this instance's executor.
+    final ImageAnalysis otherInstance = mock(ImageAnalysis.class);
+    api.clearAnalyzer(otherInstance);
+    assertFalse(executorService.isShutdown());
+
+    api.clearAnalyzer(instance);
+    assertTrue(executorService.isShutdown());
   }
 
   @Test
