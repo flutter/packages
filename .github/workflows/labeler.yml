@@ -263,16 +263,21 @@ jobs:
 
           CURRENT_TEMPLATE=$(fetch_template main)
 
-          # Use the template from main as of when the PR was opened. If the lookup
-          # fails, only the current template is used.
+          # Find the last commit on main that changed the template before the PR was
+          # opened. It's empty if the PR predates the template, in which case only the
+          # current template is used. API errors fail the step rather than risk moving a
+          # valid PR to draft.
           CREATED_AT=$(jq -r '.created_at' "$RUNNER_TEMP/pr.json")
-          CREATION_TEMPLATE_SHA=$(gh api "repos/$REPO/commits?sha=main&until=$CREATED_AT&per_page=1" \
-            --jq '.[0].sha // empty' || true)
+          if ! CREATION_TEMPLATE_SHA=$(gh api "repos/$REPO/commits?sha=main&path=$TEMPLATE_PATH&until=$CREATED_AT&per_page=1" \
+              --jq '.[0].sha // empty'); then
+            echo "::error::Failed to look up the commit that last changed $TEMPLATE_PATH before $CREATED_AT."
+            exit 1
+          fi
           CREATION_TEMPLATE=""
           if [ -n "$CREATION_TEMPLATE_SHA" ]; then
             if ! CREATION_TEMPLATE=$(fetch_template "$CREATION_TEMPLATE_SHA"); then
-              echo "::warning::Failed to fetch $TEMPLATE_PATH at $CREATION_TEMPLATE_SHA; using only the current template."
-              CREATION_TEMPLATE=""
+              echo "::error::Failed to fetch $TEMPLATE_PATH at $CREATION_TEMPLATE_SHA."
+              exit 1
             fi
           fi
 
