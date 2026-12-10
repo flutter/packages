@@ -1,3 +1,7 @@
+## NEXT
+
+* Updates the example app to remove web build warnings.
+
 ## 2.7.0
 
 * Deprecates `SvgPicture.defaultPlaceholderBuilder`, which is not used, in favor
