@@ -2,19 +2,11 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'dart:math' as math;
-
 import 'package:a11y_assessments/use_cases/dropdown_menu.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'test_utils.dart';
-
-double _contrastRatio(Color a, Color b) {
-  final double lumA = a.computeLuminance();
-  final double lumB = b.computeLuminance();
-  return (math.max(lumA, lumB) + 0.05) / (math.min(lumA, lumB) + 0.05);
-}
 
 void main() {
   testWidgets('dropdown menu can run', (WidgetTester tester) async {
@@ -54,49 +46,74 @@ void main() {
     expect(hasSemanticsList(tester, find.byType(ListView)), isFalse);
   });
 
-  // The use case opts into the Material 3 Expressive menu. Under standard
-  // contrast, tertiaryContainer against surfaceContainerLow does not reach a
-  // 3:1 contrast ratio. Medium contrast (contrastLevel: 0.5) is
-  // required to satisfy WCAG 2.1 Success Criterion 1.4.11 (Non-text Contrast).
+  // Under standard contrast, secondaryContainer against surfaceContainer does
+  // not reach a 3:1 contrast ratio. The use case uses medium contrast
+  // (contrastLevel: 0.5) and preserves high contrast (contrastLevel: 1.0) when
+  // active to satisfy WCAG 2.1 Success Criterion 1.4.11 (Non-text Contrast).
   for (final Brightness brightness in Brightness.values) {
-    testWidgets('dropdown menu active option has at least 3:1 contrast ratio in '
-        'medium contrast ${brightness.name} mode', (WidgetTester tester) async {
-      tester.platformDispatcher.platformBrightnessTestValue = brightness;
-      addTearDown(tester.platformDispatcher.clearAllTestValues);
+    for (final highContrast in <bool>[false, true]) {
+      final contrastLabel = highContrast ? 'high' : 'medium';
+      testWidgets('dropdown menu active option has at least 3:1 contrast ratio in '
+          '$contrastLabel contrast ${brightness.name} mode', (WidgetTester tester) async {
+        await tester.pumpWidget(
+          MediaQuery(
+            data: MediaQueryData(platformBrightness: brightness, highContrast: highContrast),
+            child: MaterialApp(
+              theme: ThemeData(brightness: Brightness.light),
+              darkTheme: ThemeData(brightness: Brightness.dark),
+              home: Builder(
+                builder: (BuildContext context) {
+                  return DropdownMenuUseCase().buildWithTitle(context);
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      await pumpsUseCase(tester, DropdownMenuUseCase());
-      await tester.pumpAndSettle();
+        final Finder enabledDropdown = find.byKey(const Key('enabled dropdown menu'));
+        await tester.tap(
+          find.descendant(of: enabledDropdown, matching: find.byIcon(Icons.arrow_drop_down)).first,
+        );
+        await tester.pumpAndSettle();
 
-      final Finder enabledDropdown = find.byKey(const Key('enabled dropdown menu'));
-      await tester.tap(
-        find.descendant(of: enabledDropdown, matching: find.byIcon(Icons.arrow_drop_down)).first,
-      );
-      await tester.pumpAndSettle();
+        final expectedScheme = ColorScheme.fromSeed(
+          brightness: brightness,
+          seedColor: const Color(0xff6750a4),
+          contrastLevel: highContrast ? 1.0 : 0.5,
+        );
+        final ColorScheme colorScheme = Theme.of(tester.element(enabledDropdown)).colorScheme;
+        expect(colorScheme.brightness, brightness);
+        expect(colorScheme.surfaceContainer, expectedScheme.surfaceContainer);
+        expect(colorScheme.secondaryContainer, expectedScheme.secondaryContainer);
+        expect(colorScheme.onSecondaryContainer, expectedScheme.onSecondaryContainer);
 
-      final ColorScheme colorScheme = Theme.of(tester.element(enabledDropdown)).colorScheme;
-      final Finder menuPanel = find.byWidgetPredicate(
-        (Widget w) => '${w.runtimeType}' == '_MenuPanel',
-      );
-      final Material menuMaterial = tester.widget<Material>(
-        find.descendant(of: menuPanel, matching: find.byType(Material)).first,
-      );
-      expect(menuMaterial.color, colorScheme.surfaceContainerLow);
+        final Finder menuPanel = find.byWidgetPredicate(
+          (Widget w) => '${w.runtimeType}' == '_MenuPanel',
+        );
+        final Material menuMaterial = tester.widget<Material>(
+          find.descendant(of: menuPanel, matching: find.byType(Material)).first,
+        );
+        expect(menuMaterial.color, colorScheme.surfaceContainer);
 
-      final Finder selectedItem = find.widgetWithText(MenuItemButton, 'apple').last;
-      final Material selectedMaterial = tester.widget<Material>(
-        find.descendant(of: selectedItem, matching: find.byType(Material)),
-      );
-      expect(selectedMaterial.color, colorScheme.tertiaryContainer);
-      expect(selectedMaterial.textStyle?.color, colorScheme.onTertiaryContainer);
+        final Finder selectedItem = find.widgetWithText(MenuItemButton, 'apple').last;
+        final Material selectedMaterial = tester.widget<Material>(
+          find.descendant(of: selectedItem, matching: find.byType(Material)),
+        );
+        expect(selectedMaterial.color, colorScheme.secondaryContainer);
+        expect(selectedMaterial.textStyle?.color, colorScheme.onSecondaryContainer);
 
-      expect(
-        _contrastRatio(selectedMaterial.color!, menuMaterial.color!),
-        greaterThanOrEqualTo(3.0),
-      );
-      expect(
-        _contrastRatio(selectedMaterial.textStyle!.color!, selectedMaterial.color!),
-        greaterThanOrEqualTo(4.5),
-      );
-    });
+        final Color blendedSelectedBg = Color.alphaBlend(
+          selectedMaterial.color!,
+          menuMaterial.color!,
+        );
+        final Color blendedSelectedFg = Color.alphaBlend(
+          paintedTextColor(tester, find.descendant(of: selectedItem, matching: find.text('apple'))),
+          blendedSelectedBg,
+        );
+        expect(contrastRatio(blendedSelectedBg, menuMaterial.color!), greaterThanOrEqualTo(3.0));
+        expect(contrastRatio(blendedSelectedFg, blendedSelectedBg), greaterThanOrEqualTo(4.5));
+      });
+    }
   }
 }
