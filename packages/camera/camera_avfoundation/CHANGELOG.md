@@ -1,5 +1,6 @@
-## NEXT
+## 0.11.1+1
 
+* Returns an error from `takePicture` instead of the path to a missing file when the captured photo has no file data.
 * Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
 
 ## 0.11.1
