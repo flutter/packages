@@ -72,6 +72,34 @@ GoRoute(
 ),
 ```
 
+# Route matching order
+When more than one route matches a location, go_router uses the first match in
+the list, not the most specific one. Routes are checked in the order they appear
+in `routes`, and child routes in the order they appear in their parent's
+`routes`.
+
+Because of this, put routes with fixed paths before routes with path parameters
+that could also match them. In the following example, `/users/new` shows
+`NewUserScreen`. If the `:userId` route came first, it would match `/users/new`
+with `userId` set to `new`:
+
+```dart
+GoRoute(
+  path: '/users',
+  builder: (context, state) => const UsersScreen(),
+  routes: [
+    GoRoute(
+      path: 'new',
+      builder: (context, state) => const NewUserScreen(),
+    ),
+    GoRoute(
+      path: ':userId',
+      builder: (context, state) => UserScreen(id: state.pathParameters['userId']!),
+    ),
+  ],
+),
+```
+
 # Child routes
 A matched route can result in more than one screen being displayed on a
 Navigator. This is equivalent to calling `push()`, where a new screen is
