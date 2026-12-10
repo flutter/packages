@@ -407,7 +407,35 @@ void main() {
       expect(contents, contains('Radius.circular(20.0)'));
       expect(contents, contains('WidgetState.hovered: 8.0,'));
       expect(contents, contains('_textTheme.titleMedium'));
-      expect(contents, contains('static const double extendedIconLabelSpacing = 8.0;'));
+      expect(contents, contains('final FloatingActionButtonSizeVariant _extendedSize;'));
+      expect(
+        contents,
+        contains(
+          'static double extendedIconLabelSpacingOf(FloatingActionButtonSizeVariant size) => switch (size) {',
+        ),
+      );
+      // Extended floating action button sizes: icon-label space, label text,
+      // padding, minimum size (square), icon size, and corner radius.
+      for (final expected in <String>[
+        'FloatingActionButtonSizeVariant.small  => 8.0,',
+        'FloatingActionButtonSizeVariant.medium => 12.0,',
+        'FloatingActionButtonSizeVariant.large  => 16.0,',
+        'FloatingActionButtonSizeVariant.small  => _textTheme.titleMedium,',
+        'FloatingActionButtonSizeVariant.medium => _textTheme.titleLarge,',
+        'FloatingActionButtonSizeVariant.large  => _textTheme.headlineSmall,',
+        'FloatingActionButtonSizeVariant.small  => const EdgeInsetsDirectional.only(start: 16.0, end: 16.0),',
+        'FloatingActionButtonSizeVariant.medium => const EdgeInsetsDirectional.only(start: 26.0, end: 26.0),',
+        'FloatingActionButtonSizeVariant.large  => const EdgeInsetsDirectional.only(start: 28.0, end: 28.0),',
+        'FloatingActionButtonSizeVariant.small  => const Size(56.0, 56.0),',
+        'FloatingActionButtonSizeVariant.medium => const Size(80.0, 80.0),',
+        'FloatingActionButtonSizeVariant.large  => const Size(96.0, 96.0),',
+        'FloatingActionButtonSizeVariant.medium => const Size.fromHeight(80.0),',
+        'FloatingActionButtonSizeVariant.medium => 28.0,',
+        'FloatingActionButtonSizeVariant.large  => 36.0,',
+        'Radius.circular(20.0)',
+      ]) {
+        expect(contents, contains(expected));
+      }
       expect(contents, contains('VisualDensity? get visualDensity => VisualDensity.standard;'));
     });
 

@@ -1921,6 +1921,257 @@ void main() {
       });
     }
 
+    group('Extended floating action button sizes', () {
+      const iconKey = Key('icon');
+      const labelKey = Key('label');
+
+      // The expected values for each size, from the extended-fab tokens.
+      final sizeSpecs = <FloatingActionButtonSizeVariant, _ExtendedFabSizeSpec>{
+        FloatingActionButtonSizeVariant.small: (
+          height: 56.0,
+          radius: 16.0,
+          iconSize: 24.0,
+          padding: 16.0,
+          gap: 8.0,
+          textStyle: (TextTheme textTheme) => textTheme.titleMedium,
+        ),
+        FloatingActionButtonSizeVariant.medium: (
+          height: 80.0,
+          radius: 20.0,
+          iconSize: 28.0,
+          padding: 26.0,
+          gap: 12.0,
+          textStyle: (TextTheme textTheme) => textTheme.titleLarge,
+        ),
+        FloatingActionButtonSizeVariant.large: (
+          height: 96.0,
+          radius: 28.0,
+          iconSize: 36.0,
+          padding: 28.0,
+          gap: 16.0,
+          textStyle: (TextTheme textTheme) => textTheme.headlineSmall,
+        ),
+      };
+
+      FloatingActionButton extendedFab({
+        FloatingActionButtonSizeVariant? extendedSizeVariant,
+        bool isExtended = true,
+        bool hasIcon = true,
+        String label = 'Extended',
+      }) {
+        return FloatingActionButton.extended(
+          onPressed: () {},
+          extendedSizeVariant: extendedSizeVariant,
+          isExtended: isExtended,
+          icon: hasIcon ? const Icon(Icons.add, key: iconKey) : null,
+          label: Text(label, key: labelKey),
+        );
+      }
+
+      for (final FloatingActionButtonSizeVariant size in FloatingActionButtonSizeVariant.values) {
+        for (final TextDirection textDirection in TextDirection.values) {
+          testWidgets('${size.name} defaults in ${textDirection.name}', (
+            WidgetTester tester,
+          ) async {
+            final _ExtendedFabSizeSpec spec = sizeSpecs[size]!;
+            await tester.pumpWidget(
+              MaterialApp(
+                theme: m3eTheme,
+                home: Directionality(
+                  textDirection: textDirection,
+                  child: Scaffold(floatingActionButton: extendedFab(extendedSizeVariant: size)),
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+
+            expect(find.byType(RawMaterialButton), findsNothing);
+            final ThemeData theme = Theme.of(tester.element(find.byType(FloatingActionButton)));
+            final Rect materialRect = tester.getRect(materialFinder());
+            expect(materialRect.height, spec.height);
+            expect(
+              getMaterial(tester).shape,
+              RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(spec.radius))),
+            );
+            expect(
+              getMaterial(tester).textStyle,
+              spec
+                  .textStyle(theme.textTheme)!
+                  .copyWith(color: theme.colorScheme.onPrimaryContainer),
+            );
+            final Rect iconRect = tester.getRect(find.byKey(iconKey));
+            final Rect labelRect = tester.getRect(find.byKey(labelKey));
+            expect(iconRect.size, Size.square(spec.iconSize));
+            if (textDirection == TextDirection.ltr) {
+              expect(iconRect.left - materialRect.left, spec.padding);
+              expect(labelRect.left - iconRect.right, spec.gap);
+              expect(materialRect.right - labelRect.right, spec.padding);
+            } else {
+              expect(materialRect.right - iconRect.right, spec.padding);
+              expect(iconRect.left - labelRect.right, spec.gap);
+              expect(labelRect.left - materialRect.left, spec.padding);
+            }
+          });
+        }
+
+        testWidgets('${size.name} collapses to a square when isExtended is false', (
+          WidgetTester tester,
+        ) async {
+          final double height = sizeSpecs[size]!.height;
+          await pumpFab(tester, extendedFab(extendedSizeVariant: size, isExtended: false));
+
+          expect(find.byKey(labelKey), findsNothing);
+          expect(tester.getSize(materialFinder()), Size.square(height));
+          expect(tester.getCenter(find.byKey(iconKey)), tester.getCenter(materialFinder()));
+        });
+      }
+
+      testWidgets('The default size is small', (WidgetTester tester) async {
+        await pumpFab(tester, extendedFab());
+        expect(tester.getSize(materialFinder()).height, 56.0);
+      });
+
+      testWidgets(
+        'The theme extendedSizeVariant is used, and the widget extendedSizeVariant overrides it',
+        (WidgetTester tester) async {
+          final ThemeData mediumTheme = m3eTheme.copyWith(
+            floatingActionButtonTheme: m3eTheme.floatingActionButtonTheme.copyWith(
+              extendedSizeVariant: FloatingActionButtonSizeVariant.medium,
+            ),
+          );
+
+          await pumpFab(tester, extendedFab(), theme: mediumTheme);
+          expect(tester.getSize(materialFinder()).height, 80.0);
+
+          await pumpFab(
+            tester,
+            extendedFab(extendedSizeVariant: FloatingActionButtonSizeVariant.large),
+            theme: mediumTheme,
+          );
+          expect(tester.getSize(materialFinder()).height, 96.0);
+        },
+      );
+
+      testWidgets("The theme extendedSizeVariant doesn't affect other floating action buttons", (
+        WidgetTester tester,
+      ) async {
+        await pumpFab(
+          tester,
+          FloatingActionButton(onPressed: () {}, child: const Icon(Icons.add)),
+          theme: m3eTheme.copyWith(
+            floatingActionButtonTheme: m3eTheme.floatingActionButtonTheme.copyWith(
+              extendedSizeVariant: FloatingActionButtonSizeVariant.large,
+            ),
+          ),
+        );
+        expect(tester.getSize(materialFinder()), const Size(56.0, 56.0));
+      });
+
+      for (final (String name, ThemeData theme, double height) in <(String, ThemeData, double)>[
+        ('Material 3', ThemeData(), 56.0),
+        ('Material 2', ThemeData(useMaterial3: false), 48.0),
+      ]) {
+        testWidgets('The widget and theme extendedSizeVariant are ignored in $name', (
+          WidgetTester tester,
+        ) async {
+          await pumpFab(
+            tester,
+            extendedFab(extendedSizeVariant: FloatingActionButtonSizeVariant.large),
+            theme: theme.copyWith(
+              floatingActionButtonTheme: const FloatingActionButtonThemeData(
+                extendedSizeVariant: FloatingActionButtonSizeVariant.large,
+              ),
+            ),
+          );
+
+          expect(tester.takeException(), isNull);
+          expect(find.byType(RawMaterialButton), findsOneWidget);
+          expect(tester.getSize(find.byType(RawMaterialButton)).height, height);
+        });
+      }
+
+      testWidgets('A short label without an icon is at least as wide as it is tall', (
+        WidgetTester tester,
+      ) async {
+        // 16.0 + the 16.0 wide label + 16.0 is narrower than the 56.0 height.
+        await pumpFab(tester, extendedFab(hasIcon: false, label: 'A'));
+        expect(tester.getSize(materialFinder()), const Size(56.0, 56.0));
+      });
+
+      testWidgets('extendedSizeConstraints from the theme overrides the square minimum size', (
+        WidgetTester tester,
+      ) async {
+        await pumpFab(
+          tester,
+          extendedFab(
+            extendedSizeVariant: FloatingActionButtonSizeVariant.large,
+            isExtended: false,
+          ),
+          theme: m3eTheme.copyWith(
+            floatingActionButtonTheme: m3eTheme.floatingActionButtonTheme.copyWith(
+              extendedSizeConstraints: const BoxConstraints(minHeight: 96.0, maxHeight: 96.0),
+            ),
+          ),
+        );
+        // Without the square minimum size, the width is the padding plus the
+        // icon: 28.0 + 36.0 + 28.0.
+        expect(tester.getSize(materialFinder()), const Size(92.0, 96.0));
+      });
+
+      testWidgets('extendedSizeVariant is in debugFillProperties', (WidgetTester tester) async {
+        List<String> describe(FloatingActionButton fab) {
+          final builder = DiagnosticPropertiesBuilder();
+          fab.debugFillProperties(builder);
+          return builder.properties
+              .where((DiagnosticsNode node) => !node.isFiltered(DiagnosticLevel.info))
+              .map((DiagnosticsNode node) => node.toString())
+              .toList();
+        }
+
+        expect(
+          describe(extendedFab(extendedSizeVariant: FloatingActionButtonSizeVariant.large)),
+          contains('extendedSizeVariant: large'),
+        );
+        expect(describe(extendedFab()), isNot(contains(startsWith('extendedSizeVariant'))));
+      });
+
+      testWidgets('Theme overrides apply to every size', (WidgetTester tester) async {
+        const padding = EdgeInsetsDirectional.only(start: 5.0, end: 6.0);
+        const textStyle = TextStyle(letterSpacing: 2.0);
+        const iconLabelSpacing = 3.0;
+        const iconSize = 20.0;
+        for (final FloatingActionButtonSizeVariant size in FloatingActionButtonSizeVariant.values) {
+          await pumpFab(
+            tester,
+            extendedFab(extendedSizeVariant: size),
+            theme: m3eTheme.copyWith(
+              floatingActionButtonTheme: m3eTheme.floatingActionButtonTheme.copyWith(
+                extendedPadding: padding,
+                extendedTextStyle: textStyle,
+                extendedIconLabelSpacing: iconLabelSpacing,
+                iconSize: iconSize,
+              ),
+            ),
+          );
+
+          final ThemeData theme = Theme.of(tester.element(find.byType(FloatingActionButton)));
+          final Rect materialRect = tester.getRect(materialFinder());
+          final Rect iconRect = tester.getRect(find.byKey(iconKey));
+          final Rect labelRect = tester.getRect(find.byKey(labelKey));
+          expect(materialRect.height, sizeSpecs[size]!.height, reason: size.name);
+          expect(iconRect.size, const Size.square(iconSize), reason: size.name);
+          expect(iconRect.left - materialRect.left, padding.start, reason: size.name);
+          expect(labelRect.left - iconRect.right, iconLabelSpacing, reason: size.name);
+          expect(materialRect.right - labelRect.right, padding.end, reason: size.name);
+          expect(
+            getMaterial(tester).textStyle,
+            textStyle.copyWith(color: theme.colorScheme.onPrimaryContainer),
+            reason: size.name,
+          );
+        }
+      });
+    });
+
     testWidgets('The state layer follows foregroundColor', (WidgetTester tester) async {
       const foregroundColor = Color(0xFF00FF00);
       await pumpFab(
@@ -2347,3 +2598,14 @@ Offset _rightEdgeOfFab(WidgetTester tester) {
   final Finder fab = find.byType(FloatingActionButton);
   return tester.getRect(fab).centerRight - const Offset(1.0, 0.0);
 }
+
+// The expected Material 3 Expressive values for an extended floating action
+// button size.
+typedef _ExtendedFabSizeSpec = ({
+  double height,
+  double radius,
+  double iconSize,
+  double padding,
+  double gap,
+  TextStyle? Function(TextTheme) textStyle,
+});

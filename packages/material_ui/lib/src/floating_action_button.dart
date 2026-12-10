@@ -105,6 +105,8 @@ enum _FloatingActionButtonType { regular, small, medium, large, extended }
 /// [FloatingActionButtonThemeData.variant] to
 /// [StyleVariant.material3Expressive].
 /// [FloatingActionButton.medium] always uses the Material 3 Expressive style.
+/// In Material 3 Expressive, use [FloatingActionButton.extendedSizeVariant] to
+/// choose the size of an extended floating action button.
 ///
 /// See also:
 ///
@@ -158,9 +160,15 @@ class FloatingActionButton extends StatelessWidget {
        _extendedLabel = null,
        extendedIconLabelSpacing = null,
        extendedPadding = null,
-       extendedTextStyle = null;
+       extendedTextStyle = null,
+       extendedSizeVariant = null;
 
   /// Creates a small circular floating action button.
+  ///
+  /// Small floating action buttons are 40.0 by 40.0 logical pixels. They're
+  /// smaller than a small [FloatingActionButton.extended], which is 56.0
+  /// logical pixels tall, the same height as the default
+  /// [FloatingActionButton].
   ///
   /// In Material 3 Expressive, the small floating action button is no longer
   /// recommended. Use a larger size, such as [FloatingActionButton.medium],
@@ -206,7 +214,8 @@ class FloatingActionButton extends StatelessWidget {
        _extendedLabel = null,
        extendedIconLabelSpacing = null,
        extendedPadding = null,
-       extendedTextStyle = null;
+       extendedTextStyle = null,
+       extendedSizeVariant = null;
 
   /// Creates a medium circular floating action button.
   ///
@@ -258,7 +267,8 @@ class FloatingActionButton extends StatelessWidget {
        _extendedLabel = null,
        extendedIconLabelSpacing = null,
        extendedPadding = null,
-       extendedTextStyle = null;
+       extendedTextStyle = null,
+       extendedSizeVariant = null;
 
   /// Creates a large circular floating action button.
   ///
@@ -301,10 +311,17 @@ class FloatingActionButton extends StatelessWidget {
        _extendedLabel = null,
        extendedIconLabelSpacing = null,
        extendedPadding = null,
-       extendedTextStyle = null;
+       extendedTextStyle = null,
+       extendedSizeVariant = null;
 
   /// Creates a wider [StadiumBorder]-shaped floating action button with
   /// an optional [icon] and a [label].
+  ///
+  /// In Material 3 Expressive, extended floating action buttons come in three
+  /// sizes: small (the default), medium and large. Use [extendedSizeVariant]
+  /// to choose one. The small extended floating action button is the same
+  /// height as the default [FloatingActionButton]. See the
+  /// [extended floating action button guidelines](https://m3.material.io/components/extended-fab/guidelines).
   ///
   /// The [elevation], [highlightElevation], and [disabledElevation] parameters,
   /// if specified, must be non-negative.
@@ -336,6 +353,7 @@ class FloatingActionButton extends StatelessWidget {
     this.extendedIconLabelSpacing,
     this.extendedPadding,
     this.extendedTextStyle,
+    this.extendedSizeVariant,
     Widget? icon,
     required Widget label,
     this.enableFeedback,
@@ -569,26 +587,49 @@ class FloatingActionButton extends StatelessWidget {
   /// [FloatingActionButton].
   ///
   /// If null, [FloatingActionButtonThemeData.extendedIconLabelSpacing] is used.
-  /// If that is also null, the default is 8.0.
+  /// If that is also null, the default is used:
+  ///
+  ///  * In Material 2 and Material 3, the default is 8.0.
+  ///  * In Material 3 Expressive, the default depends on
+  ///    [extendedSizeVariant]: 8.0 for small, 12.0 for medium, and 16.0 for
+  ///    large.
   final double? extendedIconLabelSpacing;
 
   /// The padding for an extended [FloatingActionButton]'s content.
   ///
   /// If null, [FloatingActionButtonThemeData.extendedPadding] is used. If that
-  /// is also null, the default is
-  /// `EdgeInsetsDirectional.only(start: 16.0, end: 20.0)` if an icon is
-  /// provided, and `EdgeInsetsDirectional.only(start: 20.0, end: 20.0)` if not.
-  /// In Material 3 Expressive, the default is
-  /// `EdgeInsetsDirectional.only(start: 16.0, end: 16.0)`.
+  /// is also null, the default is used:
+  ///
+  ///  * In Material 2 and Material 3, the default is
+  ///    `EdgeInsetsDirectional.only(start: 16.0, end: 20.0)` if an icon is
+  ///    provided, and `EdgeInsetsDirectional.only(start: 20.0, end: 20.0)` if
+  ///    not.
+  ///  * In Material 3 Expressive, the default depends on
+  ///    [extendedSizeVariant]: 16.0 on each side for small, 26.0 on each side
+  ///    for medium, and 28.0 on each side for large.
   final EdgeInsetsGeometry? extendedPadding;
 
   /// The text style for an extended [FloatingActionButton]'s label.
   ///
   /// If null, [FloatingActionButtonThemeData.extendedTextStyle] is used. If
-  /// that is also null, then in Material 2, [TextTheme.labelLarge] with a
-  /// letter spacing of 1.2 is used. In Material 3, [TextTheme.labelLarge] is
-  /// used. In Material 3 Expressive, [TextTheme.titleMedium] is used.
+  /// that is also null, the default is used:
+  ///
+  ///  * In Material 2, [TextTheme.labelLarge] with a letter spacing of 1.2.
+  ///  * In Material 3, [TextTheme.labelLarge].
+  ///  * In Material 3 Expressive, the default depends on [extendedSizeVariant]:
+  ///    [TextTheme.titleMedium] for small, [TextTheme.titleLarge] for medium,
+  ///    and [TextTheme.headlineSmall] for large.
   final TextStyle? extendedTextStyle;
+
+  /// The Material 3 Expressive size of this extended floating action button.
+  ///
+  /// If null, [FloatingActionButtonThemeData.extendedSizeVariant] is used. If
+  /// that is also null, [FloatingActionButtonSizeVariant.small] is used.
+  ///
+  /// This is only used when the floating action button is using
+  /// [StyleVariant.material3Expressive]. Otherwise, it's ignored. It's always
+  /// null for floating action buttons that aren't extended.
+  final FloatingActionButtonSizeVariant? extendedSizeVariant;
 
   final _FloatingActionButtonType _floatingActionButtonType;
 
@@ -624,12 +665,16 @@ class FloatingActionButton extends StatelessWidget {
       context,
     );
     final isExtendedType = _floatingActionButtonType == _FloatingActionButtonType.extended;
+    final FloatingActionButtonSizeVariant extendedSize =
+        extendedSizeVariant ??
+        floatingActionButtonTheme.extendedSizeVariant ??
+        FloatingActionButtonSizeVariant.small;
     Widget? resolvedChild = child;
     if (isExtendedType) {
       final double iconLabelSpacing =
           extendedIconLabelSpacing ??
           floatingActionButtonTheme.extendedIconLabelSpacing ??
-          _FABDefaultsM3E.extendedIconLabelSpacing;
+          _FABDefaultsM3E.extendedIconLabelSpacingOf(extendedSize);
       resolvedChild = _ChildOverflowBox(
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -643,6 +688,7 @@ class FloatingActionButton extends StatelessWidget {
     }
     return _FloatingActionButtonM3E(
       type: _floatingActionButtonType,
+      extendedSize: extendedSize,
       foregroundColor: foregroundColor,
       onPressed: onPressed,
       style: _styleM3E(
@@ -819,6 +865,13 @@ class FloatingActionButton extends StatelessWidget {
     properties.add(DiagnosticsProperty<FocusNode>('focusNode', focusNode, defaultValue: null));
     properties.add(FlagProperty('isExtended', value: isExtended, ifTrue: 'extended'));
     properties.add(
+      EnumProperty<FloatingActionButtonSizeVariant>(
+        'extendedSizeVariant',
+        extendedSizeVariant,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
       DiagnosticsProperty<MaterialTapTargetSize>(
         'materialTapTargetSize',
         materialTapTargetSize,
@@ -918,6 +971,7 @@ ButtonStyle _styleM3E({
 class _FloatingActionButtonM3E extends ButtonStyleButton {
   const _FloatingActionButtonM3E({
     required this.type,
+    required this.extendedSize,
     required this.foregroundColor,
     required super.onPressed,
     required super.style,
@@ -928,6 +982,9 @@ class _FloatingActionButtonM3E extends ButtonStyleButton {
   }) : super(onLongPress: null, onHover: null, onFocusChange: null);
 
   final _FloatingActionButtonType type;
+
+  // The size of an extended floating action button. Not used by other types.
+  final FloatingActionButtonSizeVariant extendedSize;
 
   // The foreground color specified on the FloatingActionButton, which the
   // default state layer colors are derived from.
@@ -943,6 +1000,7 @@ class _FloatingActionButtonM3E extends ButtonStyleButton {
       context,
       type,
       foregroundColor ?? FloatingActionButtonTheme.of(context).foregroundColor,
+      extendedSize,
     );
   }
 

@@ -74,6 +74,43 @@ void main() {
     },
   );
 
+  test(
+    'FloatingActionButtonThemeData copyWith, ==, hashCode, and lerp for extendedSizeVariant',
+    () {
+      const data = FloatingActionButtonThemeData(
+        extendedSizeVariant: FloatingActionButtonSizeVariant.large,
+      );
+      expect(
+        const FloatingActionButtonThemeData().copyWith(
+          extendedSizeVariant: FloatingActionButtonSizeVariant.large,
+        ),
+        data,
+      );
+      expect(
+        const FloatingActionButtonThemeData()
+            .copyWith(extendedSizeVariant: FloatingActionButtonSizeVariant.large)
+            .hashCode,
+        data.hashCode,
+      );
+      expect(
+        data,
+        isNot(data.copyWith(extendedSizeVariant: FloatingActionButtonSizeVariant.medium)),
+      );
+
+      const other = FloatingActionButtonThemeData(
+        extendedSizeVariant: FloatingActionButtonSizeVariant.medium,
+      );
+      expect(
+        FloatingActionButtonThemeData.lerp(data, other, 0.25)!.extendedSizeVariant,
+        FloatingActionButtonSizeVariant.large,
+      );
+      expect(
+        FloatingActionButtonThemeData.lerp(data, other, 0.75)!.extendedSizeVariant,
+        FloatingActionButtonSizeVariant.medium,
+      );
+    },
+  );
+
   group('FloatingActionButtonTheme.variantOf', () {
     Future<StyleVariant> pumpAndGetVariant(
       WidgetTester tester,
@@ -764,6 +801,7 @@ void main() {
       extendedIconLabelSpacing: 12,
       extendedPadding: EdgeInsetsDirectional.only(start: 7.0, end: 8.0),
       extendedTextStyle: TextStyle(letterSpacing: 2.0),
+      extendedSizeVariant: FloatingActionButtonSizeVariant.medium,
       mouseCursor: WidgetStateMouseCursor.clickable,
       variant: StyleVariant.material3Expressive,
     ).debugFillProperties(builder);
@@ -795,6 +833,7 @@ void main() {
       'extendedIconLabelSpacing: 12.0',
       'extendedPadding: EdgeInsetsDirectional(7.0, 0.0, 8.0, 0.0)',
       'extendedTextStyle: TextStyle(inherit: true, letterSpacing: 2.0)',
+      'extendedSizeVariant: medium',
       'mouseCursor: WidgetStateMouseCursor(clickable)',
       'variant: material3Expressive',
     ]);
