@@ -98,28 +98,29 @@ public class ImageAnalysisTest {
   }
 
   @Test
-  public void
-      setImageStreamAnalyzer_makesCallToSetAnalyzerWithBackgroundExecutorAndShutsDownOnClear() {
+  public void setImageStreamAnalyzer_usesSharedBackgroundExecutorAcrossInstances() {
     final PigeonApiImageAnalysis api = new TestProxyApiRegistrar().getPigeonApiImageAnalysis();
 
-    final ImageAnalysis instance = mock(ImageAnalysis.class);
+    final ImageAnalysis instance1 = mock(ImageAnalysis.class);
+    final ImageAnalysis instance2 = mock(ImageAnalysis.class);
     final ImageStreamAnalyzerProxyApi.ImageStreamAnalyzer analyzer =
         mock(ImageStreamAnalyzerProxyApi.ImageStreamAnalyzer.class);
 
-    api.setImageStreamAnalyzer(instance, analyzer);
+    api.setImageStreamAnalyzer(instance1, analyzer);
+    api.setImageStreamAnalyzer(instance2, analyzer);
 
-    final ArgumentCaptor<Executor> executorCaptor = ArgumentCaptor.forClass(Executor.class);
-    verify(instance).setAnalyzer(executorCaptor.capture(), eq(analyzer));
-    final ExecutorService executorService = (ExecutorService) executorCaptor.getValue();
+    final ArgumentCaptor<Executor> executorCaptor1 = ArgumentCaptor.forClass(Executor.class);
+    final ArgumentCaptor<Executor> executorCaptor2 = ArgumentCaptor.forClass(Executor.class);
+    verify(instance1).setAnalyzer(executorCaptor1.capture(), eq(analyzer));
+    verify(instance2).setAnalyzer(executorCaptor2.capture(), eq(analyzer));
+
+    final ExecutorService executorService = (ExecutorService) executorCaptor1.getValue();
+    assertEquals(executorService, executorCaptor2.getValue());
     assertFalse(executorService.isShutdown());
 
-    // Clearing a different ImageAnalysis instance does not shut down this instance's executor.
-    final ImageAnalysis otherInstance = mock(ImageAnalysis.class);
-    api.clearAnalyzer(otherInstance);
+    // Clearing one instance does not shut down the shared executor.
+    api.clearAnalyzer(instance1);
     assertFalse(executorService.isShutdown());
-
-    api.clearAnalyzer(instance);
-    assertTrue(executorService.isShutdown());
   }
 
   @Test

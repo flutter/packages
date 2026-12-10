@@ -198,6 +198,52 @@ public class ImageStreamAnalyzerTest {
             any());
   }
 
+  @Test
+  public void analyze_recoversAfterOnFrameFailure() {
+    final ImageStreamAnalyzerProxyApi mockApi = mock(ImageStreamAnalyzerProxyApi.class);
+    when(mockApi.getPigeonRegistrar()).thenReturn(new TestProxyApiRegistrar());
+
+    final ImageStreamAnalyzerProxyApi.ImageStreamAnalyzer instance =
+        new ImageStreamAnalyzerProxyApi.ImageStreamAnalyzer(mockApi, false);
+
+    final ImageProxy frame1 = createMockYuvFrame(100, 50, new byte[] {1});
+    final ImageProxy frame2 = createMockYuvFrame(200, 100, new byte[] {2});
+    final ImageProxy frame3 = createMockYuvFrame(300, 150, new byte[] {3});
+
+    instance.analyze(frame1);
+
+    @SuppressWarnings("unchecked")
+    final ArgumentCaptor<Function1<? super Result<Unit>, Unit>> callbackCaptor =
+        ArgumentCaptor.forClass(Function1.class);
+    verify(mockApi)
+        .onFrame(
+            eq(instance),
+            eq(100L),
+            eq(50L),
+            eq((long) ImageFormat.YUV_420_888),
+            any(),
+            any(),
+            any(),
+            callbackCaptor.capture());
+
+    // Queue a pending frame while frame1 is in-flight, then fail frame1.
+    instance.analyze(frame2);
+    ResultCompat.failure(new RuntimeException("transient failure"), callbackCaptor.getValue());
+
+    // A subsequent frame must still schedule dispatch and resume streaming.
+    instance.analyze(frame3);
+    verify(mockApi)
+        .onFrame(
+            eq(instance),
+            eq(300L),
+            eq(150L),
+            eq((long) ImageFormat.YUV_420_888),
+            any(),
+            any(),
+            any(),
+            any());
+  }
+
   private static ImageProxy createMockYuvFrame(int width, int height, byte[] bytes) {
     final ImageProxy mockImage = mock(ImageProxy.class);
     final PlaneProxy mockPlane = mock(PlaneProxy.class);

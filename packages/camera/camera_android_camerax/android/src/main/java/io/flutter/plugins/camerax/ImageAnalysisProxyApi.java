@@ -14,7 +14,8 @@ import androidx.camera.camera2.interop.ExperimentalCamera2Interop;
 import androidx.camera.core.ImageAnalysis;
 import androidx.camera.core.resolutionselector.ResolutionSelector;
 import androidx.core.content.ContextCompat;
-import java.util.Map;
+import java.util.Collections;
+import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -27,7 +28,10 @@ import java.util.concurrent.Executors;
 class ImageAnalysisProxyApi extends PigeonApiImageAnalysis {
   static final long CLEAR_FINALIZED_WEAK_REFERENCES_INTERVAL_FOR_IMAGE_ANALYSIS = 1000;
 
-  private final Map<ImageAnalysis, ExecutorService> imageStreamExecutors = new WeakHashMap<>();
+  private final Set<ImageAnalysis> activeImageAnalyses =
+      Collections.newSetFromMap(new WeakHashMap<>());
+
+  @Nullable private ExecutorService imageStreamExecutor;
 
   // Range<?> is defined as Range<Integer> in pigeon.
   @SuppressWarnings("unchecked")
@@ -80,46 +84,48 @@ class ImageAnalysisProxyApi extends PigeonApiImageAnalysis {
         ContextCompat.getMainExecutor(getPigeonRegistrar().getContext()), analyzer);
   }
 
+  private synchronized ExecutorService getImageStreamExecutor() {
+    if (imageStreamExecutor == null || imageStreamExecutor.isShutdown()) {
+      imageStreamExecutor =
+          Executors.newSingleThreadExecutor(
+              runnable -> {
+                final Thread thread = new Thread(runnable, "CameraX-ImageStreamAnalyzer");
+                thread.setDaemon(true);
+                return thread;
+              });
+    }
+    return imageStreamExecutor;
+  }
+
   @Override
   public void setImageStreamAnalyzer(
       ImageAnalysis pigeonInstance,
       @NonNull ImageStreamAnalyzerProxyApi.ImageStreamAnalyzer analyzer) {
-    final ExecutorService newExecutor =
-        Executors.newSingleThreadExecutor(
-            runnable -> {
-              final Thread thread = new Thread(runnable, "CameraX-ImageStreamAnalyzer");
-              thread.setDaemon(true);
-              return thread;
-            });
-    pigeonInstance.setAnalyzer(newExecutor, analyzer);
-    final ExecutorService previousExecutor = imageStreamExecutors.put(pigeonInstance, newExecutor);
-    if (previousExecutor != null) {
-      previousExecutor.shutdown();
-    }
+    activeImageAnalyses.add(pigeonInstance);
+    pigeonInstance.setAnalyzer(getImageStreamExecutor(), analyzer);
   }
 
   @Override
   public void clearAnalyzer(ImageAnalysis pigeonInstance) {
     pigeonInstance.clearAnalyzer();
-    final ExecutorService executor = imageStreamExecutors.remove(pigeonInstance);
-    if (executor != null) {
-      executor.shutdown();
-    }
+    activeImageAnalyses.remove(pigeonInstance);
     getPigeonRegistrar()
         .getInstanceManager()
         .setClearFinalizedWeakReferencesInterval(
             getPigeonRegistrar().getDefaultClearFinalizedWeakReferencesInterval());
   }
 
-  void shutdownAllExecutors() {
-    for (final Map.Entry<ImageAnalysis, ExecutorService> entry : imageStreamExecutors.entrySet()) {
-      final ImageAnalysis imageAnalysis = entry.getKey();
+  synchronized void shutdownAllExecutors() {
+    for (final ImageAnalysis imageAnalysis : activeImageAnalyses) {
       if (imageAnalysis != null) {
         imageAnalysis.clearAnalyzer();
       }
-      entry.getValue().shutdown();
     }
-    imageStreamExecutors.clear();
+    activeImageAnalyses.clear();
+    if (imageStreamExecutor != null) {
+      imageStreamExecutor.shutdown();
+      imageStreamExecutor = null;
+    }
   }
 
   @Override

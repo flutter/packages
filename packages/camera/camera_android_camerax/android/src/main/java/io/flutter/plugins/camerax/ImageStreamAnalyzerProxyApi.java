@@ -176,6 +176,7 @@ public class ImageStreamAnalyzerProxyApi extends PigeonApiImageStreamAnalyzer {
               result -> {
                 frameInFlight = false;
                 if (result.isFailure()) {
+                  pendingFrame.set(null);
                   errorHandler.onFailure(
                       "ImageStreamAnalyzer.onFrame",
                       Objects.requireNonNull(result.exceptionOrNull()));
