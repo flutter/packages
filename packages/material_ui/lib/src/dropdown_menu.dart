@@ -1016,15 +1016,6 @@ class _DropdownMenuState<T> extends State<DropdownMenu<T>> {
 
       final ButtonStyle? themeStyle = MenuButtonTheme.of(context).style;
 
-      final WidgetStateProperty<Color?>? effectiveForegroundColor =
-          entry.style?.foregroundColor ?? themeStyle?.foregroundColor;
-      final WidgetStateProperty<Color?>? effectiveIconColor =
-          entry.style?.iconColor ?? themeStyle?.iconColor;
-      final WidgetStateProperty<Color?>? effectiveOverlayColor =
-          entry.style?.overlayColor ?? themeStyle?.overlayColor;
-      final WidgetStateProperty<Color?>? effectiveBackgroundColor =
-          entry.style?.backgroundColor ?? themeStyle?.backgroundColor;
-
       // Simulate the focused and selected states because the text field should
       // always be focused during traversal. Include potential MenuItemButton
       // theme in the simulation for all colors in the theme.
@@ -1039,26 +1030,26 @@ class _DropdownMenuState<T> extends State<DropdownMenu<T>> {
         // See: https://github.com/flutter/flutter/issues/130135.
         final ButtonStyle defaultStyle = const MenuItemButton().defaultStyleOf(context);
 
-        Color resolveSelectedColor(
-          WidgetStateProperty<Color?>? Function(ButtonStyle? style) getProperty,
-        ) {
-          return getProperty(entry.style)?.resolve(selectedStates) ??
-              getProperty(themeStyle)?.resolve(selectedStates) ??
-              getProperty(defaultStyle)!.resolve(selectedStates)!;
+        Color? resolveSelectedColor(WidgetStateProperty<Color?>? colorStateProperty) {
+          return colorStateProperty?.resolve(selectedStates);
         }
 
-        final Color selectedForegroundColor = resolveSelectedColor(
-          (ButtonStyle? style) => style?.foregroundColor,
-        );
-        final Color selectedIconColor = resolveSelectedColor(
-          (ButtonStyle? style) => style?.iconColor,
-        );
-        final Color selectedOverlayColor = resolveSelectedColor(
-          (ButtonStyle? style) => style?.overlayColor,
-        );
-        final Color selectedBackgroundColor = resolveSelectedColor(
-          (ButtonStyle? style) => style?.backgroundColor,
-        );
+        final Color selectedForegroundColor =
+            resolveSelectedColor(entry.style?.foregroundColor) ??
+            resolveSelectedColor(themeStyle?.foregroundColor) ??
+            resolveSelectedColor(defaultStyle.foregroundColor)!;
+        final Color selectedIconColor =
+            resolveSelectedColor(entry.style?.iconColor) ??
+            resolveSelectedColor(themeStyle?.iconColor) ??
+            resolveSelectedColor(defaultStyle.iconColor)!;
+        final Color selectedOverlayColor =
+            resolveSelectedColor(entry.style?.overlayColor) ??
+            resolveSelectedColor(themeStyle?.overlayColor) ??
+            resolveSelectedColor(defaultStyle.overlayColor)!;
+        final Color selectedBackgroundColor =
+            resolveSelectedColor(entry.style?.backgroundColor) ??
+            resolveSelectedColor(themeStyle?.backgroundColor) ??
+            resolveSelectedColor(defaultStyle.backgroundColor)!;
 
         effectiveStyle = effectiveStyle.copyWith(
           backgroundColor: MaterialStatePropertyAll<Color>(selectedBackgroundColor),
@@ -1068,10 +1059,10 @@ class _DropdownMenuState<T> extends State<DropdownMenu<T>> {
         );
       } else {
         effectiveStyle = effectiveStyle.copyWith(
-          backgroundColor: effectiveBackgroundColor,
-          foregroundColor: effectiveForegroundColor,
-          iconColor: effectiveIconColor,
-          overlayColor: effectiveOverlayColor,
+          backgroundColor: entry.style?.backgroundColor ?? themeStyle?.backgroundColor,
+          foregroundColor: entry.style?.foregroundColor ?? themeStyle?.foregroundColor,
+          iconColor: entry.style?.iconColor ?? themeStyle?.iconColor,
+          overlayColor: entry.style?.overlayColor ?? themeStyle?.overlayColor,
         );
       }
 
