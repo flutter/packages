@@ -607,12 +607,20 @@ class _NavigationDestinationBuilder extends StatefulWidget {
 
 class _NavigationDestinationBuilderState extends State<_NavigationDestinationBuilder> {
   final GlobalKey iconKey = GlobalKey();
+  final WidgetStatesController _statesController = WidgetStatesController();
+
+  @override
+  void dispose() {
+    _statesController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final _NavigationDestinationInfo info = _NavigationDestinationInfo.of(context);
     final NavigationBarThemeData navigationBarTheme = NavigationBarTheme.of(context);
     final NavigationBarThemeData defaults = _defaultsFor(context);
+    _statesController.update(WidgetState.selected, info.index == info.selectedIndex);
 
     return _NavigationBarDestinationSemantics(
       enabled: widget.enabled,
@@ -624,6 +632,7 @@ class _NavigationDestinationBuilderState extends State<_NavigationDestinationBui
           customBorder:
               info.indicatorShape ?? navigationBarTheme.indicatorShape ?? defaults.indicatorShape,
           overlayColor: info.overlayColor ?? navigationBarTheme.overlayColor,
+          statesController: _statesController,
           onTap: widget.enabled ? info.onTap : null,
           child: Row(
             children: <Widget>[
@@ -647,6 +656,7 @@ class _IndicatorInkWell extends InkResponse {
     required this.iconKey,
     required this.labelBehavior,
     super.overlayColor,
+    super.statesController,
     super.customBorder,
     super.onTap,
     super.child,
