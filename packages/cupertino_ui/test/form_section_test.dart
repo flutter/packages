@@ -228,4 +228,33 @@ void main() {
     );
     expect(tester.getSize(find.byType(CupertinoFormSection)), Size.zero);
   });
+
+  testWidgets('Starts its separators where its rows start their content', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: Center(
+          child: CupertinoFormSection.insetGrouped(
+            children: <Widget>[
+              CupertinoTextFormFieldRow(placeholder: 'Email'),
+              CupertinoTextFormFieldRow(placeholder: 'Password'),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    // The list section reuses one divider widget, so read each by its render box.
+    final Rect separator = find
+        .byType(ColoredBox)
+        .evaluate()
+        .map((Element element) {
+          final box = element.renderObject! as RenderBox;
+          return box.localToGlobal(Offset.zero) & box.size;
+        })
+        .where((Rect rect) => rect.height < 1)
+        .single;
+    expect(separator.left, tester.getRect(find.byType(EditableText).first).left);
+  });
 }

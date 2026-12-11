@@ -9,6 +9,7 @@ library;
 import 'package:flutter/widgets.dart';
 
 import 'colors.dart';
+import 'form_metrics.dart';
 import 'list_section.dart';
 
 // Used for iOS "Inset Grouped" margin, determined from SwiftUI's Forms in
@@ -241,7 +242,8 @@ class CupertinoFormSection extends StatelessWidget {
           backgroundColor: backgroundColor,
           decoration: decoration,
           clipBehavior: clipBehavior,
-          hasLeading: false,
+          dividerMargin: FormMetrics.rowInset,
+          additionalDividerMargin: 0.0,
           children: children,
         );
     }
