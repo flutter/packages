@@ -49,6 +49,84 @@ void main() {
     });
   });
 
+  group('SDK loading', () {
+    const options = InitParameters(clientId: 'some-non-null-client-id');
+    late int sdkLoads;
+    late Completer<void> sdkLoad;
+
+    setUp(() {
+      sdkLoads = 0;
+      sdkLoad = Completer<void>();
+    });
+
+    // Replaces the real SDK loader, so that these tests don't depend on the
+    // network, nor on the SDK script that plugin registration already started
+    // loading.
+    Future<void> fakeLoadWebSdk() {
+      sdkLoads++;
+      return sdkLoad.future;
+    }
+
+    void addDeferMetaTag(String content) {
+      final meta = web.document.createElement('meta') as web.HTMLMetaElement
+        ..name = deferSdkMetaName
+        ..content = content;
+      web.document.head!.append(meta);
+      addTearDown(() => meta.remove());
+    }
+
+    testWidgets('starts in the constructor by default', (_) async {
+      final plugin = GoogleSignInPlugin(
+        debugLoadWebSdk: fakeLoadWebSdk,
+        debugOverrideGisSdkClient: MockGisSdkClient(),
+      );
+
+      expect(sdkLoads, 1);
+
+      final Future<void> init = plugin.init(options);
+      sdkLoad.complete();
+      await init;
+
+      expect(sdkLoads, 1);
+    });
+
+    // Regression test for https://github.com/flutter/flutter/issues/191115.
+    testWidgets('waits for init when the defer meta tag is true', (_) async {
+      addDeferMetaTag('true');
+
+      final plugin = GoogleSignInPlugin(
+        debugLoadWebSdk: fakeLoadWebSdk,
+        debugOverrideGisSdkClient: MockGisSdkClient(),
+      );
+
+      expect(sdkLoads, 0);
+
+      var initialized = false;
+      final Future<void> init = plugin.init(options).then((_) => initialized = true);
+      await pumpEventQueue();
+
+      expect(sdkLoads, 1);
+      expect(initialized, isFalse);
+
+      sdkLoad.complete();
+      await init;
+
+      expect(initialized, isTrue);
+      expect(sdkLoads, 1);
+    });
+
+    testWidgets('starts in the constructor when the defer meta tag is not true', (_) async {
+      addDeferMetaTag('false');
+
+      GoogleSignInPlugin(
+        debugLoadWebSdk: fakeLoadWebSdk,
+        debugOverrideGisSdkClient: MockGisSdkClient(),
+      );
+
+      expect(sdkLoads, 1);
+    });
+  });
+
   group('init', () {
     late GoogleSignInPlugin plugin;
     late MockGisSdkClient mockGis;
