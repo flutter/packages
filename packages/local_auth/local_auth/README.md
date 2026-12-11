@@ -124,9 +124,11 @@ each platform.
 
 Default messages on Android are in English and are not automatically localized.
 If your app supports multiple languages, pass your own localized strings via
-`localizedReason` and platform-specific `AuthMessages` (`AndroidAuthMessages`,
-`IOSAuthMessages`, and `MacOSAuthMessages`) using your app's localization
-solution (see [Flutter's internationalization guide](https://docs.flutter.dev/ui/accessibility-and-internationalization/internationalization)).
+`localizedReason` and `AndroidAuthMessages` using your app's localization
+solution (see [Flutter's internationalization guide](https://flutter.dev/to/internationalization)).
+On iOS, macOS, and Windows, default system dialog buttons are localized
+automatically by the OS; pass `IOSAuthMessages` or `MacOSAuthMessages` if you
+want to customize (and localize) or hide the fallback button title.
 
 ### Exceptions
 

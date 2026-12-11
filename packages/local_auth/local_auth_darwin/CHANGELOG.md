@@ -1,10 +1,11 @@
 ## 2.2.0
 
-* Removes `package:intl` dependency. The deprecated `iOSCancelButton` and
-  `macOSCancelButton` getters now return unlocalized English strings. Apps
-  that need localized dialogs should pass their own localized strings via
-  `IOSAuthMessages` or `MacOSAuthMessages`; see
-  [Dialog customization](https://pub.dev/packages/local_auth#dialog-customization).
+* Removes `package:intl` dependency. The deprecated, unused `iOSCancelButton`
+  and `macOSCancelButton` getters now return unlocalized English strings.
+  Default system dialog buttons remain localized by iOS and macOS; pass
+  `IOSAuthMessages` or `MacOSAuthMessages` to customize or hide the fallback
+  button title (see
+  [Dialog customization](https://pub.dev/packages/local_auth#dialog-customization)).
 * Exports `MacOSAuthMessages` from `package:local_auth_darwin/local_auth_darwin.dart`.
 
 ## 2.1.0

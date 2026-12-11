@@ -23,8 +23,9 @@ To support Face ID on iOS devices, you must add an
 
 ## Dialog customization and localization
 
-To customize or localize the fallback button title in iOS or macOS
-authentication dialogs, pass an `IOSAuthMessages` or `MacOSAuthMessages`
+Default system dialog buttons on iOS and macOS (including the fallback button)
+are localized automatically by the OS. To customize (and localize) or hide the
+fallback button title, pass an `IOSAuthMessages` or `MacOSAuthMessages`
 instance to `LocalAuthentication.authenticate`. See
 [Dialog customization in the `local_auth` README][4] for an example.
 

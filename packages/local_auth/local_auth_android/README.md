@@ -79,7 +79,6 @@ the Android theme directly in `android/app/src/main/AndroidManifest.xml`:
 ...
 ```
 
-
 ## Dialog customization and localization
 
 Default dialog messages on Android are in English and are not automatically
