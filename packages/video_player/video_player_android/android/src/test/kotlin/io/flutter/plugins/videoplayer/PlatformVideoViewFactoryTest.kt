@@ -12,22 +12,23 @@ import io.flutter.plugins.videoplayer.platformview.PlatformVideoViewFactory.Vide
 import org.junit.Assert
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.Mockito
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class PlatformVideoViewFactoryTest {
   @Test
   fun createsPlatformVideoViewBasedOnSuppliedArguments() {
-    val videoPlayerProvider = Mockito.mock<VideoPlayerProvider>(VideoPlayerProvider::class.java)
-    val videoPlayer = Mockito.mock<VideoPlayer>(VideoPlayer::class.java)
+    val videoPlayerProvider = mock<VideoPlayerProvider>()
+    val videoPlayer = mock<VideoPlayer>()
     val context = ApplicationProvider.getApplicationContext<Context>()
     val exoPlayer = ExoPlayer.Builder(context).build()
     val playerId = 1L
 
-    Mockito.`when`<VideoPlayer>(videoPlayerProvider.getVideoPlayer(playerId))
-        .thenReturn(videoPlayer)
-    Mockito.`when`<ExoPlayer>(videoPlayer.exoPlayer).thenReturn(exoPlayer)
+    whenever(videoPlayerProvider.getVideoPlayer(playerId)).thenReturn(videoPlayer)
+    whenever(videoPlayer.exoPlayer).thenReturn(exoPlayer)
 
     val factory = PlatformVideoViewFactory(videoPlayerProvider)
     val args = PlatformVideoViewCreationParams(playerId)
@@ -35,8 +36,8 @@ class PlatformVideoViewFactoryTest {
     val view = factory.create(context, 0, args)
 
     Assert.assertTrue(view is PlatformVideoView)
-    Mockito.verify<VideoPlayerProvider?>(videoPlayerProvider).getVideoPlayer(playerId)
-    Mockito.verify<VideoPlayer?>(videoPlayer).exoPlayer
+    verify(videoPlayerProvider).getVideoPlayer(playerId)
+    verify(videoPlayer).exoPlayer
 
     exoPlayer.release()
   }

@@ -16,8 +16,12 @@ import java.util.Objects
 import org.junit.Assert
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.ArgumentMatchers
-import org.mockito.Mockito
+import org.mockito.kotlin.any
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.spy
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
@@ -27,10 +31,9 @@ import org.robolectric.annotation.Config
 class PlatformVideoViewTest {
   @Test
   @Config(sdk = [34])
-  @Throws(Exception::class)
   fun surfaceCreatedBindsSurfaceWithoutSeekOutsideAndroid9() {
     val context = ApplicationProvider.getApplicationContext<Context>()
-    val exoPlayer = Mockito.mock<ExoPlayer>(ExoPlayer::class.java)
+    val exoPlayer = mock<ExoPlayer>()
 
     val view = PlatformVideoView(context, exoPlayer)
 
@@ -48,25 +51,24 @@ class PlatformVideoViewTest {
     val callback = callbacks!!.iterator().next()
     Assert.assertNotNull("Callback must exist", callback)
 
-    val mockSurface = Mockito.mock<Surface>(Surface::class.java)
-    Mockito.`when`<Boolean?>(mockSurface.isValid()).thenReturn(true)
-    val mockHolder = Mockito.mock<SurfaceHolder>(SurfaceHolder::class.java)
-    Mockito.`when`<Surface?>(mockHolder.getSurface()).thenReturn(mockSurface)
+    val mockSurface = mock<Surface>()
+    whenever(mockSurface.isValid()).thenReturn(true)
+    val mockHolder = mock<SurfaceHolder>()
+    whenever(mockHolder.getSurface()).thenReturn(mockSurface)
 
     // Trigger manually
     callback!!.surfaceCreated(mockHolder)
 
     // Verify it used the manual surface mechanism instead of setVideoSurfaceView()
-    Mockito.verify<ExoPlayer?>(exoPlayer).setVideoSurface(mockSurface)
-    Mockito.verify<ExoPlayer?>(exoPlayer, Mockito.never()).seekTo(ArgumentMatchers.anyLong())
+    verify(exoPlayer).setVideoSurface(mockSurface)
+    verify(exoPlayer, never()).seekTo(any())
   }
 
   @Test
   @Config(sdk = [Build.VERSION_CODES.P])
-  @Throws(Exception::class)
   fun surfaceCreatedSeeksOnAndroid9() {
     val context = ApplicationProvider.getApplicationContext<Context>()
-    val exoPlayer = Mockito.mock<ExoPlayer>(ExoPlayer::class.java)
+    val exoPlayer = mock<ExoPlayer>()
     val view = PlatformVideoView(context, exoPlayer)
 
     val field = PlatformVideoView::class.java.getDeclaredField("surfaceView")
@@ -81,39 +83,37 @@ class PlatformVideoViewTest {
     val callback = callbacks!!.iterator().next()
     Assert.assertNotNull("Callback must exist", callback)
 
-    val mockSurface = Mockito.mock<Surface>(Surface::class.java)
-    Mockito.`when`<Boolean?>(mockSurface.isValid()).thenReturn(true)
-    val mockHolder = Mockito.mock<SurfaceHolder>(SurfaceHolder::class.java)
-    Mockito.`when`<Surface?>(mockHolder.getSurface()).thenReturn(mockSurface)
-    Mockito.`when`<Boolean?>(exoPlayer.getPlayWhenReady()).thenReturn(false)
-    Mockito.`when`<Long?>(exoPlayer.getCurrentPosition()).thenReturn(0L)
+    val mockSurface = mock<Surface>()
+    whenever(mockSurface.isValid()).thenReturn(true)
+    val mockHolder = mock<SurfaceHolder>()
+    whenever(mockHolder.getSurface()).thenReturn(mockSurface)
+    whenever(exoPlayer.getPlayWhenReady()).thenReturn(false)
+    whenever(exoPlayer.getCurrentPosition()).thenReturn(0L)
 
     callback!!.surfaceCreated(mockHolder)
 
-    Mockito.verify<ExoPlayer?>(exoPlayer).setVideoSurface(mockSurface)
-    Mockito.verify<ExoPlayer?>(exoPlayer).seekTo(1)
+    verify(exoPlayer).setVideoSurface(mockSurface)
+    verify(exoPlayer).seekTo(1)
   }
 
   @Test
   @Config(sdk = [34])
-  @Throws(Exception::class)
   fun rebindsSurfaceWhenVisibilityChangesToVisible() {
     val context = ApplicationProvider.getApplicationContext<Context>()
-    val exoPlayer = Mockito.mock<ExoPlayer>(ExoPlayer::class.java)
+    val exoPlayer = mock<ExoPlayer>()
     val view = PlatformVideoView(context, exoPlayer)
 
     val field = PlatformVideoView::class.java.getDeclaredField("surfaceView")
     field.setAccessible(true)
-    val surfaceView =
-        Mockito.spy<SurfaceView>(Objects.requireNonNull<Any?>(field.get(view)) as SurfaceView)
-    Mockito.`when`<Boolean?>(surfaceView.isShown()).thenReturn(true)
+    val surfaceView = spy(Objects.requireNonNull<Any?>(field.get(view)) as SurfaceView)
+    whenever(surfaceView.isShown()).thenReturn(true)
     field.set(view, surfaceView) // Inject the spy back
 
-    val mockSurface = Mockito.mock<Surface>(Surface::class.java)
-    Mockito.`when`<Boolean?>(mockSurface.isValid()).thenReturn(true)
-    val mockHolder = Mockito.mock<SurfaceHolder>(SurfaceHolder::class.java)
-    Mockito.`when`<Surface?>(mockHolder.getSurface()).thenReturn(mockSurface)
-    Mockito.`when`<SurfaceHolder?>(surfaceView.getHolder()).thenReturn(mockHolder)
+    val mockSurface = mock<Surface>()
+    whenever(mockSurface.isValid()).thenReturn(true)
+    val mockHolder = mock<SurfaceHolder>()
+    whenever(mockHolder.getSurface()).thenReturn(mockSurface)
+    whenever(surfaceView.getHolder()).thenReturn(mockHolder)
 
     // Trigger visibility changed
     val method =
@@ -124,7 +124,7 @@ class PlatformVideoViewTest {
     method.setAccessible(true)
     method.invoke(surfaceView, surfaceView, View.VISIBLE)
 
-    Mockito.verify<ExoPlayer?>(exoPlayer).setVideoSurface(mockSurface)
-    Mockito.verify<ExoPlayer?>(exoPlayer, Mockito.never()).seekTo(ArgumentMatchers.anyLong())
+    verify(exoPlayer).setVideoSurface(mockSurface)
+    verify(exoPlayer, never()).seekTo(any())
   }
 }

@@ -10,13 +10,12 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.ArgumentCaptor
-import org.mockito.ArgumentMatchers
-import org.mockito.Captor
-import org.mockito.Mock
-import org.mockito.Mockito
 import org.mockito.junit.MockitoJUnit
 import org.mockito.junit.MockitoRule
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
 import org.robolectric.RobolectricTestRunner
 
 /**
@@ -30,17 +29,15 @@ import org.robolectric.RobolectricTestRunner
  */
 @RunWith(RobolectricTestRunner::class)
 class VideoPlayerEventCallbacksTest {
-  private var eventCallbacks: VideoPlayerEventCallbacks? = null
+  private lateinit var eventCallbacks: VideoPlayerEventCallbacks
 
-  @Mock private val mockEventSink: QueuingEventSink? = null
+  private val mockEventSink: QueuingEventSink = mock()
 
-  @Captor private val eventCaptor: ArgumentCaptor<PlatformVideoEvent?>? = null
-
-  @Rule var initRule: MockitoRule = MockitoJUnit.rule()
+  @get:Rule var initRule: MockitoRule = MockitoJUnit.rule()
 
   @Before
   fun setUp() {
-    eventCallbacks = VideoPlayerEventCallbacks.Companion.withSink(mockEventSink!!)
+    eventCallbacks = VideoPlayerEventCallbacks.Companion.withSink(mockEventSink)
   }
 
   @Test
@@ -49,89 +46,84 @@ class VideoPlayerEventCallbacksTest {
     val height = 600
     val duration = 10L
     val rotation = 180
-    eventCallbacks!!.onInitialized(width, height, duration, rotation)
+    eventCallbacks.onInitialized(width, height, duration, rotation)
 
-    Mockito.verify<QueuingEventSink?>(mockEventSink).success(eventCaptor!!.capture()!!)
+    val eventCaptor = argumentCaptor<PlatformVideoEvent>()
+    verify(mockEventSink).success(eventCaptor.capture())
 
-    val actual = eventCaptor.getValue()
     val expected = InitializationEvent(duration, width.toLong(), height.toLong(), rotation.toLong())
-    Assert.assertEquals(expected, actual)
+    Assert.assertEquals(expected, eventCaptor.firstValue)
   }
 
   @Test
   fun onPlaybackStateChanged() {
     val state = PlatformPlaybackState.READY
-    eventCallbacks!!.onPlaybackStateChanged(state)
+    eventCallbacks.onPlaybackStateChanged(state)
 
-    Mockito.verify<QueuingEventSink?>(mockEventSink).success(eventCaptor!!.capture()!!)
+    val eventCaptor = argumentCaptor<PlatformVideoEvent>()
+    verify(mockEventSink).success(eventCaptor.capture())
 
-    val actual = eventCaptor.getValue()
     val expected = PlaybackStateChangeEvent(state)
-    Assert.assertEquals(expected, actual)
+    Assert.assertEquals(expected, eventCaptor.firstValue)
   }
 
   @Test
   fun onError() {
-    eventCallbacks!!.onError("code", "message", "details")
+    eventCallbacks.onError("code", "message", "details")
 
-    Mockito.verify<QueuingEventSink?>(mockEventSink)
-        .error(
-            ArgumentMatchers.eq<String?>("code"),
-            ArgumentMatchers.eq<String?>("message"),
-            ArgumentMatchers.eq<String?>("details"))
+    verify(mockEventSink).error(eq("code"), eq("message"), eq("details"))
   }
 
   @Test
   fun onIsPlayingStateUpdate() {
-    eventCallbacks!!.onIsPlayingStateUpdate(true)
+    eventCallbacks.onIsPlayingStateUpdate(true)
 
-    Mockito.verify<QueuingEventSink?>(mockEventSink).success(eventCaptor!!.capture()!!)
+    val eventCaptor = argumentCaptor<PlatformVideoEvent>()
+    verify(mockEventSink).success(eventCaptor.capture())
 
-    val actual = eventCaptor.getValue()
     val expected = IsPlayingStateEvent(true)
-    Assert.assertEquals(expected, actual)
+    Assert.assertEquals(expected, eventCaptor.firstValue)
   }
 
   @Test
   fun onAudioTrackChanged() {
     val trackId = "0_1"
-    eventCallbacks!!.onAudioTrackChanged(trackId)
+    eventCallbacks.onAudioTrackChanged(trackId)
 
-    Mockito.verify<QueuingEventSink?>(mockEventSink).success(eventCaptor!!.capture()!!)
+    val eventCaptor = argumentCaptor<PlatformVideoEvent>()
+    verify(mockEventSink).success(eventCaptor.capture())
 
-    val actual = eventCaptor.getValue()
     val expected = AudioTrackChangedEvent(trackId)
-    Assert.assertEquals(expected, actual)
+    Assert.assertEquals(expected, eventCaptor.firstValue)
   }
 
   @Test
   fun onVideoTrackChanged() {
     val trackId = "0_2"
-    eventCallbacks!!.onVideoTrackChanged(trackId)
+    eventCallbacks.onVideoTrackChanged(trackId)
 
-    Mockito.verify<QueuingEventSink?>(mockEventSink).success(eventCaptor!!.capture()!!)
+    val eventCaptor = argumentCaptor<PlatformVideoEvent>()
+    verify(mockEventSink).success(eventCaptor.capture())
 
-    val actual = eventCaptor.getValue()
     val expected = VideoTrackChangedEvent(trackId)
-    Assert.assertEquals(expected, actual)
+    Assert.assertEquals(expected, eventCaptor.firstValue)
   }
 
   @Test
   fun dispose_removesHandlerFromEventChannel() {
-    val mockMessenger = Mockito.mock<BinaryMessenger>(BinaryMessenger::class.java)
-    val mockEventChannel =
-        Mockito.mock<VideoEventsEventChannel?>(VideoEventsEventChannel::class.java)
+    val mockMessenger = mock<BinaryMessenger>()
+    val mockEventChannel = mock<VideoEventsEventChannel>()
     val callbacks =
         bindTo(mockMessenger, "1") {
             messenger: BinaryMessenger?,
             handler: VideoEventsStreamHandler?,
             identifier: String? ->
-          mockEventChannel!!
+          mockEventChannel
         }
 
     callbacks.onDisposed()
 
     // Disposing the callback handler should unregister it as the stream handler to avoid leaking.
-    Mockito.verify<VideoEventsEventChannel?>(mockEventChannel).setStreamHandler(null)
+    verify(mockEventChannel).setStreamHandler(null)
   }
 }

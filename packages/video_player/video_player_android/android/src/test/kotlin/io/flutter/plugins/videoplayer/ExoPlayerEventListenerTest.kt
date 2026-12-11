@@ -15,10 +15,13 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.Mock
-import org.mockito.Mockito
 import org.mockito.junit.MockitoJUnit
 import org.mockito.junit.MockitoRule
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoInteractions
+import org.mockito.kotlin.verifyNoMoreInteractions
+import org.mockito.kotlin.whenever
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 
@@ -31,12 +34,12 @@ import org.robolectric.Shadows
  */
 @RunWith(RobolectricTestRunner::class)
 class ExoPlayerEventListenerTest {
-  @Mock private val mockExoPlayer: ExoPlayer? = null
+  private val mockExoPlayer: ExoPlayer = mock()
 
-  @Mock private val mockCallbacks: VideoPlayerCallbacks? = null
+  private val mockCallbacks: VideoPlayerCallbacks = mock()
   private var eventListener: TestExoPlayerEventListener? = null
 
-  @Rule var initRule: MockitoRule = MockitoJUnit.rule()
+  @get:Rule var initRule: MockitoRule = MockitoJUnit.rule()
 
   /** A test subclass of [ExoPlayerEventListener] that exposes the abstract class for testing. */
   private class TestExoPlayerEventListener(exoPlayer: ExoPlayer, callbacks: VideoPlayerCallbacks) :
@@ -54,65 +57,60 @@ class ExoPlayerEventListenerTest {
 
   @Before
   fun setUp() {
-    eventListener = TestExoPlayerEventListener(mockExoPlayer!!, mockCallbacks!!)
+    eventListener = TestExoPlayerEventListener(mockExoPlayer, mockCallbacks)
   }
 
   @Test
   fun onPlaybackStateChangedBufferingSendsBuffering() {
     eventListener!!.onPlaybackStateChanged(Player.STATE_BUFFERING)
 
-    Mockito.verify<VideoPlayerCallbacks?>(mockCallbacks)
-        .onPlaybackStateChanged(PlatformPlaybackState.BUFFERING)
-    Mockito.verifyNoMoreInteractions(mockCallbacks)
+    verify(mockCallbacks).onPlaybackStateChanged(PlatformPlaybackState.BUFFERING)
+    verifyNoMoreInteractions(mockCallbacks)
   }
 
   @Test
   fun onPlaybackStateChangedEndedSendsEnded() {
     eventListener!!.onPlaybackStateChanged(Player.STATE_ENDED)
 
-    Mockito.verify<VideoPlayerCallbacks?>(mockCallbacks)
-        .onPlaybackStateChanged(PlatformPlaybackState.ENDED)
-    Mockito.verifyNoMoreInteractions(mockCallbacks)
+    verify(mockCallbacks).onPlaybackStateChanged(PlatformPlaybackState.ENDED)
+    verifyNoMoreInteractions(mockCallbacks)
   }
 
   @Test
   fun onPlaybackStateChangedIdleSendsIdle() {
     eventListener!!.onPlaybackStateChanged(Player.STATE_IDLE)
 
-    Mockito.verify<VideoPlayerCallbacks?>(mockCallbacks)
-        .onPlaybackStateChanged(PlatformPlaybackState.IDLE)
-    Mockito.verifyNoMoreInteractions(mockCallbacks)
+    verify(mockCallbacks).onPlaybackStateChanged(PlatformPlaybackState.IDLE)
+    verifyNoMoreInteractions(mockCallbacks)
   }
 
   @Test
   fun onPlaybackStateChangedReadySendsInitializedAndReady() {
-    Mockito.`when`<Long?>(mockExoPlayer!!.getDuration()).thenReturn(10L)
+    whenever(mockExoPlayer.getDuration()).thenReturn(10L)
 
     eventListener!!.onPlaybackStateChanged(Player.STATE_READY)
 
-    Mockito.verify<VideoPlayerCallbacks?>(mockCallbacks)
-        .onPlaybackStateChanged(PlatformPlaybackState.READY)
-    Mockito.verifyNoMoreInteractions(mockCallbacks)
+    verify(mockCallbacks).onPlaybackStateChanged(PlatformPlaybackState.READY)
+    verifyNoMoreInteractions(mockCallbacks)
     Assert.assertTrue(eventListener!!.calledSendInitialized())
   }
 
   @Test
   fun onPlaybackStateChangedReadyDelaysInitializationWhenDurationUnsetForNonLiveMedia() {
-    Mockito.`when`<Long?>(mockExoPlayer!!.getDuration()).thenReturn(C.TIME_UNSET)
-    Mockito.`when`<Boolean?>(mockExoPlayer.isCurrentMediaItemLive()).thenReturn(false)
-    Mockito.`when`<Boolean?>(mockExoPlayer.isCurrentMediaItemDynamic()).thenReturn(false)
+    whenever(mockExoPlayer.getDuration()).thenReturn(C.TIME_UNSET)
+    whenever(mockExoPlayer.isCurrentMediaItemLive()).thenReturn(false)
+    whenever(mockExoPlayer.isCurrentMediaItemDynamic()).thenReturn(false)
 
     eventListener!!.onPlaybackStateChanged(Player.STATE_READY)
 
-    Mockito.verify<VideoPlayerCallbacks?>(mockCallbacks)
-        .onPlaybackStateChanged(PlatformPlaybackState.READY)
-    Mockito.verifyNoMoreInteractions(mockCallbacks)
+    verify(mockCallbacks).onPlaybackStateChanged(PlatformPlaybackState.READY)
+    verifyNoMoreInteractions(mockCallbacks)
     Assert.assertFalse(eventListener!!.calledSendInitialized())
   }
 
   @Test
   fun onPlaybackStateChangedReadySendsInitializedImmediatelyWhenDurationAvailable() {
-    Mockito.`when`<Long?>(mockExoPlayer!!.getDuration()).thenReturn(10L)
+    whenever(mockExoPlayer.getDuration()).thenReturn(10L)
 
     eventListener!!.onPlaybackStateChanged(Player.STATE_READY)
 
@@ -121,9 +119,9 @@ class ExoPlayerEventListenerTest {
 
   @Test
   fun onPlaybackStateChangedReadyFallsBackWhenDurationRemainsUnset() {
-    Mockito.`when`<Long?>(mockExoPlayer!!.getDuration()).thenReturn(C.TIME_UNSET)
-    Mockito.`when`<Boolean?>(mockExoPlayer.isCurrentMediaItemLive()).thenReturn(false)
-    Mockito.`when`<Boolean?>(mockExoPlayer.isCurrentMediaItemDynamic()).thenReturn(false)
+    whenever(mockExoPlayer.getDuration()).thenReturn(C.TIME_UNSET)
+    whenever(mockExoPlayer.isCurrentMediaItemLive()).thenReturn(false)
+    whenever(mockExoPlayer.isCurrentMediaItemDynamic()).thenReturn(false)
 
     eventListener!!.onPlaybackStateChanged(Player.STATE_READY)
     Assert.assertFalse(eventListener!!.calledSendInitialized())
@@ -136,18 +134,17 @@ class ExoPlayerEventListenerTest {
 
   @Test
   fun onTimelineChangedSendsInitializedWhenDurationBecomesAvailable() {
-    Mockito.`when`<Long?>(mockExoPlayer!!.getDuration()).thenReturn(C.TIME_UNSET)
-    Mockito.`when`<Boolean?>(mockExoPlayer.isCurrentMediaItemLive()).thenReturn(false)
-    Mockito.`when`<Boolean?>(mockExoPlayer.isCurrentMediaItemDynamic()).thenReturn(false)
+    whenever(mockExoPlayer.getDuration()).thenReturn(C.TIME_UNSET)
+    whenever(mockExoPlayer.isCurrentMediaItemLive()).thenReturn(false)
+    whenever(mockExoPlayer.isCurrentMediaItemDynamic()).thenReturn(false)
 
     eventListener!!.onPlaybackStateChanged(Player.STATE_READY)
     Assert.assertFalse(eventListener!!.calledSendInitialized())
 
-    Mockito.`when`<Int?>(mockExoPlayer.getPlaybackState()).thenReturn(Player.STATE_READY)
-    Mockito.`when`<Long?>(mockExoPlayer.getDuration()).thenReturn(10L)
+    whenever(mockExoPlayer.getPlaybackState()).thenReturn(Player.STATE_READY)
+    whenever(mockExoPlayer.getDuration()).thenReturn(10L)
 
-    eventListener!!.onTimelineChanged(
-        Mockito.mock<Timeline?>(Timeline::class.java), Player.TIMELINE_CHANGE_REASON_SOURCE_UPDATE)
+    eventListener!!.onTimelineChanged(mock<Timeline>(), Player.TIMELINE_CHANGE_REASON_SOURCE_UPDATE)
 
     Assert.assertTrue(eventListener!!.calledSendInitialized())
   }
@@ -157,17 +154,17 @@ class ExoPlayerEventListenerTest {
     eventListener!!.onPlayerError(
         PlaybackException("SORT_OF_OK", null, PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW))
 
-    Mockito.verify<ExoPlayer?>(mockExoPlayer).seekToDefaultPosition()
-    Mockito.verify<ExoPlayer?>(mockExoPlayer).prepare()
-    Mockito.verifyNoInteractions(mockCallbacks)
+    verify(mockExoPlayer).seekToDefaultPosition()
+    verify(mockExoPlayer).prepare()
+    verifyNoInteractions(mockCallbacks)
   }
 
   @Test
   fun onIsPlayingChangedToggled() {
     eventListener!!.onIsPlayingChanged(true)
-    Mockito.verify<VideoPlayerCallbacks?>(mockCallbacks).onIsPlayingStateUpdate(true)
+    verify(mockCallbacks).onIsPlayingStateUpdate(true)
 
     eventListener!!.onIsPlayingChanged(false)
-    Mockito.verify<VideoPlayerCallbacks?>(mockCallbacks).onIsPlayingStateUpdate(false)
+    verify(mockCallbacks).onIsPlayingStateUpdate(false)
   }
 }

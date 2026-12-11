@@ -16,8 +16,11 @@ import org.junit.Assert
 import org.junit.Test
 import org.junit.function.ThrowingRunnable
 import org.junit.runner.RunWith
-import org.mockito.ArgumentMatchers
-import org.mockito.Mockito
+import org.mockito.kotlin.any
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 import org.robolectric.RobolectricTestRunner
 
 /**
@@ -53,7 +56,7 @@ class VideoAssetTest {
         VideoAsset.Companion.fromRemoteUrl(
             "https://flutter.dev/video.mp4",
             VideoAsset.StreamingFormat.UNKNOWN,
-            HashMap<String?, String?>(),
+            emptyMap(),
             userAgent)
 
     val mockFactory: DefaultHttpDataSource.Factory = mockHttpFactory()
@@ -62,10 +65,9 @@ class VideoAssetTest {
     (asset as HttpVideoAsset).getMediaSourceFactory(
         ApplicationProvider.getApplicationContext<Context?>(), mockFactory)
 
-    Mockito.verify<DefaultHttpDataSource.Factory?>(mockFactory).setUserAgent(userAgent)
-    Mockito.verify<DefaultHttpDataSource.Factory?>(mockFactory).setAllowCrossProtocolRedirects(true)
-    Mockito.verify<DefaultHttpDataSource.Factory?>(mockFactory, Mockito.never())
-        .setDefaultRequestProperties(ArgumentMatchers.anyMap<String?, String?>())
+    verify(mockFactory).setUserAgent(userAgent)
+    verify(mockFactory).setAllowCrossProtocolRedirects(true)
+    verify(mockFactory, never()).setDefaultRequestProperties(any())
   }
 
   // This tests that without using the overrides we get a working, non-mocked object.
@@ -75,10 +77,7 @@ class VideoAssetTest {
   fun remoteVideoGetMediaSourceFactoryInProductionReturnsRealMediaSource() {
     val asset =
         VideoAsset.Companion.fromRemoteUrl(
-            "https://flutter.dev/video.mp4",
-            VideoAsset.StreamingFormat.UNKNOWN,
-            HashMap<String?, String?>(),
-            null)
+            "https://flutter.dev/video.mp4", VideoAsset.StreamingFormat.UNKNOWN, emptyMap(), null)
 
     val source =
         asset
@@ -91,7 +90,7 @@ class VideoAssetTest {
 
   @Test
   fun remoteVideoSetsAdditionalHttpHeadersIfProvided() {
-    val headers: MutableMap<String?, String?> = HashMap<String?, String?>()
+    val headers = HashMap<String, String>()
     headers.put("X-Cache-Forever", "true")
 
     val asset =
@@ -104,8 +103,8 @@ class VideoAssetTest {
     (asset as HttpVideoAsset).getMediaSourceFactory(
         ApplicationProvider.getApplicationContext<Context?>(), mockFactory)
 
-    Mockito.verify<DefaultHttpDataSource.Factory?>(mockFactory).setAllowCrossProtocolRedirects(true)
-    Mockito.verify<DefaultHttpDataSource.Factory?>(mockFactory).setDefaultRequestProperties(headers)
+    verify(mockFactory).setAllowCrossProtocolRedirects(true)
+    verify(mockFactory).setDefaultRequestProperties(headers)
   }
 
   @Test
@@ -127,17 +126,10 @@ class VideoAssetTest {
 
   companion object {
     private fun mockHttpFactory(): DefaultHttpDataSource.Factory {
-      val httpFactory =
-          Mockito.mock<DefaultHttpDataSource.Factory>(DefaultHttpDataSource.Factory::class.java)
-      Mockito.`when`<DefaultHttpDataSource.Factory?>(
-              httpFactory.setUserAgent(ArgumentMatchers.any<String?>()))
-          .thenReturn(httpFactory)
-      Mockito.`when`<DefaultHttpDataSource.Factory?>(
-              httpFactory.setAllowCrossProtocolRedirects(ArgumentMatchers.anyBoolean()))
-          .thenReturn(httpFactory)
-      Mockito.`when`<DefaultHttpDataSource.Factory?>(
-              httpFactory.setDefaultRequestProperties(ArgumentMatchers.anyMap<String?, String?>()))
-          .thenReturn(httpFactory)
+      val httpFactory = mock<DefaultHttpDataSource.Factory>()
+      whenever(httpFactory.setUserAgent(any())).thenReturn(httpFactory)
+      whenever(httpFactory.setAllowCrossProtocolRedirects(any())).thenReturn(httpFactory)
+      whenever(httpFactory.setDefaultRequestProperties(any())).thenReturn(httpFactory)
       return httpFactory
     }
   }
