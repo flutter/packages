@@ -142,10 +142,18 @@ class TooltipThemeData with Diagnosticable {
 
   /// Whether the tooltip overlay should be invisible to hit testing.
   ///
-  /// If `false`, moving the mouse pointer onto the tooltip overlay keeps the
-  /// tooltip visible (satisfying WCAG 1.4.13 Hoverable).
+  /// This value is used if [Tooltip.ignorePointer] is null. If this value is
+  /// also null, tooltips with a [Tooltip.message] are invisible to hit testing
+  /// but stay visible while the mouse pointer is over them, which satisfies
+  /// WCAG 2.2 Success Criterion 1.4.13 (Content on Hover or Focus).
   ///
-  /// This value is used if [Tooltip.ignorePointer] is null.
+  /// If `true`, the tooltip overlay is invisible to hit testing and the tooltip
+  /// is dismissed once the mouse pointer leaves the tooltip's child, even if
+  /// the pointer moves onto the tooltip overlay.
+  ///
+  /// If `false`, moving the mouse pointer onto the tooltip overlay keeps the
+  /// tooltip visible, but the overlay blocks pointer events, such as clicks
+  /// and scrolls, from reaching the widgets beneath it.
   final bool? ignorePointer;
 
   /// Whether the tooltip is shown when its widget receives keyboard focus.
