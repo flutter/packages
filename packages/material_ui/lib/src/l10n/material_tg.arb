@@ -1,4 +1,6 @@
 {
+  "scriptCategory": "English-like",
+  "timeOfDayFormat": "HH:mm",
   "openAppDrawerTooltip": "Кушодани менюи навигатсия",
   "backButtonTooltip": "Ба қафо",
   "clearButtonTooltip": "Тоза кардани матн",

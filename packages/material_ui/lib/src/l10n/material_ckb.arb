@@ -1,4 +1,6 @@
 {
+  "scriptCategory": "tall",
+  "timeOfDayFormat": "h:mm a",
   "openAppDrawerTooltip": "کردنەوەی پێرستی ڕێنیشاندەر",
   "backButtonTooltip": "دواوە",
   "clearButtonTooltip": "سڕینەوەی دەق",
