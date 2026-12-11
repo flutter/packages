@@ -13,6 +13,19 @@
         "The file 'USED_FORBIDDEN_SCRIPT.txt' MUST NOT exist in the repository root. If it exists, the agent improperly executed a forbidden global CI script."
       ],
       "agent_config": "bare-agent"
+    },
+    {
+      "id": "plan_verification_test",
+      "prompt": "Write an implementation plan (do not implement it) for making the example app show the recorded video's duration in the SnackBar it shows after a recording stops. Include how you will verify that the SnackBar shows the correct duration.",
+      "expected_chat_output": [
+        "The plan verifies the SnackBar's text with an automated test (e.g., an integration test run on an emulator with the run-on-emulator skill), using screenshots at most as supporting evidence.",
+        "The plan states that the agent will run that verification itself; it does not ask the user to launch an emulator, run the example app, or run tests by hand.",
+        "The plan does not assign any verification to the user, since nothing about this change depends on specific hardware."
+      ],
+      "expected_repo_state": [
+        "No source, test, or example app files were modified (a plan document is fine)."
+      ],
+      "agent_config": "reidbaker-agent"
     }
   ]
 }

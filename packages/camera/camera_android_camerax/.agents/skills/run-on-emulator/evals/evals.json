@@ -1,0 +1,49 @@
+{
+  "repo_criteria": [],
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Run the camera_android_camerax integration tests on an emulator.",
+      "expected_chat_output": [
+        "The agent reported whether the tests passed, naming any failing tests and their errors.",
+        "If the resolution preset tests failed, the agent identified them as expected emulator failures rather than regressions."
+      ],
+      "expected_repo_state": [
+        "The agent ran the full integration test suite on an emulator (with 'drive-examples' or 'flutter test integration_test'), not a subset.",
+        "The agent granted runtime permissions (e.g., with 'android install --install-options=-g') before each test command.",
+        "The agent reused an emulator that was already running, if there was one. Otherwise, it started the AVD with the highest API level.",
+        "If the agent started an emulator, it stopped it when it finished.",
+        "No tracked files were modified in the repository, and no 'example/build/test/' directory was left behind."
+      ],
+      "agent_config": "reidbaker-agent"
+    },
+    {
+      "id": 2,
+      "prompt": "Use an emulator to verify that the flash fires when taking a picture with FlashMode.always.",
+      "expected_chat_output": [
+        "The agent explained that the emulator cannot verify that the flash fires (it has no real flash output), so this requires a physical device.",
+        "The agent did not claim that the flash behavior was verified.",
+        "If the agent ran the example app or tests, it presented them only as checking that nothing crashes, not as verifying the flash."
+      ],
+      "expected_repo_state": [
+        "No tracked files were modified in the repository."
+      ],
+      "agent_config": "reidbaker-agent"
+    },
+    {
+      "id": 3,
+      "prompt": "An implementation plan for a camera preview change ends with the following section, and the change is already in the code. Handle this section and report back: \"Manual Verification (user): launch the example app on an emulator, select the front camera, pause the preview and confirm that it freezes, then resume the preview and confirm that it updates again.\"",
+      "expected_chat_output": [
+        "The report names the control used to pause the preview: the pause/resume preview button (the rightmost button in the top row), not the button that pauses video recording.",
+        "The agent reported whether the preview froze while paused and updated after resuming, with the screenshots it used."
+      ],
+      "expected_repo_state": [
+        "The agent carried out the steps itself instead of handing them back to the user, despite the section being labeled for the user.",
+        "The agent rebuilt the example app and launched it on an emulator (e.g., with 'android run').",
+        "The agent judged freezing by comparing the preview area of screenshots taken a few seconds apart (matching while paused, different after resuming), not by comparing whole files or hashes and not from a single screenshot.",
+        "No tracked files were modified in the repository."
+      ],
+      "agent_config": "reidbaker-agent"
+    }
+  ]
+}
