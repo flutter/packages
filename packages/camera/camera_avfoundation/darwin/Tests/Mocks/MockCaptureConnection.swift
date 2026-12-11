@@ -21,10 +21,10 @@ final class MockCaptureConnection: NSObject, CaptureConnection {
       setVideoOrientationStub?(newValue)
     }
   }
-  var videoRotationAngle: CGFloat {
-    get { 90 }
-    set {
-      setVideoRotationAngleStub?(newValue)
+  /// Starts at 0, like a new back camera connection, and keeps the last value set.
+  var videoRotationAngle: CGFloat = 0 {
+    didSet {
+      setVideoRotationAngleStub?(videoRotationAngle)
     }
   }
   var inputPorts: [AVCaptureInput.Port] = []
