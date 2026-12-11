@@ -649,6 +649,80 @@ void main() {
     checkBackgroundBoxOffset(tester, 2, const Offset(846.12, 44.0));
   });
 
+  group('Transition background boxes respect enableBackgroundFilterBlur', () {
+    const translucent = Color(0x80FFFFFF);
+
+    List<bool> flyingBlurs(WidgetTester tester) {
+      return tester
+          .widgetList<BackdropFilter>(flying(tester, find.byType(BackdropFilter)))
+          .map((BackdropFilter filter) => filter.enabled)
+          .toList();
+    }
+
+    testWidgets('CupertinoNavigationBar', (WidgetTester tester) async {
+      await startTransitionBetween(
+        tester,
+        from: const CupertinoNavigationBar(
+          backgroundColor: translucent,
+          automaticBackgroundVisibility: false,
+          enableBackgroundFilterBlur: false,
+        ),
+        to: const CupertinoNavigationBar(
+          backgroundColor: translucent,
+          automaticBackgroundVisibility: false,
+          enableBackgroundFilterBlur: false,
+        ),
+        fromTitle: 'Page 1',
+        toTitle: 'Page 2',
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(flyingBlurs(tester), <bool>[false, false]);
+    });
+
+    testWidgets('CupertinoSliverNavigationBar', (WidgetTester tester) async {
+      await startTransitionBetween(
+        tester,
+        from: const CupertinoSliverNavigationBar(
+          largeTitle: Text('Page 1'),
+          backgroundColor: translucent,
+          automaticBackgroundVisibility: false,
+          enableBackgroundFilterBlur: false,
+        ),
+        to: const CupertinoSliverNavigationBar(
+          largeTitle: Text('Page 2'),
+          backgroundColor: translucent,
+          automaticBackgroundVisibility: false,
+          enableBackgroundFilterBlur: false,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(flyingBlurs(tester), <bool>[false, false]);
+    });
+
+    testWidgets('each box follows its own nav bar', (WidgetTester tester) async {
+      await startTransitionBetween(
+        tester,
+        from: const CupertinoNavigationBar(
+          backgroundColor: translucent,
+          automaticBackgroundVisibility: false,
+          enableBackgroundFilterBlur: false,
+        ),
+        to: const CupertinoNavigationBar(
+          backgroundColor: translucent,
+          automaticBackgroundVisibility: false,
+        ),
+        fromTitle: 'Page 1',
+        toTitle: 'Page 2',
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+
+      // The bottom nav bar's box is painted first, then the top nav bar's.
+      expect(flyingBlurs(tester), <bool>[false, true]);
+    });
+  });
+
   testWidgets('Extended large title removes bottom nav bar transition background box ', (
     WidgetTester tester,
   ) async {
