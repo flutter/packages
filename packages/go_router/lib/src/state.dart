@@ -156,7 +156,8 @@ class GoRouterState {
         }
       }
       final NavigatorState? state = Navigator.maybeOf(context);
-      if (state == null) {
+      // A Navigator's own context resolves to that same Navigator again.
+      if (state == null || identical(context, state.context)) {
         throw _noGoRouterStateError;
       }
       context = state.context;
