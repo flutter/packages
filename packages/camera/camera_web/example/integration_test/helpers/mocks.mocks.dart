@@ -693,6 +693,12 @@ class MockCamera extends _i1.Mock implements _i11.Camera {
       super.noSuchMethod(Invocation.setter(#flashMode, value), returnValueForMissingStub: null);
 
   @override
+  set jpegImageQuality(int? value) => super.noSuchMethod(
+    Invocation.setter(#jpegImageQuality, value),
+    returnValueForMissingStub: null,
+  );
+
+  @override
   set window(_i7.Window? value) =>
       super.noSuchMethod(Invocation.setter(#window, value), returnValueForMissingStub: null);
 
@@ -760,6 +766,12 @@ class MockCamera extends _i1.Mock implements _i11.Camera {
   @override
   void setFlashMode(_i5.FlashMode? mode) =>
       super.noSuchMethod(Invocation.method(#setFlashMode, [mode]), returnValueForMissingStub: null);
+
+  @override
+  void setJpegImageQuality(int? quality) => super.noSuchMethod(
+    Invocation.method(#setJpegImageQuality, [quality]),
+    returnValueForMissingStub: null,
+  );
 
   @override
   double getMaxZoomLevel() =>

@@ -118,6 +118,12 @@ class Camera {
   @visibleForTesting
   FlashMode? flashMode;
 
+  /// The JPEG compression quality for still image capture (1-100).
+  ///
+  /// When `null`, the browser's default JPEG quality is used.
+  @visibleForTesting
+  int? jpegImageQuality;
+
   /// The camera service used to get the media stream for the camera.
   final CameraService _cameraService;
 
@@ -267,12 +273,32 @@ class Camera {
     canvas.context2D.drawImage(videoElement, 0, 0, videoWidth.toDouble(), videoHeight.toDouble());
 
     final blobCompleter = Completer<web.Blob>();
-    canvas.toBlob(
-      (web.Blob blob) {
-        blobCompleter.complete(blob);
-      }.toJS,
-      'image/jpeg',
-    );
+    final int? quality = jpegImageQuality;
+    if (videoWidth == 0 || videoHeight == 0) {
+      blobCompleter.completeError(
+        CameraWebException(
+          textureId,
+          CameraErrorCode.unknown,
+          'Failed to capture image: video has no dimensions.',
+        ),
+      );
+    } else {
+      final web.BlobCallback callback = (web.Blob? blob) {
+        if (blob == null) {
+          blobCompleter.completeError(
+            CameraWebException(textureId, CameraErrorCode.unknown, 'Failed to capture image blob.'),
+          );
+        } else {
+          blobCompleter.complete(blob);
+        }
+      }.toJS;
+
+      if (quality != null) {
+        canvas.toBlob(callback, 'image/jpeg', (quality / 100).toJS);
+      } else {
+        canvas.toBlob(callback, 'image/jpeg');
+      }
+    }
     final web.Blob blob = await blobCompleter.future;
 
     if (shouldEnableTorchMode) {
@@ -335,6 +361,16 @@ class Camera {
 
     // Enable the torch mode only if the flash mode is torch.
     _setTorchMode(enabled: mode == FlashMode.torch);
+  }
+
+  /// Sets the JPEG compression quality for still image capture.
+  ///
+  /// The [quality] must be between 1 (lowest) and 100 (highest).
+  void setJpegImageQuality(int quality) {
+    if (quality < 1 || quality > 100) {
+      throw ArgumentError.value(quality, 'quality', 'Must be between 1 and 100.');
+    }
+    jpegImageQuality = quality;
   }
 
   /// Sets the camera torch mode constraint to [enabled].
