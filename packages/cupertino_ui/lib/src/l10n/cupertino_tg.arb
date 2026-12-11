@@ -3,7 +3,7 @@
   "datePickerHourSemanticsLabelOther": "Соат $hour",
   "datePickerMinuteSemanticsLabelOne": "1 дақиқа",
   "datePickerMinuteSemanticsLabelOther": "$minute дақиқа",
-  "datePickerDateOrder": "мрс",
+  "datePickerDateOrder": "dmy",
   "datePickerDateTimeOrder": "date_time_dayPeriod",
   "anteMeridiemAbbreviation": "то нисфирӯзӣ",
   "postMeridiemAbbreviation": "баъди нисфирӯзӣ",
