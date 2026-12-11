@@ -1,0 +1,9 @@
+changelog: |
+  - Fixes `CupertinoFormRow` and `CupertinoTextFormFieldRow` content to sit 20 from both ends, with 8 after the prefix, as in iOS 18 forms.
+  - Fixes the separators of `CupertinoFormSection.insetGrouped` to start where its rows' content does.
+  - Fixes the header and footer of `CupertinoFormSection.insetGrouped` to line up with its rows' content.
+  - Removes the side padding of a `CupertinoTextField.borderless` without a `decoration`, as an iOS plain text field has none.
+  - Makes `CupertinoFormRow` at least 44 tall, with 11 above and below its prefix and a plain field's text, as iOS 18 rows are. A row given its own `padding` keeps its own height.
+  - Spaces `CupertinoFormSection` headers, footers and neighbouring sections as iOS 18 forms do.
+  - Narrows form row and section insets to 16 on phones narrower than 393 and on iPad, as iOS does. `CupertinoFormSection.insetGrouped` follows the device when `margin` is left out.
+version: minor
