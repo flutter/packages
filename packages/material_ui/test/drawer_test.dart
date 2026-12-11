@@ -1807,10 +1807,12 @@ void main() {
       ),
     );
 
+    final SemanticsNode header = tester.getSemantics(find.byType(DrawerHeader));
     expect(
-      tester.getSemantics(find.byType(DrawerHeader)),
+      header,
       matchesSemantics(isHeader: true, label: 'Drawer Title', textDirection: TextDirection.ltr),
     );
+    expect(header.headingLevel, kIsWeb ? 0 : 1);
     handle.dispose();
   });
 

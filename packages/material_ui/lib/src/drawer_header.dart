@@ -7,6 +7,7 @@
 /// @docImport 'user_accounts_drawer_header.dart';
 library;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'debug.dart';
@@ -84,6 +85,8 @@ class DrawerHeader extends StatelessWidget {
     final double statusBarHeight = MediaQuery.paddingOf(context).top;
     return Semantics(
       header: true,
+      // TalkBack and VoiceOver need a heading level; on web the header flag is enough.
+      headingLevel: kIsWeb ? null : 1,
       child: Container(
         height: statusBarHeight + _kDrawerHeaderHeight,
         margin: margin,

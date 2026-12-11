@@ -45,6 +45,11 @@ typedef _FlexibleConfigBuilder = _ScrollUnderFlexibleConfig Function(BuildContex
 const double _kLeadingWidth = kToolbarHeight; // So the leading button is square.
 const double _kMaxTitleTextScaleFactor = 1.34; // TODO(perc): Add link to Material spec when available, https://github.com/flutter/flutter/issues/58769.
 
+// TalkBack and VoiceOver announce a heading only when a heading level is set.
+// On web, the header flag already renders the heading, and a heading level
+// would turn any title, such as a search field, into a heading element.
+const int? _headingLevel = kIsWeb ? null : 1;
+
 enum _SliverAppVariant { small, medium, large }
 
 // Bottom justify the toolbarHeight child which may overflow the top.
@@ -1103,6 +1108,7 @@ class _AppBarState extends State<AppBar> {
             TargetPlatform.iOS || TargetPlatform.macOS => null,
           },
           header: true,
+          headingLevel: _headingLevel,
           child: title,
         );
       }
@@ -1423,7 +1429,7 @@ class _SliverAppBarDelegate extends SliverPersistentHeaderDelegate {
         actions: actions,
         automaticallyImplyActions: automaticallyImplyActions,
         flexibleSpace: (title == null && flexibleSpace != null && !excludeHeaderSemantics)
-            ? Semantics(header: true, child: flexibleSpace)
+            ? Semantics(header: true, headingLevel: _headingLevel, child: flexibleSpace)
             : flexibleSpace,
         bottom: bottom,
         elevation: isScrolledUnder ? elevation : 0.0,
