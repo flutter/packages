@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 
 import 'colors.dart';
 import 'interface_level.dart';
+import 'localizations.dart';
 import 'route.dart';
 import 'theme.dart';
 
@@ -139,6 +140,10 @@ typedef _GetSheetDragged = bool Function();
 /// It should be a value between 0.0 and 0.9, where 0.0 means no gap and 0.9
 /// means the sheet takes up only the bottom 10% of the screen. If not provided, defaults
 /// to 0.08 (8% of screen height).
+///
+/// When `topGap` is provided, the route below the sheet is dimmed instead of
+/// being scaled down, and tapping it dismisses the sheet unless `enableDrag`
+/// is `false`.
 ///
 /// When `showDragHandle` is set to `true`, then a drag handle will be placed at
 /// the top of the sheet. This flag will default to false.
@@ -864,14 +869,27 @@ class CupertinoSheetRoute<T> extends PageRoute<T> with _CupertinoSheetRouteTrans
     }
   }
 
+  // A sheet with a custom top gap leaves part of the previous route visible
+  // and does not transform it. As on iOS, that part is dimmed and can be
+  // tapped to dismiss the sheet.
   @override
-  Color? get barrierColor => CupertinoColors.transparent;
+  Color? get barrierColor {
+    if (!_hasCustomTopGap) {
+      return CupertinoColors.transparent;
+    }
+    return CupertinoDynamicColor.resolve(kCupertinoModalBarrierColor, navigator!.context);
+  }
 
   @override
-  bool get barrierDismissible => false;
+  bool get barrierDismissible => _hasCustomTopGap && enableDrag;
 
   @override
-  String? get barrierLabel => null;
+  String? get barrierLabel {
+    if (!barrierDismissible) {
+      return null;
+    }
+    return CupertinoLocalizations.of(navigator!.context).modalBarrierDismissLabel;
+  }
 
   @override
   bool get maintainState => true;

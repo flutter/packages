@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes a sheet shown with a custom `topGap` not dimming the route below it and not closing on a tap above it.
+version: patch
