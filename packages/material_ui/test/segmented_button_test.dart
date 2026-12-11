@@ -1232,10 +1232,11 @@ void main() {
         }
         final p1 = arguments[0] as Offset;
         final p2 = arguments[1] as Offset;
-        return p1.dx == p2.dx &&
-            (p1.dx - 166.8).abs() < 0.01 &&
-            p1.dy == 4.0 &&
-            p2.dy == tapTargetSize - 4.0;
+        expect(p1.dx, moreOrLessEquals(166.8, epsilon: 0.01));
+        expect(p2.dx, p1.dx);
+        expect(p1.dy, 4.0);
+        expect(p2.dy, tapTargetSize - 4.0);
+        return true;
       }),
     );
   });

@@ -8115,7 +8115,7 @@ void main() {
     final SingleChildScrollView scrollable = tester.widget(find.byType(SingleChildScrollView));
     expect(find.text('Page 10'), findsOneWidget);
     expect(find.text('Page 11'), findsNothing);
-    expect(scrollable.controller!.position.pixels, closeTo(683.2, 0.101));
+    expect(scrollable.controller!.position.pixels, closeTo(683.3, 0.1));
 
     // Drag the TabBarView to the left.
     await tester.drag(find.byType(TabBarView), const Offset(-800, 0));
@@ -8124,7 +8124,7 @@ void main() {
 
     expect(find.text('Page 10'), findsNothing);
     expect(find.text('Page 11'), findsOneWidget);
-    expect(scrollable.controller!.position.pixels, closeTo(799.8, 0.101));
+    expect(scrollable.controller!.position.pixels, closeTo(799.9, 0.1));
   });
 
   // This is a regression test for https://github.com/flutter/flutter/issues/150000.

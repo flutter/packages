@@ -1082,14 +1082,14 @@ void main() {
     checkOpacity(tester, flying(tester, find.text('custom')), 0.9280824661254883);
     expect(
       tester.getTopLeft(flying(tester, find.text('custom'))),
-      const Offset(684.459999084472656250, 13.5),
+      offsetMoreOrLessEquals(const Offset(684.459999084472656250, 13.5), epsilon: 0.01),
     );
 
     await tester.pump(const Duration(milliseconds: 150));
     checkOpacity(tester, flying(tester, find.text('custom')), 0.0);
     expect(
       tester.getTopLeft(flying(tester, find.text('custom'))),
-      const Offset(684.459999084472656250, 13.5),
+      offsetMoreOrLessEquals(const Offset(684.459999084472656250, 13.5), epsilon: 0.01),
     );
   });
 

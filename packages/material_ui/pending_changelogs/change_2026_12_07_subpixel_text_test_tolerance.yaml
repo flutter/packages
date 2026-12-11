@@ -1,3 +1,0 @@
-changelog: |
-  - Relaxes sub-pixel text position expectations in `segmented_button_test.dart` and `tabs_test.dart` for upcoming Skia glyph advance changes (test-only; ported from flutter/flutter#198006).
-version: skip
