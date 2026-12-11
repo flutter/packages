@@ -1864,6 +1864,109 @@ void main() {
       expect(colors.backgroundColor, backgroundColor);
     });
 
+    test('play does not seek for a video with an unknown duration', () async {
+      final controller = VideoPlayerController.networkUrl(
+        _localhostUri,
+        videoPlayerOptions: VideoPlayerOptions(),
+      );
+      addTearDown(controller.dispose);
+
+      await controller.initialize();
+      controller.value = controller.value.copyWith(duration: Duration.zero);
+
+      fakeVideoPlayerPlatform.calls.clear();
+      await controller.play();
+
+      expect(fakeVideoPlayerPlatform.calls, isNot(contains('seekTo')));
+    });
+
+    test('isCompleted does not update for a video with an unknown duration', () async {
+      final controller = VideoPlayerController.networkUrl(
+        _localhostUri,
+        videoPlayerOptions: VideoPlayerOptions(),
+      );
+      addTearDown(controller.dispose);
+
+      await controller.initialize();
+
+      // A zero duration indicates an unknown duration, such as for a live stream.
+      controller.value = controller.value.copyWith(duration: Duration.zero);
+
+      final positionRequested = Completer<void>();
+      fakeVideoPlayerPlatform.positionRequested = positionRequested;
+
+      await controller.play();
+      await positionRequested.future;
+      // Let the position update that follows the position request run.
+      await Future<void>.delayed(Duration.zero);
+
+      expect(controller.value.isCompleted, isFalse);
+    });
+
+    test('unknown duration does not clamp position updates', () async {
+      final controller = VideoPlayerController.networkUrl(
+        _localhostUri,
+        videoPlayerOptions: VideoPlayerOptions(),
+      );
+      addTearDown(controller.dispose);
+
+      await controller.initialize();
+      controller.value = controller.value.copyWith(duration: Duration.zero);
+
+      const position = Duration(milliseconds: 500);
+      fakeVideoPlayerPlatform._positions[controller.playerId] = position;
+
+      final positionUpdated = Completer<void>();
+      controller.addListener(() {
+        if (!positionUpdated.isCompleted && controller.value.position == position) {
+          positionUpdated.complete();
+        }
+      });
+
+      await controller.play();
+      await positionUpdated.future;
+
+      expect(controller.value.isCompleted, isFalse);
+    });
+
+    test('isCompleted stays true after completion for an unknown duration', () async {
+      final controller = VideoPlayerController.networkUrl(
+        _localhostUri,
+        videoPlayerOptions: VideoPlayerOptions(),
+      );
+      addTearDown(controller.dispose);
+
+      await controller.initialize();
+      controller.value = controller.value.copyWith(duration: Duration.zero);
+
+      final seekCompleter = Completer<void>();
+      fakeVideoPlayerPlatform.seekCompleter = seekCompleter;
+      addTearDown(() {
+        if (!seekCompleter.isCompleted) {
+          seekCompleter.complete();
+        }
+      });
+
+      final StreamController<VideoEvent> fakeVideoEventStream =
+          fakeVideoPlayerPlatform.streams[controller.playerId]!;
+
+      final completed = Completer<void>();
+      controller.addListener(() {
+        if (!completed.isCompleted && controller.value.isCompleted) {
+          completed.complete();
+        }
+      });
+
+      fakeVideoEventStream.add(VideoEvent(eventType: VideoEventType.completed));
+      await completed.future;
+
+      // The completed event handler asynchronously seeks to the end.
+      seekCompleter.complete();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(controller.value.isCompleted, isTrue);
+    });
+
     test('isCompleted updates on video end', () async {
       final controller = VideoPlayerController.networkUrl(
         _localhostUri,
@@ -2062,6 +2165,7 @@ void main() {
 class FakeVideoPlayerPlatform extends VideoPlayerPlatform {
   Completer<bool> initialized = Completer<bool>();
   Completer<void>? seekCompleter;
+  Completer<void>? positionRequested;
   List<String> calls = <String>[];
   List<DataSource> dataSources = <DataSource>[];
   List<VideoViewType> viewTypes = <VideoViewType>[];
@@ -2143,6 +2247,9 @@ class FakeVideoPlayerPlatform extends VideoPlayerPlatform {
   @override
   Future<Duration> getPosition(int playerId) async {
     calls.add('position');
+    if (positionRequested != null && !positionRequested!.isCompleted) {
+      positionRequested!.complete();
+    }
     return _positions[playerId] ?? Duration.zero;
   }
 

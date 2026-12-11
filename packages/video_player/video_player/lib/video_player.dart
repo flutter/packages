@@ -726,7 +726,9 @@ class VideoPlayerController extends ValueNotifier<VideoPlayerValue> {
   /// has been sent to the platform, not when playback itself is totally
   /// finished.
   Future<void> play() async {
-    if (value.position == value.duration) {
+    // For videos with an unknown duration, position == duration does not
+    // indicate that playback has reached the end.
+    if (value.duration > Duration.zero && value.position == value.duration) {
       await seekTo(Duration.zero);
     }
     value = value.copyWith(isPlaying: true);
@@ -982,16 +984,20 @@ class VideoPlayerController extends ValueNotifier<VideoPlayerValue> {
     if (_isDisposed) {
       return;
     }
+    // A zero duration indicates an unknown duration (for example, a live
+    // stream), so there is no maximum duration to clamp to or compare against.
+    // An explicit completion event is preserved in that case.
+    final bool hasKnownDuration = value.duration > Duration.zero;
     // The underlying native implementation on some platforms sometimes reports
     // a position slightly past the reported max duration. Clamp to the duration
     // to insulate clients from this behavior.
-    if (position > value.duration) {
+    if (hasKnownDuration && position > value.duration) {
       position = value.duration;
     }
     value = value.copyWith(
       position: position,
       caption: _getCaptionAt(position),
-      isCompleted: position == value.duration,
+      isCompleted: hasKnownDuration ? position == value.duration : value.isCompleted,
     );
   }
 
