@@ -21,6 +21,7 @@ import 'package:flutter/widgets.dart';
 
 import 'debug.dart';
 import 'ink_highlight.dart';
+import 'ink_press_hold.dart';
 import 'material.dart';
 import 'material_state.dart';
 import 'theme.dart';
@@ -888,10 +889,9 @@ class _InkResponseState extends State<_InkResponseStateWidget>
   bool _hovering = false;
 
   // The primary pointer currently down on this ink response, tracked so that a
-  // press whose tap was claimed by a competing gesture that does not move the
-  // pointer (for example the long press of an enclosing Tooltip or TextField)
-  // keeps its splash and pressed highlight until the pointer is lifted, as
-  // native platform buttons do.
+  // press whose tap lost to this ink response's own long press, or to that of
+  // its Tooltip, keeps its splash and pressed highlight until the pointer is
+  // lifted, as native platform buttons do.
   int? _trackedPointer;
   Offset? _trackedPointerDownPosition;
   Offset? _trackedPointerPosition;
@@ -901,6 +901,10 @@ class _InkResponseState extends State<_InkResponseStateWidget>
   // Whether the splash and pressed highlight are being held after the tap was
   // canceled, until the tracked pointer is lifted or moves beyond the slop.
   bool _holdingPress = false;
+
+  // Whether the press is being held only until it is known if the gesture that
+  // won the arena belongs to this ink response.
+  bool _holdPending = false;
   final Map<_HighlightType, InkHighlight?> _highlights = <_HighlightType, InkHighlight?>{};
   late final Map<Type, Action<Intent>> _actionMap = <Type, Action<Intent>>{
     ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: activateOnIntent),
@@ -1312,8 +1316,15 @@ class _InkResponseState extends State<_InkResponseStateWidget>
     if (_isTrackedPointerWithinSlop &&
         (_currentSplash != null || (_highlights[_HighlightType.pressed]?.active ?? false))) {
       // The tap lost the gesture arena to a gesture that did not move the
-      // pointer, such as a long press. Keep the press visible until release.
+      // pointer, such as a long press. If that gesture is part of this ink
+      // response, the press stays visible until release. Otherwise, another
+      // widget took over the pointer and the press is canceled. The winner's
+      // callback is called synchronously after this one, so the outcome is
+      // known by the next microtask.
       _holdingPress = true;
+      _holdPending = true;
+      addPendingInkPress(context, _clearPendingHold);
+      scheduleMicrotask(_cancelPendingHold);
       widget.onTapCancel?.call();
       return;
     }
@@ -1322,6 +1333,20 @@ class _InkResponseState extends State<_InkResponseStateWidget>
     _currentSplash = null;
     widget.onTapCancel?.call();
     updateHighlight(_HighlightType.pressed, value: false);
+  }
+
+  void _clearPendingHold() {
+    _holdPending = false;
+    removePendingInkPress(context);
+  }
+
+  void _cancelPendingHold() {
+    if (!mounted || !_holdPending) {
+      return;
+    }
+    _clearPendingHold();
+    _stopTrackingPointer();
+    _releaseHeldPress(canceled: true);
   }
 
   bool get _isTrackedPointerWithinSlop {
@@ -1404,6 +1429,7 @@ class _InkResponseState extends State<_InkResponseStateWidget>
   }
 
   void handleLongPress() {
+    _clearPendingHold();
     // A held press is confirmed when the pointer is lifted.
     if (!_holdingPress) {
       _currentSplash?.confirm();
@@ -1440,6 +1466,7 @@ class _InkResponseState extends State<_InkResponseStateWidget>
   @override
   void deactivate() {
     _stopTrackingPointer();
+    _clearPendingHold();
     _holdingPress = false;
     if (_splashes != null) {
       final Set<InteractiveInkFeature> splashes = _splashes!;

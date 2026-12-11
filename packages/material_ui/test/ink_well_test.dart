@@ -2690,7 +2690,7 @@ void main() {
     expect(tester.getSize(find.byType(InkWell)), Size.zero);
   });
 
-  group('press held after a stationary gesture wins the arena', () {
+  group('press held after a long press', () {
     late List<String> log;
     late WidgetStatesController states;
 
@@ -2734,25 +2734,6 @@ void main() {
       return gesture;
     }
 
-    testWidgets('InkWell in a TextField prefixIcon holds the press until release', (
-      WidgetTester tester,
-    ) async {
-      await tester.pumpWidget(
-        buildApp(TextField(decoration: InputDecoration(prefixIcon: buildInkWell()))),
-      );
-
-      final TestGesture gesture = await longPressAndHold(tester);
-      expect(log, <String>['highlight true', 'tapCancel']);
-      expect(isPressed(), isTrue);
-      expect(getInkFeatures(tester), paints..circle());
-
-      await gesture.up();
-      await tester.pumpAndSettle();
-      expect(log, <String>['highlight true', 'tapCancel', 'highlight false']);
-      expect(isPressed(), isFalse);
-      expect(getInkFeatures(tester), paintsExactlyCountTimes(#drawCircle, 0));
-    }, variant: TargetPlatformVariant.mobile());
-
     testWidgets('InkWell wrapped in a Tooltip holds the press until release', (
       WidgetTester tester,
     ) async {
@@ -2785,6 +2766,146 @@ void main() {
       expect(log, <String>['highlight true', 'tapCancel', 'longPress', 'highlight false']);
       expect(isPressed(), isFalse);
     }, variant: TargetPlatformVariant.mobile());
+
+    testWidgets('InkWell that contains a Tooltip holds the press until release', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        buildApp(
+          InkWell(
+            key: const Key('ink'),
+            statesController: states,
+            onTap: () {},
+            child: const Tooltip(message: 'tooltip', child: SizedBox.square(dimension: 48)),
+          ),
+        ),
+      );
+
+      final TestGesture gesture = await longPressAndHold(tester);
+      expect(find.text('tooltip'), findsOneWidget);
+      expect(isPressed(), isTrue);
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(isPressed(), isFalse);
+    });
+
+    testWidgets("press is canceled as soon as an enclosing ListTile's long press wins", (
+      WidgetTester tester,
+    ) async {
+      Widget buildListTile({String? tooltip}) {
+        return buildApp(
+          ListTile(
+            onLongPress: () => log.add('tile longPress'),
+            trailing: IconButton(
+              key: const Key('ink'),
+              statesController: states,
+              tooltip: tooltip,
+              onPressed: () => log.add('button pressed'),
+              icon: const Icon(Icons.add),
+            ),
+          ),
+        );
+      }
+
+      await tester.pumpWidget(buildListTile());
+      TestGesture gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(const Key('ink'))),
+      );
+      await tester.pump(kPressTimeout);
+      expect(isPressed(), isTrue);
+      expect(getInkFeatures(tester), paints..circle());
+
+      await tester.pump(kLongPressTimeout);
+      expect(log, <String>['tile longPress']);
+      expect(isPressed(), isFalse);
+
+      await tester.pumpAndSettle();
+      expect(getInkFeatures(tester), paintsExactlyCountTimes(#drawCircle, 0));
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(log, <String>['tile longPress']);
+
+      // The press is held when the long press goes to the button's own tooltip.
+      log.clear();
+      await tester.pumpWidget(buildListTile(tooltip: 'tooltip'));
+      gesture = await longPressAndHold(tester);
+      expect(find.text('tooltip'), findsOneWidget);
+      expect(log, isEmpty);
+      expect(isPressed(), isTrue);
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(isPressed(), isFalse);
+    });
+
+    testWidgets('press is canceled when the Tooltip of an enclosing InkWell is triggered', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        buildApp(
+          Tooltip(
+            message: 'tooltip',
+            child: InkWell(
+              onTap: () {},
+              child: Padding(padding: const EdgeInsets.all(24), child: buildInkWell()),
+            ),
+          ),
+        ),
+      );
+
+      final TestGesture gesture = await longPressAndHold(tester);
+      expect(find.text('tooltip'), findsOneWidget);
+      expect(log, <String>['highlight true', 'tapCancel', 'highlight false']);
+      expect(isPressed(), isFalse);
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('press is canceled when an enclosing LongPressDraggable starts a drag', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        buildApp(
+          LongPressDraggable<int>(
+            feedback: const SizedBox.square(dimension: 10),
+            onDragStarted: () => log.add('drag'),
+            child: buildInkWell(),
+          ),
+        ),
+      );
+
+      final TestGesture gesture = await longPressAndHold(tester);
+      expect(log, <String>['highlight true', 'tapCancel', 'drag', 'highlight false']);
+      expect(isPressed(), isFalse);
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('press is canceled when another pointer scrolls', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        buildApp(ListView(children: <Widget>[buildInkWell(), const SizedBox(height: 2000)])),
+      );
+
+      final TestGesture gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(const Key('ink'))),
+      );
+      await tester.pump(kPressTimeout);
+      expect(isPressed(), isTrue);
+
+      final TestGesture scroll = await tester.startGesture(const Offset(400, 400));
+      await scroll.moveBy(const Offset(0, -50));
+      await scroll.moveBy(const Offset(0, -50));
+      await tester.pump();
+      expect(isPressed(), isFalse);
+
+      await gesture.up();
+      await scroll.up();
+      await tester.pumpAndSettle();
+    });
 
     testWidgets('held press is canceled when the pointer moves beyond the touch slop', (
       WidgetTester tester,

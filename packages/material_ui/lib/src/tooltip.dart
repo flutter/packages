@@ -16,6 +16,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'colors.dart';
+import 'ink_press_hold.dart';
 import 'text_theme.dart';
 import 'theme.dart';
 import 'tooltip_theme.dart';
@@ -495,6 +496,12 @@ class TooltipState extends State<Tooltip> with SingleTickerProviderStateMixin {
         );
   }
 
+  void _handleTriggered() {
+    // The tooltip is part of the button it describes, so the button stays pressed.
+    keepPendingInkPress(context);
+    widget.onTriggered?.call();
+  }
+
   @override
   Widget build(BuildContext context) {
     // If no message is provided, there is no need to create a tooltip overlay
@@ -573,7 +580,7 @@ class TooltipState extends State<Tooltip> with SingleTickerProviderStateMixin {
             widget.enableFeedback ?? _tooltipTheme.enableFeedback ?? _defaultEnableFeedback,
         hoverDelay: widget.waitDuration ?? _tooltipTheme.waitDuration ?? _defaultWaitDuration,
         enableTapToDismiss: widget.enableTapToDismiss,
-        onTriggered: widget.onTriggered,
+        onTriggered: _handleTriggered,
         dismissDelay: widget.exitDuration ?? _tooltipTheme.exitDuration ?? _defaultExitDuration,
         positionDelegate: _getDefaultPositionDelegate,
         ignorePointer:
