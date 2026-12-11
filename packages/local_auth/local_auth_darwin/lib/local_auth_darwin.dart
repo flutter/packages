@@ -12,6 +12,7 @@ import 'types/auth_messages_ios.dart';
 import 'types/auth_messages_macos.dart';
 
 export 'package:local_auth_darwin/types/auth_messages_ios.dart';
+export 'package:local_auth_darwin/types/auth_messages_macos.dart';
 export 'package:local_auth_platform_interface/types/auth_messages.dart';
 export 'package:local_auth_platform_interface/types/auth_options.dart';
 export 'package:local_auth_platform_interface/types/biometric_type.dart';

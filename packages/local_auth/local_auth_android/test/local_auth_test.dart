@@ -99,6 +99,12 @@ void main() {
 
   group('authenticate', () {
     group('strings', () {
+      test('default getters return English fallback strings', () {
+        expect(androidSignInHint, 'Verify identity');
+        expect(androidCancelButton, 'Cancel');
+        expect(androidSignInTitle, 'Authentication required');
+      });
+
       test('passes default values when nothing is provided', () async {
         when(
           api.authenticate(any, any),
