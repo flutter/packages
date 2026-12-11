@@ -1,6 +1,7 @@
-## NEXT
+## 0.11.2
 
 * Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
+* Reports an error when appending a video frame to the asset writer fails.
 
 ## 0.11.1
 
