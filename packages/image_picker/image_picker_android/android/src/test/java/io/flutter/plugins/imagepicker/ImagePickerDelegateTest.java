@@ -8,6 +8,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.core.IsEqual.equalTo;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -28,6 +29,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.provider.MediaStore;
 import androidx.annotation.Nullable;
 import java.io.File;
 import java.io.IOException;
@@ -375,6 +377,36 @@ public class ImagePickerDelegateTest {
             }));
 
     assertTrue(callbackCalled[0]);
+  }
+
+  @Test
+  public void takeImageWithCamera_grantsReadAndWriteUriPermissionsExplicitly() {
+    when(mockPermissionManager.isPermissionGranted(Manifest.permission.CAMERA)).thenReturn(true);
+
+    ImagePickerDelegate delegate = createDelegate();
+    delegate.takeImageWithCamera(
+        DEFAULT_IMAGE_OPTIONS, ResultCompat.asCompatCallback(reply -> null));
+
+    ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
+    verify(mockActivity)
+        .startActivityForResult(
+            intentCaptor.capture(), eq(ImagePickerDelegate.REQUEST_CODE_TAKE_IMAGE_WITH_CAMERA));
+    assertGrantsReadAndWriteUriPermissions(intentCaptor.getValue());
+  }
+
+  @Test
+  public void takeVideoWithCamera_grantsReadAndWriteUriPermissionsExplicitly() {
+    when(mockPermissionManager.isPermissionGranted(Manifest.permission.CAMERA)).thenReturn(true);
+
+    ImagePickerDelegate delegate = createDelegate();
+    delegate.takeVideoWithCamera(
+        DEFAULT_VIDEO_OPTIONS, ResultCompat.asCompatCallback(reply -> null));
+
+    ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
+    verify(mockActivity)
+        .startActivityForResult(
+            intentCaptor.capture(), eq(ImagePickerDelegate.REQUEST_CODE_TAKE_VIDEO_WITH_CAMERA));
+    assertGrantsReadAndWriteUriPermissions(intentCaptor.getValue());
   }
 
   @Test
@@ -1060,6 +1092,21 @@ public class ImagePickerDelegateTest {
         ImagePickerDelegate.REQUEST_CODE_CHOOSE_MEDIA_FROM_GALLERY, Activity.RESULT_OK, mockIntent);
 
     assertTrue(callbackCalled[0]);
+  }
+
+  @SuppressWarnings("deprecation") // getParcelableExtra(String) is the API available at minSdk.
+  private static void assertGrantsReadAndWriteUriPermissions(Intent intent) {
+    int flags = intent.getFlags();
+    assertTrue(
+        "Expected FLAG_GRANT_READ_URI_PERMISSION",
+        (flags & Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0);
+    assertTrue(
+        "Expected FLAG_GRANT_WRITE_URI_PERMISSION",
+        (flags & Intent.FLAG_GRANT_WRITE_URI_PERMISSION) != 0);
+    ClipData clipData = intent.getClipData();
+    assertNotNull("Expected the output URI in the ClipData", clipData);
+    assertEquals(
+        intent.getParcelableExtra(MediaStore.EXTRA_OUTPUT), clipData.getItemAt(0).getUri());
   }
 
   private ImagePickerDelegate createDelegate() {
