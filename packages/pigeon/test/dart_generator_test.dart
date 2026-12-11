@@ -8,6 +8,9 @@ import 'package:path/path.dart' as path;
 import 'package:pigeon/src/ast.dart';
 import 'package:pigeon/src/dart/dart_generator.dart';
 import 'package:pigeon/src/generator_tools.dart';
+import 'package:pigeon/src/kotlin/kotlin_generator.dart';
+import 'package:pigeon/src/pigeon_lib.dart';
+import 'package:pigeon/src/pigeon_lib_internal.dart';
 import 'package:test/test.dart';
 
 const String DEFAULT_PACKAGE_NAME = 'test_package';
@@ -3340,57 +3343,73 @@ name: foobar
     },
   );
 
-  test('native interop JNI HostApi orders instance registrar methods before API methods', () {
-    final root = Root(
-      apis: <Api>[
-        AstHostApi(
-          name: 'Api',
-          methods: <Method>[
-            Method(
-              name: 'register',
-              location: ApiLocation.host,
-              parameters: <Parameter>[],
-              returnType: const TypeDeclaration(baseName: 'void', isNullable: false),
+  for (final enabled in <bool>[false, true]) {
+    for (final NativeInteropTransport transport in NativeInteropTransport.values) {
+      test(
+        'native interop registrar collisions with Java compatibility enabled=$enabled (${transport.name})',
+        () {
+          final root = Root(
+            apis: <Api>[
+              AstHostApi(
+                name: 'Api',
+                methods: <Method>[
+                  Method(
+                    name: 'register',
+                    location: ApiLocation.host,
+                    parameters: <Parameter>[],
+                    returnType: const TypeDeclaration(baseName: 'void', isNullable: false),
+                  ),
+                  Method(
+                    name: 'unregister',
+                    location: ApiLocation.host,
+                    parameters: <Parameter>[],
+                    returnType: const TypeDeclaration(baseName: 'void', isNullable: false),
+                  ),
+                  Method(
+                    name: 'getGetInstance',
+                    location: ApiLocation.host,
+                    parameters: <Parameter>[],
+                    returnType: const TypeDeclaration(baseName: 'String', isNullable: false),
+                  ),
+                ],
+              ),
+            ],
+            classes: <Class>[],
+            enums: <Enum>[],
+          );
+          final InternalDartOptions dartOptions = InternalPigeonOptions.fromPigeonOptions(
+            PigeonOptions(
+              dartOut: 'lib/foo.g.dart',
+              dartPackageName: DEFAULT_PACKAGE_NAME,
+              nativeInteropTransport: transport,
+              kotlinOptions: KotlinOptions(useJni: true, includeJavaCompatibility: enabled),
             ),
-            Method(
-              name: 'unregister',
-              location: ApiLocation.host,
-              parameters: <Parameter>[],
-              returnType: const TypeDeclaration(baseName: 'void', isNullable: false),
-            ),
-            Method(
-              name: 'getGetInstance',
-              location: ApiLocation.host,
-              parameters: <Parameter>[],
-              returnType: const TypeDeclaration(baseName: 'String', isNullable: false),
-            ),
-          ],
-        ),
-      ],
-      classes: <Class>[],
-      enums: <Enum>[],
-    );
-    const dartOptions = InternalDartOptions(
-      ignoreLints: false,
-      useJni: true,
-      dartOut: 'lib/foo.g.dart',
-    );
-    final mainSink = StringBuffer();
-    const generator = DartGenerator();
-    generator.generate(dartOptions, root, mainSink, dartPackageName: DEFAULT_PACKAGE_NAME);
-    final sink = StringBuffer();
-    generator.generateNativeInterop(dartOptions, root, sink, dartPackageName: DEFAULT_PACKAGE_NAME);
-    final code = sink.toString();
-    // `register` and `unregister` each have two instance overloads declared
-    // before the API methods. With no `getInstance(name)` on the registrar,
-    // JNIgen's getter for `getGetInstance` keeps the plain name.
-    expect(code, contains(r'_jniApi.register$2()'));
-    expect(code, contains(r'_jniApi.unregister$2()'));
-    expect(code, contains('_jniApi.getInstance;'));
-    expect(code, isNot(contains(r'_jniApi.getInstance$1')));
-    expect(code, contains('link = jni_bridge.ApiRegistrar.pigeonResolveInstance('));
-    expect(code, contains('jni_bridge.ApiRegistrar.pigeonEngineKeyOf(link)'));
-  });
+          ).dartOptions!;
+          final mainSink = StringBuffer();
+          const generator = DartGenerator();
+          generator.generate(dartOptions, root, mainSink, dartPackageName: DEFAULT_PACKAGE_NAME);
+          final sink = StringBuffer();
+          generator.generateNativeInterop(
+            dartOptions,
+            root,
+            sink,
+            dartPackageName: DEFAULT_PACKAGE_NAME,
+          );
+          final code = sink.toString();
+          // Kotlin appends the Java-compatible overloads after the API methods.
+          // `register` and `unregister` each have two instance overloads declared
+          // before the API methods. With no `getInstance(name)` on the registrar,
+          // JNIgen's getter for `getGetInstance` keeps the plain name.
+          expect(code, contains(r'_jniApi.register$2()'));
+          expect(code, contains(r'_jniApi.unregister$2()'));
+          expect(code, contains('_jniApi.getInstance;'));
+          expect(code, isNot(contains(r'_jniApi.getInstance$1')));
+          expect(code, contains('link = jni_bridge.ApiRegistrar.pigeonResolveInstance('));
+          expect(code, contains('jni_bridge.ApiRegistrar.pigeonEngineKeyOf(link)'));
+        },
+      );
+    }
+  }
 
   group('native interop engine keys', () {
     final root = Root(

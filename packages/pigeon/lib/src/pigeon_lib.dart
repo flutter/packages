@@ -618,6 +618,10 @@ ${_argParser.usage}''';
       help: 'Adds javax.annotation.Generated annotation to the output.',
     )
     ..addFlag('kotlin_use_jni', help: 'Whether to use JNI for Kotlin generation.')
+    ..addFlag(
+      'kotlin_include_java_compatibility',
+      help: 'Whether to include additional Java-compatible APIs in Kotlin output.',
+    )
     ..addOption(
       'kotlin_app_directory',
       help: 'The directory that the app exists in, this is required for Kotlin JNI APIs.',
@@ -762,6 +766,7 @@ ${_argParser.usage}''';
         package: results['kotlin_package'] as String?,
         useGeneratedAnnotation: results['kotlin_use_generated_annotation'] as bool? ?? false,
         useJni: results['kotlin_use_jni'] as bool? ?? false,
+        includeJavaCompatibility: results['kotlin_include_java_compatibility'] as bool? ?? false,
         appDirectory: results['kotlin_app_directory'] as String?,
         configDirectory: results['config_dir'] as String?,
         errorClassName: results['kotlin_error_class_name'] as String?,

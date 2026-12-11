@@ -2284,6 +2284,7 @@ private constructor(private val engineKey: Long) {
    * that engine when it is known.
    */
   @Keep
+  @JvmOverloads
   fun register(
       api: NativeInteropHostIntegrationCoreApi,
       binding: FlutterPlugin.FlutterPluginBinding,
@@ -2301,6 +2302,7 @@ private constructor(private val engineKey: Long) {
    * that engine when it is known.
    */
   @Keep
+  @JvmOverloads
   fun register(
       api: NativeInteropHostIntegrationCoreApi,
       engine: FlutterEngine,
@@ -2318,6 +2320,7 @@ private constructor(private val engineKey: Long) {
    * registered, or is only registered for several other engines.
    */
   @Keep
+  @JvmOverloads
   fun unregister(
       api: NativeInteropHostIntegrationCoreApi,
       binding: FlutterPlugin.FlutterPluginBinding,
@@ -2335,6 +2338,7 @@ private constructor(private val engineKey: Long) {
    * registered, or is only registered for several other engines.
    */
   @Keep
+  @JvmOverloads
   fun unregister(
       api: NativeInteropHostIntegrationCoreApi,
       engine: FlutterEngine,
@@ -6789,6 +6793,7 @@ class NativeInteropFlutterIntegrationCoreApiRegistrar() {
    * for [name]. Returns null if none is registered.
    */
   @Keep
+  @JvmOverloads
   fun getInstance(
       binding: FlutterPlugin.FlutterPluginBinding,
       name: String = defaultInstanceName
@@ -6804,6 +6809,7 @@ class NativeInteropFlutterIntegrationCoreApiRegistrar() {
    * for [name]. Returns null if none is registered.
    */
   @Keep
+  @JvmOverloads
   fun getInstance(
       engine: FlutterEngine,
       name: String = defaultInstanceName
@@ -8332,6 +8338,7 @@ class NativeInteropReservedNamesHostApiRegistrar private constructor(private val
    * that engine when it is known.
    */
   @Keep
+  @JvmOverloads
   fun register(
       api: NativeInteropReservedNamesHostApi,
       binding: FlutterPlugin.FlutterPluginBinding,
@@ -8349,6 +8356,7 @@ class NativeInteropReservedNamesHostApiRegistrar private constructor(private val
    * that engine when it is known.
    */
   @Keep
+  @JvmOverloads
   fun register(
       api: NativeInteropReservedNamesHostApi,
       engine: FlutterEngine,
@@ -8366,6 +8374,7 @@ class NativeInteropReservedNamesHostApiRegistrar private constructor(private val
    * registered, or is only registered for several other engines.
    */
   @Keep
+  @JvmOverloads
   fun unregister(
       api: NativeInteropReservedNamesHostApi,
       binding: FlutterPlugin.FlutterPluginBinding,
@@ -8383,6 +8392,7 @@ class NativeInteropReservedNamesHostApiRegistrar private constructor(private val
    * registered, or is only registered for several other engines.
    */
   @Keep
+  @JvmOverloads
   fun unregister(
       api: NativeInteropReservedNamesHostApi,
       engine: FlutterEngine,
@@ -8885,6 +8895,7 @@ class NativeInteropReservedNamesFlutterApiRegistrar() {
    * for [name]. Returns null if none is registered.
    */
   @Keep
+  @JvmOverloads
   fun getInstance(
       binding: FlutterPlugin.FlutterPluginBinding,
       name: String = defaultInstanceName
@@ -8900,6 +8911,7 @@ class NativeInteropReservedNamesFlutterApiRegistrar() {
    * for [name]. Returns null if none is registered.
    */
   @Keep
+  @JvmOverloads
   fun getInstance(
       engine: FlutterEngine,
       name: String = defaultInstanceName
@@ -9042,6 +9054,7 @@ class NativeInteropSealedClassHostApiRegistrar private constructor(private val e
    * that engine when it is known.
    */
   @Keep
+  @JvmOverloads
   fun register(
       api: NativeInteropSealedClassHostApi,
       binding: FlutterPlugin.FlutterPluginBinding,
@@ -9059,6 +9072,7 @@ class NativeInteropSealedClassHostApiRegistrar private constructor(private val e
    * that engine when it is known.
    */
   @Keep
+  @JvmOverloads
   fun register(
       api: NativeInteropSealedClassHostApi,
       engine: FlutterEngine,
@@ -9076,6 +9090,7 @@ class NativeInteropSealedClassHostApiRegistrar private constructor(private val e
    * registered, or is only registered for several other engines.
    */
   @Keep
+  @JvmOverloads
   fun unregister(
       api: NativeInteropSealedClassHostApi,
       binding: FlutterPlugin.FlutterPluginBinding,
@@ -9093,6 +9108,7 @@ class NativeInteropSealedClassHostApiRegistrar private constructor(private val e
    * registered, or is only registered for several other engines.
    */
   @Keep
+  @JvmOverloads
   fun unregister(
       api: NativeInteropSealedClassHostApi,
       engine: FlutterEngine,
@@ -9378,6 +9394,7 @@ class NativeInteropSealedClassFlutterApiRegistrar() {
    * for [name]. Returns null if none is registered.
    */
   @Keep
+  @JvmOverloads
   fun getInstance(
       binding: FlutterPlugin.FlutterPluginBinding,
       name: String = defaultInstanceName
@@ -9393,6 +9410,7 @@ class NativeInteropSealedClassFlutterApiRegistrar() {
    * for [name]. Returns null if none is registered.
    */
   @Keep
+  @JvmOverloads
   fun getInstance(
       engine: FlutterEngine,
       name: String = defaultInstanceName

@@ -10920,6 +10920,166 @@ extension NativeInteropHostIntegrationCoreApiRegistrar$$Methods
       _id_pluginEngineIdentifierIsAvailable.pointer,
     ).boolean;
   }
+
+  static final _id_register$2 = NativeInteropHostIntegrationCoreApiRegistrar._class.instanceMethodId(
+    r'register',
+    r'(Lcom/example/test_plugin/NativeInteropHostIntegrationCoreApi;Lio/flutter/embedding/engine/plugins/FlutterPlugin$FlutterPluginBinding;)V',
+  );
+
+  static final _register$2 =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JThrowablePtr Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>, jni$_.Pointer<jni$_.Void>)>,
+              )
+            >
+          >('globalEnv_CallVoidMethod')
+          .asFunction<
+            jni$_.JThrowablePtr Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public final void register(com.example.test_plugin.NativeInteropHostIntegrationCoreApi nativeInteropHostIntegrationCoreApi, io.flutter.embedding.engine.plugins.FlutterPlugin$FlutterPluginBinding flutterPluginBinding)`
+  void register$2(
+    NativeInteropHostIntegrationCoreApi nativeInteropHostIntegrationCoreApi,
+    FlutterPlugin$$FlutterPluginBinding flutterPluginBinding,
+  ) {
+    final _$$selfRef = reference;
+    final _$nativeInteropHostIntegrationCoreApi = nativeInteropHostIntegrationCoreApi.reference;
+    final _$flutterPluginBinding = flutterPluginBinding.reference;
+    _register$2(
+      _$$selfRef.pointer,
+      _id_register$2.pointer,
+      _$nativeInteropHostIntegrationCoreApi.pointer,
+      _$flutterPluginBinding.pointer,
+    ).check();
+  }
+
+  static final _id_register$3 = NativeInteropHostIntegrationCoreApiRegistrar._class.instanceMethodId(
+    r'register',
+    r'(Lcom/example/test_plugin/NativeInteropHostIntegrationCoreApi;Lio/flutter/embedding/engine/FlutterEngine;)V',
+  );
+
+  static final _register$3 =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JThrowablePtr Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>, jni$_.Pointer<jni$_.Void>)>,
+              )
+            >
+          >('globalEnv_CallVoidMethod')
+          .asFunction<
+            jni$_.JThrowablePtr Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public final void register(com.example.test_plugin.NativeInteropHostIntegrationCoreApi nativeInteropHostIntegrationCoreApi, io.flutter.embedding.engine.FlutterEngine flutterEngine)`
+  void register$3(
+    NativeInteropHostIntegrationCoreApi nativeInteropHostIntegrationCoreApi,
+    FlutterEngine flutterEngine,
+  ) {
+    final _$$selfRef = reference;
+    final _$nativeInteropHostIntegrationCoreApi = nativeInteropHostIntegrationCoreApi.reference;
+    final _$flutterEngine = flutterEngine.reference;
+    _register$3(
+      _$$selfRef.pointer,
+      _id_register$3.pointer,
+      _$nativeInteropHostIntegrationCoreApi.pointer,
+      _$flutterEngine.pointer,
+    ).check();
+  }
+
+  static final _id_unregister$2 = NativeInteropHostIntegrationCoreApiRegistrar._class.instanceMethodId(
+    r'unregister',
+    r'(Lcom/example/test_plugin/NativeInteropHostIntegrationCoreApi;Lio/flutter/embedding/engine/plugins/FlutterPlugin$FlutterPluginBinding;)V',
+  );
+
+  static final _unregister$2 =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JThrowablePtr Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>, jni$_.Pointer<jni$_.Void>)>,
+              )
+            >
+          >('globalEnv_CallVoidMethod')
+          .asFunction<
+            jni$_.JThrowablePtr Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public final void unregister(com.example.test_plugin.NativeInteropHostIntegrationCoreApi nativeInteropHostIntegrationCoreApi, io.flutter.embedding.engine.plugins.FlutterPlugin$FlutterPluginBinding flutterPluginBinding)`
+  void unregister$2(
+    NativeInteropHostIntegrationCoreApi nativeInteropHostIntegrationCoreApi,
+    FlutterPlugin$$FlutterPluginBinding flutterPluginBinding,
+  ) {
+    final _$$selfRef = reference;
+    final _$nativeInteropHostIntegrationCoreApi = nativeInteropHostIntegrationCoreApi.reference;
+    final _$flutterPluginBinding = flutterPluginBinding.reference;
+    _unregister$2(
+      _$$selfRef.pointer,
+      _id_unregister$2.pointer,
+      _$nativeInteropHostIntegrationCoreApi.pointer,
+      _$flutterPluginBinding.pointer,
+    ).check();
+  }
+
+  static final _id_unregister$3 = NativeInteropHostIntegrationCoreApiRegistrar._class.instanceMethodId(
+    r'unregister',
+    r'(Lcom/example/test_plugin/NativeInteropHostIntegrationCoreApi;Lio/flutter/embedding/engine/FlutterEngine;)V',
+  );
+
+  static final _unregister$3 =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JThrowablePtr Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>, jni$_.Pointer<jni$_.Void>)>,
+              )
+            >
+          >('globalEnv_CallVoidMethod')
+          .asFunction<
+            jni$_.JThrowablePtr Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public final void unregister(com.example.test_plugin.NativeInteropHostIntegrationCoreApi nativeInteropHostIntegrationCoreApi, io.flutter.embedding.engine.FlutterEngine flutterEngine)`
+  void unregister$3(
+    NativeInteropHostIntegrationCoreApi nativeInteropHostIntegrationCoreApi,
+    FlutterEngine flutterEngine,
+  ) {
+    final _$$selfRef = reference;
+    final _$nativeInteropHostIntegrationCoreApi = nativeInteropHostIntegrationCoreApi.reference;
+    final _$flutterEngine = flutterEngine.reference;
+    _unregister$3(
+      _$$selfRef.pointer,
+      _id_unregister$3.pointer,
+      _$nativeInteropHostIntegrationCoreApi.pointer,
+      _$flutterEngine.pointer,
+    ).check();
+  }
 }
 
 final class $NativeInteropHostIntegrationCoreApiRegistrar$Type$
@@ -17579,6 +17739,80 @@ extension NativeInteropFlutterIntegrationCoreApiRegistrar$$Methods
       _$string.pointer,
     ).object<NativeInteropFlutterIntegrationCoreApi?>();
   }
+
+  static final _id_getInstance$2 = NativeInteropFlutterIntegrationCoreApiRegistrar._class
+      .instanceMethodId(
+        r'getInstance',
+        r'(Lio/flutter/embedding/engine/plugins/FlutterPlugin$FlutterPluginBinding;)Lcom/example/test_plugin/NativeInteropFlutterIntegrationCoreApi;',
+      );
+
+  static final _getInstance$2 =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>,)>,
+              )
+            >
+          >('globalEnv_CallObjectMethod')
+          .asFunction<
+            jni$_.JniResult Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public final com.example.test_plugin.NativeInteropFlutterIntegrationCoreApi getInstance(io.flutter.embedding.engine.plugins.FlutterPlugin$FlutterPluginBinding flutterPluginBinding)`
+  /// The returned object must be released after use, by calling the [release] method.
+  NativeInteropFlutterIntegrationCoreApi? getInstance$2(
+    FlutterPlugin$$FlutterPluginBinding flutterPluginBinding,
+  ) {
+    final _$$selfRef = reference;
+    final _$flutterPluginBinding = flutterPluginBinding.reference;
+    return _getInstance$2(
+      _$$selfRef.pointer,
+      _id_getInstance$2.pointer,
+      _$flutterPluginBinding.pointer,
+    ).object<NativeInteropFlutterIntegrationCoreApi?>();
+  }
+
+  static final _id_getInstance$3 = NativeInteropFlutterIntegrationCoreApiRegistrar._class
+      .instanceMethodId(
+        r'getInstance',
+        r'(Lio/flutter/embedding/engine/FlutterEngine;)Lcom/example/test_plugin/NativeInteropFlutterIntegrationCoreApi;',
+      );
+
+  static final _getInstance$3 =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>,)>,
+              )
+            >
+          >('globalEnv_CallObjectMethod')
+          .asFunction<
+            jni$_.JniResult Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public final com.example.test_plugin.NativeInteropFlutterIntegrationCoreApi getInstance(io.flutter.embedding.engine.FlutterEngine flutterEngine)`
+  /// The returned object must be released after use, by calling the [release] method.
+  NativeInteropFlutterIntegrationCoreApi? getInstance$3(FlutterEngine flutterEngine) {
+    final _$$selfRef = reference;
+    final _$flutterEngine = flutterEngine.reference;
+    return _getInstance$3(
+      _$$selfRef.pointer,
+      _id_getInstance$3.pointer,
+      _$flutterEngine.pointer,
+    ).object<NativeInteropFlutterIntegrationCoreApi?>();
+  }
 }
 
 final class $NativeInteropFlutterIntegrationCoreApiRegistrar$Type$
@@ -18598,6 +18832,166 @@ extension NativeInteropReservedNamesHostApiRegistrar$$Methods
       _id_callFlutterDartApi.pointer,
     ).object<jni$_.JString>();
   }
+
+  static final _id_register$3 = NativeInteropReservedNamesHostApiRegistrar._class.instanceMethodId(
+    r'register',
+    r'(Lcom/example/test_plugin/NativeInteropReservedNamesHostApi;Lio/flutter/embedding/engine/plugins/FlutterPlugin$FlutterPluginBinding;)V',
+  );
+
+  static final _register$3 =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JThrowablePtr Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>, jni$_.Pointer<jni$_.Void>)>,
+              )
+            >
+          >('globalEnv_CallVoidMethod')
+          .asFunction<
+            jni$_.JThrowablePtr Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public final void register(com.example.test_plugin.NativeInteropReservedNamesHostApi nativeInteropReservedNamesHostApi, io.flutter.embedding.engine.plugins.FlutterPlugin$FlutterPluginBinding flutterPluginBinding)`
+  void register$3(
+    NativeInteropReservedNamesHostApi nativeInteropReservedNamesHostApi,
+    FlutterPlugin$$FlutterPluginBinding flutterPluginBinding,
+  ) {
+    final _$$selfRef = reference;
+    final _$nativeInteropReservedNamesHostApi = nativeInteropReservedNamesHostApi.reference;
+    final _$flutterPluginBinding = flutterPluginBinding.reference;
+    _register$3(
+      _$$selfRef.pointer,
+      _id_register$3.pointer,
+      _$nativeInteropReservedNamesHostApi.pointer,
+      _$flutterPluginBinding.pointer,
+    ).check();
+  }
+
+  static final _id_register$4 = NativeInteropReservedNamesHostApiRegistrar._class.instanceMethodId(
+    r'register',
+    r'(Lcom/example/test_plugin/NativeInteropReservedNamesHostApi;Lio/flutter/embedding/engine/FlutterEngine;)V',
+  );
+
+  static final _register$4 =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JThrowablePtr Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>, jni$_.Pointer<jni$_.Void>)>,
+              )
+            >
+          >('globalEnv_CallVoidMethod')
+          .asFunction<
+            jni$_.JThrowablePtr Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public final void register(com.example.test_plugin.NativeInteropReservedNamesHostApi nativeInteropReservedNamesHostApi, io.flutter.embedding.engine.FlutterEngine flutterEngine)`
+  void register$4(
+    NativeInteropReservedNamesHostApi nativeInteropReservedNamesHostApi,
+    FlutterEngine flutterEngine,
+  ) {
+    final _$$selfRef = reference;
+    final _$nativeInteropReservedNamesHostApi = nativeInteropReservedNamesHostApi.reference;
+    final _$flutterEngine = flutterEngine.reference;
+    _register$4(
+      _$$selfRef.pointer,
+      _id_register$4.pointer,
+      _$nativeInteropReservedNamesHostApi.pointer,
+      _$flutterEngine.pointer,
+    ).check();
+  }
+
+  static final _id_unregister$3 = NativeInteropReservedNamesHostApiRegistrar._class.instanceMethodId(
+    r'unregister',
+    r'(Lcom/example/test_plugin/NativeInteropReservedNamesHostApi;Lio/flutter/embedding/engine/plugins/FlutterPlugin$FlutterPluginBinding;)V',
+  );
+
+  static final _unregister$3 =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JThrowablePtr Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>, jni$_.Pointer<jni$_.Void>)>,
+              )
+            >
+          >('globalEnv_CallVoidMethod')
+          .asFunction<
+            jni$_.JThrowablePtr Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public final void unregister(com.example.test_plugin.NativeInteropReservedNamesHostApi nativeInteropReservedNamesHostApi, io.flutter.embedding.engine.plugins.FlutterPlugin$FlutterPluginBinding flutterPluginBinding)`
+  void unregister$3(
+    NativeInteropReservedNamesHostApi nativeInteropReservedNamesHostApi,
+    FlutterPlugin$$FlutterPluginBinding flutterPluginBinding,
+  ) {
+    final _$$selfRef = reference;
+    final _$nativeInteropReservedNamesHostApi = nativeInteropReservedNamesHostApi.reference;
+    final _$flutterPluginBinding = flutterPluginBinding.reference;
+    _unregister$3(
+      _$$selfRef.pointer,
+      _id_unregister$3.pointer,
+      _$nativeInteropReservedNamesHostApi.pointer,
+      _$flutterPluginBinding.pointer,
+    ).check();
+  }
+
+  static final _id_unregister$4 = NativeInteropReservedNamesHostApiRegistrar._class.instanceMethodId(
+    r'unregister',
+    r'(Lcom/example/test_plugin/NativeInteropReservedNamesHostApi;Lio/flutter/embedding/engine/FlutterEngine;)V',
+  );
+
+  static final _unregister$4 =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JThrowablePtr Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>, jni$_.Pointer<jni$_.Void>)>,
+              )
+            >
+          >('globalEnv_CallVoidMethod')
+          .asFunction<
+            jni$_.JThrowablePtr Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public final void unregister(com.example.test_plugin.NativeInteropReservedNamesHostApi nativeInteropReservedNamesHostApi, io.flutter.embedding.engine.FlutterEngine flutterEngine)`
+  void unregister$4(
+    NativeInteropReservedNamesHostApi nativeInteropReservedNamesHostApi,
+    FlutterEngine flutterEngine,
+  ) {
+    final _$$selfRef = reference;
+    final _$nativeInteropReservedNamesHostApi = nativeInteropReservedNamesHostApi.reference;
+    final _$flutterEngine = flutterEngine.reference;
+    _unregister$4(
+      _$$selfRef.pointer,
+      _id_unregister$4.pointer,
+      _$nativeInteropReservedNamesHostApi.pointer,
+      _$flutterEngine.pointer,
+    ).check();
+  }
 }
 
 final class $NativeInteropReservedNamesHostApiRegistrar$Type$
@@ -19191,6 +19585,80 @@ extension NativeInteropReservedNamesFlutterApiRegistrar$$Methods
       _id_getInstance$1.pointer,
       _$flutterEngine.pointer,
       _$string.pointer,
+    ).object<NativeInteropReservedNamesFlutterApi?>();
+  }
+
+  static final _id_getInstance$2 = NativeInteropReservedNamesFlutterApiRegistrar._class
+      .instanceMethodId(
+        r'getInstance',
+        r'(Lio/flutter/embedding/engine/plugins/FlutterPlugin$FlutterPluginBinding;)Lcom/example/test_plugin/NativeInteropReservedNamesFlutterApi;',
+      );
+
+  static final _getInstance$2 =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>,)>,
+              )
+            >
+          >('globalEnv_CallObjectMethod')
+          .asFunction<
+            jni$_.JniResult Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public final com.example.test_plugin.NativeInteropReservedNamesFlutterApi getInstance(io.flutter.embedding.engine.plugins.FlutterPlugin$FlutterPluginBinding flutterPluginBinding)`
+  /// The returned object must be released after use, by calling the [release] method.
+  NativeInteropReservedNamesFlutterApi? getInstance$2(
+    FlutterPlugin$$FlutterPluginBinding flutterPluginBinding,
+  ) {
+    final _$$selfRef = reference;
+    final _$flutterPluginBinding = flutterPluginBinding.reference;
+    return _getInstance$2(
+      _$$selfRef.pointer,
+      _id_getInstance$2.pointer,
+      _$flutterPluginBinding.pointer,
+    ).object<NativeInteropReservedNamesFlutterApi?>();
+  }
+
+  static final _id_getInstance$3 = NativeInteropReservedNamesFlutterApiRegistrar._class
+      .instanceMethodId(
+        r'getInstance',
+        r'(Lio/flutter/embedding/engine/FlutterEngine;)Lcom/example/test_plugin/NativeInteropReservedNamesFlutterApi;',
+      );
+
+  static final _getInstance$3 =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>,)>,
+              )
+            >
+          >('globalEnv_CallObjectMethod')
+          .asFunction<
+            jni$_.JniResult Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public final com.example.test_plugin.NativeInteropReservedNamesFlutterApi getInstance(io.flutter.embedding.engine.FlutterEngine flutterEngine)`
+  /// The returned object must be released after use, by calling the [release] method.
+  NativeInteropReservedNamesFlutterApi? getInstance$3(FlutterEngine flutterEngine) {
+    final _$$selfRef = reference;
+    final _$flutterEngine = flutterEngine.reference;
+    return _getInstance$3(
+      _$$selfRef.pointer,
+      _id_getInstance$3.pointer,
+      _$flutterEngine.pointer,
     ).object<NativeInteropReservedNamesFlutterApi?>();
   }
 }
@@ -19886,6 +20354,166 @@ extension NativeInteropSealedClassHostApiRegistrar$$Methods
       _$bs.pointer,
     ).object<jni$_.JByteArray?>();
   }
+
+  static final _id_register$2 = NativeInteropSealedClassHostApiRegistrar._class.instanceMethodId(
+    r'register',
+    r'(Lcom/example/test_plugin/NativeInteropSealedClassHostApi;Lio/flutter/embedding/engine/plugins/FlutterPlugin$FlutterPluginBinding;)V',
+  );
+
+  static final _register$2 =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JThrowablePtr Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>, jni$_.Pointer<jni$_.Void>)>,
+              )
+            >
+          >('globalEnv_CallVoidMethod')
+          .asFunction<
+            jni$_.JThrowablePtr Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public final void register(com.example.test_plugin.NativeInteropSealedClassHostApi nativeInteropSealedClassHostApi, io.flutter.embedding.engine.plugins.FlutterPlugin$FlutterPluginBinding flutterPluginBinding)`
+  void register$2(
+    NativeInteropSealedClassHostApi nativeInteropSealedClassHostApi,
+    FlutterPlugin$$FlutterPluginBinding flutterPluginBinding,
+  ) {
+    final _$$selfRef = reference;
+    final _$nativeInteropSealedClassHostApi = nativeInteropSealedClassHostApi.reference;
+    final _$flutterPluginBinding = flutterPluginBinding.reference;
+    _register$2(
+      _$$selfRef.pointer,
+      _id_register$2.pointer,
+      _$nativeInteropSealedClassHostApi.pointer,
+      _$flutterPluginBinding.pointer,
+    ).check();
+  }
+
+  static final _id_register$3 = NativeInteropSealedClassHostApiRegistrar._class.instanceMethodId(
+    r'register',
+    r'(Lcom/example/test_plugin/NativeInteropSealedClassHostApi;Lio/flutter/embedding/engine/FlutterEngine;)V',
+  );
+
+  static final _register$3 =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JThrowablePtr Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>, jni$_.Pointer<jni$_.Void>)>,
+              )
+            >
+          >('globalEnv_CallVoidMethod')
+          .asFunction<
+            jni$_.JThrowablePtr Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public final void register(com.example.test_plugin.NativeInteropSealedClassHostApi nativeInteropSealedClassHostApi, io.flutter.embedding.engine.FlutterEngine flutterEngine)`
+  void register$3(
+    NativeInteropSealedClassHostApi nativeInteropSealedClassHostApi,
+    FlutterEngine flutterEngine,
+  ) {
+    final _$$selfRef = reference;
+    final _$nativeInteropSealedClassHostApi = nativeInteropSealedClassHostApi.reference;
+    final _$flutterEngine = flutterEngine.reference;
+    _register$3(
+      _$$selfRef.pointer,
+      _id_register$3.pointer,
+      _$nativeInteropSealedClassHostApi.pointer,
+      _$flutterEngine.pointer,
+    ).check();
+  }
+
+  static final _id_unregister$2 = NativeInteropSealedClassHostApiRegistrar._class.instanceMethodId(
+    r'unregister',
+    r'(Lcom/example/test_plugin/NativeInteropSealedClassHostApi;Lio/flutter/embedding/engine/plugins/FlutterPlugin$FlutterPluginBinding;)V',
+  );
+
+  static final _unregister$2 =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JThrowablePtr Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>, jni$_.Pointer<jni$_.Void>)>,
+              )
+            >
+          >('globalEnv_CallVoidMethod')
+          .asFunction<
+            jni$_.JThrowablePtr Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public final void unregister(com.example.test_plugin.NativeInteropSealedClassHostApi nativeInteropSealedClassHostApi, io.flutter.embedding.engine.plugins.FlutterPlugin$FlutterPluginBinding flutterPluginBinding)`
+  void unregister$2(
+    NativeInteropSealedClassHostApi nativeInteropSealedClassHostApi,
+    FlutterPlugin$$FlutterPluginBinding flutterPluginBinding,
+  ) {
+    final _$$selfRef = reference;
+    final _$nativeInteropSealedClassHostApi = nativeInteropSealedClassHostApi.reference;
+    final _$flutterPluginBinding = flutterPluginBinding.reference;
+    _unregister$2(
+      _$$selfRef.pointer,
+      _id_unregister$2.pointer,
+      _$nativeInteropSealedClassHostApi.pointer,
+      _$flutterPluginBinding.pointer,
+    ).check();
+  }
+
+  static final _id_unregister$3 = NativeInteropSealedClassHostApiRegistrar._class.instanceMethodId(
+    r'unregister',
+    r'(Lcom/example/test_plugin/NativeInteropSealedClassHostApi;Lio/flutter/embedding/engine/FlutterEngine;)V',
+  );
+
+  static final _unregister$3 =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JThrowablePtr Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>, jni$_.Pointer<jni$_.Void>)>,
+              )
+            >
+          >('globalEnv_CallVoidMethod')
+          .asFunction<
+            jni$_.JThrowablePtr Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public final void unregister(com.example.test_plugin.NativeInteropSealedClassHostApi nativeInteropSealedClassHostApi, io.flutter.embedding.engine.FlutterEngine flutterEngine)`
+  void unregister$3(
+    NativeInteropSealedClassHostApi nativeInteropSealedClassHostApi,
+    FlutterEngine flutterEngine,
+  ) {
+    final _$$selfRef = reference;
+    final _$nativeInteropSealedClassHostApi = nativeInteropSealedClassHostApi.reference;
+    final _$flutterEngine = flutterEngine.reference;
+    _unregister$3(
+      _$$selfRef.pointer,
+      _id_unregister$3.pointer,
+      _$nativeInteropSealedClassHostApi.pointer,
+      _$flutterEngine.pointer,
+    ).check();
+  }
 }
 
 final class $NativeInteropSealedClassHostApiRegistrar$Type$
@@ -20250,6 +20878,78 @@ extension NativeInteropSealedClassFlutterApiRegistrar$$Methods
       _id_getInstance$1.pointer,
       _$flutterEngine.pointer,
       _$string.pointer,
+    ).object<NativeInteropSealedClassFlutterApi?>();
+  }
+
+  static final _id_getInstance$2 = NativeInteropSealedClassFlutterApiRegistrar._class.instanceMethodId(
+    r'getInstance',
+    r'(Lio/flutter/embedding/engine/plugins/FlutterPlugin$FlutterPluginBinding;)Lcom/example/test_plugin/NativeInteropSealedClassFlutterApi;',
+  );
+
+  static final _getInstance$2 =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>,)>,
+              )
+            >
+          >('globalEnv_CallObjectMethod')
+          .asFunction<
+            jni$_.JniResult Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public final com.example.test_plugin.NativeInteropSealedClassFlutterApi getInstance(io.flutter.embedding.engine.plugins.FlutterPlugin$FlutterPluginBinding flutterPluginBinding)`
+  /// The returned object must be released after use, by calling the [release] method.
+  NativeInteropSealedClassFlutterApi? getInstance$2(
+    FlutterPlugin$$FlutterPluginBinding flutterPluginBinding,
+  ) {
+    final _$$selfRef = reference;
+    final _$flutterPluginBinding = flutterPluginBinding.reference;
+    return _getInstance$2(
+      _$$selfRef.pointer,
+      _id_getInstance$2.pointer,
+      _$flutterPluginBinding.pointer,
+    ).object<NativeInteropSealedClassFlutterApi?>();
+  }
+
+  static final _id_getInstance$3 = NativeInteropSealedClassFlutterApiRegistrar._class.instanceMethodId(
+    r'getInstance',
+    r'(Lio/flutter/embedding/engine/FlutterEngine;)Lcom/example/test_plugin/NativeInteropSealedClassFlutterApi;',
+  );
+
+  static final _getInstance$3 =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>,)>,
+              )
+            >
+          >('globalEnv_CallObjectMethod')
+          .asFunction<
+            jni$_.JniResult Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public final com.example.test_plugin.NativeInteropSealedClassFlutterApi getInstance(io.flutter.embedding.engine.FlutterEngine flutterEngine)`
+  /// The returned object must be released after use, by calling the [release] method.
+  NativeInteropSealedClassFlutterApi? getInstance$3(FlutterEngine flutterEngine) {
+    final _$$selfRef = reference;
+    final _$flutterEngine = flutterEngine.reference;
+    return _getInstance$3(
+      _$$selfRef.pointer,
+      _id_getInstance$3.pointer,
+      _$flutterEngine.pointer,
     ).object<NativeInteropSealedClassFlutterApi?>();
   }
 }
