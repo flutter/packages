@@ -57,7 +57,5 @@ class MacOSAuthMessages extends AuthMessages {
 
 /// Message shown on a button that the user can click to leave the current
 /// dialog.
-///
-/// This string is unlocalized English and unused.
 @Deprecated('This getter is unused and will be removed in a future release.')
 String get macOSCancelButton => 'OK';

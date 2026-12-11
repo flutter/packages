@@ -129,7 +129,7 @@ On Android, default dialog messages are in English and are not automatically
 localized, so you should also pass localized strings via `AndroidAuthMessages`.
 On iOS, macOS, and Windows, default system dialog text is localized
 automatically by the OS; pass `IOSAuthMessages` or `MacOSAuthMessages` if you
-want to customize (and localize) or hide the fallback button title.
+want to customize strings.
 
 ### Exceptions
 
