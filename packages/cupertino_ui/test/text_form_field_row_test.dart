@@ -667,4 +667,50 @@ void main() {
     controller.selection = const TextSelection.collapsed(offset: 0);
     await tester.pump();
   });
+
+  testWidgets('Lines its text up with the row inset at both ends', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: Center(child: CupertinoTextFormFieldRow(placeholder: 'Email')),
+      ),
+    );
+
+    final Rect row = tester.getRect(find.byType(CupertinoTextFormFieldRow));
+    final Rect text = tester.getRect(find.byType(EditableText));
+    expect(text.left - row.left, 20.0);
+    expect(row.right - text.right, 20.0);
+  });
+
+  testWidgets('Keeps its text off the edges of its decoration', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: Center(
+          child: CupertinoTextFormFieldRow(
+            decoration: const BoxDecoration(color: Color(0xFFE5E5EA)),
+            placeholder: 'Email',
+          ),
+        ),
+      ),
+    );
+
+    final Rect field = tester.getRect(find.byType(CupertinoTextField));
+    final Rect text = tester.getRect(find.byType(EditableText));
+    expect(text.left - field.left, 7.0);
+    expect(field.right - text.right, 7.0);
+  });
+
+  testWidgets('Keeps 8 between its prefix and its text', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: Center(
+          child: CupertinoTextFormFieldRow(prefix: const Text('Name'), placeholder: 'Required'),
+        ),
+      ),
+    );
+
+    expect(
+      tester.getRect(find.byType(EditableText)).left - tester.getRect(find.text('Name')).right,
+      8.0,
+    );
+  });
 }

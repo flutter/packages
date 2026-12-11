@@ -199,4 +199,41 @@ void main() {
     );
     expect(tester.getSize(find.byType(CupertinoFormRow)), Size.zero);
   });
+
+  testWidgets('Insets its content 20 from both ends, as iOS 18 forms do', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const CupertinoApp(
+        home: Center(
+          child: CupertinoFormRow(prefix: Text('Version'), child: Text('1.0')),
+        ),
+      ),
+    );
+
+    final Rect row = tester.getRect(find.byType(CupertinoFormRow));
+    expect(tester.getRect(find.text('Version')).left - row.left, 20.0);
+    expect(row.right - tester.getRect(find.text('1.0')).right, 20.0);
+  });
+
+  testWidgets('Keeps 8 between the prefix and a child that fills the row', (
+    WidgetTester tester,
+  ) async {
+    const childKey = Key('child');
+    await tester.pumpWidget(
+      const CupertinoApp(
+        home: Center(
+          child: CupertinoFormRow(
+            prefix: Text('Name'),
+            child: SizedBox(key: childKey, width: double.infinity, height: 20.0),
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      tester.getRect(find.byKey(childKey)).left - tester.getRect(find.text('Name')).right,
+      8.0,
+    );
+  });
 }
