@@ -234,8 +234,8 @@ void main() {
         home: Scaffold(
           body: CustomScrollView(
             // TODO(LouiseHsu): Remove once the minimum Flutter SDK includes the new
-            // default scroll cache extent (https://github.com/flutter/flutter/pull/195722).
-            scrollCacheExtent: const ScrollCacheExtent.viewport(0.8),
+            // default scroll cache extent (https://github.com/flutter/flutter/pull/193540).
+            scrollCacheExtent: const ScrollCacheExtent.viewport(1.0),
             slivers: <Widget>[
               const SliverAppBar(
                 pinned: true,
@@ -330,7 +330,7 @@ void main() {
                               textDirection: TextDirection.ltr,
                             ),
                             TestSemantics(
-                              rect: const Rect.fromLTRB(0.0, 0.0, 800.0, 80.0),
+                              rect: const Rect.fromLTRB(0.0, 0.0, 800.0, 200.0),
                               flags: <SemanticsFlag>[SemanticsFlag.isHidden],
                               label: 'Item 4',
                               textDirection: TextDirection.ltr,
@@ -450,7 +450,7 @@ void main() {
                               textDirection: TextDirection.ltr,
                             ),
                             TestSemantics(
-                              rect: const Rect.fromLTRB(0.0, 0.0, 800.0, 80.0),
+                              rect: const Rect.fromLTRB(0.0, 0.0, 800.0, 200.0),
                               flags: <SemanticsFlag>[SemanticsFlag.isHidden],
                               label: 'Item 7',
                               textDirection: TextDirection.ltr,
@@ -484,8 +484,8 @@ void main() {
         home: Scaffold(
           body: CustomScrollView(
             // TODO(LouiseHsu): Remove once the minimum Flutter SDK includes the new
-            // default scroll cache extent (https://github.com/flutter/flutter/pull/195722).
-            scrollCacheExtent: const ScrollCacheExtent.viewport(0.8),
+            // default scroll cache extent (https://github.com/flutter/flutter/pull/193540).
+            scrollCacheExtent: const ScrollCacheExtent.viewport(1.0),
             slivers: <Widget>[
               const SliverAppBar(
                 pinned: true,
@@ -580,7 +580,7 @@ void main() {
                               textDirection: TextDirection.ltr,
                             ),
                             TestSemantics(
-                              rect: const Rect.fromLTRB(0.0, 0.0, 800.0, 80.0),
+                              rect: const Rect.fromLTRB(0.0, 0.0, 800.0, 200.0),
                               flags: <SemanticsFlag>[SemanticsFlag.isHidden],
                               label: 'Item 4',
                               textDirection: TextDirection.ltr,
@@ -700,7 +700,7 @@ void main() {
                               textDirection: TextDirection.ltr,
                             ),
                             TestSemantics(
-                              rect: const Rect.fromLTRB(0.0, 0.0, 800.0, 80.0),
+                              rect: const Rect.fromLTRB(0.0, 0.0, 800.0, 200.0),
                               flags: <SemanticsFlag>[SemanticsFlag.isHidden],
                               label: 'Item 7',
                               textDirection: TextDirection.ltr,
