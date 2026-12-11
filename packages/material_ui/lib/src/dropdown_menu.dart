@@ -862,10 +862,6 @@ class _DropdownMenuState<T> extends State<DropdownMenu<T>> {
       _localTextEditingController?.dispose();
       _localTextEditingController = null;
     }
-    if (oldWidget.focusNode != widget.focusNode) {
-      _localFocusNode?.dispose();
-      _localFocusNode = null;
-    }
     if (oldWidget.enableFilter != widget.enableFilter) {
       if (!widget.enableFilter) {
         _enableFilter = false;
@@ -900,7 +896,9 @@ class _DropdownMenuState<T> extends State<DropdownMenu<T>> {
     if (oldWidget.menuController != widget.menuController) {
       _controller = widget.menuController ?? MenuController();
     }
-    if (widget.focusNode != oldWidget.focusNode) {
+    if (oldWidget.focusNode != widget.focusNode) {
+      _localFocusNode?.dispose();
+      _localFocusNode = null;
       _focusNodeCanRequestFocus = widget.focusNode?.canRequestFocus;
     }
     if (oldWidget.enabled && !widget.enabled) {
