@@ -1699,15 +1699,15 @@ class _StatefulShellBranchState {
     if (builtTopMatch == null) {
       return false;
     }
-    RouteMatchBase? foundTopMatch;
+    var foundTopMatch = false;
     matchList.visitRouteMatches((RouteMatchBase match) {
       if (match == builtTopMatch) {
-        foundTopMatch = match;
+        foundTopMatch = true;
         return false;
       }
       return true;
     });
-    return foundTopMatch == null;
+    return !foundTopMatch;
   }
 
   void dispose() {
