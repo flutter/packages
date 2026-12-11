@@ -9537,7 +9537,7 @@ void main() {
                 children: <TestSemantics>[
                   TestSemantics.rootChild(
                     label: 'label',
-                    hint: 'oh no!',
+                    hint: supportsAnnounce ? 'oh no!' : '',
                     textDirection: TextDirection.ltr,
                     actions: <SemanticsAction>[SemanticsAction.tap, SemanticsAction.focus],
                     flags: <SemanticsFlag>[
@@ -9548,12 +9548,20 @@ void main() {
                     ],
                     inputType: ui.SemanticsInputType.text,
                     currentValueLength: 0,
+                    // With announcement support, the errorText is read as the
+                    // hint of the field. Without it, the error text stays as a
+                    // live region that announces it and is read as part of the
+                    // field, but cannot take accessibility focus.
                     children: <TestSemantics>[
-                      TestSemantics(
-                        label: 'oh no!',
-                        textDirection: TextDirection.ltr,
-                        flags: <SemanticsFlag>[if (!supportsAnnounce) SemanticsFlag.isLiveRegion],
-                      ),
+                      if (!supportsAnnounce)
+                        TestSemantics(
+                          label: 'oh no!',
+                          textDirection: TextDirection.ltr,
+                          flags: SemanticsFlags(
+                            isLiveRegion: true,
+                            isAccessibilityFocusBlocked: true,
+                          ),
+                        ),
                     ],
                   ),
                 ],
@@ -9570,6 +9578,100 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     });
   }
+
+  // Regression test for https://github.com/flutter/flutter/issues/197997.
+  for (final supportsAnnounce in <bool>[true, false]) {
+    testWidgets(
+      'errorText is not a separate screen reader stop (supportsAnnounce=$supportsAnnounce)',
+      (WidgetTester tester) async {
+        final SemanticsHandle handle = tester.ensureSemantics();
+        final Key nameKey = UniqueKey();
+        final Key emailKey = UniqueKey();
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(supportsAnnounce: supportsAnnounce),
+              child: Scaffold(
+                body: Column(
+                  children: <Widget>[
+                    TextFormField(
+                      key: nameKey,
+                      autovalidateMode: AutovalidateMode.always,
+                      decoration: const InputDecoration(labelText: 'Name'),
+                      validator: (String? value) => 'Required',
+                    ),
+                    TextField(
+                      key: emailKey,
+                      decoration: const InputDecoration(
+                        labelText: 'Email',
+                        hintText: 'Enter your email',
+                        errorText: 'Email is required',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+
+        SemanticsNode fieldNode(Key key) => tester.getSemantics(
+          find.descendant(of: find.byKey(key), matching: find.byType(EditableText)),
+        );
+        final errors = <Key, String>{nameKey: 'Required', emailKey: 'Email is required'};
+        for (final MapEntry<Key, String>(key: Key key, value: String error) in errors.entries) {
+          final String fieldHint = fieldNode(key).hint;
+          final List<SemanticsNode> errorNodes = find.semantics.byLabel(error).evaluate().toList();
+
+          // The error is read exactly once: as the hint of the field, or as
+          // the live region below it.
+          expect(
+            (fieldHint == error ? 1 : 0) + errorNodes.length,
+            1,
+            reason: '"$error" is read more than once',
+          );
+          expect(fieldHint, supportsAnnounce ? error : isEmpty);
+          for (final node in errorNodes) {
+            final SemanticsFlags flags = node.getSemanticsData().flagsCollection;
+            expect(
+              flags.isAccessibilityFocusBlocked,
+              isTrue,
+              reason: '"$error" is a separate stop',
+            );
+            expect(flags.isLiveRegion, isTrue);
+          }
+        }
+
+        handle.dispose();
+      },
+    );
+  }
+
+  testWidgets('A custom InputDecoration.error widget keeps its own semantics node', (
+    WidgetTester tester,
+  ) async {
+    final SemanticsHandle handle = tester.ensureSemantics();
+    final Key key = UniqueKey();
+
+    await tester.pumpWidget(
+      overlay(
+        child: TextField(
+          key: key,
+          decoration: const InputDecoration(labelText: 'Email', error: Text('Custom error')),
+        ),
+      ),
+    );
+
+    expect(tester.getSemantics(find.byKey(key)).hint, isEmpty);
+    final SemanticsData errorData = tester
+        .getSemantics(find.text('Custom error'))
+        .getSemanticsData();
+    expect(errorData.label, 'Custom error');
+    expect(errorData.flagsCollection.isAccessibilityFocusBlocked, isFalse);
+
+    handle.dispose();
+  });
 
   testWidgets('TextField hintText is not duplicated in semantics', (WidgetTester tester) async {
     final semantics = SemanticsTester(tester);
@@ -9602,17 +9704,22 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('TextField passes errorText to semantics hint', (WidgetTester tester) async {
+  testWidgets('TextField passes errorText to semantics hint when announcements are supported', (
+    WidgetTester tester,
+  ) async {
     final semantics = SemanticsTester(tester);
     final TextEditingController controller = _textEditingController();
     final Key key = UniqueKey();
 
     await tester.pumpWidget(
       overlay(
-        child: TextField(
-          key: key,
-          controller: controller,
-          decoration: const InputDecoration(labelText: 'Email', errorText: 'Email is required'),
+        child: MediaQuery(
+          data: const MediaQueryData(supportsAnnounce: true),
+          child: TextField(
+            key: key,
+            controller: controller,
+            decoration: const InputDecoration(labelText: 'Email', errorText: 'Email is required'),
+          ),
         ),
       ),
     );
