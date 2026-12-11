@@ -94,12 +94,18 @@ final class TestPlatformAdDisplayContainer extends PlatformAdDisplayContainer {
 }
 
 final class TestPlatformAdsLoader extends PlatformAdsLoader {
-  TestPlatformAdsLoader(super.params, {required this.onContentComplete, required this.onRequestAds})
-    : super.implementation();
+  TestPlatformAdsLoader(
+    super.params, {
+    required this.onContentComplete,
+    required this.onRequestAds,
+    this.onRelease,
+  }) : super.implementation();
 
   Future<void> Function() onContentComplete;
 
   Future<void> Function(PlatformAdsRequest request) onRequestAds;
+
+  Future<void> Function()? onRelease;
 
   @override
   Future<void> contentComplete() async {
@@ -109,6 +115,11 @@ final class TestPlatformAdsLoader extends PlatformAdsLoader {
   @override
   Future<void> requestAds(PlatformAdsRequest request) async {
     return onRequestAds(request);
+  }
+
+  @override
+  Future<void> release() async {
+    return onRelease?.call();
   }
 }
 

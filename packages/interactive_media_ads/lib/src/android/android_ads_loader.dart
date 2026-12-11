@@ -108,6 +108,12 @@ base class AndroidAdsLoader extends PlatformAdsLoader {
     ]);
   }
 
+  @override
+  Future<void> release() async {
+    final ima.AdsLoader adsLoader = await _adsLoaderFuture;
+    await adsLoader.release();
+  }
+
   Future<ima.AdsLoader> _createAdsLoader() async {
     final AndroidImaSettings settings = switch (_androidParams.settings) {
       final AndroidImaSettings androidSettings => androidSettings,
