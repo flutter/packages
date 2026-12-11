@@ -7,7 +7,7 @@
   "expansionTileCollapsedHint": "Zum Maximieren doppeltippen",
   "expansionTileExpandedHint": "Zum Minimieren doppeltippen",
   "cancelButtonLabel": "Abbrechen",
-  "menuDismissLabel": "Menü schließen",
+  "menuDismissLabel": "Menü schliessen",
   "noSpellCheckReplacementsLabel": "Keine Ersetzungen gefunden",
   "shareButtonLabel": "Teilen…",
   "searchWebButtonLabel": "Im Web suchen",
@@ -35,5 +35,5 @@
   "pasteButtonLabel": "Einsetzen",
   "clearButtonLabel": "Löschen",
   "selectAllButtonLabel": "Alle auswählen",
-  "modalBarrierDismissLabel": "Schließen"
+  "modalBarrierDismissLabel": "Schliessen"
 }
