@@ -25,10 +25,12 @@ class SelectionOptions {
     this.allowMultiple = false,
     this.selectFolders = false,
     this.allowedTypes = const <TypeGroup>[],
+    this.viewId,
   });
   bool allowMultiple;
   bool selectFolders;
   List<TypeGroup> allowedTypes;
+  int? viewId;
 }
 
 /// The result from an open or save dialog.
