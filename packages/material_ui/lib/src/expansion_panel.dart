@@ -83,19 +83,6 @@ enum ExpansionPanelIconVisibility {
 ///
 /// See [ExpansionPanelList] for a sample implementation.
 ///
-/// <callout-box>
-///
-/// This example demonstrates how to use [trailingIconVisibility] to control
-/// the visibility of the expand/collapse icon.
-///
-// TODO(framework): Replace the following block with a @dartpad directive
-// when it's supported. https://github.com/dart-lang/dartdoc/issues/4123
-/// {@macro material_ui.dartpad_guide}
-///
-/// {@example /example/lib/expansion_panel/expansion_panel_list.1.dart#body}
-///
-/// </callout-box>
-///
 /// See also:
 ///
 ///  * [ExpansionPanelList]
@@ -165,6 +152,16 @@ class ExpansionPanel {
   /// rendered but its layout space is preserved for alignment. When set to
   /// [ExpansionPanelIconVisibility.gone], both the icon and its space are
   /// removed.
+  ///
+  /// ```dart
+  /// ExpansionPanel(
+  ///   trailingIconVisibility: ExpansionPanelIconVisibility.hidden,
+  ///   headerBuilder: (BuildContext context, bool isExpanded) {
+  ///     return const ListTile(title: Text('Header-only item'));
+  ///   },
+  ///   body: const SizedBox.shrink(),
+  /// )
+  /// ```
   ///
   /// Defaults to [ExpansionPanelIconVisibility.visible].
   final ExpansionPanelIconVisibility trailingIconVisibility;
