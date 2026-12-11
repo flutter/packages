@@ -115,7 +115,7 @@ class _MyAppState extends State<MyApp> {
           signInTitle: 'Oops! Biometric authentication required!',
           cancelButton: 'No thanks',
         ),
-        IOSAuthMessages(cancelButton: 'No thanks'),
+        IOSAuthMessages(localizedFallbackTitle: 'Use passcode'),
       ],
     );
     // #enddocregion CustomMessages

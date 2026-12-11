@@ -300,7 +300,10 @@ class TableView extends StatefulWidget {
   /// [ScrollBehavior.getKeyboardDismissBehavior].
   final ScrollViewKeyboardDismissBehavior? keyboardDismissBehavior;
 
-  /// {@macro flutter.material.Material.clipBehavior}
+  /// The content will be clipped (or not) according to this option.
+  ///
+  /// See the enum [Clip] for details of all possible options and their common
+  /// use cases.
   ///
   /// Defaults to [Clip.hardEdge].
   final Clip clipBehavior;
