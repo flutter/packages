@@ -17,7 +17,6 @@ library;
 // or 'packages/material_ui/test/dropdown_button_form_field_test.dart'
 // or 'packages/material_ui/test/dropdown_menu_item_test.dart'
 
-import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
@@ -359,74 +358,6 @@ Future<void> checkDropdownColor(
 }
 
 void main() {
-  testWidgets('Default dropdown golden', (WidgetTester tester) async {
-    final Key buttonKey = UniqueKey();
-    Widget build() => buildFrame(buttonKey: buttonKey, onChanged: onChanged, useMaterial3: false);
-    await tester.pumpWidget(build());
-    final Finder buttonFinder = find.byKey(buttonKey);
-    assert(tester.renderObject(buttonFinder).attached);
-    await expectLater(
-      find.ancestor(of: buttonFinder, matching: find.byType(RepaintBoundary)).first,
-      matchesGoldenFile('dropdown_test.default.png'),
-    );
-  });
-
-  testWidgets('Expanded dropdown golden', (WidgetTester tester) async {
-    final Key buttonKey = UniqueKey();
-    Widget build() => buildFrame(
-      buttonKey: buttonKey,
-      isExpanded: true,
-      onChanged: onChanged,
-      useMaterial3: false,
-    );
-    await tester.pumpWidget(build());
-    final Finder buttonFinder = find.byKey(buttonKey);
-    assert(tester.renderObject(buttonFinder).attached);
-    await expectLater(
-      find.ancestor(of: buttonFinder, matching: find.byType(RepaintBoundary)).first,
-      matchesGoldenFile('dropdown_test.expanded.png'),
-    );
-  });
-
-  testWidgets('Dropdown button control test', (WidgetTester tester) async {
-    String? value = 'one';
-    void didChangeValue(String? newValue) {
-      value = newValue;
-    }
-
-    Widget build() => buildFrame(initialValue: value, onChanged: didChangeValue);
-
-    await tester.pumpWidget(build());
-
-    await tester.tap(find.text('one'));
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1)); // finish the menu animation
-
-    expect(value, equals('one'));
-
-    await tester.tap(find.text('three').last);
-
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1)); // finish the menu animation
-
-    expect(value, equals('three'));
-
-    await tester.tap(find.text('three', skipOffstage: false), warnIfMissed: false);
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1)); // finish the menu animation
-
-    expect(value, equals('three'));
-
-    await tester.pumpWidget(build());
-
-    await tester.tap(find.text('two').last);
-
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1)); // finish the menu animation
-
-    expect(value, equals('two'));
-  });
-
   testWidgets('Dropdown button with no app', (WidgetTester tester) async {
     String? value = 'one';
     void didChangeValue(String? newValue) {
@@ -920,88 +851,6 @@ void main() {
     expect(disabledRichText.text.style!.color, Colors.orange);
   });
 
-  testWidgets(
-    'Dropdown button should use its own size and color properties over those defined by the theme',
-    (WidgetTester tester) async {
-      final Key iconKey = UniqueKey();
-
-      final customIcon = Icon(Icons.assessment, key: iconKey, size: 40.0, color: Colors.yellow);
-
-      await tester.pumpWidget(
-        buildFrame(
-          icon: customIcon,
-          iconSize: 30.0,
-          iconEnabledColor: Colors.pink,
-          iconDisabledColor: Colors.orange,
-          onChanged: onChanged,
-        ),
-      );
-
-      // test for size
-      final RenderBox icon = tester.renderObject(find.byKey(iconKey));
-      expect(icon.size, const Size(40.0, 40.0));
-
-      // test for enabled color
-      final RichText enabledRichText = tester.widget<RichText>(_iconRichText(iconKey));
-      expect(enabledRichText.text.style!.color, Colors.yellow);
-
-      // test for disabled color
-      await tester.pumpWidget(
-        buildFrame(
-          icon: customIcon,
-          iconSize: 30.0,
-          iconEnabledColor: Colors.pink,
-          iconDisabledColor: Colors.orange,
-        ),
-      );
-
-      final RichText disabledRichText = tester.widget<RichText>(_iconRichText(iconKey));
-      expect(disabledRichText.text.style!.color, Colors.yellow);
-    },
-  );
-
-  testWidgets('Dropdown button with isDense:true aligns selected menu item', (
-    WidgetTester tester,
-  ) async {
-    final Key buttonKey = UniqueKey();
-
-    Widget build() => buildFrame(buttonKey: buttonKey, isDense: true, onChanged: onChanged);
-
-    await tester.pumpWidget(build());
-    final RenderBox buttonBox = tester.renderObject<RenderBox>(find.byKey(buttonKey));
-    assert(buttonBox.attached);
-
-    await tester.tap(find.text('two'));
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1)); // finish the menu animation
-
-    // The selected dropdown item is both in menu we just popped up, and in
-    // the IndexedStack contained by the dropdown button. Both of them should
-    // have the same vertical center as the button.
-    final List<RenderBox> itemBoxes = tester
-        .renderObjectList<RenderBox>(find.byKey(const ValueKey<String>('two')))
-        .toList();
-    expect(itemBoxes.length, equals(2));
-
-    // When isDense is true, the button's height is reduced. The menu items'
-    // heights are not.
-    final double menuItemHeight = itemBoxes
-        .map<double>((RenderBox box) => box.size.height)
-        .reduce(math.max);
-    expect(menuItemHeight, greaterThan(buttonBox.size.height));
-
-    for (final itemBox in itemBoxes) {
-      assert(itemBox.attached);
-      final Offset buttonBoxCenter = buttonBox.size.center(buttonBox.localToGlobal(Offset.zero));
-      final Offset itemBoxCenter = itemBox.size.center(itemBox.localToGlobal(Offset.zero));
-      expect(buttonBoxCenter.dy, equals(itemBoxCenter.dy));
-    }
-
-    // The two RenderParagraph objects, for the 'two' items' Text children,
-    // should have the same size and location.
-    checkSelectedItemTextGeometry(tester, 'two');
-  });
-
   testWidgets('Dropdown button can have a text style with no fontSize specified', (
     WidgetTester tester,
   ) async {
@@ -1276,127 +1125,6 @@ void main() {
       equals(buttonBoxHintValue.localToGlobal(Offset.zero)),
     );
     expect(buttonBox.size, equals(buttonBoxHintValue.size));
-  });
-
-  testWidgets('Dropdown menus must fit within the screen', (WidgetTester tester) async {
-    // In all of the tests that follow we're assuming that the dropdown menu
-    // is horizontally aligned with the center of the dropdown button and padded
-    // on the top, left, and right.
-    const buttonPadding = EdgeInsets.only(top: 8.0, left: 16.0, right: 24.0);
-
-    Rect getExpandedButtonRect() {
-      final RenderBox box = tester.renderObject<RenderBox>(find.byType(dropdownButtonType));
-      final Rect buttonRect = box.localToGlobal(Offset.zero) & box.size;
-      return buttonPadding.inflateRect(buttonRect);
-    }
-
-    late Rect buttonRect;
-    late Rect menuRect;
-
-    Future<void> popUpAndDown(Widget frame) async {
-      await tester.pumpWidget(frame);
-      await tester.tap(find.byType(dropdownButtonType));
-      await tester.pumpAndSettle();
-      menuRect = getMenuRect(tester);
-      buttonRect = getExpandedButtonRect();
-      await tester.tap(find.byType(dropdownButtonType, skipOffstage: false), warnIfMissed: false);
-    }
-
-    // Dropdown button is along the top of the app. The top of the menu is
-    // aligned with the top of the expanded button and shifted horizontally
-    // so that it fits within the frame.
-
-    await popUpAndDown(
-      buildFrame(
-        dropdownAlignment: Alignment.topLeft,
-        initialValue: menuItems.last,
-        onChanged: onChanged,
-      ),
-    );
-    expect(menuRect.topLeft, Offset.zero);
-    expect(menuRect.topRight, Offset(menuRect.width, 0.0));
-
-    await popUpAndDown(
-      buildFrame(
-        dropdownAlignment: Alignment.topCenter,
-        initialValue: menuItems.last,
-        onChanged: onChanged,
-      ),
-    );
-    expect(menuRect.topLeft, Offset(buttonRect.left, 0.0));
-    expect(menuRect.topRight, Offset(buttonRect.right, 0.0));
-
-    await popUpAndDown(
-      buildFrame(
-        dropdownAlignment: Alignment.topRight,
-        initialValue: menuItems.last,
-        onChanged: onChanged,
-      ),
-    );
-    expect(menuRect.topLeft, Offset(800.0 - menuRect.width, 0.0));
-    expect(menuRect.topRight, const Offset(800.0, 0.0));
-
-    // Dropdown button is along the middle of the app. The top of the menu is
-    // aligned with the top of the expanded button (because the 1st item
-    // is selected) and shifted horizontally so that it fits within the frame.
-
-    await popUpAndDown(
-      buildFrame(
-        dropdownAlignment: Alignment.centerLeft,
-        initialValue: menuItems.first,
-        onChanged: onChanged,
-      ),
-    );
-    expect(menuRect.topLeft, Offset(0.0, buttonRect.top));
-    expect(menuRect.topRight, Offset(menuRect.width, buttonRect.top));
-
-    await popUpAndDown(buildFrame(initialValue: menuItems.first, onChanged: onChanged));
-    expect(menuRect.topLeft, buttonRect.topLeft);
-    expect(menuRect.topRight, buttonRect.topRight);
-
-    await popUpAndDown(
-      buildFrame(
-        dropdownAlignment: Alignment.centerRight,
-        initialValue: menuItems.first,
-        onChanged: onChanged,
-      ),
-    );
-    expect(menuRect.topLeft, Offset(800.0 - menuRect.width, buttonRect.top));
-    expect(menuRect.topRight, Offset(800.0, buttonRect.top));
-
-    // Dropdown button is along the bottom of the app. The bottom of the menu is
-    // aligned with the bottom of the expanded button and shifted horizontally
-    // so that it fits within the frame.
-
-    await popUpAndDown(
-      buildFrame(
-        dropdownAlignment: Alignment.bottomLeft,
-        initialValue: menuItems.first,
-        onChanged: onChanged,
-      ),
-    );
-    expect(menuRect.bottomLeft, const Offset(0.0, 600.0));
-    expect(menuRect.bottomRight, Offset(menuRect.width, 600.0));
-
-    await popUpAndDown(
-      buildFrame(
-        dropdownAlignment: Alignment.bottomCenter,
-        initialValue: menuItems.first,
-        onChanged: onChanged,
-      ),
-    );
-    expect(menuRect.bottomLeft, Offset(buttonRect.left, 600.0));
-    expect(menuRect.bottomRight, Offset(buttonRect.right, 600.0));
-
-    await popUpAndDown(
-      buildFrame(
-        dropdownAlignment: Alignment.bottomRight,
-        initialValue: menuItems.first,
-        onChanged: onChanged,
-      ),
-    );
-    expect(menuRect.bottomLeft, Offset(800.0 - menuRect.width, 600.0));
-    expect(menuRect.bottomRight, const Offset(800.0, 600.0));
   });
 
   testWidgets(
@@ -2419,14 +2147,6 @@ void main() {
     await tester.tap(find.text('Two'));
     await tester.pumpAndSettle();
     expect(find.text('Two as an Arabic numeral: 2'), findsOneWidget);
-  });
-
-  testWidgets('DropdownButton uses default color when expanded', (WidgetTester tester) async {
-    await checkDropdownColor(tester);
-  });
-
-  testWidgets('DropdownButton uses dropdownColor when expanded', (WidgetTester tester) async {
-    await checkDropdownColor(tester, color: const Color.fromRGBO(120, 220, 70, 0.8));
   });
 
   testWidgets('DropdownButtonFormField uses dropdownColor when expanded', (
@@ -4113,97 +3833,6 @@ void main() {
         ..rrect()
         ..rrect(rrect: const RRect.fromLTRBXY(0.0, 0.0, 800.0, 208.0, radius, radius)),
     );
-  });
-
-  testWidgets('DropdownButton hint alignment', (WidgetTester tester) async {
-    const hintText = 'hint';
-
-    // AlignmentDirectional.centerStart (default)
-    await tester.pumpWidget(
-      buildDropdownWithHint(alignment: AlignmentDirectional.centerStart, isExpanded: false),
-    );
-    expect(tester.getTopLeft(find.text(hintText, skipOffstage: false)).dx, 348.0);
-    expect(tester.getTopLeft(find.text(hintText, skipOffstage: false)).dy, 292.0);
-    // AlignmentDirectional.topStart
-    await tester.pumpWidget(
-      buildDropdownWithHint(alignment: AlignmentDirectional.topStart, isExpanded: false),
-    );
-    expect(tester.getTopLeft(find.text(hintText, skipOffstage: false)).dx, 348.0);
-    expect(tester.getTopLeft(find.text(hintText, skipOffstage: false)).dy, 250.0);
-    // AlignmentDirectional.bottomStart
-    await tester.pumpWidget(
-      buildDropdownWithHint(alignment: AlignmentDirectional.bottomStart, isExpanded: false),
-    );
-    expect(tester.getBottomLeft(find.text(hintText, skipOffstage: false)).dx, 348.0);
-    expect(tester.getBottomLeft(find.text(hintText, skipOffstage: false)).dy, 350.0);
-    // AlignmentDirectional.center
-    await tester.pumpWidget(
-      buildDropdownWithHint(alignment: AlignmentDirectional.center, isExpanded: false),
-    );
-    expect(tester.getCenter(find.text(hintText, skipOffstage: false)).dx, 388.0);
-    expect(tester.getCenter(find.text(hintText, skipOffstage: false)).dy, 300.0);
-    // AlignmentDirectional.topEnd
-    await tester.pumpWidget(
-      buildDropdownWithHint(alignment: AlignmentDirectional.topEnd, isExpanded: false),
-    );
-    expect(tester.getTopRight(find.text(hintText, skipOffstage: false)).dx, 428.0);
-    expect(tester.getTopRight(find.text(hintText, skipOffstage: false)).dy, 250.0);
-    // AlignmentDirectional.centerEnd
-    await tester.pumpWidget(
-      buildDropdownWithHint(alignment: AlignmentDirectional.centerEnd, isExpanded: false),
-    );
-    expect(tester.getTopRight(find.text(hintText, skipOffstage: false)).dx, 428.0);
-    expect(tester.getTopRight(find.text(hintText, skipOffstage: false)).dy, 292.0);
-    // AlignmentDirectional.bottomEnd
-    await tester.pumpWidget(
-      buildDropdownWithHint(alignment: AlignmentDirectional.bottomEnd, isExpanded: false),
-    );
-    expect(tester.getTopRight(find.text(hintText, skipOffstage: false)).dx, 428.0);
-    expect(tester.getTopRight(find.text(hintText, skipOffstage: false)).dy, 334.0);
-
-    // DropdownButton with `isExpanded: true`
-    // AlignmentDirectional.centerStart (default)
-    await tester.pumpWidget(
-      buildDropdownWithHint(alignment: AlignmentDirectional.centerStart, isExpanded: true),
-    );
-    expect(tester.getTopLeft(find.text(hintText, skipOffstage: false)).dx, 0.0);
-    expect(tester.getTopLeft(find.text(hintText, skipOffstage: false)).dy, 292.0);
-    // AlignmentDirectional.topStart
-    await tester.pumpWidget(
-      buildDropdownWithHint(alignment: AlignmentDirectional.topStart, isExpanded: true),
-    );
-    expect(tester.getTopLeft(find.text(hintText, skipOffstage: false)).dx, 0.0);
-    expect(tester.getTopLeft(find.text(hintText, skipOffstage: false)).dy, 250.0);
-    // AlignmentDirectional.bottomStart
-    await tester.pumpWidget(
-      buildDropdownWithHint(alignment: AlignmentDirectional.bottomStart, isExpanded: true),
-    );
-    expect(tester.getBottomLeft(find.text(hintText, skipOffstage: false)).dx, 0.0);
-    expect(tester.getBottomLeft(find.text(hintText, skipOffstage: false)).dy, 350.0);
-    // AlignmentDirectional.center
-    await tester.pumpWidget(
-      buildDropdownWithHint(alignment: AlignmentDirectional.center, isExpanded: true),
-    );
-    expect(tester.getCenter(find.text(hintText, skipOffstage: false)).dx, 388.0);
-    expect(tester.getCenter(find.text(hintText, skipOffstage: false)).dy, 300.0);
-    // AlignmentDirectional.topEnd
-    await tester.pumpWidget(
-      buildDropdownWithHint(alignment: AlignmentDirectional.topEnd, isExpanded: true),
-    );
-    expect(tester.getTopRight(find.text(hintText, skipOffstage: false)).dx, 776.0);
-    expect(tester.getTopRight(find.text(hintText, skipOffstage: false)).dy, 250.0);
-    // AlignmentDirectional.centerEnd
-    await tester.pumpWidget(
-      buildDropdownWithHint(alignment: AlignmentDirectional.centerEnd, isExpanded: true),
-    );
-    expect(tester.getTopRight(find.text(hintText, skipOffstage: false)).dx, 776.0);
-    expect(tester.getTopRight(find.text(hintText, skipOffstage: false)).dy, 292.0);
-    // AlignmentDirectional.bottomEnd
-    await tester.pumpWidget(
-      buildDropdownWithHint(alignment: AlignmentDirectional.bottomEnd, isExpanded: true),
-    );
-    expect(tester.getBottomRight(find.text(hintText, skipOffstage: false)).dx, 776.0);
-    expect(tester.getBottomRight(find.text(hintText, skipOffstage: false)).dy, 350.0);
   });
 
   testWidgets('DropdownButton hint alignment with selectedItemBuilder', (
