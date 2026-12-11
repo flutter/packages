@@ -27,6 +27,11 @@ dev_dependencies:
   material_ui: ^1.0.0
   path: ^1.9.1
 
+flutter:
+  shaders:
+    - lib/src/third_party/liquid_glass_renderer/shaders/liquid_glass_geometry_blended.frag
+    - lib/src/third_party/liquid_glass_renderer/shaders/liquid_glass_render.frag
+
 topics:
   - ui
   - widgets
