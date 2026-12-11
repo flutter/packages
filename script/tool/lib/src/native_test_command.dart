@@ -120,8 +120,11 @@ this command.
   Set<String> _xcodeWarningsExceptions = <String>{};
 
   @override
-  bool shouldIgnoreFile(String path) {
-    return isRepoLevelNonCodeImpactingFile(path) || isPackageSupportFile(path);
+  bool shouldIgnoreRepoLevelFile(String path) => isRepoLevelNonCodeImpactingFile(path);
+
+  @override
+  bool shouldIgnorePackageLevelFile(String path) {
+    return isPackageSupportFile(path);
     // It may seem tempting to filter out *.dart, but that would skip critical
     // testing since native integration tests run the full compiled application.
   }

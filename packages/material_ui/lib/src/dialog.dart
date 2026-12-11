@@ -625,6 +625,11 @@ class AlertDialog extends StatelessWidget {
   /// If the [title] is not null but the [content] _is_ null, then an extra 20
   /// pixels of padding is added above the [OverflowBar] to separate the [title]
   /// from the [actions].
+  ///
+  /// If [ThemeData.useMaterial3] is true and there is no [icon], [title], or
+  /// [content], then 24 pixels of padding is added above the [OverflowBar] to
+  /// separate the [actions] from the top edge of the dialog (see
+  /// [actionsPadding]).
   final List<Widget>? actions;
 
   /// Padding around the set of [actions] at the bottom of the dialog.
@@ -636,6 +641,13 @@ class AlertDialog extends StatelessWidget {
   /// [actions] as well.
   ///
   /// If there are no [actions], then no padding will be included.
+  ///
+  /// If null, [DialogThemeData.actionsPadding] is used. If that is also null
+  /// and [ThemeData.useMaterial3] is true, this property defaults to providing
+  /// 24 pixels on the left, right, and bottom of the [actions]. If there is no
+  /// [icon], [title], or [content] above the [actions], then 24 pixels of top
+  /// padding is also provided, so that the [actions] are inset from every edge
+  /// of the dialog.
   ///
   /// <callout-box>
   ///
@@ -885,13 +897,15 @@ class AlertDialog extends StatelessWidget {
 
     if (actions != null) {
       final double spacing = (buttonPadding?.horizontal ?? 16) / 2;
+      final bool isFirst = icon == null && title == null && content == null;
+      final EdgeInsetsGeometry defaultActionsPadding = switch ((theme.useMaterial3, isFirst)) {
+        // With nothing above them, the actions provide the dialog's top inset.
+        (true, true) => defaults.actionsPadding!.add(const EdgeInsets.only(top: 24.0)),
+        (true, false) => defaults.actionsPadding!,
+        (false, _) => defaults.actionsPadding!.add(EdgeInsets.all(spacing)),
+      };
       actionsWidget = Padding(
-        padding:
-            actionsPadding ??
-            dialogTheme.actionsPadding ??
-            (theme.useMaterial3
-                ? defaults.actionsPadding!
-                : defaults.actionsPadding!.add(EdgeInsets.all(spacing))),
+        padding: actionsPadding ?? dialogTheme.actionsPadding ?? defaultActionsPadding,
         child: OverflowBar(
           alignment: actionsAlignment ?? MainAxisAlignment.end,
           spacing: spacing,
