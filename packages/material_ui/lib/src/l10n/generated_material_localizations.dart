@@ -5481,6 +5481,502 @@ class MaterialLocalizationCa extends GlobalMaterialLocalizations {
   String get viewLicensesButtonLabel => 'Mostra les llicències';
 }
 
+/// The translations for Central Kurdish (`ckb`).
+class MaterialLocalizationCkb extends GlobalMaterialLocalizations {
+  /// Create an instance of the translation bundle for Central Kurdish.
+  ///
+  /// For details on the meaning of the arguments, see [GlobalMaterialLocalizations].
+  const MaterialLocalizationCkb({
+    super.localeName = 'ckb',
+    required super.fullYearFormat,
+    required super.compactDateFormat,
+    required super.shortDateFormat,
+    required super.mediumDateFormat,
+    required super.longDateFormat,
+    required super.yearMonthFormat,
+    required super.shortMonthDayFormat,
+    required super.decimalFormat,
+    required super.twoDigitZeroPaddedFormat,
+  });
+
+  @override
+  String get aboutListTileTitleRaw => r'دەربارەی $applicationName';
+
+  @override
+  String get alertDialogLabel => 'ئاگاداری';
+
+  @override
+  String get anteMeridiemAbbreviation => 'پێش نیوەڕۆ';
+
+  @override
+  String get backButtonTooltip => 'دواوە';
+
+  @override
+  String get bottomSheetLabel => 'پەڕەی خوارەوە';
+
+  @override
+  String get calendarModeButtonLabel => 'ئالوگۆڕکردن بۆ ساڵنامە';
+
+  @override
+  String get cancelButtonLabel => 'بەتاڵکردنەوە';
+
+  @override
+  String get clearButtonTooltip => 'سڕینەوەی دەق';
+
+  @override
+  String get closeButtonLabel => 'داخستن';
+
+  @override
+  String get closeButtonTooltip => 'داخستن';
+
+  @override
+  String get collapsedHint => 'فراوانکراو';
+
+  @override
+  String get collapsedIconTapHint => 'فراوانکردن';
+
+  @override
+  String get continueButtonLabel => 'بەردەوام بوون';
+
+  @override
+  String get copyButtonLabel => 'کۆپی';
+
+  @override
+  String get currentDateLabel => 'ئەمڕۆ';
+
+  @override
+  String get cutButtonLabel => 'بڕین';
+
+  @override
+  String get dateHelpText => 'مانگ/ڕۆژ/ساڵ';
+
+  @override
+  String get dateInputLabel => 'نووسینی ڕێکەوت';
+
+  @override
+  String get dateOutOfRangeLabel => 'لە دەرەوەی مەودا.';
+
+  @override
+  String get datePickerHelpText => 'دەسنیشانکردنی ڕێکەوت';
+
+  @override
+  String get dateRangeEndDateSemanticLabelRaw => r'ڕێکەوتی کۆتایی هاتن $fullDate';
+
+  @override
+  String get dateRangeEndLabel => 'ڕێکەوتی کۆتایی هاتن';
+
+  @override
+  String get dateRangePickerHelpText => 'دەسنیشانکردنی مەودا';
+
+  @override
+  String get dateRangeStartDateSemanticLabelRaw => r'ڕێکەوتی دەستپێکردن $fullDate';
+
+  @override
+  String get dateRangeStartLabel => 'ڕێکەوتی دەستپێکردن';
+
+  @override
+  String get dateSeparator => '/';
+
+  @override
+  String get deleteButtonTooltip => 'سڕینەوە';
+
+  @override
+  String get dialModeButtonLabel => 'ئالوگۆڕکردن بۆ دۆخی هەڵبژێرەری دەستیی';
+
+  @override
+  String get dialogLabel => 'گفتوگۆ';
+
+  @override
+  String get drawerLabel => 'پێرستی ڕێنیشاندان';
+
+  @override
+  String get expandedHint => 'داڕمێنراو';
+
+  @override
+  String get expandedIconTapHint => 'داڕمان';
+
+  @override
+  String get expansionTileCollapsedHint => 'دووجار نەرم لێدان بۆ فراوانکردن';
+
+  @override
+  String get expansionTileCollapsedTapHint => 'فراوانکردن بۆ زانیاری زیاتر';
+
+  @override
+  String get expansionTileExpandedHint => 'دووجار نەرم لێدان بۆ داڕمان';
+
+  @override
+  String get expansionTileExpandedTapHint => 'داڕمان';
+
+  @override
+  String get firstPageTooltip => 'لاپەڕەی یەکەم';
+
+  @override
+  String get hideAccountsLabel => 'شاردنەوەی هەژمارەکان';
+
+  @override
+  String get inputDateModeButtonLabel => 'ئالوگۆڕکردن بۆ ئینپوت';
+
+  @override
+  String get inputTimeModeButtonLabel => 'ئالوگۆڕکردن بۆ دۆخی ئینپوتی دەق';
+
+  @override
+  String get invalidDateFormatLabel => 'فۆرماتی نادروست.';
+
+  @override
+  String get invalidDateRangeLabel => 'مەودای نادروست.';
+
+  @override
+  String get invalidTimeLabel => 'کاتێکی دروست بنووسە';
+
+  @override
+  String get keyboardKeyAlt => 'Alt';
+
+  @override
+  String get keyboardKeyAltGraph => 'AltGr';
+
+  @override
+  String get keyboardKeyBackspace => 'Backspace';
+
+  @override
+  String get keyboardKeyCapsLock => 'Caps Lock';
+
+  @override
+  String get keyboardKeyChannelDown => 'کەناڵ بۆ خوارەوە';
+
+  @override
+  String get keyboardKeyChannelUp => 'کەناڵ بۆ سەرەوە';
+
+  @override
+  String get keyboardKeyControl => 'Ctrl';
+
+  @override
+  String get keyboardKeyDelete => 'Del';
+
+  @override
+  String get keyboardKeyEject => 'دەرهێنان';
+
+  @override
+  String get keyboardKeyEnd => 'کۆتایی';
+
+  @override
+  String get keyboardKeyEscape => 'بازدان';
+
+  @override
+  String get keyboardKeyFn => 'Fn';
+
+  @override
+  String get keyboardKeyHome => 'ماڵەوە';
+
+  @override
+  String get keyboardKeyInsert => 'تێکردن';
+
+  @override
+  String get keyboardKeyMeta => 'مێتا';
+
+  @override
+  String get keyboardKeyMetaMacOs => 'Command';
+
+  @override
+  String get keyboardKeyMetaWindows => 'Win';
+
+  @override
+  String get keyboardKeyNumLock => 'قوفڵی ژمارە';
+
+  @override
+  String get keyboardKeyNumpad0 => 'ژمارە 0';
+
+  @override
+  String get keyboardKeyNumpad1 => 'ژمارە 1';
+
+  @override
+  String get keyboardKeyNumpad2 => 'ژمارە 2';
+
+  @override
+  String get keyboardKeyNumpad3 => 'ژمارە 3';
+
+  @override
+  String get keyboardKeyNumpad4 => 'ژمارە 4';
+
+  @override
+  String get keyboardKeyNumpad5 => 'ژمارە 5';
+
+  @override
+  String get keyboardKeyNumpad6 => 'ژمارە 6';
+
+  @override
+  String get keyboardKeyNumpad7 => 'ژمارە 7';
+
+  @override
+  String get keyboardKeyNumpad8 => 'ژمارە 8';
+
+  @override
+  String get keyboardKeyNumpad9 => 'ژمارە 9';
+
+  @override
+  String get keyboardKeyNumpadAdd => 'ژمارە +';
+
+  @override
+  String get keyboardKeyNumpadComma => 'ژمارە ،';
+
+  @override
+  String get keyboardKeyNumpadDecimal => 'ژمارە .';
+
+  @override
+  String get keyboardKeyNumpadDivide => 'ژمارە /';
+
+  @override
+  String get keyboardKeyNumpadEnter => 'ژمارە ئینتەر';
+
+  @override
+  String get keyboardKeyNumpadEqual => 'ژمارە =';
+
+  @override
+  String get keyboardKeyNumpadMultiply => 'ژمارە *';
+
+  @override
+  String get keyboardKeyNumpadParenLeft => 'ژمارە (';
+
+  @override
+  String get keyboardKeyNumpadParenRight => 'ژمارە )';
+
+  @override
+  String get keyboardKeyNumpadSubtract => 'ژمارە -';
+
+  @override
+  String get keyboardKeyPageDown => 'PgDown';
+
+  @override
+  String get keyboardKeyPageUp => 'PgUp';
+
+  @override
+  String get keyboardKeyPower => 'تەزوو';
+
+  @override
+  String get keyboardKeyPowerOff => 'کوژاندنەوەی تەزوو';
+
+  @override
+  String get keyboardKeyPrintScreen => 'چاپکردنی شاشە';
+
+  @override
+  String get keyboardKeyScrollLock => 'قوفڵی سکرۆڵ';
+
+  @override
+  String get keyboardKeySelect => 'دەسنیشانکردن';
+
+  @override
+  String get keyboardKeyShift => 'شیفت';
+
+  @override
+  String get keyboardKeySpace => 'سپەیس';
+
+  @override
+  String get lastPageTooltip => 'لاپەڕەی کۆتا';
+
+  @override
+  String? get licensesPackageDetailTextFew => null;
+
+  @override
+  String? get licensesPackageDetailTextMany => null;
+
+  @override
+  String? get licensesPackageDetailTextOne => '1 مۆڵەت';
+
+  @override
+  String get licensesPackageDetailTextOther => r'$licenseCount مۆڵەت';
+
+  @override
+  String? get licensesPackageDetailTextTwo => null;
+
+  @override
+  String? get licensesPackageDetailTextZero => null;
+
+  @override
+  String get licensesPageTitle => 'مۆڵەتەکان';
+
+  @override
+  String get lookUpButtonLabel => 'گەڕان';
+
+  @override
+  String get menuBarMenuLabel => 'پێرستی شریتی پێرستەکان';
+
+  @override
+  String get menuDismissLabel => 'بەلاوەنانی پێرست';
+
+  @override
+  String get modalBarrierDismissLabel => 'بەلاوەنان';
+
+  @override
+  String get moreButtonTooltip => 'زیاتر';
+
+  @override
+  String get nextMonthTooltip => 'مانگی داهاتوو';
+
+  @override
+  String get nextPageTooltip => 'لاپەڕەی داهاتوو';
+
+  @override
+  String get okButtonLabel => 'باشە';
+
+  @override
+  String get openAppDrawerTooltip => 'کردنەوەی پێرستی ڕێنیشاندەر';
+
+  @override
+  String get pageRowsInfoTitleRaw => r'$firstRow–$lastRow لە $rowCount';
+
+  @override
+  String get pageRowsInfoTitleApproximateRaw => r'$firstRow–$lastRow لە دەربارەی $rowCount';
+
+  @override
+  String get pasteButtonLabel => 'چەسپاندن';
+
+  @override
+  String get popupMenuLabel => 'پێرستی دەرکەوتوو';
+
+  @override
+  String get postMeridiemAbbreviation => 'دوای نیوەڕۆ';
+
+  @override
+  String get previousMonthTooltip => 'مانگی پێشوو';
+
+  @override
+  String get previousPageTooltip => 'لاپەڕەی پێشوو';
+
+  @override
+  String get refreshIndicatorSemanticLabel => 'تازەکردنەوە';
+
+  @override
+  String? get remainingTextFieldCharacterCountFew => null;
+
+  @override
+  String? get remainingTextFieldCharacterCountMany => null;
+
+  @override
+  String? get remainingTextFieldCharacterCountOne => '1 نووسە ماوە';
+
+  @override
+  String get remainingTextFieldCharacterCountOther => r'$remainingCount نووسە ماوە';
+
+  @override
+  String? get remainingTextFieldCharacterCountTwo => null;
+
+  @override
+  String? get remainingTextFieldCharacterCountZero => null;
+
+  @override
+  String get reorderItemDown => 'گواستنەوە بۆ خوارەوە';
+
+  @override
+  String get reorderItemLeft => 'گواستنەوە بۆ لای چەپ';
+
+  @override
+  String get reorderItemRight => 'گواستنەوە بۆ لای ڕاست';
+
+  @override
+  String get reorderItemToEnd => 'گواستنەوە بۆ کۆتایی';
+
+  @override
+  String get reorderItemToStart => 'گواستنەوە بۆ سەرەتا';
+
+  @override
+  String get reorderItemUp => 'گواستنەوە بۆ سەرەوە';
+
+  @override
+  String get rowsPerPageTitle => 'ڕیز بەگوێرەی لاپەڕە:';
+
+  @override
+  String get saveButtonLabel => 'هەڵگرتن';
+
+  @override
+  String get scanTextButtonLabel => 'سکانکردنی دەق';
+
+  @override
+  String get scrimLabel => 'پەردەی تاریک';
+
+  @override
+  String get scrimOnTapHintRaw => r'داخستنی$modalRouteContentName';
+
+  @override
+  ScriptCategory get scriptCategory => ScriptCategory.tall;
+
+  @override
+  String get searchFieldLabel => 'گەڕان';
+
+  @override
+  String get searchWebButtonLabel => 'گەڕانی وێب';
+
+  @override
+  String get selectAllButtonLabel => 'دەسنیشانکردنی هەموو';
+
+  @override
+  String get selectYearSemanticsLabel => 'دەسنیشانکردنی ساڵ';
+
+  @override
+  String get selectedDateLabel => 'دەسنیشانکراو';
+
+  @override
+  String? get selectedRowCountTitleFew => null;
+
+  @override
+  String? get selectedRowCountTitleMany => null;
+
+  @override
+  String? get selectedRowCountTitleOne => '1 بڕگە دەسنیشانکراوە';
+
+  @override
+  String get selectedRowCountTitleOther => r'$selectedRowCount بڕگە دەسنیشانکراون';
+
+  @override
+  String? get selectedRowCountTitleTwo => null;
+
+  @override
+  String? get selectedRowCountTitleZero => null;
+
+  @override
+  String get shareButtonLabel => 'هاوبەشکردن';
+
+  @override
+  String get showAccountsLabel => 'پیشاندانی هەژمارەکان';
+
+  @override
+  String get showMenuTooltip => 'نیشاندانی پێرست';
+
+  @override
+  String get signedInLabel => 'چووەتە ژوورەوە';
+
+  @override
+  String get tabLabelRaw => r'خشتەبەندی $tabIndex لە$tabCount';
+
+  @override
+  TimeOfDayFormat get timeOfDayFormatRaw => TimeOfDayFormat.h_colon_mm_space_a;
+
+  @override
+  String get timePickerDialHelpText => 'دەسنیشانکردنی کات';
+
+  @override
+  String get timePickerHourLabel => 'کاتژمێر';
+
+  @override
+  String get timePickerHourModeAnnouncement => 'دەسنیشانکردنی کاتژمێرەکان';
+
+  @override
+  String get timePickerInputHelpText => 'نووسینی کات';
+
+  @override
+  String get timePickerMinuteLabel => 'خولەک';
+
+  @override
+  String get timePickerMinuteModeAnnouncement => 'دەسنیشانکردنی خولەکەکان';
+
+  @override
+  String get unspecifiedDate => 'ڕێکەوت';
+
+  @override
+  String get unspecifiedDateRange => 'مەودای ڕێکەوت';
+
+  @override
+  String get viewLicensesButtonLabel => 'بینینی مۆڵەتەکان';
+}
+
 /// The translations for Czech (`cs`).
 class MaterialLocalizationCs extends GlobalMaterialLocalizations {
   /// Create an instance of the translation bundle for Czech.
@@ -7482,51 +7978,6 @@ class MaterialLocalizationDeCh extends MaterialLocalizationDe {
     required super.decimalFormat,
     required super.twoDigitZeroPaddedFormat,
   });
-
-  @override
-  String get timePickerDialHelpText => 'UHRZEIT AUSWÄHLEN';
-
-  @override
-  String get timePickerInputHelpText => 'ZEIT EINGEBEN';
-
-  @override
-  String get invalidTimeLabel => 'Gib eine gültige Uhrzeit ein';
-
-  @override
-  String get dateRangePickerHelpText => 'ZEITRAUM AUSWÄHLEN';
-
-  @override
-  String get datePickerHelpText => 'DATUM AUSWÄHLEN';
-
-  @override
-  String get saveButtonLabel => 'SPEICHERN';
-
-  @override
-  String get dateOutOfRangeLabel => 'Ausserhalb des Zeitraums.';
-
-  @override
-  String get closeButtonTooltip => 'Schliessen';
-
-  @override
-  String get firstPageTooltip => 'First page';
-
-  @override
-  String get lastPageTooltip => 'Last page';
-
-  @override
-  String get cancelButtonLabel => 'ABBRECHEN';
-
-  @override
-  String get closeButtonLabel => 'SCHLIEẞEN';
-
-  @override
-  String get continueButtonLabel => 'WEITER';
-
-  @override
-  String get viewLicensesButtonLabel => 'LIZENZEN ANZEIGEN';
-
-  @override
-  String get modalBarrierDismissLabel => 'Schliessen';
 }
 
 /// The translations for Modern Greek (`el`).
@@ -9544,7 +9995,7 @@ class MaterialLocalizationEs extends GlobalMaterialLocalizations {
   String get licensesPageTitle => 'Licencias';
 
   @override
-  String get lookUpButtonLabel => 'Buscador visual';
+  String get lookUpButtonLabel => 'Consultar';
 
   @override
   String get menuBarMenuLabel => 'Menú de la barra de menú';
@@ -9749,9 +10200,6 @@ class MaterialLocalizationEs419 extends MaterialLocalizationEs {
   String get scanTextButtonLabel => 'Analizar texto';
 
   @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
-
-  @override
   String get menuDismissLabel => 'Descartar menú';
 
   @override
@@ -9937,9 +10385,6 @@ class MaterialLocalizationEsAr extends MaterialLocalizationEs {
 
   @override
   String get scanTextButtonLabel => 'Analizar texto';
-
-  @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
 
   @override
   String get menuDismissLabel => 'Descartar menú';
@@ -10129,9 +10574,6 @@ class MaterialLocalizationEsBo extends MaterialLocalizationEs {
   String get scanTextButtonLabel => 'Analizar texto';
 
   @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
-
-  @override
   String get menuDismissLabel => 'Descartar menú';
 
   @override
@@ -10317,9 +10759,6 @@ class MaterialLocalizationEsCl extends MaterialLocalizationEs {
 
   @override
   String get scanTextButtonLabel => 'Analizar texto';
-
-  @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
 
   @override
   String get menuDismissLabel => 'Descartar menú';
@@ -10509,9 +10948,6 @@ class MaterialLocalizationEsCo extends MaterialLocalizationEs {
   String get scanTextButtonLabel => 'Analizar texto';
 
   @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
-
-  @override
   String get menuDismissLabel => 'Descartar menú';
 
   @override
@@ -10697,9 +11133,6 @@ class MaterialLocalizationEsCr extends MaterialLocalizationEs {
 
   @override
   String get scanTextButtonLabel => 'Analizar texto';
-
-  @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
 
   @override
   String get menuDismissLabel => 'Descartar menú';
@@ -10889,9 +11322,6 @@ class MaterialLocalizationEsDo extends MaterialLocalizationEs {
   String get scanTextButtonLabel => 'Analizar texto';
 
   @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
-
-  @override
   String get menuDismissLabel => 'Descartar menú';
 
   @override
@@ -11077,9 +11507,6 @@ class MaterialLocalizationEsEc extends MaterialLocalizationEs {
 
   @override
   String get scanTextButtonLabel => 'Analizar texto';
-
-  @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
 
   @override
   String get menuDismissLabel => 'Descartar menú';
@@ -11269,9 +11696,6 @@ class MaterialLocalizationEsGt extends MaterialLocalizationEs {
   String get scanTextButtonLabel => 'Analizar texto';
 
   @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
-
-  @override
   String get menuDismissLabel => 'Descartar menú';
 
   @override
@@ -11457,9 +11881,6 @@ class MaterialLocalizationEsHn extends MaterialLocalizationEs {
 
   @override
   String get scanTextButtonLabel => 'Analizar texto';
-
-  @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
 
   @override
   String get menuDismissLabel => 'Descartar menú';
@@ -11649,9 +12070,6 @@ class MaterialLocalizationEsMx extends MaterialLocalizationEs {
   String get scanTextButtonLabel => 'Analizar texto';
 
   @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
-
-  @override
   String get menuDismissLabel => 'Descartar menú';
 
   @override
@@ -11837,9 +12255,6 @@ class MaterialLocalizationEsNi extends MaterialLocalizationEs {
 
   @override
   String get scanTextButtonLabel => 'Analizar texto';
-
-  @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
 
   @override
   String get menuDismissLabel => 'Descartar menú';
@@ -12029,9 +12444,6 @@ class MaterialLocalizationEsPa extends MaterialLocalizationEs {
   String get scanTextButtonLabel => 'Analizar texto';
 
   @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
-
-  @override
   String get menuDismissLabel => 'Descartar menú';
 
   @override
@@ -12217,9 +12629,6 @@ class MaterialLocalizationEsPe extends MaterialLocalizationEs {
 
   @override
   String get scanTextButtonLabel => 'Analizar texto';
-
-  @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
 
   @override
   String get menuDismissLabel => 'Descartar menú';
@@ -12409,9 +12818,6 @@ class MaterialLocalizationEsPr extends MaterialLocalizationEs {
   String get scanTextButtonLabel => 'Analizar texto';
 
   @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
-
-  @override
   String get menuDismissLabel => 'Descartar menú';
 
   @override
@@ -12597,9 +13003,6 @@ class MaterialLocalizationEsPy extends MaterialLocalizationEs {
 
   @override
   String get scanTextButtonLabel => 'Analizar texto';
-
-  @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
 
   @override
   String get menuDismissLabel => 'Descartar menú';
@@ -12789,9 +13192,6 @@ class MaterialLocalizationEsSv extends MaterialLocalizationEs {
   String get scanTextButtonLabel => 'Analizar texto';
 
   @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
-
-  @override
   String get menuDismissLabel => 'Descartar menú';
 
   @override
@@ -12977,9 +13377,6 @@ class MaterialLocalizationEsUs extends MaterialLocalizationEs {
 
   @override
   String get scanTextButtonLabel => 'Analizar texto';
-
-  @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
 
   @override
   String get menuDismissLabel => 'Descartar menú';
@@ -13172,9 +13569,6 @@ class MaterialLocalizationEsUy extends MaterialLocalizationEs {
   String get scanTextButtonLabel => 'Analizar texto';
 
   @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
-
-  @override
   String get menuDismissLabel => 'Descartar menú';
 
   @override
@@ -13360,9 +13754,6 @@ class MaterialLocalizationEsVe extends MaterialLocalizationEs {
 
   @override
   String get scanTextButtonLabel => 'Analizar texto';
-
-  @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
 
   @override
   String get menuDismissLabel => 'Descartar menú';
@@ -41005,6 +41396,502 @@ class MaterialLocalizationTe extends GlobalMaterialLocalizations {
   String get viewLicensesButtonLabel => 'లైసెన్స్‌లను చూడండి';
 }
 
+/// The translations for Tajik (`tg`).
+class MaterialLocalizationTg extends GlobalMaterialLocalizations {
+  /// Create an instance of the translation bundle for Tajik.
+  ///
+  /// For details on the meaning of the arguments, see [GlobalMaterialLocalizations].
+  const MaterialLocalizationTg({
+    super.localeName = 'tg',
+    required super.fullYearFormat,
+    required super.compactDateFormat,
+    required super.shortDateFormat,
+    required super.mediumDateFormat,
+    required super.longDateFormat,
+    required super.yearMonthFormat,
+    required super.shortMonthDayFormat,
+    required super.decimalFormat,
+    required super.twoDigitZeroPaddedFormat,
+  });
+
+  @override
+  String get aboutListTileTitleRaw => r'Дар бораи $applicationName';
+
+  @override
+  String get alertDialogLabel => 'Огоҳӣ';
+
+  @override
+  String get anteMeridiemAbbreviation => 'то нисфирӯзӣ';
+
+  @override
+  String get backButtonTooltip => 'Ба қафо';
+
+  @override
+  String get bottomSheetLabel => 'Саҳифаи поёнӣ';
+
+  @override
+  String get calendarModeButtonLabel => 'Ба тақвим гузаштан';
+
+  @override
+  String get cancelButtonLabel => 'Бекор кардан';
+
+  @override
+  String get clearButtonTooltip => 'Тоза кардани матн';
+
+  @override
+  String get closeButtonLabel => 'Пӯшидан';
+
+  @override
+  String get closeButtonTooltip => 'Пӯшидан';
+
+  @override
+  String get collapsedHint => 'Кушода шуд';
+
+  @override
+  String get collapsedIconTapHint => 'Кушодан';
+
+  @override
+  String get continueButtonLabel => 'Давом додан';
+
+  @override
+  String get copyButtonLabel => 'Нусхабардорӣ';
+
+  @override
+  String get currentDateLabel => 'Имрӯз';
+
+  @override
+  String get cutButtonLabel => 'Буриш';
+
+  @override
+  String get dateHelpText => 'мм/рр/сссс';
+
+  @override
+  String get dateInputLabel => 'Санаро ворид кунед';
+
+  @override
+  String get dateOutOfRangeLabel => 'Берун аз фосила.';
+
+  @override
+  String get datePickerHelpText => 'Санаро интихоб кунед';
+
+  @override
+  String get dateRangeEndDateSemanticLabelRaw => r'Санаи анҷом $fullDate';
+
+  @override
+  String get dateRangeEndLabel => 'Санаи анҷом';
+
+  @override
+  String get dateRangePickerHelpText => 'Фосиларо интихоб кунед';
+
+  @override
+  String get dateRangeStartDateSemanticLabelRaw => r'Санаи оғоз $fullDate';
+
+  @override
+  String get dateRangeStartLabel => 'Санаи оғоз';
+
+  @override
+  String get dateSeparator => '/';
+
+  @override
+  String get deleteButtonTooltip => 'Нест кардан';
+
+  @override
+  String get dialModeButtonLabel => 'Ба реҷаи рақамчинӣ гузаштан';
+
+  @override
+  String get dialogLabel => 'Мусоҳиба';
+
+  @override
+  String get drawerLabel => 'Менюи навигатсионӣ';
+
+  @override
+  String get expandedHint => 'Пӯшида шуд';
+
+  @override
+  String get expandedIconTapHint => 'Пӯшидан';
+
+  @override
+  String get expansionTileCollapsedHint => 'барои кушодан ду маротиба пахш кунед';
+
+  @override
+  String get expansionTileCollapsedTapHint => 'Барои тафсилоти бештар кушоед';
+
+  @override
+  String get expansionTileExpandedHint => 'барои пӯшидан ду маротиба пахш кунед';
+
+  @override
+  String get expansionTileExpandedTapHint => 'Пӯшидан';
+
+  @override
+  String get firstPageTooltip => 'Саҳифаи якум';
+
+  @override
+  String get hideAccountsLabel => 'Пинҳонкунии аккаунтҳо';
+
+  @override
+  String get inputDateModeButtonLabel => 'Ба воридкунӣ гузаштан';
+
+  @override
+  String get inputTimeModeButtonLabel => 'Ба реҷаи воридкунии матн гузаштан';
+
+  @override
+  String get invalidDateFormatLabel => 'Шакли нодуруст.';
+
+  @override
+  String get invalidDateRangeLabel => 'Фосилаи нодуруст.';
+
+  @override
+  String get invalidTimeLabel => 'Санаи дурустро ворид кунед';
+
+  @override
+  String get keyboardKeyAlt => 'Alt';
+
+  @override
+  String get keyboardKeyAltGraph => 'AltGr';
+
+  @override
+  String get keyboardKeyBackspace => 'Backspace';
+
+  @override
+  String get keyboardKeyCapsLock => 'Caps Lock';
+
+  @override
+  String get keyboardKeyChannelDown => 'Channel Down';
+
+  @override
+  String get keyboardKeyChannelUp => 'Channel Up';
+
+  @override
+  String get keyboardKeyControl => 'Ctrl';
+
+  @override
+  String get keyboardKeyDelete => 'Del';
+
+  @override
+  String get keyboardKeyEject => 'Eject';
+
+  @override
+  String get keyboardKeyEnd => 'End';
+
+  @override
+  String get keyboardKeyEscape => 'Esc';
+
+  @override
+  String get keyboardKeyFn => 'Fn';
+
+  @override
+  String get keyboardKeyHome => 'Home';
+
+  @override
+  String get keyboardKeyInsert => 'Insert';
+
+  @override
+  String get keyboardKeyMeta => 'Meta';
+
+  @override
+  String get keyboardKeyMetaMacOs => 'Command';
+
+  @override
+  String get keyboardKeyMetaWindows => 'Win';
+
+  @override
+  String get keyboardKeyNumLock => 'Num Lock';
+
+  @override
+  String get keyboardKeyNumpad0 => 'Num 0';
+
+  @override
+  String get keyboardKeyNumpad1 => 'Num 1';
+
+  @override
+  String get keyboardKeyNumpad2 => 'Num 2';
+
+  @override
+  String get keyboardKeyNumpad3 => 'Num 3';
+
+  @override
+  String get keyboardKeyNumpad4 => 'Num 4';
+
+  @override
+  String get keyboardKeyNumpad5 => 'Num 5';
+
+  @override
+  String get keyboardKeyNumpad6 => 'Num 6';
+
+  @override
+  String get keyboardKeyNumpad7 => 'Num 7';
+
+  @override
+  String get keyboardKeyNumpad8 => 'Num 8';
+
+  @override
+  String get keyboardKeyNumpad9 => 'Num 9';
+
+  @override
+  String get keyboardKeyNumpadAdd => 'Num +';
+
+  @override
+  String get keyboardKeyNumpadComma => 'Num ,';
+
+  @override
+  String get keyboardKeyNumpadDecimal => 'Num .';
+
+  @override
+  String get keyboardKeyNumpadDivide => 'Num /';
+
+  @override
+  String get keyboardKeyNumpadEnter => 'Num Enter';
+
+  @override
+  String get keyboardKeyNumpadEqual => 'Num =';
+
+  @override
+  String get keyboardKeyNumpadMultiply => 'Num *';
+
+  @override
+  String get keyboardKeyNumpadParenLeft => 'Num (';
+
+  @override
+  String get keyboardKeyNumpadParenRight => 'Num )';
+
+  @override
+  String get keyboardKeyNumpadSubtract => 'Num -';
+
+  @override
+  String get keyboardKeyPageDown => 'PgDown';
+
+  @override
+  String get keyboardKeyPageUp => 'PgUp';
+
+  @override
+  String get keyboardKeyPower => 'Power';
+
+  @override
+  String get keyboardKeyPowerOff => 'Power Off';
+
+  @override
+  String get keyboardKeyPrintScreen => 'Print Screen';
+
+  @override
+  String get keyboardKeyScrollLock => 'Scroll Lock';
+
+  @override
+  String get keyboardKeySelect => 'Select';
+
+  @override
+  String get keyboardKeyShift => 'Shift';
+
+  @override
+  String get keyboardKeySpace => 'Space';
+
+  @override
+  String get lastPageTooltip => 'Саҳифаи охирон';
+
+  @override
+  String? get licensesPackageDetailTextFew => null;
+
+  @override
+  String? get licensesPackageDetailTextMany => null;
+
+  @override
+  String? get licensesPackageDetailTextOne => '1 иҷозатнома';
+
+  @override
+  String get licensesPackageDetailTextOther => r'$licenseCount иҷозатномаҳо';
+
+  @override
+  String? get licensesPackageDetailTextTwo => null;
+
+  @override
+  String? get licensesPackageDetailTextZero => null;
+
+  @override
+  String get licensesPageTitle => 'Иҷозатномаҳо';
+
+  @override
+  String get lookUpButtonLabel => 'Ҷустҷӯкунӣ';
+
+  @override
+  String get menuBarMenuLabel => 'Менюи сатри меню';
+
+  @override
+  String get menuDismissLabel => 'Рад кардани меню';
+
+  @override
+  String get modalBarrierDismissLabel => 'Рад кардан';
+
+  @override
+  String get moreButtonTooltip => 'Бештар';
+
+  @override
+  String get nextMonthTooltip => 'Моҳи оянда';
+
+  @override
+  String get nextPageTooltip => 'Саҳифаи навбатӣ';
+
+  @override
+  String get okButtonLabel => 'ОК';
+
+  @override
+  String get openAppDrawerTooltip => 'Кушодани менюи навигатсия';
+
+  @override
+  String get pageRowsInfoTitleRaw => r'$firstRow–$lastRow аз $rowCount';
+
+  @override
+  String get pageRowsInfoTitleApproximateRaw => r'$firstRow–$lastRow аз тахминан $rowCount';
+
+  @override
+  String get pasteButtonLabel => 'Гузоштан';
+
+  @override
+  String get popupMenuLabel => 'Менюи кушодашаванда';
+
+  @override
+  String get postMeridiemAbbreviation => 'баъди нисфирӯзӣ';
+
+  @override
+  String get previousMonthTooltip => 'Моҳи гузашта';
+
+  @override
+  String get previousPageTooltip => 'Саҳифаи қаблӣ';
+
+  @override
+  String get refreshIndicatorSemanticLabel => 'Таҷдид';
+
+  @override
+  String? get remainingTextFieldCharacterCountFew => null;
+
+  @override
+  String? get remainingTextFieldCharacterCountMany => null;
+
+  @override
+  String? get remainingTextFieldCharacterCountOne => '1 аломати боқимонда';
+
+  @override
+  String get remainingTextFieldCharacterCountOther => r'$remainingCount аломати боқимонда';
+
+  @override
+  String? get remainingTextFieldCharacterCountTwo => null;
+
+  @override
+  String? get remainingTextFieldCharacterCountZero => null;
+
+  @override
+  String get reorderItemDown => 'Ба поён кӯчонидан';
+
+  @override
+  String get reorderItemLeft => 'Ба чап кӯчонидан';
+
+  @override
+  String get reorderItemRight => 'Ба рост кӯчонидан';
+
+  @override
+  String get reorderItemToEnd => 'Барои анҷом ҳаракат диҳед';
+
+  @override
+  String get reorderItemToStart => 'Барои оғоз ҳаракат диҳед';
+
+  @override
+  String get reorderItemUp => 'Кӯчонидан';
+
+  @override
+  String get rowsPerPageTitle => 'Сатрҳо дар як саҳифа:';
+
+  @override
+  String get saveButtonLabel => 'Захира кардан';
+
+  @override
+  String get scanTextButtonLabel => 'Скан кардани матн';
+
+  @override
+  String get scrimLabel => 'Парда';
+
+  @override
+  String get scrimOnTapHintRaw => r'Пӯшидани $modalRouteContentName';
+
+  @override
+  ScriptCategory get scriptCategory => ScriptCategory.englishLike;
+
+  @override
+  String get searchFieldLabel => 'Ҷустуҷӯ';
+
+  @override
+  String get searchWebButtonLabel => 'Ҷустуҷӯи Веб';
+
+  @override
+  String get selectAllButtonLabel => 'Ҳамаро интихоб кардан';
+
+  @override
+  String get selectYearSemanticsLabel => 'Интихоб кардани сол';
+
+  @override
+  String get selectedDateLabel => 'Интихобшуда';
+
+  @override
+  String? get selectedRowCountTitleFew => null;
+
+  @override
+  String? get selectedRowCountTitleMany => null;
+
+  @override
+  String? get selectedRowCountTitleOne => '1 ҷузъ интихоб гардид';
+
+  @override
+  String get selectedRowCountTitleOther => r'$selectedRowCount ҷузъҳо интихоб гардиданд';
+
+  @override
+  String? get selectedRowCountTitleTwo => null;
+
+  @override
+  String? get selectedRowCountTitleZero => null;
+
+  @override
+  String get shareButtonLabel => 'Мубодила кардан';
+
+  @override
+  String get showAccountsLabel => 'Нишон додани аккаунтҳо';
+
+  @override
+  String get showMenuTooltip => 'Нишон додани меню';
+
+  @override
+  String get signedInLabel => 'Воридшуда';
+
+  @override
+  String get tabLabelRaw => r'Варақаи $tabIndex аз $tabCount';
+
+  @override
+  TimeOfDayFormat get timeOfDayFormatRaw => TimeOfDayFormat.HH_colon_mm;
+
+  @override
+  String get timePickerDialHelpText => 'Вақтро интихоб кардан';
+
+  @override
+  String get timePickerHourLabel => 'Соат';
+
+  @override
+  String get timePickerHourModeAnnouncement => 'Интихоб кардани соатҳо';
+
+  @override
+  String get timePickerInputHelpText => 'Ворид кардани сана';
+
+  @override
+  String get timePickerMinuteLabel => 'Дақиқа';
+
+  @override
+  String get timePickerMinuteModeAnnouncement => 'Интихоб кардани дақиқаҳо';
+
+  @override
+  String get unspecifiedDate => 'Таърихи рӯз';
+
+  @override
+  String get unspecifiedDateRange => 'Фосилаи сана';
+
+  @override
+  String get viewLicensesButtonLabel => 'Дидани иҷозатномаҳо';
+}
+
 /// The translations for Thai (`th`).
 class MaterialLocalizationTh extends GlobalMaterialLocalizations {
   /// Create an instance of the translation bundle for Thai.
@@ -45004,7 +45891,7 @@ class MaterialLocalizationZh extends GlobalMaterialLocalizations {
   String get backButtonTooltip => '返回';
 
   @override
-  String get bottomSheetLabel => '底部动作条';
+  String get bottomSheetLabel => '底栏';
 
   @override
   String get calendarModeButtonLabel => '切换到日历模式';
@@ -46529,6 +47416,7 @@ final Set<String> kMaterialSupportedLanguages = HashSet<String>.from(const <Stri
   'bo', // Tibetan
   'bs', // Bosnian
   'ca', // Catalan Valencian
+  'ckb', // Central Kurdish
   'cs', // Czech
   'cy', // Welsh
   'da', // Danish
@@ -46590,6 +47478,7 @@ final Set<String> kMaterialSupportedLanguages = HashSet<String>.from(const <Stri
   'sw', // Swahili
   'ta', // Tamil
   'te', // Telugu
+  'tg', // Tajik
   'th', // Thai
   'tl', // Tagalog
   'tr', // Turkish
@@ -46623,6 +47512,7 @@ final Set<String> kMaterialSupportedLanguages = HashSet<String>.from(const <Stri
 ///  * `bo` - Tibetan
 ///  * `bs` - Bosnian
 ///  * `ca` - Catalan Valencian
+///  * `ckb` - Central Kurdish
 ///  * `cs` - Czech
 ///  * `cy` - Welsh
 ///  * `da` - Danish
@@ -46684,6 +47574,7 @@ final Set<String> kMaterialSupportedLanguages = HashSet<String>.from(const <Stri
 ///  * `sw` - Swahili
 ///  * `ta` - Tamil
 ///  * `te` - Telugu
+///  * `tg` - Tajik
 ///  * `th` - Thai
 ///  * `tl` - Tagalog
 ///  * `tr` - Turkish
@@ -46733,6 +47624,8 @@ GlobalMaterialLocalizations? getMaterialTranslation(
       return MaterialLocalizationBs(fullYearFormat: fullYearFormat, compactDateFormat: compactDateFormat, shortDateFormat: shortDateFormat, mediumDateFormat: mediumDateFormat, longDateFormat: longDateFormat, yearMonthFormat: yearMonthFormat, shortMonthDayFormat: shortMonthDayFormat, decimalFormat: decimalFormat, twoDigitZeroPaddedFormat: twoDigitZeroPaddedFormat);
     case 'ca':
       return MaterialLocalizationCa(fullYearFormat: fullYearFormat, compactDateFormat: compactDateFormat, shortDateFormat: shortDateFormat, mediumDateFormat: mediumDateFormat, longDateFormat: longDateFormat, yearMonthFormat: yearMonthFormat, shortMonthDayFormat: shortMonthDayFormat, decimalFormat: decimalFormat, twoDigitZeroPaddedFormat: twoDigitZeroPaddedFormat);
+    case 'ckb':
+      return MaterialLocalizationCkb(fullYearFormat: fullYearFormat, compactDateFormat: compactDateFormat, shortDateFormat: shortDateFormat, mediumDateFormat: mediumDateFormat, longDateFormat: longDateFormat, yearMonthFormat: yearMonthFormat, shortMonthDayFormat: shortMonthDayFormat, decimalFormat: decimalFormat, twoDigitZeroPaddedFormat: twoDigitZeroPaddedFormat);
     case 'cs':
       return MaterialLocalizationCs(fullYearFormat: fullYearFormat, compactDateFormat: compactDateFormat, shortDateFormat: shortDateFormat, mediumDateFormat: mediumDateFormat, longDateFormat: longDateFormat, yearMonthFormat: yearMonthFormat, shortMonthDayFormat: shortMonthDayFormat, decimalFormat: decimalFormat, twoDigitZeroPaddedFormat: twoDigitZeroPaddedFormat);
     case 'cy':
@@ -46941,6 +47834,8 @@ GlobalMaterialLocalizations? getMaterialTranslation(
       return MaterialLocalizationTa(fullYearFormat: fullYearFormat, compactDateFormat: compactDateFormat, shortDateFormat: shortDateFormat, mediumDateFormat: mediumDateFormat, longDateFormat: longDateFormat, yearMonthFormat: yearMonthFormat, shortMonthDayFormat: shortMonthDayFormat, decimalFormat: decimalFormat, twoDigitZeroPaddedFormat: twoDigitZeroPaddedFormat);
     case 'te':
       return MaterialLocalizationTe(fullYearFormat: fullYearFormat, compactDateFormat: compactDateFormat, shortDateFormat: shortDateFormat, mediumDateFormat: mediumDateFormat, longDateFormat: longDateFormat, yearMonthFormat: yearMonthFormat, shortMonthDayFormat: shortMonthDayFormat, decimalFormat: decimalFormat, twoDigitZeroPaddedFormat: twoDigitZeroPaddedFormat);
+    case 'tg':
+      return MaterialLocalizationTg(fullYearFormat: fullYearFormat, compactDateFormat: compactDateFormat, shortDateFormat: shortDateFormat, mediumDateFormat: mediumDateFormat, longDateFormat: longDateFormat, yearMonthFormat: yearMonthFormat, shortMonthDayFormat: shortMonthDayFormat, decimalFormat: decimalFormat, twoDigitZeroPaddedFormat: twoDigitZeroPaddedFormat);
     case 'th':
       return MaterialLocalizationTh(fullYearFormat: fullYearFormat, compactDateFormat: compactDateFormat, shortDateFormat: shortDateFormat, mediumDateFormat: mediumDateFormat, longDateFormat: longDateFormat, yearMonthFormat: yearMonthFormat, shortMonthDayFormat: shortMonthDayFormat, decimalFormat: decimalFormat, twoDigitZeroPaddedFormat: twoDigitZeroPaddedFormat);
     case 'tl':

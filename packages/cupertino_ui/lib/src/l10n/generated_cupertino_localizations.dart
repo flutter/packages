@@ -2116,6 +2116,196 @@ class CupertinoLocalizationCa extends GlobalCupertinoLocalizations {
   String get todayLabel => 'Avui';
 }
 
+/// The translations for Central Kurdish (`ckb`).
+class CupertinoLocalizationCkb extends GlobalCupertinoLocalizations {
+  /// Create an instance of the translation bundle for Central Kurdish.
+  ///
+  /// For details on the meaning of the arguments, see [GlobalCupertinoLocalizations].
+  const CupertinoLocalizationCkb({
+    super.localeName = 'ckb',
+    required super.fullYearFormat,
+    required super.dayFormat,
+    required super.weekdayFormat,
+    required super.mediumDateFormat,
+    required super.singleDigitHourFormat,
+    required super.singleDigitMinuteFormat,
+    required super.doubleDigitMinuteFormat,
+    required super.singleDigitSecondFormat,
+    required super.decimalFormat,
+  });
+
+  @override
+  String get alertDialogLabel => 'ئاگاداری';
+
+  @override
+  String get anteMeridiemAbbreviation => 'پێش نیوەڕۆ';
+
+  @override
+  String get backButtonLabel => 'دواوە';
+
+  @override
+  String get cancelButtonLabel => 'بەتاڵکردنەوە';
+
+  @override
+  String get clearButtonLabel => 'پاککردنەوە';
+
+  @override
+  String get collapsedHint => 'فراوانکراو';
+
+  @override
+  String get copyButtonLabel => 'کۆپی';
+
+  @override
+  String get cutButtonLabel => 'بڕین';
+
+  @override
+  String get datePickerDateOrderString => 'dmy';
+
+  @override
+  String get datePickerDateTimeOrderString => 'date_time_dayPeriod';
+
+  @override
+  String? get datePickerHourSemanticsLabelFew => null;
+
+  @override
+  String? get datePickerHourSemanticsLabelMany => null;
+
+  @override
+  String? get datePickerHourSemanticsLabelOne => r'کاتژمێر$hour';
+
+  @override
+  String get datePickerHourSemanticsLabelOther => r'کاتژمێر$hour';
+
+  @override
+  String? get datePickerHourSemanticsLabelTwo => null;
+
+  @override
+  String? get datePickerHourSemanticsLabelZero => null;
+
+  @override
+  String? get datePickerMinuteSemanticsLabelFew => null;
+
+  @override
+  String? get datePickerMinuteSemanticsLabelMany => null;
+
+  @override
+  String? get datePickerMinuteSemanticsLabelOne => '1 خولەک';
+
+  @override
+  String get datePickerMinuteSemanticsLabelOther => r'$minute خولەک';
+
+  @override
+  String? get datePickerMinuteSemanticsLabelTwo => null;
+
+  @override
+  String? get datePickerMinuteSemanticsLabelZero => null;
+
+  @override
+  String get expandedHint => 'داڕمێنراو';
+
+  @override
+  String get expansionTileCollapsedHint => 'دووجار نەرم لێدان بۆ فراوانکردن';
+
+  @override
+  String get expansionTileCollapsedTapHint => 'فراوانکردن بۆ زانیاری زیاتر';
+
+  @override
+  String get expansionTileExpandedHint => 'دووجار نەرم لێدان بۆ داڕمان';
+
+  @override
+  String get expansionTileExpandedTapHint => 'داڕمان';
+
+  @override
+  String get lookUpButtonLabel => 'گەڕان';
+
+  @override
+  String get menuDismissLabel => 'بەلاوەنانی پێرست';
+
+  @override
+  String get modalBarrierDismissLabel => 'بەلاوەنان';
+
+  @override
+  String get noSpellCheckReplacementsLabel => 'هیچ جێگرەوەیەک نەدۆزرایەوە';
+
+  @override
+  String get pasteButtonLabel => 'چەسپاندن';
+
+  @override
+  String get postMeridiemAbbreviation => 'دوای نیوەڕۆ';
+
+  @override
+  String get searchTextFieldPlaceholderLabel => 'گەڕان';
+
+  @override
+  String get searchWebButtonLabel => 'گەڕانی وێب';
+
+  @override
+  String get selectAllButtonLabel => 'دەسنیشانکردنی هەموو';
+
+  @override
+  String get shareButtonLabel => 'هاوبەشکردن...';
+
+  @override
+  String get tabSemanticsLabelRaw => r'خشتەبەندی $tabIndex لە$tabCount';
+
+  @override
+  String? get timerPickerHourLabelFew => null;
+
+  @override
+  String? get timerPickerHourLabelMany => null;
+
+  @override
+  String? get timerPickerHourLabelOne => 'کاتژمێر';
+
+  @override
+  String get timerPickerHourLabelOther => 'کاتژمێر';
+
+  @override
+  String? get timerPickerHourLabelTwo => null;
+
+  @override
+  String? get timerPickerHourLabelZero => null;
+
+  @override
+  String? get timerPickerMinuteLabelFew => null;
+
+  @override
+  String? get timerPickerMinuteLabelMany => null;
+
+  @override
+  String? get timerPickerMinuteLabelOne => 'خولەک';
+
+  @override
+  String get timerPickerMinuteLabelOther => 'خولەک';
+
+  @override
+  String? get timerPickerMinuteLabelTwo => null;
+
+  @override
+  String? get timerPickerMinuteLabelZero => null;
+
+  @override
+  String? get timerPickerSecondLabelFew => null;
+
+  @override
+  String? get timerPickerSecondLabelMany => null;
+
+  @override
+  String? get timerPickerSecondLabelOne => 'چرکە';
+
+  @override
+  String get timerPickerSecondLabelOther => 'چرکە';
+
+  @override
+  String? get timerPickerSecondLabelTwo => null;
+
+  @override
+  String? get timerPickerSecondLabelZero => null;
+
+  @override
+  String get todayLabel => 'ئەمڕۆ';
+}
+
 /// The translations for Czech (`cs`).
 class CupertinoLocalizationCs extends GlobalCupertinoLocalizations {
   /// Create an instance of the translation bundle for Czech.
@@ -2893,15 +3083,6 @@ class CupertinoLocalizationDeCh extends CupertinoLocalizationDe {
     required super.singleDigitSecondFormat,
     required super.decimalFormat,
   });
-
-  @override
-  String get clearButtonLabel => 'Clear';
-
-  @override
-  String get selectAllButtonLabel => 'Alles auswählen';
-
-  @override
-  String get modalBarrierDismissLabel => 'Schliessen';
 }
 
 /// The translations for Modern Greek (`el`).
@@ -3338,12 +3519,6 @@ class CupertinoLocalizationEnCa extends CupertinoLocalizationEn {
     required super.singleDigitSecondFormat,
     required super.decimalFormat,
   });
-
-  @override
-  String get datePickerDateOrderString => 'dmy';
-
-  @override
-  String get selectAllButtonLabel => 'Select all';
 }
 
 /// The translations for English, as used in the United Kingdom (`en_GB`).
@@ -3668,7 +3843,7 @@ class CupertinoLocalizationEs extends GlobalCupertinoLocalizations {
   String get expansionTileExpandedTapHint => 'Contraer';
 
   @override
-  String get lookUpButtonLabel => 'Buscador visual';
+  String get lookUpButtonLabel => 'Consultar';
 
   @override
   String get menuDismissLabel => 'Cerrar menú';
@@ -3792,9 +3967,6 @@ class CupertinoLocalizationEs419 extends CupertinoLocalizationEs {
   String get shareButtonLabel => 'Compartir…';
 
   @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
-
-  @override
   String get noSpellCheckReplacementsLabel => 'No se encontraron reemplazos';
 
   @override
@@ -3848,9 +4020,6 @@ class CupertinoLocalizationEsAr extends CupertinoLocalizationEs {
 
   @override
   String get shareButtonLabel => 'Compartir…';
-
-  @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
 
   @override
   String get noSpellCheckReplacementsLabel => 'No se encontraron reemplazos';
@@ -3908,9 +4077,6 @@ class CupertinoLocalizationEsBo extends CupertinoLocalizationEs {
   String get shareButtonLabel => 'Compartir…';
 
   @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
-
-  @override
   String get noSpellCheckReplacementsLabel => 'No se encontraron reemplazos';
 
   @override
@@ -3964,9 +4130,6 @@ class CupertinoLocalizationEsCl extends CupertinoLocalizationEs {
 
   @override
   String get shareButtonLabel => 'Compartir…';
-
-  @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
 
   @override
   String get noSpellCheckReplacementsLabel => 'No se encontraron reemplazos';
@@ -4024,9 +4187,6 @@ class CupertinoLocalizationEsCo extends CupertinoLocalizationEs {
   String get shareButtonLabel => 'Compartir…';
 
   @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
-
-  @override
   String get noSpellCheckReplacementsLabel => 'No se encontraron reemplazos';
 
   @override
@@ -4080,9 +4240,6 @@ class CupertinoLocalizationEsCr extends CupertinoLocalizationEs {
 
   @override
   String get shareButtonLabel => 'Compartir…';
-
-  @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
 
   @override
   String get noSpellCheckReplacementsLabel => 'No se encontraron reemplazos';
@@ -4140,9 +4297,6 @@ class CupertinoLocalizationEsDo extends CupertinoLocalizationEs {
   String get shareButtonLabel => 'Compartir…';
 
   @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
-
-  @override
   String get noSpellCheckReplacementsLabel => 'No se encontraron reemplazos';
 
   @override
@@ -4196,9 +4350,6 @@ class CupertinoLocalizationEsEc extends CupertinoLocalizationEs {
 
   @override
   String get shareButtonLabel => 'Compartir…';
-
-  @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
 
   @override
   String get noSpellCheckReplacementsLabel => 'No se encontraron reemplazos';
@@ -4256,9 +4407,6 @@ class CupertinoLocalizationEsGt extends CupertinoLocalizationEs {
   String get shareButtonLabel => 'Compartir…';
 
   @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
-
-  @override
   String get noSpellCheckReplacementsLabel => 'No se encontraron reemplazos';
 
   @override
@@ -4312,9 +4460,6 @@ class CupertinoLocalizationEsHn extends CupertinoLocalizationEs {
 
   @override
   String get shareButtonLabel => 'Compartir…';
-
-  @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
 
   @override
   String get noSpellCheckReplacementsLabel => 'No se encontraron reemplazos';
@@ -4372,9 +4517,6 @@ class CupertinoLocalizationEsMx extends CupertinoLocalizationEs {
   String get shareButtonLabel => 'Compartir…';
 
   @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
-
-  @override
   String get noSpellCheckReplacementsLabel => 'No se encontraron reemplazos';
 
   @override
@@ -4428,9 +4570,6 @@ class CupertinoLocalizationEsNi extends CupertinoLocalizationEs {
 
   @override
   String get shareButtonLabel => 'Compartir…';
-
-  @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
 
   @override
   String get noSpellCheckReplacementsLabel => 'No se encontraron reemplazos';
@@ -4488,9 +4627,6 @@ class CupertinoLocalizationEsPa extends CupertinoLocalizationEs {
   String get shareButtonLabel => 'Compartir…';
 
   @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
-
-  @override
   String get noSpellCheckReplacementsLabel => 'No se encontraron reemplazos';
 
   @override
@@ -4544,9 +4680,6 @@ class CupertinoLocalizationEsPe extends CupertinoLocalizationEs {
 
   @override
   String get shareButtonLabel => 'Compartir…';
-
-  @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
 
   @override
   String get noSpellCheckReplacementsLabel => 'No se encontraron reemplazos';
@@ -4604,9 +4737,6 @@ class CupertinoLocalizationEsPr extends CupertinoLocalizationEs {
   String get shareButtonLabel => 'Compartir…';
 
   @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
-
-  @override
   String get noSpellCheckReplacementsLabel => 'No se encontraron reemplazos';
 
   @override
@@ -4660,9 +4790,6 @@ class CupertinoLocalizationEsPy extends CupertinoLocalizationEs {
 
   @override
   String get shareButtonLabel => 'Compartir…';
-
-  @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
 
   @override
   String get noSpellCheckReplacementsLabel => 'No se encontraron reemplazos';
@@ -4720,9 +4847,6 @@ class CupertinoLocalizationEsSv extends CupertinoLocalizationEs {
   String get shareButtonLabel => 'Compartir…';
 
   @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
-
-  @override
   String get noSpellCheckReplacementsLabel => 'No se encontraron reemplazos';
 
   @override
@@ -4776,9 +4900,6 @@ class CupertinoLocalizationEsUs extends CupertinoLocalizationEs {
 
   @override
   String get shareButtonLabel => 'Compartir…';
-
-  @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
 
   @override
   String get noSpellCheckReplacementsLabel => 'No se encontraron reemplazos';
@@ -4836,9 +4957,6 @@ class CupertinoLocalizationEsUy extends CupertinoLocalizationEs {
   String get shareButtonLabel => 'Compartir…';
 
   @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
-
-  @override
   String get noSpellCheckReplacementsLabel => 'No se encontraron reemplazos';
 
   @override
@@ -4892,9 +5010,6 @@ class CupertinoLocalizationEsVe extends CupertinoLocalizationEs {
 
   @override
   String get shareButtonLabel => 'Compartir…';
-
-  @override
-  String get lookUpButtonLabel => 'Mirar hacia arriba';
 
   @override
   String get noSpellCheckReplacementsLabel => 'No se encontraron reemplazos';
@@ -12218,7 +12333,7 @@ class CupertinoLocalizationOr extends GlobalCupertinoLocalizations {
   String get anteMeridiemAbbreviation => 'AM';
 
   @override
-  String get backButtonLabel => 'Back';
+  String get backButtonLabel => 'ପଛକୁ ଫେରନ୍ତୁ';
 
   @override
   String get cancelButtonLabel => 'ବାତିଲ କରନ୍ତୁ';
@@ -13428,7 +13543,7 @@ class CupertinoLocalizationSi extends GlobalCupertinoLocalizations {
   String get anteMeridiemAbbreviation => 'පෙ.ව.';
 
   @override
-  String get backButtonLabel => 'Back';
+  String get backButtonLabel => 'ආපසු';
 
   @override
   String get cancelButtonLabel => 'අවලංගු කරන්න';
@@ -15106,7 +15221,7 @@ class CupertinoLocalizationTe extends GlobalCupertinoLocalizations {
   String get anteMeridiemAbbreviation => 'AM';
 
   @override
-  String get backButtonLabel => 'Back';
+  String get backButtonLabel => 'వెనుకకు';
 
   @override
   String get cancelButtonLabel => 'రద్దు చేయండి';
@@ -15269,6 +15384,196 @@ class CupertinoLocalizationTe extends GlobalCupertinoLocalizations {
 
   @override
   String get todayLabel => 'ఈరోజు';
+}
+
+/// The translations for Tajik (`tg`).
+class CupertinoLocalizationTg extends GlobalCupertinoLocalizations {
+  /// Create an instance of the translation bundle for Tajik.
+  ///
+  /// For details on the meaning of the arguments, see [GlobalCupertinoLocalizations].
+  const CupertinoLocalizationTg({
+    super.localeName = 'tg',
+    required super.fullYearFormat,
+    required super.dayFormat,
+    required super.weekdayFormat,
+    required super.mediumDateFormat,
+    required super.singleDigitHourFormat,
+    required super.singleDigitMinuteFormat,
+    required super.doubleDigitMinuteFormat,
+    required super.singleDigitSecondFormat,
+    required super.decimalFormat,
+  });
+
+  @override
+  String get alertDialogLabel => 'Огоҳӣ';
+
+  @override
+  String get anteMeridiemAbbreviation => 'то нисфирӯзӣ';
+
+  @override
+  String get backButtonLabel => 'Ба қафо';
+
+  @override
+  String get cancelButtonLabel => 'Бекор кардан';
+
+  @override
+  String get clearButtonLabel => 'Тоза кардан';
+
+  @override
+  String get collapsedHint => 'Кушода шуд';
+
+  @override
+  String get copyButtonLabel => 'Нусхабардорӣ';
+
+  @override
+  String get cutButtonLabel => 'Буриш';
+
+  @override
+  String get datePickerDateOrderString => 'dmy';
+
+  @override
+  String get datePickerDateTimeOrderString => 'date_time_dayPeriod';
+
+  @override
+  String? get datePickerHourSemanticsLabelFew => null;
+
+  @override
+  String? get datePickerHourSemanticsLabelMany => null;
+
+  @override
+  String? get datePickerHourSemanticsLabelOne => r'Соат $hour';
+
+  @override
+  String get datePickerHourSemanticsLabelOther => r'Соат $hour';
+
+  @override
+  String? get datePickerHourSemanticsLabelTwo => null;
+
+  @override
+  String? get datePickerHourSemanticsLabelZero => null;
+
+  @override
+  String? get datePickerMinuteSemanticsLabelFew => null;
+
+  @override
+  String? get datePickerMinuteSemanticsLabelMany => null;
+
+  @override
+  String? get datePickerMinuteSemanticsLabelOne => '1 дақиқа';
+
+  @override
+  String get datePickerMinuteSemanticsLabelOther => r'$minute дақиқа';
+
+  @override
+  String? get datePickerMinuteSemanticsLabelTwo => null;
+
+  @override
+  String? get datePickerMinuteSemanticsLabelZero => null;
+
+  @override
+  String get expandedHint => 'Пӯшида шуд';
+
+  @override
+  String get expansionTileCollapsedHint => 'барои кушодан ду маротиба пахш кунед';
+
+  @override
+  String get expansionTileCollapsedTapHint => 'Барои тафсилоти бештар кушоед';
+
+  @override
+  String get expansionTileExpandedHint => 'барои пӯшидан ду маротиба пахш кунед';
+
+  @override
+  String get expansionTileExpandedTapHint => 'Пӯшидан';
+
+  @override
+  String get lookUpButtonLabel => 'Ҷустҷӯкунӣ';
+
+  @override
+  String get menuDismissLabel => 'Рад кардани меню';
+
+  @override
+  String get modalBarrierDismissLabel => 'Рад кардан';
+
+  @override
+  String get noSpellCheckReplacementsLabel => 'Ҷойивазкунанда ёфт нашуд';
+
+  @override
+  String get pasteButtonLabel => 'Гузоштан';
+
+  @override
+  String get postMeridiemAbbreviation => 'баъди нисфирӯзӣ';
+
+  @override
+  String get searchTextFieldPlaceholderLabel => 'Ҷустуҷӯ';
+
+  @override
+  String get searchWebButtonLabel => 'Ҷустуҷӯи Веб';
+
+  @override
+  String get selectAllButtonLabel => 'Ҳамаро интихоб кардан';
+
+  @override
+  String get shareButtonLabel => 'Мубодилакунӣ...';
+
+  @override
+  String get tabSemanticsLabelRaw => r'Варақаи $tabIndex аз $tabCount';
+
+  @override
+  String? get timerPickerHourLabelFew => null;
+
+  @override
+  String? get timerPickerHourLabelMany => null;
+
+  @override
+  String? get timerPickerHourLabelOne => 'соат';
+
+  @override
+  String get timerPickerHourLabelOther => 'соат';
+
+  @override
+  String? get timerPickerHourLabelTwo => null;
+
+  @override
+  String? get timerPickerHourLabelZero => null;
+
+  @override
+  String? get timerPickerMinuteLabelFew => null;
+
+  @override
+  String? get timerPickerMinuteLabelMany => null;
+
+  @override
+  String? get timerPickerMinuteLabelOne => 'дақ.';
+
+  @override
+  String get timerPickerMinuteLabelOther => 'дақ.';
+
+  @override
+  String? get timerPickerMinuteLabelTwo => null;
+
+  @override
+  String? get timerPickerMinuteLabelZero => null;
+
+  @override
+  String? get timerPickerSecondLabelFew => null;
+
+  @override
+  String? get timerPickerSecondLabelMany => null;
+
+  @override
+  String? get timerPickerSecondLabelOne => 'сон.';
+
+  @override
+  String get timerPickerSecondLabelOther => 'сон.';
+
+  @override
+  String? get timerPickerSecondLabelTwo => null;
+
+  @override
+  String? get timerPickerSecondLabelZero => null;
+
+  @override
+  String get todayLabel => 'Имрӯз';
 }
 
 /// The translations for Thai (`th`).
@@ -16246,7 +16551,7 @@ class CupertinoLocalizationUr extends GlobalCupertinoLocalizations {
   String get anteMeridiemAbbreviation => 'AM';
 
   @override
-  String get backButtonLabel => 'Back';
+  String get backButtonLabel => 'پیچھے';
 
   @override
   String get cancelButtonLabel => 'منسوخ کریں';
@@ -17393,6 +17698,7 @@ final Set<String> kCupertinoSupportedLanguages = HashSet<String>.from(const <Str
   'bo', // Tibetan
   'bs', // Bosnian
   'ca', // Catalan Valencian
+  'ckb', // Central Kurdish
   'cs', // Czech
   'cy', // Welsh
   'da', // Danish
@@ -17453,6 +17759,7 @@ final Set<String> kCupertinoSupportedLanguages = HashSet<String>.from(const <Str
   'sw', // Swahili
   'ta', // Tamil
   'te', // Telugu
+  'tg', // Tajik
   'th', // Thai
   'tl', // Tagalog
   'tr', // Turkish
@@ -17486,6 +17793,7 @@ final Set<String> kCupertinoSupportedLanguages = HashSet<String>.from(const <Str
 ///  * `bo` - Tibetan
 ///  * `bs` - Bosnian
 ///  * `ca` - Catalan Valencian
+///  * `ckb` - Central Kurdish
 ///  * `cs` - Czech
 ///  * `cy` - Welsh
 ///  * `da` - Danish
@@ -17546,6 +17854,7 @@ final Set<String> kCupertinoSupportedLanguages = HashSet<String>.from(const <Str
 ///  * `sw` - Swahili
 ///  * `ta` - Tamil
 ///  * `te` - Telugu
+///  * `tg` - Tajik
 ///  * `th` - Thai
 ///  * `tl` - Tagalog
 ///  * `tr` - Turkish
@@ -17595,6 +17904,8 @@ GlobalCupertinoLocalizations? getCupertinoTranslation(
       return CupertinoLocalizationBs(fullYearFormat: fullYearFormat, dayFormat: dayFormat, weekdayFormat: weekdayFormat, mediumDateFormat: mediumDateFormat, singleDigitHourFormat: singleDigitHourFormat, singleDigitMinuteFormat: singleDigitMinuteFormat, doubleDigitMinuteFormat: doubleDigitMinuteFormat, singleDigitSecondFormat: singleDigitSecondFormat, decimalFormat: decimalFormat);
     case 'ca':
       return CupertinoLocalizationCa(fullYearFormat: fullYearFormat, dayFormat: dayFormat, weekdayFormat: weekdayFormat, mediumDateFormat: mediumDateFormat, singleDigitHourFormat: singleDigitHourFormat, singleDigitMinuteFormat: singleDigitMinuteFormat, doubleDigitMinuteFormat: doubleDigitMinuteFormat, singleDigitSecondFormat: singleDigitSecondFormat, decimalFormat: decimalFormat);
+    case 'ckb':
+      return CupertinoLocalizationCkb(fullYearFormat: fullYearFormat, dayFormat: dayFormat, weekdayFormat: weekdayFormat, mediumDateFormat: mediumDateFormat, singleDigitHourFormat: singleDigitHourFormat, singleDigitMinuteFormat: singleDigitMinuteFormat, doubleDigitMinuteFormat: doubleDigitMinuteFormat, singleDigitSecondFormat: singleDigitSecondFormat, decimalFormat: decimalFormat);
     case 'cs':
       return CupertinoLocalizationCs(fullYearFormat: fullYearFormat, dayFormat: dayFormat, weekdayFormat: weekdayFormat, mediumDateFormat: mediumDateFormat, singleDigitHourFormat: singleDigitHourFormat, singleDigitMinuteFormat: singleDigitMinuteFormat, doubleDigitMinuteFormat: doubleDigitMinuteFormat, singleDigitSecondFormat: singleDigitSecondFormat, decimalFormat: decimalFormat);
     case 'cy':
@@ -17801,6 +18112,8 @@ GlobalCupertinoLocalizations? getCupertinoTranslation(
       return CupertinoLocalizationTa(fullYearFormat: fullYearFormat, dayFormat: dayFormat, weekdayFormat: weekdayFormat, mediumDateFormat: mediumDateFormat, singleDigitHourFormat: singleDigitHourFormat, singleDigitMinuteFormat: singleDigitMinuteFormat, doubleDigitMinuteFormat: doubleDigitMinuteFormat, singleDigitSecondFormat: singleDigitSecondFormat, decimalFormat: decimalFormat);
     case 'te':
       return CupertinoLocalizationTe(fullYearFormat: fullYearFormat, dayFormat: dayFormat, weekdayFormat: weekdayFormat, mediumDateFormat: mediumDateFormat, singleDigitHourFormat: singleDigitHourFormat, singleDigitMinuteFormat: singleDigitMinuteFormat, doubleDigitMinuteFormat: doubleDigitMinuteFormat, singleDigitSecondFormat: singleDigitSecondFormat, decimalFormat: decimalFormat);
+    case 'tg':
+      return CupertinoLocalizationTg(fullYearFormat: fullYearFormat, dayFormat: dayFormat, weekdayFormat: weekdayFormat, mediumDateFormat: mediumDateFormat, singleDigitHourFormat: singleDigitHourFormat, singleDigitMinuteFormat: singleDigitMinuteFormat, doubleDigitMinuteFormat: doubleDigitMinuteFormat, singleDigitSecondFormat: singleDigitSecondFormat, decimalFormat: decimalFormat);
     case 'th':
       return CupertinoLocalizationTh(fullYearFormat: fullYearFormat, dayFormat: dayFormat, weekdayFormat: weekdayFormat, mediumDateFormat: mediumDateFormat, singleDigitHourFormat: singleDigitHourFormat, singleDigitMinuteFormat: singleDigitMinuteFormat, doubleDigitMinuteFormat: doubleDigitMinuteFormat, singleDigitSecondFormat: singleDigitSecondFormat, decimalFormat: decimalFormat);
     case 'tl':
