@@ -79,9 +79,7 @@ void main() {
   group('authenticate', () {
     group('strings', () {
       test('deprecated cancelButton getters return English fallback strings', () {
-        // ignore: deprecated_member_use_from_same_package
         expect(iOSCancelButton, 'OK');
-        // ignore: deprecated_member_use_from_same_package
         expect(macOSCancelButton, 'OK');
       });
 

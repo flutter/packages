@@ -122,11 +122,12 @@ import 'package:local_auth_darwin/local_auth_darwin.dart';
 See the platform-specific classes for details about what can be customized on
 each platform.
 
-Default messages on Android are in English and are not automatically localized.
-If your app supports multiple languages, pass your own localized strings via
-`localizedReason` and `AndroidAuthMessages` using your app's localization
-solution (see [Flutter's internationalization guide](https://flutter.dev/to/internationalization)).
-On iOS, macOS, and Windows, default system dialog buttons are localized
+If your app supports multiple languages, pass localized strings via
+`localizedReason` on all platforms using your app's localization solution (see
+[Flutter's internationalization guide](https://flutter.dev/to/internationalization)).
+On Android, default dialog messages are in English and are not automatically
+localized, so you should also pass localized strings via `AndroidAuthMessages`.
+On iOS, macOS, and Windows, default system dialog text is localized
 automatically by the OS; pass `IOSAuthMessages` or `MacOSAuthMessages` if you
 want to customize (and localize) or hide the fallback button title.
 
