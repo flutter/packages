@@ -1,4 +1,17 @@
 {
+  "backButtonLabel": "Zurück",
+  "lookUpButtonLabel": "Nachschlagen",
+  "expandedHint": "Minimiert",
+  "expansionTileCollapsedTapHint": "Für weitere Details maximieren",
+  "expansionTileExpandedTapHint": "Minimieren",
+  "expansionTileCollapsedHint": "Zum Maximieren doppeltippen",
+  "expansionTileExpandedHint": "Zum Minimieren doppeltippen",
+  "cancelButtonLabel": "Abbrechen",
+  "menuDismissLabel": "Menü schließen",
+  "noSpellCheckReplacementsLabel": "Keine Ersetzungen gefunden",
+  "shareButtonLabel": "Teilen…",
+  "searchWebButtonLabel": "Im Web suchen",
+  "collapsedHint": "Maximiert",
   "searchTextFieldPlaceholderLabel": "Suche",
   "datePickerHourSemanticsLabelOne": "$hour Uhr",
   "datePickerHourSemanticsLabelOther": "$hour Uhr",
@@ -20,7 +33,7 @@
   "cutButtonLabel": "Ausschneiden",
   "copyButtonLabel": "Kopieren",
   "pasteButtonLabel": "Einsetzen",
-  "clearButtonLabel": "Clear",
-  "selectAllButtonLabel": "Alles auswählen",
-  "modalBarrierDismissLabel": "Schliessen"
+  "clearButtonLabel": "Löschen",
+  "selectAllButtonLabel": "Alle auswählen",
+  "modalBarrierDismissLabel": "Schließen"
 }

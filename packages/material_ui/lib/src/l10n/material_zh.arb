@@ -132,7 +132,7 @@
   "menuBarMenuLabel": "菜单栏的菜单",
   "currentDateLabel": "今天",
   "scrimLabel": "纱罩",
-  "bottomSheetLabel": "底部动作条",
+  "bottomSheetLabel": "底栏",
   "scrimOnTapHint": "关闭 $modalRouteContentName",
   "keyboardKeyShift": "Shift",
   "expansionTileExpandedHint": "点按两次即可收起",
