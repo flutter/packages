@@ -30,6 +30,8 @@ protocol CaptureDevice: NSObjectProtocol {
   var hasTorch: Bool { get }
   var isTorchAvailable: Bool { get }
   var torchMode: AVCaptureDevice.TorchMode { get set }
+  var maxAvailableTorchLevel: Float { get }
+  func setTorchModeOnWithLevel(_ torchLevel: Float) throws
   func isFlashModeSupported(_ mode: AVCaptureDevice.FlashMode) -> Bool
 
   // Focus
@@ -89,6 +91,8 @@ protocol CaptureDeviceInputFactory: NSObjectProtocol {
 
 extension AVCaptureDevice: CaptureDevice {
   var avDevice: AVCaptureDevice { self }
+
+  var maxAvailableTorchLevel: Float { AVCaptureMaxAvailableTorchLevel }
 
   var flutterActiveFormat: CaptureDeviceFormat {
     get { activeFormat }

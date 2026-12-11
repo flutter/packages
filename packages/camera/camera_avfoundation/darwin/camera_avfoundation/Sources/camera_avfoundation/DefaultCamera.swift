@@ -24,6 +24,11 @@ final class DefaultCamera: NSObject, Camera {
   var maximumExposureOffset: CGFloat { CGFloat(captureDevice.maxExposureTargetBias) }
   var minimumAvailableZoomFactor: CGFloat { captureDevice.minAvailableVideoZoomFactor }
   var maximumAvailableZoomFactor: CGFloat { captureDevice.maxAvailableVideoZoomFactor }
+  var maximumAvailableTorchLevel: CGFloat {
+    captureDevice.hasTorch
+      ? max(1.0, CGFloat(captureDevice.maxAvailableTorchLevel)) : 1.0
+  }
+  var currentTorchLevel: CGFloat { CGFloat(torchLevel) }
 
   /// The queue on which `latestPixelBuffer` property is accessed.
   /// To avoid unnecessary contention, do not access `latestPixelBuffer` on the `captureSessionQueue`.
@@ -132,6 +137,10 @@ final class DefaultCamera: NSObject, Camera {
   private var exposureMode = PlatformExposureMode.auto
   private var focusMode = PlatformFocusMode.auto
   private var flashMode: PlatformFlashMode
+
+  /// The configured torch strength level, applied whenever torch mode is
+  /// enabled. 1.0 corresponds to the default torch strength.
+  private var torchLevel: Float = 1.0
 
   private static func pigeonErrorFromNSError(_ error: NSError) -> PigeonError {
     return PigeonError(
@@ -713,9 +722,7 @@ final class DefaultCamera: NSObject, Camera {
     }
 
     if flashMode == .torch {
-      try? captureDevice.lockForConfiguration()
-      captureDevice.torchMode = .on
-      captureDevice.unlockForConfiguration()
+      applyTorchMode()
     }
 
     mediaSettingsAVWrapper.addInput(videoWriterInput, to: videoWriter)
@@ -1199,9 +1206,7 @@ final class DefaultCamera: NSObject, Camera {
         return
       }
       if captureDevice.torchMode != .on {
-        try? captureDevice.lockForConfiguration()
-        captureDevice.torchMode = .on
-        captureDevice.unlockForConfiguration()
+        applyTorchMode()
       }
     case .off, .auto, .always:
       guard captureDevice.hasFlash else {
@@ -1234,6 +1239,81 @@ final class DefaultCamera: NSObject, Camera {
     }
 
     flashMode = mode
+    completion(.success(()))
+  }
+
+  /// Turns torch mode on at the configured `torchLevel`, falling back to the
+  /// default torch strength if applying the level fails.
+  private func applyTorchMode() {
+    guard (try? captureDevice.lockForConfiguration()) != nil else {
+      return
+    }
+    defer {
+      captureDevice.unlockForConfiguration()
+    }
+    if torchLevel > 1.0 {
+      try? captureDevice.setTorchModeOnWithLevel(torchLevel)
+    }
+    if captureDevice.torchMode != .on {
+      captureDevice.torchMode = .on
+    }
+  }
+
+  func setTorchLevel(
+    _ level: CGFloat,
+    withCompletion completion: @escaping (Result<Void, any Error>) -> Void
+  ) {
+    guard captureDevice.hasTorch else {
+      completion(
+        .failure(
+          PigeonError(
+            code: "setTorchLevelFailed",
+            message: "Device does not support torch mode",
+            details: nil))
+      )
+      return
+    }
+
+    torchLevel = Float(min(max(level, 1.0), maximumAvailableTorchLevel))
+
+    // The new level only takes effect while torch mode is active; otherwise it
+    // is applied the next time torch mode is enabled.
+    guard flashMode == .torch, captureDevice.torchMode == .on else {
+      completion(.success(()))
+      return
+    }
+
+    guard captureDevice.isTorchAvailable else {
+      completion(
+        .failure(
+          PigeonError(
+            code: "setTorchLevelFailed",
+            message: "Torch mode is currently not available",
+            details: nil)))
+      return
+    }
+
+    do {
+      try captureDevice.lockForConfiguration()
+    } catch let error as NSError {
+      completion(.failure(DefaultCamera.pigeonErrorFromNSError(error)))
+      return
+    }
+    defer {
+      captureDevice.unlockForConfiguration()
+    }
+
+    do {
+      try captureDevice.setTorchModeOnWithLevel(torchLevel)
+    } catch {
+      completion(
+        .failure(
+          PigeonError(
+            code: "setTorchLevelFailed",
+            message: "Failed to set torch level",
+            details: nil)))
+      return
+    }
     completion(.success(()))
   }
 
