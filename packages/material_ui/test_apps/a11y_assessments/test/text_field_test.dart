@@ -93,7 +93,7 @@ void main() {
       final EditableText editableText = tester.widget<EditableText>(editableFinder);
       expect(editableText.autofillHints, contains(AutofillHints.email));
     }
-  });
+  }, tags: 'reduced-web-test-set');
 
   testWidgets('text field use case content is not a semantic list', (WidgetTester tester) async {
     await pumpsUseCase(tester, TextFieldUseCase());
