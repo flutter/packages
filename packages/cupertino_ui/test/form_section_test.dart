@@ -6,6 +6,13 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// The column a section lays its rows and dividers out in.
+Column _rowsColumn(WidgetTester tester) => tester.widget(
+  find
+      .ancestor(of: find.byType(CupertinoTextFormFieldRow).first, matching: find.byType(Column))
+      .first,
+);
+
 void main() {
   testWidgets('Shows header', (WidgetTester tester) async {
     await tester.pumpWidget(
@@ -82,8 +89,7 @@ void main() {
     // Since the children list is reconstructed without long dividers in it, the
     // column retrieved should have 1 item for an input [children] param with 1
     // child.
-    final Column childrenColumn = tester.widget(find.byType(Column).at(1));
-    expect(childrenColumn.children.length, 1);
+    expect(_rowsColumn(tester).children.length, 1);
   });
 
   testWidgets('Does not show long dividers in insetGrouped section part 2', (
@@ -103,8 +109,7 @@ void main() {
     // Since the children list is reconstructed with short dividers in it, the
     // column retrieved should have 3 items for an input [children] param with 2
     // children. Two long dividers, two rows, and one short divider.
-    final Column childrenColumn = tester.widget(find.byType(Column).at(1));
-    expect(childrenColumn.children.length, 3);
+    expect(_rowsColumn(tester).children.length, 3);
   });
 
   testWidgets('Sets background color for section', (WidgetTester tester) async {
@@ -256,5 +261,26 @@ void main() {
         .where((Rect rect) => rect.height < 1)
         .single;
     expect(separator.left, tester.getRect(find.byType(EditableText).first).left);
+  });
+
+  testWidgets("Lines its header and footer up with its rows' content", (WidgetTester tester) async {
+    // Long enough to wrap, so the footer fills the width it's given.
+    final String footer = 'A footer that runs past the end of a single line. ' * 3;
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: Center(
+          child: CupertinoFormSection.insetGrouped(
+            header: const Text('Header'),
+            footer: Text(footer),
+            children: <Widget>[CupertinoTextFormFieldRow(placeholder: 'Email')],
+          ),
+        ),
+      ),
+    );
+
+    final Rect text = tester.getRect(find.byType(EditableText));
+    expect(tester.getRect(find.text('Header')).left, text.left);
+    expect(tester.getRect(find.text(footer)).left, text.left);
+    expect(tester.getRect(find.text(footer)).right, text.right);
   });
 }
