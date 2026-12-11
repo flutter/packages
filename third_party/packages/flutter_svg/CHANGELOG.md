@@ -1,3 +1,8 @@
+## 2.6.0
+
+* Deprecates `SvgPicture.defaultPlaceholderBuilder`, which is not used, in favor
+  of passing `placeholderBuilder` to each `SvgPicture`.
+
 ## 2.5.1
 
 * Fixes the default clip behavior shown by SVG widget diagnostics.
