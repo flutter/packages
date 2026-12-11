@@ -954,7 +954,73 @@ void main() {
         expect(scrollController.offset, 0.0);
       });
     });
+
+    testWidgets('collapsing an animating node segment does not leak row gesture recognizers', (
+      WidgetTester tester,
+    ) async {
+      var createdRecognizers = 0;
+      var disposedRecognizers = 0;
+      final treeController = TreeViewController();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: TreeView<String>(
+            controller: treeController,
+            tree: treeNodes,
+            treeRowBuilder: (TreeViewNode<String> node) {
+              return TreeRow(
+                extent: const FixedTreeRowExtent(40.0),
+                recognizerFactories: <Type, GestureRecognizerFactory>{
+                  _CountingTapGestureRecognizer:
+                      GestureRecognizerFactoryWithHandlers<_CountingTapGestureRecognizer>(
+                        () {
+                          createdRecognizers++;
+                          return _CountingTapGestureRecognizer(
+                            onDispose: () => disposedRecognizers++,
+                          );
+                        },
+                        (_CountingTapGestureRecognizer recognizer) {
+                          recognizer.onTap = () {};
+                        },
+                      ),
+                },
+              );
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Tap 'delta' (a non-leading child of expanded 'Third') to initialize its recognizer.
+      await tester.tap(find.text('delta'));
+      await tester.pump();
+      expect(createdRecognizers, 1);
+      expect(disposedRecognizers, 0);
+
+      // Collapse 'Third', triggering _computeAnimationOffsetFor across its children
+      // ('gamma', 'delta', 'epsilon'). 'delta's span must be retained during the
+      // collapse animation and disposed once the collapse completes.
+      treeController.toggleNode(treeController.getNodeFor('Third')!);
+      await tester.pump();
+      expect(createdRecognizers, 1);
+      expect(disposedRecognizers, 0);
+
+      await tester.pumpAndSettle();
+      expect(disposedRecognizers, 1);
+    });
   });
+}
+
+class _CountingTapGestureRecognizer extends TapGestureRecognizer {
+  _CountingTapGestureRecognizer({required this.onDispose});
+
+  final VoidCallback onDispose;
+
+  @override
+  void dispose() {
+    onDispose();
+    super.dispose();
+  }
 }
 
 class TestOffset extends ViewportOffset {

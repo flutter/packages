@@ -1,3 +1,7 @@
+## 0.5.9
+
+* Fixes a span and gesture recognizer leak in `RenderTreeViewport` when computing node toggle animation offsets.
+
 ## 0.5.8
 
 * Migrates examples and tests to `material_ui`.
