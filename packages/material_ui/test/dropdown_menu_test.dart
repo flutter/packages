@@ -926,6 +926,90 @@ void main() {
       expectSelectedLabelFitsWithoutExtraSpace(tester);
     });
 
+    testWidgets('with a leading widget wider than the minimum icon width', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: DropdownMenu<int>(
+              initialSelection: 1,
+              leadingIcon: SizedBox(width: 75.0, child: Icon(Icons.search)),
+              dropdownMenuEntries: entries,
+            ),
+          ),
+        ),
+      );
+
+      expectSelectedLabelFitsWithoutExtraSpace(tester);
+    });
+
+    testWidgets('with icon constraints from an enclosing InputDecorationTheme', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: InputDecorationTheme(
+              data: InputDecorationThemeData(
+                prefixIconConstraints: BoxConstraints(minWidth: 64.0, minHeight: 48.0),
+              ),
+              child: DropdownMenu<int>(
+                initialSelection: 1,
+                leadingIcon: Icon(Icons.search),
+                dropdownMenuEntries: entries,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expectSelectedLabelFitsWithoutExtraSpace(tester);
+    });
+
+    testWidgets('with leading icon constraints that limit the icon width', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: DropdownMenu<int>(
+              initialSelection: 1,
+              leadingIcon: SizedBox(width: 50.0, child: Icon(Icons.search)),
+              inputDecorationTheme: InputDecorationThemeData(
+                border: OutlineInputBorder(),
+                prefixIconConstraints: BoxConstraints.tightFor(width: 32.0),
+              ),
+              dropdownMenuEntries: entries,
+            ),
+          ),
+        ),
+      );
+
+      expectSelectedLabelFitsWithoutExtraSpace(tester);
+    });
+
+    testWidgets('with trailing icon constraints that limit the icon width', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: DropdownMenu<int>(
+              initialSelection: 1,
+              inputDecorationTheme: InputDecorationThemeData(
+                border: OutlineInputBorder(),
+                suffixIconConstraints: BoxConstraints.tightFor(width: 40.0),
+              ),
+              dropdownMenuEntries: entries,
+            ),
+          ),
+        ),
+      );
+
+      expectSelectedLabelFitsWithoutExtraSpace(tester);
+    });
+
     testWidgets('with a leading icon and compact visual density', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(

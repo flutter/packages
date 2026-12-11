@@ -1376,8 +1376,8 @@ class _DropdownMenuState<T> extends State<DropdownMenu<T>> {
         // are only measured when both are null.
         var entryLabels = const <String>[];
         TextStyle? entryLabelStyle;
-        double? minLeadingIconWidth;
-        double? minTrailingIconWidth;
+        BoxConstraints? leadingIconConstraints;
+        BoxConstraints? trailingIconConstraints;
         if (widget.width == null &&
             widget.expandedInsets == null &&
             widget.dropdownMenuEntries.isNotEmpty) {
@@ -1400,10 +1400,11 @@ class _DropdownMenuState<T> extends State<DropdownMenu<T>> {
             );
           }
 
-          // The minimum widths of the leading and trailing icons in the text field, see
-          // InputDecorator.
+          // The constraints of the leading and trailing icons in the text field. Like TextField
+          // and InputDecorator, use InputDecorationTheme.of to also pick up an enclosing
+          // InputDecorationTheme widget. See InputDecorator.
           final InputDecoration decoration = effectiveDecoration.applyDefaults(
-            themeData.inputDecorationTheme,
+            InputDecorationTheme.of(context),
           );
           final BoxConstraints defaultIconConstraints =
               (decoration.visualDensity ?? themeData.visualDensity).effectiveConstraints(
@@ -1413,12 +1414,10 @@ class _DropdownMenuState<T> extends State<DropdownMenu<T>> {
                 ),
               );
           if (decoration.prefixIcon != null) {
-            minLeadingIconWidth =
-                (decoration.prefixIconConstraints ?? defaultIconConstraints).minWidth;
+            leadingIconConstraints = decoration.prefixIconConstraints ?? defaultIconConstraints;
           }
           if (decoration.suffixIcon != null) {
-            minTrailingIconWidth =
-                (decoration.suffixIconConstraints ?? defaultIconConstraints).minWidth;
+            trailingIconConstraints = decoration.suffixIconConstraints ?? defaultIconConstraints;
           }
         }
 
@@ -1434,8 +1433,8 @@ class _DropdownMenuState<T> extends State<DropdownMenu<T>> {
                 textDirection: textDirection,
                 textScaler: MediaQuery.textScalerOf(context),
                 locale: Localizations.maybeLocaleOf(context),
-                minLeadingIconWidth: minLeadingIconWidth,
-                minTrailingIconWidth: minTrailingIconWidth,
+                leadingIconConstraints: leadingIconConstraints,
+                trailingIconConstraints: trailingIconConstraints,
                 useMaterial3: useMaterial3,
                 // The children, except the text field, are used to compute the preferred width,
                 // which is the width of the longest children, plus the width of trailingButton
@@ -1599,8 +1598,8 @@ class _DropdownMenuBody extends MultiChildRenderObjectWidget {
     required this.textDirection,
     required this.textScaler,
     required this.locale,
-    required this.minLeadingIconWidth,
-    required this.minTrailingIconWidth,
+    required this.leadingIconConstraints,
+    required this.trailingIconConstraints,
     required this.useMaterial3,
   });
 
@@ -1619,12 +1618,12 @@ class _DropdownMenuBody extends MultiChildRenderObjectWidget {
 
   final Locale? locale;
 
-  // The minimum width of the leading icon in the text field, or null if there is no leading icon.
-  final double? minLeadingIconWidth;
+  // The constraints of the leading icon in the text field, or null if there is no leading icon.
+  final BoxConstraints? leadingIconConstraints;
 
-  // The minimum width of the trailing icon in the text field, or null if there is no trailing
+  // The constraints of the trailing icon in the text field, or null if there is no trailing
   // icon.
-  final double? minTrailingIconWidth;
+  final BoxConstraints? trailingIconConstraints;
 
   final bool useMaterial3;
 
@@ -1637,8 +1636,8 @@ class _DropdownMenuBody extends MultiChildRenderObjectWidget {
       textDirection: textDirection,
       textScaler: textScaler,
       locale: locale,
-      minLeadingIconWidth: minLeadingIconWidth,
-      minTrailingIconWidth: minTrailingIconWidth,
+      leadingIconConstraints: leadingIconConstraints,
+      trailingIconConstraints: trailingIconConstraints,
       useMaterial3: useMaterial3,
     );
   }
@@ -1652,8 +1651,8 @@ class _DropdownMenuBody extends MultiChildRenderObjectWidget {
       ..textDirection = textDirection
       ..textScaler = textScaler
       ..locale = locale
-      ..minLeadingIconWidth = minLeadingIconWidth
-      ..minTrailingIconWidth = minTrailingIconWidth
+      ..leadingIconConstraints = leadingIconConstraints
+      ..trailingIconConstraints = trailingIconConstraints
       ..useMaterial3 = useMaterial3;
   }
 }
@@ -1672,8 +1671,8 @@ class _RenderDropdownMenuBody extends RenderBox
     required this._textDirection,
     required this._textScaler,
     required this._locale,
-    required this._minLeadingIconWidth,
-    required this._minTrailingIconWidth,
+    required this._leadingIconConstraints,
+    required this._trailingIconConstraints,
     required this._useMaterial3,
   });
 
@@ -1737,23 +1736,23 @@ class _RenderDropdownMenuBody extends RenderBox
     _markNeedsEntryLabelsLayout();
   }
 
-  double? get minLeadingIconWidth => _minLeadingIconWidth;
-  double? _minLeadingIconWidth;
-  set minLeadingIconWidth(double? value) {
-    if (_minLeadingIconWidth == value) {
+  BoxConstraints? get leadingIconConstraints => _leadingIconConstraints;
+  BoxConstraints? _leadingIconConstraints;
+  set leadingIconConstraints(BoxConstraints? value) {
+    if (_leadingIconConstraints == value) {
       return;
     }
-    _minLeadingIconWidth = value;
+    _leadingIconConstraints = value;
     markNeedsLayout();
   }
 
-  double? get minTrailingIconWidth => _minTrailingIconWidth;
-  double? _minTrailingIconWidth;
-  set minTrailingIconWidth(double? value) {
-    if (_minTrailingIconWidth == value) {
+  BoxConstraints? get trailingIconConstraints => _trailingIconConstraints;
+  BoxConstraints? _trailingIconConstraints;
+  set trailingIconConstraints(BoxConstraints? value) {
+    if (_trailingIconConstraints == value) {
       return;
     }
-    _minTrailingIconWidth = value;
+    _trailingIconConstraints = value;
     markNeedsLayout();
   }
 
@@ -1767,8 +1766,6 @@ class _RenderDropdownMenuBody extends RenderBox
     markNeedsLayout();
   }
 
-  final TextPainter _entryLabelPainter = TextPainter(maxLines: 1);
-
   // The width of the widest entry label, computed lazily by _measureEntryLabels.
   double? _entryLabelsWidth;
 
@@ -1778,18 +1775,25 @@ class _RenderDropdownMenuBody extends RenderBox
   }
 
   double _measureEntryLabels() {
-    _entryLabelPainter
-      ..textDirection = textDirection
-      ..textScaler = textScaler
-      ..locale = locale;
-    var maxWidth = 0.0;
-    for (final String label in entryLabels) {
-      _entryLabelPainter
-        ..text = TextSpan(text: label, style: entryLabelStyle)
-        ..layout();
-      maxWidth = math.max(maxWidth, _entryLabelPainter.maxIntrinsicWidth);
+    // The result is cached, so the painter is not kept around.
+    final painter = TextPainter(
+      maxLines: 1,
+      textDirection: textDirection,
+      textScaler: textScaler,
+      locale: locale,
+    );
+    try {
+      var maxWidth = 0.0;
+      for (final String label in entryLabels) {
+        painter
+          ..text = TextSpan(text: label, style: entryLabelStyle)
+          ..layout();
+        maxWidth = math.max(maxWidth, painter.maxIntrinsicWidth);
+      }
+      return maxWidth;
+    } finally {
+      painter.dispose();
     }
-    return maxWidth;
   }
 
   // The width the text field needs to display the widest entry label without clipping it.
@@ -1797,7 +1801,8 @@ class _RenderDropdownMenuBody extends RenderBox
   // This mimics the horizontal space that the text field adds around its text (see
   // InputDecorator and RenderEditable) using the actual widths of the leading child (the leading
   // icon padded by _kLeadingIconPadding on each side) and of the trailing child (the trailing
-  // icon). It won't be correct if non default content padding is used.
+  // icon), constrained like InputDecorator constrains the icons. It won't be correct if non
+  // default content padding is used.
   double _computeEntryLabelsWidth(double height) {
     if (entryLabels.isEmpty) {
       return 0.0;
@@ -1810,15 +1815,17 @@ class _RenderDropdownMenuBody extends RenderBox
     // The default horizontal content padding, plus the outline gap in Material 3, used when
     // there is no leading or trailing icon. See InputDecorator.
     final contentPadding = useMaterial3 ? 16.0 : 12.0;
-    final double leadingWidth = switch (minLeadingIconWidth) {
-      final double minWidth =>
-        math.max(minWidth, leadingChild.getMaxIntrinsicWidth(height) - 2 * _kLeadingIconPadding) +
+    final double leadingWidth = switch (leadingIconConstraints) {
+      final BoxConstraints iconConstraints =>
+        iconConstraints.constrainWidth(
+              leadingChild.getMaxIntrinsicWidth(height) - 2 * _kLeadingIconPadding,
+            ) +
             iconGap,
       null => contentPadding,
     };
-    final double trailingWidth = switch (minTrailingIconWidth) {
-      final double minWidth =>
-        math.max(minWidth, trailingChild.getMaxIntrinsicWidth(height)) + iconGap,
+    final double trailingWidth = switch (trailingIconConstraints) {
+      final BoxConstraints iconConstraints =>
+        iconConstraints.constrainWidth(trailingChild.getMaxIntrinsicWidth(height)) + iconGap,
       null => contentPadding,
     };
     // Rounded up so that floating-point rounding errors can't clip the label.
@@ -1828,14 +1835,7 @@ class _RenderDropdownMenuBody extends RenderBox
   @override
   void systemFontsDidChange() {
     super.systemFontsDidChange();
-    _entryLabelPainter.markNeedsLayout();
     _entryLabelsWidth = null;
-  }
-
-  @override
-  void dispose() {
-    _entryLabelPainter.dispose();
-    super.dispose();
   }
 
   @override
