@@ -231,12 +231,11 @@ class RenderTreeViewport extends RenderTwoDimensionalViewport {
     // We animate only a portion of children that would be visible/in the cache
     // extent, unless all animating children would fit on the screen.
     while (currentIndex <= lastIndex && currentPosition < _targetRowPixel) {
-      _Span? span = _rowMetrics.remove(currentIndex);
+      final _Span? span = _rowMetrics[currentIndex];
       assert(needsDelegateRebuild || span != null);
       final TreeRow configuration = needsDelegateRebuild
           ? delegate.buildRow(TreeVicinity(depth: _rowDepths[currentIndex]!, row: currentIndex))
           : span!.configuration;
-      span ??= _Span();
       final double extent = configuration.extent.calculateExtent(
         TreeRowExtentDelegate(viewportExtent: viewportDimension.height, precedingExtent: position),
       );
