@@ -3,6 +3,7 @@
 // found in the LICENSE file.
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart';
 
 /// Spacing in iOS forms, measured from SwiftUI's `Form` on iOS 18.5.
 @internal
@@ -18,4 +19,13 @@ abstract final class FormMetrics {
 
   /// The space above and below a form row's text.
   static const double rowTextPadding = 11.0;
+
+  /// The space above and below a section header's text.
+  static const EdgeInsets headerPadding = EdgeInsets.only(top: 17.0, bottom: 6.0);
+
+  /// The space above and below a section footer's text.
+  static const EdgeInsets footerPadding = EdgeInsets.only(top: 6.0, bottom: 12.0);
+
+  /// The space above a section with no header, and below one with no footer.
+  static const double sectionSpacing = 17.5;
 }

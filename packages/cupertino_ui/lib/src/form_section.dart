@@ -14,16 +14,9 @@ import 'list_section.dart';
 
 // Used for iOS "Inset Grouped" margin, determined from SwiftUI's Forms in
 // iOS 14.2 SDK.
-const EdgeInsetsDirectional _kFormDefaultInsetGroupedRowsMargin = EdgeInsetsDirectional.fromSTEB(
-  20.0,
-  0.0,
-  20.0,
-  10.0,
+const EdgeInsetsDirectional _kFormDefaultInsetGroupedRowsMargin = EdgeInsetsDirectional.symmetric(
+  horizontal: 20.0,
 );
-
-// Copied from CupertinoListSection's inset-grouped header and footer.
-const EdgeInsets _kInsetGroupedHeaderPadding = EdgeInsets.only(top: 16.0, bottom: 6.0);
-const EdgeInsets _kInsetGroupedFooterPadding = EdgeInsets.only(bottom: 10.0);
 
 /// An iOS-style form section.
 ///
@@ -210,66 +203,63 @@ class CupertinoFormSection extends StatelessWidget {
       fontSize: 13.0,
       color: CupertinoColors.secondaryLabel.resolveFrom(context),
     );
-    final Widget? headerWidget = header == null
-        ? null
-        : DefaultTextStyle(style: captionStyle, child: header!);
-    final Widget? footerWidget = footer == null
-        ? null
-        : DefaultTextStyle(style: captionStyle, child: footer!);
+    final Widget? header = this.header;
+    final Widget? footer = this.footer;
+    // Lines the header and footer up with the rows' content.
+    final EdgeInsets cardMargin = margin.resolve(Directionality.of(context));
+    final captionPadding = EdgeInsets.only(
+      left: cardMargin.left + FormMetrics.rowInset,
+      right: cardMargin.right + FormMetrics.rowInset,
+    );
+    final Widget card = switch (_type) {
+      CupertinoListSectionType.base => CupertinoListSection(
+        margin: margin,
+        backgroundColor: CupertinoColors.transparent,
+        decoration: decoration,
+        clipBehavior: clipBehavior,
+        topMargin: 0.0,
+        hasLeading: false,
+        children: children,
+      ),
+      CupertinoListSectionType.insetGrouped => CupertinoListSection.insetGrouped(
+        margin: margin,
+        backgroundColor: CupertinoColors.transparent,
+        decoration: decoration,
+        clipBehavior: clipBehavior,
+        dividerMargin: FormMetrics.rowInset,
+        additionalDividerMargin: 0.0,
+        children: children,
+      ),
+    };
 
-    switch (_type) {
-      case CupertinoListSectionType.base:
-        return CupertinoListSection(
-          header: headerWidget,
-          footer: footerWidget,
-          margin: margin,
-          backgroundColor: backgroundColor,
-          decoration: decoration,
-          clipBehavior: clipBehavior,
-          hasLeading: false,
-          children: children,
-        );
-      case CupertinoListSectionType.insetGrouped:
-        // Lines the header and footer up with the rows' content.
-        final EdgeInsets cardMargin = margin.resolve(Directionality.of(context));
-        final captionPadding = EdgeInsets.only(
-          left: cardMargin.left + FormMetrics.rowInset,
-          right: cardMargin.right + FormMetrics.rowInset,
-        );
-
-        return DecoratedBox(
-          decoration: BoxDecoration(color: CupertinoDynamicColor.resolve(backgroundColor, context)),
-          child: Column(
-            children: <Widget>[
-              if (headerWidget != null)
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Padding(
-                    padding: _kInsetGroupedHeaderPadding + captionPadding,
-                    child: headerWidget,
-                  ),
-                ),
-              CupertinoListSection.insetGrouped(
-                margin: margin,
-                // Painted by this section, behind the header and footer too.
-                backgroundColor: CupertinoColors.transparent,
-                decoration: decoration,
-                clipBehavior: clipBehavior,
-                dividerMargin: FormMetrics.rowInset,
-                additionalDividerMargin: 0.0,
-                children: children,
+    // Painted here, since the list section draws only the card.
+    return DecoratedBox(
+      decoration: BoxDecoration(color: CupertinoDynamicColor.resolve(backgroundColor, context)),
+      child: Column(
+        children: <Widget>[
+          if (header == null)
+            const SizedBox(height: FormMetrics.sectionSpacing)
+          else
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Padding(
+                padding: FormMetrics.headerPadding + captionPadding,
+                child: DefaultTextStyle(style: captionStyle, child: header),
               ),
-              if (footerWidget != null)
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Padding(
-                    padding: _kInsetGroupedFooterPadding + captionPadding,
-                    child: footerWidget,
-                  ),
-                ),
-            ],
-          ),
-        );
-    }
+            ),
+          card,
+          if (footer == null)
+            const SizedBox(height: FormMetrics.sectionSpacing)
+          else
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Padding(
+                padding: FormMetrics.footerPadding + captionPadding,
+                child: DefaultTextStyle(style: captionStyle, child: footer),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }

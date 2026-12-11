@@ -53,8 +53,7 @@ void main() {
 
     // Since the children list is reconstructed with dividers in it, the column
     // retrieved should have 3 items for an input [children] param with 1 child.
-    final Column childrenColumn = tester.widget(find.byType(Column).at(1));
-    expect(childrenColumn.children.length, 3);
+    expect(_rowsColumn(tester).children.length, 3);
   });
 
   testWidgets('Shows long dividers in edge-to-edge section part 2', (WidgetTester tester) async {
@@ -71,8 +70,7 @@ void main() {
     // Since the children list is reconstructed with dividers in it, the column
     // retrieved should have 5 items for an input [children] param with 2
     // children. Two long dividers, two rows, and one short divider.
-    final Column childrenColumn = tester.widget(find.byType(Column).at(1));
-    expect(childrenColumn.children.length, 5);
+    expect(_rowsColumn(tester).children.length, 5);
   });
 
   testWidgets('Does not show long dividers in insetGrouped section part 1', (
@@ -176,7 +174,7 @@ void main() {
       ),
     );
 
-    expect(tester.getTopLeft(find.byWidget(header)), const Offset(20, 22));
+    expect(tester.getTopLeft(find.byWidget(header)), const Offset(20, 17));
   });
 
   testWidgets('Does not double up padding on footer', (WidgetTester tester) async {
@@ -195,7 +193,7 @@ void main() {
 
     expect(
       tester.getTopLeft(find.byWidget(footer)),
-      offsetMoreOrLessEquals(const Offset(20, 66), epsilon: 1),
+      offsetMoreOrLessEquals(const Offset(20, 68), epsilon: 1),
     );
   });
 
@@ -217,7 +215,7 @@ void main() {
 
     expect(
       tester.getTopLeft(find.byWidget(child)),
-      offsetMoreOrLessEquals(const Offset(margin, 22 + margin), epsilon: 1),
+      offsetMoreOrLessEquals(const Offset(margin, 17.5 + margin), epsilon: 1),
     );
   });
 
@@ -283,4 +281,65 @@ void main() {
     expect(tester.getRect(find.text(footer)).left, text.left);
     expect(tester.getRect(find.text(footer)).right, text.right);
   });
+
+  final sectionStyles =
+      <
+        String,
+        CupertinoFormSection Function({
+          required List<Widget> children,
+          Widget? header,
+          Widget? footer,
+        })
+      >{
+        'inset grouped': CupertinoFormSection.insetGrouped,
+        'edge to edge': CupertinoFormSection.new,
+      };
+  for (final MapEntry(key: String name, value: section) in sectionStyles.entries) {
+    testWidgets('Spaces its sections as iOS 18 forms do, $name', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        CupertinoApp(
+          home: ListView(
+            children: <Widget>[
+              section(
+                header: const Text('First header'),
+                footer: const Text('First footer'),
+                children: <Widget>[CupertinoTextFormFieldRow()],
+              ),
+              section(children: <Widget>[CupertinoTextFormFieldRow()]),
+              section(children: <Widget>[CupertinoTextFormFieldRow()]),
+              section(
+                header: const Text('Last header'),
+                children: <Widget>[CupertinoTextFormFieldRow()],
+              ),
+            ],
+          ),
+        ),
+      );
+
+      final List<Rect> cards = find
+          .byWidgetPredicate(
+            (Widget widget) => widget is DecoratedBox && widget.decoration is ShapeDecoration,
+          )
+          .evaluate()
+          .map((Element element) {
+            final box = element.renderObject! as RenderBox;
+            return box.localToGlobal(Offset.zero) & box.size;
+          })
+          .toList();
+      final Rect firstHeader = tester.getRect(find.text('First header'));
+      final Rect firstFooter = tester.getRect(find.text('First footer'));
+      expect(firstHeader.top, moreOrLessEquals(17.0));
+      expect(cards[0].top - firstHeader.bottom, moreOrLessEquals(6.0));
+      expect(firstFooter.top - cards[0].bottom, moreOrLessEquals(6.0));
+      // 12 under a footer, then 17.5 over a card with no header.
+      expect(cards[1].top - firstFooter.bottom, moreOrLessEquals(29.5));
+      // 17.5 under a card with no footer, then 17.5 over one with no header.
+      expect(cards[2].top - cards[1].bottom, moreOrLessEquals(35.0));
+      // 17.5 under a card with no footer, then 17 over a header.
+      expect(
+        tester.getRect(find.text('Last header')).top - cards[2].bottom,
+        moreOrLessEquals(34.5),
+      );
+    });
+  }
 }
