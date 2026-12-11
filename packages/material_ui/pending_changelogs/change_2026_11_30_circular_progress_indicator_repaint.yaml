@@ -1,0 +1,3 @@
+changelog: |
+  - Improves the performance of indeterminate `CircularProgressIndicator`s, which now repaint on each animation frame instead of rebuilding.
+version: patch
