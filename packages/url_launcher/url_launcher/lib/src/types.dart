@@ -67,3 +67,20 @@ class BrowserConfiguration {
   /// May not be supported on all platforms.
   final bool showTitle;
 }
+
+/// Additional configuration options for [LaunchMode.externalApplication] and
+/// [LaunchMode.externalNonBrowserApplication].
+@immutable
+class ExternalApplicationConfiguration {
+  /// Creates a new ExternalApplicationConfiguration with given settings.
+  const ExternalApplicationConfiguration({this.launchInNewTask = false});
+
+  /// Whether to launch the external application in a new task rather than the
+  /// current application's task.
+  ///
+  /// On platforms where external applications always run separately from the
+  /// calling application, this option has no effect.
+  ///
+  /// May not be supported on all platforms.
+  final bool launchInNewTask;
+}

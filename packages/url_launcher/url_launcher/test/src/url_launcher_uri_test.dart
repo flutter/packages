@@ -149,6 +149,33 @@ void main() {
       expect(await launchUrl(url, mode: LaunchMode.externalApplication), isTrue);
     });
 
+    test('external browser in new task', () async {
+      final Uri url = Uri.parse('https://flutter.dev');
+      mock
+        ..setLaunchExpectations(
+          url: url.toString(),
+          launchMode: PreferredLaunchMode.externalApplication,
+          enableJavaScript: true,
+          enableDomStorage: true,
+          universalLinksOnly: false,
+          headers: <String, String>{},
+          webOnlyWindowName: null,
+          showTitle: false,
+          launchInNewTask: true,
+        )
+        ..setLaunchResponse(true);
+      expect(
+        await launchUrl(
+          url,
+          mode: LaunchMode.externalApplication,
+          externalApplicationConfiguration: const ExternalApplicationConfiguration(
+            launchInNewTask: true,
+          ),
+        ),
+        isTrue,
+      );
+    });
+
     test('external non-browser only', () async {
       final Uri url = Uri.parse('https://flutter.dev');
       mock

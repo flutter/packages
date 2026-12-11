@@ -1,5 +1,9 @@
-## NEXT
+## 6.4.0
 
+* Adds `ExternalApplicationConfiguration` parameter to `launchUrl` and
+  `launchUrlString`, to configure external application launches.
+* Adds `launchInNewTask` to `ExternalApplicationConfiguration`, to allow
+  launching external applications in a new task.
 * Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
 
 ## 6.3.3

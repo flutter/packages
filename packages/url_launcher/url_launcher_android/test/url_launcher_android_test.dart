@@ -235,6 +235,7 @@ void main() {
       expect(launched, true);
       expect(api.usedWebView, false);
       expect(api.requiredNonBrowser, false);
+      expect(api.launchedInNewTask, false);
       expect(api.passedWebViewOptions?.headers, isEmpty);
     });
 
@@ -262,6 +263,50 @@ void main() {
       expect(launched, true);
       expect(api.usedWebView, false);
       expect(api.requiredNonBrowser, true);
+      expect(api.launchedInNewTask, false);
+    });
+
+    test('passes launchInNewTask flag for externalApplication', () async {
+      final launcher = UrlLauncherAndroid(api: api);
+      final bool launched = await launcher.launchUrl(
+        'http://example.com/',
+        const LaunchOptions(
+          mode: PreferredLaunchMode.externalApplication,
+          externalAppConfiguration: ExternalAppConfiguration(launchInNewTask: true),
+        ),
+      );
+      expect(launched, true);
+      expect(api.usedWebView, false);
+      expect(api.requiredNonBrowser, false);
+      expect(api.launchedInNewTask, true);
+    });
+
+    test('passes launchInNewTask flag for externalNonBrowserApplication', () async {
+      final launcher = UrlLauncherAndroid(api: api);
+      final bool launched = await launcher.launchUrl(
+        'http://example.com/',
+        const LaunchOptions(
+          mode: PreferredLaunchMode.externalNonBrowserApplication,
+          externalAppConfiguration: ExternalAppConfiguration(launchInNewTask: true),
+        ),
+      );
+      expect(launched, true);
+      expect(api.usedWebView, false);
+      expect(api.requiredNonBrowser, true);
+      expect(api.launchedInNewTask, true);
+    });
+
+    test('passes launchInNewTask flag for platformDefault with non-web URL', () async {
+      final launcher = UrlLauncherAndroid(api: api);
+      final bool launched = await launcher.launchUrl(
+        'supportedcustomscheme://example.com/',
+        const LaunchOptions(
+          externalAppConfiguration: ExternalAppConfiguration(launchInNewTask: true),
+        ),
+      );
+      expect(launched, true);
+      expect(api.usedWebView, false);
+      expect(api.launchedInNewTask, true);
     });
 
     test('passes through no-activity exception', () async {
@@ -455,6 +500,7 @@ class _FakeUrlLauncherApi implements UrlLauncherApi {
   bool? usedWebView;
   bool? allowedCustomTab;
   bool? requiredNonBrowser;
+  bool? launchedInNewTask;
   bool? closed;
 
   /// A domain that will be treated as having no handler, even for http(s).
@@ -466,7 +512,12 @@ class _FakeUrlLauncherApi implements UrlLauncherApi {
   }
 
   @override
-  Future<bool> launchUrl(String url, Map<String, String> headers, bool requireNonBrowser) async {
+  Future<bool> launchUrl(
+    String url,
+    Map<String, String> headers,
+    bool requireNonBrowser,
+    bool launchInNewTask,
+  ) async {
     passedWebViewOptions = WebViewOptions(
       enableJavaScript: false,
       enableDomStorage: false,
@@ -474,6 +525,7 @@ class _FakeUrlLauncherApi implements UrlLauncherApi {
     );
 
     requiredNonBrowser = requireNonBrowser;
+    launchedInNewTask = launchInNewTask;
     usedWebView = false;
     return _launch(url);
   }

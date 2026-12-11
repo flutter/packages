@@ -19,3 +19,8 @@ dev_dependencies:
   url_launcher_web:
     path: ../
   web: ^1.0.0
+# FOR TESTING AND INITIAL REVIEW ONLY. DO NOT MERGE.
+# See https://github.com/flutter/flutter/blob/master/docs/ecosystem/contributing/README.md#changing-federated-plugins
+dependency_overrides:
+  url_launcher_platform_interface: {path: ../../../../packages/url_launcher/url_launcher_platform_interface}
+  url_launcher_web: {path: ../../../../packages/url_launcher/url_launcher_web}
