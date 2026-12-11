@@ -7978,6 +7978,24 @@ class MaterialLocalizationDeCh extends MaterialLocalizationDe {
     required super.decimalFormat,
     required super.twoDigitZeroPaddedFormat,
   });
+
+  @override
+  String get menuDismissLabel => 'Menü schliessen';
+
+  @override
+  String get scrimOnTapHintRaw => r'$modalRouteContentName schliessen';
+
+  @override
+  String get dateOutOfRangeLabel => 'Ausserhalb des Zeitraums.';
+
+  @override
+  String get closeButtonTooltip => 'Schliessen';
+
+  @override
+  String get closeButtonLabel => 'Schliessen';
+
+  @override
+  String get modalBarrierDismissLabel => 'Schliessen';
 }
 
 /// The translations for Modern Greek (`el`).

@@ -3083,6 +3083,12 @@ class CupertinoLocalizationDeCh extends CupertinoLocalizationDe {
     required super.singleDigitSecondFormat,
     required super.decimalFormat,
   });
+
+  @override
+  String get menuDismissLabel => 'Menü schliessen';
+
+  @override
+  String get modalBarrierDismissLabel => 'Schliessen';
 }
 
 /// The translations for Modern Greek (`el`).
