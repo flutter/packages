@@ -4,6 +4,7 @@
 
 /// @docImport 'app_bar.dart';
 /// @docImport 'scaffold.dart';
+/// @docImport 'tabs.dart';
 library;
 
 import 'dart:math' as math;

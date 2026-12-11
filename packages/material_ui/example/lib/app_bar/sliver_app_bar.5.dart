@@ -58,6 +58,7 @@ class SliverAppBarTabBarExample extends StatelessWidget {
                     // instead of overlapping them.
                     titlePadding: EdgeInsetsDirectional.only(
                       start: 16.0,
+                      end: 16.0,
                       bottom: 16.0 + tabBar.preferredSize.height,
                     ),
                     title: const Text('Travel'),
@@ -79,36 +80,46 @@ class SliverAppBarTabBarExample extends StatelessWidget {
               ),
             ];
           },
-          body: TabBarView(
-            children: <Widget>[
-              for (final String name in tabs)
-                // The Builder provides a BuildContext below the
-                // NestedScrollView, which is needed to look up the handle
-                // that was passed to the SliverOverlapAbsorber.
-                Builder(
-                  builder: (BuildContext context) {
-                    return CustomScrollView(
-                      // Keeps the scroll position of each tab when switching
-                      // between tabs.
-                      key: PageStorageKey<String>(name),
-                      slivers: <Widget>[
-                        SliverOverlapInjector(
-                          handle:
-                              NestedScrollView.sliverOverlapAbsorberHandleFor(
-                                context,
-                              ),
-                        ),
-                        SliverList.builder(
-                          itemCount: 30,
-                          itemBuilder: (BuildContext context, int index) {
-                            return ListTile(title: Text('$name item $index'));
-                          },
-                        ),
-                      ],
-                    );
-                  },
-                ),
-            ],
+          body: ScrollConfiguration(
+            // The scroll views of the tabs share the NestedScrollView's inner
+            // ScrollController, which has more than one ScrollPosition attached
+            // while switching between tabs. The default scrollbars on desktop
+            // platforms can only be attached to a single ScrollPosition, so
+            // they are disabled for the tab views.
+            behavior: ScrollConfiguration.of(
+              context,
+            ).copyWith(scrollbars: false),
+            child: TabBarView(
+              children: <Widget>[
+                for (final String name in tabs)
+                  // The Builder provides a BuildContext below the
+                  // NestedScrollView, which is needed to look up the handle
+                  // that was passed to the SliverOverlapAbsorber.
+                  Builder(
+                    builder: (BuildContext context) {
+                      return CustomScrollView(
+                        // Keeps the scroll position of each tab when switching
+                        // between tabs.
+                        key: PageStorageKey<String>(name),
+                        slivers: <Widget>[
+                          SliverOverlapInjector(
+                            handle:
+                                NestedScrollView.sliverOverlapAbsorberHandleFor(
+                                  context,
+                                ),
+                          ),
+                          SliverList.builder(
+                            itemCount: 30,
+                            itemBuilder: (BuildContext context, int index) {
+                              return ListTile(title: Text('$name item $index'));
+                            },
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+              ],
+            ),
           ),
         ),
       ),
