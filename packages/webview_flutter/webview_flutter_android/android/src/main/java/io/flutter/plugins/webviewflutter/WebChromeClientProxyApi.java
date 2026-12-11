@@ -279,8 +279,15 @@ public class WebChromeClientProxyApi extends PigeonApiWebChromeClient {
             @Override
             public boolean shouldOverrideUrlLoading(
                 @NonNull WebView windowWebView, @NonNull WebResourceRequest request) {
-              if (!webViewClient.shouldOverrideUrlLoading(view, request)) {
-                view.loadUrl(request.getUrl().toString());
+              final String url = request.getUrl().toString();
+              // Forward new-window navigations (`target=_blank` / `window.open`) to
+              // Dart only when the app registered an onCreateWindow callback.
+              if (webViewClient instanceof WebViewClientProxyApi.WebViewClientImpl
+                  && ((WebViewClientProxyApi.WebViewClientImpl) webViewClient)
+                      .isCreateWindowEnabled()) {
+                ((WebViewClientProxyApi.WebViewClientImpl) webViewClient).notifyCreateWindow(url);
+              } else if (!webViewClient.shouldOverrideUrlLoading(view, request)) {
+                view.loadUrl(url);
               }
               return true;
             }

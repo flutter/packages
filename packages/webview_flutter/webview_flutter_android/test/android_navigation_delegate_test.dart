@@ -42,6 +42,29 @@ void main() {
       expect(callbackUrl, 'https://www.google.com');
     });
 
+    test('onCreateWindow', () {
+      final androidNavigationDelegate = AndroidNavigationDelegate(_buildCreationParams());
+
+      late final String callbackUrl;
+      androidNavigationDelegate.setOnCreateWindow((String url) => callbackUrl = url);
+
+      CapturingWebViewClient.lastCreatedDelegate.onCreateWindow!(
+        CapturingWebViewClient(),
+        'https://www.google.com',
+      );
+
+      expect(callbackUrl, 'https://www.google.com');
+    });
+
+    test('setOnCreateWindow enables createWindow on the WebViewClient', () {
+      final androidNavigationDelegate = AndroidNavigationDelegate(_buildCreationParams());
+      expect(CapturingWebViewClient.lastCreatedDelegate.createWindowEnabled, isFalse);
+
+      androidNavigationDelegate.setOnCreateWindow((String url) {});
+
+      expect(CapturingWebViewClient.lastCreatedDelegate.createWindowEnabled, isTrue);
+    });
+
     test('onPageStarted', () {
       final androidNavigationDelegate = AndroidNavigationDelegate(_buildCreationParams());
 
@@ -660,6 +683,7 @@ class CapturingWebViewClient extends android_webview.WebViewClient {
     super.onReceivedRequestError,
     super.requestLoading,
     super.urlLoading,
+    super.onCreateWindow,
     super.onFormResubmission,
     super.onLoadResource,
     super.onPageCommitVisible,
@@ -678,6 +702,13 @@ class CapturingWebViewClient extends android_webview.WebViewClient {
   @override
   Future<void> setSynchronousReturnValueForShouldOverrideUrlLoading(bool value) async {
     synchronousReturnValueForShouldOverrideUrlLoading = value;
+  }
+
+  bool createWindowEnabled = false;
+
+  @override
+  Future<void> setCreateWindowEnabled(bool value) async {
+    createWindowEnabled = value;
   }
 }
 

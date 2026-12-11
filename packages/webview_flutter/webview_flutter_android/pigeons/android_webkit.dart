@@ -490,6 +490,10 @@ abstract class WebViewClient {
   /// be loaded in the current WebView.
   late void Function(WebView webView, String url)? urlLoading;
 
+  /// Notifies the host that the page requested a new window
+  /// (`target=_blank` / `window.open`).
+  late void Function(String url)? onCreateWindow;
+
   /// Notify the host application to update its visited links database.
   late void Function(WebView webView, String url, bool isReload)? doUpdateVisitedHistory;
 
@@ -538,6 +542,15 @@ abstract class WebViewClient {
   ///
   /// Defaults to false.
   void setSynchronousReturnValueForShouldOverrideUrlLoading(bool value);
+
+  /// Sets whether new-window requests (`target=_blank` / `window.open`) are
+  /// forwarded to [onCreateWindow].
+  ///
+  /// When false, new-window requests are passed to [requestLoading] or
+  /// [urlLoading] and loaded in the current [WebView].
+  ///
+  /// Defaults to false.
+  void setCreateWindowEnabled(bool value);
 }
 
 /// Handles notifications that a file should be downloaded.
