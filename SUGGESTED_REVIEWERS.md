@@ -92,7 +92,7 @@ reviewed by someone else.
   - **iOS**: @louisehsu, @cbracken
 
 `local_auth`:
-  - **Cross-platform**: @loic-sharma, @QuncCccccc
+  - **Cross-platform**: @loic-sharma, @qunccccccc
   - **Android**: @mboetger
   - **iOS/macOS**: @louisehsu, @cbracken
   - **Windows**: @flutter/windows-reviewers
