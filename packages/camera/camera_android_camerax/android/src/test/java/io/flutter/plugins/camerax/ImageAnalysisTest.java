@@ -5,6 +5,8 @@
 package io.flutter.plugins.camerax;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.mock;
@@ -20,8 +22,10 @@ import androidx.camera.core.ImageAnalysis.Analyzer;
 import androidx.camera.core.resolutionselector.ResolutionSelector;
 import androidx.core.content.ContextCompat;
 import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
@@ -91,6 +95,54 @@ public class ImageAnalysisTest {
 
       verify(instance).setAnalyzer(any(), eq(analyzer));
     }
+  }
+
+  @Test
+  public void setImageStreamAnalyzer_usesSharedBackgroundExecutorAcrossInstances() {
+    final PigeonApiImageAnalysis api = new TestProxyApiRegistrar().getPigeonApiImageAnalysis();
+
+    final ImageAnalysis instance1 = mock(ImageAnalysis.class);
+    final ImageAnalysis instance2 = mock(ImageAnalysis.class);
+    final ImageStreamAnalyzerProxyApi.ImageStreamAnalyzer analyzer =
+        mock(ImageStreamAnalyzerProxyApi.ImageStreamAnalyzer.class);
+
+    api.setImageStreamAnalyzer(instance1, analyzer);
+    api.setImageStreamAnalyzer(instance2, analyzer);
+
+    final ArgumentCaptor<Executor> executorCaptor1 = ArgumentCaptor.forClass(Executor.class);
+    final ArgumentCaptor<Executor> executorCaptor2 = ArgumentCaptor.forClass(Executor.class);
+    verify(instance1).setAnalyzer(executorCaptor1.capture(), eq(analyzer));
+    verify(instance2).setAnalyzer(executorCaptor2.capture(), eq(analyzer));
+
+    final ExecutorService executorService = (ExecutorService) executorCaptor1.getValue();
+    assertEquals(executorService, executorCaptor2.getValue());
+    assertFalse(executorService.isShutdown());
+
+    // Clearing one instance does not shut down the shared executor.
+    api.clearAnalyzer(instance1);
+    assertFalse(executorService.isShutdown());
+  }
+
+  @Test
+  public void releaseResources_clearsAnalyzersAndShutsDownActiveImageStreamExecutors() {
+    final TestProxyApiRegistrar registrar = new TestProxyApiRegistrar();
+    final PigeonApiImageAnalysis api = registrar.getPigeonApiImageAnalysis();
+
+    final ImageAnalysis instance = mock(ImageAnalysis.class);
+    final ImageStreamAnalyzerProxyApi.ImageStreamAnalyzer analyzer =
+        mock(ImageStreamAnalyzerProxyApi.ImageStreamAnalyzer.class);
+
+    api.setImageStreamAnalyzer(instance, analyzer);
+
+    final ArgumentCaptor<Executor> executorCaptor = ArgumentCaptor.forClass(Executor.class);
+    verify(instance).setAnalyzer(executorCaptor.capture(), eq(analyzer));
+    final ExecutorService executorService = (ExecutorService) executorCaptor.getValue();
+    assertFalse(executorService.isShutdown());
+
+    registrar.releaseResources();
+
+    verify(instance).clearAnalyzer();
+    assertTrue(executorService.isShutdown());
   }
 
   @Test

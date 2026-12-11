@@ -1,3 +1,9 @@
+## 0.7.6+5
+
+* Fixes image streaming frame rate bottlenecks by extracting image plane bytes
+  and closing each `ImageProxy` on a background thread before forwarding frames
+  to Dart.
+
 ## 0.7.6+4
 
 * Fixes camera preview rotating 90 degrees when recording video while streaming

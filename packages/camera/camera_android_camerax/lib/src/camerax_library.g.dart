@@ -171,6 +171,22 @@ class PigeonOverrides {
   })?
   imageAnalysis_new;
 
+  /// Overrides [ImageStreamAnalyzer.new].
+  static ImageStreamAnalyzer Function({
+    required void Function(
+      ImageStreamAnalyzer pigeon_instance,
+      int width,
+      int height,
+      int format,
+      List<Uint8List> planeBuffers,
+      List<int> planeRowStrides,
+      List<int> planePixelStrides,
+    )
+    onFrame,
+    required bool convertToNv21,
+  })?
+  imageStreamAnalyzer_new;
+
   /// Overrides [Analyzer.new].
   static Analyzer Function({
     required void Function(Analyzer pigeon_instance, ImageProxy image) analyze,
@@ -304,6 +320,7 @@ class PigeonOverrides {
     aspectRatioStrategy_ratio_16_9FallbackAutoStrategy = null;
     aspectRatioStrategy_ratio_4_3FallbackAutoStrategy = null;
     imageAnalysis_new = null;
+    imageStreamAnalyzer_new = null;
     analyzer_new = null;
     imageProxyUtils_getNv21Buffer = null;
     qualitySelector_from = null;
@@ -469,6 +486,7 @@ class PigeonInstanceManager {
     ExposureState.pigeon_setUpMessageHandlers(pigeon_instanceManager: instanceManager);
     ZoomState.pigeon_setUpMessageHandlers(pigeon_instanceManager: instanceManager);
     ImageAnalysis.pigeon_setUpMessageHandlers(pigeon_instanceManager: instanceManager);
+    ImageStreamAnalyzer.pigeon_setUpMessageHandlers(pigeon_instanceManager: instanceManager);
     Analyzer.pigeon_setUpMessageHandlers(pigeon_instanceManager: instanceManager);
     CameraStateStateError.pigeon_setUpMessageHandlers(pigeon_instanceManager: instanceManager);
     LiveData.pigeon_setUpMessageHandlers(pigeon_instanceManager: instanceManager);
@@ -5796,6 +5814,24 @@ class ImageAnalysis extends UseCase {
     _extractReplyValueOrThrow(pigeonVar_replyList, pigeonVar_channelName, isNullValid: true);
   }
 
+  /// Sets an analyzer optimized for image streaming that extracts frame data
+  /// and closes each [ImageProxy] in the background before notifying Dart.
+  Future<void> setImageStreamAnalyzer(ImageStreamAnalyzer analyzer) async {
+    final _PigeonInternalProxyApiBaseCodec pigeonChannelCodec = _pigeonVar_codecImageAnalysis;
+    final BinaryMessenger? pigeonVar_binaryMessenger = pigeon_binaryMessenger;
+    const pigeonVar_channelName =
+        'dev.flutter.pigeon.camera_android_camerax.ImageAnalysis.setImageStreamAnalyzer';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[this, analyzer]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(pigeonVar_replyList, pigeonVar_channelName, isNullValid: true);
+  }
+
   /// Removes a previously set analyzer.
   Future<void> clearAnalyzer() async {
     final _PigeonInternalProxyApiBaseCodec pigeonChannelCodec = _pigeonVar_codecImageAnalysis;
@@ -5836,6 +5872,184 @@ class ImageAnalysis extends UseCase {
       pigeon_binaryMessenger: pigeon_binaryMessenger,
       pigeon_instanceManager: pigeon_instanceManager,
       resolutionSelector: resolutionSelector,
+    );
+  }
+}
+
+/// An [ImageAnalysis.Analyzer] that extracts image data and closes each
+/// [ImageProxy] on a background thread before forwarding the frame to Dart.
+///
+/// Declared before [Analyzer] because the native `ImageStreamAnalyzer` class
+/// implements `ImageAnalysis.Analyzer`, so its subtype check must precede
+/// [Analyzer] in the generated Pigeon codec.
+class ImageStreamAnalyzer extends PigeonInternalProxyApiBaseClass {
+  factory ImageStreamAnalyzer({
+    BinaryMessenger? pigeon_binaryMessenger,
+    PigeonInstanceManager? pigeon_instanceManager,
+    required void Function(
+      ImageStreamAnalyzer pigeon_instance,
+      int width,
+      int height,
+      int format,
+      List<Uint8List> planeBuffers,
+      List<int> planeRowStrides,
+      List<int> planePixelStrides,
+    )
+    onFrame,
+    required bool convertToNv21,
+  }) {
+    if (PigeonOverrides.imageStreamAnalyzer_new != null) {
+      return PigeonOverrides.imageStreamAnalyzer_new!(
+        onFrame: onFrame,
+        convertToNv21: convertToNv21,
+      );
+    }
+    return ImageStreamAnalyzer.pigeon_new(
+      pigeon_binaryMessenger: pigeon_binaryMessenger,
+      pigeon_instanceManager: pigeon_instanceManager,
+      onFrame: onFrame,
+      convertToNv21: convertToNv21,
+    );
+  }
+
+  @protected
+  ImageStreamAnalyzer.pigeon_new({
+    super.pigeon_binaryMessenger,
+    super.pigeon_instanceManager,
+    required this.onFrame,
+    required bool convertToNv21,
+  }) {
+    final int pigeonVar_instanceIdentifier = pigeon_instanceManager.addDartCreatedInstance(this);
+    final _PigeonInternalProxyApiBaseCodec pigeonChannelCodec = _pigeonVar_codecImageStreamAnalyzer;
+    final BinaryMessenger? pigeonVar_binaryMessenger = pigeon_binaryMessenger;
+    const pigeonVar_channelName =
+        'dev.flutter.pigeon.camera_android_camerax.ImageStreamAnalyzer.pigeon_defaultConstructor';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[
+      pigeonVar_instanceIdentifier,
+      convertToNv21,
+    ]);
+    () async {
+      final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+      _extractReplyValueOrThrow(pigeonVar_replyList, pigeonVar_channelName, isNullValid: true);
+    }();
+  }
+
+  /// Constructs [ImageStreamAnalyzer] without creating the associated native object.
+  ///
+  /// This should only be used by subclasses created by this library or to
+  /// create copies for an [PigeonInstanceManager].
+  @protected
+  ImageStreamAnalyzer.pigeon_detached({
+    super.pigeon_binaryMessenger,
+    super.pigeon_instanceManager,
+    required this.onFrame,
+  });
+
+  late final _PigeonInternalProxyApiBaseCodec _pigeonVar_codecImageStreamAnalyzer =
+      _PigeonInternalProxyApiBaseCodec(pigeon_instanceManager);
+
+  /// Called with extracted frame data after the native [ImageProxy] is closed.
+  ///
+  /// For the associated Native object to be automatically garbage collected,
+  /// it is required that the implementation of this `Function` doesn't have a
+  /// strong reference to the encapsulating class instance. When this `Function`
+  /// references a non-local variable, it is strongly recommended to access it
+  /// with a `WeakReference`:
+  ///
+  /// ```dart
+  /// final WeakReference weakMyVariable = WeakReference(myVariable);
+  /// final ImageStreamAnalyzer instance = ImageStreamAnalyzer(
+  ///  onFrame: (ImageStreamAnalyzer pigeon_instance, ...) {
+  ///    print(weakMyVariable?.target);
+  ///  },
+  /// );
+  /// ```
+  ///
+  /// Alternatively, [PigeonInstanceManager.removeWeakReference] can be used to
+  /// release the associated Native object manually.
+  final void Function(
+    ImageStreamAnalyzer pigeon_instance,
+    int width,
+    int height,
+    int format,
+    List<Uint8List> planeBuffers,
+    List<int> planeRowStrides,
+    List<int> planePixelStrides,
+  )
+  onFrame;
+
+  static void pigeon_setUpMessageHandlers({
+    bool pigeon_clearHandlers = false,
+    BinaryMessenger? pigeon_binaryMessenger,
+    PigeonInstanceManager? pigeon_instanceManager,
+    void Function(
+      ImageStreamAnalyzer pigeon_instance,
+      int width,
+      int height,
+      int format,
+      List<Uint8List> planeBuffers,
+      List<int> planeRowStrides,
+      List<int> planePixelStrides,
+    )?
+    onFrame,
+  }) {
+    final _PigeonInternalProxyApiBaseCodec pigeonChannelCodec = _PigeonInternalProxyApiBaseCodec(
+      pigeon_instanceManager ?? PigeonInstanceManager.instance,
+    );
+    final BinaryMessenger? binaryMessenger = pigeon_binaryMessenger;
+    {
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
+        'dev.flutter.pigeon.camera_android_camerax.ImageStreamAnalyzer.onFrame',
+        pigeonChannelCodec,
+        binaryMessenger: binaryMessenger,
+      );
+      if (pigeon_clearHandlers) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          final List<Object?> args = message! as List<Object?>;
+          final ImageStreamAnalyzer arg_pigeon_instance = args[0]! as ImageStreamAnalyzer;
+          final int arg_width = args[1]! as int;
+          final int arg_height = args[2]! as int;
+          final int arg_format = args[3]! as int;
+          final List<Uint8List> arg_planeBuffers = (args[4]! as List<Object?>).cast<Uint8List>();
+          final List<int> arg_planeRowStrides = (args[5]! as List<Object?>).cast<int>();
+          final List<int> arg_planePixelStrides = (args[6]! as List<Object?>).cast<int>();
+          try {
+            (onFrame ?? arg_pigeon_instance.onFrame).call(
+              arg_pigeon_instance,
+              arg_width,
+              arg_height,
+              arg_format,
+              arg_planeBuffers,
+              arg_planeRowStrides,
+              arg_planePixelStrides,
+            );
+            return wrapResponse(empty: true);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          } catch (e) {
+            return wrapResponse(
+              error: PlatformException(code: 'error', message: e.toString()),
+            );
+          }
+        });
+      }
+    }
+  }
+
+  @override
+  ImageStreamAnalyzer pigeon_copy() {
+    return ImageStreamAnalyzer.pigeon_detached(
+      pigeon_binaryMessenger: pigeon_binaryMessenger,
+      pigeon_instanceManager: pigeon_instanceManager,
+      onFrame: onFrame,
     );
   }
 }

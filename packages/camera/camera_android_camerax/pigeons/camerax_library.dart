@@ -832,11 +832,41 @@ abstract class ImageAnalysis extends UseCase {
   /// Sets an analyzer to receive and analyze images.
   void setAnalyzer(Analyzer analyzer);
 
+  /// Sets an analyzer optimized for image streaming that extracts frame data
+  /// and closes each [ImageProxy] in the background before notifying Dart.
+  void setImageStreamAnalyzer(ImageStreamAnalyzer analyzer);
+
   /// Removes a previously set analyzer.
   void clearAnalyzer();
 
   /// Sets the target rotation.
   void setTargetRotation(int rotation);
+}
+
+/// An [ImageAnalysis.Analyzer] that extracts image data and closes each
+/// [ImageProxy] on a background thread before forwarding the frame to Dart.
+///
+/// Declared before [Analyzer] because the native `ImageStreamAnalyzer` class
+/// implements `ImageAnalysis.Analyzer`, so its subtype check must precede
+/// [Analyzer] in the generated Pigeon codec.
+@ProxyApi(
+  kotlinOptions: KotlinProxyApiOptions(
+    fullClassName: 'io.flutter.plugins.camerax.ImageStreamAnalyzerProxyApi.ImageStreamAnalyzer',
+  ),
+)
+abstract class ImageStreamAnalyzer {
+  ImageStreamAnalyzer(bool convertToNv21);
+
+  /// Called with extracted frame data after the native [ImageProxy] is closed.
+  late void Function(
+    int width,
+    int height,
+    int format,
+    List<Uint8List> planeBuffers,
+    List<int> planeRowStrides,
+    List<int> planePixelStrides,
+  )
+  onFrame;
 }
 
 /// Interface for analyzing images.

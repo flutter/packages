@@ -626,6 +626,12 @@ abstract class CameraXLibraryPigeonProxyApiRegistrar(val binaryMessenger: Binary
   abstract fun getPigeonApiImageAnalysis(): PigeonApiImageAnalysis
 
   /**
+   * An implementation of [PigeonApiImageStreamAnalyzer] used to add a new Dart instance of
+   * `ImageStreamAnalyzer` to the Dart `InstanceManager`.
+   */
+  abstract fun getPigeonApiImageStreamAnalyzer(): PigeonApiImageStreamAnalyzer
+
+  /**
    * An implementation of [PigeonApiAnalyzer] used to add a new Dart instance of `Analyzer` to the
    * Dart `InstanceManager`.
    */
@@ -796,6 +802,8 @@ abstract class CameraXLibraryPigeonProxyApiRegistrar(val binaryMessenger: Binary
     PigeonApiAspectRatioStrategy.setUpMessageHandlers(
         binaryMessenger, getPigeonApiAspectRatioStrategy())
     PigeonApiImageAnalysis.setUpMessageHandlers(binaryMessenger, getPigeonApiImageAnalysis())
+    PigeonApiImageStreamAnalyzer.setUpMessageHandlers(
+        binaryMessenger, getPigeonApiImageStreamAnalyzer())
     PigeonApiAnalyzer.setUpMessageHandlers(binaryMessenger, getPigeonApiAnalyzer())
     PigeonApiLiveData.setUpMessageHandlers(binaryMessenger, getPigeonApiLiveData())
     PigeonApiImageProxy.setUpMessageHandlers(binaryMessenger, getPigeonApiImageProxy())
@@ -846,6 +854,7 @@ abstract class CameraXLibraryPigeonProxyApiRegistrar(val binaryMessenger: Binary
     PigeonApiResolutionSelector.setUpMessageHandlers(binaryMessenger, null)
     PigeonApiAspectRatioStrategy.setUpMessageHandlers(binaryMessenger, null)
     PigeonApiImageAnalysis.setUpMessageHandlers(binaryMessenger, null)
+    PigeonApiImageStreamAnalyzer.setUpMessageHandlers(binaryMessenger, null)
     PigeonApiAnalyzer.setUpMessageHandlers(binaryMessenger, null)
     PigeonApiLiveData.setUpMessageHandlers(binaryMessenger, null)
     PigeonApiImageProxy.setUpMessageHandlers(binaryMessenger, null)
@@ -1125,6 +1134,13 @@ private class CameraXLibraryPigeonProxyApiBaseCodec(
       registrar.getPigeonApiUseCase().pigeon_newInstance(value) {
         if (it.isFailure) {
           logNewInstanceFailure("UseCase", value, it.exceptionOrNull())
+        }
+      }
+    } else if (value
+        is io.flutter.plugins.camerax.ImageStreamAnalyzerProxyApi.ImageStreamAnalyzer) {
+      registrar.getPigeonApiImageStreamAnalyzer().pigeon_newInstance(value) {
+        if (it.isFailure) {
+          logNewInstanceFailure("ImageStreamAnalyzer", value, it.exceptionOrNull())
         }
       }
     } else if (value is androidx.camera.core.ImageAnalysis.Analyzer) {
@@ -5605,6 +5621,15 @@ abstract class PigeonApiImageAnalysis(
       analyzer: androidx.camera.core.ImageAnalysis.Analyzer
   )
 
+  /**
+   * Sets an analyzer optimized for image streaming that extracts frame data and closes each
+   * [ImageProxy] in the background before notifying Dart.
+   */
+  abstract fun setImageStreamAnalyzer(
+      pigeon_instance: androidx.camera.core.ImageAnalysis,
+      analyzer: io.flutter.plugins.camerax.ImageStreamAnalyzerProxyApi.ImageStreamAnalyzer
+  )
+
   /** Removes a previously set analyzer. */
   abstract fun clearAnalyzer(pigeon_instance: androidx.camera.core.ImageAnalysis)
 
@@ -5666,6 +5691,32 @@ abstract class PigeonApiImageAnalysis(
             val wrapped: List<Any?> =
                 try {
                   api.setAnalyzer(pigeon_instanceArg, analyzerArg)
+                  listOf(null)
+                } catch (exception: Throwable) {
+                  CameraXLibraryPigeonUtils.wrapError(exception)
+                }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel =
+            BasicMessageChannel<Any?>(
+                binaryMessenger,
+                "dev.flutter.pigeon.camera_android_camerax.ImageAnalysis.setImageStreamAnalyzer",
+                codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val pigeon_instanceArg = args[0] as androidx.camera.core.ImageAnalysis
+            val analyzerArg =
+                args[1]
+                    as io.flutter.plugins.camerax.ImageStreamAnalyzerProxyApi.ImageStreamAnalyzer
+            val wrapped: List<Any?> =
+                try {
+                  api.setImageStreamAnalyzer(pigeon_instanceArg, analyzerArg)
                   listOf(null)
                 } catch (exception: Throwable) {
                   CameraXLibraryPigeonUtils.wrapError(exception)
@@ -5765,6 +5816,129 @@ abstract class PigeonApiImageAnalysis(
   /** An implementation of [PigeonApiUseCase] used to access callback methods */
   fun pigeon_getPigeonApiUseCase(): PigeonApiUseCase {
     return pigeonRegistrar.getPigeonApiUseCase()
+  }
+}
+/**
+ * An [ImageAnalysis.Analyzer] that extracts image data and closes each [ImageProxy] on a background
+ * thread before forwarding the frame to Dart.
+ *
+ * Declared before [Analyzer] because the native `ImageStreamAnalyzer` class implements
+ * `ImageAnalysis.Analyzer`, so its subtype check must precede [Analyzer] in the generated Pigeon
+ * codec.
+ */
+@Suppress("UNCHECKED_CAST")
+abstract class PigeonApiImageStreamAnalyzer(
+    open val pigeonRegistrar: CameraXLibraryPigeonProxyApiRegistrar
+) {
+  abstract fun pigeon_defaultConstructor(
+      convertToNv21: Boolean
+  ): io.flutter.plugins.camerax.ImageStreamAnalyzerProxyApi.ImageStreamAnalyzer
+
+  companion object {
+    @Suppress("LocalVariableName")
+    fun setUpMessageHandlers(binaryMessenger: BinaryMessenger, api: PigeonApiImageStreamAnalyzer?) {
+      val codec = api?.pigeonRegistrar?.codec ?: CameraXLibraryPigeonCodec()
+      run {
+        val channel =
+            BasicMessageChannel<Any?>(
+                binaryMessenger,
+                "dev.flutter.pigeon.camera_android_camerax.ImageStreamAnalyzer.pigeon_defaultConstructor",
+                codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val pigeon_identifierArg = args[0] as Long
+            val convertToNv21Arg = args[1] as Boolean
+            val wrapped: List<Any?> =
+                try {
+                  api.pigeonRegistrar.instanceManager.addDartCreatedInstance(
+                      api.pigeon_defaultConstructor(convertToNv21Arg), pigeon_identifierArg)
+                  listOf(null)
+                } catch (exception: Throwable) {
+                  CameraXLibraryPigeonUtils.wrapError(exception)
+                }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+
+  @Suppress("LocalVariableName", "FunctionName")
+  /** Creates a Dart instance of ImageStreamAnalyzer and attaches it to [pigeon_instanceArg]. */
+  fun pigeon_newInstance(
+      pigeon_instanceArg:
+          io.flutter.plugins.camerax.ImageStreamAnalyzerProxyApi.ImageStreamAnalyzer,
+      callback: (Result<Unit>) -> Unit
+  ) {
+    if (pigeonRegistrar.ignoreCallsToDart) {
+      callback(
+          Result.failure(
+              CameraXError("ignore-calls-error", "Calls to Dart are being ignored.", "")))
+    } else if (pigeonRegistrar.instanceManager.containsInstance(pigeon_instanceArg)) {
+      callback(Result.success(Unit))
+    } else {
+      callback(
+          Result.failure(
+              CameraXError(
+                  "new-instance-error",
+                  "Attempting to create a new Dart instance of ImageStreamAnalyzer, but the class has a nonnull callback method.",
+                  "")))
+    }
+  }
+
+  /** Called with extracted frame data after the native [ImageProxy] is closed. */
+  fun onFrame(
+      pigeon_instanceArg:
+          io.flutter.plugins.camerax.ImageStreamAnalyzerProxyApi.ImageStreamAnalyzer,
+      widthArg: Long,
+      heightArg: Long,
+      formatArg: Long,
+      planeBuffersArg: List<ByteArray>,
+      planeRowStridesArg: List<Long>,
+      planePixelStridesArg: List<Long>,
+      callback: (Result<Unit>) -> Unit
+  ) {
+    if (pigeonRegistrar.ignoreCallsToDart) {
+      callback(
+          Result.failure(
+              CameraXError("ignore-calls-error", "Calls to Dart are being ignored.", "")))
+      return
+    } else if (!pigeonRegistrar.instanceManager.containsInstance(pigeon_instanceArg)) {
+      callback(
+          Result.failure(
+              CameraXError(
+                  "missing-instance-error",
+                  "Callback to `ImageStreamAnalyzer.onFrame` failed because native instance was not in the instance manager.",
+                  "")))
+      return
+    }
+    val binaryMessenger = pigeonRegistrar.binaryMessenger
+    val codec = pigeonRegistrar.codec
+    val channelName = "dev.flutter.pigeon.camera_android_camerax.ImageStreamAnalyzer.onFrame"
+    val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
+    channel.send(
+        listOf(
+            pigeon_instanceArg,
+            widthArg,
+            heightArg,
+            formatArg,
+            planeBuffersArg,
+            planeRowStridesArg,
+            planePixelStridesArg)) {
+          if (it is List<*>) {
+            if (it.size > 1) {
+              callback(
+                  Result.failure(CameraXError(it[0] as String, it[1] as String, it[2] as String?)))
+            } else {
+              callback(Result.success(Unit))
+            }
+          } else {
+            callback(Result.failure(CameraXLibraryPigeonUtils.createConnectionError(channelName)))
+          }
+        }
   }
 }
 /**
