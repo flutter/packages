@@ -302,6 +302,7 @@ void CaptureControllerImpl::ResetCaptureController() {
   preview_handler_ = nullptr;
   photo_handler_ = nullptr;
   texture_handler_ = nullptr;
+  jpeg_quality_ = std::nullopt;
 }
 
 bool CaptureControllerImpl::InitCaptureDevice(
@@ -378,12 +379,16 @@ void CaptureControllerImpl::TakePicture(const std::string& file_path) {
   // for response process.
   hr = photo_handler_->TakePhoto(file_path, capture_engine_.Get(),
                                  base_capture_media_type_.Get(),
-                                 photo_source_stream_index_);
+                                 photo_source_stream_index_, jpeg_quality_);
   if (FAILED(hr)) {
     // Destroy photo handler on error cases to make sure state is resetted.
     photo_handler_ = nullptr;
     return OnPicture(GetCameraResult(hr), "Failed to take photo");
   }
+}
+
+void CaptureControllerImpl::SetJpegImageQuality(int quality) {
+  jpeg_quality_ = quality;
 }
 
 uint32_t CaptureControllerImpl::GetMaxPreviewHeight() const {
@@ -817,11 +822,19 @@ void CaptureControllerImpl::OnEvent(IMFMediaEvent* event) {
 void CaptureControllerImpl::OnPicture(CameraResult result,
                                       const std::string& error) {
   if (result == CameraResult::kSuccess && photo_handler_) {
-    if (capture_controller_listener_) {
-      std::string path = photo_handler_->GetPhotoPath();
-      capture_controller_listener_->OnTakePictureSucceeded(path);
+    std::string path = photo_handler_->GetPhotoPath();
+    HRESULT finalize_hr = photo_handler_->OnPhotoTaken();
+    if (SUCCEEDED(finalize_hr)) {
+      if (capture_controller_listener_) {
+        capture_controller_listener_->OnTakePictureSucceeded(path);
+      }
+    } else {
+      if (capture_controller_listener_) {
+        capture_controller_listener_->OnTakePictureFailed(
+            GetCameraResult(finalize_hr), "Failed to encode photo");
+      }
+      photo_handler_ = nullptr;
     }
-    photo_handler_->OnPhotoTaken();
   } else {
     if (capture_controller_listener_) {
       capture_controller_listener_->OnTakePictureFailed(result, error);
