@@ -4572,6 +4572,100 @@ void main() {
       },
     );
 
+    testWidgets('Menu stays attached to the anchor when a LayerLink is provided with padding', (
+      WidgetTester tester,
+    ) async {
+      final controller = MenuController();
+      final contentKey = UniqueKey();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (BuildContext context, Widget? child) {
+            return MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(padding: const EdgeInsets.only(left: 40, top: 48)),
+              child: child!,
+            );
+          },
+          home: Material(
+            child: Center(
+              child: MenuAnchor(
+                controller: controller,
+                layerLink: LayerLink(),
+                menuChildren: <Widget>[
+                  MenuItemButton(onPressed: () {}, child: const Text('Button 1')),
+                ],
+                builder: (BuildContext context, MenuController controller, Widget? child) {
+                  return SizedBox(key: contentKey, width: 100, height: 100);
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+
+      controller.open();
+      await tester.pump();
+
+      // The menu is just under the content.
+      expect(
+        tester.getRect(findMenuPanels()).topLeft,
+        tester.getRect(find.byKey(contentKey)).bottomLeft,
+      );
+    });
+
+    testWidgets(
+      'Menu inside another menu stays attached to the anchor when a LayerLink is provided with padding',
+      (WidgetTester tester) async {
+        final outerController = MenuController();
+        final innerController = MenuController();
+        final innerAnchorKey = UniqueKey();
+
+        await tester.pumpWidget(
+          MaterialApp(
+            builder: (BuildContext context, Widget? child) {
+              return MediaQuery(
+                data: MediaQuery.of(context).copyWith(padding: const EdgeInsets.only(left: 40)),
+                child: child!,
+              );
+            },
+            home: Material(
+              child: Center(
+                child: MenuAnchor(
+                  controller: outerController,
+                  menuChildren: <Widget>[
+                    MenuAnchor(
+                      controller: innerController,
+                      layerLink: LayerLink(),
+                      menuChildren: <Widget>[
+                        MenuItemButton(onPressed: () {}, child: const Text('Button 1')),
+                      ],
+                      child: SizedBox(key: innerAnchorKey, width: 100, height: 100),
+                    ),
+                  ],
+                  child: const SizedBox(width: 100, height: 100),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        outerController.open();
+        await tester.pump();
+        innerController.open();
+        await tester.pump();
+
+        // The inner menu is just under the inner anchor.
+        final Finder innerMenuPanel = find
+            .ancestor(of: find.text('Button 1'), matching: findMenuPanels())
+            .first;
+        expect(
+          tester.getRect(innerMenuPanel).topLeft,
+          tester.getRect(find.byKey(innerAnchorKey)).bottomLeft,
+        );
+      },
+    );
+
     // Regression test for https://github.com/flutter/flutter/issues/171608
     testWidgets('Menu vertical padding should not be reduced with compact visual density', (
       WidgetTester tester,

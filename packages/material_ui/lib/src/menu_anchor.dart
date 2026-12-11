@@ -3435,6 +3435,7 @@ class _MenuLayout extends SingleChildLayoutDelegate {
     required this.reservedPadding,
     required this.heightFactor,
     required this.mediaQueryData,
+    required this.followsLayerLink,
   });
 
   // Rectangle of underlying button, relative to the overlay's dimensions.
@@ -3476,6 +3477,12 @@ class _MenuLayout extends SingleChildLayoutDelegate {
   // view insets such as the software keyboard.
   final MediaQueryData mediaQueryData;
 
+  // Whether the menu follows the anchor with a LayerLink. If so, the layout is
+  // relative to the bottom left corner of the anchor rather than to the
+  // overlay, so the padding, view insets, and display features of the overlay
+  // are not applied to it.
+  final bool followsLayerLink;
+
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
     // The menu can be at most the size of the overlay minus the view padding
@@ -3488,9 +3495,11 @@ class _MenuLayout extends SingleChildLayoutDelegate {
     // size: The size of the overlay.
     // childSize: The size of the menu, when fully open, as determined by
     // getConstraintsForChild.
-    final Rect overlayRect = mediaQueryData.padding.deflateRect(
-      mediaQueryData.viewInsets.deflateRect(Offset.zero & size),
-    );
+    final Rect overlayRect = followsLayerLink
+        ? Offset.zero & size
+        : mediaQueryData.padding.deflateRect(
+            mediaQueryData.viewInsets.deflateRect(Offset.zero & size),
+          );
     final double unconstrainedHeight = heightFactor > 0.01 ? childSize.height / heightFactor : 0;
     final double childHeightEstimate = math.min(unconstrainedHeight, size.height);
     final childSizeEstimate = Size(childSize.width, childHeightEstimate);
@@ -3564,11 +3573,16 @@ class _MenuLayout extends SingleChildLayoutDelegate {
       attachmentOffset = Offset.zero;
     }
 
-    final Iterable<Rect> subScreens = DisplayFeatureSubScreen.subScreensInBounds(
-      overlayRect,
-      avoidBounds,
-    );
-    final Rect allowedRect = _closestScreen(subScreens, attachmentRect.center);
+    final Rect allowedRect;
+    if (followsLayerLink) {
+      allowedRect = overlayRect;
+    } else {
+      final Iterable<Rect> subScreens = DisplayFeatureSubScreen.subScreensInBounds(
+        overlayRect,
+        avoidBounds,
+      );
+      allowedRect = _closestScreen(subScreens, attachmentRect.center);
+    }
     bool offLeftSide(double x) => x < allowedRect.left;
     bool offRightSide(double x) => x + childSize.width > allowedRect.right;
     bool offTop(double y) => y < allowedRect.top;
@@ -3650,6 +3664,7 @@ class _MenuLayout extends SingleChildLayoutDelegate {
         parentOrientation != oldDelegate.parentOrientation ||
         reservedPadding != oldDelegate.reservedPadding ||
         heightFactor != oldDelegate.heightFactor ||
+        followsLayerLink != oldDelegate.followsLayerLink ||
         !setEquals(avoidBounds, oldDelegate.avoidBounds);
   }
 
@@ -4035,6 +4050,7 @@ class _Submenu extends StatelessWidget {
                 reservedPadding: reservedPadding,
                 heightFactor: heightAnimation.value,
                 mediaQueryData: mediaQuery,
+                followsLayerLink: layerLink != null,
               ),
               child: menuPanel,
             );
