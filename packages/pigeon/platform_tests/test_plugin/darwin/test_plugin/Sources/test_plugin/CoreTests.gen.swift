@@ -8,9 +8,9 @@
 import Foundation
 
 #if os(iOS)
-  import Flutter
+  @preconcurrency import Flutter
 #elseif os(macOS)
-  import FlutterMacOS
+  @preconcurrency import FlutterMacOS
 #else
   #error("Unsupported platform.")
 #endif
@@ -23,27 +23,27 @@ public let aBoolConstant: Bool = true
 
 /// Error class for passing custom error details to Dart side.
 final class PigeonError: Error {
-  let code: String
-  let message: String?
-  let details: Sendable?
+  nonisolated let code: String
+  nonisolated let message: String?
+  nonisolated let details: Sendable?
 
-  init(code: String, message: String?, details: Sendable?) {
+  nonisolated init(code: String, message: String?, details: Sendable?) {
     self.code = code
     self.message = message
     self.details = details
   }
 
-  var localizedDescription: String {
+  nonisolated var localizedDescription: String {
     return
       "PigeonError(code: \(code), message: \(message ?? "<nil>"), details: \(details ?? "<nil>"))"
   }
 }
 
-private func wrapResult(_ result: Any?) -> [Any?] {
+private nonisolated func wrapResult(_ result: Any?) -> [Any?] {
   return [result]
 }
 
-private func wrapError(_ error: Any) -> [Any?] {
+private nonisolated func wrapError(_ error: Any) -> [Any?] {
   if let pigeonError = error as? PigeonError {
     return [
       pigeonError.code,
@@ -65,6 +65,22 @@ private func wrapError(_ error: Any) -> [Any?] {
   ]
 }
 
+/// Allows a `FlutterReply` to be captured by a `Task` or a `@Sendable` closure.
+///
+/// `FlutterReply` isn't annotated as `Sendable`, but Flutter documents that it
+/// can be invoked from any thread.
+private struct PigeonInternalSendableReply: @unchecked Sendable {
+  nonisolated(unsafe) let reply: FlutterReply
+
+  nonisolated init(_ reply: @escaping FlutterReply) {
+    self.reply = reply
+  }
+
+  nonisolated func callAsFunction(_ result: Any?) {
+    reply(result)
+  }
+}
+
 private func createConnectionError(withChannelName channelName: String) -> PigeonError {
   return PigeonError(
     code: "channel-error", message: "Unable to establish connection on channel: '\(channelName)'.",
@@ -72,7 +88,7 @@ private func createConnectionError(withChannelName channelName: String) -> Pigeo
 }
 
 enum CoreTestsPigeonInternal {
-  static func isNullish(_ value: Any?) -> Bool {
+  nonisolated static func isNullish(_ value: Any?) -> Bool {
     guard let innerValue = value else {
       return true
     }
@@ -83,11 +99,11 @@ enum CoreTestsPigeonInternal {
 
     return innerValue is NSNull
   }
-  static func doubleEquals(_ lhs: Double, _ rhs: Double) -> Bool {
+  nonisolated static func doubleEquals(_ lhs: Double, _ rhs: Double) -> Bool {
     return (lhs.isNaN && rhs.isNaN) || lhs == rhs
   }
 
-  static func doubleHash(_ value: Double, _ hasher: inout Hasher) {
+  nonisolated static func doubleHash(_ value: Double, _ hasher: inout Hasher) {
     if value.isNaN {
       hasher.combine(0x7FF8_0000_0000_0000)
     } else {
@@ -96,7 +112,7 @@ enum CoreTestsPigeonInternal {
     }
   }
 
-  static func deepEquals(_ lhs: Any?, _ rhs: Any?) -> Bool {
+  nonisolated static func deepEquals(_ lhs: Any?, _ rhs: Any?) -> Bool {
     let cleanLhs = nilOrValue(lhs) as Any?
     let cleanRhs = nilOrValue(rhs) as Any?
     switch (cleanLhs, cleanRhs) {
@@ -159,7 +175,7 @@ enum CoreTestsPigeonInternal {
     }
   }
 
-  static func deepHash(value: Any?, hasher: inout Hasher) {
+  nonisolated static func deepHash(value: Any?, hasher: inout Hasher) {
     let cleanValue = nilOrValue(value) as Any?
     if let cleanValue = cleanValue {
       if let doubleValue = cleanValue as? Double {
@@ -194,7 +210,7 @@ enum CoreTestsPigeonInternal {
 
 }
 
-private func nilOrValue<T>(_ value: Any?) -> T? {
+private nonisolated func nilOrValue<T>(_ value: Any?) -> T? {
   if value is NSNull { return nil }
   return value as! T?
 }
@@ -211,75 +227,122 @@ enum AnotherEnum: Int, CaseIterable {
   case justInCase = 0
 }
 
-/// Generated class from Pigeon that represents data sent in messages.
-struct UnusedClass: Hashable, CustomStringConvertible {
-  var aField: Any? = nil
+#if compiler(>=6.2)
+  /// Generated class from Pigeon that represents data sent in messages.
+  nonisolated struct UnusedClass: Hashable, CustomStringConvertible {
+    var aField: Any? = nil
+  }
+#else
+  /// Generated class from Pigeon that represents data sent in messages.
+  struct UnusedClass: Hashable, CustomStringConvertible {
+    var aField: Any? = nil
+  }
+#endif
 
+extension UnusedClass {
   // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> UnusedClass? {
+  nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> UnusedClass? {
     let aField: Any? = pigeonVar_list[0]
 
     return UnusedClass(
       aField: aField
     )
   }
-  func toList() -> [Any?] {
+  nonisolated func toList() -> [Any?] {
     return [
       aField
     ]
   }
-  static func == (lhs: UnusedClass, rhs: UnusedClass) -> Bool {
+  nonisolated static func == (lhs: UnusedClass, rhs: UnusedClass) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
     return CoreTestsPigeonInternal.deepEquals(lhs.aField, rhs.aField)
   }
 
-  func hash(into hasher: inout Hasher) {
+  nonisolated func hash(into hasher: inout Hasher) {
     hasher.combine("UnusedClass")
     CoreTestsPigeonInternal.deepHash(value: aField, hasher: &hasher)
   }
 
-  public var description: String {
+  public nonisolated var description: String {
     return "UnusedClass(aField: \(String(describing: aField)))"
   }
 }
 
-/// A class containing all supported types.
-///
-/// Generated class from Pigeon that represents data sent in messages.
-struct AllTypes: Hashable, CustomStringConvertible {
-  var aBool: Bool
-  var anInt: Int64
-  var anInt64: Int64
-  var aDouble: Double
-  var aByteArray: FlutterStandardTypedData
-  var a4ByteArray: FlutterStandardTypedData
-  var a8ByteArray: FlutterStandardTypedData
-  var aFloatArray: FlutterStandardTypedData
-  var anEnum: AnEnum
-  var anotherEnum: AnotherEnum
-  var aString: String
-  var anObject: Any
-  var list: [Any?]
-  var stringList: [String]
-  var intList: [Int64]
-  var doubleList: [Double]
-  var boolList: [Bool]
-  var enumList: [AnEnum]
-  var objectList: [Any]
-  var listList: [[Any?]]
-  var mapList: [[AnyHashable?: Any?]]
-  var map: [AnyHashable?: Any?]
-  var stringMap: [String: String]
-  var intMap: [Int64: Int64]
-  var enumMap: [AnEnum: AnEnum]
-  var objectMap: [AnyHashable: Any]
-  var listMap: [Int64: [Any?]]
-  var mapMap: [Int64: [AnyHashable?: Any?]]
+#if compiler(>=6.2)
+  /// A class containing all supported types.
+  ///
+  /// Generated class from Pigeon that represents data sent in messages.
+  nonisolated struct AllTypes: Hashable, CustomStringConvertible {
+    var aBool: Bool
+    var anInt: Int64
+    var anInt64: Int64
+    var aDouble: Double
+    var aByteArray: FlutterStandardTypedData
+    var a4ByteArray: FlutterStandardTypedData
+    var a8ByteArray: FlutterStandardTypedData
+    var aFloatArray: FlutterStandardTypedData
+    var anEnum: AnEnum
+    var anotherEnum: AnotherEnum
+    var aString: String
+    var anObject: Any
+    var list: [Any?]
+    var stringList: [String]
+    var intList: [Int64]
+    var doubleList: [Double]
+    var boolList: [Bool]
+    var enumList: [AnEnum]
+    var objectList: [Any]
+    var listList: [[Any?]]
+    var mapList: [[AnyHashable?: Any?]]
+    var map: [AnyHashable?: Any?]
+    var stringMap: [String: String]
+    var intMap: [Int64: Int64]
+    var enumMap: [AnEnum: AnEnum]
+    var objectMap: [AnyHashable: Any]
+    var listMap: [Int64: [Any?]]
+    var mapMap: [Int64: [AnyHashable?: Any?]]
+  }
+#else
+  /// A class containing all supported types.
+  ///
+  /// Generated class from Pigeon that represents data sent in messages.
+  struct AllTypes: Hashable, CustomStringConvertible {
+    var aBool: Bool
+    var anInt: Int64
+    var anInt64: Int64
+    var aDouble: Double
+    var aByteArray: FlutterStandardTypedData
+    var a4ByteArray: FlutterStandardTypedData
+    var a8ByteArray: FlutterStandardTypedData
+    var aFloatArray: FlutterStandardTypedData
+    var anEnum: AnEnum
+    var anotherEnum: AnotherEnum
+    var aString: String
+    var anObject: Any
+    var list: [Any?]
+    var stringList: [String]
+    var intList: [Int64]
+    var doubleList: [Double]
+    var boolList: [Bool]
+    var enumList: [AnEnum]
+    var objectList: [Any]
+    var listList: [[Any?]]
+    var mapList: [[AnyHashable?: Any?]]
+    var map: [AnyHashable?: Any?]
+    var stringMap: [String: String]
+    var intMap: [Int64: Int64]
+    var enumMap: [AnEnum: AnEnum]
+    var objectMap: [AnyHashable: Any]
+    var listMap: [Int64: [Any?]]
+    var mapMap: [Int64: [AnyHashable?: Any?]]
+  }
+#endif
 
+extension AllTypes {
   // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> AllTypes? {
+  nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> AllTypes? {
     let aBool = pigeonVar_list[0] as! Bool
     let anInt = pigeonVar_list[1] as! Int64
     let anInt64 = pigeonVar_list[2] as! Int64
@@ -340,7 +403,7 @@ struct AllTypes: Hashable, CustomStringConvertible {
       mapMap: mapMap
     )
   }
-  func toList() -> [Any?] {
+  nonisolated func toList() -> [Any?] {
     return [
       aBool,
       anInt,
@@ -372,7 +435,7 @@ struct AllTypes: Hashable, CustomStringConvertible {
       mapMap,
     ]
   }
-  static func == (lhs: AllTypes, rhs: AllTypes) -> Bool {
+  nonisolated static func == (lhs: AllTypes, rhs: AllTypes) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
@@ -406,7 +469,7 @@ struct AllTypes: Hashable, CustomStringConvertible {
       && CoreTestsPigeonInternal.deepEquals(lhs.mapMap, rhs.mapMap)
   }
 
-  func hash(into hasher: inout Hasher) {
+  nonisolated func hash(into hasher: inout Hasher) {
     hasher.combine("AllTypes")
     CoreTestsPigeonInternal.deepHash(value: aBool, hasher: &hasher)
     CoreTestsPigeonInternal.deepHash(value: anInt, hasher: &hasher)
@@ -438,115 +501,221 @@ struct AllTypes: Hashable, CustomStringConvertible {
     CoreTestsPigeonInternal.deepHash(value: mapMap, hasher: &hasher)
   }
 
-  public var description: String {
+  public nonisolated var description: String {
     return
       "AllTypes(aBool: \(String(describing: aBool)), anInt: \(String(describing: anInt)), anInt64: \(String(describing: anInt64)), aDouble: \(String(describing: aDouble)), aByteArray: \(String(describing: aByteArray)), a4ByteArray: \(String(describing: a4ByteArray)), a8ByteArray: \(String(describing: a8ByteArray)), aFloatArray: \(String(describing: aFloatArray)), anEnum: \(String(describing: anEnum)), anotherEnum: \(String(describing: anotherEnum)), aString: \(String(describing: aString)), anObject: \(String(describing: anObject)), list: \(String(describing: list)), stringList: \(String(describing: stringList)), intList: \(String(describing: intList)), doubleList: \(String(describing: doubleList)), boolList: \(String(describing: boolList)), enumList: \(String(describing: enumList)), objectList: \(String(describing: objectList)), listList: \(String(describing: listList)), mapList: \(String(describing: mapList)), map: \(String(describing: map)), stringMap: \(String(describing: stringMap)), intMap: \(String(describing: intMap)), enumMap: \(String(describing: enumMap)), objectMap: \(String(describing: objectMap)), listMap: \(String(describing: listMap)), mapMap: \(String(describing: mapMap)))"
   }
 }
 
-/// A class containing all supported nullable types.
-///
-/// Generated class from Pigeon that represents data sent in messages.
-class AllNullableTypes: Hashable, CustomStringConvertible {
-  init(
-    aNullableBool: Bool? = nil,
-    aNullableInt: Int64? = nil,
-    aNullableInt64: Int64? = nil,
-    aNullableDouble: Double? = nil,
-    aNullableByteArray: FlutterStandardTypedData? = nil,
-    aNullable4ByteArray: FlutterStandardTypedData? = nil,
-    aNullable8ByteArray: FlutterStandardTypedData? = nil,
-    aNullableFloatArray: FlutterStandardTypedData? = nil,
-    aNullableEnum: AnEnum? = nil,
-    anotherNullableEnum: AnotherEnum? = nil,
-    aNullableString: String? = nil,
-    aNullableObject: Any? = nil,
-    allNullableTypes: AllNullableTypes? = nil,
-    list: [Any?]? = nil,
-    stringList: [String?]? = nil,
-    intList: [Int64?]? = nil,
-    doubleList: [Double?]? = nil,
-    boolList: [Bool?]? = nil,
-    enumList: [AnEnum?]? = nil,
-    objectList: [Any?]? = nil,
-    listList: [[Any?]?]? = nil,
-    mapList: [[AnyHashable?: Any?]?]? = nil,
-    recursiveClassList: [AllNullableTypes?]? = nil,
-    map: [AnyHashable?: Any?]? = nil,
-    stringMap: [String?: String?]? = nil,
-    intMap: [Int64?: Int64?]? = nil,
-    enumMap: [AnEnum?: AnEnum?]? = nil,
-    objectMap: [AnyHashable?: Any?]? = nil,
-    listMap: [Int64?: [Any?]?]? = nil,
-    mapMap: [Int64?: [AnyHashable?: Any?]?]? = nil,
-    recursiveClassMap: [Int64?: AllNullableTypes?]? = nil
-  ) {
-    self.aNullableBool = aNullableBool
-    self.aNullableInt = aNullableInt
-    self.aNullableInt64 = aNullableInt64
-    self.aNullableDouble = aNullableDouble
-    self.aNullableByteArray = aNullableByteArray
-    self.aNullable4ByteArray = aNullable4ByteArray
-    self.aNullable8ByteArray = aNullable8ByteArray
-    self.aNullableFloatArray = aNullableFloatArray
-    self.aNullableEnum = aNullableEnum
-    self.anotherNullableEnum = anotherNullableEnum
-    self.aNullableString = aNullableString
-    self.aNullableObject = aNullableObject
-    self.allNullableTypes = allNullableTypes
-    self.list = list
-    self.stringList = stringList
-    self.intList = intList
-    self.doubleList = doubleList
-    self.boolList = boolList
-    self.enumList = enumList
-    self.objectList = objectList
-    self.listList = listList
-    self.mapList = mapList
-    self.recursiveClassList = recursiveClassList
-    self.map = map
-    self.stringMap = stringMap
-    self.intMap = intMap
-    self.enumMap = enumMap
-    self.objectMap = objectMap
-    self.listMap = listMap
-    self.mapMap = mapMap
-    self.recursiveClassMap = recursiveClassMap
+#if compiler(>=6.2)
+  /// A class containing all supported nullable types.
+  ///
+  /// Generated class from Pigeon that represents data sent in messages.
+  nonisolated class AllNullableTypes: Hashable, CustomStringConvertible {
+    init(
+      aNullableBool: Bool? = nil,
+      aNullableInt: Int64? = nil,
+      aNullableInt64: Int64? = nil,
+      aNullableDouble: Double? = nil,
+      aNullableByteArray: FlutterStandardTypedData? = nil,
+      aNullable4ByteArray: FlutterStandardTypedData? = nil,
+      aNullable8ByteArray: FlutterStandardTypedData? = nil,
+      aNullableFloatArray: FlutterStandardTypedData? = nil,
+      aNullableEnum: AnEnum? = nil,
+      anotherNullableEnum: AnotherEnum? = nil,
+      aNullableString: String? = nil,
+      aNullableObject: Any? = nil,
+      allNullableTypes: AllNullableTypes? = nil,
+      list: [Any?]? = nil,
+      stringList: [String?]? = nil,
+      intList: [Int64?]? = nil,
+      doubleList: [Double?]? = nil,
+      boolList: [Bool?]? = nil,
+      enumList: [AnEnum?]? = nil,
+      objectList: [Any?]? = nil,
+      listList: [[Any?]?]? = nil,
+      mapList: [[AnyHashable?: Any?]?]? = nil,
+      recursiveClassList: [AllNullableTypes?]? = nil,
+      map: [AnyHashable?: Any?]? = nil,
+      stringMap: [String?: String?]? = nil,
+      intMap: [Int64?: Int64?]? = nil,
+      enumMap: [AnEnum?: AnEnum?]? = nil,
+      objectMap: [AnyHashable?: Any?]? = nil,
+      listMap: [Int64?: [Any?]?]? = nil,
+      mapMap: [Int64?: [AnyHashable?: Any?]?]? = nil,
+      recursiveClassMap: [Int64?: AllNullableTypes?]? = nil
+    ) {
+      self.aNullableBool = aNullableBool
+      self.aNullableInt = aNullableInt
+      self.aNullableInt64 = aNullableInt64
+      self.aNullableDouble = aNullableDouble
+      self.aNullableByteArray = aNullableByteArray
+      self.aNullable4ByteArray = aNullable4ByteArray
+      self.aNullable8ByteArray = aNullable8ByteArray
+      self.aNullableFloatArray = aNullableFloatArray
+      self.aNullableEnum = aNullableEnum
+      self.anotherNullableEnum = anotherNullableEnum
+      self.aNullableString = aNullableString
+      self.aNullableObject = aNullableObject
+      self.allNullableTypes = allNullableTypes
+      self.list = list
+      self.stringList = stringList
+      self.intList = intList
+      self.doubleList = doubleList
+      self.boolList = boolList
+      self.enumList = enumList
+      self.objectList = objectList
+      self.listList = listList
+      self.mapList = mapList
+      self.recursiveClassList = recursiveClassList
+      self.map = map
+      self.stringMap = stringMap
+      self.intMap = intMap
+      self.enumMap = enumMap
+      self.objectMap = objectMap
+      self.listMap = listMap
+      self.mapMap = mapMap
+      self.recursiveClassMap = recursiveClassMap
+    }
+    var aNullableBool: Bool?
+    var aNullableInt: Int64?
+    var aNullableInt64: Int64?
+    var aNullableDouble: Double?
+    var aNullableByteArray: FlutterStandardTypedData?
+    var aNullable4ByteArray: FlutterStandardTypedData?
+    var aNullable8ByteArray: FlutterStandardTypedData?
+    var aNullableFloatArray: FlutterStandardTypedData?
+    var aNullableEnum: AnEnum?
+    var anotherNullableEnum: AnotherEnum?
+    var aNullableString: String?
+    var aNullableObject: Any?
+    var allNullableTypes: AllNullableTypes?
+    var list: [Any?]?
+    var stringList: [String?]?
+    var intList: [Int64?]?
+    var doubleList: [Double?]?
+    var boolList: [Bool?]?
+    var enumList: [AnEnum?]?
+    var objectList: [Any?]?
+    var listList: [[Any?]?]?
+    var mapList: [[AnyHashable?: Any?]?]?
+    var recursiveClassList: [AllNullableTypes?]?
+    var map: [AnyHashable?: Any?]?
+    var stringMap: [String?: String?]?
+    var intMap: [Int64?: Int64?]?
+    var enumMap: [AnEnum?: AnEnum?]?
+    var objectMap: [AnyHashable?: Any?]?
+    var listMap: [Int64?: [Any?]?]?
+    var mapMap: [Int64?: [AnyHashable?: Any?]?]?
+    var recursiveClassMap: [Int64?: AllNullableTypes?]?
   }
-  var aNullableBool: Bool?
-  var aNullableInt: Int64?
-  var aNullableInt64: Int64?
-  var aNullableDouble: Double?
-  var aNullableByteArray: FlutterStandardTypedData?
-  var aNullable4ByteArray: FlutterStandardTypedData?
-  var aNullable8ByteArray: FlutterStandardTypedData?
-  var aNullableFloatArray: FlutterStandardTypedData?
-  var aNullableEnum: AnEnum?
-  var anotherNullableEnum: AnotherEnum?
-  var aNullableString: String?
-  var aNullableObject: Any?
-  var allNullableTypes: AllNullableTypes?
-  var list: [Any?]?
-  var stringList: [String?]?
-  var intList: [Int64?]?
-  var doubleList: [Double?]?
-  var boolList: [Bool?]?
-  var enumList: [AnEnum?]?
-  var objectList: [Any?]?
-  var listList: [[Any?]?]?
-  var mapList: [[AnyHashable?: Any?]?]?
-  var recursiveClassList: [AllNullableTypes?]?
-  var map: [AnyHashable?: Any?]?
-  var stringMap: [String?: String?]?
-  var intMap: [Int64?: Int64?]?
-  var enumMap: [AnEnum?: AnEnum?]?
-  var objectMap: [AnyHashable?: Any?]?
-  var listMap: [Int64?: [Any?]?]?
-  var mapMap: [Int64?: [AnyHashable?: Any?]?]?
-  var recursiveClassMap: [Int64?: AllNullableTypes?]?
+#else
+  /// A class containing all supported nullable types.
+  ///
+  /// Generated class from Pigeon that represents data sent in messages.
+  class AllNullableTypes: Hashable, CustomStringConvertible {
+    init(
+      aNullableBool: Bool? = nil,
+      aNullableInt: Int64? = nil,
+      aNullableInt64: Int64? = nil,
+      aNullableDouble: Double? = nil,
+      aNullableByteArray: FlutterStandardTypedData? = nil,
+      aNullable4ByteArray: FlutterStandardTypedData? = nil,
+      aNullable8ByteArray: FlutterStandardTypedData? = nil,
+      aNullableFloatArray: FlutterStandardTypedData? = nil,
+      aNullableEnum: AnEnum? = nil,
+      anotherNullableEnum: AnotherEnum? = nil,
+      aNullableString: String? = nil,
+      aNullableObject: Any? = nil,
+      allNullableTypes: AllNullableTypes? = nil,
+      list: [Any?]? = nil,
+      stringList: [String?]? = nil,
+      intList: [Int64?]? = nil,
+      doubleList: [Double?]? = nil,
+      boolList: [Bool?]? = nil,
+      enumList: [AnEnum?]? = nil,
+      objectList: [Any?]? = nil,
+      listList: [[Any?]?]? = nil,
+      mapList: [[AnyHashable?: Any?]?]? = nil,
+      recursiveClassList: [AllNullableTypes?]? = nil,
+      map: [AnyHashable?: Any?]? = nil,
+      stringMap: [String?: String?]? = nil,
+      intMap: [Int64?: Int64?]? = nil,
+      enumMap: [AnEnum?: AnEnum?]? = nil,
+      objectMap: [AnyHashable?: Any?]? = nil,
+      listMap: [Int64?: [Any?]?]? = nil,
+      mapMap: [Int64?: [AnyHashable?: Any?]?]? = nil,
+      recursiveClassMap: [Int64?: AllNullableTypes?]? = nil
+    ) {
+      self.aNullableBool = aNullableBool
+      self.aNullableInt = aNullableInt
+      self.aNullableInt64 = aNullableInt64
+      self.aNullableDouble = aNullableDouble
+      self.aNullableByteArray = aNullableByteArray
+      self.aNullable4ByteArray = aNullable4ByteArray
+      self.aNullable8ByteArray = aNullable8ByteArray
+      self.aNullableFloatArray = aNullableFloatArray
+      self.aNullableEnum = aNullableEnum
+      self.anotherNullableEnum = anotherNullableEnum
+      self.aNullableString = aNullableString
+      self.aNullableObject = aNullableObject
+      self.allNullableTypes = allNullableTypes
+      self.list = list
+      self.stringList = stringList
+      self.intList = intList
+      self.doubleList = doubleList
+      self.boolList = boolList
+      self.enumList = enumList
+      self.objectList = objectList
+      self.listList = listList
+      self.mapList = mapList
+      self.recursiveClassList = recursiveClassList
+      self.map = map
+      self.stringMap = stringMap
+      self.intMap = intMap
+      self.enumMap = enumMap
+      self.objectMap = objectMap
+      self.listMap = listMap
+      self.mapMap = mapMap
+      self.recursiveClassMap = recursiveClassMap
+    }
+    var aNullableBool: Bool?
+    var aNullableInt: Int64?
+    var aNullableInt64: Int64?
+    var aNullableDouble: Double?
+    var aNullableByteArray: FlutterStandardTypedData?
+    var aNullable4ByteArray: FlutterStandardTypedData?
+    var aNullable8ByteArray: FlutterStandardTypedData?
+    var aNullableFloatArray: FlutterStandardTypedData?
+    var aNullableEnum: AnEnum?
+    var anotherNullableEnum: AnotherEnum?
+    var aNullableString: String?
+    var aNullableObject: Any?
+    var allNullableTypes: AllNullableTypes?
+    var list: [Any?]?
+    var stringList: [String?]?
+    var intList: [Int64?]?
+    var doubleList: [Double?]?
+    var boolList: [Bool?]?
+    var enumList: [AnEnum?]?
+    var objectList: [Any?]?
+    var listList: [[Any?]?]?
+    var mapList: [[AnyHashable?: Any?]?]?
+    var recursiveClassList: [AllNullableTypes?]?
+    var map: [AnyHashable?: Any?]?
+    var stringMap: [String?: String?]?
+    var intMap: [Int64?: Int64?]?
+    var enumMap: [AnEnum?: AnEnum?]?
+    var objectMap: [AnyHashable?: Any?]?
+    var listMap: [Int64?: [Any?]?]?
+    var mapMap: [Int64?: [AnyHashable?: Any?]?]?
+    var recursiveClassMap: [Int64?: AllNullableTypes?]?
+  }
+#endif
 
+extension AllNullableTypes {
   // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> AllNullableTypes? {
+  nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> AllNullableTypes? {
     let aNullableBool: Bool? = nilOrValue(pigeonVar_list[0])
     let aNullableInt: Int64? = nilOrValue(pigeonVar_list[1])
     let aNullableInt64: Int64? = nilOrValue(pigeonVar_list[2])
@@ -613,7 +782,7 @@ class AllNullableTypes: Hashable, CustomStringConvertible {
       recursiveClassMap: recursiveClassMap
     )
   }
-  func toList() -> [Any?] {
+  nonisolated func toList() -> [Any?] {
     return [
       aNullableBool,
       aNullableInt,
@@ -648,7 +817,7 @@ class AllNullableTypes: Hashable, CustomStringConvertible {
       recursiveClassMap,
     ]
   }
-  static func == (lhs: AllNullableTypes, rhs: AllNullableTypes) -> Bool {
+  nonisolated static func == (lhs: AllNullableTypes, rhs: AllNullableTypes) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
@@ -688,7 +857,7 @@ class AllNullableTypes: Hashable, CustomStringConvertible {
       && CoreTestsPigeonInternal.deepEquals(lhs.recursiveClassMap, rhs.recursiveClassMap)
   }
 
-  func hash(into hasher: inout Hasher) {
+  nonisolated func hash(into hasher: inout Hasher) {
     hasher.combine("AllNullableTypes")
     CoreTestsPigeonInternal.deepHash(value: aNullableBool, hasher: &hasher)
     CoreTestsPigeonInternal.deepHash(value: aNullableInt, hasher: &hasher)
@@ -723,49 +892,89 @@ class AllNullableTypes: Hashable, CustomStringConvertible {
     CoreTestsPigeonInternal.deepHash(value: recursiveClassMap, hasher: &hasher)
   }
 
-  public var description: String {
+  public nonisolated var description: String {
     return
       "AllNullableTypes(aNullableBool: \(String(describing: aNullableBool)), aNullableInt: \(String(describing: aNullableInt)), aNullableInt64: \(String(describing: aNullableInt64)), aNullableDouble: \(String(describing: aNullableDouble)), aNullableByteArray: \(String(describing: aNullableByteArray)), aNullable4ByteArray: \(String(describing: aNullable4ByteArray)), aNullable8ByteArray: \(String(describing: aNullable8ByteArray)), aNullableFloatArray: \(String(describing: aNullableFloatArray)), aNullableEnum: \(String(describing: aNullableEnum)), anotherNullableEnum: \(String(describing: anotherNullableEnum)), aNullableString: \(String(describing: aNullableString)), aNullableObject: \(String(describing: aNullableObject)), allNullableTypes: \(String(describing: allNullableTypes)), list: \(String(describing: list)), stringList: \(String(describing: stringList)), intList: \(String(describing: intList)), doubleList: \(String(describing: doubleList)), boolList: \(String(describing: boolList)), enumList: \(String(describing: enumList)), objectList: \(String(describing: objectList)), listList: \(String(describing: listList)), mapList: \(String(describing: mapList)), recursiveClassList: \(String(describing: recursiveClassList)), map: \(String(describing: map)), stringMap: \(String(describing: stringMap)), intMap: \(String(describing: intMap)), enumMap: \(String(describing: enumMap)), objectMap: \(String(describing: objectMap)), listMap: \(String(describing: listMap)), mapMap: \(String(describing: mapMap)), recursiveClassMap: \(String(describing: recursiveClassMap)))"
   }
 }
 
-/// The primary purpose for this class is to ensure coverage of Swift structs
-/// with nullable items, as the primary [AllNullableTypes] class is being used to
-/// test Swift classes.
-///
-/// Generated class from Pigeon that represents data sent in messages.
-struct AllNullableTypesWithoutRecursion: Hashable, CustomStringConvertible {
-  var aNullableBool: Bool? = nil
-  var aNullableInt: Int64? = nil
-  var aNullableInt64: Int64? = nil
-  var aNullableDouble: Double? = nil
-  var aNullableByteArray: FlutterStandardTypedData? = nil
-  var aNullable4ByteArray: FlutterStandardTypedData? = nil
-  var aNullable8ByteArray: FlutterStandardTypedData? = nil
-  var aNullableFloatArray: FlutterStandardTypedData? = nil
-  var aNullableEnum: AnEnum? = nil
-  var anotherNullableEnum: AnotherEnum? = nil
-  var aNullableString: String? = nil
-  var aNullableObject: Any? = nil
-  var list: [Any?]? = nil
-  var stringList: [String?]? = nil
-  var intList: [Int64?]? = nil
-  var doubleList: [Double?]? = nil
-  var boolList: [Bool?]? = nil
-  var enumList: [AnEnum?]? = nil
-  var objectList: [Any?]? = nil
-  var listList: [[Any?]?]? = nil
-  var mapList: [[AnyHashable?: Any?]?]? = nil
-  var map: [AnyHashable?: Any?]? = nil
-  var stringMap: [String?: String?]? = nil
-  var intMap: [Int64?: Int64?]? = nil
-  var enumMap: [AnEnum?: AnEnum?]? = nil
-  var objectMap: [AnyHashable?: Any?]? = nil
-  var listMap: [Int64?: [Any?]?]? = nil
-  var mapMap: [Int64?: [AnyHashable?: Any?]?]? = nil
+#if compiler(>=6.2)
+  /// The primary purpose for this class is to ensure coverage of Swift structs
+  /// with nullable items, as the primary [AllNullableTypes] class is being used to
+  /// test Swift classes.
+  ///
+  /// Generated class from Pigeon that represents data sent in messages.
+  nonisolated struct AllNullableTypesWithoutRecursion: Hashable, CustomStringConvertible {
+    var aNullableBool: Bool? = nil
+    var aNullableInt: Int64? = nil
+    var aNullableInt64: Int64? = nil
+    var aNullableDouble: Double? = nil
+    var aNullableByteArray: FlutterStandardTypedData? = nil
+    var aNullable4ByteArray: FlutterStandardTypedData? = nil
+    var aNullable8ByteArray: FlutterStandardTypedData? = nil
+    var aNullableFloatArray: FlutterStandardTypedData? = nil
+    var aNullableEnum: AnEnum? = nil
+    var anotherNullableEnum: AnotherEnum? = nil
+    var aNullableString: String? = nil
+    var aNullableObject: Any? = nil
+    var list: [Any?]? = nil
+    var stringList: [String?]? = nil
+    var intList: [Int64?]? = nil
+    var doubleList: [Double?]? = nil
+    var boolList: [Bool?]? = nil
+    var enumList: [AnEnum?]? = nil
+    var objectList: [Any?]? = nil
+    var listList: [[Any?]?]? = nil
+    var mapList: [[AnyHashable?: Any?]?]? = nil
+    var map: [AnyHashable?: Any?]? = nil
+    var stringMap: [String?: String?]? = nil
+    var intMap: [Int64?: Int64?]? = nil
+    var enumMap: [AnEnum?: AnEnum?]? = nil
+    var objectMap: [AnyHashable?: Any?]? = nil
+    var listMap: [Int64?: [Any?]?]? = nil
+    var mapMap: [Int64?: [AnyHashable?: Any?]?]? = nil
+  }
+#else
+  /// The primary purpose for this class is to ensure coverage of Swift structs
+  /// with nullable items, as the primary [AllNullableTypes] class is being used to
+  /// test Swift classes.
+  ///
+  /// Generated class from Pigeon that represents data sent in messages.
+  struct AllNullableTypesWithoutRecursion: Hashable, CustomStringConvertible {
+    var aNullableBool: Bool? = nil
+    var aNullableInt: Int64? = nil
+    var aNullableInt64: Int64? = nil
+    var aNullableDouble: Double? = nil
+    var aNullableByteArray: FlutterStandardTypedData? = nil
+    var aNullable4ByteArray: FlutterStandardTypedData? = nil
+    var aNullable8ByteArray: FlutterStandardTypedData? = nil
+    var aNullableFloatArray: FlutterStandardTypedData? = nil
+    var aNullableEnum: AnEnum? = nil
+    var anotherNullableEnum: AnotherEnum? = nil
+    var aNullableString: String? = nil
+    var aNullableObject: Any? = nil
+    var list: [Any?]? = nil
+    var stringList: [String?]? = nil
+    var intList: [Int64?]? = nil
+    var doubleList: [Double?]? = nil
+    var boolList: [Bool?]? = nil
+    var enumList: [AnEnum?]? = nil
+    var objectList: [Any?]? = nil
+    var listList: [[Any?]?]? = nil
+    var mapList: [[AnyHashable?: Any?]?]? = nil
+    var map: [AnyHashable?: Any?]? = nil
+    var stringMap: [String?: String?]? = nil
+    var intMap: [Int64?: Int64?]? = nil
+    var enumMap: [AnEnum?: AnEnum?]? = nil
+    var objectMap: [AnyHashable?: Any?]? = nil
+    var listMap: [Int64?: [Any?]?]? = nil
+    var mapMap: [Int64?: [AnyHashable?: Any?]?]? = nil
+  }
+#endif
 
+extension AllNullableTypesWithoutRecursion {
   // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> AllNullableTypesWithoutRecursion? {
+  nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> AllNullableTypesWithoutRecursion? {
     let aNullableBool: Bool? = nilOrValue(pigeonVar_list[0])
     let aNullableInt: Int64? = nilOrValue(pigeonVar_list[1])
     let aNullableInt64: Int64? = nilOrValue(pigeonVar_list[2])
@@ -826,7 +1035,7 @@ struct AllNullableTypesWithoutRecursion: Hashable, CustomStringConvertible {
       mapMap: mapMap
     )
   }
-  func toList() -> [Any?] {
+  nonisolated func toList() -> [Any?] {
     return [
       aNullableBool,
       aNullableInt,
@@ -858,9 +1067,9 @@ struct AllNullableTypesWithoutRecursion: Hashable, CustomStringConvertible {
       mapMap,
     ]
   }
-  static func == (lhs: AllNullableTypesWithoutRecursion, rhs: AllNullableTypesWithoutRecursion)
-    -> Bool
-  {
+  nonisolated static func == (
+    lhs: AllNullableTypesWithoutRecursion, rhs: AllNullableTypesWithoutRecursion
+  ) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
@@ -894,7 +1103,7 @@ struct AllNullableTypesWithoutRecursion: Hashable, CustomStringConvertible {
       && CoreTestsPigeonInternal.deepEquals(lhs.mapMap, rhs.mapMap)
   }
 
-  func hash(into hasher: inout Hasher) {
+  nonisolated func hash(into hasher: inout Hasher) {
     hasher.combine("AllNullableTypesWithoutRecursion")
     CoreTestsPigeonInternal.deepHash(value: aNullableBool, hasher: &hasher)
     CoreTestsPigeonInternal.deepHash(value: aNullableInt, hasher: &hasher)
@@ -926,60 +1135,92 @@ struct AllNullableTypesWithoutRecursion: Hashable, CustomStringConvertible {
     CoreTestsPigeonInternal.deepHash(value: mapMap, hasher: &hasher)
   }
 
-  public var description: String {
+  public nonisolated var description: String {
     return
       "AllNullableTypesWithoutRecursion(aNullableBool: \(String(describing: aNullableBool)), aNullableInt: \(String(describing: aNullableInt)), aNullableInt64: \(String(describing: aNullableInt64)), aNullableDouble: \(String(describing: aNullableDouble)), aNullableByteArray: \(String(describing: aNullableByteArray)), aNullable4ByteArray: \(String(describing: aNullable4ByteArray)), aNullable8ByteArray: \(String(describing: aNullable8ByteArray)), aNullableFloatArray: \(String(describing: aNullableFloatArray)), aNullableEnum: \(String(describing: aNullableEnum)), anotherNullableEnum: \(String(describing: anotherNullableEnum)), aNullableString: \(String(describing: aNullableString)), aNullableObject: \(String(describing: aNullableObject)), list: \(String(describing: list)), stringList: \(String(describing: stringList)), intList: \(String(describing: intList)), doubleList: \(String(describing: doubleList)), boolList: \(String(describing: boolList)), enumList: \(String(describing: enumList)), objectList: \(String(describing: objectList)), listList: \(String(describing: listList)), mapList: \(String(describing: mapList)), map: \(String(describing: map)), stringMap: \(String(describing: stringMap)), intMap: \(String(describing: intMap)), enumMap: \(String(describing: enumMap)), objectMap: \(String(describing: objectMap)), listMap: \(String(describing: listMap)), mapMap: \(String(describing: mapMap)))"
   }
 }
 
-/// A data class without fields for testing empty classes.
-///
-/// Generated class from Pigeon that represents data sent in messages.
-struct AnEmptyClass: Hashable, CustomStringConvertible {
+#if compiler(>=6.2)
+  /// A data class without fields for testing empty classes.
+  ///
+  /// Generated class from Pigeon that represents data sent in messages.
+  nonisolated struct AnEmptyClass: Hashable, CustomStringConvertible {
+  }
+#else
+  /// A data class without fields for testing empty classes.
+  ///
+  /// Generated class from Pigeon that represents data sent in messages.
+  struct AnEmptyClass: Hashable, CustomStringConvertible {
+  }
+#endif
 
+extension AnEmptyClass {
   // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> AnEmptyClass? {
+  nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> AnEmptyClass? {
 
     return AnEmptyClass()
   }
-  func toList() -> [Any?] {
+  nonisolated func toList() -> [Any?] {
     return []
   }
-  static func == (lhs: AnEmptyClass, rhs: AnEmptyClass) -> Bool {
+  nonisolated static func == (lhs: AnEmptyClass, rhs: AnEmptyClass) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
     return true
   }
 
-  func hash(into hasher: inout Hasher) {
+  nonisolated func hash(into hasher: inout Hasher) {
     hasher.combine("AnEmptyClass")
   }
 
-  public var description: String {
+  public nonisolated var description: String {
     return "AnEmptyClass()"
   }
 }
 
-/// A class for testing nested class handling.
-///
-/// This is needed to test nested nullable and non-nullable classes,
-/// `AllNullableTypes` is non-nullable here as it is easier to instantiate
-/// than `AllTypes` when testing doesn't require both (ie. testing null classes).
-///
-/// Generated class from Pigeon that represents data sent in messages.
-struct AllClassesWrapper: Hashable, CustomStringConvertible {
-  var allNullableTypes: AllNullableTypes
-  var allNullableTypesWithoutRecursion: AllNullableTypesWithoutRecursion? = nil
-  var allTypes: AllTypes? = nil
-  var classList: [AllTypes?]
-  var nullableClassList: [AllNullableTypesWithoutRecursion?]? = nil
-  var classMap: [Int64?: AllTypes?]
-  var nullableClassMap: [Int64?: AllNullableTypesWithoutRecursion?]? = nil
-  var anEmptyClass: AnEmptyClass? = nil
+#if compiler(>=6.2)
+  /// A class for testing nested class handling.
+  ///
+  /// This is needed to test nested nullable and non-nullable classes,
+  /// `AllNullableTypes` is non-nullable here as it is easier to instantiate
+  /// than `AllTypes` when testing doesn't require both (ie. testing null classes).
+  ///
+  /// Generated class from Pigeon that represents data sent in messages.
+  nonisolated struct AllClassesWrapper: Hashable, CustomStringConvertible {
+    var allNullableTypes: AllNullableTypes
+    var allNullableTypesWithoutRecursion: AllNullableTypesWithoutRecursion? = nil
+    var allTypes: AllTypes? = nil
+    var classList: [AllTypes?]
+    var nullableClassList: [AllNullableTypesWithoutRecursion?]? = nil
+    var classMap: [Int64?: AllTypes?]
+    var nullableClassMap: [Int64?: AllNullableTypesWithoutRecursion?]? = nil
+    var anEmptyClass: AnEmptyClass? = nil
+  }
+#else
+  /// A class for testing nested class handling.
+  ///
+  /// This is needed to test nested nullable and non-nullable classes,
+  /// `AllNullableTypes` is non-nullable here as it is easier to instantiate
+  /// than `AllTypes` when testing doesn't require both (ie. testing null classes).
+  ///
+  /// Generated class from Pigeon that represents data sent in messages.
+  struct AllClassesWrapper: Hashable, CustomStringConvertible {
+    var allNullableTypes: AllNullableTypes
+    var allNullableTypesWithoutRecursion: AllNullableTypesWithoutRecursion? = nil
+    var allTypes: AllTypes? = nil
+    var classList: [AllTypes?]
+    var nullableClassList: [AllNullableTypesWithoutRecursion?]? = nil
+    var classMap: [Int64?: AllTypes?]
+    var nullableClassMap: [Int64?: AllNullableTypesWithoutRecursion?]? = nil
+    var anEmptyClass: AnEmptyClass? = nil
+  }
+#endif
 
+extension AllClassesWrapper {
   // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> AllClassesWrapper? {
+  nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> AllClassesWrapper? {
     let allNullableTypes = pigeonVar_list[0] as! AllNullableTypes
     let allNullableTypesWithoutRecursion: AllNullableTypesWithoutRecursion? = nilOrValue(
       pigeonVar_list[1])
@@ -1002,7 +1243,7 @@ struct AllClassesWrapper: Hashable, CustomStringConvertible {
       anEmptyClass: anEmptyClass
     )
   }
-  func toList() -> [Any?] {
+  nonisolated func toList() -> [Any?] {
     return [
       allNullableTypes,
       allNullableTypesWithoutRecursion,
@@ -1014,7 +1255,7 @@ struct AllClassesWrapper: Hashable, CustomStringConvertible {
       anEmptyClass,
     ]
   }
-  static func == (lhs: AllClassesWrapper, rhs: AllClassesWrapper) -> Bool {
+  nonisolated static func == (lhs: AllClassesWrapper, rhs: AllClassesWrapper) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
@@ -1029,7 +1270,7 @@ struct AllClassesWrapper: Hashable, CustomStringConvertible {
       && CoreTestsPigeonInternal.deepEquals(lhs.anEmptyClass, rhs.anEmptyClass)
   }
 
-  func hash(into hasher: inout Hasher) {
+  nonisolated func hash(into hasher: inout Hasher) {
     hasher.combine("AllClassesWrapper")
     CoreTestsPigeonInternal.deepHash(value: allNullableTypes, hasher: &hasher)
     CoreTestsPigeonInternal.deepHash(value: allNullableTypesWithoutRecursion, hasher: &hasher)
@@ -1041,50 +1282,67 @@ struct AllClassesWrapper: Hashable, CustomStringConvertible {
     CoreTestsPigeonInternal.deepHash(value: anEmptyClass, hasher: &hasher)
   }
 
-  public var description: String {
+  public nonisolated var description: String {
     return
       "AllClassesWrapper(allNullableTypes: \(String(describing: allNullableTypes)), allNullableTypesWithoutRecursion: \(String(describing: allNullableTypesWithoutRecursion)), allTypes: \(String(describing: allTypes)), classList: \(String(describing: classList)), nullableClassList: \(String(describing: nullableClassList)), classMap: \(String(describing: classMap)), nullableClassMap: \(String(describing: nullableClassMap)), anEmptyClass: \(String(describing: anEmptyClass)))"
   }
 }
 
-/// A data class containing a List, used in unit tests.
-///
-/// Generated class from Pigeon that represents data sent in messages.
-struct TestMessage: Hashable, CustomStringConvertible {
-  var testList: [Any?]? = nil
+#if compiler(>=6.2)
+  /// A data class containing a List, used in unit tests.
+  ///
+  /// Generated class from Pigeon that represents data sent in messages.
+  nonisolated struct TestMessage: Hashable, CustomStringConvertible {
+    var testList: [Any?]? = nil
+  }
+#else
+  /// A data class containing a List, used in unit tests.
+  ///
+  /// Generated class from Pigeon that represents data sent in messages.
+  struct TestMessage: Hashable, CustomStringConvertible {
+    var testList: [Any?]? = nil
+  }
+#endif
 
+extension TestMessage {
   // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> TestMessage? {
+  nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> TestMessage? {
     let testList: [Any?]? = nilOrValue(pigeonVar_list[0])
 
     return TestMessage(
       testList: testList
     )
   }
-  func toList() -> [Any?] {
+  nonisolated func toList() -> [Any?] {
     return [
       testList
     ]
   }
-  static func == (lhs: TestMessage, rhs: TestMessage) -> Bool {
+  nonisolated static func == (lhs: TestMessage, rhs: TestMessage) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
     return CoreTestsPigeonInternal.deepEquals(lhs.testList, rhs.testList)
   }
 
-  func hash(into hasher: inout Hasher) {
+  nonisolated func hash(into hasher: inout Hasher) {
     hasher.combine("TestMessage")
     CoreTestsPigeonInternal.deepHash(value: testList, hasher: &hasher)
   }
 
-  public var description: String {
+  public nonisolated var description: String {
     return "TestMessage(testList: \(String(describing: testList)))"
   }
 }
 
-private class CoreTestsPigeonCodecReader: FlutterStandardReader {
-  override func readValue(ofType type: UInt8) -> Any? {
+#if compiler(>=6.2)
+  private nonisolated class CoreTestsPigeonCodecReader: FlutterStandardReader {}
+#else
+  private class CoreTestsPigeonCodecReader: FlutterStandardReader {}
+#endif
+
+extension CoreTestsPigeonCodecReader {
+  nonisolated override func readValue(ofType type: UInt8) -> Any? {
     switch type {
     case 129:
       let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
@@ -1118,8 +1376,14 @@ private class CoreTestsPigeonCodecReader: FlutterStandardReader {
   }
 }
 
-private class CoreTestsPigeonCodecWriter: FlutterStandardWriter {
-  override func writeValue(_ value: Any) {
+#if compiler(>=6.2)
+  private nonisolated class CoreTestsPigeonCodecWriter: FlutterStandardWriter {}
+#else
+  private class CoreTestsPigeonCodecWriter: FlutterStandardWriter {}
+#endif
+
+extension CoreTestsPigeonCodecWriter {
+  nonisolated override func writeValue(_ value: Any) {
     if let value = value as? AnEnum {
       super.writeByte(129)
       super.writeValue(value.rawValue)
@@ -1154,334 +1418,362 @@ private class CoreTestsPigeonCodecWriter: FlutterStandardWriter {
 }
 
 private class CoreTestsPigeonCodecReaderWriter: FlutterStandardReaderWriter {
-  override func reader(with data: Data) -> FlutterStandardReader {
+  nonisolated override init() {
+    super.init()
+  }
+
+  nonisolated override func reader(with data: Data) -> FlutterStandardReader {
     return CoreTestsPigeonCodecReader(data: data)
   }
 
-  override func writer(with data: NSMutableData) -> FlutterStandardWriter {
+  nonisolated override func writer(with data: NSMutableData) -> FlutterStandardWriter {
     return CoreTestsPigeonCodecWriter(data: data)
   }
 }
 
 class CoreTestsPigeonCodec: FlutterStandardMessageCodec, @unchecked Sendable {
   static let shared = CoreTestsPigeonCodec(readerWriter: CoreTestsPigeonCodecReaderWriter())
+
+  nonisolated override init() {
+    super.init()
+  }
 }
 
 /// The core interface that each host language plugin must implement in
 /// platform_test integration tests.
 ///
 /// Generated protocol from Pigeon that represents a handler of messages from Flutter.
-protocol HostIntegrationCoreApi {
+protocol HostIntegrationCoreApi: Sendable {
   /// A no-op function taking no arguments and returning no value, to sanity
   /// test basic calling.
-  func noop() throws
+  @MainActor func noop() throws
   /// Returns the passed object, to test serialization and deserialization.
-  func echo(_ everything: AllTypes) throws -> AllTypes
+  @MainActor func echo(_ everything: AllTypes) throws -> AllTypes
   /// Returns an error, to test error handling.
-  func throwError() throws -> Any?
+  @MainActor func throwError() throws -> Any?
   /// Returns an error from a void function, to test error handling.
-  func throwErrorFromVoid() throws
+  @MainActor func throwErrorFromVoid() throws
   /// Returns a Flutter error, to test error handling.
-  func throwFlutterError() throws -> Any?
+  @MainActor func throwFlutterError() throws -> Any?
   /// Returns passed in int.
-  func echo(_ anInt: Int64) throws -> Int64
+  @MainActor func echo(_ anInt: Int64) throws -> Int64
   /// Returns passed in double.
-  func echo(_ aDouble: Double) throws -> Double
+  @MainActor func echo(_ aDouble: Double) throws -> Double
   /// Returns the passed in boolean.
-  func echo(_ aBool: Bool) throws -> Bool
+  @MainActor func echo(_ aBool: Bool) throws -> Bool
   /// Returns the passed in string.
-  func echo(_ aString: String) throws -> String
+  @MainActor func echo(_ aString: String) throws -> String
   /// Returns the passed in Uint8List.
-  func echo(_ aUint8List: FlutterStandardTypedData) throws -> FlutterStandardTypedData
+  @MainActor func echo(_ aUint8List: FlutterStandardTypedData) throws -> FlutterStandardTypedData
   /// Returns the passed in generic Object.
-  func echo(_ anObject: Any) throws -> Any
+  @MainActor func echo(_ anObject: Any) throws -> Any
   /// Returns the passed list, to test serialization and deserialization.
-  func echo(_ list: [Any?]) throws -> [Any?]
+  @MainActor func echo(_ list: [Any?]) throws -> [Any?]
   /// Returns the passed list, to test serialization and deserialization.
-  func echo(stringList: [String?]) throws -> [String?]
+  @MainActor func echo(stringList: [String?]) throws -> [String?]
   /// Returns the passed list, to test serialization and deserialization.
-  func echo(intList: [Int64?]) throws -> [Int64?]
+  @MainActor func echo(intList: [Int64?]) throws -> [Int64?]
   /// Returns the passed list, to test serialization and deserialization.
-  func echo(doubleList: [Double?]) throws -> [Double?]
+  @MainActor func echo(doubleList: [Double?]) throws -> [Double?]
   /// Returns the passed list, to test serialization and deserialization.
-  func echo(boolList: [Bool?]) throws -> [Bool?]
+  @MainActor func echo(boolList: [Bool?]) throws -> [Bool?]
   /// Returns the passed list, to test serialization and deserialization.
-  func echo(enumList: [AnEnum?]) throws -> [AnEnum?]
+  @MainActor func echo(enumList: [AnEnum?]) throws -> [AnEnum?]
   /// Returns the passed list, to test serialization and deserialization.
-  func echo(classList: [AllNullableTypes?]) throws -> [AllNullableTypes?]
+  @MainActor func echo(classList: [AllNullableTypes?]) throws -> [AllNullableTypes?]
   /// Returns the passed list, to test serialization and deserialization.
-  func echoNonNull(enumList: [AnEnum]) throws -> [AnEnum]
+  @MainActor func echoNonNull(enumList: [AnEnum]) throws -> [AnEnum]
   /// Returns the passed list, to test serialization and deserialization.
-  func echoNonNull(classList: [AllNullableTypes]) throws -> [AllNullableTypes]
+  @MainActor func echoNonNull(classList: [AllNullableTypes]) throws -> [AllNullableTypes]
   /// Returns the passed map, to test serialization and deserialization.
-  func echo(_ map: [AnyHashable?: Any?]) throws -> [AnyHashable?: Any?]
+  @MainActor func echo(_ map: [AnyHashable?: Any?]) throws -> [AnyHashable?: Any?]
   /// Returns the passed map, to test serialization and deserialization.
-  func echo(stringMap: [String?: String?]) throws -> [String?: String?]
+  @MainActor func echo(stringMap: [String?: String?]) throws -> [String?: String?]
   /// Returns the passed map, to test serialization and deserialization.
-  func echo(intMap: [Int64?: Int64?]) throws -> [Int64?: Int64?]
+  @MainActor func echo(intMap: [Int64?: Int64?]) throws -> [Int64?: Int64?]
   /// Returns the passed map, to test serialization and deserialization.
-  func echo(enumMap: [AnEnum?: AnEnum?]) throws -> [AnEnum?: AnEnum?]
+  @MainActor func echo(enumMap: [AnEnum?: AnEnum?]) throws -> [AnEnum?: AnEnum?]
   /// Returns the passed map, to test serialization and deserialization.
-  func echo(classMap: [Int64?: AllNullableTypes?]) throws -> [Int64?: AllNullableTypes?]
+  @MainActor func echo(classMap: [Int64?: AllNullableTypes?]) throws -> [Int64?: AllNullableTypes?]
   /// Returns the passed map, to test serialization and deserialization.
-  func echoNonNull(stringMap: [String: String]) throws -> [String: String]
+  @MainActor func echoNonNull(stringMap: [String: String]) throws -> [String: String]
   /// Returns the passed map, to test serialization and deserialization.
-  func echoNonNull(intMap: [Int64: Int64]) throws -> [Int64: Int64]
+  @MainActor func echoNonNull(intMap: [Int64: Int64]) throws -> [Int64: Int64]
   /// Returns the passed map, to test serialization and deserialization.
-  func echoNonNull(enumMap: [AnEnum: AnEnum]) throws -> [AnEnum: AnEnum]
+  @MainActor func echoNonNull(enumMap: [AnEnum: AnEnum]) throws -> [AnEnum: AnEnum]
   /// Returns the passed map, to test serialization and deserialization.
-  func echoNonNull(classMap: [Int64: AllNullableTypes]) throws -> [Int64: AllNullableTypes]
+  @MainActor func echoNonNull(classMap: [Int64: AllNullableTypes]) throws -> [Int64:
+    AllNullableTypes]
   /// Returns the passed class to test nested class serialization and deserialization.
-  func echo(_ wrapper: AllClassesWrapper) throws -> AllClassesWrapper
+  @MainActor func echo(_ wrapper: AllClassesWrapper) throws -> AllClassesWrapper
   /// Returns the passed enum to test serialization and deserialization.
-  func echo(_ anEnum: AnEnum) throws -> AnEnum
+  @MainActor func echo(_ anEnum: AnEnum) throws -> AnEnum
   /// Returns the passed enum to test serialization and deserialization.
-  func echo(_ anotherEnum: AnotherEnum) throws -> AnotherEnum
+  @MainActor func echo(_ anotherEnum: AnotherEnum) throws -> AnotherEnum
   /// Returns the default string.
-  func echoNamedDefault(_ aString: String) throws -> String
+  @MainActor func echoNamedDefault(_ aString: String) throws -> String
   /// Returns passed in double.
-  func echoOptionalDefault(_ aDouble: Double) throws -> Double
+  @MainActor func echoOptionalDefault(_ aDouble: Double) throws -> Double
   /// Returns passed in int.
-  func echoRequired(_ anInt: Int64) throws -> Int64
+  @MainActor func echoRequired(_ anInt: Int64) throws -> Int64
   /// Returns the result of platform-side equality check.
-  func areAllNullableTypesEqual(a: AllNullableTypes, b: AllNullableTypes) throws -> Bool
+  @MainActor func areAllNullableTypesEqual(a: AllNullableTypes, b: AllNullableTypes) throws -> Bool
   /// Returns the platform-side hash code for the given object.
-  func getAllNullableTypesHash(value: AllNullableTypes) throws -> Int64
+  @MainActor func getAllNullableTypesHash(value: AllNullableTypes) throws -> Int64
   /// Returns the platform-side hash code for the given object.
-  func getAllNullableTypesWithoutRecursionHash(value: AllNullableTypesWithoutRecursion) throws
-    -> Int64
+  @MainActor func getAllNullableTypesWithoutRecursionHash(value: AllNullableTypesWithoutRecursion)
+    throws -> Int64
   /// Returns the passed object, to test serialization and deserialization.
-  func echo(_ everything: AllNullableTypes?) throws -> AllNullableTypes?
+  @MainActor func echo(_ everything: AllNullableTypes?) throws -> AllNullableTypes?
   /// Returns the passed object, to test serialization and deserialization.
-  func echo(_ everything: AllNullableTypesWithoutRecursion?) throws
+  @MainActor func echo(_ everything: AllNullableTypesWithoutRecursion?) throws
     -> AllNullableTypesWithoutRecursion?
   /// Returns the inner `aString` value from the wrapped object, to test
   /// sending of nested objects.
-  func extractNestedNullableString(from wrapper: AllClassesWrapper) throws -> String?
+  @MainActor func extractNestedNullableString(from wrapper: AllClassesWrapper) throws -> String?
   /// Returns the inner `aString` value from the wrapped object, to test
   /// sending of nested objects.
-  func createNestedObject(with nullableString: String?) throws -> AllClassesWrapper
+  @MainActor func createNestedObject(with nullableString: String?) throws -> AllClassesWrapper
   /// Returns passed in arguments of multiple types.
-  func sendMultipleNullableTypes(
+  @MainActor func sendMultipleNullableTypes(
     aBool aNullableBool: Bool?, anInt aNullableInt: Int64?, aString aNullableString: String?
   ) throws -> AllNullableTypes
   /// Returns passed in arguments of multiple types.
-  func sendMultipleNullableTypesWithoutRecursion(
+  @MainActor func sendMultipleNullableTypesWithoutRecursion(
     aBool aNullableBool: Bool?, anInt aNullableInt: Int64?, aString aNullableString: String?
   ) throws -> AllNullableTypesWithoutRecursion
   /// Returns passed in int.
-  func echo(_ aNullableInt: Int64?) throws -> Int64?
+  @MainActor func echo(_ aNullableInt: Int64?) throws -> Int64?
   /// Returns passed in double.
-  func echo(_ aNullableDouble: Double?) throws -> Double?
+  @MainActor func echo(_ aNullableDouble: Double?) throws -> Double?
   /// Returns the passed in boolean.
-  func echo(_ aNullableBool: Bool?) throws -> Bool?
+  @MainActor func echo(_ aNullableBool: Bool?) throws -> Bool?
   /// Returns the passed in string.
-  func echo(_ aNullableString: String?) throws -> String?
+  @MainActor func echo(_ aNullableString: String?) throws -> String?
   /// Returns the passed in Uint8List.
-  func echo(_ aNullableUint8List: FlutterStandardTypedData?) throws -> FlutterStandardTypedData?
+  @MainActor func echo(_ aNullableUint8List: FlutterStandardTypedData?) throws
+    -> FlutterStandardTypedData?
   /// Returns the passed in generic Object.
-  func echo(_ aNullableObject: Any?) throws -> Any?
+  @MainActor func echo(_ aNullableObject: Any?) throws -> Any?
   /// Returns the passed list, to test serialization and deserialization.
-  func echoNullable(_ aNullableList: [Any?]?) throws -> [Any?]?
+  @MainActor func echoNullable(_ aNullableList: [Any?]?) throws -> [Any?]?
   /// Returns the passed list, to test serialization and deserialization.
-  func echoNullable(enumList: [AnEnum?]?) throws -> [AnEnum?]?
+  @MainActor func echoNullable(enumList: [AnEnum?]?) throws -> [AnEnum?]?
   /// Returns the passed list, to test serialization and deserialization.
-  func echoNullable(classList: [AllNullableTypes?]?) throws -> [AllNullableTypes?]?
+  @MainActor func echoNullable(classList: [AllNullableTypes?]?) throws -> [AllNullableTypes?]?
   /// Returns the passed list, to test serialization and deserialization.
-  func echoNullableNonNull(enumList: [AnEnum]?) throws -> [AnEnum]?
+  @MainActor func echoNullableNonNull(enumList: [AnEnum]?) throws -> [AnEnum]?
   /// Returns the passed list, to test serialization and deserialization.
-  func echoNullableNonNull(classList: [AllNullableTypes]?) throws -> [AllNullableTypes]?
+  @MainActor func echoNullableNonNull(classList: [AllNullableTypes]?) throws -> [AllNullableTypes]?
   /// Returns the passed map, to test serialization and deserialization.
-  func echoNullable(_ map: [AnyHashable?: Any?]?) throws -> [AnyHashable?: Any?]?
+  @MainActor func echoNullable(_ map: [AnyHashable?: Any?]?) throws -> [AnyHashable?: Any?]?
   /// Returns the passed map, to test serialization and deserialization.
-  func echoNullable(stringMap: [String?: String?]?) throws -> [String?: String?]?
+  @MainActor func echoNullable(stringMap: [String?: String?]?) throws -> [String?: String?]?
   /// Returns the passed map, to test serialization and deserialization.
-  func echoNullable(intMap: [Int64?: Int64?]?) throws -> [Int64?: Int64?]?
+  @MainActor func echoNullable(intMap: [Int64?: Int64?]?) throws -> [Int64?: Int64?]?
   /// Returns the passed map, to test serialization and deserialization.
-  func echoNullable(enumMap: [AnEnum?: AnEnum?]?) throws -> [AnEnum?: AnEnum?]?
+  @MainActor func echoNullable(enumMap: [AnEnum?: AnEnum?]?) throws -> [AnEnum?: AnEnum?]?
   /// Returns the passed map, to test serialization and deserialization.
-  func echoNullable(classMap: [Int64?: AllNullableTypes?]?) throws -> [Int64?: AllNullableTypes?]?
+  @MainActor func echoNullable(classMap: [Int64?: AllNullableTypes?]?) throws -> [Int64?:
+    AllNullableTypes?]?
   /// Returns the passed map, to test serialization and deserialization.
-  func echoNullableNonNull(stringMap: [String: String]?) throws -> [String: String]?
+  @MainActor func echoNullableNonNull(stringMap: [String: String]?) throws -> [String: String]?
   /// Returns the passed map, to test serialization and deserialization.
-  func echoNullableNonNull(intMap: [Int64: Int64]?) throws -> [Int64: Int64]?
+  @MainActor func echoNullableNonNull(intMap: [Int64: Int64]?) throws -> [Int64: Int64]?
   /// Returns the passed map, to test serialization and deserialization.
-  func echoNullableNonNull(enumMap: [AnEnum: AnEnum]?) throws -> [AnEnum: AnEnum]?
+  @MainActor func echoNullableNonNull(enumMap: [AnEnum: AnEnum]?) throws -> [AnEnum: AnEnum]?
   /// Returns the passed map, to test serialization and deserialization.
-  func echoNullableNonNull(classMap: [Int64: AllNullableTypes]?) throws -> [Int64:
+  @MainActor func echoNullableNonNull(classMap: [Int64: AllNullableTypes]?) throws -> [Int64:
     AllNullableTypes]?
-  func echoNullable(_ anEnum: AnEnum?) throws -> AnEnum?
-  func echoNullable(_ anotherEnum: AnotherEnum?) throws -> AnotherEnum?
+  @MainActor func echoNullable(_ anEnum: AnEnum?) throws -> AnEnum?
+  @MainActor func echoNullable(_ anotherEnum: AnotherEnum?) throws -> AnotherEnum?
   /// Returns passed in int.
-  func echoOptional(_ aNullableInt: Int64?) throws -> Int64?
+  @MainActor func echoOptional(_ aNullableInt: Int64?) throws -> Int64?
   /// Returns the passed in string.
-  func echoNamed(_ aNullableString: String?) throws -> String?
+  @MainActor func echoNamed(_ aNullableString: String?) throws -> String?
   /// A no-op function taking no arguments and returning no value, to sanity
   /// test basic asynchronous calling.
-  func noopAsync() async throws
+  @MainActor func noopAsync() async throws
   /// Returns passed in int asynchronously.
-  func echoAsync(_ anInt: Int64) async throws -> Int64
+  @MainActor func echoAsync(_ anInt: Int64) async throws -> Int64
   /// Returns passed in double asynchronously.
-  func echoAsync(_ aDouble: Double) async throws -> Double
+  @MainActor func echoAsync(_ aDouble: Double) async throws -> Double
   /// Returns the passed in boolean asynchronously.
-  func echoAsync(_ aBool: Bool) async throws -> Bool
+  @MainActor func echoAsync(_ aBool: Bool) async throws -> Bool
   /// Returns the passed string asynchronously.
-  func echoAsync(_ aString: String) async throws -> String
+  @MainActor func echoAsync(_ aString: String) async throws -> String
   /// Returns the passed in Uint8List asynchronously.
-  func echoAsync(_ aUint8List: FlutterStandardTypedData) async throws -> FlutterStandardTypedData
+  @MainActor func echoAsync(_ aUint8List: FlutterStandardTypedData) async throws
+    -> FlutterStandardTypedData
   /// Returns the passed in generic Object asynchronously.
-  func echoAsync(_ anObject: Any) async throws -> Any
+  @MainActor func echoAsync(_ anObject: Any) async throws -> Any
   /// Returns the passed list, to test asynchronous serialization and deserialization.
-  func echoAsync(_ list: [Any?]) async throws -> [Any?]
+  @MainActor func echoAsync(_ list: [Any?]) async throws -> [Any?]
   /// Returns the passed list, to test asynchronous serialization and deserialization.
-  func echoAsync(enumList: [AnEnum?]) async throws -> [AnEnum?]
+  @MainActor func echoAsync(enumList: [AnEnum?]) async throws -> [AnEnum?]
   /// Returns the passed list, to test asynchronous serialization and deserialization.
-  func echoAsync(classList: [AllNullableTypes?]) async throws -> [AllNullableTypes?]
+  @MainActor func echoAsync(classList: [AllNullableTypes?]) async throws -> [AllNullableTypes?]
   /// Returns the passed map, to test asynchronous serialization and deserialization.
-  func echoAsync(_ map: [AnyHashable?: Any?]) async throws -> [AnyHashable?: Any?]
+  @MainActor func echoAsync(_ map: [AnyHashable?: Any?]) async throws -> [AnyHashable?: Any?]
   /// Returns the passed map, to test asynchronous serialization and deserialization.
-  func echoAsync(stringMap: [String?: String?]) async throws -> [String?: String?]
+  @MainActor func echoAsync(stringMap: [String?: String?]) async throws -> [String?: String?]
   /// Returns the passed map, to test asynchronous serialization and deserialization.
-  func echoAsync(intMap: [Int64?: Int64?]) async throws -> [Int64?: Int64?]
+  @MainActor func echoAsync(intMap: [Int64?: Int64?]) async throws -> [Int64?: Int64?]
   /// Returns the passed map, to test asynchronous serialization and deserialization.
-  func echoAsync(enumMap: [AnEnum?: AnEnum?]) async throws -> [AnEnum?: AnEnum?]
+  @MainActor func echoAsync(enumMap: [AnEnum?: AnEnum?]) async throws -> [AnEnum?: AnEnum?]
   /// Returns the passed map, to test asynchronous serialization and deserialization.
-  func echoAsync(classMap: [Int64?: AllNullableTypes?]) async throws -> [Int64?: AllNullableTypes?]
+  @MainActor func echoAsync(classMap: [Int64?: AllNullableTypes?]) async throws -> [Int64?:
+    AllNullableTypes?]
   /// Returns the passed enum, to test asynchronous serialization and deserialization.
-  func echoAsync(_ anEnum: AnEnum) async throws -> AnEnum
+  @MainActor func echoAsync(_ anEnum: AnEnum) async throws -> AnEnum
   /// Returns the passed enum, to test asynchronous serialization and deserialization.
-  func echoAsync(_ anotherEnum: AnotherEnum) async throws -> AnotherEnum
+  @MainActor func echoAsync(_ anotherEnum: AnotherEnum) async throws -> AnotherEnum
   /// Responds with an error from an async function returning a value.
-  func throwAsyncError() async throws -> Any?
+  @MainActor func throwAsyncError() async throws -> Any?
   /// Responds with an error from an async void function.
-  func throwAsyncErrorFromVoid() async throws
+  @MainActor func throwAsyncErrorFromVoid() async throws
   /// Responds with a Flutter error from an async function returning a value.
-  func throwAsyncFlutterError() async throws -> Any?
+  @MainActor func throwAsyncFlutterError() async throws -> Any?
   /// Returns the passed object, to test async serialization and deserialization.
-  func echoAsync(_ everything: AllTypes) async throws -> AllTypes
+  @MainActor func echoAsync(_ everything: AllTypes) async throws -> AllTypes
   /// Returns the passed object, to test serialization and deserialization.
-  func echoAsync(_ everything: AllNullableTypes?) async throws -> AllNullableTypes?
+  @MainActor func echoAsync(_ everything: AllNullableTypes?) async throws -> AllNullableTypes?
   /// Returns the passed object, to test serialization and deserialization.
-  func echoAsync(_ everything: AllNullableTypesWithoutRecursion?) async throws
+  @MainActor func echoAsync(_ everything: AllNullableTypesWithoutRecursion?) async throws
     -> AllNullableTypesWithoutRecursion?
   /// Returns passed in int asynchronously.
-  func echoAsyncNullable(_ anInt: Int64?) async throws -> Int64?
+  @MainActor func echoAsyncNullable(_ anInt: Int64?) async throws -> Int64?
   /// Returns passed in double asynchronously.
-  func echoAsyncNullable(_ aDouble: Double?) async throws -> Double?
+  @MainActor func echoAsyncNullable(_ aDouble: Double?) async throws -> Double?
   /// Returns the passed in boolean asynchronously.
-  func echoAsyncNullable(_ aBool: Bool?) async throws -> Bool?
+  @MainActor func echoAsyncNullable(_ aBool: Bool?) async throws -> Bool?
   /// Returns the passed string asynchronously.
-  func echoAsyncNullable(_ aString: String?) async throws -> String?
+  @MainActor func echoAsyncNullable(_ aString: String?) async throws -> String?
   /// Returns the passed in Uint8List asynchronously.
-  func echoAsyncNullable(_ aUint8List: FlutterStandardTypedData?) async throws
+  @MainActor func echoAsyncNullable(_ aUint8List: FlutterStandardTypedData?) async throws
     -> FlutterStandardTypedData?
   /// Returns the passed in generic Object asynchronously.
-  func echoAsyncNullable(_ anObject: Any?) async throws -> Any?
+  @MainActor func echoAsyncNullable(_ anObject: Any?) async throws -> Any?
   /// Returns the passed list, to test asynchronous serialization and deserialization.
-  func echoAsyncNullable(_ list: [Any?]?) async throws -> [Any?]?
+  @MainActor func echoAsyncNullable(_ list: [Any?]?) async throws -> [Any?]?
   /// Returns the passed list, to test asynchronous serialization and deserialization.
-  func echoAsyncNullable(enumList: [AnEnum?]?) async throws -> [AnEnum?]?
+  @MainActor func echoAsyncNullable(enumList: [AnEnum?]?) async throws -> [AnEnum?]?
   /// Returns the passed list, to test asynchronous serialization and deserialization.
-  func echoAsyncNullable(classList: [AllNullableTypes?]?) async throws -> [AllNullableTypes?]?
+  @MainActor func echoAsyncNullable(classList: [AllNullableTypes?]?) async throws
+    -> [AllNullableTypes?]?
   /// Returns the passed map, to test asynchronous serialization and deserialization.
-  func echoAsyncNullable(_ map: [AnyHashable?: Any?]?) async throws -> [AnyHashable?: Any?]?
+  @MainActor func echoAsyncNullable(_ map: [AnyHashable?: Any?]?) async throws -> [AnyHashable?:
+    Any?]?
   /// Returns the passed map, to test asynchronous serialization and deserialization.
-  func echoAsyncNullable(stringMap: [String?: String?]?) async throws -> [String?: String?]?
+  @MainActor func echoAsyncNullable(stringMap: [String?: String?]?) async throws -> [String?:
+    String?]?
   /// Returns the passed map, to test asynchronous serialization and deserialization.
-  func echoAsyncNullable(intMap: [Int64?: Int64?]?) async throws -> [Int64?: Int64?]?
+  @MainActor func echoAsyncNullable(intMap: [Int64?: Int64?]?) async throws -> [Int64?: Int64?]?
   /// Returns the passed map, to test asynchronous serialization and deserialization.
-  func echoAsyncNullable(enumMap: [AnEnum?: AnEnum?]?) async throws -> [AnEnum?: AnEnum?]?
+  @MainActor func echoAsyncNullable(enumMap: [AnEnum?: AnEnum?]?) async throws -> [AnEnum?:
+    AnEnum?]?
   /// Returns the passed map, to test asynchronous serialization and deserialization.
-  func echoAsyncNullable(classMap: [Int64?: AllNullableTypes?]?) async throws -> [Int64?:
+  @MainActor func echoAsyncNullable(classMap: [Int64?: AllNullableTypes?]?) async throws -> [Int64?:
     AllNullableTypes?]?
   /// Returns the passed enum, to test asynchronous serialization and deserialization.
-  func echoAsyncNullable(_ anEnum: AnEnum?) async throws -> AnEnum?
+  @MainActor func echoAsyncNullable(_ anEnum: AnEnum?) async throws -> AnEnum?
   /// Returns the passed enum, to test asynchronous serialization and deserialization.
-  func echoAsyncNullable(_ anotherEnum: AnotherEnum?) async throws -> AnotherEnum?
+  @MainActor func echoAsyncNullable(_ anotherEnum: AnotherEnum?) async throws -> AnotherEnum?
   /// Returns true if the handler is run on a main thread, which should be
   /// true since there is no TaskQueue annotation.
-  func defaultIsMainThread() throws -> Bool
+  @MainActor func defaultIsMainThread() throws -> Bool
   /// Returns true if the handler is run on a non-main thread, which should be
   /// true for any platform with TaskQueue support.
-  func taskQueueIsBackgroundThread() throws -> Bool
+  nonisolated func taskQueueIsBackgroundThread() throws -> Bool
   /// Returns true if the handler is run on a non-main thread, which should be
   /// true for any platform with TaskQueue support.
-  func asyncTaskQueueIsBackgroundThread() async throws -> Bool
-  func callFlutterNoop() async throws
-  func callFlutterThrowError() async throws -> Any?
-  func callFlutterThrowErrorFromVoid() async throws
-  func callFlutterEcho(_ everything: AllTypes) async throws -> AllTypes
-  func callFlutterEcho(_ everything: AllNullableTypes?) async throws -> AllNullableTypes?
-  func callFlutterSendMultipleNullableTypes(
+  nonisolated func asyncTaskQueueIsBackgroundThread() async throws -> Bool
+  @MainActor func callFlutterNoop() async throws
+  @MainActor func callFlutterThrowError() async throws -> Any?
+  @MainActor func callFlutterThrowErrorFromVoid() async throws
+  @MainActor func callFlutterEcho(_ everything: AllTypes) async throws -> AllTypes
+  @MainActor func callFlutterEcho(_ everything: AllNullableTypes?) async throws -> AllNullableTypes?
+  @MainActor func callFlutterSendMultipleNullableTypes(
     aBool aNullableBool: Bool?, anInt aNullableInt: Int64?, aString aNullableString: String?
   ) async throws -> AllNullableTypes
-  func callFlutterEcho(_ everything: AllNullableTypesWithoutRecursion?) async throws
+  @MainActor func callFlutterEcho(_ everything: AllNullableTypesWithoutRecursion?) async throws
     -> AllNullableTypesWithoutRecursion?
-  func callFlutterSendMultipleNullableTypesWithoutRecursion(
+  @MainActor func callFlutterSendMultipleNullableTypesWithoutRecursion(
     aBool aNullableBool: Bool?, anInt aNullableInt: Int64?, aString aNullableString: String?
   ) async throws -> AllNullableTypesWithoutRecursion
-  func callFlutterEcho(_ aBool: Bool) async throws -> Bool
-  func callFlutterEcho(_ anInt: Int64) async throws -> Int64
-  func callFlutterEcho(_ aDouble: Double) async throws -> Double
-  func callFlutterEcho(_ aString: String) async throws -> String
-  func callFlutterEcho(_ list: FlutterStandardTypedData) async throws -> FlutterStandardTypedData
-  func callFlutterEcho(_ list: [Any?]) async throws -> [Any?]
-  func callFlutterEcho(enumList: [AnEnum?]) async throws -> [AnEnum?]
-  func callFlutterEcho(classList: [AllNullableTypes?]) async throws -> [AllNullableTypes?]
-  func callFlutterEchoNonNull(enumList: [AnEnum]) async throws -> [AnEnum]
-  func callFlutterEchoNonNull(classList: [AllNullableTypes]) async throws -> [AllNullableTypes]
-  func callFlutterEcho(_ map: [AnyHashable?: Any?]) async throws -> [AnyHashable?: Any?]
-  func callFlutterEcho(stringMap: [String?: String?]) async throws -> [String?: String?]
-  func callFlutterEcho(intMap: [Int64?: Int64?]) async throws -> [Int64?: Int64?]
-  func callFlutterEcho(enumMap: [AnEnum?: AnEnum?]) async throws -> [AnEnum?: AnEnum?]
-  func callFlutterEcho(classMap: [Int64?: AllNullableTypes?]) async throws -> [Int64?:
+  @MainActor func callFlutterEcho(_ aBool: Bool) async throws -> Bool
+  @MainActor func callFlutterEcho(_ anInt: Int64) async throws -> Int64
+  @MainActor func callFlutterEcho(_ aDouble: Double) async throws -> Double
+  @MainActor func callFlutterEcho(_ aString: String) async throws -> String
+  @MainActor func callFlutterEcho(_ list: FlutterStandardTypedData) async throws
+    -> FlutterStandardTypedData
+  @MainActor func callFlutterEcho(_ list: [Any?]) async throws -> [Any?]
+  @MainActor func callFlutterEcho(enumList: [AnEnum?]) async throws -> [AnEnum?]
+  @MainActor func callFlutterEcho(classList: [AllNullableTypes?]) async throws
+    -> [AllNullableTypes?]
+  @MainActor func callFlutterEchoNonNull(enumList: [AnEnum]) async throws -> [AnEnum]
+  @MainActor func callFlutterEchoNonNull(classList: [AllNullableTypes]) async throws
+    -> [AllNullableTypes]
+  @MainActor func callFlutterEcho(_ map: [AnyHashable?: Any?]) async throws -> [AnyHashable?: Any?]
+  @MainActor func callFlutterEcho(stringMap: [String?: String?]) async throws -> [String?: String?]
+  @MainActor func callFlutterEcho(intMap: [Int64?: Int64?]) async throws -> [Int64?: Int64?]
+  @MainActor func callFlutterEcho(enumMap: [AnEnum?: AnEnum?]) async throws -> [AnEnum?: AnEnum?]
+  @MainActor func callFlutterEcho(classMap: [Int64?: AllNullableTypes?]) async throws -> [Int64?:
     AllNullableTypes?]
-  func callFlutterEchoNonNull(stringMap: [String: String]) async throws -> [String: String]
-  func callFlutterEchoNonNull(intMap: [Int64: Int64]) async throws -> [Int64: Int64]
-  func callFlutterEchoNonNull(enumMap: [AnEnum: AnEnum]) async throws -> [AnEnum: AnEnum]
-  func callFlutterEchoNonNull(classMap: [Int64: AllNullableTypes]) async throws -> [Int64:
-    AllNullableTypes]
-  func callFlutterEcho(_ anEnum: AnEnum) async throws -> AnEnum
-  func callFlutterEcho(_ anotherEnum: AnotherEnum) async throws -> AnotherEnum
-  func callFlutterEchoNullable(_ aBool: Bool?) async throws -> Bool?
-  func callFlutterEchoNullable(_ anInt: Int64?) async throws -> Int64?
-  func callFlutterEchoNullable(_ aDouble: Double?) async throws -> Double?
-  func callFlutterEchoNullable(_ aString: String?) async throws -> String?
-  func callFlutterEchoNullable(_ list: FlutterStandardTypedData?) async throws
+  @MainActor func callFlutterEchoNonNull(stringMap: [String: String]) async throws -> [String:
+    String]
+  @MainActor func callFlutterEchoNonNull(intMap: [Int64: Int64]) async throws -> [Int64: Int64]
+  @MainActor func callFlutterEchoNonNull(enumMap: [AnEnum: AnEnum]) async throws -> [AnEnum: AnEnum]
+  @MainActor func callFlutterEchoNonNull(classMap: [Int64: AllNullableTypes]) async throws
+    -> [Int64: AllNullableTypes]
+  @MainActor func callFlutterEcho(_ anEnum: AnEnum) async throws -> AnEnum
+  @MainActor func callFlutterEcho(_ anotherEnum: AnotherEnum) async throws -> AnotherEnum
+  @MainActor func callFlutterEchoNullable(_ aBool: Bool?) async throws -> Bool?
+  @MainActor func callFlutterEchoNullable(_ anInt: Int64?) async throws -> Int64?
+  @MainActor func callFlutterEchoNullable(_ aDouble: Double?) async throws -> Double?
+  @MainActor func callFlutterEchoNullable(_ aString: String?) async throws -> String?
+  @MainActor func callFlutterEchoNullable(_ list: FlutterStandardTypedData?) async throws
     -> FlutterStandardTypedData?
-  func callFlutterEchoNullable(_ list: [Any?]?) async throws -> [Any?]?
-  func callFlutterEchoNullable(enumList: [AnEnum?]?) async throws -> [AnEnum?]?
-  func callFlutterEchoNullable(classList: [AllNullableTypes?]?) async throws -> [AllNullableTypes?]?
-  func callFlutterEchoNullableNonNull(enumList: [AnEnum]?) async throws -> [AnEnum]?
-  func callFlutterEchoNullableNonNull(classList: [AllNullableTypes]?) async throws
+  @MainActor func callFlutterEchoNullable(_ list: [Any?]?) async throws -> [Any?]?
+  @MainActor func callFlutterEchoNullable(enumList: [AnEnum?]?) async throws -> [AnEnum?]?
+  @MainActor func callFlutterEchoNullable(classList: [AllNullableTypes?]?) async throws
+    -> [AllNullableTypes?]?
+  @MainActor func callFlutterEchoNullableNonNull(enumList: [AnEnum]?) async throws -> [AnEnum]?
+  @MainActor func callFlutterEchoNullableNonNull(classList: [AllNullableTypes]?) async throws
     -> [AllNullableTypes]?
-  func callFlutterEchoNullable(_ map: [AnyHashable?: Any?]?) async throws -> [AnyHashable?: Any?]?
-  func callFlutterEchoNullable(stringMap: [String?: String?]?) async throws -> [String?: String?]?
-  func callFlutterEchoNullable(intMap: [Int64?: Int64?]?) async throws -> [Int64?: Int64?]?
-  func callFlutterEchoNullable(enumMap: [AnEnum?: AnEnum?]?) async throws -> [AnEnum?: AnEnum?]?
-  func callFlutterEchoNullable(classMap: [Int64?: AllNullableTypes?]?) async throws -> [Int64?:
-    AllNullableTypes?]?
-  func callFlutterEchoNullableNonNull(stringMap: [String: String]?) async throws -> [String:
-    String]?
-  func callFlutterEchoNullableNonNull(intMap: [Int64: Int64]?) async throws -> [Int64: Int64]?
-  func callFlutterEchoNullableNonNull(enumMap: [AnEnum: AnEnum]?) async throws -> [AnEnum: AnEnum]?
-  func callFlutterEchoNullableNonNull(classMap: [Int64: AllNullableTypes]?) async throws -> [Int64:
-    AllNullableTypes]?
-  func callFlutterEchoNullable(_ anEnum: AnEnum?) async throws -> AnEnum?
-  func callFlutterEchoNullable(_ anotherEnum: AnotherEnum?) async throws -> AnotherEnum?
-  func callFlutterSmallApiEcho(_ aString: String) async throws -> String
-  func callFlutterCallbackNoop() async throws
-  func callFlutterCallbackEcho(_ aString: String) async throws -> String
-  func callFlutterCallbackThrowError() async throws -> Any?
-  func callFlutterCallbackThrowErrorFromVoid() async throws
-  func callFlutterIsAsyncFlutterApiOnRoot() async throws -> Bool
+  @MainActor func callFlutterEchoNullable(_ map: [AnyHashable?: Any?]?) async throws
+    -> [AnyHashable?: Any?]?
+  @MainActor func callFlutterEchoNullable(stringMap: [String?: String?]?) async throws -> [String?:
+    String?]?
+  @MainActor func callFlutterEchoNullable(intMap: [Int64?: Int64?]?) async throws -> [Int64?:
+    Int64?]?
+  @MainActor func callFlutterEchoNullable(enumMap: [AnEnum?: AnEnum?]?) async throws -> [AnEnum?:
+    AnEnum?]?
+  @MainActor func callFlutterEchoNullable(classMap: [Int64?: AllNullableTypes?]?) async throws
+    -> [Int64?: AllNullableTypes?]?
+  @MainActor func callFlutterEchoNullableNonNull(stringMap: [String: String]?) async throws
+    -> [String: String]?
+  @MainActor func callFlutterEchoNullableNonNull(intMap: [Int64: Int64]?) async throws -> [Int64:
+    Int64]?
+  @MainActor func callFlutterEchoNullableNonNull(enumMap: [AnEnum: AnEnum]?) async throws
+    -> [AnEnum: AnEnum]?
+  @MainActor func callFlutterEchoNullableNonNull(classMap: [Int64: AllNullableTypes]?) async throws
+    -> [Int64: AllNullableTypes]?
+  @MainActor func callFlutterEchoNullable(_ anEnum: AnEnum?) async throws -> AnEnum?
+  @MainActor func callFlutterEchoNullable(_ anotherEnum: AnotherEnum?) async throws -> AnotherEnum?
+  @MainActor func callFlutterSmallApiEcho(_ aString: String) async throws -> String
+  @MainActor func callFlutterCallbackNoop() async throws
+  @MainActor func callFlutterCallbackEcho(_ aString: String) async throws -> String
+  @MainActor func callFlutterCallbackThrowError() async throws -> Any?
+  @MainActor func callFlutterCallbackThrowErrorFromVoid() async throws
+  @MainActor func callFlutterIsAsyncFlutterApiOnRoot() async throws -> Bool
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
 class HostIntegrationCoreApiSetup {
   static var codec: FlutterStandardMessageCodec { CoreTestsPigeonCodec.shared }
   /// Sets up an instance of `HostIntegrationCoreApi` to handle messages through the `binaryMessenger`.
-  static func setUp(
+  @MainActor static func setUp(
     binaryMessenger: FlutterBinaryMessenger, api: HostIntegrationCoreApi?,
     messageChannelSuffix: String = ""
   ) {
@@ -1498,7 +1790,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.noop\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      noopChannel.setMessageHandler { _, reply in
+      @MainActor func handler(_: Any?, reply: @escaping FlutterReply) {
         do {
           try api.noop()
           reply(wrapResult(nil))
@@ -1506,6 +1798,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      noopChannel.setMessageHandler(handler)
     } else {
       noopChannel.setMessageHandler(nil)
     }
@@ -1515,7 +1808,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAllTypes\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAllTypesChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let everythingArg = args[0] as! AllTypes
         do {
@@ -1525,6 +1818,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoAllTypesChannel.setMessageHandler(handler)
     } else {
       echoAllTypesChannel.setMessageHandler(nil)
     }
@@ -1534,7 +1828,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.throwError\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      throwErrorChannel.setMessageHandler { _, reply in
+      @MainActor func handler(_: Any?, reply: @escaping FlutterReply) {
         do {
           let result = try api.throwError()
           reply(wrapResult(result))
@@ -1542,6 +1836,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      throwErrorChannel.setMessageHandler(handler)
     } else {
       throwErrorChannel.setMessageHandler(nil)
     }
@@ -1551,7 +1846,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.throwErrorFromVoid\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      throwErrorFromVoidChannel.setMessageHandler { _, reply in
+      @MainActor func handler(_: Any?, reply: @escaping FlutterReply) {
         do {
           try api.throwErrorFromVoid()
           reply(wrapResult(nil))
@@ -1559,6 +1854,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      throwErrorFromVoidChannel.setMessageHandler(handler)
     } else {
       throwErrorFromVoidChannel.setMessageHandler(nil)
     }
@@ -1568,7 +1864,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.throwFlutterError\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      throwFlutterErrorChannel.setMessageHandler { _, reply in
+      @MainActor func handler(_: Any?, reply: @escaping FlutterReply) {
         do {
           let result = try api.throwFlutterError()
           reply(wrapResult(result))
@@ -1576,6 +1872,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      throwFlutterErrorChannel.setMessageHandler(handler)
     } else {
       throwFlutterErrorChannel.setMessageHandler(nil)
     }
@@ -1585,7 +1882,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoInt\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoIntChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let anIntArg = args[0] as! Int64
         do {
@@ -1595,6 +1892,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoIntChannel.setMessageHandler(handler)
     } else {
       echoIntChannel.setMessageHandler(nil)
     }
@@ -1604,7 +1902,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoDouble\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoDoubleChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let aDoubleArg = args[0] as! Double
         do {
@@ -1614,6 +1912,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoDoubleChannel.setMessageHandler(handler)
     } else {
       echoDoubleChannel.setMessageHandler(nil)
     }
@@ -1623,7 +1922,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoBool\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoBoolChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let aBoolArg = args[0] as! Bool
         do {
@@ -1633,6 +1932,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoBoolChannel.setMessageHandler(handler)
     } else {
       echoBoolChannel.setMessageHandler(nil)
     }
@@ -1642,7 +1942,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoString\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoStringChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let aStringArg = args[0] as! String
         do {
@@ -1652,6 +1952,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoStringChannel.setMessageHandler(handler)
     } else {
       echoStringChannel.setMessageHandler(nil)
     }
@@ -1661,7 +1962,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoUint8List\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoUint8ListChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let aUint8ListArg = args[0] as! FlutterStandardTypedData
         do {
@@ -1671,6 +1972,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoUint8ListChannel.setMessageHandler(handler)
     } else {
       echoUint8ListChannel.setMessageHandler(nil)
     }
@@ -1680,7 +1982,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoObject\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoObjectChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let anObjectArg = args[0]!
         do {
@@ -1690,6 +1992,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoObjectChannel.setMessageHandler(handler)
     } else {
       echoObjectChannel.setMessageHandler(nil)
     }
@@ -1699,7 +2002,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoList\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoListChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let listArg = args[0] as! [Any?]
         do {
@@ -1709,6 +2012,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoListChannel.setMessageHandler(handler)
     } else {
       echoListChannel.setMessageHandler(nil)
     }
@@ -1718,7 +2022,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoStringList\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoStringListChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let stringListArg = args[0] as! [String?]
         do {
@@ -1728,6 +2032,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoStringListChannel.setMessageHandler(handler)
     } else {
       echoStringListChannel.setMessageHandler(nil)
     }
@@ -1737,7 +2042,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoIntList\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoIntListChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let intListArg = args[0] as! [Int64?]
         do {
@@ -1747,6 +2052,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoIntListChannel.setMessageHandler(handler)
     } else {
       echoIntListChannel.setMessageHandler(nil)
     }
@@ -1756,7 +2062,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoDoubleList\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoDoubleListChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let doubleListArg = args[0] as! [Double?]
         do {
@@ -1766,6 +2072,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoDoubleListChannel.setMessageHandler(handler)
     } else {
       echoDoubleListChannel.setMessageHandler(nil)
     }
@@ -1775,7 +2082,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoBoolList\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoBoolListChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let boolListArg = args[0] as! [Bool?]
         do {
@@ -1785,6 +2092,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoBoolListChannel.setMessageHandler(handler)
     } else {
       echoBoolListChannel.setMessageHandler(nil)
     }
@@ -1794,7 +2102,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoEnumList\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoEnumListChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let enumListArg = args[0] as! [AnEnum?]
         do {
@@ -1804,6 +2112,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoEnumListChannel.setMessageHandler(handler)
     } else {
       echoEnumListChannel.setMessageHandler(nil)
     }
@@ -1813,7 +2122,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoClassList\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoClassListChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let classListArg = args[0] as! [AllNullableTypes?]
         do {
@@ -1823,6 +2132,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoClassListChannel.setMessageHandler(handler)
     } else {
       echoClassListChannel.setMessageHandler(nil)
     }
@@ -1832,7 +2142,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoNonNullEnumList\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoNonNullEnumListChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let enumListArg = args[0] as! [AnEnum]
         do {
@@ -1842,6 +2152,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoNonNullEnumListChannel.setMessageHandler(handler)
     } else {
       echoNonNullEnumListChannel.setMessageHandler(nil)
     }
@@ -1851,7 +2162,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoNonNullClassList\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoNonNullClassListChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let classListArg = args[0] as! [AllNullableTypes]
         do {
@@ -1861,6 +2172,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoNonNullClassListChannel.setMessageHandler(handler)
     } else {
       echoNonNullClassListChannel.setMessageHandler(nil)
     }
@@ -1870,7 +2182,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let mapArg = args[0] as! [AnyHashable?: Any?]
         do {
@@ -1880,6 +2192,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoMapChannel.setMessageHandler(handler)
     } else {
       echoMapChannel.setMessageHandler(nil)
     }
@@ -1889,7 +2202,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoStringMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoStringMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let stringMapArg = args[0] as! [String?: String?]
         do {
@@ -1899,6 +2212,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoStringMapChannel.setMessageHandler(handler)
     } else {
       echoStringMapChannel.setMessageHandler(nil)
     }
@@ -1908,7 +2222,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoIntMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoIntMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let intMapArg = args[0] as! [Int64?: Int64?]
         do {
@@ -1918,6 +2232,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoIntMapChannel.setMessageHandler(handler)
     } else {
       echoIntMapChannel.setMessageHandler(nil)
     }
@@ -1927,7 +2242,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoEnumMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoEnumMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let enumMapArg = args[0] as? [AnEnum?: AnEnum?]
         do {
@@ -1937,6 +2252,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoEnumMapChannel.setMessageHandler(handler)
     } else {
       echoEnumMapChannel.setMessageHandler(nil)
     }
@@ -1946,7 +2262,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoClassMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoClassMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let classMapArg = args[0] as! [Int64?: AllNullableTypes?]
         do {
@@ -1956,6 +2272,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoClassMapChannel.setMessageHandler(handler)
     } else {
       echoClassMapChannel.setMessageHandler(nil)
     }
@@ -1965,7 +2282,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoNonNullStringMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoNonNullStringMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let stringMapArg = args[0] as! [String: String]
         do {
@@ -1975,6 +2292,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoNonNullStringMapChannel.setMessageHandler(handler)
     } else {
       echoNonNullStringMapChannel.setMessageHandler(nil)
     }
@@ -1984,7 +2302,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoNonNullIntMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoNonNullIntMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let intMapArg = args[0] as! [Int64: Int64]
         do {
@@ -1994,6 +2312,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoNonNullIntMapChannel.setMessageHandler(handler)
     } else {
       echoNonNullIntMapChannel.setMessageHandler(nil)
     }
@@ -2003,7 +2322,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoNonNullEnumMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoNonNullEnumMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let enumMapArg = args[0] as? [AnEnum: AnEnum]
         do {
@@ -2013,6 +2332,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoNonNullEnumMapChannel.setMessageHandler(handler)
     } else {
       echoNonNullEnumMapChannel.setMessageHandler(nil)
     }
@@ -2022,7 +2342,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoNonNullClassMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoNonNullClassMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let classMapArg = args[0] as! [Int64: AllNullableTypes]
         do {
@@ -2032,6 +2352,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoNonNullClassMapChannel.setMessageHandler(handler)
     } else {
       echoNonNullClassMapChannel.setMessageHandler(nil)
     }
@@ -2041,7 +2362,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoClassWrapper\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoClassWrapperChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let wrapperArg = args[0] as! AllClassesWrapper
         do {
@@ -2051,6 +2372,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoClassWrapperChannel.setMessageHandler(handler)
     } else {
       echoClassWrapperChannel.setMessageHandler(nil)
     }
@@ -2060,7 +2382,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoEnum\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoEnumChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let anEnumArg = args[0] as! AnEnum
         do {
@@ -2070,6 +2392,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoEnumChannel.setMessageHandler(handler)
     } else {
       echoEnumChannel.setMessageHandler(nil)
     }
@@ -2079,7 +2402,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAnotherEnum\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAnotherEnumChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let anotherEnumArg = args[0] as! AnotherEnum
         do {
@@ -2089,6 +2412,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoAnotherEnumChannel.setMessageHandler(handler)
     } else {
       echoAnotherEnumChannel.setMessageHandler(nil)
     }
@@ -2098,7 +2422,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoNamedDefaultString\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoNamedDefaultStringChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let aStringArg = args[0] as! String
         do {
@@ -2108,6 +2432,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoNamedDefaultStringChannel.setMessageHandler(handler)
     } else {
       echoNamedDefaultStringChannel.setMessageHandler(nil)
     }
@@ -2117,7 +2442,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoOptionalDefaultDouble\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoOptionalDefaultDoubleChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let aDoubleArg = args[0] as! Double
         do {
@@ -2127,6 +2452,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoOptionalDefaultDoubleChannel.setMessageHandler(handler)
     } else {
       echoOptionalDefaultDoubleChannel.setMessageHandler(nil)
     }
@@ -2136,7 +2462,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoRequiredInt\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoRequiredIntChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let anIntArg = args[0] as! Int64
         do {
@@ -2146,6 +2472,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoRequiredIntChannel.setMessageHandler(handler)
     } else {
       echoRequiredIntChannel.setMessageHandler(nil)
     }
@@ -2155,7 +2482,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.areAllNullableTypesEqual\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      areAllNullableTypesEqualChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let aArg = args[0] as! AllNullableTypes
         let bArg = args[1] as! AllNullableTypes
@@ -2166,6 +2493,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      areAllNullableTypesEqualChannel.setMessageHandler(handler)
     } else {
       areAllNullableTypesEqualChannel.setMessageHandler(nil)
     }
@@ -2175,7 +2503,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.getAllNullableTypesHash\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      getAllNullableTypesHashChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let valueArg = args[0] as! AllNullableTypes
         do {
@@ -2185,6 +2513,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      getAllNullableTypesHashChannel.setMessageHandler(handler)
     } else {
       getAllNullableTypesHashChannel.setMessageHandler(nil)
     }
@@ -2194,7 +2523,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.getAllNullableTypesWithoutRecursionHash\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      getAllNullableTypesWithoutRecursionHashChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let valueArg = args[0] as! AllNullableTypesWithoutRecursion
         do {
@@ -2204,6 +2533,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      getAllNullableTypesWithoutRecursionHashChannel.setMessageHandler(handler)
     } else {
       getAllNullableTypesWithoutRecursionHashChannel.setMessageHandler(nil)
     }
@@ -2213,7 +2543,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAllNullableTypes\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAllNullableTypesChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let everythingArg: AllNullableTypes? = nilOrValue(args[0])
         do {
@@ -2223,6 +2553,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoAllNullableTypesChannel.setMessageHandler(handler)
     } else {
       echoAllNullableTypesChannel.setMessageHandler(nil)
     }
@@ -2232,7 +2563,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAllNullableTypesWithoutRecursion\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAllNullableTypesWithoutRecursionChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let everythingArg: AllNullableTypesWithoutRecursion? = nilOrValue(args[0])
         do {
@@ -2242,6 +2573,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoAllNullableTypesWithoutRecursionChannel.setMessageHandler(handler)
     } else {
       echoAllNullableTypesWithoutRecursionChannel.setMessageHandler(nil)
     }
@@ -2252,7 +2584,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.extractNestedNullableString\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      extractNestedNullableStringChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let wrapperArg = args[0] as! AllClassesWrapper
         do {
@@ -2262,6 +2594,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      extractNestedNullableStringChannel.setMessageHandler(handler)
     } else {
       extractNestedNullableStringChannel.setMessageHandler(nil)
     }
@@ -2272,7 +2605,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.createNestedNullableString\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      createNestedNullableStringChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let nullableStringArg: String? = nilOrValue(args[0])
         do {
@@ -2282,6 +2615,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      createNestedNullableStringChannel.setMessageHandler(handler)
     } else {
       createNestedNullableStringChannel.setMessageHandler(nil)
     }
@@ -2291,7 +2625,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.sendMultipleNullableTypes\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      sendMultipleNullableTypesChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let aNullableBoolArg: Bool? = nilOrValue(args[0])
         let aNullableIntArg: Int64? = nilOrValue(args[1])
@@ -2304,6 +2638,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      sendMultipleNullableTypesChannel.setMessageHandler(handler)
     } else {
       sendMultipleNullableTypesChannel.setMessageHandler(nil)
     }
@@ -2313,7 +2648,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.sendMultipleNullableTypesWithoutRecursion\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      sendMultipleNullableTypesWithoutRecursionChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let aNullableBoolArg: Bool? = nilOrValue(args[0])
         let aNullableIntArg: Int64? = nilOrValue(args[1])
@@ -2326,6 +2661,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      sendMultipleNullableTypesWithoutRecursionChannel.setMessageHandler(handler)
     } else {
       sendMultipleNullableTypesWithoutRecursionChannel.setMessageHandler(nil)
     }
@@ -2335,7 +2671,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoNullableInt\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoNullableIntChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let aNullableIntArg: Int64? = nilOrValue(args[0])
         do {
@@ -2345,6 +2681,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoNullableIntChannel.setMessageHandler(handler)
     } else {
       echoNullableIntChannel.setMessageHandler(nil)
     }
@@ -2354,7 +2691,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoNullableDouble\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoNullableDoubleChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let aNullableDoubleArg: Double? = nilOrValue(args[0])
         do {
@@ -2364,6 +2701,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoNullableDoubleChannel.setMessageHandler(handler)
     } else {
       echoNullableDoubleChannel.setMessageHandler(nil)
     }
@@ -2373,7 +2711,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoNullableBool\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoNullableBoolChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let aNullableBoolArg: Bool? = nilOrValue(args[0])
         do {
@@ -2383,6 +2721,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoNullableBoolChannel.setMessageHandler(handler)
     } else {
       echoNullableBoolChannel.setMessageHandler(nil)
     }
@@ -2392,7 +2731,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoNullableString\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoNullableStringChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let aNullableStringArg: String? = nilOrValue(args[0])
         do {
@@ -2402,6 +2741,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoNullableStringChannel.setMessageHandler(handler)
     } else {
       echoNullableStringChannel.setMessageHandler(nil)
     }
@@ -2411,7 +2751,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoNullableUint8List\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoNullableUint8ListChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let aNullableUint8ListArg: FlutterStandardTypedData? = nilOrValue(args[0])
         do {
@@ -2421,6 +2761,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoNullableUint8ListChannel.setMessageHandler(handler)
     } else {
       echoNullableUint8ListChannel.setMessageHandler(nil)
     }
@@ -2430,7 +2771,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoNullableObject\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoNullableObjectChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let aNullableObjectArg: Any? = args[0]
         do {
@@ -2440,6 +2781,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoNullableObjectChannel.setMessageHandler(handler)
     } else {
       echoNullableObjectChannel.setMessageHandler(nil)
     }
@@ -2449,7 +2791,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoNullableList\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoNullableListChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let aNullableListArg: [Any?]? = nilOrValue(args[0])
         do {
@@ -2459,6 +2801,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoNullableListChannel.setMessageHandler(handler)
     } else {
       echoNullableListChannel.setMessageHandler(nil)
     }
@@ -2468,7 +2811,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoNullableEnumList\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoNullableEnumListChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let enumListArg: [AnEnum?]? = nilOrValue(args[0])
         do {
@@ -2478,6 +2821,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoNullableEnumListChannel.setMessageHandler(handler)
     } else {
       echoNullableEnumListChannel.setMessageHandler(nil)
     }
@@ -2487,7 +2831,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoNullableClassList\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoNullableClassListChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let classListArg: [AllNullableTypes?]? = nilOrValue(args[0])
         do {
@@ -2497,6 +2841,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoNullableClassListChannel.setMessageHandler(handler)
     } else {
       echoNullableClassListChannel.setMessageHandler(nil)
     }
@@ -2506,7 +2851,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoNullableNonNullEnumList\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoNullableNonNullEnumListChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let enumListArg: [AnEnum]? = nilOrValue(args[0])
         do {
@@ -2516,6 +2861,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoNullableNonNullEnumListChannel.setMessageHandler(handler)
     } else {
       echoNullableNonNullEnumListChannel.setMessageHandler(nil)
     }
@@ -2525,7 +2871,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoNullableNonNullClassList\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoNullableNonNullClassListChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let classListArg: [AllNullableTypes]? = nilOrValue(args[0])
         do {
@@ -2535,6 +2881,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoNullableNonNullClassListChannel.setMessageHandler(handler)
     } else {
       echoNullableNonNullClassListChannel.setMessageHandler(nil)
     }
@@ -2544,7 +2891,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoNullableMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoNullableMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let mapArg: [AnyHashable?: Any?]? = nilOrValue(args[0])
         do {
@@ -2554,6 +2901,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoNullableMapChannel.setMessageHandler(handler)
     } else {
       echoNullableMapChannel.setMessageHandler(nil)
     }
@@ -2563,7 +2911,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoNullableStringMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoNullableStringMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let stringMapArg: [String?: String?]? = nilOrValue(args[0])
         do {
@@ -2573,6 +2921,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoNullableStringMapChannel.setMessageHandler(handler)
     } else {
       echoNullableStringMapChannel.setMessageHandler(nil)
     }
@@ -2582,7 +2931,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoNullableIntMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoNullableIntMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let intMapArg: [Int64?: Int64?]? = nilOrValue(args[0])
         do {
@@ -2592,6 +2941,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoNullableIntMapChannel.setMessageHandler(handler)
     } else {
       echoNullableIntMapChannel.setMessageHandler(nil)
     }
@@ -2601,7 +2951,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoNullableEnumMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoNullableEnumMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let enumMapArg: [AnEnum?: AnEnum?]? = args[0] as? [AnEnum?: AnEnum?]
         do {
@@ -2611,6 +2961,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoNullableEnumMapChannel.setMessageHandler(handler)
     } else {
       echoNullableEnumMapChannel.setMessageHandler(nil)
     }
@@ -2620,7 +2971,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoNullableClassMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoNullableClassMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let classMapArg: [Int64?: AllNullableTypes?]? = nilOrValue(args[0])
         do {
@@ -2630,6 +2981,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoNullableClassMapChannel.setMessageHandler(handler)
     } else {
       echoNullableClassMapChannel.setMessageHandler(nil)
     }
@@ -2639,7 +2991,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoNullableNonNullStringMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoNullableNonNullStringMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let stringMapArg: [String: String]? = nilOrValue(args[0])
         do {
@@ -2649,6 +3001,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoNullableNonNullStringMapChannel.setMessageHandler(handler)
     } else {
       echoNullableNonNullStringMapChannel.setMessageHandler(nil)
     }
@@ -2658,7 +3011,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoNullableNonNullIntMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoNullableNonNullIntMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let intMapArg: [Int64: Int64]? = nilOrValue(args[0])
         do {
@@ -2668,6 +3021,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoNullableNonNullIntMapChannel.setMessageHandler(handler)
     } else {
       echoNullableNonNullIntMapChannel.setMessageHandler(nil)
     }
@@ -2677,7 +3031,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoNullableNonNullEnumMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoNullableNonNullEnumMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let enumMapArg: [AnEnum: AnEnum]? = args[0] as? [AnEnum: AnEnum]
         do {
@@ -2687,6 +3041,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoNullableNonNullEnumMapChannel.setMessageHandler(handler)
     } else {
       echoNullableNonNullEnumMapChannel.setMessageHandler(nil)
     }
@@ -2696,7 +3051,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoNullableNonNullClassMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoNullableNonNullClassMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let classMapArg: [Int64: AllNullableTypes]? = nilOrValue(args[0])
         do {
@@ -2706,6 +3061,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoNullableNonNullClassMapChannel.setMessageHandler(handler)
     } else {
       echoNullableNonNullClassMapChannel.setMessageHandler(nil)
     }
@@ -2714,7 +3070,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoNullableEnum\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoNullableEnumChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let anEnumArg: AnEnum? = nilOrValue(args[0])
         do {
@@ -2724,6 +3080,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoNullableEnumChannel.setMessageHandler(handler)
     } else {
       echoNullableEnumChannel.setMessageHandler(nil)
     }
@@ -2732,7 +3089,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAnotherNullableEnum\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAnotherNullableEnumChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let anotherEnumArg: AnotherEnum? = nilOrValue(args[0])
         do {
@@ -2742,6 +3099,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoAnotherNullableEnumChannel.setMessageHandler(handler)
     } else {
       echoAnotherNullableEnumChannel.setMessageHandler(nil)
     }
@@ -2751,7 +3109,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoOptionalNullableInt\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoOptionalNullableIntChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let aNullableIntArg: Int64? = nilOrValue(args[0])
         do {
@@ -2761,6 +3119,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoOptionalNullableIntChannel.setMessageHandler(handler)
     } else {
       echoOptionalNullableIntChannel.setMessageHandler(nil)
     }
@@ -2770,7 +3129,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoNamedNullableString\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoNamedNullableStringChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let aNullableStringArg: String? = nilOrValue(args[0])
         do {
@@ -2780,6 +3139,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      echoNamedNullableStringChannel.setMessageHandler(handler)
     } else {
       echoNamedNullableStringChannel.setMessageHandler(nil)
     }
@@ -2790,7 +3150,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.noopAsync\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      noopAsyncChannel.setMessageHandler { _, reply in
+      @MainActor func handler(_: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         Task { @MainActor in
           do {
             try await api.noopAsync()
@@ -2800,6 +3161,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      noopAsyncChannel.setMessageHandler(handler)
     } else {
       noopAsyncChannel.setMessageHandler(nil)
     }
@@ -2809,7 +3171,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAsyncInt\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAsyncIntChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let anIntArg = args[0] as! Int64
         Task { @MainActor in
@@ -2821,6 +3184,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      echoAsyncIntChannel.setMessageHandler(handler)
     } else {
       echoAsyncIntChannel.setMessageHandler(nil)
     }
@@ -2830,7 +3194,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAsyncDouble\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAsyncDoubleChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let aDoubleArg = args[0] as! Double
         Task { @MainActor in
@@ -2842,6 +3207,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      echoAsyncDoubleChannel.setMessageHandler(handler)
     } else {
       echoAsyncDoubleChannel.setMessageHandler(nil)
     }
@@ -2851,7 +3217,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAsyncBool\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAsyncBoolChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let aBoolArg = args[0] as! Bool
         Task { @MainActor in
@@ -2863,6 +3230,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      echoAsyncBoolChannel.setMessageHandler(handler)
     } else {
       echoAsyncBoolChannel.setMessageHandler(nil)
     }
@@ -2872,7 +3240,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAsyncString\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAsyncStringChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let aStringArg = args[0] as! String
         Task { @MainActor in
@@ -2884,6 +3253,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      echoAsyncStringChannel.setMessageHandler(handler)
     } else {
       echoAsyncStringChannel.setMessageHandler(nil)
     }
@@ -2893,7 +3263,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAsyncUint8List\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAsyncUint8ListChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let aUint8ListArg = args[0] as! FlutterStandardTypedData
         Task { @MainActor in
@@ -2905,6 +3276,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      echoAsyncUint8ListChannel.setMessageHandler(handler)
     } else {
       echoAsyncUint8ListChannel.setMessageHandler(nil)
     }
@@ -2914,7 +3286,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAsyncObject\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAsyncObjectChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let anObjectArg = args[0]!
         Task { @MainActor in
@@ -2926,6 +3299,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      echoAsyncObjectChannel.setMessageHandler(handler)
     } else {
       echoAsyncObjectChannel.setMessageHandler(nil)
     }
@@ -2935,7 +3309,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAsyncList\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAsyncListChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let listArg = args[0] as! [Any?]
         Task { @MainActor in
@@ -2947,6 +3322,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      echoAsyncListChannel.setMessageHandler(handler)
     } else {
       echoAsyncListChannel.setMessageHandler(nil)
     }
@@ -2956,7 +3332,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAsyncEnumList\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAsyncEnumListChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let enumListArg = args[0] as! [AnEnum?]
         Task { @MainActor in
@@ -2968,6 +3345,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      echoAsyncEnumListChannel.setMessageHandler(handler)
     } else {
       echoAsyncEnumListChannel.setMessageHandler(nil)
     }
@@ -2977,7 +3355,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAsyncClassList\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAsyncClassListChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let classListArg = args[0] as! [AllNullableTypes?]
         Task { @MainActor in
@@ -2989,6 +3368,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      echoAsyncClassListChannel.setMessageHandler(handler)
     } else {
       echoAsyncClassListChannel.setMessageHandler(nil)
     }
@@ -2998,7 +3378,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAsyncMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAsyncMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let mapArg = args[0] as! [AnyHashable?: Any?]
         Task { @MainActor in
@@ -3010,6 +3391,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      echoAsyncMapChannel.setMessageHandler(handler)
     } else {
       echoAsyncMapChannel.setMessageHandler(nil)
     }
@@ -3019,7 +3401,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAsyncStringMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAsyncStringMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let stringMapArg = args[0] as! [String?: String?]
         Task { @MainActor in
@@ -3031,6 +3414,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      echoAsyncStringMapChannel.setMessageHandler(handler)
     } else {
       echoAsyncStringMapChannel.setMessageHandler(nil)
     }
@@ -3040,7 +3424,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAsyncIntMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAsyncIntMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let intMapArg = args[0] as! [Int64?: Int64?]
         Task { @MainActor in
@@ -3052,6 +3437,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      echoAsyncIntMapChannel.setMessageHandler(handler)
     } else {
       echoAsyncIntMapChannel.setMessageHandler(nil)
     }
@@ -3061,7 +3447,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAsyncEnumMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAsyncEnumMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let enumMapArg = args[0] as? [AnEnum?: AnEnum?]
         Task { @MainActor in
@@ -3073,6 +3460,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      echoAsyncEnumMapChannel.setMessageHandler(handler)
     } else {
       echoAsyncEnumMapChannel.setMessageHandler(nil)
     }
@@ -3082,7 +3470,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAsyncClassMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAsyncClassMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let classMapArg = args[0] as! [Int64?: AllNullableTypes?]
         Task { @MainActor in
@@ -3094,6 +3483,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      echoAsyncClassMapChannel.setMessageHandler(handler)
     } else {
       echoAsyncClassMapChannel.setMessageHandler(nil)
     }
@@ -3103,7 +3493,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAsyncEnum\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAsyncEnumChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let anEnumArg = args[0] as! AnEnum
         Task { @MainActor in
@@ -3115,6 +3506,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      echoAsyncEnumChannel.setMessageHandler(handler)
     } else {
       echoAsyncEnumChannel.setMessageHandler(nil)
     }
@@ -3124,7 +3516,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAnotherAsyncEnum\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAnotherAsyncEnumChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let anotherEnumArg = args[0] as! AnotherEnum
         Task { @MainActor in
@@ -3136,6 +3529,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      echoAnotherAsyncEnumChannel.setMessageHandler(handler)
     } else {
       echoAnotherAsyncEnumChannel.setMessageHandler(nil)
     }
@@ -3145,7 +3539,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.throwAsyncError\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      throwAsyncErrorChannel.setMessageHandler { _, reply in
+      @MainActor func handler(_: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         Task { @MainActor in
           do {
             let result = try await api.throwAsyncError()
@@ -3155,6 +3550,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      throwAsyncErrorChannel.setMessageHandler(handler)
     } else {
       throwAsyncErrorChannel.setMessageHandler(nil)
     }
@@ -3164,7 +3560,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.throwAsyncErrorFromVoid\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      throwAsyncErrorFromVoidChannel.setMessageHandler { _, reply in
+      @MainActor func handler(_: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         Task { @MainActor in
           do {
             try await api.throwAsyncErrorFromVoid()
@@ -3174,6 +3571,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      throwAsyncErrorFromVoidChannel.setMessageHandler(handler)
     } else {
       throwAsyncErrorFromVoidChannel.setMessageHandler(nil)
     }
@@ -3183,7 +3581,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.throwAsyncFlutterError\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      throwAsyncFlutterErrorChannel.setMessageHandler { _, reply in
+      @MainActor func handler(_: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         Task { @MainActor in
           do {
             let result = try await api.throwAsyncFlutterError()
@@ -3193,6 +3592,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      throwAsyncFlutterErrorChannel.setMessageHandler(handler)
     } else {
       throwAsyncFlutterErrorChannel.setMessageHandler(nil)
     }
@@ -3202,7 +3602,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAsyncAllTypes\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAsyncAllTypesChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let everythingArg = args[0] as! AllTypes
         Task { @MainActor in
@@ -3214,6 +3615,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      echoAsyncAllTypesChannel.setMessageHandler(handler)
     } else {
       echoAsyncAllTypesChannel.setMessageHandler(nil)
     }
@@ -3223,7 +3625,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAsyncNullableAllNullableTypes\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAsyncNullableAllNullableTypesChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let everythingArg: AllNullableTypes? = nilOrValue(args[0])
         Task { @MainActor in
@@ -3235,6 +3638,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      echoAsyncNullableAllNullableTypesChannel.setMessageHandler(handler)
     } else {
       echoAsyncNullableAllNullableTypesChannel.setMessageHandler(nil)
     }
@@ -3244,7 +3648,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAsyncNullableAllNullableTypesWithoutRecursion\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAsyncNullableAllNullableTypesWithoutRecursionChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let everythingArg: AllNullableTypesWithoutRecursion? = nilOrValue(args[0])
         Task { @MainActor in
@@ -3256,6 +3661,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      echoAsyncNullableAllNullableTypesWithoutRecursionChannel.setMessageHandler(handler)
     } else {
       echoAsyncNullableAllNullableTypesWithoutRecursionChannel.setMessageHandler(nil)
     }
@@ -3265,7 +3671,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAsyncNullableInt\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAsyncNullableIntChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let anIntArg: Int64? = nilOrValue(args[0])
         Task { @MainActor in
@@ -3277,6 +3684,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      echoAsyncNullableIntChannel.setMessageHandler(handler)
     } else {
       echoAsyncNullableIntChannel.setMessageHandler(nil)
     }
@@ -3286,7 +3694,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAsyncNullableDouble\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAsyncNullableDoubleChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let aDoubleArg: Double? = nilOrValue(args[0])
         Task { @MainActor in
@@ -3298,6 +3707,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      echoAsyncNullableDoubleChannel.setMessageHandler(handler)
     } else {
       echoAsyncNullableDoubleChannel.setMessageHandler(nil)
     }
@@ -3307,7 +3717,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAsyncNullableBool\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAsyncNullableBoolChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let aBoolArg: Bool? = nilOrValue(args[0])
         Task { @MainActor in
@@ -3319,6 +3730,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      echoAsyncNullableBoolChannel.setMessageHandler(handler)
     } else {
       echoAsyncNullableBoolChannel.setMessageHandler(nil)
     }
@@ -3328,7 +3740,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAsyncNullableString\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAsyncNullableStringChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let aStringArg: String? = nilOrValue(args[0])
         Task { @MainActor in
@@ -3340,6 +3753,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      echoAsyncNullableStringChannel.setMessageHandler(handler)
     } else {
       echoAsyncNullableStringChannel.setMessageHandler(nil)
     }
@@ -3349,7 +3763,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAsyncNullableUint8List\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAsyncNullableUint8ListChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let aUint8ListArg: FlutterStandardTypedData? = nilOrValue(args[0])
         Task { @MainActor in
@@ -3361,6 +3776,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      echoAsyncNullableUint8ListChannel.setMessageHandler(handler)
     } else {
       echoAsyncNullableUint8ListChannel.setMessageHandler(nil)
     }
@@ -3370,7 +3786,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAsyncNullableObject\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAsyncNullableObjectChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let anObjectArg: Any? = args[0]
         Task { @MainActor in
@@ -3382,6 +3799,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      echoAsyncNullableObjectChannel.setMessageHandler(handler)
     } else {
       echoAsyncNullableObjectChannel.setMessageHandler(nil)
     }
@@ -3391,7 +3809,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAsyncNullableList\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAsyncNullableListChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let listArg: [Any?]? = nilOrValue(args[0])
         Task { @MainActor in
@@ -3403,6 +3822,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      echoAsyncNullableListChannel.setMessageHandler(handler)
     } else {
       echoAsyncNullableListChannel.setMessageHandler(nil)
     }
@@ -3412,7 +3832,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAsyncNullableEnumList\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAsyncNullableEnumListChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let enumListArg: [AnEnum?]? = nilOrValue(args[0])
         Task { @MainActor in
@@ -3424,6 +3845,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      echoAsyncNullableEnumListChannel.setMessageHandler(handler)
     } else {
       echoAsyncNullableEnumListChannel.setMessageHandler(nil)
     }
@@ -3433,7 +3855,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAsyncNullableClassList\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAsyncNullableClassListChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let classListArg: [AllNullableTypes?]? = nilOrValue(args[0])
         Task { @MainActor in
@@ -3445,6 +3868,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      echoAsyncNullableClassListChannel.setMessageHandler(handler)
     } else {
       echoAsyncNullableClassListChannel.setMessageHandler(nil)
     }
@@ -3454,7 +3878,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAsyncNullableMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAsyncNullableMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let mapArg: [AnyHashable?: Any?]? = nilOrValue(args[0])
         Task { @MainActor in
@@ -3466,6 +3891,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      echoAsyncNullableMapChannel.setMessageHandler(handler)
     } else {
       echoAsyncNullableMapChannel.setMessageHandler(nil)
     }
@@ -3475,7 +3901,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAsyncNullableStringMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAsyncNullableStringMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let stringMapArg: [String?: String?]? = nilOrValue(args[0])
         Task { @MainActor in
@@ -3487,6 +3914,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      echoAsyncNullableStringMapChannel.setMessageHandler(handler)
     } else {
       echoAsyncNullableStringMapChannel.setMessageHandler(nil)
     }
@@ -3496,7 +3924,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAsyncNullableIntMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAsyncNullableIntMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let intMapArg: [Int64?: Int64?]? = nilOrValue(args[0])
         Task { @MainActor in
@@ -3508,6 +3937,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      echoAsyncNullableIntMapChannel.setMessageHandler(handler)
     } else {
       echoAsyncNullableIntMapChannel.setMessageHandler(nil)
     }
@@ -3517,7 +3947,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAsyncNullableEnumMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAsyncNullableEnumMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let enumMapArg: [AnEnum?: AnEnum?]? = args[0] as? [AnEnum?: AnEnum?]
         Task { @MainActor in
@@ -3529,6 +3960,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      echoAsyncNullableEnumMapChannel.setMessageHandler(handler)
     } else {
       echoAsyncNullableEnumMapChannel.setMessageHandler(nil)
     }
@@ -3538,7 +3970,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAsyncNullableClassMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAsyncNullableClassMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let classMapArg: [Int64?: AllNullableTypes?]? = nilOrValue(args[0])
         Task { @MainActor in
@@ -3550,6 +3983,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      echoAsyncNullableClassMapChannel.setMessageHandler(handler)
     } else {
       echoAsyncNullableClassMapChannel.setMessageHandler(nil)
     }
@@ -3559,7 +3993,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAsyncNullableEnum\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAsyncNullableEnumChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let anEnumArg: AnEnum? = nilOrValue(args[0])
         Task { @MainActor in
@@ -3571,6 +4006,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      echoAsyncNullableEnumChannel.setMessageHandler(handler)
     } else {
       echoAsyncNullableEnumChannel.setMessageHandler(nil)
     }
@@ -3580,7 +4016,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.echoAnotherAsyncNullableEnum\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAnotherAsyncNullableEnumChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let anotherEnumArg: AnotherEnum? = nilOrValue(args[0])
         Task { @MainActor in
@@ -3592,6 +4029,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      echoAnotherAsyncNullableEnumChannel.setMessageHandler(handler)
     } else {
       echoAnotherAsyncNullableEnumChannel.setMessageHandler(nil)
     }
@@ -3602,7 +4040,7 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.defaultIsMainThread\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      defaultIsMainThreadChannel.setMessageHandler { _, reply in
+      @MainActor func handler(_: Any?, reply: @escaping FlutterReply) {
         do {
           let result = try api.defaultIsMainThread()
           reply(wrapResult(result))
@@ -3610,6 +4048,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      defaultIsMainThreadChannel.setMessageHandler(handler)
     } else {
       defaultIsMainThreadChannel.setMessageHandler(nil)
     }
@@ -3626,7 +4065,7 @@ class HostIntegrationCoreApiSetup {
           "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.taskQueueIsBackgroundThread\(channelSuffix)",
         binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
     if let api = api {
-      taskQueueIsBackgroundThreadChannel.setMessageHandler { _, reply in
+      @Sendable nonisolated func handler(_: Any?, reply: @escaping FlutterReply) {
         do {
           let result = try api.taskQueueIsBackgroundThread()
           reply(wrapResult(result))
@@ -3634,6 +4073,7 @@ class HostIntegrationCoreApiSetup {
           reply(wrapError(error))
         }
       }
+      taskQueueIsBackgroundThreadChannel.setMessageHandler(handler)
     } else {
       taskQueueIsBackgroundThreadChannel.setMessageHandler(nil)
     }
@@ -3650,7 +4090,8 @@ class HostIntegrationCoreApiSetup {
           "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.asyncTaskQueueIsBackgroundThread\(channelSuffix)",
         binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
     if let api = api {
-      asyncTaskQueueIsBackgroundThreadChannel.setMessageHandler { _, reply in
+      @Sendable nonisolated func handler(_: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         Task {
           do {
             let result = try await api.asyncTaskQueueIsBackgroundThread()
@@ -3660,6 +4101,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      asyncTaskQueueIsBackgroundThreadChannel.setMessageHandler(handler)
     } else {
       asyncTaskQueueIsBackgroundThreadChannel.setMessageHandler(nil)
     }
@@ -3668,7 +4110,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterNoop\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterNoopChannel.setMessageHandler { _, reply in
+      @MainActor func handler(_: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         Task { @MainActor in
           do {
             try await api.callFlutterNoop()
@@ -3678,6 +4121,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterNoopChannel.setMessageHandler(handler)
     } else {
       callFlutterNoopChannel.setMessageHandler(nil)
     }
@@ -3686,7 +4130,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterThrowError\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterThrowErrorChannel.setMessageHandler { _, reply in
+      @MainActor func handler(_: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         Task { @MainActor in
           do {
             let result = try await api.callFlutterThrowError()
@@ -3696,6 +4141,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterThrowErrorChannel.setMessageHandler(handler)
     } else {
       callFlutterThrowErrorChannel.setMessageHandler(nil)
     }
@@ -3704,7 +4150,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterThrowErrorFromVoid\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterThrowErrorFromVoidChannel.setMessageHandler { _, reply in
+      @MainActor func handler(_: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         Task { @MainActor in
           do {
             try await api.callFlutterThrowErrorFromVoid()
@@ -3714,6 +4161,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterThrowErrorFromVoidChannel.setMessageHandler(handler)
     } else {
       callFlutterThrowErrorFromVoidChannel.setMessageHandler(nil)
     }
@@ -3722,7 +4170,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoAllTypes\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoAllTypesChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let everythingArg = args[0] as! AllTypes
         Task { @MainActor in
@@ -3734,6 +4183,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoAllTypesChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoAllTypesChannel.setMessageHandler(nil)
     }
@@ -3742,7 +4192,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoAllNullableTypes\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoAllNullableTypesChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let everythingArg: AllNullableTypes? = nilOrValue(args[0])
         Task { @MainActor in
@@ -3754,6 +4205,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoAllNullableTypesChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoAllNullableTypesChannel.setMessageHandler(nil)
     }
@@ -3762,7 +4214,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterSendMultipleNullableTypes\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterSendMultipleNullableTypesChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let aNullableBoolArg: Bool? = nilOrValue(args[0])
         let aNullableIntArg: Int64? = nilOrValue(args[1])
@@ -3777,6 +4230,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterSendMultipleNullableTypesChannel.setMessageHandler(handler)
     } else {
       callFlutterSendMultipleNullableTypesChannel.setMessageHandler(nil)
     }
@@ -3785,7 +4239,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoAllNullableTypesWithoutRecursion\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoAllNullableTypesWithoutRecursionChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let everythingArg: AllNullableTypesWithoutRecursion? = nilOrValue(args[0])
         Task { @MainActor in
@@ -3797,6 +4252,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoAllNullableTypesWithoutRecursionChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoAllNullableTypesWithoutRecursionChannel.setMessageHandler(nil)
     }
@@ -3805,8 +4261,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterSendMultipleNullableTypesWithoutRecursion\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterSendMultipleNullableTypesWithoutRecursionChannel.setMessageHandler {
-        message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let aNullableBoolArg: Bool? = nilOrValue(args[0])
         let aNullableIntArg: Int64? = nilOrValue(args[1])
@@ -3821,6 +4277,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterSendMultipleNullableTypesWithoutRecursionChannel.setMessageHandler(handler)
     } else {
       callFlutterSendMultipleNullableTypesWithoutRecursionChannel.setMessageHandler(nil)
     }
@@ -3829,7 +4286,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoBool\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoBoolChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let aBoolArg = args[0] as! Bool
         Task { @MainActor in
@@ -3841,6 +4299,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoBoolChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoBoolChannel.setMessageHandler(nil)
     }
@@ -3849,7 +4308,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoInt\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoIntChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let anIntArg = args[0] as! Int64
         Task { @MainActor in
@@ -3861,6 +4321,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoIntChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoIntChannel.setMessageHandler(nil)
     }
@@ -3869,7 +4330,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoDouble\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoDoubleChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let aDoubleArg = args[0] as! Double
         Task { @MainActor in
@@ -3881,6 +4343,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoDoubleChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoDoubleChannel.setMessageHandler(nil)
     }
@@ -3889,7 +4352,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoString\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoStringChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let aStringArg = args[0] as! String
         Task { @MainActor in
@@ -3901,6 +4365,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoStringChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoStringChannel.setMessageHandler(nil)
     }
@@ -3909,7 +4374,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoUint8List\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoUint8ListChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let listArg = args[0] as! FlutterStandardTypedData
         Task { @MainActor in
@@ -3921,6 +4387,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoUint8ListChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoUint8ListChannel.setMessageHandler(nil)
     }
@@ -3929,7 +4396,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoList\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoListChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let listArg = args[0] as! [Any?]
         Task { @MainActor in
@@ -3941,6 +4409,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoListChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoListChannel.setMessageHandler(nil)
     }
@@ -3949,7 +4418,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoEnumList\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoEnumListChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let enumListArg = args[0] as! [AnEnum?]
         Task { @MainActor in
@@ -3961,6 +4431,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoEnumListChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoEnumListChannel.setMessageHandler(nil)
     }
@@ -3969,7 +4440,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoClassList\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoClassListChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let classListArg = args[0] as! [AllNullableTypes?]
         Task { @MainActor in
@@ -3981,6 +4453,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoClassListChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoClassListChannel.setMessageHandler(nil)
     }
@@ -3989,7 +4462,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoNonNullEnumList\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoNonNullEnumListChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let enumListArg = args[0] as! [AnEnum]
         Task { @MainActor in
@@ -4001,6 +4475,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoNonNullEnumListChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoNonNullEnumListChannel.setMessageHandler(nil)
     }
@@ -4009,7 +4484,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoNonNullClassList\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoNonNullClassListChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let classListArg = args[0] as! [AllNullableTypes]
         Task { @MainActor in
@@ -4021,6 +4497,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoNonNullClassListChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoNonNullClassListChannel.setMessageHandler(nil)
     }
@@ -4029,7 +4506,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let mapArg = args[0] as! [AnyHashable?: Any?]
         Task { @MainActor in
@@ -4041,6 +4519,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoMapChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoMapChannel.setMessageHandler(nil)
     }
@@ -4049,7 +4528,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoStringMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoStringMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let stringMapArg = args[0] as! [String?: String?]
         Task { @MainActor in
@@ -4061,6 +4541,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoStringMapChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoStringMapChannel.setMessageHandler(nil)
     }
@@ -4069,7 +4550,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoIntMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoIntMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let intMapArg = args[0] as! [Int64?: Int64?]
         Task { @MainActor in
@@ -4081,6 +4563,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoIntMapChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoIntMapChannel.setMessageHandler(nil)
     }
@@ -4089,7 +4572,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoEnumMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoEnumMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let enumMapArg = args[0] as? [AnEnum?: AnEnum?]
         Task { @MainActor in
@@ -4101,6 +4585,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoEnumMapChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoEnumMapChannel.setMessageHandler(nil)
     }
@@ -4109,7 +4594,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoClassMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoClassMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let classMapArg = args[0] as! [Int64?: AllNullableTypes?]
         Task { @MainActor in
@@ -4121,6 +4607,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoClassMapChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoClassMapChannel.setMessageHandler(nil)
     }
@@ -4129,7 +4616,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoNonNullStringMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoNonNullStringMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let stringMapArg = args[0] as! [String: String]
         Task { @MainActor in
@@ -4141,6 +4629,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoNonNullStringMapChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoNonNullStringMapChannel.setMessageHandler(nil)
     }
@@ -4149,7 +4638,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoNonNullIntMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoNonNullIntMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let intMapArg = args[0] as! [Int64: Int64]
         Task { @MainActor in
@@ -4161,6 +4651,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoNonNullIntMapChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoNonNullIntMapChannel.setMessageHandler(nil)
     }
@@ -4169,7 +4660,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoNonNullEnumMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoNonNullEnumMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let enumMapArg = args[0] as? [AnEnum: AnEnum]
         Task { @MainActor in
@@ -4181,6 +4673,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoNonNullEnumMapChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoNonNullEnumMapChannel.setMessageHandler(nil)
     }
@@ -4189,7 +4682,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoNonNullClassMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoNonNullClassMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let classMapArg = args[0] as! [Int64: AllNullableTypes]
         Task { @MainActor in
@@ -4201,6 +4695,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoNonNullClassMapChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoNonNullClassMapChannel.setMessageHandler(nil)
     }
@@ -4209,7 +4704,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoEnum\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoEnumChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let anEnumArg = args[0] as! AnEnum
         Task { @MainActor in
@@ -4221,6 +4717,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoEnumChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoEnumChannel.setMessageHandler(nil)
     }
@@ -4229,7 +4726,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoAnotherEnum\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoAnotherEnumChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let anotherEnumArg = args[0] as! AnotherEnum
         Task { @MainActor in
@@ -4241,6 +4739,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoAnotherEnumChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoAnotherEnumChannel.setMessageHandler(nil)
     }
@@ -4249,7 +4748,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoNullableBool\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoNullableBoolChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let aBoolArg: Bool? = nilOrValue(args[0])
         Task { @MainActor in
@@ -4261,6 +4761,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoNullableBoolChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoNullableBoolChannel.setMessageHandler(nil)
     }
@@ -4269,7 +4770,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoNullableInt\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoNullableIntChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let anIntArg: Int64? = nilOrValue(args[0])
         Task { @MainActor in
@@ -4281,6 +4783,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoNullableIntChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoNullableIntChannel.setMessageHandler(nil)
     }
@@ -4289,7 +4792,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoNullableDouble\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoNullableDoubleChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let aDoubleArg: Double? = nilOrValue(args[0])
         Task { @MainActor in
@@ -4301,6 +4805,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoNullableDoubleChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoNullableDoubleChannel.setMessageHandler(nil)
     }
@@ -4309,7 +4814,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoNullableString\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoNullableStringChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let aStringArg: String? = nilOrValue(args[0])
         Task { @MainActor in
@@ -4321,6 +4827,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoNullableStringChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoNullableStringChannel.setMessageHandler(nil)
     }
@@ -4329,7 +4836,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoNullableUint8List\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoNullableUint8ListChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let listArg: FlutterStandardTypedData? = nilOrValue(args[0])
         Task { @MainActor in
@@ -4341,6 +4849,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoNullableUint8ListChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoNullableUint8ListChannel.setMessageHandler(nil)
     }
@@ -4349,7 +4858,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoNullableList\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoNullableListChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let listArg: [Any?]? = nilOrValue(args[0])
         Task { @MainActor in
@@ -4361,6 +4871,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoNullableListChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoNullableListChannel.setMessageHandler(nil)
     }
@@ -4369,7 +4880,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoNullableEnumList\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoNullableEnumListChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let enumListArg: [AnEnum?]? = nilOrValue(args[0])
         Task { @MainActor in
@@ -4381,6 +4893,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoNullableEnumListChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoNullableEnumListChannel.setMessageHandler(nil)
     }
@@ -4389,7 +4902,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoNullableClassList\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoNullableClassListChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let classListArg: [AllNullableTypes?]? = nilOrValue(args[0])
         Task { @MainActor in
@@ -4401,6 +4915,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoNullableClassListChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoNullableClassListChannel.setMessageHandler(nil)
     }
@@ -4409,7 +4924,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoNullableNonNullEnumList\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoNullableNonNullEnumListChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let enumListArg: [AnEnum]? = nilOrValue(args[0])
         Task { @MainActor in
@@ -4421,6 +4937,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoNullableNonNullEnumListChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoNullableNonNullEnumListChannel.setMessageHandler(nil)
     }
@@ -4429,7 +4946,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoNullableNonNullClassList\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoNullableNonNullClassListChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let classListArg: [AllNullableTypes]? = nilOrValue(args[0])
         Task { @MainActor in
@@ -4441,6 +4959,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoNullableNonNullClassListChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoNullableNonNullClassListChannel.setMessageHandler(nil)
     }
@@ -4449,7 +4968,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoNullableMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoNullableMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let mapArg: [AnyHashable?: Any?]? = nilOrValue(args[0])
         Task { @MainActor in
@@ -4461,6 +4981,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoNullableMapChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoNullableMapChannel.setMessageHandler(nil)
     }
@@ -4469,7 +4990,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoNullableStringMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoNullableStringMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let stringMapArg: [String?: String?]? = nilOrValue(args[0])
         Task { @MainActor in
@@ -4481,6 +5003,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoNullableStringMapChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoNullableStringMapChannel.setMessageHandler(nil)
     }
@@ -4489,7 +5012,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoNullableIntMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoNullableIntMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let intMapArg: [Int64?: Int64?]? = nilOrValue(args[0])
         Task { @MainActor in
@@ -4501,6 +5025,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoNullableIntMapChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoNullableIntMapChannel.setMessageHandler(nil)
     }
@@ -4509,7 +5034,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoNullableEnumMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoNullableEnumMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let enumMapArg: [AnEnum?: AnEnum?]? = args[0] as? [AnEnum?: AnEnum?]
         Task { @MainActor in
@@ -4521,6 +5047,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoNullableEnumMapChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoNullableEnumMapChannel.setMessageHandler(nil)
     }
@@ -4529,7 +5056,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoNullableClassMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoNullableClassMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let classMapArg: [Int64?: AllNullableTypes?]? = nilOrValue(args[0])
         Task { @MainActor in
@@ -4541,6 +5069,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoNullableClassMapChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoNullableClassMapChannel.setMessageHandler(nil)
     }
@@ -4549,7 +5078,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoNullableNonNullStringMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoNullableNonNullStringMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let stringMapArg: [String: String]? = nilOrValue(args[0])
         Task { @MainActor in
@@ -4561,6 +5091,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoNullableNonNullStringMapChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoNullableNonNullStringMapChannel.setMessageHandler(nil)
     }
@@ -4569,7 +5100,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoNullableNonNullIntMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoNullableNonNullIntMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let intMapArg: [Int64: Int64]? = nilOrValue(args[0])
         Task { @MainActor in
@@ -4581,6 +5113,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoNullableNonNullIntMapChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoNullableNonNullIntMapChannel.setMessageHandler(nil)
     }
@@ -4589,7 +5122,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoNullableNonNullEnumMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoNullableNonNullEnumMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let enumMapArg: [AnEnum: AnEnum]? = args[0] as? [AnEnum: AnEnum]
         Task { @MainActor in
@@ -4601,6 +5135,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoNullableNonNullEnumMapChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoNullableNonNullEnumMapChannel.setMessageHandler(nil)
     }
@@ -4609,7 +5144,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoNullableNonNullClassMap\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoNullableNonNullClassMapChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let classMapArg: [Int64: AllNullableTypes]? = nilOrValue(args[0])
         Task { @MainActor in
@@ -4621,6 +5157,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoNullableNonNullClassMapChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoNullableNonNullClassMapChannel.setMessageHandler(nil)
     }
@@ -4629,7 +5166,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoNullableEnum\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoNullableEnumChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let anEnumArg: AnEnum? = nilOrValue(args[0])
         Task { @MainActor in
@@ -4641,6 +5179,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoNullableEnumChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoNullableEnumChannel.setMessageHandler(nil)
     }
@@ -4649,7 +5188,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterEchoAnotherNullableEnum\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterEchoAnotherNullableEnumChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let anotherEnumArg: AnotherEnum? = nilOrValue(args[0])
         Task { @MainActor in
@@ -4661,6 +5201,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterEchoAnotherNullableEnumChannel.setMessageHandler(handler)
     } else {
       callFlutterEchoAnotherNullableEnumChannel.setMessageHandler(nil)
     }
@@ -4669,7 +5210,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterSmallApiEchoString\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterSmallApiEchoStringChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let aStringArg = args[0] as! String
         Task { @MainActor in
@@ -4681,6 +5223,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterSmallApiEchoStringChannel.setMessageHandler(handler)
     } else {
       callFlutterSmallApiEchoStringChannel.setMessageHandler(nil)
     }
@@ -4689,7 +5232,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterCallbackNoop\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterCallbackNoopChannel.setMessageHandler { _, reply in
+      @MainActor func handler(_: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         Task { @MainActor in
           do {
             try await api.callFlutterCallbackNoop()
@@ -4699,6 +5243,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterCallbackNoopChannel.setMessageHandler(handler)
     } else {
       callFlutterCallbackNoopChannel.setMessageHandler(nil)
     }
@@ -4707,7 +5252,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterCallbackEchoString\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterCallbackEchoStringChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let aStringArg = args[0] as! String
         Task { @MainActor in
@@ -4719,6 +5265,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterCallbackEchoStringChannel.setMessageHandler(handler)
     } else {
       callFlutterCallbackEchoStringChannel.setMessageHandler(nil)
     }
@@ -4727,7 +5274,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterCallbackThrowError\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterCallbackThrowErrorChannel.setMessageHandler { _, reply in
+      @MainActor func handler(_: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         Task { @MainActor in
           do {
             let result = try await api.callFlutterCallbackThrowError()
@@ -4737,6 +5285,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterCallbackThrowErrorChannel.setMessageHandler(handler)
     } else {
       callFlutterCallbackThrowErrorChannel.setMessageHandler(nil)
     }
@@ -4745,7 +5294,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterCallbackThrowErrorFromVoid\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterCallbackThrowErrorFromVoidChannel.setMessageHandler { _, reply in
+      @MainActor func handler(_: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         Task { @MainActor in
           do {
             try await api.callFlutterCallbackThrowErrorFromVoid()
@@ -4755,6 +5305,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterCallbackThrowErrorFromVoidChannel.setMessageHandler(handler)
     } else {
       callFlutterCallbackThrowErrorFromVoidChannel.setMessageHandler(nil)
     }
@@ -4763,7 +5314,8 @@ class HostIntegrationCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostIntegrationCoreApi.callFlutterIsAsyncFlutterApiOnRoot\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      callFlutterIsAsyncFlutterApiOnRootChannel.setMessageHandler { _, reply in
+      @MainActor func handler(_: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         Task { @MainActor in
           do {
             let result = try await api.callFlutterIsAsyncFlutterApiOnRoot()
@@ -4773,6 +5325,7 @@ class HostIntegrationCoreApiSetup {
           }
         }
       }
+      callFlutterIsAsyncFlutterApiOnRootChannel.setMessageHandler(handler)
     } else {
       callFlutterIsAsyncFlutterApiOnRootChannel.setMessageHandler(nil)
     }
@@ -4783,12 +5336,17 @@ class HostIntegrationCoreApiSetup {
 ///
 /// Generated protocol from Pigeon that represents Flutter messages that can be called from Swift.
 protocol FlutterCallbackCoreApiProtocol {
-  func noop(completion: @escaping (Result<Void, PigeonError>) -> Void)
-  func echo(string aStringArg: String, completion: @escaping (Result<String, PigeonError>) -> Void)
-  func throwError(completion: @escaping (Result<Any?, PigeonError>) -> Void)
-  func throwErrorFromVoid(completion: @escaping (Result<Void, PigeonError>) -> Void)
+  @MainActor func noop(
+    completion: @escaping @Sendable @MainActor (Result<Void, PigeonError>) -> Void)
+  @MainActor func echo(
+    string aStringArg: String,
+    completion: @escaping @Sendable @MainActor (Result<String, PigeonError>) -> Void)
+  @MainActor func throwError(
+    completion: @escaping @Sendable @MainActor (Result<Any?, PigeonError>) -> Void)
+  @MainActor func throwErrorFromVoid(
+    completion: @escaping @Sendable @MainActor (Result<Void, PigeonError>) -> Void)
 }
-class FlutterCallbackCoreApi: FlutterCallbackCoreApiProtocol {
+class FlutterCallbackCoreApi: FlutterCallbackCoreApiProtocol, @unchecked Sendable {
   private let binaryMessenger: FlutterBinaryMessenger
   private let messageChannelSuffix: String
   init(binaryMessenger: FlutterBinaryMessenger, messageChannelSuffix: String = "") {
@@ -4798,92 +5356,109 @@ class FlutterCallbackCoreApi: FlutterCallbackCoreApiProtocol {
   var codec: CoreTestsPigeonCodec {
     return CoreTestsPigeonCodec.shared
   }
-  func noop(completion: @escaping (Result<Void, PigeonError>) -> Void) {
+  @MainActor func noop(
+    completion: @escaping @Sendable @MainActor (Result<Void, PigeonError>) -> Void
+  ) {
     let channelName: String =
       "dev.flutter.pigeon.pigeon_integration_tests.FlutterCallbackCoreApi.noop\(messageChannelSuffix)"
     let channel = FlutterBasicMessageChannel(
       name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage(nil) { response in
-      guard let listResponse = response as? [Any?] else {
-        completion(.failure(createConnectionError(withChannelName: channelName)))
-        return
-      }
-      if listResponse.count > 1 {
-        let code: String = listResponse[0] as! String
-        let message: String? = nilOrValue(listResponse[1])
-        let details: String? = nilOrValue(listResponse[2])
-        completion(.failure(PigeonError(code: code, message: message, details: details)))
-      } else {
-        completion(.success(()))
+    channel.sendMessage(nil) { (response: any Sendable) in
+      MainActor.assumeIsolated {
+        guard let listResponse = response as? [Any?] else {
+          completion(.failure(createConnectionError(withChannelName: channelName)))
+          return
+        }
+        if listResponse.count > 1 {
+          let code: String = listResponse[0] as! String
+          let message: String? = nilOrValue(listResponse[1])
+          let details: String? = nilOrValue(listResponse[2])
+          completion(.failure(PigeonError(code: code, message: message, details: details)))
+        } else {
+          completion(.success(()))
+        }
       }
     }
   }
-  func echo(string aStringArg: String, completion: @escaping (Result<String, PigeonError>) -> Void)
-  {
+  @MainActor func echo(
+    string aStringArg: String,
+    completion: @escaping @Sendable @MainActor (Result<String, PigeonError>) -> Void
+  ) {
     let channelName: String =
       "dev.flutter.pigeon.pigeon_integration_tests.FlutterCallbackCoreApi.echoString\(messageChannelSuffix)"
     let channel = FlutterBasicMessageChannel(
       name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage([aStringArg] as [Any?]) { response in
-      guard let listResponse = response as? [Any?] else {
-        completion(.failure(createConnectionError(withChannelName: channelName)))
-        return
-      }
-      if listResponse.count > 1 {
-        let code: String = listResponse[0] as! String
-        let message: String? = nilOrValue(listResponse[1])
-        let details: String? = nilOrValue(listResponse[2])
-        completion(.failure(PigeonError(code: code, message: message, details: details)))
-      } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
-        completion(
-          .failure(
-            PigeonError(
-              code: "null-error",
-              message: "Flutter api returned null value for non-null return value.", details: "")))
-      } else {
-        let result = listResponse[0] as! String
-        completion(.success(result))
+    channel.sendMessage([aStringArg] as [Any?]) { (response: any Sendable) in
+      MainActor.assumeIsolated {
+        guard let listResponse = response as? [Any?] else {
+          completion(.failure(createConnectionError(withChannelName: channelName)))
+          return
+        }
+        if listResponse.count > 1 {
+          let code: String = listResponse[0] as! String
+          let message: String? = nilOrValue(listResponse[1])
+          let details: String? = nilOrValue(listResponse[2])
+          completion(.failure(PigeonError(code: code, message: message, details: details)))
+        } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
+          completion(
+            .failure(
+              PigeonError(
+                code: "null-error",
+                message: "Flutter api returned null value for non-null return value.", details: ""))
+          )
+        } else {
+          let result = listResponse[0] as! String
+          completion(.success(result))
+        }
       }
     }
   }
-  func throwError(completion: @escaping (Result<Any?, PigeonError>) -> Void) {
+  @MainActor func throwError(
+    completion: @escaping @Sendable @MainActor (Result<Any?, PigeonError>) -> Void
+  ) {
     let channelName: String =
       "dev.flutter.pigeon.pigeon_integration_tests.FlutterCallbackCoreApi.throwError\(messageChannelSuffix)"
     let channel = FlutterBasicMessageChannel(
       name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage(nil) { response in
-      guard let listResponse = response as? [Any?] else {
-        completion(.failure(createConnectionError(withChannelName: channelName)))
-        return
-      }
-      if listResponse.count > 1 {
-        let code: String = listResponse[0] as! String
-        let message: String? = nilOrValue(listResponse[1])
-        let details: String? = nilOrValue(listResponse[2])
-        completion(.failure(PigeonError(code: code, message: message, details: details)))
-      } else {
-        let result: Any? = listResponse[0]
-        completion(.success(result))
+    channel.sendMessage(nil) { (response: any Sendable) in
+      MainActor.assumeIsolated {
+        guard let listResponse = response as? [Any?] else {
+          completion(.failure(createConnectionError(withChannelName: channelName)))
+          return
+        }
+        if listResponse.count > 1 {
+          let code: String = listResponse[0] as! String
+          let message: String? = nilOrValue(listResponse[1])
+          let details: String? = nilOrValue(listResponse[2])
+          completion(.failure(PigeonError(code: code, message: message, details: details)))
+        } else {
+          let result: Any? = listResponse[0]
+          completion(.success(result))
+        }
       }
     }
   }
-  func throwErrorFromVoid(completion: @escaping (Result<Void, PigeonError>) -> Void) {
+  @MainActor func throwErrorFromVoid(
+    completion: @escaping @Sendable @MainActor (Result<Void, PigeonError>) -> Void
+  ) {
     let channelName: String =
       "dev.flutter.pigeon.pigeon_integration_tests.FlutterCallbackCoreApi.throwErrorFromVoid\(messageChannelSuffix)"
     let channel = FlutterBasicMessageChannel(
       name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage(nil) { response in
-      guard let listResponse = response as? [Any?] else {
-        completion(.failure(createConnectionError(withChannelName: channelName)))
-        return
-      }
-      if listResponse.count > 1 {
-        let code: String = listResponse[0] as! String
-        let message: String? = nilOrValue(listResponse[1])
-        let details: String? = nilOrValue(listResponse[2])
-        completion(.failure(PigeonError(code: code, message: message, details: details)))
-      } else {
-        completion(.success(()))
+    channel.sendMessage(nil) { (response: any Sendable) in
+      MainActor.assumeIsolated {
+        guard let listResponse = response as? [Any?] else {
+          completion(.failure(createConnectionError(withChannelName: channelName)))
+          return
+        }
+        if listResponse.count > 1 {
+          let code: String = listResponse[0] as! String
+          let message: String? = nilOrValue(listResponse[1])
+          let details: String? = nilOrValue(listResponse[2])
+          completion(.failure(PigeonError(code: code, message: message, details: details)))
+        } else {
+          completion(.success(()))
+        }
       }
     }
   }
@@ -5032,7 +5607,7 @@ protocol FlutterIntegrationCoreApiProtocol {
   /// Returns true if the async FlutterApi method is run on the root isolate.
   @MainActor func isAsyncFlutterApiOnRoot() async throws -> Bool
 }
-class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
+class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked Sendable {
   private let binaryMessenger: FlutterBinaryMessenger
   private let messageChannelSuffix: String
   init(binaryMessenger: FlutterBinaryMessenger, messageChannelSuffix: String = "") {
@@ -5050,18 +5625,21 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.noop\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage(nil) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else {
-          continuation.resume()
+      channel.sendMessage(nil) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else {
+            continuation.resume()
+          }
         }
       }
     }
@@ -5073,19 +5651,22 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.throwError\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage(nil) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else {
-          let result: Any? = listResponse[0]
-          continuation.resume(returning: result)
+      channel.sendMessage(nil) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else {
+            let result: Any? = listResponse[0]
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -5097,18 +5678,21 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.throwErrorFromVoid\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage(nil) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else {
-          continuation.resume()
+      channel.sendMessage(nil) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else {
+            continuation.resume()
+          }
         }
       }
     }
@@ -5120,24 +5704,27 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoAllTypes\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([everythingArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
-          continuation.resume(
-            throwing: PigeonError(
-              code: "null-error",
-              message: "Flutter api returned null value for non-null return value.", details: ""))
-        } else {
-          let result = listResponse[0] as! AllTypes
-          continuation.resume(returning: result)
+      channel.sendMessage([everythingArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
+            continuation.resume(
+              throwing: PigeonError(
+                code: "null-error",
+                message: "Flutter api returned null value for non-null return value.", details: ""))
+          } else {
+            let result = listResponse[0] as! AllTypes
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -5150,19 +5737,22 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoAllNullableTypes\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([everythingArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else {
-          let result: AllNullableTypes? = nilOrValue(listResponse[0])
-          continuation.resume(returning: result)
+      channel.sendMessage([everythingArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else {
+            let result: AllNullableTypes? = nilOrValue(listResponse[0])
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -5180,24 +5770,27 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
       channel.sendMessage([aNullableBoolArg, aNullableIntArg, aNullableStringArg] as [Any?]) {
-        response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
-          continuation.resume(
-            throwing: PigeonError(
-              code: "null-error",
-              message: "Flutter api returned null value for non-null return value.", details: ""))
-        } else {
-          let result = listResponse[0] as! AllNullableTypes
-          continuation.resume(returning: result)
+        (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
+            continuation.resume(
+              throwing: PigeonError(
+                code: "null-error",
+                message: "Flutter api returned null value for non-null return value.", details: ""))
+          } else {
+            let result = listResponse[0] as! AllNullableTypes
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -5211,19 +5804,22 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoAllNullableTypesWithoutRecursion\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([everythingArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else {
-          let result: AllNullableTypesWithoutRecursion? = nilOrValue(listResponse[0])
-          continuation.resume(returning: result)
+      channel.sendMessage([everythingArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else {
+            let result: AllNullableTypesWithoutRecursion? = nilOrValue(listResponse[0])
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -5241,24 +5837,27 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
       channel.sendMessage([aNullableBoolArg, aNullableIntArg, aNullableStringArg] as [Any?]) {
-        response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
-          continuation.resume(
-            throwing: PigeonError(
-              code: "null-error",
-              message: "Flutter api returned null value for non-null return value.", details: ""))
-        } else {
-          let result = listResponse[0] as! AllNullableTypesWithoutRecursion
-          continuation.resume(returning: result)
+        (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
+            continuation.resume(
+              throwing: PigeonError(
+                code: "null-error",
+                message: "Flutter api returned null value for non-null return value.", details: ""))
+          } else {
+            let result = listResponse[0] as! AllNullableTypesWithoutRecursion
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -5270,24 +5869,27 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoBool\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([aBoolArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
-          continuation.resume(
-            throwing: PigeonError(
-              code: "null-error",
-              message: "Flutter api returned null value for non-null return value.", details: ""))
-        } else {
-          let result = listResponse[0] as! Bool
-          continuation.resume(returning: result)
+      channel.sendMessage([aBoolArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
+            continuation.resume(
+              throwing: PigeonError(
+                code: "null-error",
+                message: "Flutter api returned null value for non-null return value.", details: ""))
+          } else {
+            let result = listResponse[0] as! Bool
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -5299,24 +5901,27 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoInt\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([anIntArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
-          continuation.resume(
-            throwing: PigeonError(
-              code: "null-error",
-              message: "Flutter api returned null value for non-null return value.", details: ""))
-        } else {
-          let result = listResponse[0] as! Int64
-          continuation.resume(returning: result)
+      channel.sendMessage([anIntArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
+            continuation.resume(
+              throwing: PigeonError(
+                code: "null-error",
+                message: "Flutter api returned null value for non-null return value.", details: ""))
+          } else {
+            let result = listResponse[0] as! Int64
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -5328,24 +5933,27 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoDouble\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([aDoubleArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
-          continuation.resume(
-            throwing: PigeonError(
-              code: "null-error",
-              message: "Flutter api returned null value for non-null return value.", details: ""))
-        } else {
-          let result = listResponse[0] as! Double
-          continuation.resume(returning: result)
+      channel.sendMessage([aDoubleArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
+            continuation.resume(
+              throwing: PigeonError(
+                code: "null-error",
+                message: "Flutter api returned null value for non-null return value.", details: ""))
+          } else {
+            let result = listResponse[0] as! Double
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -5357,24 +5965,27 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoString\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([aStringArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
-          continuation.resume(
-            throwing: PigeonError(
-              code: "null-error",
-              message: "Flutter api returned null value for non-null return value.", details: ""))
-        } else {
-          let result = listResponse[0] as! String
-          continuation.resume(returning: result)
+      channel.sendMessage([aStringArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
+            continuation.resume(
+              throwing: PigeonError(
+                code: "null-error",
+                message: "Flutter api returned null value for non-null return value.", details: ""))
+          } else {
+            let result = listResponse[0] as! String
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -5387,24 +5998,27 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoUint8List\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([listArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
-          continuation.resume(
-            throwing: PigeonError(
-              code: "null-error",
-              message: "Flutter api returned null value for non-null return value.", details: ""))
-        } else {
-          let result = listResponse[0] as! FlutterStandardTypedData
-          continuation.resume(returning: result)
+      channel.sendMessage([listArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
+            continuation.resume(
+              throwing: PigeonError(
+                code: "null-error",
+                message: "Flutter api returned null value for non-null return value.", details: ""))
+          } else {
+            let result = listResponse[0] as! FlutterStandardTypedData
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -5416,24 +6030,27 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoList\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([listArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
-          continuation.resume(
-            throwing: PigeonError(
-              code: "null-error",
-              message: "Flutter api returned null value for non-null return value.", details: ""))
-        } else {
-          let result = listResponse[0] as! [Any?]
-          continuation.resume(returning: result)
+      channel.sendMessage([listArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
+            continuation.resume(
+              throwing: PigeonError(
+                code: "null-error",
+                message: "Flutter api returned null value for non-null return value.", details: ""))
+          } else {
+            let result = listResponse[0] as! [Any?]
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -5445,24 +6062,27 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoEnumList\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([enumListArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
-          continuation.resume(
-            throwing: PigeonError(
-              code: "null-error",
-              message: "Flutter api returned null value for non-null return value.", details: ""))
-        } else {
-          let result = listResponse[0] as! [AnEnum?]
-          continuation.resume(returning: result)
+      channel.sendMessage([enumListArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
+            continuation.resume(
+              throwing: PigeonError(
+                code: "null-error",
+                message: "Flutter api returned null value for non-null return value.", details: ""))
+          } else {
+            let result = listResponse[0] as! [AnEnum?]
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -5476,24 +6096,27 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoClassList\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([classListArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
-          continuation.resume(
-            throwing: PigeonError(
-              code: "null-error",
-              message: "Flutter api returned null value for non-null return value.", details: ""))
-        } else {
-          let result = listResponse[0] as! [AllNullableTypes?]
-          continuation.resume(returning: result)
+      channel.sendMessage([classListArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
+            continuation.resume(
+              throwing: PigeonError(
+                code: "null-error",
+                message: "Flutter api returned null value for non-null return value.", details: ""))
+          } else {
+            let result = listResponse[0] as! [AllNullableTypes?]
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -5505,24 +6128,27 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNonNullEnumList\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([enumListArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
-          continuation.resume(
-            throwing: PigeonError(
-              code: "null-error",
-              message: "Flutter api returned null value for non-null return value.", details: ""))
-        } else {
-          let result = listResponse[0] as! [AnEnum]
-          continuation.resume(returning: result)
+      channel.sendMessage([enumListArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
+            continuation.resume(
+              throwing: PigeonError(
+                code: "null-error",
+                message: "Flutter api returned null value for non-null return value.", details: ""))
+          } else {
+            let result = listResponse[0] as! [AnEnum]
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -5536,24 +6162,27 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNonNullClassList\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([classListArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
-          continuation.resume(
-            throwing: PigeonError(
-              code: "null-error",
-              message: "Flutter api returned null value for non-null return value.", details: ""))
-        } else {
-          let result = listResponse[0] as! [AllNullableTypes]
-          continuation.resume(returning: result)
+      channel.sendMessage([classListArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
+            continuation.resume(
+              throwing: PigeonError(
+                code: "null-error",
+                message: "Flutter api returned null value for non-null return value.", details: ""))
+          } else {
+            let result = listResponse[0] as! [AllNullableTypes]
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -5565,24 +6194,27 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoMap\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([mapArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
-          continuation.resume(
-            throwing: PigeonError(
-              code: "null-error",
-              message: "Flutter api returned null value for non-null return value.", details: ""))
-        } else {
-          let result = listResponse[0] as! [AnyHashable?: Any?]
-          continuation.resume(returning: result)
+      channel.sendMessage([mapArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
+            continuation.resume(
+              throwing: PigeonError(
+                code: "null-error",
+                message: "Flutter api returned null value for non-null return value.", details: ""))
+          } else {
+            let result = listResponse[0] as! [AnyHashable?: Any?]
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -5596,24 +6228,27 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoStringMap\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([stringMapArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
-          continuation.resume(
-            throwing: PigeonError(
-              code: "null-error",
-              message: "Flutter api returned null value for non-null return value.", details: ""))
-        } else {
-          let result = listResponse[0] as! [String?: String?]
-          continuation.resume(returning: result)
+      channel.sendMessage([stringMapArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
+            continuation.resume(
+              throwing: PigeonError(
+                code: "null-error",
+                message: "Flutter api returned null value for non-null return value.", details: ""))
+          } else {
+            let result = listResponse[0] as! [String?: String?]
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -5625,24 +6260,27 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoIntMap\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([intMapArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
-          continuation.resume(
-            throwing: PigeonError(
-              code: "null-error",
-              message: "Flutter api returned null value for non-null return value.", details: ""))
-        } else {
-          let result = listResponse[0] as! [Int64?: Int64?]
-          continuation.resume(returning: result)
+      channel.sendMessage([intMapArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
+            continuation.resume(
+              throwing: PigeonError(
+                code: "null-error",
+                message: "Flutter api returned null value for non-null return value.", details: ""))
+          } else {
+            let result = listResponse[0] as! [Int64?: Int64?]
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -5654,24 +6292,27 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoEnumMap\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([enumMapArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
-          continuation.resume(
-            throwing: PigeonError(
-              code: "null-error",
-              message: "Flutter api returned null value for non-null return value.", details: ""))
-        } else {
-          let result = listResponse[0] as? [AnEnum?: AnEnum?]
-          continuation.resume(returning: result!)
+      channel.sendMessage([enumMapArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
+            continuation.resume(
+              throwing: PigeonError(
+                code: "null-error",
+                message: "Flutter api returned null value for non-null return value.", details: ""))
+          } else {
+            let result = listResponse[0] as? [AnEnum?: AnEnum?]
+            continuation.resume(returning: result!)
+          }
         }
       }
     }
@@ -5685,24 +6326,27 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoClassMap\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([classMapArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
-          continuation.resume(
-            throwing: PigeonError(
-              code: "null-error",
-              message: "Flutter api returned null value for non-null return value.", details: ""))
-        } else {
-          let result = listResponse[0] as! [Int64?: AllNullableTypes?]
-          continuation.resume(returning: result)
+      channel.sendMessage([classMapArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
+            continuation.resume(
+              throwing: PigeonError(
+                code: "null-error",
+                message: "Flutter api returned null value for non-null return value.", details: ""))
+          } else {
+            let result = listResponse[0] as! [Int64?: AllNullableTypes?]
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -5716,24 +6360,27 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNonNullStringMap\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([stringMapArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
-          continuation.resume(
-            throwing: PigeonError(
-              code: "null-error",
-              message: "Flutter api returned null value for non-null return value.", details: ""))
-        } else {
-          let result = listResponse[0] as! [String: String]
-          continuation.resume(returning: result)
+      channel.sendMessage([stringMapArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
+            continuation.resume(
+              throwing: PigeonError(
+                code: "null-error",
+                message: "Flutter api returned null value for non-null return value.", details: ""))
+          } else {
+            let result = listResponse[0] as! [String: String]
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -5745,24 +6392,27 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNonNullIntMap\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([intMapArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
-          continuation.resume(
-            throwing: PigeonError(
-              code: "null-error",
-              message: "Flutter api returned null value for non-null return value.", details: ""))
-        } else {
-          let result = listResponse[0] as! [Int64: Int64]
-          continuation.resume(returning: result)
+      channel.sendMessage([intMapArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
+            continuation.resume(
+              throwing: PigeonError(
+                code: "null-error",
+                message: "Flutter api returned null value for non-null return value.", details: ""))
+          } else {
+            let result = listResponse[0] as! [Int64: Int64]
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -5775,24 +6425,27 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNonNullEnumMap\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([enumMapArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
-          continuation.resume(
-            throwing: PigeonError(
-              code: "null-error",
-              message: "Flutter api returned null value for non-null return value.", details: ""))
-        } else {
-          let result = listResponse[0] as? [AnEnum: AnEnum]
-          continuation.resume(returning: result!)
+      channel.sendMessage([enumMapArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
+            continuation.resume(
+              throwing: PigeonError(
+                code: "null-error",
+                message: "Flutter api returned null value for non-null return value.", details: ""))
+          } else {
+            let result = listResponse[0] as? [AnEnum: AnEnum]
+            continuation.resume(returning: result!)
+          }
         }
       }
     }
@@ -5806,24 +6459,27 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNonNullClassMap\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([classMapArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
-          continuation.resume(
-            throwing: PigeonError(
-              code: "null-error",
-              message: "Flutter api returned null value for non-null return value.", details: ""))
-        } else {
-          let result = listResponse[0] as! [Int64: AllNullableTypes]
-          continuation.resume(returning: result)
+      channel.sendMessage([classMapArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
+            continuation.resume(
+              throwing: PigeonError(
+                code: "null-error",
+                message: "Flutter api returned null value for non-null return value.", details: ""))
+          } else {
+            let result = listResponse[0] as! [Int64: AllNullableTypes]
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -5835,24 +6491,27 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoEnum\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([anEnumArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
-          continuation.resume(
-            throwing: PigeonError(
-              code: "null-error",
-              message: "Flutter api returned null value for non-null return value.", details: ""))
-        } else {
-          let result = listResponse[0] as! AnEnum
-          continuation.resume(returning: result)
+      channel.sendMessage([anEnumArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
+            continuation.resume(
+              throwing: PigeonError(
+                code: "null-error",
+                message: "Flutter api returned null value for non-null return value.", details: ""))
+          } else {
+            let result = listResponse[0] as! AnEnum
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -5864,24 +6523,27 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoAnotherEnum\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([anotherEnumArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
-          continuation.resume(
-            throwing: PigeonError(
-              code: "null-error",
-              message: "Flutter api returned null value for non-null return value.", details: ""))
-        } else {
-          let result = listResponse[0] as! AnotherEnum
-          continuation.resume(returning: result)
+      channel.sendMessage([anotherEnumArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
+            continuation.resume(
+              throwing: PigeonError(
+                code: "null-error",
+                message: "Flutter api returned null value for non-null return value.", details: ""))
+          } else {
+            let result = listResponse[0] as! AnotherEnum
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -5893,19 +6555,22 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableBool\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([aBoolArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else {
-          let result: Bool? = nilOrValue(listResponse[0])
-          continuation.resume(returning: result)
+      channel.sendMessage([aBoolArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else {
+            let result: Bool? = nilOrValue(listResponse[0])
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -5917,19 +6582,22 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableInt\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([anIntArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else {
-          let result: Int64? = nilOrValue(listResponse[0])
-          continuation.resume(returning: result)
+      channel.sendMessage([anIntArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else {
+            let result: Int64? = nilOrValue(listResponse[0])
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -5941,19 +6609,22 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableDouble\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([aDoubleArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else {
-          let result: Double? = nilOrValue(listResponse[0])
-          continuation.resume(returning: result)
+      channel.sendMessage([aDoubleArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else {
+            let result: Double? = nilOrValue(listResponse[0])
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -5965,19 +6636,22 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableString\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([aStringArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else {
-          let result: String? = nilOrValue(listResponse[0])
-          continuation.resume(returning: result)
+      channel.sendMessage([aStringArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else {
+            let result: String? = nilOrValue(listResponse[0])
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -5991,19 +6665,22 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableUint8List\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([listArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else {
-          let result: FlutterStandardTypedData? = nilOrValue(listResponse[0])
-          continuation.resume(returning: result)
+      channel.sendMessage([listArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else {
+            let result: FlutterStandardTypedData? = nilOrValue(listResponse[0])
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -6015,19 +6692,22 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableList\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([listArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else {
-          let result: [Any?]? = nilOrValue(listResponse[0])
-          continuation.resume(returning: result)
+      channel.sendMessage([listArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else {
+            let result: [Any?]? = nilOrValue(listResponse[0])
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -6039,19 +6719,22 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableEnumList\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([enumListArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else {
-          let result: [AnEnum?]? = nilOrValue(listResponse[0])
-          continuation.resume(returning: result)
+      channel.sendMessage([enumListArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else {
+            let result: [AnEnum?]? = nilOrValue(listResponse[0])
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -6065,19 +6748,22 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableClassList\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([classListArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else {
-          let result: [AllNullableTypes?]? = nilOrValue(listResponse[0])
-          continuation.resume(returning: result)
+      channel.sendMessage([classListArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else {
+            let result: [AllNullableTypes?]? = nilOrValue(listResponse[0])
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -6089,19 +6775,22 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableNonNullEnumList\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([enumListArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else {
-          let result: [AnEnum]? = nilOrValue(listResponse[0])
-          continuation.resume(returning: result)
+      channel.sendMessage([enumListArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else {
+            let result: [AnEnum]? = nilOrValue(listResponse[0])
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -6115,19 +6804,22 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableNonNullClassList\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([classListArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else {
-          let result: [AllNullableTypes]? = nilOrValue(listResponse[0])
-          continuation.resume(returning: result)
+      channel.sendMessage([classListArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else {
+            let result: [AllNullableTypes]? = nilOrValue(listResponse[0])
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -6141,19 +6833,22 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableMap\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([mapArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else {
-          let result: [AnyHashable?: Any?]? = nilOrValue(listResponse[0])
-          continuation.resume(returning: result)
+      channel.sendMessage([mapArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else {
+            let result: [AnyHashable?: Any?]? = nilOrValue(listResponse[0])
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -6167,19 +6862,22 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableStringMap\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([stringMapArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else {
-          let result: [String?: String?]? = nilOrValue(listResponse[0])
-          continuation.resume(returning: result)
+      channel.sendMessage([stringMapArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else {
+            let result: [String?: String?]? = nilOrValue(listResponse[0])
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -6193,19 +6891,22 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableIntMap\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([intMapArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else {
-          let result: [Int64?: Int64?]? = nilOrValue(listResponse[0])
-          continuation.resume(returning: result)
+      channel.sendMessage([intMapArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else {
+            let result: [Int64?: Int64?]? = nilOrValue(listResponse[0])
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -6219,19 +6920,22 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableEnumMap\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([enumMapArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else {
-          let result: [AnEnum?: AnEnum?]? = listResponse[0] as? [AnEnum?: AnEnum?]
-          continuation.resume(returning: result!)
+      channel.sendMessage([enumMapArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else {
+            let result: [AnEnum?: AnEnum?]? = listResponse[0] as? [AnEnum?: AnEnum?]
+            continuation.resume(returning: result!)
+          }
         }
       }
     }
@@ -6245,19 +6949,22 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableClassMap\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([classMapArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else {
-          let result: [Int64?: AllNullableTypes?]? = nilOrValue(listResponse[0])
-          continuation.resume(returning: result)
+      channel.sendMessage([classMapArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else {
+            let result: [Int64?: AllNullableTypes?]? = nilOrValue(listResponse[0])
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -6271,19 +6978,22 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableNonNullStringMap\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([stringMapArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else {
-          let result: [String: String]? = nilOrValue(listResponse[0])
-          continuation.resume(returning: result)
+      channel.sendMessage([stringMapArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else {
+            let result: [String: String]? = nilOrValue(listResponse[0])
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -6297,19 +7007,22 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableNonNullIntMap\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([intMapArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else {
-          let result: [Int64: Int64]? = nilOrValue(listResponse[0])
-          continuation.resume(returning: result)
+      channel.sendMessage([intMapArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else {
+            let result: [Int64: Int64]? = nilOrValue(listResponse[0])
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -6323,19 +7036,22 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableNonNullEnumMap\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([enumMapArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else {
-          let result: [AnEnum: AnEnum]? = listResponse[0] as? [AnEnum: AnEnum]
-          continuation.resume(returning: result!)
+      channel.sendMessage([enumMapArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else {
+            let result: [AnEnum: AnEnum]? = listResponse[0] as? [AnEnum: AnEnum]
+            continuation.resume(returning: result!)
+          }
         }
       }
     }
@@ -6349,19 +7065,22 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableNonNullClassMap\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([classMapArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else {
-          let result: [Int64: AllNullableTypes]? = nilOrValue(listResponse[0])
-          continuation.resume(returning: result)
+      channel.sendMessage([classMapArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else {
+            let result: [Int64: AllNullableTypes]? = nilOrValue(listResponse[0])
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -6373,19 +7092,22 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableEnum\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([anEnumArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else {
-          let result: AnEnum? = nilOrValue(listResponse[0])
-          continuation.resume(returning: result)
+      channel.sendMessage([anEnumArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else {
+            let result: AnEnum? = nilOrValue(listResponse[0])
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -6397,19 +7119,22 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoAnotherNullableEnum\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([anotherEnumArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else {
-          let result: AnotherEnum? = nilOrValue(listResponse[0])
-          continuation.resume(returning: result)
+      channel.sendMessage([anotherEnumArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else {
+            let result: AnotherEnum? = nilOrValue(listResponse[0])
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -6422,18 +7147,21 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.noopAsync\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage(nil) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else {
-          continuation.resume()
+      channel.sendMessage(nil) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else {
+            continuation.resume()
+          }
         }
       }
     }
@@ -6445,24 +7173,27 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoAsyncString\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([aStringArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
-          continuation.resume(
-            throwing: PigeonError(
-              code: "null-error",
-              message: "Flutter api returned null value for non-null return value.", details: ""))
-        } else {
-          let result = listResponse[0] as! String
-          continuation.resume(returning: result)
+      channel.sendMessage([aStringArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
+            continuation.resume(
+              throwing: PigeonError(
+                code: "null-error",
+                message: "Flutter api returned null value for non-null return value.", details: ""))
+          } else {
+            let result = listResponse[0] as! String
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -6474,24 +7205,27 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.isAsyncFlutterApiOnRoot\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage(nil) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
-          continuation.resume(
-            throwing: PigeonError(
-              code: "null-error",
-              message: "Flutter api returned null value for non-null return value.", details: ""))
-        } else {
-          let result = listResponse[0] as! Bool
-          continuation.resume(returning: result)
+      channel.sendMessage(nil) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
+            continuation.resume(
+              throwing: PigeonError(
+                code: "null-error",
+                message: "Flutter api returned null value for non-null return value.", details: ""))
+          } else {
+            let result = listResponse[0] as! Bool
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -6500,21 +7234,25 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol {
 /// A Host API using callback-based asynchronous methods (@asyncCallback).
 ///
 /// Generated protocol from Pigeon that represents a handler of messages from Flutter.
-protocol HostCallbackCoreApi {
-  func noop(completion: @escaping (Result<Void, Error>) -> Void)
-  func echo(_ aString: String, completion: @escaping (Result<String, Error>) -> Void)
-  func echo(_ everything: AllTypes, completion: @escaping (Result<AllTypes, Error>) -> Void)
-  func echoNullable(_ aString: String?, completion: @escaping (Result<String?, Error>) -> Void)
-  func throwError(completion: @escaping (Result<Any?, Error>) -> Void)
-  func throwErrorFromVoid(completion: @escaping (Result<Void, Error>) -> Void)
-  func taskQueueIsBackgroundThread(completion: @escaping (Result<Bool, Error>) -> Void)
+protocol HostCallbackCoreApi: Sendable {
+  @MainActor func noop(completion: @escaping @Sendable (Result<Void, Error>) -> Void)
+  @MainActor func echo(
+    _ aString: String, completion: @escaping @Sendable (Result<String, Error>) -> Void)
+  @MainActor func echo(
+    _ everything: AllTypes, completion: @escaping @Sendable (Result<AllTypes, Error>) -> Void)
+  @MainActor func echoNullable(
+    _ aString: String?, completion: @escaping @Sendable (Result<String?, Error>) -> Void)
+  @MainActor func throwError(completion: @escaping @Sendable (Result<Any?, Error>) -> Void)
+  @MainActor func throwErrorFromVoid(completion: @escaping @Sendable (Result<Void, Error>) -> Void)
+  nonisolated func taskQueueIsBackgroundThread(
+    completion: @escaping @Sendable (Result<Bool, Error>) -> Void)
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
 class HostCallbackCoreApiSetup {
   static var codec: FlutterStandardMessageCodec { CoreTestsPigeonCodec.shared }
   /// Sets up an instance of `HostCallbackCoreApi` to handle messages through the `binaryMessenger`.
-  static func setUp(
+  @MainActor static func setUp(
     binaryMessenger: FlutterBinaryMessenger, api: HostCallbackCoreApi?,
     messageChannelSuffix: String = ""
   ) {
@@ -6528,7 +7266,8 @@ class HostCallbackCoreApiSetup {
       name: "dev.flutter.pigeon.pigeon_integration_tests.HostCallbackCoreApi.noop\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      noopChannel.setMessageHandler { _, reply in
+      @MainActor func handler(_: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         api.noop { result in
           switch result {
           case .success:
@@ -6538,6 +7277,7 @@ class HostCallbackCoreApiSetup {
           }
         }
       }
+      noopChannel.setMessageHandler(handler)
     } else {
       noopChannel.setMessageHandler(nil)
     }
@@ -6546,7 +7286,8 @@ class HostCallbackCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostCallbackCoreApi.echoString\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoStringChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let aStringArg = args[0] as! String
         api.echo(aStringArg) { result in
@@ -6558,6 +7299,7 @@ class HostCallbackCoreApiSetup {
           }
         }
       }
+      echoStringChannel.setMessageHandler(handler)
     } else {
       echoStringChannel.setMessageHandler(nil)
     }
@@ -6566,7 +7308,8 @@ class HostCallbackCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostCallbackCoreApi.echoAllTypes\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoAllTypesChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let everythingArg = args[0] as! AllTypes
         api.echo(everythingArg) { result in
@@ -6578,6 +7321,7 @@ class HostCallbackCoreApiSetup {
           }
         }
       }
+      echoAllTypesChannel.setMessageHandler(handler)
     } else {
       echoAllTypesChannel.setMessageHandler(nil)
     }
@@ -6586,7 +7330,8 @@ class HostCallbackCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostCallbackCoreApi.echoNullableString\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoNullableStringChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let aStringArg: String? = nilOrValue(args[0])
         api.echoNullable(aStringArg) { result in
@@ -6598,6 +7343,7 @@ class HostCallbackCoreApiSetup {
           }
         }
       }
+      echoNullableStringChannel.setMessageHandler(handler)
     } else {
       echoNullableStringChannel.setMessageHandler(nil)
     }
@@ -6606,7 +7352,8 @@ class HostCallbackCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostCallbackCoreApi.throwError\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      throwErrorChannel.setMessageHandler { _, reply in
+      @MainActor func handler(_: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         api.throwError { result in
           switch result {
           case .success(let res):
@@ -6616,6 +7363,7 @@ class HostCallbackCoreApiSetup {
           }
         }
       }
+      throwErrorChannel.setMessageHandler(handler)
     } else {
       throwErrorChannel.setMessageHandler(nil)
     }
@@ -6624,7 +7372,8 @@ class HostCallbackCoreApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.HostCallbackCoreApi.throwErrorFromVoid\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      throwErrorFromVoidChannel.setMessageHandler { _, reply in
+      @MainActor func handler(_: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         api.throwErrorFromVoid { result in
           switch result {
           case .success:
@@ -6634,6 +7383,7 @@ class HostCallbackCoreApiSetup {
           }
         }
       }
+      throwErrorFromVoidChannel.setMessageHandler(handler)
     } else {
       throwErrorFromVoidChannel.setMessageHandler(nil)
     }
@@ -6648,7 +7398,8 @@ class HostCallbackCoreApiSetup {
           "dev.flutter.pigeon.pigeon_integration_tests.HostCallbackCoreApi.taskQueueIsBackgroundThread\(channelSuffix)",
         binaryMessenger: binaryMessenger, codec: codec, taskQueue: taskQueue)
     if let api = api {
-      taskQueueIsBackgroundThreadChannel.setMessageHandler { _, reply in
+      @Sendable nonisolated func handler(_: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         api.taskQueueIsBackgroundThread { result in
           switch result {
           case .success(let res):
@@ -6658,6 +7409,7 @@ class HostCallbackCoreApiSetup {
           }
         }
       }
+      taskQueueIsBackgroundThreadChannel.setMessageHandler(handler)
     } else {
       taskQueueIsBackgroundThreadChannel.setMessageHandler(nil)
     }
@@ -6667,14 +7419,14 @@ class HostCallbackCoreApiSetup {
 ///
 /// Generated protocol from Pigeon that represents a handler of messages from Flutter.
 protocol HostTrivialApi {
-  func noop() throws
+  @MainActor func noop() throws
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
 class HostTrivialApiSetup {
   static var codec: FlutterStandardMessageCodec { CoreTestsPigeonCodec.shared }
   /// Sets up an instance of `HostTrivialApi` to handle messages through the `binaryMessenger`.
-  static func setUp(
+  @MainActor static func setUp(
     binaryMessenger: FlutterBinaryMessenger, api: HostTrivialApi?, messageChannelSuffix: String = ""
   ) {
     let channelSuffix = messageChannelSuffix.count > 0 ? ".\(messageChannelSuffix)" : ""
@@ -6682,7 +7434,7 @@ class HostTrivialApiSetup {
       name: "dev.flutter.pigeon.pigeon_integration_tests.HostTrivialApi.noop\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      noopChannel.setMessageHandler { _, reply in
+      @MainActor func handler(_: Any?, reply: @escaping FlutterReply) {
         do {
           try api.noop()
           reply(wrapResult(nil))
@@ -6690,6 +7442,7 @@ class HostTrivialApiSetup {
           reply(wrapError(error))
         }
       }
+      noopChannel.setMessageHandler(handler)
     } else {
       noopChannel.setMessageHandler(nil)
     }
@@ -6699,15 +7452,15 @@ class HostTrivialApiSetup {
 ///
 /// Generated protocol from Pigeon that represents a handler of messages from Flutter.
 protocol HostSmallApi {
-  func echo(aString: String) async throws -> String
-  func voidVoid() async throws
+  @MainActor func echo(aString: String) async throws -> String
+  @MainActor func voidVoid() async throws
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
 class HostSmallApiSetup {
   static var codec: FlutterStandardMessageCodec { CoreTestsPigeonCodec.shared }
   /// Sets up an instance of `HostSmallApi` to handle messages through the `binaryMessenger`.
-  static func setUp(
+  @MainActor static func setUp(
     binaryMessenger: FlutterBinaryMessenger, api: HostSmallApi?, messageChannelSuffix: String = ""
   ) {
     let channelSuffix = messageChannelSuffix.count > 0 ? ".\(messageChannelSuffix)" : ""
@@ -6715,7 +7468,8 @@ class HostSmallApiSetup {
       name: "dev.flutter.pigeon.pigeon_integration_tests.HostSmallApi.echo\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      echoChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let aStringArg = args[0] as! String
         Task { @MainActor in
@@ -6727,6 +7481,7 @@ class HostSmallApiSetup {
           }
         }
       }
+      echoChannel.setMessageHandler(handler)
     } else {
       echoChannel.setMessageHandler(nil)
     }
@@ -6734,7 +7489,8 @@ class HostSmallApiSetup {
       name: "dev.flutter.pigeon.pigeon_integration_tests.HostSmallApi.voidVoid\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      voidVoidChannel.setMessageHandler { _, reply in
+      @MainActor func handler(_: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         Task { @MainActor in
           do {
             try await api.voidVoid()
@@ -6744,6 +7500,7 @@ class HostSmallApiSetup {
           }
         }
       }
+      voidVoidChannel.setMessageHandler(handler)
     } else {
       voidVoidChannel.setMessageHandler(nil)
     }
@@ -6757,7 +7514,7 @@ protocol FlutterSmallApiProtocol {
   @MainActor func echo(_ msgArg: TestMessage) async throws -> TestMessage
   @MainActor func echo(string aStringArg: String) async throws -> String
 }
-class FlutterSmallApi: FlutterSmallApiProtocol {
+class FlutterSmallApi: FlutterSmallApiProtocol, @unchecked Sendable {
   private let binaryMessenger: FlutterBinaryMessenger
   private let messageChannelSuffix: String
   init(binaryMessenger: FlutterBinaryMessenger, messageChannelSuffix: String = "") {
@@ -6773,24 +7530,27 @@ class FlutterSmallApi: FlutterSmallApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterSmallApi.echoWrappedList\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([msgArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
-          continuation.resume(
-            throwing: PigeonError(
-              code: "null-error",
-              message: "Flutter api returned null value for non-null return value.", details: ""))
-        } else {
-          let result = listResponse[0] as! TestMessage
-          continuation.resume(returning: result)
+      channel.sendMessage([msgArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
+            continuation.resume(
+              throwing: PigeonError(
+                code: "null-error",
+                message: "Flutter api returned null value for non-null return value.", details: ""))
+          } else {
+            let result = listResponse[0] as! TestMessage
+            continuation.resume(returning: result)
+          }
         }
       }
     }
@@ -6801,24 +7561,27 @@ class FlutterSmallApi: FlutterSmallApiProtocol {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterSmallApi.echoString\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([aStringArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
-          continuation.resume(
-            throwing: PigeonError(
-              code: "null-error",
-              message: "Flutter api returned null value for non-null return value.", details: ""))
-        } else {
-          let result = listResponse[0] as! String
-          continuation.resume(returning: result)
+      channel.sendMessage([aStringArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else if CoreTestsPigeonInternal.isNullish(listResponse[0]) {
+            continuation.resume(
+              throwing: PigeonError(
+                code: "null-error",
+                message: "Flutter api returned null value for non-null return value.", details: ""))
+          } else {
+            let result = listResponse[0] as! String
+            continuation.resume(returning: result)
+          }
         }
       }
     }
