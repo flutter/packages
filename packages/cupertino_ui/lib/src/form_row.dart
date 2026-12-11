@@ -134,11 +134,8 @@ class CupertinoFormRow extends StatelessWidget {
     return Padding(
       padding:
           padding ??
-          EdgeInsetsDirectional.only(
-            start: FormMetrics.rowInset,
-            end: FormMetrics.rowInset,
-            bottom: helper == null && error == null ? 0.0 : _kMessageBottomPadding,
-          ),
+          EdgeInsetsDirectional.symmetric(horizontal: FormMetrics.layoutMargin(context))
+              .copyWith(bottom: helper == null && error == null ? 0.0 : _kMessageBottomPadding),
       child: Column(
         children: <Widget>[
           ConstrainedBox(

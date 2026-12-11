@@ -200,9 +200,13 @@ void main() {
     expect(tester.getSize(find.byType(CupertinoFormRow)), Size.zero);
   });
 
-  testWidgets('Insets its content 20 from both ends, as iOS 18 forms do', (
+  testWidgets('Insets its content 20 from both ends on an iPhone 16 Pro, as iOS 18 forms do', (
     WidgetTester tester,
   ) async {
+    tester.view
+      ..devicePixelRatio = 3
+      ..physicalSize = const Size(402, 874) * 3;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       const CupertinoApp(
         home: Center(

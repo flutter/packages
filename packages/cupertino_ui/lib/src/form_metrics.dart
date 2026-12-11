@@ -3,13 +3,29 @@
 // found in the LICENSE file.
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/painting.dart';
+import 'package:flutter/widgets.dart';
 
 /// Spacing in iOS forms, measured from SwiftUI's `Form` on iOS 18.5.
 @internal
 abstract final class FormMetrics {
-  /// The space between a form row's edges and its content.
-  static const double rowInset = 20.0;
+  // iOS 18.5: the smallest phones with the wide margin, and the smallest tablet side.
+  static const double _wideMarginMinShortestSide = 393.0;
+  static const double _tabletMinShortestSide = 600.0;
+
+  /// iOS's layout margin on phones whose shortest side is at least [_wideMarginMinShortestSide].
+  static const double wideLayoutMargin = 20.0;
+
+  /// iOS's layout margin on narrower phones and on iPad.
+  static const double narrowLayoutMargin = 16.0;
+
+  /// iOS's layout margin for this screen: the space between a form row's edges and its content,
+  /// and between an inset-grouped section's card and the screen's sides.
+  static double layoutMargin(BuildContext context) {
+    final double shortestSide = MediaQuery.sizeOf(context).shortestSide;
+    return shortestSide >= _wideMarginMinShortestSide && shortestSide < _tabletMinShortestSide
+        ? wideLayoutMargin
+        : narrowLayoutMargin;
+  }
 
   /// The space between a form row's prefix and its child.
   static const double prefixGap = 8.0;

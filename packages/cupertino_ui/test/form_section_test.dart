@@ -13,6 +13,21 @@ Column _rowsColumn(WidgetTester tester) => tester.widget(
       .first,
 );
 
+/// Where each match is drawn, reading elements that share one widget, as a section's dividers do.
+Iterable<Rect> _rectsOf(Finder finder) => finder.evaluate().map((Element element) {
+  final box = element.renderObject! as RenderBox;
+  return box.localToGlobal(Offset.zero) & box.size;
+});
+
+/// The cards a section draws its rows on.
+final Finder _cards = find.byWidgetPredicate(
+  (Widget widget) => widget is DecoratedBox && widget.decoration is ShapeDecoration,
+);
+
+/// The hairlines a section draws between and around its rows.
+Iterable<Rect> _dividers() =>
+    _rectsOf(find.byType(ColoredBox)).where((Rect rect) => rect.height < 1);
+
 void main() {
   testWidgets('Shows header', (WidgetTester tester) async {
     await tester.pumpWidget(
@@ -174,7 +189,8 @@ void main() {
       ),
     );
 
-    expect(tester.getTopLeft(find.byWidget(header)), const Offset(20, 17));
+    // The test surface's shortest side is 600, which counts as a tablet.
+    expect(tester.getTopLeft(find.byWidget(header)), const Offset(16, 17));
   });
 
   testWidgets('Does not double up padding on footer', (WidgetTester tester) async {
@@ -193,7 +209,8 @@ void main() {
 
     expect(
       tester.getTopLeft(find.byWidget(footer)),
-      offsetMoreOrLessEquals(const Offset(20, 68), epsilon: 1),
+      // The test surface's shortest side is 600, which counts as a tablet.
+      offsetMoreOrLessEquals(const Offset(16, 68), epsilon: 1),
     );
   });
 
@@ -248,16 +265,7 @@ void main() {
       ),
     );
 
-    // The list section reuses one divider widget, so read each by its render box.
-    final Rect separator = find
-        .byType(ColoredBox)
-        .evaluate()
-        .map((Element element) {
-          final box = element.renderObject! as RenderBox;
-          return box.localToGlobal(Offset.zero) & box.size;
-        })
-        .where((Rect rect) => rect.height < 1)
-        .single;
+    final Rect separator = _dividers().single;
     expect(separator.left, tester.getRect(find.byType(EditableText).first).left);
   });
 
@@ -316,16 +324,7 @@ void main() {
         ),
       );
 
-      final List<Rect> cards = find
-          .byWidgetPredicate(
-            (Widget widget) => widget is DecoratedBox && widget.decoration is ShapeDecoration,
-          )
-          .evaluate()
-          .map((Element element) {
-            final box = element.renderObject! as RenderBox;
-            return box.localToGlobal(Offset.zero) & box.size;
-          })
-          .toList();
+      final List<Rect> cards = _rectsOf(_cards).toList();
       final Rect firstHeader = tester.getRect(find.text('First header'));
       final Rect firstFooter = tester.getRect(find.text('First footer'));
       expect(firstHeader.top, moreOrLessEquals(17.0));
@@ -342,4 +341,68 @@ void main() {
       );
     });
   }
+
+  // Measured on iOS 18.5 simulators.
+  const devices = <String, (Size, double)>{
+    'iPhone SE': (Size(375, 667), 16),
+    'iPhone 16e': (Size(390, 844), 16),
+    'iPhone 16': (Size(393, 852), 20),
+    'iPhone 16 Pro in landscape': (Size(874, 402), 20),
+    'iPad': (Size(820, 1180), 16),
+  };
+  for (final MapEntry(key: String name, value: section) in sectionStyles.entries) {
+    for (final MapEntry(key: String device, value: (Size size, double inset)) in devices.entries) {
+      testWidgets('Insets by ${inset.round()} on an $device, as iOS does, $name', (
+        WidgetTester tester,
+      ) async {
+        tester.view
+          ..devicePixelRatio = 3
+          ..physicalSize = size * 3;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          CupertinoApp(
+            home: ListView(
+              children: <Widget>[
+                section(
+                  header: const Text('Header'),
+                  children: <Widget>[CupertinoTextFormFieldRow(), CupertinoTextFormFieldRow()],
+                ),
+              ],
+            ),
+          ),
+        );
+
+        final Rect card = _rectsOf(_cards).single;
+        // Only the inset-grouped card stands off the screen's edges.
+        expect(card.left, name == 'inset grouped' ? inset : 0.0);
+        expect(tester.getRect(find.byType(EditableText).first).left - card.left, inset);
+        expect(
+          _dividers().where((Rect rect) => rect.left > card.left).single.left - card.left,
+          inset,
+        );
+        expect(tester.getRect(find.text('Header')).left - card.left, inset);
+      });
+    }
+  }
+
+  testWidgets('Keeps a margin it is given, on any device', (WidgetTester tester) async {
+    tester.view
+      ..devicePixelRatio = 3
+      ..physicalSize = const Size(375, 667) * 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: ListView(
+          children: <Widget>[
+            CupertinoFormSection.insetGrouped(
+              margin: const EdgeInsets.symmetric(horizontal: 30),
+              children: <Widget>[CupertinoTextFormFieldRow()],
+            ),
+          ],
+        ),
+      ),
+    );
+
+    expect(_rectsOf(_cards).single.left, 30.0);
+  });
 }

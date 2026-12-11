@@ -669,6 +669,10 @@ void main() {
   });
 
   testWidgets('Lines its text up with the row inset at both ends', (WidgetTester tester) async {
+    tester.view
+      ..devicePixelRatio = 3
+      ..physicalSize = const Size(402, 874) * 3;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       CupertinoApp(
         home: Center(child: CupertinoTextFormFieldRow(placeholder: 'Email')),
