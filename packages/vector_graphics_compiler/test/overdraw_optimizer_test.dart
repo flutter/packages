@@ -638,4 +638,42 @@ void main() {
     expect(optimized.paths, unoptimized.paths);
     expect(optimized.commands, unoptimized.commands);
   });
+
+  test('Does not fill in holes of even-odd paths', () {
+    // Regression test for https://github.com/flutter/flutter/issues/174619.
+    const svg = '''
+<svg viewBox="0 0 40 20">
+  <path fill-rule="evenodd" d="M0 0H20V20H0ZM5 5H15V15H5Z" />
+  <rect x="25" y="5" width="10" height="10" />
+</svg>
+''';
+    expect(parse(svg).paths, <Path>[
+      Path(
+        fillType: PathFillType.evenOdd,
+        commands: const <PathCommand>[
+          MoveToCommand(20.0, 0.0),
+          LineToCommand(0.0, 0.0),
+          LineToCommand(0.0, 20.0),
+          LineToCommand(20.0, 20.0),
+          LineToCommand(20.0, 0.0),
+          CloseCommand(),
+          MoveToCommand(15.0, 5.0),
+          LineToCommand(5.0, 5.0),
+          LineToCommand(5.0, 15.0),
+          LineToCommand(15.0, 15.0),
+          LineToCommand(15.0, 5.0),
+          CloseCommand(),
+        ],
+      ),
+      Path(
+        commands: const <PathCommand>[
+          MoveToCommand(25.0, 5.0),
+          LineToCommand(35.0, 5.0),
+          LineToCommand(35.0, 15.0),
+          LineToCommand(25.0, 15.0),
+          CloseCommand(),
+        ],
+      ),
+    ]);
+  });
 }
