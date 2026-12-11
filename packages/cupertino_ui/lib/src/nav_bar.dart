@@ -132,6 +132,11 @@ const Curve _kBottomNavBarHeaderTransitionCurve = Cubic(0.05, 0.90, 0.90, 0.95);
 // all transition between each other (per Navigator) via Hero transitions.
 const _HeroTag _defaultHeroTag = _HeroTag(null);
 
+// TalkBack and VoiceOver announce a heading only when a heading level is set.
+// On web, the header flag already renders the heading, and a heading level
+// would turn any title, such as a search field, into a heading element.
+const int? _headingLevel = kIsWeb ? null : 1;
+
 @immutable
 class _HeroTag {
   const _HeroTag(this.navigator);
@@ -818,6 +823,7 @@ class _CupertinoNavigationBarState extends State<CupertinoNavigationBar> {
                 ),
                 child: Semantics(
                   header: true,
+                  headingLevel: _headingLevel,
                   child: DefaultTextStyle(
                     style: CupertinoTheme.of(context).textTheme.navLargeTitleTextStyle,
                     maxLines: 1,
@@ -1587,6 +1593,7 @@ class _LargeTitleNavigationBarSliverDelegate extends SliverPersistentHeaderDeleg
                             duration: _kNavBarTitleFadeDuration,
                             child: Semantics(
                               header: true,
+                              headingLevel: _headingLevel,
                               child: DefaultTextStyle(
                                 style: CupertinoTheme.of(context).textTheme.navLargeTitleTextStyle,
                                 maxLines: 1,
@@ -1854,7 +1861,7 @@ class _PersistentNavigationBar extends StatelessWidget {
     if (middle != null) {
       middle = DefaultTextStyle(
         style: CupertinoTheme.of(context).textTheme.navTitleTextStyle,
-        child: Semantics(header: true, child: middle),
+        child: Semantics(header: true, headingLevel: _headingLevel, child: middle),
       );
       // When the middle's visibility can change on the fly like with large title
       // slivers, wrap with animated opacity.
