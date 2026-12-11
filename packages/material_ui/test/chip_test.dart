@@ -5898,6 +5898,7 @@ void main() {
 
     final TestGesture gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await gesture.addPointer();
+    addTearDown(gesture.removePointer);
     await gesture.moveTo(tester.getCenter(find.byType(FilterChip)));
     await tester.pumpAndSettle();
     expect(getIconStyle(tester, avatarIcon)?.color, hoveredColor);
