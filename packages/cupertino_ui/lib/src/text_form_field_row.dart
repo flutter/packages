@@ -210,10 +210,6 @@ class CupertinoTextFormFieldRow extends FormField<String> {
                  focusNode: focusNode,
                  keyboardType: keyboardType,
                  decoration: decoration,
-                 // A plain field leaves its sides to the row, as on iOS. A decorated one keeps them.
-                 padding: decoration == null
-                     ? const EdgeInsets.symmetric(vertical: 7.0)
-                     : const EdgeInsets.all(7.0),
                  textInputAction: textInputAction,
                  style: style,
                  strutStyle: strutStyle,

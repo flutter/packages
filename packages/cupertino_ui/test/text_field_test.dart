@@ -10750,6 +10750,41 @@ void main() {
     final EditableText editableText = tester.widget(find.byType(EditableText));
     expect(editableText.enableInlinePrediction, true);
   });
+
+  testWidgets('A plain CupertinoTextField.borderless leaves its sides to its parent', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const CupertinoApp(
+        home: Center(child: CupertinoTextField.borderless(placeholder: 'Plain')),
+      ),
+    );
+
+    final Rect field = tester.getRect(find.byType(CupertinoTextField));
+    final Rect text = tester.getRect(find.byType(EditableText));
+    expect(text.left, field.left);
+    expect(text.right, field.right);
+  });
+
+  testWidgets('A decorated CupertinoTextField.borderless keeps its text off the decoration edges', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const CupertinoApp(
+        home: Center(
+          child: CupertinoTextField.borderless(
+            decoration: BoxDecoration(color: Color(0xFFE5E5EA)),
+            placeholder: 'Filled',
+          ),
+        ),
+      ),
+    );
+
+    final Rect field = tester.getRect(find.byType(CupertinoTextField));
+    final Rect text = tester.getRect(find.byType(EditableText));
+    expect(text.left - field.left, 7.0);
+    expect(field.right - text.right, 7.0);
+  });
 }
 
 void _expectNoCupertinoToolbar() {
