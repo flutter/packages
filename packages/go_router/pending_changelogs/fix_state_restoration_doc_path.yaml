@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes the `GoRoute` state restoration example in `state-restoration.md` to pass `path` to `GoRoute` instead of `MaterialPage`.
+version: patch
