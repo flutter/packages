@@ -26,7 +26,7 @@ void appMain() {
 void main() {
   // Set to use Android Photo Picker.
   // #docregion photo-picker-example
-  final ImagePickerPlatform imagePickerImplementation = ImagePickerPlatform.instance;
+  final ImagePickerPlatform? imagePickerImplementation = ImagePickerPlatform.instance;
   if (imagePickerImplementation is ImagePickerAndroid) {
     imagePickerImplementation.useAndroidPhotoPicker = true;
   }
@@ -69,7 +69,7 @@ class _MyHomePageState extends State<MyHomePage> {
   VideoPlayerController? _toBeDisposed;
   String? _retrieveDataError;
 
-  final ImagePickerPlatform _picker = ImagePickerPlatform.instance;
+  final ImagePickerPlatform _picker = ImagePickerPlatform.instance!;
   final TextEditingController maxWidthController = TextEditingController();
   final TextEditingController maxHeightController = TextEditingController();
   final TextEditingController qualityController = TextEditingController();
@@ -78,7 +78,15 @@ class _MyHomePageState extends State<MyHomePage> {
   Future<void> _playVideo(XFile? file) async {
     if (file != null && mounted) {
       await _disposeVideoController();
-      final controller = VideoPlayerController.file(File(file.path));
+      late final VideoPlayerController controller;
+      switch (file) {
+        case final ScopedStorageXFile file:
+          controller = VideoPlayerController.contentUri(Uri.parse(file.uri));
+        case final FileSystemXFile file:
+          controller = VideoPlayerController.file(File(file.path));
+        default:
+          throw ArgumentError('Unrecognized file type: $file');
+      }
       _controller = controller;
       await controller.setVolume(1.0);
       await controller.initialize();
@@ -101,11 +109,13 @@ class _MyHomePageState extends State<MyHomePage> {
       if (_isVideo) {
         final List<XFile> files;
         if (allowMultiple) {
-          files = await _picker.getMultiVideoWithOptions();
+          files = await _picker.pickMultiVideo();
         } else {
-          final XFile? file = await _picker.getVideo(
+          final XFile? file = await _picker.pickVideo(
             source: source,
-            maxDuration: const Duration(seconds: 10),
+            options: const VideoPickerOptions(
+              videoOptions: VideoOptions(maxDuration: Duration(seconds: 10)),
+            ),
           );
           files = <XFile>[if (file != null) file];
         }
@@ -116,8 +126,8 @@ class _MyHomePageState extends State<MyHomePage> {
         }
       } else if (allowMultiple) {
         await _displayPickImageDialog(context, true, (
-          double? maxWidth,
-          double? maxHeight,
+          int? maxWidth,
+          int? maxHeight,
           int? quality,
           int? limit,
         ) async {
@@ -128,14 +138,14 @@ class _MyHomePageState extends State<MyHomePage> {
               imageQuality: quality,
             );
             final List<XFile> pickedFileList = isMedia
-                ? await _picker.getMedia(
-                    options: MediaOptions(
+                ? await _picker.pickMedia(
+                    options: MediaPickerOptions(
                       allowMultiple: allowMultiple,
                       imageOptions: imageOptions,
                       limit: limit,
                     ),
                   )
-                : await _picker.getMultiImageWithOptions(
+                : await _picker.pickMultiImage(
                     options: MultiImagePickerOptions(imageOptions: imageOptions, limit: limit),
                   );
             if (pickedFileList.isNotEmpty && context.mounted) {
@@ -152,16 +162,16 @@ class _MyHomePageState extends State<MyHomePage> {
         });
       } else if (isMedia) {
         await _displayPickImageDialog(context, false, (
-          double? maxWidth,
-          double? maxHeight,
+          int? maxWidth,
+          int? maxHeight,
           int? quality,
           int? limit,
         ) async {
           try {
             final pickedFileList = <XFile>[];
             final XFile? media = _firstOrNull(
-              await _picker.getMedia(
-                options: MediaOptions(
+              await _picker.pickMedia(
+                options: MediaPickerOptions(
                   allowMultiple: allowMultiple,
                   imageOptions: ImageOptions(
                     maxWidth: maxWidth,
@@ -184,18 +194,20 @@ class _MyHomePageState extends State<MyHomePage> {
         });
       } else {
         await _displayPickImageDialog(context, false, (
-          double? maxWidth,
-          double? maxHeight,
+          int? maxWidth,
+          int? maxHeight,
           int? quality,
           int? limit,
         ) async {
           try {
-            final XFile? pickedFile = await _picker.getImageFromSource(
+            final XFile? pickedFile = await _picker.pickImage(
               source: source,
               options: ImagePickerOptions(
-                maxWidth: maxWidth,
-                maxHeight: maxHeight,
-                imageQuality: quality,
+                imageOptions: ImageOptions(
+                  maxWidth: maxWidth,
+                  maxHeight: maxHeight,
+                  imageQuality: quality,
+                ),
               ),
             );
             if (pickedFile != null && context.mounted) {
@@ -259,24 +271,43 @@ class _MyHomePageState extends State<MyHomePage> {
           key: UniqueKey(),
           itemBuilder: (BuildContext context, int index) {
             final XFile image = _mediaFileList![index];
-            final String? mime = lookupMimeType(_mediaFileList![index].path);
             return Column(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                Text(image.name, key: const Key('image_picker_example_picked_image_name')),
-                Semantics(
-                  label: 'image_picker_example_picked_image',
-                  child: mime == null || mime.startsWith('image/')
-                      ? Image.file(
-                          File(_mediaFileList![index].path),
-                          errorBuilder:
-                              (BuildContext context, Object error, StackTrace? stackTrace) {
-                                return const Center(
-                                  child: Text('This image type is not supported'),
-                                );
-                              },
-                        )
-                      : _buildInlineVideoPlayer(index),
+                FutureBuilder<String?>(
+                  future: image.name(),
+                  builder: (BuildContext context, AsyncSnapshot<String?> snapshot) {
+                    if (snapshot.connectionState == ConnectionState.done) {
+                      final String name = snapshot.data ?? image.uri;
+                      final String? mime = lookupMimeType(name);
+                      return Column(
+                        children: [
+                          Text(name, key: const Key('image_picker_example_picked_image_name')),
+                          Semantics(
+                            label: 'image_picker_example_picked_image',
+                            child: mime == null || mime.startsWith('image/')
+                                ? ImageBuilder(_mediaFileList![index])
+                                : _buildInlineVideoPlayer(index),
+                          ),
+                        ],
+                      );
+                    } else if (snapshot.hasError) {
+                      return Center(
+                        child: Column(
+                          mainAxisAlignment: .center,
+                          children: <Widget>[
+                            const Icon(Icons.error_outline, color: Colors.red, size: 60),
+                            Padding(
+                              padding: const .only(top: 16),
+                              child: Text('Error: ${snapshot.error}'),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+
+                    return const SizedBox.square(dimension: 60, child: CircularProgressIndicator());
+                  },
                 ),
               ],
             );
@@ -292,7 +323,15 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 
   Widget _buildInlineVideoPlayer(int index) {
-    final controller = VideoPlayerController.file(File(_mediaFileList![index].path));
+    late final VideoPlayerController controller;
+    switch (_mediaFileList![index]) {
+      case final ScopedStorageXFile file:
+        controller = VideoPlayerController.contentUri(Uri.parse(file.uri));
+      case final FileSystemXFile file:
+        controller = VideoPlayerController.file(File(file.path));
+      case final Object? file:
+        throw ArgumentError('Unrecognized file type: ${file.runtimeType}: $file');
+    }
     controller.setVolume(1.0);
     controller.initialize();
     controller.setLooping(true);
@@ -543,11 +582,11 @@ class _MyHomePageState extends State<MyHomePage> {
             TextButton(
               child: const Text('PICK'),
               onPressed: () {
-                final double? width = maxWidthController.text.isNotEmpty
-                    ? double.parse(maxWidthController.text)
+                final int? width = maxWidthController.text.isNotEmpty
+                    ? int.parse(maxWidthController.text)
                     : null;
-                final double? height = maxHeightController.text.isNotEmpty
-                    ? double.parse(maxHeightController.text)
+                final int? height = maxHeightController.text.isNotEmpty
+                    ? int.parse(maxHeightController.text)
                     : null;
                 final int? quality = qualityController.text.isNotEmpty
                     ? int.parse(qualityController.text)
@@ -568,7 +607,26 @@ class _MyHomePageState extends State<MyHomePage> {
   void _showPickedSnackBar(BuildContext context, List<XFile> files) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Picked: ${files.map((XFile it) => it.name).join(',')}'),
+        content: FutureBuilder<List<String?>>(
+          future: Future.wait(files.map((XFile file) => file.name())),
+          builder: (BuildContext context, AsyncSnapshot<List<String?>> snapshot) {
+            if (snapshot.hasData) {
+              return Text('Picked: ${snapshot.data!.whereType<String>().join(',')}');
+            } else if (snapshot.hasError) {
+              return Center(
+                child: Column(
+                  mainAxisAlignment: .center,
+                  children: <Widget>[
+                    const Icon(Icons.error_outline, color: Colors.red, size: 60),
+                    Padding(padding: const .only(top: 16), child: Text('Error: ${snapshot.error}')),
+                  ],
+                ),
+              );
+            }
+
+            return const SizedBox.square(dimension: 60, child: CircularProgressIndicator());
+          },
+        ),
         duration: const Duration(seconds: 2),
       ),
     );
@@ -576,7 +634,7 @@ class _MyHomePageState extends State<MyHomePage> {
 }
 
 typedef OnPickImageCallback =
-    void Function(double? maxWidth, double? maxHeight, int? quality, int? limit);
+    void Function(int? maxWidth, int? maxHeight, int? quality, int? limit);
 
 class AspectRatioVideo extends StatefulWidget {
   const AspectRatioVideo(this.controller, {super.key});
@@ -630,4 +688,58 @@ class AspectRatioVideoState extends State<AspectRatioVideo> {
 
 T? _firstOrNull<T>(List<T> list) {
   return list.isEmpty ? null : list.first;
+}
+
+/// Widget that builds an [Image] from an XFile.
+class ImageBuilder extends StatefulWidget {
+  /// Default Constructor.
+  const ImageBuilder(this.file, {super.key});
+
+  /// The selected file.
+  final XFile file;
+
+  @override
+  State<ImageBuilder> createState() => _ImageBuilderState();
+}
+
+class _ImageBuilderState extends State<ImageBuilder> {
+  late final Future<Image> getImageFuture;
+
+  Future<Image> _getImage() async {
+    if (widget.file case final FileSystemXFile file) {
+      return Image.file(File(file.path));
+    }
+
+    return Image.memory(await widget.file.readAsBytes());
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    getImageFuture = _getImage();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<Image>(
+      future: getImageFuture,
+      builder: (_, AsyncSnapshot<Image> snapshot) {
+        if (snapshot.hasData) {
+          return snapshot.data!;
+        } else if (snapshot.hasError) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: .center,
+              children: <Widget>[
+                const Icon(Icons.error_outline, color: Colors.red, size: 60),
+                Padding(padding: const .only(top: 16), child: Text('Error: ${snapshot.error}')),
+              ],
+            ),
+          );
+        }
+
+        return const SizedBox.square(dimension: 60, child: CircularProgressIndicator());
+      },
+    );
+  }
 }
