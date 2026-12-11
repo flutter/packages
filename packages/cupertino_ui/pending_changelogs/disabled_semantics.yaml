@@ -1,0 +1,4 @@
+changelog: |
+  - Fixes `CupertinoButton`, `CupertinoSegmentedControl`, and `CupertinoSlidingSegmentedControl` not reporting a disabled state to assistive technologies, and exposing a tap action while disabled.
+  - Fixes `CupertinoButton` remaining at its pressed opacity when disabled while pressed.
+version: patch
