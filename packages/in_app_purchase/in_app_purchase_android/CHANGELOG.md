@@ -1,3 +1,8 @@
+## 0.5.6
+
+* Limits reconnect attempts and backs off when a billing operation repeatedly
+  reports a disconnected service, so the operation can return an error.
+
 ## 0.5.5
 
 * Updates Google Play Billing Library from 8.0.0 to 9.1.0.

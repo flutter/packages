@@ -97,15 +97,21 @@ class BillingClientManager {
   // Initialized immediately in the constructor, so it's always safe to access.
   late Future<void> _readyFuture;
 
+  static const List<Duration> _disconnectRetryDelays = <Duration>[
+    Duration.zero,
+    Duration(milliseconds: 100),
+    Duration(milliseconds: 200),
+  ];
+
   /// Executes the given [action] with access to the underlying [BillingClient].
   ///
   /// If necessary, waits for the underlying [BillingClient] to connect.
-  /// If given [action] returns [BillingResponse.serviceDisconnected], it will
-  /// be transparently retried after the connection is restored. Because
-  /// of this, [action] may be called multiple times.
+  /// If [action] returns [BillingResponse.serviceDisconnected], the manager
+  /// reconnects and retries up to three times. The first retry is immediate.
+  /// Subsequent retries wait for increasing delays.
   ///
   /// A response with [BillingResponse.serviceDisconnected] may be returned
-  /// in case of [dispose] being called during the operation.
+  /// if retry attempts are exhausted or [dispose] is called during the operation.
   ///
   /// See [runWithClientNonRetryable] for operations that do not return
   /// a subclass of [HasBillingResponse].
@@ -114,13 +120,21 @@ class BillingClientManager {
   ) async {
     _debugAssertNotDisposed();
     await _readyFuture;
-    final R result = await action(client);
-    if (result.responseCode == BillingResponse.serviceDisconnected && !_isDisposed) {
+    R result = await action(client);
+    for (final Duration delay in _disconnectRetryDelays) {
+      if (result.responseCode != BillingResponse.serviceDisconnected || _isDisposed) {
+        break;
+      }
+      if (delay > Duration.zero) {
+        await Future<void>.delayed(delay);
+      }
       await _connect();
-      return runWithClient(action);
-    } else {
-      return result;
+      if (_isDisposed) {
+        break;
+      }
+      result = await action(client);
     }
+    return result;
   }
 
   /// Executes the given [action] with access to the underlying [BillingClient].

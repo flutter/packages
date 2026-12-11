@@ -19,6 +19,16 @@ void main() {
   late MockInAppPurchaseApi mockApi;
   late BillingClientManager manager;
 
+  BillingClientManager createManager() {
+    return BillingClientManager(
+      billingClientFactory:
+          (
+            PurchasesUpdatedListener listener,
+            UserSelectedAlternativeBillingListener? alternativeBillingListener,
+          ) => BillingClient(listener, alternativeBillingListener, api: mockApi),
+    );
+  }
+
   setUp(() {
     WidgetsFlutterBinding.ensureInitialized();
     mockApi = MockInAppPurchaseApi();
@@ -26,13 +36,7 @@ void main() {
       (_) async =>
           PlatformBillingResult(responseCode: PlatformBillingResponse.ok, debugMessage: ''),
     );
-    manager = BillingClientManager(
-      billingClientFactory:
-          (
-            PurchasesUpdatedListener listener,
-            UserSelectedAlternativeBillingListener? alternativeBillingListener,
-          ) => BillingClient(listener, alternativeBillingListener, api: mockApi),
-    );
+    manager = createManager();
   });
 
   group('BillingClientWrapper', () {
@@ -129,6 +133,50 @@ void main() {
       verify(mockApi.startConnection(any, any, any)).called(1);
       expect(timesCalled, equals(2));
       expect(result.responseCode, equals(BillingResponse.ok));
+    });
+
+    testWidgets('backs off and returns the last result after repeated disconnects', (tester) async {
+      manager = createManager();
+      clearInteractions(mockApi);
+      var attempts = 0;
+      final Future<BillingResultWrapper> operation = manager.runWithClient((BillingClient _) async {
+        attempts++;
+        return BillingResultWrapper(
+          responseCode: attempts <= 4 ? BillingResponse.serviceDisconnected : BillingResponse.ok,
+          debugMessage: 'Attempt $attempts',
+        );
+      });
+      await tester.pump();
+      expect(attempts, 2);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(attempts, 3);
+      await tester.pump(const Duration(milliseconds: 199));
+      expect(attempts, 3);
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(attempts, 4);
+      final BillingResultWrapper result = await operation;
+      expect(result.responseCode, BillingResponse.serviceDisconnected);
+      expect(result.debugMessage, 'Attempt 4');
+      verify(mockApi.startConnection(any, any, any)).called(3);
+    });
+
+    testWidgets('does not retry again after disposal during backoff', (tester) async {
+      manager = createManager();
+      clearInteractions(mockApi);
+      var attempts = 0;
+      final Future<BillingResultWrapper> operation = manager.runWithClient((BillingClient _) async {
+        attempts++;
+        return BillingResultWrapper(
+          responseCode: attempts <= 2 ? BillingResponse.serviceDisconnected : BillingResponse.ok,
+        );
+      });
+      await tester.pump();
+      expect(attempts, 2);
+      manager.dispose();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect((await operation).responseCode, BillingResponse.serviceDisconnected);
+      expect(attempts, 2);
+      verify(mockApi.startConnection(any, any, any)).called(1);
     });
 
     test('does not re-connect when disposed', () {
