@@ -114,7 +114,7 @@ Widget buildDropdownButton({
 /// Build a [DropdownButtonFormField] for testing.
 Widget buildDropdownButtonFormField({
   Key? buttonKey,
-  AutovalidateMode autovalidateMode = AutovalidateMode.disabled,
+  AutovalidateMode? autovalidateMode,
   int elevation = 8,
   String? initialValue = 'two',
   ValueChanged<String?>? onChanged,
@@ -123,7 +123,7 @@ Widget buildDropdownButtonFormField({
   Color? iconDisabledColor,
   Color? iconEnabledColor,
   double iconSize = 24.0,
-  bool isDense = false,
+  bool isDense = true,
   bool isExpanded = false,
   Widget? hint,
   Widget? disabledHint,
@@ -133,7 +133,7 @@ Widget buildDropdownButtonFormField({
   Color? dropdownColor,
   double? menuMaxHeight,
   List<String>? items = menuItems,
-  double? itemHeight = kMinInteractiveDimension,
+  double? itemHeight,
   List<Widget> Function(BuildContext)? selectedItemBuilder,
   AlignmentGeometry buttonAlignment = AlignmentDirectional.centerStart,
   EdgeInsetsGeometry? padding,
