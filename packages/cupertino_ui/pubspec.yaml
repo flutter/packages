@@ -27,6 +27,11 @@ dev_dependencies:
   material_ui: ^1.0.0
   path: ^1.9.1
 
+flutter:
+  shaders:
+    - lib/src/liquid_glass/shaders/interactive_indicator.frag
+    - lib/src/liquid_glass/shaders/lightweight_glass.frag
+
 topics:
   - ui
   - widgets
