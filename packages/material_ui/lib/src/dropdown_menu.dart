@@ -1016,61 +1016,53 @@ class _DropdownMenuState<T> extends State<DropdownMenu<T>> {
 
       final ButtonStyle? themeStyle = MenuButtonTheme.of(context).style;
 
-      final WidgetStateProperty<Color?>? effectiveForegroundColor =
-          entry.style?.foregroundColor ?? themeStyle?.foregroundColor;
-      final WidgetStateProperty<Color?>? effectiveIconColor =
-          entry.style?.iconColor ?? themeStyle?.iconColor;
-      final WidgetStateProperty<Color?>? effectiveOverlayColor =
-          entry.style?.overlayColor ?? themeStyle?.overlayColor;
-      final WidgetStateProperty<Color?>? effectiveBackgroundColor =
-          entry.style?.backgroundColor ?? themeStyle?.backgroundColor;
-
-      // Simulate the focused state because the text field should always be focused
-      // during traversal. Include potential MenuItemButton theme in the focus
-      // simulation for all colors in the theme.
-      final bool entryIsSelected = entry.enabled && i == focusedIndex;
+      // Simulate the focused and selected states because the text field should
+      // always be focused during traversal. Include potential MenuItemButton
+      // theme in the simulation for all colors in the theme.
+      final bool entryIsSelected = entry.enabled && widget.enabled && i == focusedIndex;
       if (entryIsSelected) {
+        const selectedStates = <WidgetState>{WidgetState.focused, WidgetState.selected};
         _highlightedItemStatesController?.dispose();
-        _highlightedItemStatesController = WidgetStatesController(<WidgetState>{
-          WidgetState.focused,
-        });
+        _highlightedItemStatesController = WidgetStatesController(selectedStates);
 
         // Query the Material 3 default style.
         // TODO(bleroux): replace once a standard way for accessing defaults will be defined.
         // See: https://github.com/flutter/flutter/issues/130135.
         final ButtonStyle defaultStyle = const MenuItemButton().defaultStyleOf(context);
 
-        Color? resolveFocusedColor(WidgetStateProperty<Color?>? colorStateProperty) {
-          return colorStateProperty?.resolve(<WidgetState>{WidgetState.focused});
+        Color? resolveSelectedColor(WidgetStateProperty<Color?>? colorStateProperty) {
+          return colorStateProperty?.resolve(selectedStates);
         }
 
-        final Color focusedForegroundColor = resolveFocusedColor(
-          effectiveForegroundColor ?? defaultStyle.foregroundColor!,
-        )!;
-        final Color focusedIconColor = resolveFocusedColor(
-          effectiveIconColor ?? defaultStyle.iconColor!,
-        )!;
-        final Color focusedOverlayColor = resolveFocusedColor(
-          effectiveOverlayColor ?? defaultStyle.overlayColor!,
-        )!;
-        // For the background color we can't rely on the default style which is transparent.
-        // Defaults to onSurface.withOpacity(0.12).
-        final Color focusedBackgroundColor =
-            resolveFocusedColor(effectiveBackgroundColor) ??
-            Theme.of(context).colorScheme.onSurface.withOpacity(0.12);
+        final Color selectedForegroundColor =
+            resolveSelectedColor(entry.style?.foregroundColor) ??
+            resolveSelectedColor(themeStyle?.foregroundColor) ??
+            resolveSelectedColor(defaultStyle.foregroundColor)!;
+        final Color selectedIconColor =
+            resolveSelectedColor(entry.style?.iconColor) ??
+            resolveSelectedColor(themeStyle?.iconColor) ??
+            resolveSelectedColor(defaultStyle.iconColor)!;
+        final Color selectedOverlayColor =
+            resolveSelectedColor(entry.style?.overlayColor) ??
+            resolveSelectedColor(themeStyle?.overlayColor) ??
+            resolveSelectedColor(defaultStyle.overlayColor)!;
+        final Color selectedBackgroundColor =
+            resolveSelectedColor(entry.style?.backgroundColor) ??
+            resolveSelectedColor(themeStyle?.backgroundColor) ??
+            resolveSelectedColor(defaultStyle.backgroundColor)!;
 
         effectiveStyle = effectiveStyle.copyWith(
-          backgroundColor: MaterialStatePropertyAll<Color>(focusedBackgroundColor),
-          foregroundColor: MaterialStatePropertyAll<Color>(focusedForegroundColor),
-          iconColor: MaterialStatePropertyAll<Color>(focusedIconColor),
-          overlayColor: MaterialStatePropertyAll<Color>(focusedOverlayColor),
+          backgroundColor: MaterialStatePropertyAll<Color>(selectedBackgroundColor),
+          foregroundColor: MaterialStatePropertyAll<Color>(selectedForegroundColor),
+          iconColor: MaterialStatePropertyAll<Color>(selectedIconColor),
+          overlayColor: MaterialStatePropertyAll<Color>(selectedOverlayColor),
         );
       } else {
         effectiveStyle = effectiveStyle.copyWith(
-          backgroundColor: effectiveBackgroundColor,
-          foregroundColor: effectiveForegroundColor,
-          iconColor: effectiveIconColor,
-          overlayColor: effectiveOverlayColor,
+          backgroundColor: entry.style?.backgroundColor ?? themeStyle?.backgroundColor,
+          foregroundColor: entry.style?.foregroundColor ?? themeStyle?.foregroundColor,
+          iconColor: entry.style?.iconColor ?? themeStyle?.iconColor,
+          overlayColor: entry.style?.overlayColor ?? themeStyle?.overlayColor,
         );
       }
 

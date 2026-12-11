@@ -1,0 +1,3 @@
+changelog: |
+  - Adds `WidgetState.selected` default colors to Material 3 menu buttons (`secondaryContainer` background and `onSecondaryContainer` foreground and icon) and updates `DropdownMenu` to use them for the selected item instead of `onSurface` at 12% opacity.
+version: patch

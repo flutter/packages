@@ -64,7 +64,17 @@ class _MenuButtonDefaultsM3 extends ButtonStyle {
 
   @override
   WidgetStateProperty<Color?>? get backgroundColor {
-    return ButtonStyleButton.allOrNull<Color>(Colors.transparent);
+    return WidgetStateProperty.resolveWith((Set<WidgetState> states) {
+      // Keep disabled selected items transparent rather than using the disabled
+      // selected container token (onSurface at 0.38).
+      if (states.contains(WidgetState.disabled)) {
+        return Colors.transparent;
+      }
+      if (states.contains(WidgetState.selected)) {
+        return _colors.secondaryContainer;
+      }
+      return Colors.transparent;
+    });
   }
 
   // No default shadow color
@@ -79,6 +89,21 @@ class _MenuButtonDefaultsM3 extends ButtonStyle {
   @override
   WidgetStateProperty<Color?>? get foregroundColor {
     return WidgetStateProperty.resolveWith((Set<WidgetState> states) {
+      if (states.contains(WidgetState.selected)) {
+        if (states.contains(WidgetState.disabled)) {
+          return _colors.onSurface.withOpacity(0.38);
+        }
+        if (states.contains(WidgetState.pressed)) {
+          return _colors.onSecondaryContainer;
+        }
+        if (states.contains(WidgetState.hovered)) {
+          return _colors.onSecondaryContainer;
+        }
+        if (states.contains(WidgetState.focused)) {
+          return _colors.onSecondaryContainer;
+        }
+        return _colors.onSecondaryContainer;
+      }
       if (states.contains(WidgetState.disabled)) {
         return _colors.onSurface.withOpacity(0.38);
       }
@@ -98,6 +123,15 @@ class _MenuButtonDefaultsM3 extends ButtonStyle {
   @override
   WidgetStateProperty<Color?>? get iconColor {
     return WidgetStateProperty.resolveWith((Set<WidgetState> states) {
+      if (states.contains(WidgetState.selected)) {
+        if (states.contains(WidgetState.disabled)) {
+          return _colors.onSurface.withOpacity(0.38);
+        }
+        // Use the selected leading icon color across interactive states because
+        // the selected hover/focus/pressed icon tokens map to onSurface, which
+        // drops below 3:1 contrast against secondaryContainer at high contrast.
+        return _colors.onSecondaryContainer;
+      }
       if (states.contains(WidgetState.disabled)) {
         return _colors.onSurface.withOpacity(0.38);
       }
@@ -137,6 +171,18 @@ class _MenuButtonDefaultsM3 extends ButtonStyle {
   @override
   WidgetStateProperty<Color?>? get overlayColor {
     return WidgetStateProperty.resolveWith((Set<WidgetState> states) {
+      if (states.contains(WidgetState.selected)) {
+        if (states.contains(WidgetState.pressed)) {
+          return _colors.onSurface.withOpacity(0.1);
+        }
+        if (states.contains(WidgetState.hovered)) {
+          return _colors.onSurface.withOpacity(0.08);
+        }
+        if (states.contains(WidgetState.focused)) {
+          return _colors.onSurface.withOpacity(0.1);
+        }
+        return Colors.transparent;
+      }
       if (states.contains(WidgetState.pressed)) {
         return _colors.onSurface.withOpacity(0.1);
       }
