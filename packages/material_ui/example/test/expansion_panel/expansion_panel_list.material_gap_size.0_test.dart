@@ -16,6 +16,12 @@ void main() {
       await tester.tap(find.text('Panel A'));
       await tester.pumpAndSettle();
 
+      // Panel A expanded and still has a divider below it.
+      expect(
+        tester.widget<ExpandIcon>(find.byType(ExpandIcon).first).isExpanded,
+        true,
+      );
+
       final Card card = tester.widget(find.byType(Card));
       expect(card.clipBehavior, Clip.antiAlias);
 
@@ -24,7 +30,17 @@ void main() {
       );
       expect(mergeableMaterial.elevation, 0);
       expect(mergeableMaterial.children.whereType<MaterialGap>(), isEmpty);
-      expect(mergeableMaterial.hasDividers, true);
+
+      final AnimatedContainer panelA = tester.widget(
+        find
+            .descendant(
+              of: find.byType(MergeableMaterial),
+              matching: find.byType(AnimatedContainer),
+            )
+            .first,
+      );
+      final border = (panelA.decoration! as BoxDecoration).border! as Border;
+      expect(border.bottom.style, BorderStyle.solid);
     },
   );
 }
