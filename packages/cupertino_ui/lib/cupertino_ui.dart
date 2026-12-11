@@ -19,7 +19,6 @@
 ///    for a catalog of all Cupertino widgets.
 ///  * [flutter.dev/widgets](https://docs.flutter.dev/ui/widgets)
 ///    for a catalog of commonly-used Flutter widgets.
-/// @docImport 'package:intl/intl.dart';
 library cupertino_ui;
 
 export 'package:flutter/widgets.dart';

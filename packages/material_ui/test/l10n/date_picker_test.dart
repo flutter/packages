@@ -3,7 +3,8 @@
 // found in the LICENSE file.
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/intl.dart' as intl;
+import 'package:intl4x/locale.dart' as intl_locale;
+import 'package:intl4x/number_format.dart' as intl_number;
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -18,7 +19,10 @@ void main() {
   });
 
   group(CalendarDatePicker, () {
-    final arabicNumbers = intl.NumberFormat('0', 'ar');
+    final arabicNumbers = intl_number.NumberFormat(
+      locale: intl_locale.Locale.parse('ar'),
+      useGrouping: intl_number.Grouping.never,
+    );
     final testLocales = <Locale, Map<String, dynamic>>{
       // Tests the default.
       const Locale('en', 'US'): <String, dynamic>{
