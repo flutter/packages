@@ -12,4 +12,10 @@ abstract final class FormMetrics {
 
   /// The space between a form row's prefix and its child.
   static const double prefixGap = 8.0;
+
+  /// A form row's minimum height.
+  static const double rowMinHeight = 44.0;
+
+  /// The space above and below a form row's text.
+  static const double rowTextPadding = 11.0;
 }

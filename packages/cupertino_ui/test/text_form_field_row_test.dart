@@ -713,4 +713,36 @@ void main() {
       8.0,
     );
   });
+
+  testWidgets('Gives its text 11 above and below, as iOS rows do', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: ListView(children: <Widget>[CupertinoTextFormFieldRow(placeholder: 'Email')]),
+      ),
+    );
+
+    final Rect field = tester.getRect(find.byType(CupertinoTextField));
+    final Rect text = tester.getRect(find.byType(EditableText));
+    expect(text.top - field.top, 11.0);
+    expect(field.bottom - text.bottom, 11.0);
+  });
+
+  testWidgets("Keeps its field's own padding when given its own row padding", (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: ListView(
+          children: <Widget>[
+            CupertinoTextFormFieldRow(padding: EdgeInsets.zero, placeholder: 'Email'),
+          ],
+        ),
+      ),
+    );
+
+    final Rect field = tester.getRect(find.byType(CupertinoTextField));
+    final Rect text = tester.getRect(find.byType(EditableText));
+    expect(text.top - field.top, 7.0);
+    expect(field.bottom - text.bottom, 7.0);
+  });
 }

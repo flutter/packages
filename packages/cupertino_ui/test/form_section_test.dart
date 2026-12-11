@@ -195,7 +195,7 @@ void main() {
 
     expect(
       tester.getTopLeft(find.byWidget(footer)),
-      offsetMoreOrLessEquals(const Offset(20, 65), epsilon: 1),
+      offsetMoreOrLessEquals(const Offset(20, 66), epsilon: 1),
     );
   });
 

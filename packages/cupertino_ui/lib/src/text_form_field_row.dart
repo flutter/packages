@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart';
 
 import 'adaptive_text_selection_toolbar.dart';
 import 'colors.dart';
+import 'form_metrics.dart';
 import 'form_row.dart';
 import 'text_field.dart';
 
@@ -210,6 +211,10 @@ class CupertinoTextFormFieldRow extends FormField<String> {
                  focusNode: focusNode,
                  keyboardType: keyboardType,
                  decoration: decoration,
+                 // In a standard row, a plain field's text gets the row's text spacing, as on iOS.
+                 padding: padding == null && decoration == null
+                     ? const EdgeInsets.symmetric(vertical: FormMetrics.rowTextPadding)
+                     : null,
                  textInputAction: textInputAction,
                  style: style,
                  strutStyle: strutStyle,
@@ -271,7 +276,8 @@ class CupertinoTextFormFieldRow extends FormField<String> {
   ///
   /// The [padding] widget is passed to [CupertinoFormRow]. If the [padding]
   /// parameter is null, [CupertinoFormRow] constructs its own default
-  /// padding, which is the standard form row padding in iOS.
+  /// padding, which is the standard form row padding in iOS, and the field
+  /// spaces its text as iOS rows do.
   ///
   /// If no edge insets are intended, explicitly pass [EdgeInsets.zero] to
   /// [padding].
