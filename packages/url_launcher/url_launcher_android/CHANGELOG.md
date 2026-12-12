@@ -1,3 +1,7 @@
+## 6.3.36
+
+* Removes the `package` attribute from the Android manifest to fix a build warning with newer Android Gradle Plugin versions.
+
 ## 6.3.35
 
 * Converts native implementation code to Kotlin.

@@ -1,3 +1,7 @@
+## 2.5.6
+
+* Removes the `package` attribute from the Android manifest to fix a build warning with newer Android Gradle Plugin versions.
+
 ## 2.5.5
 
 * Updates Pigeon to 30.0.1 to support multi-engine registration and deregistration.
