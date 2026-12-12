@@ -1,3 +1,8 @@
+## 0.8.13+17
+
+* Fixes picking methods never completing when the photo picker is swiped away
+  while it is still opening.
+
 ## 0.8.13+16
 
 * Returns an `invalid_image` error instead of an empty or missing file when a picked image cannot be saved.

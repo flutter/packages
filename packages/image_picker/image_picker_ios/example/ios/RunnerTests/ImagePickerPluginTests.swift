@@ -1071,4 +1071,92 @@ struct ImagePickerPluginTests {
         with: SourceSpecification(type: .gallery, camera: .rear), context: context)
     }
   }
+
+  @Test func launchPHPickerObservesPickerDismissal() {
+    let picker = PHPickerViewController(configuration: PHPickerConfiguration())
+    let creator = RecordingPHPickerCreator()
+    creator.picker = picker
+    let plugin = ImagePickerPlugin(
+      viewProvider: StubViewProvider(viewController: UIViewController()))
+    plugin.phPickerCreator = creator
+    plugin.pickMultiImage(
+      maxSize: MaxSize(), imageQuality: nil, requestFullMetadata: false, limit: nil
+    ) { _ in }
+    #expect(picker.view.subviews.contains { $0 is PickerDismissalObserverView })
+  }
+
+  @Test func phPickerRemovedFromWindowWithoutResultSendsEmptyPathList() async {
+    let plugin = ImagePickerPlugin(viewProvider: StubViewProvider())
+    let picker = PHPickerViewController(configuration: PHPickerConfiguration())
+    let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 480))
+    await confirmation("dismissed") { confirmed in
+      let context = ImagePickerMethodCallContext { result, error in
+        #expect(result == [])
+        #expect(error == nil)
+        confirmed()
+      }
+      plugin.callContext = context
+      plugin.observeDismissal(of: picker, for: context)
+      // Simulates the picker being swiped away while it is still animating in, when
+      // no delegate method is called.
+      window.addSubview(picker.view)
+      picker.view.removeFromSuperview()
+    }
+    #expect(plugin.callContext == nil)
+  }
+
+  @Test func phPickerRemovedFromWindowAfterResultDoesNotSendEmptyPathList() async {
+    let plugin = ImagePickerPlugin(viewProvider: StubViewProvider())
+    let picker = PHPickerViewController(configuration: PHPickerConfiguration())
+    let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 480))
+    await confirmation("no empty result", expectedCount: 0) { confirmed in
+      let context = ImagePickerMethodCallContext { _, _ in confirmed() }
+      plugin.callContext = context
+      plugin.observeDismissal(of: picker, for: context)
+      window.addSubview(picker.view)
+      // The picker reported a result, so the files are still being copied when its
+      // view leaves the window.
+      plugin.dismissPickerWithResult(picker)
+      picker.view.removeFromSuperview()
+    }
+    #expect(plugin.callContext != nil)
+  }
+
+  @Test func phPickerRemovedFromWindowDoesNotAnswerALaterCall() async {
+    let plugin = ImagePickerPlugin(viewProvider: StubViewProvider())
+    let picker = PHPickerViewController(configuration: PHPickerConfiguration())
+    let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 480))
+    await confirmation("no result for the later call", expectedCount: 0) { confirmed in
+      let firstContext = ImagePickerMethodCallContext { _, _ in }
+      plugin.callContext = firstContext
+      plugin.observeDismissal(of: picker, for: firstContext)
+      window.addSubview(picker.view)
+      let laterContext = ImagePickerMethodCallContext { _, _ in confirmed() }
+      plugin.callContext = laterContext
+      picker.view.removeFromSuperview()
+    }
+    #expect(plugin.callContext != nil)
+  }
+
+  @Test func pickerDismissalObserverIgnoresRemovalBeforeBeingInWindow() {
+    let container = UIView()
+    let observer = PickerDismissalObserverView()
+    var removalCount = 0
+    observer.onRemovedFromWindow = { removalCount += 1 }
+    container.addSubview(observer)
+    observer.removeFromSuperview()
+    #expect(removalCount == 0)
+  }
+
+  @Test func pickerDismissalObserverReportsRemovalOnce() {
+    let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 480))
+    let observer = PickerDismissalObserverView()
+    var removalCount = 0
+    observer.onRemovedFromWindow = { removalCount += 1 }
+    window.addSubview(observer)
+    observer.removeFromSuperview()
+    window.addSubview(observer)
+    observer.removeFromSuperview()
+    #expect(removalCount == 1)
+  }
 }
