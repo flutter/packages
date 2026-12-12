@@ -1,5 +1,9 @@
-## NEXT
+## 0.4.18
 
+* Adds support for StoreKit 2 monthly billing plans with a 12-month commitment.
+  `SK2SubscriptionInfo.pricingTerms` reports the billing plans available in the
+  customer's storefront, and `Sk2PurchaseParam.billingPlanType` selects one for
+  a purchase.
 * Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
 
 ## 0.4.17
