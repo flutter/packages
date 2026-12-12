@@ -68,9 +68,11 @@ final GoRouter router = GoRouter(
 ```
 
 Each time the `Listenable` notifies its listeners, GoRouter processes the
-current location again, as if the app had navigated to it. This runs `onEnter`,
-the top-level `redirect` and any route-level `GoRoute.redirect` callbacks, so
-the app moves to wherever they now point. In the example above, calling
+current location again, as if the app had navigated to it. `onEnter` runs
+first. If it allows the navigation, the top-level `redirect` and the
+route-level `redirect` callbacks run next (on any route that has one, including
+`ShellRoute` and `StatefulShellRoute`), and the app moves to wherever they now
+point. If `onEnter` returns `Block`, none of the redirects run. In the example above, calling
 `authState.signOut()` sends the user to `/signin`, and calling
 `authState.signIn()` on the sign-in screen sends them to `/`.
 
@@ -82,8 +84,13 @@ Things to keep in mind:
   `notifyListeners()` for each event.
 - GoRouter only adds and removes its own listener. It does not dispose the
   `Listenable`, so dispose it yourself if needed.
-- Notifying does not rebuild your pages unless the resolved location changes.
-  If nothing redirects, the user stays where they are.
+- If nothing redirects and the declarative route configuration is unchanged,
+  the user stays where they are and GoRouter skips the update. Pages can still
+  rebuild in some cases, for example when routes were pushed imperatively on
+  top (the refresh is evaluated against the underlying declarative location),
+  or when an `extra` that is not JSON-serializable was passed without an
+  `extraCodec`.
+- Calling `GoRouter.refresh()` triggers the same re-evaluation manually.
 
 See the [redirection example](https://github.com/flutter/packages/blob/main/packages/go_router/example/lib/redirection.dart)
 for a complete app.

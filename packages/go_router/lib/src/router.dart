@@ -158,9 +158,11 @@ class RoutingConfig {
 ///
 /// To re-run redirects when app state changes without a navigation, such as
 /// when the user signs out, pass a `refreshListenable`. Each time it notifies
-/// its listeners, the current location is processed again, so [RoutingConfig.onEnter],
-/// [RoutingConfig.redirect] and [GoRoute.redirect] are called again. GoRouter does not
-/// dispose the `refreshListenable`. See
+/// its listeners, the current location is processed again: [RoutingConfig.onEnter]
+/// is called, and if it allows the navigation, [RoutingConfig.redirect] and
+/// [RouteBase.redirect] are called again. GoRouter does not dispose the
+/// `refreshListenable`. Calling [refresh] triggers the same re-evaluation
+/// manually. See
 /// [Redirection](https://pub.dev/documentation/go_router/latest/topics/Redirection-topic.html)
 /// for an example.
 ///
@@ -195,6 +197,13 @@ class GoRouter implements RouterConfig<RouteMatchList> {
   /// and an error page builder.
   ///
   /// The `routes` must not be null and must contain an [GoRouter] to match `/`.
+  ///
+  /// {@template go_router.GoRouter.refreshListenable}
+  /// If `refreshListenable` is provided, GoRouter processes the current location
+  /// again each time it notifies its listeners, so `onEnter` and the redirect
+  /// callbacks run again. GoRouter does not dispose it. See also [refresh],
+  /// which triggers the same re-evaluation manually.
+  /// {@endtemplate}
   factory GoRouter({
     required List<RouteBase> routes,
     OnEnter? onEnter,
@@ -244,6 +253,8 @@ class GoRouter implements RouterConfig<RouteMatchList> {
   /// Creates a [GoRouter] with a dynamic [RoutingConfig].
   ///
   /// See [routing_config.dart](https://github.com/flutter/packages/blob/main/packages/go_router/example/lib/routing_config.dart).
+  ///
+  /// {@macro go_router.GoRouter.refreshListenable}
   GoRouter.routingConfig({
     required this._routingConfig,
     Codec<Object?, Object?>? extraCodec,
