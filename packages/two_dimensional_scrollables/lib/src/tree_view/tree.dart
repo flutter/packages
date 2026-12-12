@@ -769,6 +769,7 @@ class _TreeViewState<T> extends State<TreeView<T>>
       rowDepths: _rowDepths,
       indentation: widget.indentation.value,
       alignment: widget.alignment,
+      vsync: this,
     );
   }
 
@@ -986,6 +987,7 @@ class _TreeView extends TwoDimensionalScrollView {
     required this.rowDepths,
     required this.indentation,
     required this.alignment,
+    this.vsync,
   }) : assert(verticalDetails.direction == AxisDirection.down),
        assert(horizontalDetails.direction == AxisDirection.right);
 
@@ -993,6 +995,7 @@ class _TreeView extends TwoDimensionalScrollView {
   final Map<int, int> rowDepths;
   final double indentation;
   final AlignmentGeometry alignment;
+  final TickerProvider? vsync;
 
   @override
   TreeViewport buildViewport(
@@ -1012,6 +1015,7 @@ class _TreeView extends TwoDimensionalScrollView {
       rowDepths: rowDepths,
       indentation: indentation,
       alignment: alignment,
+      vsync: vsync,
     );
   }
 }
@@ -1034,6 +1038,7 @@ class TreeViewport extends TwoDimensionalViewport {
     required this.rowDepths,
     required this.indentation,
     this.alignment = Alignment.topLeft,
+    this.vsync,
   }) : assert(
          verticalAxisDirection == AxisDirection.down &&
              horizontalAxisDirection == AxisDirection.right,
@@ -1061,6 +1066,10 @@ class TreeViewport extends TwoDimensionalViewport {
   /// The alignment of the tree within the viewport when there is extra space.
   final AlignmentGeometry alignment;
 
+  /// The [TickerProvider] used to drive interactive [TreeRowDecoration] state
+  /// transition animations.
+  final TickerProvider? vsync;
+
   @override
   RenderTreeViewport createRenderObject(BuildContext context) {
     return RenderTreeViewport(
@@ -1077,7 +1086,8 @@ class TreeViewport extends TwoDimensionalViewport {
       childManager: context as TwoDimensionalChildManager,
       alignment: alignment,
       textDirection: Directionality.maybeOf(context),
-    );
+      vsync: vsync ?? Scrollable.maybeOf(context),
+    )..tickerModeNotifier = TickerMode.getValuesNotifier(context);
   }
 
   @override
@@ -1094,6 +1104,8 @@ class TreeViewport extends TwoDimensionalViewport {
       ..clipBehavior = clipBehavior
       ..delegate = delegate as TreeRowDelegateMixin
       ..alignment = alignment
-      ..textDirection = Directionality.maybeOf(context);
+      ..textDirection = Directionality.maybeOf(context)
+      ..vsync = vsync ?? Scrollable.maybeOf(context)
+      ..tickerModeNotifier = TickerMode.getValuesNotifier(context);
   }
 }

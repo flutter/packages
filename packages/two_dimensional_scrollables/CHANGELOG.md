@@ -1,3 +1,7 @@
+## 0.6.0
+
+* Adds interactive `WidgetState` (`hovered`, `pressed`) and state transition animation (`animationStyle`) support to `SpanDecoration` (`TableSpanDecoration` and `TreeRowDecoration`) and `SpanBorder` (`TableSpanBorder` and `TreeRowBorder`).
+
 ## 0.5.8
 
 * Migrates examples and tests to `material_ui`.

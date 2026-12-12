@@ -5,11 +5,10 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../common/span_state.dart';
 import 'tree_core.dart';
 import 'tree_delegate.dart';
 import 'tree_span.dart';
@@ -40,6 +39,7 @@ class RenderTreeViewport extends RenderTwoDimensionalViewport {
     super.clipBehavior,
     this._alignment = Alignment.topLeft,
     this._textDirection,
+    TickerProvider? vsync,
   }) : _indentation = indentation,
        assert(indentation >= 0),
        assert(
@@ -47,7 +47,36 @@ class RenderTreeViewport extends RenderTwoDimensionalViewport {
              horizontalAxisDirection == AxisDirection.right,
        ),
        // This is fixed as there is currently only one traversal pattern, https://github.com/flutter/flutter/issues/148357
-       super(mainAxis: Axis.vertical);
+       super(mainAxis: Axis.vertical) {
+    _spanHost = SpanInteractionHost(onNeedsPaint: markNeedsPaint, vsync: vsync);
+  }
+
+  late final SpanInteractionHost _spanHost;
+
+  /// The [TickerProvider] used to drive interactive [TreeRowDecoration] state
+  /// transition animations.
+  TickerProvider? get vsync => _spanHost.vsync;
+  set vsync(TickerProvider? value) {
+    _spanHost.vsync = value;
+  }
+
+  /// Internal fallback [TickerModeData] notifier when [vsync] is null.
+  @internal
+  set tickerModeNotifier(ValueListenable<TickerModeData>? value) {
+    _spanHost.tickerModeNotifier = value;
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _spanHost.attach();
+  }
+
+  @override
+  void detach() {
+    _spanHost.detach();
+    super.detach();
+  }
 
   @override
   TreeRowDelegateMixin get delegate => super.delegate as TreeRowDelegateMixin;
@@ -216,6 +245,7 @@ class RenderTreeViewport extends RenderTwoDimensionalViewport {
     for (final _Span span in _rowMetrics.values) {
       span.dispose();
     }
+    _spanHost.dispose();
     super.dispose();
   }
 
@@ -267,7 +297,7 @@ class RenderTreeViewport extends RenderTwoDimensionalViewport {
       final TreeRow configuration = needsDelegateRebuild
           ? delegate.buildRow(TreeVicinity(depth: _rowDepths[row]!, row: row))
           : span!.configuration;
-      span ??= _Span();
+      span ??= _Span(host: _spanHost);
       final double extent = configuration.extent.calculateExtent(
         TreeRowExtentDelegate(
           viewportExtent: viewportDimension.height,
@@ -551,8 +581,8 @@ class RenderTreeViewport extends RenderTwoDimensionalViewport {
     required int trailingRow,
   }) {
     // Row decorations
-    final foregroundRows = <Rect, TreeRowDecoration>{};
-    final backgroundRows = <Rect, TreeRowDecoration>{};
+    final foregroundRows = <Rect, ({TreeRowDecoration decoration, _Span span})>{};
+    final backgroundRows = <Rect, ({TreeRowDecoration decoration, _Span span})>{};
 
     var currentRow = leadingRow;
     while (currentRow <= trailingRow) {
@@ -581,26 +611,42 @@ class RenderTreeViewport extends RenderTwoDimensionalViewport {
 
         if (configuration.backgroundDecoration != null) {
           final Rect rect = getRowRect(configuration.backgroundDecoration!.consumeSpanPadding);
-          backgroundRows[rect] = configuration.backgroundDecoration!;
+          backgroundRows[rect] = (decoration: configuration.backgroundDecoration!, span: rowSpan);
         }
         if (configuration.foregroundDecoration != null) {
           final Rect rect = getRowRect(configuration.foregroundDecoration!.consumeSpanPadding);
-          foregroundRows[rect] = configuration.foregroundDecoration!;
+          foregroundRows[rect] = (decoration: configuration.foregroundDecoration!, span: rowSpan);
         }
       }
       currentRow++;
     }
 
-    // Get to painting.
-    // Background decorations first.
-    backgroundRows.forEach((Rect rect, TreeRowDecoration decoration) {
-      final paintingDetails = TreeRowDecorationPaintDetails(
+    TreeRowDecorationPaintDetails createPaintDetails(
+      Rect rect,
+      TreeRowDecoration decoration,
+      _Span span, {
+      required bool isForeground,
+    }) {
+      return TreeRowDecorationPaintDetails(
         canvas: context.canvas,
         rect: rect,
         axisDirection: horizontalAxisDirection,
         crossAxisDirection: verticalAxisDirection,
+        states: span.states,
+        previousStates: span.previousStatesFor(isForeground: isForeground),
+        stateAnimationProgress: span.stateAnimationProgressFor(
+          decoration,
+          isForeground: isForeground,
+        ),
       );
-      decoration.paint(paintingDetails);
+    }
+
+    // Get to painting.
+    // Background decorations first.
+    backgroundRows.forEach((Rect rect, ({TreeRowDecoration decoration, _Span span}) entry) {
+      entry.decoration.paint(
+        createPaintDetails(rect, entry.decoration, entry.span, isForeground: false),
+      );
     });
     // Child nodes.
     for (var row = leadingRow; row <= trailingRow; row++) {
@@ -611,122 +657,34 @@ class RenderTreeViewport extends RenderTwoDimensionalViewport {
       }
     }
     // Foreground decorations.
-    foregroundRows.forEach((Rect rect, TreeRowDecoration decoration) {
-      final paintingDetails = TreeRowDecorationPaintDetails(
-        canvas: context.canvas,
-        rect: rect,
-        axisDirection: horizontalAxisDirection,
-        crossAxisDirection: verticalAxisDirection,
+    foregroundRows.forEach((Rect rect, ({TreeRowDecoration decoration, _Span span}) entry) {
+      entry.decoration.paint(
+        createPaintDetails(rect, entry.decoration, entry.span, isForeground: true),
       );
-      decoration.paint(paintingDetails);
     });
   }
 }
 
-class _Span with Diagnosticable implements HitTestTarget, MouseTrackerAnnotation {
-  double get leadingOffset => _leadingOffset;
-  late double _leadingOffset;
-
-  double get extent => _extent;
-  late double _extent;
-
-  TreeRow get configuration => _configuration!;
-  TreeRow? _configuration;
+class _Span extends SpanState<TreeRow> {
+  _Span({super.host});
 
   double get animationOffset => _animationOffset;
-  late double _animationOffset;
+  double _animationOffset = 0.0;
 
-  double get trailingOffset {
-    return leadingOffset + extent + configuration.padding.leading + configuration.padding.trailing;
-  }
-
-  // ---- Span Management ----
-
+  @override
   void update({
     required TreeRow configuration,
     required double leadingOffset,
     required double extent,
-    required double animationOffset,
+    double animationOffset = 0.0,
   }) {
-    _leadingOffset = leadingOffset;
-    _extent = extent;
     _animationOffset = animationOffset;
-    if (configuration == _configuration) {
-      return;
-    }
-    _configuration = configuration;
-    // Only sync recognizers if they are in use already.
-    if (_recognizers != null) {
-      _syncRecognizers();
-    }
+    super.update(configuration: configuration, leadingOffset: leadingOffset, extent: extent);
   }
 
-  void dispose() {
-    _disposeRecognizers();
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(DoubleProperty('animationOffset', _animationOffset));
   }
-
-  // ---- Recognizers management ----
-
-  Map<Type, GestureRecognizer>? _recognizers;
-
-  void _syncRecognizers() {
-    if (configuration.recognizerFactories.isEmpty) {
-      _disposeRecognizers();
-      return;
-    }
-    final newRecognizers = <Type, GestureRecognizer>{};
-    for (final Type type in configuration.recognizerFactories.keys) {
-      assert(!newRecognizers.containsKey(type));
-      newRecognizers[type] =
-          _recognizers?.remove(type) ?? configuration.recognizerFactories[type]!.constructor();
-      assert(
-        newRecognizers[type].runtimeType == type,
-        'GestureRecognizerFactory of type $type created a GestureRecognizer of '
-        'type ${newRecognizers[type].runtimeType}. The '
-        'GestureRecognizerFactory must be specialized with the type of the '
-        'class that it returns from its constructor method.',
-      );
-      configuration.recognizerFactories[type]!.initializer(newRecognizers[type]!);
-    }
-    _disposeRecognizers(); // only disposes the ones that where not re-used above.
-    _recognizers = newRecognizers;
-  }
-
-  void _disposeRecognizers() {
-    if (_recognizers != null) {
-      for (final GestureRecognizer recognizer in _recognizers!.values) {
-        recognizer.dispose();
-      }
-      _recognizers = null;
-    }
-  }
-
-  // ---- HitTestTarget ----
-
-  @override
-  void handleEvent(PointerEvent event, HitTestEntry entry) {
-    if (event is PointerDownEvent && configuration.recognizerFactories.isNotEmpty) {
-      if (_recognizers == null) {
-        _syncRecognizers();
-      }
-      assert(_recognizers != null);
-      for (final GestureRecognizer recognizer in _recognizers!.values) {
-        recognizer.addPointer(event);
-      }
-    }
-  }
-
-  // ---- MouseTrackerAnnotation ----
-
-  @override
-  MouseCursor get cursor => configuration.cursor;
-
-  @override
-  PointerEnterEventListener? get onEnter => configuration.onEnter;
-
-  @override
-  PointerExitEventListener? get onExit => configuration.onExit;
-
-  @override
-  bool get validForMouseTracker => true;
 }
