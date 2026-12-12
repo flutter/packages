@@ -39,11 +39,11 @@ To redirect to a named route, use the `namedLocation` API:
 
 ```dart
 redirect: (BuildContext context, GoRouterState state) {
-  if (AuthState.of(context).isSignedIn) {
-    return context.namedLocation('signIn');
-  } else {
-    return null;
-  }   
+  final String signIn = context.namedLocation('signIn');
+  if (!AuthState.of(context).isSignedIn && state.uri.path != signIn) {
+    return signIn;
+  }
+  return null;
 },
 ```
 
