@@ -30,10 +30,10 @@ final class MockCamera: NSObject, Camera {
   var setJpegImageQualityStub: ((Int64) -> Void)?
   var isZeroShutterLagSupportedStub: (() -> Bool)?
   var setZeroShutterLagEnabledStub: ((Bool) -> Void)?
-  var setExposureModeStub: ((PlatformExposureMode) -> Void)?
-  var setExposureOffsetStub: ((Double) -> Void)?
+  var setExposureModeStub: ((PlatformExposureMode) throws -> Void)?
+  var setExposureOffsetStub: ((Double) throws -> Void)?
   var setExposurePointStub: ((PlatformPoint?, @escaping (Result<Void, any Error>) -> Void) -> Void)?
-  var setFocusModeStub: ((PlatformFocusMode) -> Void)?
+  var setFocusModeStub: ((PlatformFocusMode) throws -> Void)?
   var setFocusPointStub: ((PlatformPoint?, @escaping (Result<Void, any Error>) -> Void) -> Void)?
   var setZoomLevelStub: ((CGFloat, @escaping (Result<Void, any Error>) -> Void) -> Void)?
   var setFlashModeStub: ((PlatformFlashMode, @escaping (Result<Void, any Error>) -> Void) -> Void)?
@@ -160,12 +160,12 @@ final class MockCamera: NSObject, Camera {
     setZeroShutterLagEnabledStub?(enabled)
   }
 
-  func setExposureMode(_ mode: PlatformExposureMode) {
-    setExposureModeStub?(mode)
+  func setExposureMode(_ mode: PlatformExposureMode) throws {
+    try setExposureModeStub?(mode)
   }
 
-  func setExposureOffset(_ offset: Double) {
-    setExposureOffsetStub?(offset)
+  func setExposureOffset(_ offset: Double) throws {
+    try setExposureOffsetStub?(offset)
   }
 
   func setExposurePoint(
@@ -174,8 +174,8 @@ final class MockCamera: NSObject, Camera {
     setExposurePointStub?(point, withCompletion)
   }
 
-  func setFocusMode(_ mode: PlatformFocusMode) {
-    setFocusModeStub?(mode)
+  func setFocusMode(_ mode: PlatformFocusMode) throws {
+    try setFocusModeStub?(mode)
   }
 
   func setFocusPoint(
