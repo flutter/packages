@@ -85,8 +85,14 @@ class CustomTransitionPage<T> extends Page<T> {
   /// accessibility tools (like VoiceOver on iOS) focus on the barrier.
   final String? barrierLabel;
 
-  /// Whether to enable the interactive iOS back swipe gesture
-  /// when using a custom page transition.
+  /// Whether a swipe from the leading edge can pop this page interactively.
+  ///
+  /// When enabled, the drag drives the primary animation passed to
+  /// [transitionsBuilder], so the page keeps its custom transition.
+  ///
+  /// This only applies when [defaultTargetPlatform] is [TargetPlatform.iOS].
+  /// The gesture is unavailable for a [fullscreenDialog], the first route in
+  /// a navigator, or when a [PopScope] prevents the route from popping.
   ///
   /// Defaults to false.
   final bool enableCupertinoBackGesture;

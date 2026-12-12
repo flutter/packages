@@ -1,0 +1,3 @@
+changelog: |
+  - Adds `enableCupertinoBackGesture` to `CustomTransitionPage` to opt in to the interactive iOS back swipe while keeping the custom transition.
+version: minor
