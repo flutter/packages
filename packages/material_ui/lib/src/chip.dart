@@ -1873,10 +1873,10 @@ class _RenderChip extends RenderBox with SlottedContainerRenderObjectMixin<_Chip
 
   @override
   double computeMinIntrinsicHeight(double width) {
-    return math.max(
-      _kChipHeight,
-      theme.padding.vertical + theme.labelPadding.vertical + label.getMinIntrinsicHeight(width),
-    );
+    return _computeSizes(
+      BoxConstraints(maxWidth: width),
+      ChildLayoutHelper.dryLayoutChild,
+    ).size.height;
   }
 
   @override

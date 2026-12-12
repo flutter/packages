@@ -219,25 +219,39 @@ void main() {
     const label = Text('abc def', style: TextStyle(fontSize: 16), softWrap: true, maxLines: 3);
 
     for (final hasIcons in <bool>[false, true]) {
-      await tester.pumpWidget(
-        wrapForChip(
-          child: Center(
-            child: SizedBox(
-              width: hasIcons ? 134 : 108,
-              child: Chip(
-                avatar: hasIcons ? const Icon(Icons.add) : null,
-                onDeleted: hasIcons ? doNothing : null,
-                label: label,
+      for (final wraps in <bool>[false, true]) {
+        // At 134 or 108 the label fits before subtracting the icons and padding.
+        final double width = wraps ? (hasIcons ? 134 : 108) : 300;
+        double? layoutHeight;
+        for (final intrinsic in <bool>[false, true]) {
+          final Widget chip = Chip(
+            avatar: hasIcons ? const Icon(Icons.add) : null,
+            onDeleted: hasIcons ? doNothing : null,
+            label: label,
+          );
+          await tester.pumpWidget(
+            wrapForChip(
+              child: Center(
+                child: SizedBox(
+                  width: width,
+                  child: intrinsic ? IntrinsicHeight(child: chip) : chip,
+                ),
               ),
             ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
+          );
+          await tester.pumpAndSettle();
 
-      final RenderParagraph paragraph = tester.renderObject(find.text('abc def'));
-      expect(paragraph.size.height, paragraph.getMaxIntrinsicHeight(paragraph.size.width));
-      expect(paragraph.size.height, greaterThan(32));
+          final RenderParagraph paragraph = tester.renderObject(find.text('abc def'));
+          expect(paragraph.size.height, paragraph.getMaxIntrinsicHeight(paragraph.size.width));
+          expect(paragraph.size.height, wraps ? greaterThan(32) : lessThanOrEqualTo(32));
+          final double chipHeight = tester.getSize(find.byType(Chip)).height;
+          if (intrinsic) {
+            expect(chipHeight, layoutHeight);
+          } else {
+            layoutHeight = chipHeight;
+          }
+        }
+      }
     }
   });
 
