@@ -29,8 +29,8 @@ the browser history.
 To learn more, see [issue
 #99112](https://github.com/flutter/flutter/issues/99112).
 
-On the web, imperative navigation does not update the browser URL bar by
-default. See [Web](https://pub.dev/documentation/go_router/latest/topics/Web-topic.html)
+On the web, routes added on top of the stack with `push` do not update the
+browser URL bar by default. See [Web](https://pub.dev/documentation/go_router/latest/topics/Web-topic.html)
 for details and for `GoRouter.optionURLReflectsImperativeAPIs`.
 
 ## Using the Link widget

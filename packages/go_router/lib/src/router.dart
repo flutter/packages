@@ -385,7 +385,9 @@ class GoRouter implements RouterConfig<RouteMatchList> {
   /// against setting this value to true, as the URL of the top-most [GoRoute]
   /// is not always deeplink-able.
   ///
-  /// This option only affects web platform.
+  /// This option is not limited to the web. It changes the location GoRouter
+  /// reports on all platforms, which also affects how relative locations such
+  /// as `./details` are resolved.
   static bool optionURLReflectsImperativeAPIs = false;
 
   /// The route configuration used in go_router.
