@@ -212,6 +212,57 @@ void main() {
           ),
       );
     });
+
+    testWidgets('resolves the track and default progress colors when brightness changes', (
+      WidgetTester tester,
+    ) async {
+      Widget buildIndicator(Brightness brightness) {
+        return CupertinoTheme(
+          data: CupertinoThemeData(brightness: brightness),
+          child: const Center(child: CupertinoLinearActivityIndicator(progress: 0.5)),
+        );
+      }
+
+      final Finder indicator = find.byType(CupertinoLinearActivityIndicator);
+      await tester.pumpWidget(buildIndicator(Brightness.light));
+      expect(
+        indicator,
+        paints
+          ..rrect(color: CupertinoColors.systemFill.color)
+          ..rrect(color: CupertinoColors.activeBlue.color),
+      );
+
+      await tester.pumpWidget(buildIndicator(Brightness.dark));
+      expect(
+        indicator,
+        paints
+          ..rrect(color: CupertinoColors.systemFill.darkColor)
+          ..rrect(color: CupertinoColors.activeBlue.darkColor),
+      );
+    });
+
+    testWidgets('resolves a custom dynamic progress color in dark mode', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        const CupertinoTheme(
+          data: CupertinoThemeData(brightness: Brightness.dark),
+          child: Center(
+            child: CupertinoLinearActivityIndicator(
+              progress: 0.5,
+              color: CupertinoColors.activeGreen,
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        find.byType(CupertinoLinearActivityIndicator),
+        paints
+          ..rrect(color: CupertinoColors.systemFill.darkColor)
+          ..rrect(color: CupertinoColors.activeGreen.darkColor),
+      );
+    });
   });
 
   testWidgets('CupertinoActivityIndicator does not crash at zero area', (
