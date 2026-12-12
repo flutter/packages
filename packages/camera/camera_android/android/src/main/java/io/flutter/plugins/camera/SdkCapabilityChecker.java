@@ -48,4 +48,11 @@ public class SdkCapabilityChecker {
     // https://developer.android.com/reference/android/hardware/camera2/CaptureRequest#CONTROL_ZOOM_RATIO
     return SDK_VERSION >= Build.VERSION_CODES.R;
   }
+
+  @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.VANILLA_ICE_CREAM)
+  public static boolean supportsTorchStrengthControl() {
+    // See
+    // https://developer.android.com/reference/android/hardware/camera2/CaptureRequest#FLASH_STRENGTH_LEVEL
+    return SDK_VERSION >= Build.VERSION_CODES.VANILLA_ICE_CREAM;
+  }
 }

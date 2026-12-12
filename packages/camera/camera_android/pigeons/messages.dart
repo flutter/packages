@@ -192,6 +192,26 @@ abstract class CameraApi {
   @async
   void setZoomLevel(double zoom);
 
+  /// Returns the maximum supported torch strength level of the camera with the
+  /// given ID.
+  ///
+  /// A value of 1.0 means only the default torch strength is supported.
+  double getMaxTorchLevel();
+
+  /// Returns the currently configured torch strength level of the camera with
+  /// the given ID.
+  ///
+  /// 1.0 corresponds to the default torch strength. The level only takes
+  /// effect while the flash mode is torch.
+  double getTorchLevel();
+
+  /// Sets the torch strength level of the camera with the given ID.
+  ///
+  /// The level is clamped to the range 1.0 to the value returned by
+  /// [getMaxTorchLevel], and is applied while the flash mode is torch.
+  @async
+  void setTorchLevel(double level);
+
   /// Pauses streaming of preview frames.
   void pausePreview();
 

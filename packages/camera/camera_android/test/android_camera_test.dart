@@ -679,6 +679,65 @@ void main() {
       verify(mockCameraApi.setZoomLevel(2.0)).called(1);
     });
 
+    test('Should get the max torch level', () async {
+      // Arrange
+      when(mockCameraApi.getMaxTorchLevel()).thenAnswer((_) async => 4.0);
+
+      // Act
+      final double maxTorchLevel = await camera.getMaxTorchLevel(cameraId);
+
+      // Assert
+      expect(maxTorchLevel, 4.0);
+    });
+
+    test('Should get the torch level', () async {
+      // Arrange
+      when(mockCameraApi.getTorchLevel()).thenAnswer((_) async => 2.0);
+
+      // Act
+      final double torchLevel = await camera.getTorchLevel(cameraId);
+
+      // Assert
+      expect(torchLevel, 2.0);
+    });
+
+    test('Should set the torch level', () async {
+      // Arrange
+      // Act
+      await camera.setTorchLevel(cameraId, 2.0);
+
+      // Assert
+      verify(mockCameraApi.setTorchLevel(2.0)).called(1);
+    });
+
+    test('Should throw CameraException when setting the torch level fails', () async {
+      // Arrange
+      when(mockCameraApi.setTorchLevel(2.0)).thenThrow(
+        PlatformException(
+          code: 'setTorchLevelFailed',
+          message: 'Could not set torch level.',
+        ),
+      );
+
+      // Act & assert
+      expect(
+        () => camera.setTorchLevel(cameraId, 2.0),
+        throwsA(
+          isA<CameraException>()
+              .having(
+                (CameraException e) => e.code,
+                'code',
+                'setTorchLevelFailed',
+              )
+              .having(
+                (CameraException e) => e.description,
+                'description',
+                'Could not set torch level.',
+              ),
+        ),
+      );
+    });
+
     test('Should throw CameraException when illegal zoom level is supplied', () async {
       // Arrange
       when(
