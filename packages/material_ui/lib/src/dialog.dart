@@ -839,7 +839,6 @@ class AlertDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    assert(debugCheckHasMaterialLocalizations(context));
     final ThemeData theme = Theme.of(context);
 
     if (_isAdaptive) {
@@ -862,6 +861,7 @@ class AlertDialog extends StatelessWidget {
           );
       }
     }
+    assert(debugCheckHasMaterialLocalizations(context));
 
     final DialogThemeData dialogTheme = DialogTheme.of(context);
     final DialogThemeData defaults = theme.useMaterial3

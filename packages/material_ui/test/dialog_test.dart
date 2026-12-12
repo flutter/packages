@@ -82,6 +82,22 @@ void main() {
   final material3Theme = ThemeData(brightness: Brightness.dark);
   final material2Theme = ThemeData(useMaterial3: false, brightness: Brightness.dark);
 
+  for (final TargetPlatform platform in <TargetPlatform>[
+    TargetPlatform.iOS,
+    TargetPlatform.macOS,
+  ]) {
+    testWidgets('Adaptive AlertDialog works in CupertinoApp on $platform', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        const CupertinoApp(home: AlertDialog.adaptive(title: Text('Adaptive alert'))),
+      );
+
+      expect(find.byType(CupertinoAlertDialog), findsOneWidget);
+      expect(find.text('Adaptive alert'), findsOneWidget);
+    }, variant: TargetPlatformVariant(<TargetPlatform>{platform}));
+  }
+
   testWidgets('Dialog is scrollable', (WidgetTester tester) async {
     var didPressOk = false;
     final dialog = AlertDialog(
