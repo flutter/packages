@@ -62,7 +62,7 @@ void main() {
     final XFile file = await controller.stopVideoRecording();
 
     // Load video metadata
-    final videoFile = File(file.path);
+    final videoFile = File.fromUri(Uri.parse(file.uri));
     final videoController = VideoPlayerController.file(videoFile);
     await videoController.initialize();
     final Size video = videoController.value.size;
@@ -142,7 +142,7 @@ void main() {
     final XFile file = await controller.stopVideoRecording();
     final int recordingTime = DateTime.now().millisecondsSinceEpoch - recordingStart;
 
-    final videoFile = File(file.path);
+    final videoFile = File.fromUri(Uri.parse(file.uri));
     final videoController = VideoPlayerController.file(videoFile);
     await videoController.initialize();
     final int duration = videoController.value.duration.inMilliseconds;
@@ -282,13 +282,13 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 500));
 
     final XFile photo = await controller.takePicture();
-    expect(photo.path.toLowerCase(), endsWith('.jpg'));
+    expect(photo.uri.toLowerCase(), endsWith('.jpg'));
 
     await Future<void>.delayed(const Duration(seconds: 1));
 
     final XFile video = await controller.stopVideoRecording();
-    expect(video.path.toLowerCase(), endsWith('.mp4'));
-    expect(video.path, isNot(equals(photo.path)));
+    expect(video.uri.toLowerCase(), endsWith('.mp4'));
+    expect(video.uri, isNot(equals(photo.uri)));
 
     await controller.dispose();
   });
