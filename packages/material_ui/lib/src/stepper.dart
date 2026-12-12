@@ -222,6 +222,7 @@ class Stepper extends StatefulWidget {
     this.physics,
     this.type = StepperType.vertical,
     this.currentStep = 0,
+    this.keepPreviousStepsExpanded = false,
     this.onStepTapped,
     this.onStepContinue,
     this.onStepCancel,
@@ -282,6 +283,14 @@ class Stepper extends StatefulWidget {
 
   /// The index into [steps] of the current step whose content is displayed.
   final int currentStep;
+
+  /// Whether steps before [currentStep] keep their content visible.
+  ///
+  /// This only applies to a [StepperType.vertical] stepper. The controls are
+  /// shown only for the current step.
+  ///
+  /// Defaults to false.
+  final bool keepPreviousStepsExpanded;
 
   /// The callback called when a step is tapped, with its index passed as
   /// an argument.
@@ -421,6 +430,18 @@ class Stepper extends StatefulWidget {
 
   @override
   State<Stepper> createState() => _StepperState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(
+      DiagnosticsProperty<bool>(
+        'keepPreviousStepsExpanded',
+        keepPreviousStepsExpanded,
+        defaultValue: false,
+      ),
+    );
+  }
 }
 
 class _StepperState extends State<Stepper> with TickerProviderStateMixin {
@@ -815,6 +836,7 @@ class _StepperState extends State<Stepper> with TickerProviderStateMixin {
   }
 
   Widget _buildVerticalBody(int index) {
+    final bool keepExpanded = widget.keepPreviousStepsExpanded && index < widget.currentStep;
     final double? marginLeft = _stepIconMargin?.resolve(TextDirection.ltr).left;
     final double? marginRight = _stepIconMargin?.resolve(TextDirection.ltr).right;
     final double? additionalMarginLeft = marginLeft != null ? marginLeft / 2.0 : null;
@@ -853,14 +875,20 @@ class _StepperState extends State<Stepper> with TickerProviderStateMixin {
             child: Column(
               children: <Widget>[
                 ClipRect(clipBehavior: widget.clipBehavior, child: widget.steps[index].content),
-                _buildVerticalControls(index),
+                AnimatedSize(
+                  duration: kThemeAnimationDuration,
+                  curve: Curves.fastOutSlowIn,
+                  child: keepExpanded ? const SizedBox.shrink() : _buildVerticalControls(index),
+                ),
               ],
             ),
           ),
           firstCurve: const Interval(0.0, 0.6, curve: Curves.fastOutSlowIn),
           secondCurve: const Interval(0.4, 1.0, curve: Curves.fastOutSlowIn),
           sizeCurve: Curves.fastOutSlowIn,
-          crossFadeState: _isCurrent(index) ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+          crossFadeState: _isCurrent(index) || keepExpanded
+              ? CrossFadeState.showSecond
+              : CrossFadeState.showFirst,
           duration: kThemeAnimationDuration,
         ),
       ],
