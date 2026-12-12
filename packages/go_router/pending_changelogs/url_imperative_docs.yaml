@@ -1,0 +1,3 @@
+changelog: |
+  - Documents how `optionURLReflectsImperativeAPIs` affects the reported URL after imperative navigation, and corrects its dartdoc, which said it only affects the web.
+version: patch
