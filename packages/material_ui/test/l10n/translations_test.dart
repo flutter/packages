@@ -621,4 +621,28 @@ void main() {
     expect(localizations, isA<MaterialLocalizationEu>());
     expect(localizations.timeOfDayFormat(), TimeOfDayFormat.HH_colon_mm);
   });
+
+  // The scriptCategory and timeOfDayFormat values are not translations, so
+  // they are added by hand for each new language.
+  testWidgets('Central Kurdish scriptCategory and timeOfDayFormat', (WidgetTester tester) async {
+    const locale = Locale('ckb');
+    expect(GlobalMaterialLocalizations.delegate.isSupported(locale), isTrue);
+    final MaterialLocalizations localizations = await GlobalMaterialLocalizations.delegate.load(
+      locale,
+    );
+    expect(localizations, isA<MaterialLocalizationCkb>());
+    expect(localizations.scriptCategory, ScriptCategory.tall);
+    expect(localizations.timeOfDayFormat(), TimeOfDayFormat.h_colon_mm_space_a);
+  });
+
+  testWidgets('Tajik scriptCategory and timeOfDayFormat', (WidgetTester tester) async {
+    const locale = Locale('tg');
+    expect(GlobalMaterialLocalizations.delegate.isSupported(locale), isTrue);
+    final MaterialLocalizations localizations = await GlobalMaterialLocalizations.delegate.load(
+      locale,
+    );
+    expect(localizations, isA<MaterialLocalizationTg>());
+    expect(localizations.scriptCategory, ScriptCategory.englishLike);
+    expect(localizations.timeOfDayFormat(), TimeOfDayFormat.HH_colon_mm);
+  });
 }
