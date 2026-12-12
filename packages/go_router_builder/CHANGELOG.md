@@ -1,3 +1,7 @@
+## 4.5.5
+
+* Forwards `notifyRootObserver` from `TypedShellRoute` and `TypedStatefulShellRoute` into generated `$route` calls. **Requires go_router >= 18.2.0** for `StatefulShellRouteData.$route` to accept this parameter.
+
 ## 4.5.4
 
 * Fixes path parameter regex parsing to support nested parentheses, grouping constructs, and lookahead assertions in `TypedGoRoute` paths. **Requires go_router >= 18.1.3** for these paths to be parsed correctly at runtime.
