@@ -107,7 +107,7 @@ class SpellCheckSuggestionsToolbar extends StatelessWidget {
         }
         _replaceText(editableTextState, '', editableTextState.currentTextEditingValue.composing);
       },
-      type: ContextMenuButtonType.delete,
+      kind: ContextMenuButtonKind.delete,
     );
     buttonItems.add(deleteButton);
 

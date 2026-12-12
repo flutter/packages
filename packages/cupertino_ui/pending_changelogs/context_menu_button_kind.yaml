@@ -1,0 +1,4 @@
+changelog: |
+  - Migrates from `ContextMenuButtonType` to `ContextMenuButtonKind` and adds `CupertinoLocalizations.translateButtonLabel`.
+  - Updates minimum supported SDK version to Flutter 3.50/Dart 3.14.
+version: minor
