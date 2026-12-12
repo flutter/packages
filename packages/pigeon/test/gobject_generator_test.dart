@@ -963,6 +963,11 @@ void main() {
           type: const TypeDeclaration(baseName: 'bool', isNullable: false),
           value: true,
         ),
+        Constant(
+          name: 'minIntConst',
+          type: const TypeDeclaration(baseName: 'int', isNullable: false),
+          value: -9223372036854775808,
+        ),
       ],
     );
     final sink = StringBuffer();
@@ -979,6 +984,7 @@ void main() {
     final code = sink.toString();
     expect(code, contains('#define TEST_PACKAGE_STRING_CONST "hello"'));
     expect(code, contains('#define TEST_PACKAGE_INT_CONST 42'));
+    expect(code, contains('#define TEST_PACKAGE_MIN_INT_CONST G_MININT64'));
     expect(code, contains('#define TEST_PACKAGE_DOUBLE_CONST 3.14'));
     expect(code, contains('#define TEST_PACKAGE_BOOL_CONST TRUE'));
   });

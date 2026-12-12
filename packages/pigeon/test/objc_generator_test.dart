@@ -3622,6 +3622,11 @@ void main() {
           type: const TypeDeclaration(baseName: 'bool', isNullable: false),
           value: true,
         ),
+        Constant(
+          name: 'minIntConst',
+          type: const TypeDeclaration(baseName: 'int', isNullable: false),
+          value: -9223372036854775808,
+        ),
       ],
     );
     final sink = StringBuffer();
@@ -3639,6 +3644,7 @@ void main() {
     final code = sink.toString();
     expect(code, contains('NSString *const ABCStringConst = @"hello";'));
     expect(code, contains('const NSInteger ABCIntConst = 42;'));
+    expect(code, contains('const NSInteger ABCMinIntConst = NSIntegerMin;'));
     expect(code, contains('const double ABCDoubleConst = 3.14;'));
     expect(code, contains('const BOOL ABCBoolConst = YES;'));
   });
