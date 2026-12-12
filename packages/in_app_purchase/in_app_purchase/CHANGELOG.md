@@ -1,3 +1,7 @@
+## 3.3.3
+
+* Adds links to the official in-app purchase testing guides to the README.
+
 ## 3.3.2
 
 * Adds a README section on Android subscriptions that return one `ProductDetails` for each base
