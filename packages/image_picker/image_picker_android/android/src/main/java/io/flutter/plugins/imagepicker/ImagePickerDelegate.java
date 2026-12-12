@@ -408,6 +408,8 @@ public class ImagePickerDelegate
     }
     if (cameraDevice == CameraDevice.FRONT) {
       useFrontCamera(intent);
+    } else if (cameraDevice == CameraDevice.REAR) {
+      useRearCamera(intent);
     }
 
     File videoFile = createTemporaryWritableVideoFile();
@@ -564,6 +566,8 @@ public class ImagePickerDelegate
     Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
     if (cameraDevice == CameraDevice.FRONT) {
       useFrontCamera(intent);
+    } else if (cameraDevice == CameraDevice.REAR) {
+      useRearCamera(intent);
     }
 
     File imageFile = createTemporaryWritableImageFile();
@@ -1043,6 +1047,18 @@ public class ImagePickerDelegate
     intent.putExtra("android.intent.extras.CAMERA_FACING", CameraCharacteristics.LENS_FACING_FRONT);
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       intent.putExtra("android.intent.extra.USE_FRONT_CAMERA", true);
+    }
+  }
+
+  private void useRearCamera(Intent intent) {
+    String manufacturer = Build.MANUFACTURER;
+    if ("HUAWEI".equalsIgnoreCase(manufacturer)) {
+      intent.putExtra("default_camera", "0");
+    } else if ("SAMSUNG".equalsIgnoreCase(manufacturer)) {
+      intent.putExtra("camerafacing", "back");
+    } else if ("XIAOMI".equalsIgnoreCase(manufacturer) || "OPPO".equalsIgnoreCase(manufacturer)) {
+      // This extra uses legacy CameraInfo values, where 0 means rear.
+      intent.putExtra("android.intent.extras.CAMERA_FACING", 0);
     }
   }
 }
