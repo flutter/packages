@@ -64,6 +64,7 @@ import 'switch/cupertino_switch.0.dart' as cupertino_switch_0;
 import 'tab_scaffold/cupertino_tab_controller.0.dart'
     as cupertino_tab_controller_0;
 import 'tab_scaffold/cupertino_tab_scaffold.0.dart' as cupertino_tab_scaffold_0;
+import 'tab_scaffold/cupertino_tab_scaffold.1.dart' as cupertino_tab_scaffold_1;
 import 'text_field/cupertino_text_field.0.dart' as cupertino_text_field_0;
 import 'text_form_field_row/cupertino_text_form_field_row.1.dart'
     as cupertino_text_form_field_row_1;
@@ -371,6 +372,12 @@ class ExampleApp extends StatelessWidget {
       title: 'CupertinoTabScaffold',
       builder: (BuildContext context) =>
           const cupertino_tab_scaffold_0.TabScaffoldApp(),
+    ),
+    _Example(
+      filepath: 'tab_scaffold/cupertino_tab_scaffold.1.dart',
+      title: 'CupertinoTabScaffold repeat-tap',
+      builder: (BuildContext context) =>
+          const cupertino_tab_scaffold_1.RepeatTapTabScaffoldApp(),
     ),
     _Example(
       filepath: 'text_field/cupertino_text_field.0.dart',
