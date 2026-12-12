@@ -75,10 +75,11 @@ class DartTestCommand extends PackageLoopingCommand {
   PackageLoopingType get packageLoopingType => PackageLoopingType.includeAllSubpackages;
 
   @override
-  bool shouldIgnoreFile(String path) {
-    return isRepoLevelNonCodeImpactingFile(path) ||
-        isNativeCodeFile(path) ||
-        isPackageSupportFile(path);
+  bool shouldIgnoreRepoLevelFile(String path) => isRepoLevelNonCodeImpactingFile(path);
+
+  @override
+  bool shouldIgnorePackageLevelFile(String path) {
+    return isNativeCodeFile(path) || isPackageSupportFile(path);
   }
 
   @override
