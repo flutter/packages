@@ -3,10 +3,10 @@
 // found in the LICENSE file.
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart';
 
 const TreeRow row = TreeRow(extent: FixedTreeRowExtent(100));
@@ -640,6 +640,34 @@ void main() {
         expect(find.text('gamma'), findsNothing); // outside of cacheExtent
       });
 
+      testWidgets('resolves viewport-relative scrollCacheExtent into pixels', (
+        WidgetTester tester,
+      ) async {
+        final nodes = List<TreeViewNode<String>>.generate(
+          15,
+          (int index) => TreeViewNode<String>('Row $index'),
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            home: TreeView<String>(
+              treeRowBuilder: (_) => const TreeRow(extent: FixedTreeRowExtent(100)),
+              tree: nodes,
+            ),
+          ),
+        );
+
+        final RenderTreeViewport viewport = tester.renderObject<RenderTreeViewport>(
+          find.byType(TreeViewport),
+        );
+        // Viewport is 800x600. A 0.5 viewport cache extent resolves to 300px
+        // vertically, so rows 0..8 (900px total) are built and row 9 is not.
+        viewport.scrollCacheExtent = const ScrollCacheExtent.viewport(0.5);
+        await tester.pump();
+
+        expect(find.text('Row 8'), findsOneWidget);
+        expect(find.text('Row 9'), findsNothing);
+      });
+
       testWidgets('paints decorations correctly', (WidgetTester tester) async {
         final verticalController = ScrollController();
         final horizontalController = ScrollController();
@@ -836,12 +864,11 @@ void main() {
                       ),
                       treeRowBuilder: (TreeViewNode<String> node) =>
                           const TreeRow(extent: FixedTreeRowExtent(64.0)),
-                      treeNodeBuilder:
-                          (
-                            BuildContext context,
-                            TreeViewNode<String> node,
-                            AnimationStyle toggleAnimationStyle,
-                          ) => Text(node.content),
+                      treeNodeBuilder: (
+                        BuildContext context,
+                        TreeViewNode<String> node,
+                        AnimationStyle toggleAnimationStyle,
+                      ) => Text(node.content),
                     );
                   },
                 ),
@@ -899,12 +926,11 @@ void main() {
                   tree: treeNodes,
                   treeRowBuilder: (TreeViewNode<String> node) =>
                       const TreeRow(extent: FixedTreeRowExtent(60.0)),
-                  treeNodeBuilder:
-                      (
-                        BuildContext context,
-                        TreeViewNode<String> node,
-                        AnimationStyle toggleAnimationStyle,
-                      ) => Text(node.content),
+                  treeNodeBuilder: (
+                    BuildContext context,
+                    TreeViewNode<String> node,
+                    AnimationStyle toggleAnimationStyle,
+                  ) => Text(node.content),
                 ),
               ),
             ),

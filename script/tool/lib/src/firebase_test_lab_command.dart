@@ -116,9 +116,10 @@ class FirebaseTestLabCommand extends PackageLoopingCommand {
   }
 
   @override
-  bool shouldIgnoreFile(String path) {
-    return isRepoLevelNonCodeImpactingFile(path) || isPackageSupportFile(path);
-  }
+  bool shouldIgnoreRepoLevelFile(String path) => isRepoLevelNonCodeImpactingFile(path);
+
+  @override
+  bool shouldIgnorePackageLevelFile(String path) => isPackageSupportFile(path);
 
   @override
   Future<PackageResult> runForPackage(RepositoryPackage package) async {
