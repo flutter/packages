@@ -9,7 +9,6 @@ import android.content.ContentResolver
 import android.content.Intent
 import android.database.Cursor
 import android.net.Uri
-import android.os.Build
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import dev.flutter.packages.file_selector_android.FileSelectorApiImpl.NativeObjectFactory
@@ -77,10 +76,7 @@ class FileSelectorAndroidPluginTest {
       val mockActivityBinding =
           mock<ActivityPluginBinding> { on { activity } doReturn mockActivity }
 
-      val fileSelectorApi =
-          FileSelectorApiImpl(mockActivityBinding, mockObjectFactory) { version ->
-            Build.VERSION.SDK_INT >= version
-          }
+      val fileSelectorApi = FileSelectorApiImpl(mockActivityBinding, mockObjectFactory)
 
       var callbackCalled = false
       fileSelectorApi.openFile(null, FileTypes(emptyList(), emptyList())) { reply ->
@@ -132,10 +128,7 @@ class FileSelectorAndroidPluginTest {
       val mockActivity = mock<Activity> { on { contentResolver } doReturn mockContentResolver }
       val mockActivityBinding =
           mock<ActivityPluginBinding> { on { activity } doReturn mockActivity }
-      val fileSelectorApi =
-          FileSelectorApiImpl(mockActivityBinding, mockObjectFactory) { version ->
-            Build.VERSION.SDK_INT >= version
-          }
+      val fileSelectorApi = FileSelectorApiImpl(mockActivityBinding, mockObjectFactory)
 
       var callbackCalled = false
       fileSelectorApi.openFiles(null, FileTypes(emptyList(), emptyList())) { reply ->
@@ -201,10 +194,7 @@ class FileSelectorAndroidPluginTest {
       val mockActivity = mock<Activity> { on { contentResolver } doReturn mockContentResolver }
       val mockActivityBinding =
           mock<ActivityPluginBinding> { on { activity } doReturn mockActivity }
-      val fileSelectorApi =
-          FileSelectorApiImpl(mockActivityBinding, mockObjectFactory) { version ->
-            Build.VERSION.SDK_INT >= version
-          }
+      val fileSelectorApi = FileSelectorApiImpl(mockActivityBinding, mockObjectFactory)
 
       var callbackCalled = false
       var failure: Throwable? = null
@@ -273,10 +263,7 @@ class FileSelectorAndroidPluginTest {
         }
     val mockActivity = mock<Activity> { on { contentResolver } doReturn mockContentResolver }
     val mockActivityBinding = mock<ActivityPluginBinding> { on { activity } doReturn mockActivity }
-    val fileSelectorApi =
-        FileSelectorApiImpl(mockActivityBinding, mockObjectFactory) { version ->
-          Build.VERSION.SDK_INT >= version
-        }
+    val fileSelectorApi = FileSelectorApiImpl(mockActivityBinding, mockObjectFactory)
 
     var callbackCalled = false
     var failure: Throwable? = null
@@ -318,10 +305,7 @@ class FileSelectorAndroidPluginTest {
       val mockActivity = mock<Activity> { on { contentResolver } doReturn mockContentResolver }
       val mockActivityBinding =
           mock<ActivityPluginBinding> { on { activity } doReturn mockActivity }
-      val fileSelectorApi =
-          FileSelectorApiImpl(mockActivityBinding, mockObjectFactory) { version ->
-            Build.VERSION.SDK_INT >= version
-          }
+      val fileSelectorApi = FileSelectorApiImpl(mockActivityBinding, mockObjectFactory)
 
       var callbackCalled = false
       var failure: Throwable? = null
@@ -363,10 +347,7 @@ class FileSelectorAndroidPluginTest {
       val mockActivity = mock<Activity> { on { contentResolver } doReturn mockContentResolver }
       val mockActivityBinding =
           mock<ActivityPluginBinding> { on { activity } doReturn mockActivity }
-      val fileSelectorApi =
-          FileSelectorApiImpl(mockActivityBinding, mockObjectFactory) { version ->
-            Build.VERSION.SDK_INT >= version
-          }
+      val fileSelectorApi = FileSelectorApiImpl(mockActivityBinding, mockObjectFactory)
 
       var callbackCalled = false
       fileSelectorApi.openFile(null, FileTypes(emptyList(), emptyList())) { reply ->
@@ -407,10 +388,7 @@ class FileSelectorAndroidPluginTest {
       val mockActivity = mock<Activity> { on { contentResolver } doReturn mockContentResolver }
       val mockActivityBinding =
           mock<ActivityPluginBinding> { on { activity } doReturn mockActivity }
-      val fileSelectorApi =
-          FileSelectorApiImpl(mockActivityBinding, mockObjectFactory) { version ->
-            Build.VERSION.SDK_INT >= version
-          }
+      val fileSelectorApi = FileSelectorApiImpl(mockActivityBinding, mockObjectFactory)
 
       var callbackCalled = false
       fileSelectorApi.openFiles(null, FileTypes(emptyList(), emptyList())) { reply ->
@@ -470,10 +448,7 @@ class FileSelectorAndroidPluginTest {
         val mockActivity = mock<Activity>()
         val mockActivityBinding =
             mock<ActivityPluginBinding> { on { activity } doReturn mockActivity }
-        val fileSelectorApi =
-            FileSelectorApiImpl(mockActivityBinding, mockObjectFactory) { version ->
-              Build.VERSION.SDK_INT >= version
-            }
+        val fileSelectorApi = FileSelectorApiImpl(mockActivityBinding, mockObjectFactory)
 
         var callbackCalled = false
         fileSelectorApi.getDirectoryPath(null) { reply ->
