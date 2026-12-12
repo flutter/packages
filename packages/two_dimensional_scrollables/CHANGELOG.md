@@ -1,6 +1,6 @@
 ## 0.6.0
 
-* Adds interactive `WidgetState` (`hovered`, `pressed`), state transition animations (`animationStyle`), and tap ripple animations (`splashColor`, `splashAnimationStyle`) support to `SpanDecoration` (`TableSpanDecoration` and `TreeRowDecoration`).
+* Adds interactive `WidgetState` (`hovered`, `pressed`) and state transition animation (`animationStyle`) support to `SpanDecoration` (`TableSpanDecoration` and `TreeRowDecoration`) and `SpanBorder` (`TableSpanBorder` and `TreeRowBorder`).
 
 ## 0.5.8
 

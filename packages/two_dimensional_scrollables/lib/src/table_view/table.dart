@@ -317,7 +317,7 @@ class TableView extends StatefulWidget {
   State<TableView> createState() => _TableViewState();
 }
 
-class _TableViewState extends State<TableView> {
+class _TableViewState extends State<TableView> with TickerProviderStateMixin {
   @override
   void didUpdateWidget(TableView oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -348,6 +348,7 @@ class _TableViewState extends State<TableView> {
       clipBehavior: widget.clipBehavior,
       delegate: widget.delegate,
       alignment: widget.alignment,
+      vsync: this,
     );
   }
 }
@@ -365,12 +366,15 @@ class _TableView extends TwoDimensionalScrollView {
     super.keyboardDismissBehavior,
     super.clipBehavior,
     this.alignment = Alignment.topLeft,
+    this.vsync,
   });
 
   /// The alignment of the table within the viewport when there is extra space.
   ///
   /// Defaults to [Alignment.topLeft].
   final AlignmentGeometry alignment;
+
+  final TickerProvider? vsync;
 
   @override
   TableViewport buildViewport(
@@ -388,6 +392,7 @@ class _TableView extends TwoDimensionalScrollView {
       cacheExtent: cacheExtent,
       clipBehavior: clipBehavior,
       alignment: alignment,
+      vsync: vsync,
     );
   }
 }
@@ -408,10 +413,15 @@ class TableViewport extends TwoDimensionalViewport {
     super.cacheExtent,
     super.clipBehavior,
     this.alignment = Alignment.topLeft,
+    this.vsync,
   });
 
   /// The alignment of the table within the viewport when there is extra space.
   final AlignmentGeometry alignment;
+
+  /// The [TickerProvider] used to drive interactive [TableSpanDecoration]
+  /// state transition animations.
+  final TickerProvider? vsync;
 
   @override
   RenderTwoDimensionalViewport createRenderObject(BuildContext context) {
@@ -427,7 +437,8 @@ class TableViewport extends TwoDimensionalViewport {
       childManager: context as TwoDimensionalChildManager,
       alignment: alignment,
       textDirection: Directionality.maybeOf(context),
-    );
+      vsync: vsync ?? Scrollable.maybeOf(context),
+    ).._tickerModeNotifier = TickerMode.getValuesNotifier(context);
   }
 
   @override
@@ -442,7 +453,9 @@ class TableViewport extends TwoDimensionalViewport {
       ..clipBehavior = clipBehavior
       ..delegate = delegate as TableCellDelegateMixin
       ..alignment = alignment
-      ..textDirection = Directionality.maybeOf(context);
+      ..textDirection = Directionality.maybeOf(context)
+      ..vsync = vsync ?? Scrollable.maybeOf(context)
+      .._tickerModeNotifier = TickerMode.getValuesNotifier(context);
   }
 }
 
@@ -468,7 +481,35 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
     super.clipBehavior,
     this._alignment = Alignment.topLeft,
     this._textDirection,
-  });
+    TickerProvider? vsync,
+  }) {
+    _spanHost = SpanInteractionHost(onNeedsPaint: markNeedsPaint, vsync: vsync);
+  }
+
+  late final SpanInteractionHost _spanHost;
+
+  /// The [TickerProvider] used to drive interactive [TableSpanDecoration]
+  /// state transition animations.
+  TickerProvider? get vsync => _spanHost.vsync;
+  set vsync(TickerProvider? value) {
+    _spanHost.vsync = value;
+  }
+
+  set _tickerModeNotifier(ValueListenable<TickerModeData>? value) {
+    _spanHost.tickerModeNotifier = value;
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _spanHost.attach();
+  }
+
+  @override
+  void detach() {
+    _spanHost.detach();
+    super.detach();
+  }
 
   @override
   TableCellDelegateMixin get delegate => super.delegate as TableCellDelegateMixin;
@@ -713,15 +754,18 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
             return cell!.hitTest(result, position: transformed);
           },
         );
+        final int rowIndex = cellParentData.rowMergeStart ?? cellParentData.tableVicinity.row;
+        final int columnIndex =
+            cellParentData.columnMergeStart ?? cellParentData.tableVicinity.column;
         switch (mainAxis) {
           case Axis.vertical:
             // Row major order, rows go first.
-            result.add(HitTestEntry(_rowMetrics[cellParentData.tableVicinity.row]!));
-            result.add(HitTestEntry(_columnMetrics[cellParentData.tableVicinity.column]!));
+            result.add(HitTestEntry(_rowMetrics[rowIndex]!));
+            result.add(HitTestEntry(_columnMetrics[columnIndex]!));
           case Axis.horizontal:
             // Column major order, columns go first.
-            result.add(HitTestEntry(_columnMetrics[cellParentData.tableVicinity.column]!));
-            result.add(HitTestEntry(_rowMetrics[cellParentData.tableVicinity.row]!));
+            result.add(HitTestEntry(_columnMetrics[columnIndex]!));
+            result.add(HitTestEntry(_rowMetrics[rowIndex]!));
         }
         return true;
       }
@@ -896,7 +940,7 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
         span?.dispose();
         break;
       }
-      span ??= _Span(onStateChanged: markNeedsPaint);
+      span ??= _Span(host: _spanHost);
       span.update(
         isPinned: isPinned,
         configuration: configuration,
@@ -1021,7 +1065,7 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
         span?.dispose();
         break;
       }
-      span ??= _Span(onStateChanged: markNeedsPaint);
+      span ??= _Span(host: _spanHost);
       span.update(
         isPinned: isPinned,
         configuration: configuration,
@@ -1471,15 +1515,12 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
     required TableVicinity end,
     required Offset offset,
   }) {
-    final bool reversedH = axisDirectionIsReversed(horizontalAxisDirection);
-    final bool reversedV = axisDirectionIsReversed(verticalAxisDirection);
     _Span colSpan, rowSpan;
     double rowOffset = -offset.dy;
     for (int row = start.row; row <= end.row; row += 1) {
       double columnOffset = -offset.dx;
       assert(row < _rowMetrics.length);
       rowSpan = _rowMetrics[row]!;
-      rowSpan.viewportOffset = Offset(0.0, reversedV ? -rowOffset : rowOffset);
       final double standardRowHeight = rowSpan.extent;
       double? mergedRowHeight;
       double? mergedRowOffset;
@@ -1488,7 +1529,6 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
       for (int column = start.column; column <= end.column; column += 1) {
         assert(column < _columnMetrics.length);
         colSpan = _columnMetrics[column]!;
-        colSpan.viewportOffset = Offset(reversedH ? -columnOffset : columnOffset, 0.0);
         final double standardColumnWidth = colSpan.extent;
         double? mergedColumnWidth;
         double? mergedColumnOffset;
@@ -2198,78 +2238,19 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
       required AxisDirection crossAxisDirection,
       required TableSpanDecoration decoration,
       required _Span span,
-      required bool isRow,
+      required bool isForeground,
     }) {
-      final double splashProgress = span.splashProgressFor(decoration);
-      final bool isPointerActive = splashProgress > 0.0 && span.pointerPosition != null;
-      final Offset? pointerPosition = isPointerActive ? offset + span.pointerPosition! : null;
-
-      double? maxSplashRadius;
-
-      if (pointerPosition != null) {
-        late final Rect fullSpanRect;
-
-        if (isRow) {
-          final bool reversedH = axisDirectionIsReversed(horizontalAxisDirection);
-          double visibleRowWidth = viewportDimension.width;
-
-          if (_firstTrailingPinnedColumn == null) {
-            var trailingOffset = 0.0;
-            if (_lastNonPinnedColumn != null) {
-              trailingOffset =
-                  _columnMetrics[_lastNonPinnedColumn!]!.trailingOffset - horizontalOffset.pixels;
-            }
-            final double calculatedWidth = _leadingPinnedColumnsExtent + trailingOffset;
-            visibleRowWidth = math.min(viewportDimension.width, calculatedWidth);
-          }
-
-          final double left = reversedH
-              ? offset.dx + viewportDimension.width - _hAlignmentOffset - visibleRowWidth
-              : offset.dx + _hAlignmentOffset;
-
-          fullSpanRect = Rect.fromLTRB(left, rect.top, left + visibleRowWidth, rect.bottom);
-        } else {
-          final bool reversedV = axisDirectionIsReversed(verticalAxisDirection);
-          double visibleColumnHeight = viewportDimension.height;
-
-          if (_firstTrailingPinnedRow == null) {
-            var trailingOffset = 0.0;
-            if (_lastNonPinnedRow != null) {
-              trailingOffset =
-                  _rowMetrics[_lastNonPinnedRow!]!.trailingOffset - verticalOffset.pixels;
-            }
-            final double calculatedHeight = _leadingPinnedRowsExtent + trailingOffset;
-            visibleColumnHeight = math.min(viewportDimension.height, calculatedHeight);
-          }
-
-          final double top = reversedV
-              ? offset.dy + viewportDimension.height - _vAlignmentOffset - visibleColumnHeight
-              : offset.dy + _vAlignmentOffset;
-
-          fullSpanRect = Rect.fromLTRB(rect.left, top, rect.right, top + visibleColumnHeight);
-        }
-
-        final double distTopLeft = (pointerPosition - fullSpanRect.topLeft).distance;
-        final double distTopRight = (pointerPosition - fullSpanRect.topRight).distance;
-        final double distBottomLeft = (pointerPosition - fullSpanRect.bottomLeft).distance;
-        final double distBottomRight = (pointerPosition - fullSpanRect.bottomRight).distance;
-
-        maxSplashRadius = math.max(
-          math.max(distTopLeft, distTopRight),
-          math.max(distBottomLeft, distBottomRight),
-        );
-      }
       return TableSpanDecorationPaintDetails(
         canvas: context.canvas,
         rect: rect,
         axisDirection: axisDirection,
         crossAxisDirection: crossAxisDirection,
         states: span.states,
-        previousStates: span.previousStates,
-        stateAnimationProgress: span.stateAnimationProgressFor(decoration),
-        pointerPosition: pointerPosition,
-        maxSplashRadius: maxSplashRadius,
-        splashProgress: splashProgress,
+        previousStates: span.previousStatesFor(isForeground: isForeground),
+        stateAnimationProgress: span.stateAnimationProgressFor(
+          decoration,
+          isForeground: isForeground,
+        ),
       );
     }
 
@@ -2290,7 +2271,7 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
               crossAxisDirection: verticalAxisDirection,
               decoration: entry.decoration,
               span: entry.span,
-              isRow: true,
+              isForeground: false,
             ),
           );
         });
@@ -2305,7 +2286,7 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
               crossAxisDirection: horizontalAxisDirection,
               decoration: entry.decoration,
               span: entry.span,
-              isRow: false,
+              isForeground: false,
             ),
           );
         });
@@ -2322,7 +2303,7 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
               crossAxisDirection: horizontalAxisDirection,
               decoration: entry.decoration,
               span: entry.span,
-              isRow: false,
+              isForeground: false,
             ),
           );
         });
@@ -2334,7 +2315,7 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
               crossAxisDirection: verticalAxisDirection,
               decoration: entry.decoration,
               span: entry.span,
-              isRow: true,
+              isForeground: false,
             ),
           );
         });
@@ -2375,7 +2356,7 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
               crossAxisDirection: verticalAxisDirection,
               decoration: entry.decoration,
               span: entry.span,
-              isRow: true,
+              isForeground: true,
             ),
           );
         });
@@ -2390,7 +2371,7 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
               crossAxisDirection: horizontalAxisDirection,
               decoration: entry.decoration,
               span: entry.span,
-              isRow: false,
+              isForeground: true,
             ),
           );
         });
@@ -2407,7 +2388,7 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
               crossAxisDirection: horizontalAxisDirection,
               decoration: entry.decoration,
               span: entry.span,
-              isRow: false,
+              isForeground: true,
             ),
           );
         });
@@ -2419,7 +2400,7 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
               crossAxisDirection: verticalAxisDirection,
               decoration: entry.decoration,
               span: entry.span,
-              isRow: true,
+              isForeground: true,
             ),
           );
         });
@@ -2439,12 +2420,13 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
     for (final _Span span in _columnMetrics.values) {
       span.dispose();
     }
+    _spanHost.dispose();
     super.dispose();
   }
 }
 
 class _Span extends SpanState<TableSpan> {
-  _Span({super.onStateChanged});
+  _Span({super.host});
 
   bool get isPinned => _isPinned;
   bool _isPinned = false;

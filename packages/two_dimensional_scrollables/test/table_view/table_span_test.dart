@@ -2,6 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart';
@@ -1682,7 +1683,7 @@ void main() {
     expect(tester.getSize(find.text('M(0,0)')), const Size(225.0, 225.0));
   });
 
-  group('Interactive states and animations (hover, press, ripple)', () {
+  group('Interactive states and animations (hover and press)', () {
     testWidgets('TableSpanDecoration updates on hover and press without rebuilding delegate', (
       WidgetTester tester,
     ) async {
@@ -1745,9 +1746,10 @@ void main() {
           ),
       );
 
-      // Press on row 0.
+      // Press on row 0 and verify it stays pressed while held down.
       await mouseGesture.down(const Offset(50.0, 50.0));
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
       expect(rowBuildCount, initialBuildCount);
       expect(
         find.byType(TableViewport),
@@ -1788,44 +1790,139 @@ void main() {
       await mouseGesture.removePointer();
     });
 
-    testWidgets('TableSpanDecoration animates hover state transitions with animationStyle', (
+    testWidgets(
+      'TableSpanDecoration animates forward and reverse state transitions with animationStyle',
+      (WidgetTester tester) async {
+        final rowColor = WidgetStateColor.resolveWith((Set<WidgetState> states) {
+          if (states.contains(WidgetState.hovered)) {
+            return const Color(0xFF0000FF);
+          }
+          return const Color(0xFFFF0000);
+        });
+        final foregroundColor = WidgetStateColor.resolveWith((Set<WidgetState> states) {
+          if (states.contains(WidgetState.hovered)) {
+            return const Color(0xFF00FF00);
+          }
+          return const Color(0xFF000000);
+        });
+
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: TableView.builder(
+              rowCount: 1,
+              columnCount: 1,
+              columnBuilder: (_) => const TableSpan(extent: FixedTableSpanExtent(200.0)),
+              rowBuilder: (_) => TableSpan(
+                extent: const FixedTableSpanExtent(100.0),
+                backgroundDecoration: TableSpanDecoration(
+                  color: rowColor,
+                  animationStyle: const AnimationStyle(
+                    duration: Duration(milliseconds: 200),
+                    curve: Curves.linear,
+                    reverseDuration: Duration(milliseconds: 100),
+                    reverseCurve: Curves.easeOut,
+                  ),
+                ),
+                foregroundDecoration: TableSpanDecoration(
+                  color: foregroundColor,
+                  animationStyle: const AnimationStyle(
+                    duration: Duration(milliseconds: 200),
+                    curve: Curves.easeIn,
+                  ),
+                ),
+              ),
+              cellBuilder: (_, _) => const TableViewCell(child: SizedBox.expand()),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final TestGesture mouseGesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouseGesture.addPointer(location: const Offset(50.0, 50.0));
+        await tester.pump(); // Start of forward animation (t = 0ms).
+        await tester.pump(const Duration(milliseconds: 100)); // Halfway (t = 100ms).
+
+        final Color expectedBgMidColor = Color.lerp(
+          const Color(0xFFFF0000),
+          const Color(0xFF0000FF),
+          0.5,
+        )!;
+        final Color expectedFgMidColor = Color.lerp(
+          const Color(0xFF000000),
+          const Color(0xFF00FF00),
+          Curves.easeIn.transform(0.5),
+        )!;
+        expect(
+          find.byType(TableViewport),
+          paints
+            ..rect(rect: const Rect.fromLTRB(0.0, 0.0, 200.0, 100.0), color: expectedBgMidColor)
+            ..rect(rect: const Rect.fromLTRB(0.0, 0.0, 200.0, 100.0), color: expectedFgMidColor),
+        );
+
+        await tester.pumpAndSettle();
+        expect(
+          find.byType(TableViewport),
+          paints
+            ..rect(
+              rect: const Rect.fromLTRB(0.0, 0.0, 200.0, 100.0),
+              color: const Color(0xFF0000FF),
+            )
+            ..rect(
+              rect: const Rect.fromLTRB(0.0, 0.0, 200.0, 100.0),
+              color: const Color(0xFF00FF00),
+            ),
+        );
+
+        // Exit hover to test reverseDuration (100ms) and reverseCurve (Curves.easeOut) on background,
+        // while foreground falls back to duration (200ms) and curve (Curves.easeIn).
+        await mouseGesture.moveTo(const Offset(50.0, 250.0));
+        await tester.pump(); // Start of reverse animation (t = 0ms).
+        await tester.pump(
+          const Duration(milliseconds: 50),
+        ); // Bg halfway (50/100), Fg 25% (50/200).
+
+        final Color expectedBgReverseMid = Color.lerp(
+          const Color(0xFF0000FF),
+          const Color(0xFFFF0000),
+          Curves.easeOut.transform(0.5),
+        )!;
+        final Color expectedFgReverseQuarter = Color.lerp(
+          const Color(0xFF00FF00),
+          const Color(0xFF000000),
+          Curves.easeIn.transform(0.25),
+        )!;
+        expect(
+          find.byType(TableViewport),
+          paints
+            ..rect(rect: const Rect.fromLTRB(0.0, 0.0, 200.0, 100.0), color: expectedBgReverseMid)
+            ..rect(
+              rect: const Rect.fromLTRB(0.0, 0.0, 200.0, 100.0),
+              color: expectedFgReverseQuarter,
+            ),
+        );
+
+        await tester.pumpAndSettle();
+        await mouseGesture.removePointer();
+      },
+    );
+
+    testWidgets('static decorations do not repaint on mouse hover enter and exit', (
       WidgetTester tester,
     ) async {
-      final rowColor = WidgetStateColor.resolveWith((Set<WidgetState> states) {
-        if (states.contains(WidgetState.hovered)) {
-          return const Color(0xFF0000FF);
-        }
-        return const Color(0xFFFF0000);
-      });
-      final foregroundColor = WidgetStateColor.resolveWith((Set<WidgetState> states) {
-        if (states.contains(WidgetState.hovered)) {
-          return const Color(0xFF00FF00);
-        }
-        return const Color(0xFF000000);
-      });
-
+      var paintCount = 0;
       await tester.pumpWidget(
         Directionality(
           textDirection: TextDirection.ltr,
           child: TableView.builder(
-            rowCount: 1,
+            rowCount: 2,
             columnCount: 1,
             columnBuilder: (_) => const TableSpan(extent: FixedTableSpanExtent(200.0)),
             rowBuilder: (_) => TableSpan(
               extent: const FixedTableSpanExtent(100.0),
-              backgroundDecoration: TableSpanDecoration(
-                color: rowColor,
-                animationStyle: const AnimationStyle(
-                  duration: Duration(milliseconds: 200),
-                  curve: Curves.linear,
-                ),
-              ),
-              foregroundDecoration: TableSpanDecoration(
-                color: foregroundColor,
-                animationStyle: const AnimationStyle(
-                  duration: Duration(milliseconds: 200),
-                  curve: Curves.easeIn,
-                ),
+              backgroundDecoration: _CountingStaticTableSpanDecoration(
+                color: const Color(0xFFFFFFFF),
+                onPaint: () => paintCount++,
               ),
             ),
             cellBuilder: (_, _) => const TableViewCell(child: SizedBox.expand()),
@@ -1833,201 +1930,18 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      final initialPaints = paintCount;
 
       final TestGesture mouseGesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
       await mouseGesture.addPointer(location: const Offset(50.0, 50.0));
-      await tester.pump(); // Start of animation (t = 0ms).
-      await tester.pump(const Duration(milliseconds: 100)); // Halfway (t = 100ms).
+      await tester.pump();
+      await mouseGesture.moveTo(const Offset(50.0, 150.0));
+      await tester.pump();
+      await mouseGesture.moveTo(const Offset(50.0, 250.0));
+      await tester.pump();
 
-      final Color expectedBgMidColor = Color.lerp(
-        const Color(0xFFFF0000),
-        const Color(0xFF0000FF),
-        0.5,
-      )!;
-      final Color expectedFgMidColor = Color.lerp(
-        const Color(0xFF000000),
-        const Color(0xFF00FF00),
-        Curves.easeIn.transform(0.5),
-      )!;
-      expect(
-        find.byType(TableViewport),
-        paints
-          ..rect(rect: const Rect.fromLTRB(0.0, 0.0, 200.0, 100.0), color: expectedBgMidColor)
-          ..rect(rect: const Rect.fromLTRB(0.0, 0.0, 200.0, 100.0), color: expectedFgMidColor),
-      );
-
-      await tester.pumpAndSettle();
-      expect(
-        find.byType(TableViewport),
-        paints
-          ..rect(rect: const Rect.fromLTRB(0.0, 0.0, 200.0, 100.0), color: const Color(0xFF0000FF))
-          ..rect(rect: const Rect.fromLTRB(0.0, 0.0, 200.0, 100.0), color: const Color(0xFF00FF00)),
-      );
-
+      expect(paintCount, initialPaints);
       await mouseGesture.removePointer();
-    });
-
-    testWidgets('TableSpanDecoration paints tap ripple across pinned and unpinned columns', (
-      WidgetTester tester,
-    ) async {
-      await tester.pumpWidget(
-        Directionality(
-          textDirection: TextDirection.ltr,
-          child: TableView.builder(
-            rowCount: 1,
-            columnCount: 2,
-            pinnedColumnCount: 1,
-            columnBuilder: (_) => const TableSpan(extent: FixedTableSpanExtent(100.0)),
-            rowBuilder: (_) => const TableSpan(
-              extent: FixedTableSpanExtent(100.0),
-              backgroundDecoration: TableSpanDecoration(
-                color: Color(0xFFFFFFFF),
-                splashColor: Color(0x802196F3),
-                splashAnimationStyle: AnimationStyle(
-                  duration: Duration(milliseconds: 200),
-                  curve: Curves.linear,
-                ),
-              ),
-            ),
-            cellBuilder: (_, TableVicinity vicinity) {
-              return TableViewCell(child: Text('R${vicinity.row}:C${vicinity.column}'));
-            },
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      const tapPosition = Offset(150.0, 50.0);
-      await tester.tapAt(tapPosition);
-      await tester.pump(); // Start of ripple (t = 0ms).
-      await tester.pump(const Duration(milliseconds: 100)); // Halfway (t = 100ms).
-
-      // The ripple is bounded by the visible row rect (200x100), so its maximum
-      // radius is the distance from tapPosition to the farthest corner (0, 0).
-      final double expectedRadius = tapPosition.distance / 2;
-      expect(
-        find.byType(TableViewport),
-        paints
-          ..rect(
-            rect: const Rect.fromLTRB(100.0, 0.0, 200.0, 100.0),
-            color: const Color(0xFFFFFFFF),
-          )
-          ..circle(x: tapPosition.dx, y: tapPosition.dy, radius: expectedRadius)
-          ..rect(rect: const Rect.fromLTRB(0.0, 0.0, 100.0, 100.0), color: const Color(0xFFFFFFFF))
-          ..circle(x: tapPosition.dx, y: tapPosition.dy, radius: expectedRadius),
-      );
-
-      await tester.pumpAndSettle();
-    });
-
-    testWidgets('TableSpanDecoration tap ripple scrolls with span when viewport scrolls', (
-      WidgetTester tester,
-    ) async {
-      final verticalController = ScrollController();
-      addTearDown(verticalController.dispose);
-
-      await tester.pumpWidget(
-        Directionality(
-          textDirection: TextDirection.ltr,
-          child: TableView.builder(
-            verticalDetails: ScrollableDetails.vertical(controller: verticalController),
-            rowCount: 10,
-            columnCount: 1,
-            columnBuilder: (_) => const TableSpan(extent: FixedTableSpanExtent(200.0)),
-            rowBuilder: (int index) => TableSpan(
-              extent: const FixedTableSpanExtent(100.0),
-              backgroundDecoration: index == 0
-                  ? const TableSpanDecoration(
-                      color: Color(0xFFFFFFFF),
-                      splashColor: Color(0x802196F3),
-                      splashAnimationStyle: AnimationStyle(
-                        duration: Duration(milliseconds: 200),
-                        curve: Curves.linear,
-                      ),
-                    )
-                  : null,
-            ),
-            cellBuilder: (_, TableVicinity vicinity) {
-              return TableViewCell(child: Text('R${vicinity.row}:C${vicinity.column}'));
-            },
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      const tapPosition = Offset(100.0, 50.0);
-      await tester.tapAt(tapPosition);
-      await tester.pump(); // Start of ripple (t = 0ms).
-
-      // Scroll down by 20 pixels while the ripple is animating.
-      verticalController.jumpTo(20.0);
-      await tester.pump(const Duration(milliseconds: 100)); // Halfway (t = 100ms).
-
-      // Row 0 shifted up by 20px, so the ripple center should also shift from (100, 50) to (100, 30).
-      final double expectedRadius = tapPosition.distance / 2;
-      expect(
-        find.byType(TableViewport),
-        paints
-          ..rect(rect: const Rect.fromLTRB(0.0, -20.0, 200.0, 80.0), color: const Color(0xFFFFFFFF))
-          ..circle(x: 100.0, y: 30.0, radius: expectedRadius),
-      );
-
-      await tester.pumpAndSettle();
-    });
-
-    testWidgets('TableSpanDecoration tap ripple scrolls with span when viewport scrolls', (
-      WidgetTester tester,
-    ) async {
-      final verticalController = ScrollController();
-      addTearDown(verticalController.dispose);
-
-      await tester.pumpWidget(
-        Directionality(
-          textDirection: TextDirection.ltr,
-          child: TableView.builder(
-            verticalDetails: ScrollableDetails.vertical(controller: verticalController),
-            rowCount: 10,
-            columnCount: 1,
-            columnBuilder: (_) => const TableSpan(extent: FixedTableSpanExtent(200.0)),
-            rowBuilder: (int index) => TableSpan(
-              extent: const FixedTableSpanExtent(100.0),
-              backgroundDecoration: index == 0
-                  ? const TableSpanDecoration(
-                      color: Color(0xFFFFFFFF),
-                      splashColor: Color(0x802196F3),
-                      splashAnimationStyle: AnimationStyle(
-                        duration: Duration(milliseconds: 200),
-                        curve: Curves.linear,
-                      ),
-                    )
-                  : null,
-            ),
-            cellBuilder: (_, TableVicinity vicinity) {
-              return TableViewCell(child: Text('R${vicinity.row}:C${vicinity.column}'));
-            },
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      const tapPosition = Offset(100.0, 50.0);
-      await tester.tapAt(tapPosition);
-      await tester.pump(); // Start of ripple (t = 0ms).
-
-      // Scroll down by 20 pixels while the ripple is animating.
-      verticalController.jumpTo(20.0);
-      await tester.pump(const Duration(milliseconds: 100)); // Halfway (t = 100ms).
-
-      // Row 0 shifted up by 20px, so the ripple center should also shift from (100, 50) to (100, 30).
-      final double expectedRadius = tapPosition.distance / 2;
-      expect(
-        find.byType(TableViewport),
-        paints
-          ..rect(rect: const Rect.fromLTRB(0.0, -20.0, 200.0, 80.0), color: const Color(0xFFFFFFFF))
-          ..circle(x: 100.0, y: 30.0, radius: expectedRadius),
-      );
-
-      await tester.pumpAndSettle();
     });
 
     testWidgets('TableSpan clears hovered state when updated to non-interactive decoration', (
@@ -2040,27 +1954,443 @@ void main() {
         return const Color(0xFFFF0000);
       });
 
-      var isInteractive = false;
-      late StateSetter setTableState;
+      for (final includeOnEnter in <bool>[false, true]) {
+        var isInteractive = false;
+        late StateSetter setTableState;
+
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: StatefulBuilder(
+              key: ValueKey<bool>(includeOnEnter),
+              builder: (BuildContext context, StateSetter setState) {
+                setTableState = setState;
+                return TableView.builder(
+                  rowCount: 1,
+                  columnCount: 1,
+                  columnBuilder: (_) => const TableSpan(extent: FixedTableSpanExtent(200.0)),
+                  rowBuilder: (_) => TableSpan(
+                    extent: const FixedTableSpanExtent(100.0),
+                    onEnter: includeOnEnter ? (_) {} : null,
+                    backgroundDecoration: TableSpanDecoration(
+                      color: isInteractive ? interactiveColor : const Color(0xFFFF0000),
+                    ),
+                  ),
+                  cellBuilder: (_, _) => const TableViewCell(child: SizedBox.expand()),
+                );
+              },
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final TestGesture mouseGesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouseGesture.addPointer(location: const Offset(50.0, 50.0));
+        await tester.pump();
+        await mouseGesture.moveTo(const Offset(50.0, 250.0));
+        await tester.pump();
+
+        // Enable interactive decoration while mouse is outside row 0.
+        setTableState(() {
+          isInteractive = true;
+        });
+        await tester.pump();
+        expect(
+          find.byType(TableViewport),
+          paints..rect(
+            rect: const Rect.fromLTRB(0.0, 0.0, 200.0, 100.0),
+            color: const Color(0xFFFF0000),
+          ),
+        );
+
+        // Hover over row 0 while interactive.
+        await mouseGesture.moveTo(const Offset(50.0, 50.0));
+        await tester.pump();
+        expect(
+          find.byType(TableViewport),
+          paints..rect(
+            rect: const Rect.fromLTRB(0.0, 0.0, 200.0, 100.0),
+            color: const Color(0xFF0000FF),
+          ),
+        );
+
+        // Update row 0 to a non-interactive decoration while hovered
+        // (exercises !_tracksHover in SpanState.update when includeOnEnter is false).
+        setTableState(() {
+          isInteractive = false;
+        });
+        await tester.pump();
+
+        // Move mouse outside row 0 while it is non-interactive.
+        await mouseGesture.moveTo(const Offset(50.0, 250.0));
+        await tester.pump();
+
+        // Re-enable interactive decoration while mouse is outside row 0;
+        // row 0 must not retain a stale hovered state.
+        setTableState(() {
+          isInteractive = true;
+        });
+        await tester.pump();
+        expect(
+          find.byType(TableViewport),
+          paints..rect(
+            rect: const Rect.fromLTRB(0.0, 0.0, 200.0, 100.0),
+            color: const Color(0xFFFF0000),
+          ),
+        );
+
+        await mouseGesture.removePointer();
+      }
+    });
+
+    testWidgets(
+      'WidgetState.pressed respects gesture arena for scroll drags, child buttons, SelectionArea, and mouse buttons',
+      (WidgetTester tester) async {
+        var buttonTapCount = 0;
+        var rowTapCount = 0;
+        var columnTapCount = 0;
+        final verticalController = ScrollController();
+        addTearDown(verticalController.dispose);
+
+        final rowColor = WidgetStateColor.resolveWith((Set<WidgetState> states) {
+          if (states.contains(WidgetState.pressed)) {
+            return const Color(0xFF00FF00);
+          }
+          return const Color(0xFFFF0000);
+        });
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SelectionArea(
+                child: TableView.builder(
+                  verticalDetails: ScrollableDetails.vertical(controller: verticalController),
+                  rowCount: 15,
+                  columnCount: 2,
+                  columnBuilder: (int index) => TableSpan(
+                    extent: const FixedTableSpanExtent(150.0),
+                    recognizerFactories: index == 1
+                        ? <Type, GestureRecognizerFactory>{
+                            TapGestureRecognizer:
+                                GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+                                  TapGestureRecognizer.new,
+                                  (TapGestureRecognizer recognizer) {
+                                    recognizer.onTap = () => columnTapCount++;
+                                  },
+                                ),
+                          }
+                        : const <Type, GestureRecognizerFactory>{},
+                  ),
+                  rowBuilder: (int index) => TableSpan(
+                    extent: const FixedTableSpanExtent(80.0),
+                    backgroundDecoration: index == 0 ? TableSpanDecoration(color: rowColor) : null,
+                    recognizerFactories: index == 1
+                        ? <Type, GestureRecognizerFactory>{
+                            TapGestureRecognizer:
+                                GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+                                  TapGestureRecognizer.new,
+                                  (TapGestureRecognizer recognizer) {
+                                    recognizer.onTap = () => rowTapCount++;
+                                  },
+                                ),
+                          }
+                        : const <Type, GestureRecognizerFactory>{},
+                  ),
+                  cellBuilder: (_, TableVicinity vicinity) {
+                    if (vicinity.row == 0 && vicinity.column == 0) {
+                      return TableViewCell(
+                        child: Center(
+                          child: ElevatedButton(
+                            onPressed: () => buttonTapCount++,
+                            child: const Text('Action'),
+                          ),
+                        ),
+                      );
+                    }
+                    return TableViewCell(
+                      child: Center(child: Text('Selectable R${vicinity.row}C${vicinity.column}')),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // 1. Secondary mouse button (right-click) on row 0 does not trigger pressed state.
+        final TestGesture secondaryMouse = await tester.createGesture(
+          kind: PointerDeviceKind.mouse,
+          buttons: kSecondaryMouseButton,
+        );
+        await secondaryMouse.down(const Offset(225.0, 40.0));
+        await tester.pump(const Duration(milliseconds: 150));
+        expect(
+          find.byType(TableViewport),
+          paints..rect(
+            rect: const Rect.fromLTRB(0.0, 0.0, 300.0, 80.0),
+            color: const Color(0xFFFF0000),
+          ),
+        );
+        await secondaryMouse.up();
+        await secondaryMouse.removePointer();
+        await tester.pump();
+
+        // 2. Tapping ElevatedButton inside row 0 fires button callback without pressing row 0.
+        final TestGesture buttonTouch = await tester.startGesture(
+          tester.getCenter(find.byType(ElevatedButton)),
+        );
+        await tester.pump();
+        expect(
+          find.byType(TableViewport),
+          paints..rect(
+            rect: const Rect.fromLTRB(0.0, 0.0, 300.0, 80.0),
+            color: const Color(0xFFFF0000),
+          ),
+        );
+        await buttonTouch.up();
+        await tester.pumpAndSettle();
+        expect(buttonTapCount, 1);
+        expect(
+          find.byType(TableViewport),
+          paints..rect(
+            rect: const Rect.fromLTRB(0.0, 0.0, 300.0, 80.0),
+            color: const Color(0xFFFF0000),
+          ),
+        );
+
+        // 3. Row 0's passive interactive decoration does not block column 1's TapGestureRecognizer.
+        await tester.tapAt(const Offset(225.0, 40.0));
+        await tester.pumpAndSettle();
+        expect(columnTapCount, 1);
+        expect(rowTapCount, 0);
+
+        // 4. Dragging with mouse inside SelectionArea does not leave row 0 pressed.
+        final TestGesture selectionDrag = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await selectionDrag.down(const Offset(180.0, 40.0));
+        await tester.pump();
+        await selectionDrag.moveTo(const Offset(260.0, 40.0));
+        await tester.pump();
+        expect(
+          find.byType(TableViewport),
+          paints..rect(
+            rect: const Rect.fromLTRB(0.0, 0.0, 300.0, 80.0),
+            color: const Color(0xFFFF0000),
+          ),
+        );
+        await selectionDrag.up();
+        await selectionDrag.removePointer();
+        await tester.pump();
+
+        // 5. Touch-scrolling starting on row 0 scrolls the viewport and never leaves row 0 pressed.
+        final TestGesture scrollDrag = await tester.startGesture(const Offset(225.0, 40.0));
+        await tester.pump();
+        await scrollDrag.moveBy(const Offset(0.0, -50.0));
+        await tester.pump();
+        expect(verticalController.offset, greaterThan(0.0));
+        expect(find.byType(TableViewport), paints..rect(color: const Color(0xFFFF0000)));
+        await scrollDrag.up();
+        await tester.pumpAndSettle();
+      },
+    );
+
+    testWidgets(
+      'row with both TapGestureRecognizer and interactive decoration shows pressed and fires onTap',
+      (WidgetTester tester) async {
+        var rowTapCount = 0;
+        final rowColor = WidgetStateColor.resolveWith((Set<WidgetState> states) {
+          if (states.contains(WidgetState.pressed)) {
+            return const Color(0xFF00FF00);
+          }
+          return const Color(0xFFFF0000);
+        });
+
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: TableView.builder(
+              rowCount: 1,
+              columnCount: 1,
+              columnBuilder: (_) => const TableSpan(extent: FixedTableSpanExtent(200.0)),
+              rowBuilder: (_) => TableSpan(
+                extent: const FixedTableSpanExtent(100.0),
+                backgroundDecoration: TableSpanDecoration(color: rowColor),
+                recognizerFactories: <Type, GestureRecognizerFactory>{
+                  TapGestureRecognizer: GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+                    TapGestureRecognizer.new,
+                    (TapGestureRecognizer recognizer) {
+                      recognizer.onTap = () => rowTapCount++;
+                    },
+                  ),
+                },
+              ),
+              cellBuilder: (_, _) => const TableViewCell(child: Text('Cell')),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final TestGesture mouseGesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouseGesture.down(const Offset(50.0, 50.0));
+        await tester.pump();
+        expect(
+          find.byType(TableViewport),
+          paints..rect(
+            rect: const Rect.fromLTRB(0.0, 0.0, 200.0, 100.0),
+            color: const Color(0xFF00FF00),
+          ),
+        );
+
+        await mouseGesture.up();
+        await tester.pump();
+        expect(rowTapCount, 1);
+        expect(
+          find.byType(TableViewport),
+          paints..rect(
+            rect: const Rect.fromLTRB(0.0, 0.0, 200.0, 100.0),
+            color: const Color(0xFFFF0000),
+          ),
+        );
+        await mouseGesture.removePointer();
+      },
+    );
+
+    testWidgets(
+      'merged cells scrolled past leading cache extent resolve hover and press against merge start span',
+      (WidgetTester tester) async {
+        final verticalController = ScrollController();
+        final horizontalController = ScrollController();
+        addTearDown(verticalController.dispose);
+        addTearDown(horizontalController.dispose);
+
+        final mergedRowColor = WidgetStateColor.resolveWith((Set<WidgetState> states) {
+          if (states.contains(WidgetState.pressed)) {
+            return const Color(0xFF00FF00);
+          }
+          if (states.contains(WidgetState.hovered)) {
+            return const Color(0xFF0000FF);
+          }
+          return const Color(0xFFFF0000);
+        });
+        final mergedColColor = WidgetStateColor.resolveWith((Set<WidgetState> states) {
+          if (states.contains(WidgetState.hovered)) {
+            return const Color(0xFFAA00FF);
+          }
+          return const Color(0x00000000);
+        });
+
+        const mergedCell = TableViewCell(
+          rowMergeStart: 0,
+          rowMergeSpan: 4,
+          columnMergeStart: 0,
+          columnMergeSpan: 4,
+          child: Center(child: Text('Merged')),
+        );
+
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: SizedBox(
+              width: 300,
+              height: 300,
+              child: TableView.builder(
+                cacheExtent: 0.0,
+                verticalDetails: ScrollableDetails.vertical(controller: verticalController),
+                horizontalDetails: ScrollableDetails.horizontal(controller: horizontalController),
+                rowCount: 10,
+                columnCount: 10,
+                columnBuilder: (int index) => TableSpan(
+                  extent: const FixedTableSpanExtent(100.0),
+                  foregroundDecoration: index == 0
+                      ? TableSpanDecoration(color: mergedColColor)
+                      : null,
+                ),
+                rowBuilder: (int index) => TableSpan(
+                  extent: const FixedTableSpanExtent(100.0),
+                  backgroundDecoration: index == 0
+                      ? TableSpanDecoration(color: mergedRowColor)
+                      : null,
+                ),
+                cellBuilder: (_, TableVicinity vicinity) {
+                  if (vicinity.row < 4 && vicinity.column < 4) {
+                    return mergedCell;
+                  }
+                  return TableViewCell(child: Text('R${vicinity.row}:C${vicinity.column}'));
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Scroll past row 0 and column 0 (with cacheExtent = 0, first visible cell is (2, 2)).
+        verticalController.jumpTo(200.0);
+        horizontalController.jumpTo(200.0);
+        await tester.pump();
+
+        // Hover over the visible trailing portion of the merged cell at (50, 50).
+        final TestGesture mouseGesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouseGesture.addPointer(location: const Offset(50.0, 50.0));
+        await tester.pump();
+
+        expect(
+          find.byType(TableViewport),
+          paints
+            ..rect(color: const Color(0xFF0000FF))
+            ..rect(color: const Color(0xFFAA00FF)),
+        );
+
+        // Press on the visible trailing portion of the merged cell.
+        await mouseGesture.down(const Offset(50.0, 50.0));
+        await tester.pump();
+        expect(
+          find.byType(TableViewport),
+          paints
+            ..rect(color: const Color(0xFF00FF00))
+            ..rect(color: const Color(0xFFAA00FF)),
+        );
+
+        await mouseGesture.up();
+        await mouseGesture.removePointer();
+        await tester.pump();
+      },
+    );
+
+    testWidgets('TickerMode(enabled: false) mutes TableSpanDecoration transition animations', (
+      WidgetTester tester,
+    ) async {
+      var tickerEnabled = false;
+      late StateSetter setOuterState;
+      final rowColor = WidgetStateColor.resolveWith((Set<WidgetState> states) {
+        return states.contains(WidgetState.hovered)
+            ? const Color(0xFF0000FF)
+            : const Color(0xFFFF0000);
+      });
 
       await tester.pumpWidget(
         Directionality(
           textDirection: TextDirection.ltr,
           child: StatefulBuilder(
             builder: (BuildContext context, StateSetter setState) {
-              setTableState = setState;
-              return TableView.builder(
-                rowCount: 1,
-                columnCount: 1,
-                columnBuilder: (_) => const TableSpan(extent: FixedTableSpanExtent(200.0)),
-                rowBuilder: (_) => TableSpan(
-                  extent: const FixedTableSpanExtent(100.0),
-                  onEnter: (_) {},
-                  backgroundDecoration: TableSpanDecoration(
-                    color: isInteractive ? interactiveColor : const Color(0xFFFF0000),
+              setOuterState = setState;
+              return TickerMode(
+                enabled: tickerEnabled,
+                child: TableView.builder(
+                  rowCount: 1,
+                  columnCount: 1,
+                  columnBuilder: (_) => const TableSpan(extent: FixedTableSpanExtent(200.0)),
+                  rowBuilder: (_) => TableSpan(
+                    extent: const FixedTableSpanExtent(100.0),
+                    backgroundDecoration: TableSpanDecoration(
+                      color: rowColor,
+                      animationStyle: const AnimationStyle(
+                        duration: Duration(milliseconds: 200),
+                        curve: Curves.linear,
+                      ),
+                    ),
                   ),
+                  cellBuilder: (_, _) => const TableViewCell(child: SizedBox.expand()),
                 ),
-                cellBuilder: (_, _) => const TableViewCell(child: SizedBox.expand()),
               );
             },
           ),
@@ -2068,59 +2398,46 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Hover and exit row 0 while non-interactive (with onEnter set and onExit null).
       final TestGesture mouseGesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
       await mouseGesture.addPointer(location: const Offset(50.0, 50.0));
       await tester.pump();
-      await mouseGesture.moveTo(const Offset(50.0, 250.0));
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
 
-      // Enable interactive decoration while mouse is outside row 0;
-      // row 0 must not retain a stale hovered state from onEnter without onExit.
-      setTableState(() {
-        isInteractive = true;
-      });
-      await tester.pump();
+      // While TickerMode is disabled, the transition does not tick forward (remains at start color),
+      // and no frames remain scheduled (pumpAndSettle completes immediately).
       expect(
         find.byType(TableViewport),
         paints
           ..rect(rect: const Rect.fromLTRB(0.0, 0.0, 200.0, 100.0), color: const Color(0xFFFF0000)),
       );
+      expect(tester.binding.hasScheduledFrame, isFalse);
 
-      // Hover over row 0 while interactive.
-      await mouseGesture.moveTo(const Offset(50.0, 50.0));
-      await tester.pump();
+      // Re-enabling TickerMode allows the animation to tick and complete to the target color.
+      setOuterState(() {
+        tickerEnabled = true;
+      });
+      await tester.pumpAndSettle();
       expect(
         find.byType(TableViewport),
         paints
           ..rect(rect: const Rect.fromLTRB(0.0, 0.0, 200.0, 100.0), color: const Color(0xFF0000FF)),
       );
 
-      // Update row 0 to a non-interactive decoration while hovered.
-      setTableState(() {
-        isInteractive = false;
-      });
-      await tester.pump();
-
-      // Move mouse outside row 0 while it is non-interactive.
-      await mouseGesture.moveTo(const Offset(50.0, 250.0));
-      await tester.pump();
-
-      // Re-enable interactive decoration while mouse is outside row 0;
-      // row 0 must not retain a stale hovered state.
-      setTableState(() {
-        isInteractive = true;
-      });
-      await tester.pump();
-      expect(
-        find.byType(TableViewport),
-        paints
-          ..rect(rect: const Rect.fromLTRB(0.0, 0.0, 200.0, 100.0), color: const Color(0xFFFF0000)),
-      );
-
       await mouseGesture.removePointer();
     });
   });
+}
+
+class _CountingStaticTableSpanDecoration extends TableSpanDecoration {
+  const _CountingStaticTableSpanDecoration({super.color, required this.onPaint});
+
+  final VoidCallback onPaint;
+
+  @override
+  void paint(TableSpanDecorationPaintDetails details) {
+    onPaint();
+    super.paint(details);
+  }
 }
 
 class TestCanvas implements Canvas {

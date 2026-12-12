@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart';
 
 void main() {
@@ -18,7 +18,7 @@ void main() {
 
 /// A playground screen that demonstrates interactive [TableSpanDecoration] and
 /// [TreeRowDecoration] features: hover/press [WidgetStateColor], animated
-/// [WidgetStateBorderSide], tap splash ripples, and custom [AnimationStyle]s.
+/// [WidgetStateBorderSide], and custom [AnimationStyle]s.
 class InteractiveShowcasePage extends StatefulWidget {
   /// Creates an [InteractiveShowcasePage].
   const InteractiveShowcasePage({super.key});
@@ -30,11 +30,9 @@ class InteractiveShowcasePage extends StatefulWidget {
 class _InteractiveShowcasePageState extends State<InteractiveShowcasePage> {
   bool _interactiveEnabled = true;
   bool _interactiveColumns = true;
-  bool _enableSplash = true;
   bool _roundedBorders = false;
   bool _foregroundOverlay = false;
   int _stateDurationMs = 200;
-  int _splashDurationMs = 400;
   int? _selectedRow;
 
   final ScrollController _tableVerticalController = ScrollController();
@@ -52,8 +50,10 @@ class _InteractiveShowcasePageState extends State<InteractiveShowcasePage> {
           'lib/src/common',
           expanded: true,
           children: <TreeViewNode<String>>[
-            TreeViewNode<String>('span.dart (WidgetStateColor, splashColor, animationStyle)'),
-            TreeViewNode<String>('span_state.dart (hover, press, ripple animations)'),
+            TreeViewNode<String>(
+              'span.dart (WidgetStateColor, WidgetStateBorderSide, animationStyle)',
+            ),
+            TreeViewNode<String>('span_state.dart (hover, press, state transition animations)'),
           ],
         ),
         TreeViewNode<String>(
@@ -140,13 +140,6 @@ class _InteractiveShowcasePageState extends State<InteractiveShowcasePage> {
                   : null,
             ),
             FilterChip(
-              label: const Text('Tap Splash (Ripple)'),
-              selected: _enableSplash,
-              onSelected: _interactiveEnabled
-                  ? (bool value) => setState(() => _enableSplash = value)
-                  : null,
-            ),
-            FilterChip(
               label: const Text('Rounded BorderRadius'),
               selected: _roundedBorders,
               onSelected: (bool value) => setState(() => _roundedBorders = value),
@@ -161,28 +154,13 @@ class _InteractiveShowcasePageState extends State<InteractiveShowcasePage> {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                Text('Hover anim: ${_stateDurationMs}ms'),
+                Text('State anim: ${_stateDurationMs}ms'),
                 Slider(
                   value: _stateDurationMs.toDouble(),
                   max: 600,
                   divisions: 6,
                   onChanged: _interactiveEnabled
                       ? (double value) => setState(() => _stateDurationMs = value.round())
-                      : null,
-                ),
-              ],
-            ),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Text('Splash: ${_splashDurationMs}ms'),
-                Slider(
-                  value: _splashDurationMs.toDouble(),
-                  min: 100,
-                  max: 1000,
-                  divisions: 9,
-                  onChanged: _interactiveEnabled && _enableSplash
-                      ? (double value) => setState(() => _splashDurationMs = value.round())
                       : null,
                 ),
               ],
@@ -236,6 +214,9 @@ class _InteractiveShowcasePageState extends State<InteractiveShowcasePage> {
       extent: const FixedTableSpanExtent(160.0),
       backgroundDecoration: TableSpanDecoration(
         color: WidgetStateColor.resolveWith((Set<WidgetState> states) {
+          if (states.contains(WidgetState.pressed)) {
+            return Colors.teal.withValues(alpha: 0.14);
+          }
           if (states.contains(WidgetState.hovered)) {
             return Colors.teal.withValues(alpha: 0.08);
           }
@@ -358,14 +339,9 @@ class _InteractiveShowcasePageState extends State<InteractiveShowcasePage> {
         color: backgroundColor,
         borderRadius: borderRadius,
         consumeSpanPadding: false,
-        splashColor: _enableSplash ? Colors.indigo.withValues(alpha: 0.22) : null,
         animationStyle: AnimationStyle(
           duration: Duration(milliseconds: _stateDurationMs),
           curve: Curves.easeOutCubic,
-        ),
-        splashAnimationStyle: AnimationStyle(
-          duration: Duration(milliseconds: _splashDurationMs),
-          curve: Curves.decelerate,
         ),
       ),
       foregroundDecoration: _foregroundOverlay
@@ -469,14 +445,9 @@ class _InteractiveShowcasePageState extends State<InteractiveShowcasePage> {
                       }),
                       borderRadius: borderRadius,
                       consumeSpanPadding: false,
-                      splashColor: _enableSplash ? Colors.indigo.withValues(alpha: 0.20) : null,
                       animationStyle: AnimationStyle(
                         duration: Duration(milliseconds: _stateDurationMs),
                         curve: Curves.easeOut,
-                      ),
-                      splashAnimationStyle: AnimationStyle(
-                        duration: Duration(milliseconds: _splashDurationMs),
-                        curve: Curves.decelerate,
                       ),
                     )
                   : TreeRowDecoration(

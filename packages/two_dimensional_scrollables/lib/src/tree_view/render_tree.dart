@@ -4,6 +4,7 @@
 
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
@@ -38,6 +39,7 @@ class RenderTreeViewport extends RenderTwoDimensionalViewport {
     super.clipBehavior,
     this._alignment = Alignment.topLeft,
     this._textDirection,
+    TickerProvider? vsync,
   }) : _indentation = indentation,
        assert(indentation >= 0),
        assert(
@@ -45,7 +47,36 @@ class RenderTreeViewport extends RenderTwoDimensionalViewport {
              horizontalAxisDirection == AxisDirection.right,
        ),
        // This is fixed as there is currently only one traversal pattern, https://github.com/flutter/flutter/issues/148357
-       super(mainAxis: Axis.vertical);
+       super(mainAxis: Axis.vertical) {
+    _spanHost = SpanInteractionHost(onNeedsPaint: markNeedsPaint, vsync: vsync);
+  }
+
+  late final SpanInteractionHost _spanHost;
+
+  /// The [TickerProvider] used to drive interactive [TreeRowDecoration] state
+  /// transition animations.
+  TickerProvider? get vsync => _spanHost.vsync;
+  set vsync(TickerProvider? value) {
+    _spanHost.vsync = value;
+  }
+
+  /// Internal fallback [TickerModeData] notifier when [vsync] is null.
+  @internal
+  set tickerModeNotifier(ValueListenable<TickerModeData>? value) {
+    _spanHost.tickerModeNotifier = value;
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _spanHost.attach();
+  }
+
+  @override
+  void detach() {
+    _spanHost.detach();
+    super.detach();
+  }
 
   @override
   TreeRowDelegateMixin get delegate => super.delegate as TreeRowDelegateMixin;
@@ -214,6 +245,7 @@ class RenderTreeViewport extends RenderTwoDimensionalViewport {
     for (final _Span span in _rowMetrics.values) {
       span.dispose();
     }
+    _spanHost.dispose();
     super.dispose();
   }
 
@@ -229,11 +261,12 @@ class RenderTreeViewport extends RenderTwoDimensionalViewport {
     // We animate only a portion of children that would be visible/in the cache
     // extent, unless all animating children would fit on the screen.
     while (currentIndex <= lastIndex && currentPosition < _targetRowPixel) {
-      final _Span? span = _rowMetrics[currentIndex];
+      _Span? span = _rowMetrics.remove(currentIndex);
       assert(needsDelegateRebuild || span != null);
       final TreeRow configuration = needsDelegateRebuild
           ? delegate.buildRow(TreeVicinity(depth: _rowDepths[currentIndex]!, row: currentIndex))
           : span!.configuration;
+      span ??= _Span();
       final double extent = configuration.extent.calculateExtent(
         TreeRowExtentDelegate(viewportExtent: viewportDimension.height, precedingExtent: position),
       );
@@ -264,7 +297,7 @@ class RenderTreeViewport extends RenderTwoDimensionalViewport {
       final TreeRow configuration = needsDelegateRebuild
           ? delegate.buildRow(TreeVicinity(depth: _rowDepths[row]!, row: row))
           : span!.configuration;
-      span ??= _Span(onStateChanged: markNeedsPaint);
+      span ??= _Span(host: _spanHost);
       final double extent = configuration.extent.calculateExtent(
         TreeRowExtentDelegate(
           viewportExtent: viewportDimension.height,
@@ -394,7 +427,6 @@ class RenderTreeViewport extends RenderTwoDimensionalViewport {
     }
 
     assert(_lastRow != null);
-    final bool reversedV = axisDirectionIsReversed(verticalAxisDirection);
     _Span rowSpan;
     double rowOffset =
         -verticalOffset.pixels + _rowMetrics[_firstRow!]!.leadingOffset + _vAlignmentOffset;
@@ -404,7 +436,6 @@ class RenderTreeViewport extends RenderTwoDimensionalViewport {
       if (_animationLeadingIndices.keys.contains(row)) {
         rowOffset -= rowSpan.animationOffset;
       }
-      rowSpan.viewportOffset = Offset(0.0, reversedV ? -rowOffset : rowOffset);
       rowOffset += rowSpan.configuration.padding.leading;
 
       final vicinity = TreeVicinity(depth: _rowDepths[row]!, row: row);
@@ -568,13 +599,11 @@ class RenderTreeViewport extends RenderTwoDimensionalViewport {
           // Decoration rects cover the whole row from the left and right
           // edge of the viewport.
           return Rect.fromLTRB(
-            offset.dx,
-            offset.dy +
-                parentData.paintOffset!.dy -
+            0.0,
+            parentData.paintOffset!.dy -
                 (consumePadding ? rowSpan.configuration.padding.leading : 0.0),
-            offset.dx + viewportDimension.width,
-            offset.dy +
-                parentData.paintOffset!.dy +
+            viewportDimension.width,
+            parentData.paintOffset!.dy +
                 child.size.height +
                 (consumePadding ? rowSpan.configuration.padding.trailing : 0.0),
           );
@@ -595,28 +624,29 @@ class RenderTreeViewport extends RenderTwoDimensionalViewport {
     TreeRowDecorationPaintDetails createPaintDetails(
       Rect rect,
       TreeRowDecoration decoration,
-      _Span span,
-    ) {
-      final double splashProgress = span.splashProgressFor(decoration);
+      _Span span, {
+      required bool isForeground,
+    }) {
       return TreeRowDecorationPaintDetails(
         canvas: context.canvas,
         rect: rect,
         axisDirection: horizontalAxisDirection,
         crossAxisDirection: verticalAxisDirection,
         states: span.states,
-        previousStates: span.previousStates,
-        stateAnimationProgress: span.stateAnimationProgressFor(decoration),
-        pointerPosition: splashProgress > 0.0 && span.pointerPosition != null
-            ? offset + span.pointerPosition!
-            : null,
-        splashProgress: splashProgress,
+        previousStates: span.previousStatesFor(isForeground: isForeground),
+        stateAnimationProgress: span.stateAnimationProgressFor(
+          decoration,
+          isForeground: isForeground,
+        ),
       );
     }
 
     // Get to painting.
     // Background decorations first.
     backgroundRows.forEach((Rect rect, ({TreeRowDecoration decoration, _Span span}) entry) {
-      entry.decoration.paint(createPaintDetails(rect, entry.decoration, entry.span));
+      entry.decoration.paint(
+        createPaintDetails(rect, entry.decoration, entry.span, isForeground: false),
+      );
     });
     // Child nodes.
     for (var row = leadingRow; row <= trailingRow; row++) {
@@ -628,13 +658,15 @@ class RenderTreeViewport extends RenderTwoDimensionalViewport {
     }
     // Foreground decorations.
     foregroundRows.forEach((Rect rect, ({TreeRowDecoration decoration, _Span span}) entry) {
-      entry.decoration.paint(createPaintDetails(rect, entry.decoration, entry.span));
+      entry.decoration.paint(
+        createPaintDetails(rect, entry.decoration, entry.span, isForeground: true),
+      );
     });
   }
 }
 
 class _Span extends SpanState<TreeRow> {
-  _Span({super.onStateChanged});
+  _Span({super.host});
 
   double get animationOffset => _animationOffset;
   double _animationOffset = 0.0;

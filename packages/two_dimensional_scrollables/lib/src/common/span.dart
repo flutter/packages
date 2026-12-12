@@ -304,19 +304,7 @@ class SpanDecoration {
     this.borderRadius,
     this.consumeSpanPadding = true,
     this.animationStyle,
-    this.splashColor,
-    this.splashAnimationStyle,
   });
-
-  /// The default duration for the tap splash (ripple) animation when
-  /// [splashColor] is non-null and [splashAnimationStyle] does not specify a
-  /// duration.
-  static const Duration defaultSplashDuration = Duration(milliseconds: 300);
-
-  /// The default curve for the tap splash (ripple) animation when
-  /// [splashColor] is non-null and [splashAnimationStyle] does not specify a
-  /// curve.
-  static const Curve defaultSplashCurve = Curves.easeOut;
 
   /// The border drawn around the span.
   ///
@@ -385,40 +373,26 @@ class SpanDecoration {
   /// when the [Span]'s interactive [WidgetState]s (such as
   /// [WidgetState.hovered] or [WidgetState.pressed]) change.
   ///
-  /// Defaults to null, which applies state changes instantaneously without
-  /// animation.
+  /// When a state is added (such as entering hover or pressing down),
+  /// [AnimationStyle.duration] and [AnimationStyle.curve] (defaulting to
+  /// [Curves.linear]) are used. When a state is removed (such as exiting hover
+  /// or releasing a press), [AnimationStyle.reverseDuration] (falling back to
+  /// [AnimationStyle.duration]) and [AnimationStyle.reverseCurve] (falling back
+  /// to [AnimationStyle.curve]) are used.
+  ///
+  /// Use [AnimationStyle.noAnimation] or null to apply state changes
+  /// instantaneously without animation. Defaults to null.
   final AnimationStyle? animationStyle;
 
-  /// The color of the ripple (splash) effect drawn expanding from the
-  /// pointer contact location when the [Span] is tapped.
-  ///
-  /// This can also be a [WidgetStateColor] to resolve the splash color based on
-  /// the current [SpanDecorationPaintDetails.states].
-  ///
-  /// If null, no splash ripple effect is drawn.
-  final Color? splashColor;
-
-  /// Defines the duration and curve of the tap splash (ripple) animation
-  /// when [splashColor] is non-null.
-  ///
-  /// If null, defaults to [defaultSplashDuration] (300ms) and
-  /// [defaultSplashCurve] ([Curves.easeOut]).
-  final AnimationStyle? splashAnimationStyle;
-
   /// Whether this decoration resolves dynamically based on interactive
-  /// [WidgetState]s or paints a tap splash animation.
-  bool get isInteractive =>
-      color is WidgetStateProperty ||
-      borderRadius is WidgetStateProperty ||
-      splashColor != null ||
-      (border?.isInteractive ?? false);
-
-  static double _calculateMaxSplashRadius(Offset center, Rect rect) {
-    return math.max(
-      math.max((center - rect.topLeft).distance, (center - rect.topRight).distance),
-      math.max((center - rect.bottomLeft).distance, (center - rect.bottomRight).distance),
-    );
-  }
+  /// [WidgetState]s.
+  ///
+  /// Viewports use this getter to avoid tracking hover and press states when a
+  /// span has only static decorations. Custom [SpanDecoration] subclasses that
+  /// read [SpanDecorationPaintDetails.states] or
+  /// [SpanDecorationPaintDetails.previousStates] in [paint] must override this
+  /// getter to return true.
+  bool get isInteractive => color is WidgetStateProperty || (border?.isInteractive ?? false);
 
   static Color? _lerpColor(Color? a, Color? b, double t) {
     if (a != null && b != null) {
@@ -447,7 +421,7 @@ class SpanDecoration {
   void paint(SpanDecorationPaintDetails details) {
     final Color? targetColor = WidgetStateProperty.resolveAs<Color?>(color, details.states);
     final Color? resolvedColor;
-    if (details.stateAnimationProgress < 1.0) {
+    if (details.stateAnimationProgress != 1.0) {
       final Color? previousColor = WidgetStateProperty.resolveAs<Color?>(
         color,
         details.previousStates,
@@ -457,66 +431,19 @@ class SpanDecoration {
       resolvedColor = targetColor;
     }
 
-    final BorderRadius? targetBorderRadius = WidgetStateProperty.resolveAs<BorderRadius?>(
-      borderRadius,
-      details.states,
-    );
-    final BorderRadius? resolvedBorderRadius;
-    if (details.stateAnimationProgress < 1.0) {
-      final BorderRadius? previousBorderRadius = WidgetStateProperty.resolveAs<BorderRadius?>(
-        borderRadius,
-        details.previousStates,
-      );
-      resolvedBorderRadius = BorderRadius.lerp(
-        previousBorderRadius,
-        targetBorderRadius,
-        details.stateAnimationProgress,
-      );
-    } else {
-      resolvedBorderRadius = targetBorderRadius;
-    }
-
     if (resolvedColor != null && resolvedColor.a > 0.0) {
       final paint = Paint()
         ..color = resolvedColor
-        ..isAntiAlias = resolvedBorderRadius != null;
-      if (resolvedBorderRadius == null || resolvedBorderRadius == BorderRadius.zero) {
+        ..isAntiAlias = borderRadius != null;
+      if (borderRadius == null || borderRadius == BorderRadius.zero) {
         details.canvas.drawRect(details.rect, paint);
       } else {
-        details.canvas.drawRRect(resolvedBorderRadius.toRRect(details.rect), paint);
-      }
-    }
-
-    final Color? resolvedSplashColor = WidgetStateProperty.resolveAs<Color?>(
-      splashColor,
-      details.states,
-    );
-    if (resolvedSplashColor != null &&
-        details.splashProgress > 0.0 &&
-        details.splashProgress < 1.0 &&
-        details.pointerPosition != null) {
-      final Offset center = details.pointerPosition!;
-      final double maxRadius =
-          details.maxSplashRadius ?? _calculateMaxSplashRadius(center, details.rect);
-      final double radius = maxRadius * details.splashProgress;
-      final double fadeAlpha = resolvedSplashColor.a * (1.0 - details.splashProgress);
-      if (fadeAlpha > 0.0 && radius > 0.0) {
-        final splashPaint = Paint()
-          ..color = resolvedSplashColor.withValues(alpha: fadeAlpha)
-          ..isAntiAlias = true;
-        details.canvas.save();
-        if (resolvedBorderRadius == null || resolvedBorderRadius == BorderRadius.zero) {
-          details.canvas.clipRect(details.rect);
-        } else {
-          details.canvas.clipRRect(resolvedBorderRadius.toRRect(details.rect));
-        }
-        details.canvas.drawCircle(center, radius, splashPaint);
-        details.canvas.restore();
+        details.canvas.drawRRect(borderRadius!.toRRect(details.rect), paint);
       }
     }
 
     if (border != null) {
-      border!.paint(details, resolvedBorderRadius);
+      border!.paint(details, borderRadius);
     }
   }
 }
@@ -543,6 +470,11 @@ class SpanBorder {
 
   /// Whether this border resolves dynamically based on interactive
   /// [WidgetState]s.
+  ///
+  /// Custom [SpanBorder] subclasses that add stateful sides or read
+  /// [SpanDecorationPaintDetails.states] or
+  /// [SpanDecorationPaintDetails.previousStates] in [paint] must override this
+  /// getter to return true.
   bool get isInteractive =>
       leading is WidgetStateProperty ||
       leading.color is WidgetStateProperty ||
@@ -561,7 +493,7 @@ class SpanBorder {
 
   /// Resolves a [BorderSide] (and its [BorderSide.color]) against the provided
   /// [WidgetState]s, interpolating from [previousStates] when
-  /// [stateAnimationProgress] is less than 1.0.
+  /// [stateAnimationProgress] is not 1.0.
   @protected
   BorderSide resolveBorderSide(
     BorderSide side,
@@ -570,9 +502,12 @@ class SpanBorder {
     double stateAnimationProgress = 1.0,
   }) {
     final BorderSide targetSide = _resolveSideForStates(side, states);
-    if (stateAnimationProgress < 1.0) {
+    if (stateAnimationProgress != 1.0) {
       final BorderSide previousSide = _resolveSideForStates(side, previousStates);
       final BorderSide lerped = BorderSide.lerp(previousSide, targetSide, stateAnimationProgress);
+      if (identical(lerped, BorderSide.none)) {
+        return BorderSide.none;
+      }
       final Color effectivePreviousColor = previousSide.style == BorderStyle.none
           ? previousSide.color.withValues(alpha: 0.0)
           : previousSide.color;
@@ -648,8 +583,8 @@ class SpanBorder {
 
 /// Provides the details of a given [SpanDecoration] for painting.
 ///
-/// Created during paint by the [RenderTableViewport] for the
-/// [Span.foregroundDecoration] and [Span.backgroundDecoration].
+/// Created during paint by the [RenderTableViewport] or [RenderTreeViewport]
+/// for the [Span.foregroundDecoration] and [Span.backgroundDecoration].
 class SpanDecorationPaintDetails {
   /// Creates the details needed to paint a [SpanDecoration].
   ///
@@ -662,16 +597,13 @@ class SpanDecorationPaintDetails {
     this.states = const <WidgetState>{},
     this.previousStates = const <WidgetState>{},
     this.stateAnimationProgress = 1.0,
-    this.pointerPosition,
-    this.maxSplashRadius,
-    this.splashProgress = 0.0,
   });
 
   /// The [Canvas] that the [SpanDecoration] will be painted to.
   final Canvas canvas;
 
   /// A [Rect] representing the visible area of a row or column in the
-  /// [TableView], as represented by a [Span].
+  /// [TableView] or [TreeView], as represented by a [Span].
   ///
   /// This Rect contains all of the visible children in a given row or column,
   /// which is the area the [SpanDecoration] will be applied to.
@@ -702,24 +634,11 @@ class SpanDecorationPaintDetails {
   /// [SpanDecoration.animationStyle] is configured.
   final Set<WidgetState> previousStates;
 
-  /// The progress of the transition from [previousStates] to [states], from
-  /// 0.0 to 1.0.
+  /// The progress of the transition from [previousStates] to [states].
   ///
-  /// Defaults to 1.0 when no state transition animation is active.
+  /// Defaults to 1.0 when no state transition animation is active. Values may
+  /// temporarily fall outside the 0.0 to 1.0 range when an overshooting curve
+  /// (such as [Curves.easeOutBack]) is configured on
+  /// [SpanDecoration.animationStyle].
   final double stateAnimationProgress;
-
-  /// The most recent pointer down position on the [Span] in [canvas]
-  /// coordinates, used as the origin for tap splash (ripple) animations.
-  final Offset? pointerPosition;
-
-  /// The maximum radius for a tap splash (ripple) animation across the full
-  /// visible extent of the [Span].
-  ///
-  /// When null, [SpanDecoration.paint] computes the radius from [rect].
-  final double? maxSplashRadius;
-
-  /// The progress of the tap splash (ripple) animation, from 0.0 to 1.0.
-  ///
-  /// Defaults to 0.0 when no splash animation is active.
-  final double splashProgress;
 }

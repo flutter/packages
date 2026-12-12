@@ -955,77 +955,139 @@ void main() {
       });
     });
 
-    testWidgets('TreeRowDecoration updates on hover, press, and tap ripple', (
-      WidgetTester tester,
-    ) async {
-      final rowColor = WidgetStateColor.resolveWith((Set<WidgetState> states) {
-        if (states.contains(WidgetState.pressed)) {
-          return const Color(0xFF00FF00);
-        }
-        if (states.contains(WidgetState.hovered)) {
-          return const Color(0xFF0000FF);
-        }
-        return const Color(0xFFFF0000);
-      });
+    testWidgets(
+      'TreeRowDecoration updates on hover and press and respects child expand arrow and TickerMode',
+      (WidgetTester tester) async {
+        final rowColor = WidgetStateColor.resolveWith((Set<WidgetState> states) {
+          if (states.contains(WidgetState.pressed)) {
+            return const Color(0xFF00FF00);
+          }
+          if (states.contains(WidgetState.hovered)) {
+            return const Color(0xFF0000FF);
+          }
+          return const Color(0xFFFF0000);
+        });
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: TreeView<String>(
-              tree: <TreeViewNode<String>>[TreeViewNode<String>('Root')],
-              treeRowBuilder: (_) => TreeRow(
-                extent: const FixedTreeRowExtent(80.0),
-                backgroundDecoration: TreeRowDecoration(
-                  color: rowColor,
-                  splashColor: const Color(0x80FFFFFF),
-                  splashAnimationStyle: const AnimationStyle(
-                    duration: Duration(milliseconds: 200),
-                    curve: Curves.linear,
+        var tickerEnabled = true;
+        late StateSetter setOuterState;
+        final nodes = <TreeViewNode<String>>[
+          TreeViewNode<String>(
+            'Root',
+            children: <TreeViewNode<String>>[TreeViewNode<String>('Child')],
+          ),
+        ];
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: StatefulBuilder(
+              builder: (BuildContext context, StateSetter setState) {
+                setOuterState = setState;
+                return TickerMode(
+                  enabled: tickerEnabled,
+                  child: TreeView<String>(
+                    tree: nodes,
+                    toggleAnimationStyle: AnimationStyle.noAnimation,
+                    treeRowBuilder: (TreeViewNode<String> node) => TreeRow(
+                      extent: const FixedTreeRowExtent(80.0),
+                      backgroundDecoration: node.content == 'Root'
+                          ? TreeRowDecoration(
+                              color: rowColor,
+                              animationStyle: const AnimationStyle(
+                                duration: Duration(milliseconds: 200),
+                                curve: Curves.linear,
+                              ),
+                            )
+                          : null,
+                    ),
                   ),
-                ),
-              ),
+                );
+              },
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      expect(
-        find.byType(Padding).first,
-        paints..rect(
-          rect: const Rect.fromLTRB(16.0, 16.0, 784.0, 96.0),
-          color: const Color(0xFFFF0000),
-        ),
-      );
+        expect(
+          find.byType(TreeViewport),
+          paints..rect(
+            rect: const Rect.fromLTRB(0.0, 0.0, 800.0, 80.0),
+            color: const Color(0xFFFF0000),
+          ),
+        );
 
-      final TestGesture mouseGesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      await mouseGesture.addPointer(location: const Offset(116.0, 56.0));
-      await tester.pump();
+        // Tapping the expand arrow toggles the node without pressing the row decoration.
+        final TestGesture iconTouch = await tester.startGesture(
+          tester.getCenter(find.byType(Icon)),
+        );
+        await tester.pump();
+        expect(
+          find.byType(TreeViewport),
+          paints..rect(
+            rect: const Rect.fromLTRB(0.0, 0.0, 800.0, 80.0),
+            color: const Color(0xFFFF0000),
+          ),
+        );
+        await iconTouch.up();
+        await tester.pump();
+        expect(find.text('Child'), findsOneWidget);
 
-      expect(
-        find.byType(Padding).first,
-        paints..rect(
-          rect: const Rect.fromLTRB(16.0, 16.0, 784.0, 96.0),
-          color: const Color(0xFF0000FF),
-        ),
-      );
+        // Hover over Root row and verify animated transition.
+        final TestGesture mouseGesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouseGesture.addPointer(location: const Offset(200.0, 40.0));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(
+          find.byType(TreeViewport),
+          paints..rect(
+            rect: const Rect.fromLTRB(0.0, 0.0, 800.0, 80.0),
+            color: Color.lerp(const Color(0xFFFF0000), const Color(0xFF0000FF), 0.5),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.byType(TreeViewport),
+          paints..rect(
+            rect: const Rect.fromLTRB(0.0, 0.0, 800.0, 80.0),
+            color: const Color(0xFF0000FF),
+          ),
+        );
 
-      await mouseGesture.down(const Offset(116.0, 56.0));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
+        // Press down on Root row (outside the expand arrow) with TickerMode disabled:
+        // transition does not tick while disabled.
+        setOuterState(() {
+          tickerEnabled = false;
+        });
+        await tester.pump();
+        await mouseGesture.down(const Offset(200.0, 40.0));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(
+          find.byType(TreeViewport),
+          paints..rect(
+            rect: const Rect.fromLTRB(0.0, 0.0, 800.0, 80.0),
+            color: const Color(0xFF0000FF),
+          ),
+        );
+        expect(tester.binding.hasScheduledFrame, isFalse);
 
-      expect(
-        find.byType(Padding).first,
-        paints
-          ..rect(rect: const Rect.fromLTRB(16.0, 16.0, 784.0, 96.0), color: const Color(0xFF00FF00))
-          ..circle(x: 116.0, y: 56.0),
-      );
+        // Re-enable TickerMode: press transition completes to green.
+        setOuterState(() {
+          tickerEnabled = true;
+        });
+        await tester.pumpAndSettle();
+        expect(
+          find.byType(TreeViewport),
+          paints..rect(
+            rect: const Rect.fromLTRB(0.0, 0.0, 800.0, 80.0),
+            color: const Color(0xFF00FF00),
+          ),
+        );
 
-      await mouseGesture.up();
-      await tester.pumpAndSettle();
-      await mouseGesture.removePointer();
-    });
+        await mouseGesture.up();
+        await tester.pumpAndSettle();
+        await mouseGesture.removePointer();
+      },
+    );
   });
 }
 
