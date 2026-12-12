@@ -1,3 +1,7 @@
+## 0.5.9
+
+* Fixes `RenderTreeViewport` to account for the paint offset when painting `TreeRowDecoration`s.
+
 ## 0.5.8
 
 * Migrates examples and tests to `material_ui`.

@@ -954,6 +954,58 @@ void main() {
         expect(scrollController.offset, 0.0);
       });
     });
+
+    testWidgets('paints row decorations with paint offset with and without visual overflow', (
+      WidgetTester tester,
+    ) async {
+      Widget buildTree({required int rowCount}) {
+        return MaterialApp(
+          home: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: TreeView<String>(
+              tree: List<TreeViewNode<String>>.generate(
+                rowCount,
+                (int index) => TreeViewNode<String>('Row $index'),
+              ),
+              treeRowBuilder: (_) => const TreeRow(
+                extent: FixedTreeRowExtent(80.0),
+                backgroundDecoration: TreeRowDecoration(color: Color(0xFF2196F3)),
+                foregroundDecoration: TreeRowDecoration(color: Color(0xFFF44336)),
+              ),
+            ),
+          ),
+        );
+      }
+
+      // Without visual overflow (1 row * 80px < 568px viewport height).
+      await tester.pumpWidget(buildTree(rowCount: 1));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byType(Padding).first,
+        paints
+          ..rect(rect: const Rect.fromLTRB(16.0, 16.0, 784.0, 96.0), color: const Color(0xFF2196F3))
+          ..paragraph()
+          ..rect(
+            rect: const Rect.fromLTRB(16.0, 16.0, 784.0, 96.0),
+            color: const Color(0xFFF44336),
+          ),
+      );
+
+      // With visual overflow (10 rows * 80px > 568px viewport height).
+      await tester.pumpWidget(buildTree(rowCount: 10));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byType(Padding).first,
+        paints
+          ..rect(rect: const Rect.fromLTRB(16.0, 16.0, 784.0, 96.0), color: const Color(0xFF2196F3))
+          ..rect(
+            rect: const Rect.fromLTRB(16.0, 96.0, 784.0, 176.0),
+            color: const Color(0xFF2196F3),
+          ),
+      );
+    });
   });
 }
 
