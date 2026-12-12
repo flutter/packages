@@ -558,6 +558,46 @@ void main() {
         expect(find.byType(Magnifier), findsNothing);
       });
 
+      testWidgets('should hide when hidden through the controller during a build', (
+        WidgetTester tester,
+      ) async {
+        late StateSetter setHomeState;
+        var hideDuringBuild = false;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: StatefulBuilder(
+              builder: (BuildContext context, StateSetter setState) {
+                setHomeState = setState;
+                if (hideDuringBuild) {
+                  hideDuringBuild = false;
+                  magnifierController.hide(removeFromOverlay: false);
+                }
+                return const Placeholder();
+              },
+            ),
+          ),
+        );
+        final BuildContext context = tester.firstElement(find.byType(Placeholder));
+
+        final magnifierInfo = ValueNotifier<MagnifierInfo>(
+          magnifierInfoWithGestureAt(reasonableTextField.center.dx),
+        );
+        addTearDown(magnifierInfo.dispose);
+
+        await showMagnifier(context, tester, magnifierInfo);
+        expect(find.byType(Magnifier), findsOneWidget);
+
+        // Hide the magnifier while another widget builds, when it can't rebuild
+        // right away.
+        setHomeState(() => hideDuringBuild = true);
+        await tester.pump();
+        expect(magnifierController.shown, isFalse);
+
+        // It rebuilds once that frame is done.
+        await tester.pump();
+        expect(find.byType(Magnifier), findsNothing);
+      });
+
       testWidgets('should hide and reappear without a controller', (WidgetTester tester) async {
         await tester.pumpWidget(const MaterialApp(home: Placeholder()));
         final BuildContext context = tester.firstElement(find.byType(Placeholder));
