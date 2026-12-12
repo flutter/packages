@@ -982,8 +982,15 @@ final class DefaultCamera: NSObject, Camera {
   }
 
   func setExposureMode(_ mode: PlatformExposureMode) throws {
+    let previousMode = exposureMode
     exposureMode = mode
-    try applyExposureMode()
+    do {
+      try applyExposureMode()
+    } catch {
+      // Keep the stored mode in sync with the device, which was not changed.
+      exposureMode = previousMode
+      throw error
+    }
   }
 
   private func applyExposureMode() throws {
@@ -1041,8 +1048,15 @@ final class DefaultCamera: NSObject, Camera {
   }
 
   func setFocusMode(_ mode: PlatformFocusMode) throws {
+    let previousMode = focusMode
     focusMode = mode
-    try applyFocusMode()
+    do {
+      try applyFocusMode()
+    } catch {
+      // Keep the stored mode in sync with the device, which was not changed.
+      focusMode = previousMode
+      throw error
+    }
   }
 
   func setFocusPoint(

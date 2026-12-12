@@ -2,6 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import AVFoundation
 import XCTest
 
 @testable import camera_avfoundation
@@ -189,5 +190,29 @@ final class CameraExposureTests: XCTestCase {
     }
 
     waitForExpectations(timeout: 30, handler: nil)
+  }
+
+  func testSetExposureMode_keepsPreviousMode_ifLockForConfigurationFails() {
+    let (camera, mockDevice, _) = createCamera()
+    mockDevice.isExposurePointOfInterestSupported = true
+    mockDevice.isExposureModeSupportedStub = { _ in true }
+
+    mockDevice.lockForConfigurationStub = { throw self.lockError }
+    XCTAssertThrowsError(try camera.setExposureMode(.locked))
+
+    // Setting the exposure point re-applies the stored exposure mode, which must
+    // still be the default auto mode rather than the mode that failed to apply.
+    mockDevice.lockForConfigurationStub = nil
+    var appliedMode: AVCaptureDevice.ExposureMode?
+    mockDevice.setExposureModeStub = { mode in appliedMode = mode }
+
+    let expectation = expectation(description: "Completion called")
+    camera.setExposurePoint(nil) { result in
+      let _ = self.assertSuccess(result)
+      expectation.fulfill()
+    }
+    waitForExpectations(timeout: 30, handler: nil)
+
+    XCTAssertEqual(appliedMode, .continuousAutoExposure)
   }
 }

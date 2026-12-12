@@ -201,4 +201,28 @@ final class CameraSetFocusModeTests: XCTestCase {
 
     waitForExpectations(timeout: 30, handler: nil)
   }
+
+  func testSetFocusMode_keepsPreviousMode_ifLockForConfigurationFails() {
+    let (camera, mockDevice, _) = createCamera()
+    mockDevice.isFocusPointOfInterestSupported = true
+    mockDevice.isFocusModeSupportedStub = { _ in true }
+
+    mockDevice.lockForConfigurationStub = { throw self.lockError }
+    XCTAssertThrowsError(try camera.setFocusMode(.locked))
+
+    // Setting the focus point re-applies the stored focus mode, which must still
+    // be the default auto mode rather than the mode that failed to apply.
+    mockDevice.lockForConfigurationStub = nil
+    var appliedMode: AVCaptureDevice.FocusMode?
+    mockDevice.setFocusModeStub = { mode in appliedMode = mode }
+
+    let expectation = expectation(description: "Completion called")
+    camera.setFocusPoint(nil) { result in
+      let _ = self.assertSuccess(result)
+      expectation.fulfill()
+    }
+    waitForExpectations(timeout: 30, handler: nil)
+
+    XCTAssertEqual(appliedMode, .continuousAutoFocus)
+  }
 }
