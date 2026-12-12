@@ -21,7 +21,7 @@ const Map<String, String> _standardPlatformNames = <String, String>{
 };
 
 const String _instructionUrl =
-    'https://github.com/flutter/flutter/blob/master/docs/ecosystem/contributing/README.md';
+    'https://github.com/flutter/packages/blob/main/docs/contributing/README.md';
 
 /// Validates that READMEs follow repository conventions.
 class ReadmeValidator {

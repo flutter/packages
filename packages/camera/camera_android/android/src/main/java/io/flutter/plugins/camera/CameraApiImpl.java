@@ -92,7 +92,7 @@ final class CameraApiImpl implements Messages.CameraApi {
     // code. Since `camera` currently leaks the raw platform exceptions to clients, there may
     // be client code that relies on specific string values here, so these should not be changed.
     // See
-    // https://github.com/flutter/flutter/blob/master/docs/ecosystem/contributing/README.md#platform-exception-handling
+    // https://github.com/flutter/packages/blob/main/docs/contributing/README.md#platform-exception-handling
     // for longer-term solutions to this.
     if (exception instanceof CameraAccessException) {
       result.error(new Messages.FlutterError("CameraAccess", exception.getMessage(), null));
@@ -106,7 +106,7 @@ final class CameraApiImpl implements Messages.CameraApi {
     // code. Since `camera` currently leaks the raw platform exceptions to clients, there may
     // be client code that relies on specific string values here, so these should not be changed.
     // See
-    // https://github.com/flutter/flutter/blob/master/docs/ecosystem/contributing/README.md#platform-exception-handling
+    // https://github.com/flutter/packages/blob/main/docs/contributing/README.md#platform-exception-handling
     // for longer-term solutions to this.
     if (exception instanceof CameraAccessException) {
       result.error(new Messages.FlutterError("CameraAccess", exception.getMessage(), null));

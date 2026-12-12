@@ -18,7 +18,7 @@ dependencies:
   path_parsing: ^1.0.1
   vector_graphics_codec: ^1.2.0
   # This uses an exact upper range because it is an external dependency (see
-  # https://github.com/flutter/flutter/blob/master/docs/ecosystem/contributing/README.md#dependencies
+  # https://github.com/flutter/packages/blob/main/docs/contributing/README.md#dependencies
   # for more information), and this mitigates transitive risk exposure to
   # clients. To update this value:
   # - Audit the package's source diffs between the current max version listed

@@ -246,7 +246,7 @@ void main() {
           contains(
             '  Breaking changes to platform interfaces are not allowed '
             'without explicit justification.\n'
-            '  See https://github.com/flutter/flutter/blob/master/docs/ecosystem/contributing/README.md '
+            '  See https://github.com/flutter/packages/blob/main/docs/contributing/README.md '
             'for more information.',
           ),
         ]),
@@ -2004,7 +2004,7 @@ packages/package/pending_changelogs/breaking_change.yaml
               'the "override: allow breaking change" label once the breaking '
               'change is scheduled.\n'
               '  See '
-              'https://github.com/flutter/flutter/blob/master/docs/ecosystem/contributing/README.md#batched-release-packages '
+              'https://github.com/flutter/packages/blob/main/docs/contributing/README.md#batched-release-packages '
               'for more information.',
             ),
             contains('Detected breaking change in batch-release package.'),

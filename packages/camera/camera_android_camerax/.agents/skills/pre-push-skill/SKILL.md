@@ -117,7 +117,7 @@ If this command fails, the code WAS NOT ready to push.
 The required version bump and changelog entry must be made
 and committed before code can be pushed.
 
-Additionally, ensure `CHANGELOG.md` formatting follows the [CHANGELOG style guide](https://github.com/flutter/flutter/blob/master/docs/ecosystem/contributing/README.md#changelog-style).
+Additionally, ensure `CHANGELOG.md` formatting follows the [CHANGELOG style guide](https://github.com/flutter/packages/blob/main/docs/contributing/README.md#changelog-style).
 
 ## 6. Check License Headers
 
@@ -141,7 +141,7 @@ be pushed.
 ## 8. Check for Added Tests
 
 Virtually all changes require a test.
-See [Test Documentation](https://github.com/flutter/flutter/blob/master/docs/ecosystem/testing/Plugin-Tests.md).
+See [Test Documentation](https://github.com/flutter/packages/blob/main/docs/testing/Plugin-Tests.md).
 Evaluate the change against that testing rubric.
 
 Specifically check:
