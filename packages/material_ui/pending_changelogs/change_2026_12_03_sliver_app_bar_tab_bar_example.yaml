@@ -1,0 +1,3 @@
+changelog: |
+  - Adds an example of a `SliverAppBar` with a `FlexibleSpaceBar` and a `TabBar`, and documents how to keep the `FlexibleSpaceBar` title from overlapping the app bar's `bottom` widget.
+version: patch
