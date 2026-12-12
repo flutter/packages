@@ -148,6 +148,7 @@ public class InAppPurchasePlugin: NSObject, FlutterPlugin, FIAInAppPurchaseAPI {
       // are not thread safe and are also used from the main thread.
       InAppPurchasePlugin.runOnMainThread {
         guard let self = self else { return }
+        defer { self.requestHandlers.remove(handler) }
         if let startProductRequestError = startProductRequestError {
           let error = FlutterError(
             code: "storekit_getproductrequest_platform_error",
@@ -174,7 +175,6 @@ public class InAppPurchasePlugin: NSObject, FlutterPlugin, FIAInAppPurchaseAPI {
         if let responseMessage = FIAObjectTranslator.convertProductsResponse(toPigeon: response) {
           completion(responseMessage, nil)
         }
-        self.requestHandlers.remove(handler)
       }
     }
   }
@@ -306,7 +306,10 @@ public class InAppPurchasePlugin: NSObject, FlutterPlugin, FIAInAppPurchaseAPI {
     let handler = handlerFactory(request)
     requestHandlers.add(handler)
     handler.startProductRequest { [weak self] response, error in
+      // StoreKit calls back on a background queue, but `requestHandlers` is not thread safe
+      // and is also used from the main thread.
       InAppPurchasePlugin.runOnMainThread {
+        defer { self?.requestHandlers.remove(handler) }
         if let error = error {
           let requestError = FlutterError(
             code: "storekit_refreshreceiptrequest_platform_error",
@@ -316,7 +319,6 @@ public class InAppPurchasePlugin: NSObject, FlutterPlugin, FIAInAppPurchaseAPI {
           return
         }
         completion(nil)
-        self?.requestHandlers.remove(handler)
       }
     }
   }

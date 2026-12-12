@@ -496,12 +496,13 @@ final class InAppPurchasePluginTests: XCTestCase {
     // StoreKit delivers product responses on a background queue.
     handlerStub.startProductRequestWithCompletionHandlerStub = { completion in
       DispatchQueue.global().async {
-        completion(nil, NSError(domain: "errorDomain", code: 0, userInfo: nil))
+        completion(SKProductsResponseStub(map: ["products": [["productIdentifier": "123"]]]), nil)
       }
     }
 
     plugin.startProductRequestProductIdentifiers(["123"]) { _, _ in
       XCTAssertTrue(Thread.isMainThread)
+      XCTAssertNotNil(plugin.getProduct(productID: "123"))
       expectation.fulfill()
     }
 
