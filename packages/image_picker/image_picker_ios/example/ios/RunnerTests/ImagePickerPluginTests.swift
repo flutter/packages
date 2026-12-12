@@ -1088,7 +1088,7 @@ struct ImagePickerPluginTests {
   @Test func phPickerRemovedFromWindowWithoutResultSendsEmptyPathList() async {
     let plugin = ImagePickerPlugin(viewProvider: StubViewProvider())
     let picker = PHPickerViewController(configuration: PHPickerConfiguration())
-    let window = UIWindow(frame: UIScreen.main.bounds)
+    let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 480))
     await confirmation("dismissed") { confirmed in
       let context = ImagePickerMethodCallContext { result, error in
         #expect(result == [])
@@ -1108,7 +1108,7 @@ struct ImagePickerPluginTests {
   @Test func phPickerRemovedFromWindowAfterResultDoesNotSendEmptyPathList() async {
     let plugin = ImagePickerPlugin(viewProvider: StubViewProvider())
     let picker = PHPickerViewController(configuration: PHPickerConfiguration())
-    let window = UIWindow(frame: UIScreen.main.bounds)
+    let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 480))
     await confirmation("no empty result", expectedCount: 0) { confirmed in
       let context = ImagePickerMethodCallContext { _, _ in confirmed() }
       plugin.callContext = context
@@ -1125,7 +1125,7 @@ struct ImagePickerPluginTests {
   @Test func phPickerRemovedFromWindowDoesNotAnswerALaterCall() async {
     let plugin = ImagePickerPlugin(viewProvider: StubViewProvider())
     let picker = PHPickerViewController(configuration: PHPickerConfiguration())
-    let window = UIWindow(frame: UIScreen.main.bounds)
+    let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 480))
     await confirmation("no result for the later call", expectedCount: 0) { confirmed in
       let firstContext = ImagePickerMethodCallContext { _, _ in }
       plugin.callContext = firstContext
@@ -1149,7 +1149,7 @@ struct ImagePickerPluginTests {
   }
 
   @Test func pickerDismissalObserverReportsRemovalOnce() {
-    let window = UIWindow(frame: UIScreen.main.bounds)
+    let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 480))
     let observer = PickerDismissalObserverView()
     var removalCount = 0
     observer.onRemovedFromWindow = { removalCount += 1 }
