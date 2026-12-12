@@ -21,6 +21,7 @@ import android.graphics.BitmapFactory;
 import androidx.core.util.SizeFCompat;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.util.List;
 import org.junit.After;
 import org.junit.Before;
@@ -73,6 +74,72 @@ public class ImageResizerTest {
   }
 
   @Test
+  public void onResizeImageIfNeeded_whenFormatChanges_namesFileWithEncodedExtension()
+      throws IOException {
+    // Decoding reads the content, so JPEG data in a .heic file stands in for a HEIC photo, which is
+    // also encoded as JPEG when it is resized.
+    File heicFile = new File(externalDirectory, "photo.heic");
+    Files.copy(tallJPG.toPath(), heicFile.toPath());
+
+    String outputFile =
+        resizer.resizeImageIfNeeded(
+            heicFile.getPath(), /* maxWidth */ 2.0, /* maxHeight */ null, /* imageQuality */ 100);
+
+    assertThat(outputFile, equalTo(externalDirectory.getPath() + "/scaled_photo.jpg"));
+    assertIsJPEG(outputFile);
+  }
+
+  private static void assertIsJPEG(String path) throws IOException {
+    byte[] bytes = Files.readAllBytes(new File(path).toPath());
+    assertTrue("Expected JPEG data in " + path, bytes.length > 2);
+    assertThat(bytes[0], equalTo((byte) 0xFF));
+    assertThat(bytes[1], equalTo((byte) 0xD8));
+  }
+
+  @Test
+  public void nameWithEncodedExtension_replacesExtensionThatDoesNotMatchJPEG() {
+    assertThat(
+        ImageResizer.nameWithEncodedExtension("/scaled_photo.heic", false),
+        equalTo("/scaled_photo.jpg"));
+    assertThat(
+        ImageResizer.nameWithEncodedExtension("/scaled_photo.HEIF", false),
+        equalTo("/scaled_photo.jpg"));
+    assertThat(
+        ImageResizer.nameWithEncodedExtension("/scaled_photo.webp", false),
+        equalTo("/scaled_photo.jpg"));
+    assertThat(
+        ImageResizer.nameWithEncodedExtension("/scaled_photo.png", false),
+        equalTo("/scaled_photo.jpg"));
+  }
+
+  @Test
+  public void nameWithEncodedExtension_keepsJPEGExtensions() {
+    assertThat(
+        ImageResizer.nameWithEncodedExtension("/scaled_photo.jpg", false),
+        equalTo("/scaled_photo.jpg"));
+    assertThat(
+        ImageResizer.nameWithEncodedExtension("/scaled_photo.JPEG", false),
+        equalTo("/scaled_photo.JPEG"));
+  }
+
+  @Test
+  public void nameWithEncodedExtension_replacesExtensionThatDoesNotMatchPNG() {
+    assertThat(
+        ImageResizer.nameWithEncodedExtension("/scaled_photo.webp", true),
+        equalTo("/scaled_photo.png"));
+    assertThat(
+        ImageResizer.nameWithEncodedExtension("/scaled_photo.png", true),
+        equalTo("/scaled_photo.png"));
+  }
+
+  @Test
+  public void nameWithEncodedExtension_addsExtensionWhenThereIsNone() {
+    assertThat(
+        ImageResizer.nameWithEncodedExtension("/scaled_photo", false),
+        equalTo("/scaled_photo.jpg"));
+  }
+
+  @Test
   public void onResizeImageIfNeeded_whenQualityIsMax_shouldNotResize_returnTheUnscaledFile() {
     String outputFile =
         resizer.resizeImageIfNeeded(imageFile.getPath(), null, null, /* imageQuality */ 100);
@@ -80,26 +147,35 @@ public class ImageResizerTest {
   }
 
   @Test
-  public void onResizeImageIfNeeded_whenQualityIsNotMax_shouldResize_returnResizedFile() {
+  public void onResizeImageIfNeeded_whenQualityIsNotMax_shouldResize_returnResizedFile()
+      throws IOException {
     String outputFile =
         resizer.resizeImageIfNeeded(imageFile.getPath(), null, null, /* imageQuality */ 50);
-    assertThat(outputFile, equalTo(externalDirectory.getPath() + "/scaled_pngImage.png"));
+    // The opaque test PNG decodes without alpha, so it is encoded as JPEG.
+    assertThat(outputFile, equalTo(externalDirectory.getPath() + "/scaled_pngImage.jpg"));
+    assertIsJPEG(outputFile);
   }
 
   @Test
-  public void onResizeImageIfNeeded_whenWidthIsNotNull_shouldResize_returnResizedFile() {
+  public void onResizeImageIfNeeded_whenWidthIsNotNull_shouldResize_returnResizedFile()
+      throws IOException {
     String outputFile =
         resizer.resizeImageIfNeeded(
             imageFile.getPath(), /* maxWidth */ 50.0, /* maxHeight */ null, /* imageQuality */ 100);
-    assertThat(outputFile, equalTo(externalDirectory.getPath() + "/scaled_pngImage.png"));
+    // The opaque test PNG decodes without alpha, so it is encoded as JPEG.
+    assertThat(outputFile, equalTo(externalDirectory.getPath() + "/scaled_pngImage.jpg"));
+    assertIsJPEG(outputFile);
   }
 
   @Test
-  public void onResizeImageIfNeeded_whenHeightIsNotNull_shouldResize_returnResizedFile() {
+  public void onResizeImageIfNeeded_whenHeightIsNotNull_shouldResize_returnResizedFile()
+      throws IOException {
     String outputFile =
         resizer.resizeImageIfNeeded(
             imageFile.getPath(), /* maxWidth */ null, /* maxHeight */ 50.0, /* imageQuality */ 100);
-    assertThat(outputFile, equalTo(externalDirectory.getPath() + "/scaled_pngImage.png"));
+    // The opaque test PNG decodes without alpha, so it is encoded as JPEG.
+    assertThat(outputFile, equalTo(externalDirectory.getPath() + "/scaled_pngImage.jpg"));
+    assertIsJPEG(outputFile);
   }
 
   @Test

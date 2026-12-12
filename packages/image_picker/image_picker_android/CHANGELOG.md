@@ -1,3 +1,9 @@
+## 0.8.13+26
+
+* Fixes the file extension of resized images. A resized HEIC, WebP or other image is
+  encoded as JPEG or PNG, and its file name now ends in `.jpg` or `.png` instead of
+  keeping the extension of the picked file.
+
 ## 0.8.13+25
 
 * Fixes resizing with `maxWidth` or `maxHeight` always decoding the full-size
