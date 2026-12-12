@@ -7,6 +7,8 @@ import XCTest
 @testable import camera_avfoundation
 
 final class CameraExposureTests: XCTestCase {
+  private let lockError = NSError(
+    domain: "test", code: 123, userInfo: [NSLocalizedDescriptionKey: "Mock lock error"])
   private func createCamera() -> (Camera, MockCaptureDevice, MockDeviceOrientationProvider) {
     let mockDevice = MockCaptureDevice()
     let mockDeviceOrientationProvider = MockDeviceOrientationProvider()
@@ -19,7 +21,7 @@ final class CameraExposureTests: XCTestCase {
     return (camera, mockDevice, mockDeviceOrientationProvider)
   }
 
-  func testSetExposureModeLocked_setsAuthExposeMode() {
+  func testSetExposureModeLocked_setsAuthExposeMode() throws {
     let (camera, mockDevice, _) = createCamera()
 
     mockDevice.setExposureModeStub = { mode in
@@ -28,10 +30,10 @@ final class CameraExposureTests: XCTestCase {
       XCTAssertEqual(mode, .autoExpose)
     }
 
-    camera.setExposureMode(.locked)
+    try camera.setExposureMode(.locked)
   }
 
-  func testSetExposureModeAuto_setsContinousAutoExposureMode_ifSupported() {
+  func testSetExposureModeAuto_setsContinousAutoExposureMode_ifSupported() throws {
     let (camera, mockDevice, _) = createCamera()
 
     // All exposure modes are supported
@@ -41,10 +43,10 @@ final class CameraExposureTests: XCTestCase {
       XCTAssertEqual(mode, .continuousAutoExposure)
     }
 
-    camera.setExposureMode(.auto)
+    try camera.setExposureMode(.auto)
   }
 
-  func testSetExposureModeAuto_setsAutoExposeMode_ifContinousAutoIsNotSupported() {
+  func testSetExposureModeAuto_setsAutoExposeMode_ifContinousAutoIsNotSupported() throws {
     let (camera, mockDevice, _) = createCamera()
 
     // Continous auto exposure is not supported
@@ -56,7 +58,7 @@ final class CameraExposureTests: XCTestCase {
       XCTAssertEqual(mode, .autoExpose)
     }
 
-    camera.setExposureMode(.auto)
+    try camera.setExposureMode(.auto)
   }
 
   func testSetExposurePoint_setsExposurePointOfInterest() {
@@ -108,7 +110,7 @@ final class CameraExposureTests: XCTestCase {
     waitForExpectations(timeout: 30, handler: nil)
   }
 
-  func testSetExposureOffset_setsExposureTargetBias() {
+  func testSetExposureOffset_setsExposureTargetBias() throws {
     let (camera, mockDevice, _) = createCamera()
 
     let targetOffset = CGFloat(1.0)
@@ -119,7 +121,7 @@ final class CameraExposureTests: XCTestCase {
       setExposureTargetBiasCalled = true
     }
 
-    camera.setExposureOffset(targetOffset)
+    try camera.setExposureOffset(targetOffset)
 
     XCTAssertTrue(setExposureTargetBiasCalled)
   }
@@ -142,5 +144,50 @@ final class CameraExposureTests: XCTestCase {
     mockDevice.minExposureTargetBias = Float(targetOffset)
 
     XCTAssertEqual(camera.minimumExposureOffset, targetOffset)
+  }
+
+  func testSetExposureMode_throws_ifLockForConfigurationFails() {
+    let (camera, mockDevice, _) = createCamera()
+    mockDevice.lockForConfigurationStub = { throw self.lockError }
+    mockDevice.setExposureModeStub = { _ in
+      XCTFail("Exposure mode must not be set without a configuration lock")
+    }
+
+    XCTAssertThrowsError(try camera.setExposureMode(.auto)) { error in
+      XCTAssertEqual((error as NSError).code, 123)
+    }
+  }
+
+  func testSetExposureOffset_throws_ifLockForConfigurationFails() {
+    let (camera, mockDevice, _) = createCamera()
+    mockDevice.lockForConfigurationStub = { throw self.lockError }
+    mockDevice.setExposureTargetBiasStub = { _, _ in
+      XCTFail("Exposure target bias must not be set without a configuration lock")
+    }
+
+    XCTAssertThrowsError(try camera.setExposureOffset(1.0))
+  }
+
+  func testSetExposurePoint_returnsError_ifLockForConfigurationFails() {
+    let (camera, mockDevice, _) = createCamera()
+    mockDevice.isExposurePointOfInterestSupported = true
+    mockDevice.lockForConfigurationStub = { throw self.lockError }
+    mockDevice.setExposurePointOfInterestStub = { _ in
+      XCTFail("Exposure point must not be set without a configuration lock")
+    }
+
+    let expectation = expectation(description: "Completion called")
+    camera.setExposurePoint(PlatformPoint(x: 1, y: 1)) { result in
+      switch result {
+      case .failure(let error as PigeonError):
+        XCTAssertEqual(error.code, "Error 123")
+        XCTAssertEqual(error.message, "Mock lock error")
+      default:
+        XCTFail("Expected PigeonError")
+      }
+      expectation.fulfill()
+    }
+
+    waitForExpectations(timeout: 30, handler: nil)
   }
 }

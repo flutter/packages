@@ -713,7 +713,12 @@ final class DefaultCamera: NSObject, Camera {
     }
 
     if flashMode == .torch {
-      try? captureDevice.lockForConfiguration()
+      do {
+        try captureDevice.lockForConfiguration()
+      } catch let error as NSError {
+        reportErrorMessage(error.description)
+        return false
+      }
       captureDevice.torchMode = .on
       captureDevice.unlockForConfiguration()
     }
@@ -976,13 +981,13 @@ final class DefaultCamera: NSObject, Camera {
     videoCaptureSession.commitConfiguration()
   }
 
-  func setExposureMode(_ mode: PlatformExposureMode) {
+  func setExposureMode(_ mode: PlatformExposureMode) throws {
     exposureMode = mode
-    applyExposureMode()
+    try applyExposureMode()
   }
 
-  private func applyExposureMode() {
-    try? captureDevice.lockForConfiguration()
+  private func applyExposureMode() throws {
+    try captureDevice.lockForConfiguration()
     switch exposureMode {
     case .locked:
       // AVCaptureExposureMode.autoExpose automatically adjusts the exposure one time, and then locks exposure for the device
@@ -999,8 +1004,8 @@ final class DefaultCamera: NSObject, Camera {
     captureDevice.unlockForConfiguration()
   }
 
-  func setExposureOffset(_ offset: Double) {
-    try? captureDevice.lockForConfiguration()
+  func setExposureOffset(_ offset: Double) throws {
+    try captureDevice.lockForConfiguration()
     captureDevice.setExposureTargetBias(Float(offset), completionHandler: nil)
     captureDevice.unlockForConfiguration()
   }
@@ -1019,20 +1024,25 @@ final class DefaultCamera: NSObject, Camera {
     }
 
     let orientation = UIDevice.current.orientation
-    try? captureDevice.lockForConfiguration()
-    // A nil point resets to the center.
-    let exposurePoint = cgPoint(
-      for: point ?? PlatformPoint(x: 0.5, y: 0.5), withOrientation: orientation)
-    captureDevice.exposurePointOfInterest = exposurePoint
-    captureDevice.unlockForConfiguration()
-    // Retrigger auto exposure
-    applyExposureMode()
+    do {
+      try captureDevice.lockForConfiguration()
+      // A nil point resets to the center.
+      let exposurePoint = cgPoint(
+        for: point ?? PlatformPoint(x: 0.5, y: 0.5), withOrientation: orientation)
+      captureDevice.exposurePointOfInterest = exposurePoint
+      captureDevice.unlockForConfiguration()
+      // Retrigger auto exposure
+      try applyExposureMode()
+    } catch let error as NSError {
+      completion(.failure(DefaultCamera.pigeonErrorFromNSError(error)))
+      return
+    }
     completion(.success(()))
   }
 
-  func setFocusMode(_ mode: PlatformFocusMode) {
+  func setFocusMode(_ mode: PlatformFocusMode) throws {
     focusMode = mode
-    applyFocusMode()
+    try applyFocusMode()
   }
 
   func setFocusPoint(
@@ -1049,27 +1059,32 @@ final class DefaultCamera: NSObject, Camera {
     }
 
     let orientation = deviceOrientationProvider.orientation
-    try? captureDevice.lockForConfiguration()
-    // A nil point resets to the center.
-    captureDevice.focusPointOfInterest =
-      cgPoint(
-        for: point ?? PlatformPoint(x: 0.5, y: 0.5),
-        withOrientation: orientation)
+    do {
+      try captureDevice.lockForConfiguration()
+      // A nil point resets to the center.
+      captureDevice.focusPointOfInterest =
+        cgPoint(
+          for: point ?? PlatformPoint(x: 0.5, y: 0.5),
+          withOrientation: orientation)
 
-    captureDevice.unlockForConfiguration()
-    // Retrigger auto focus
-    applyFocusMode()
+      captureDevice.unlockForConfiguration()
+      // Retrigger auto focus
+      try applyFocusMode()
+    } catch let error as NSError {
+      completion(.failure(DefaultCamera.pigeonErrorFromNSError(error)))
+      return
+    }
     completion(.success(()))
   }
 
-  private func applyFocusMode() {
-    applyFocusMode(focusMode, onDevice: captureDevice)
+  private func applyFocusMode() throws {
+    try applyFocusMode(focusMode, onDevice: captureDevice)
   }
 
   private func applyFocusMode(
     _ focusMode: PlatformFocusMode, onDevice captureDevice: CaptureDevice
-  ) {
-    try? captureDevice.lockForConfiguration()
+  ) throws {
+    try captureDevice.lockForConfiguration()
     switch focusMode {
     case .locked:
       // AVCaptureFocusMode.autoFocus automatically adjusts the focus one time, and then locks focus
@@ -1199,7 +1214,12 @@ final class DefaultCamera: NSObject, Camera {
         return
       }
       if captureDevice.torchMode != .on {
-        try? captureDevice.lockForConfiguration()
+        do {
+          try captureDevice.lockForConfiguration()
+        } catch let error as NSError {
+          completion(.failure(DefaultCamera.pigeonErrorFromNSError(error)))
+          return
+        }
         captureDevice.torchMode = .on
         captureDevice.unlockForConfiguration()
       }
@@ -1225,7 +1245,12 @@ final class DefaultCamera: NSObject, Camera {
         return
       }
       if captureDevice.torchMode != .off {
-        try? captureDevice.lockForConfiguration()
+        do {
+          try captureDevice.lockForConfiguration()
+        } catch let error as NSError {
+          completion(.failure(DefaultCamera.pigeonErrorFromNSError(error)))
+          return
+        }
         captureDevice.torchMode = .off
         captureDevice.unlockForConfiguration()
       }
