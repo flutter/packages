@@ -1440,9 +1440,9 @@ void main() {
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform_views, (
       MethodCall methodCall,
     ) async {
-      if (methodCall.method == 'create') {
-        final args = Map<String, dynamic>.from(methodCall.arguments as Map<dynamic, dynamic>);
-        final Object? params = args['params'];
+      final Object? arguments = methodCall.arguments;
+      if (methodCall.method == 'create' && arguments is Map) {
+        final Object? params = arguments['params'];
         if (params is Uint8List) {
           final byteData = ByteData.sublistView(params);
           final creationParams =
