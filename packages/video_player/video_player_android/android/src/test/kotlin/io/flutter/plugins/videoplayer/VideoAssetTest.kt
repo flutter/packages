@@ -15,6 +15,7 @@ import org.junit.Assert
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -124,7 +125,7 @@ class VideoAssetTest {
   companion object {
     private fun mockHttpFactory(): DefaultHttpDataSource.Factory {
       val httpFactory = mock<DefaultHttpDataSource.Factory>()
-      whenever(httpFactory.setUserAgent(any())).thenReturn(httpFactory)
+      whenever(httpFactory.setUserAgent(anyOrNull())).thenReturn(httpFactory)
       whenever(httpFactory.setAllowCrossProtocolRedirects(any())).thenReturn(httpFactory)
       whenever(httpFactory.setDefaultRequestProperties(any())).thenReturn(httpFactory)
       return httpFactory

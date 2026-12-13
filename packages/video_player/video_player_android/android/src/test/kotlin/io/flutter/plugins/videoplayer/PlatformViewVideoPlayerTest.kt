@@ -30,7 +30,7 @@ class PlatformViewVideoPlayerTest {
 
   private val mockExoPlayer: ExoPlayer = mock()
 
-  @Rule var initRule: MockitoRule = MockitoJUnit.rule()
+  @get:Rule var initRule: MockitoRule = MockitoJUnit.rule()
 
   @Before
   fun setUp() {
