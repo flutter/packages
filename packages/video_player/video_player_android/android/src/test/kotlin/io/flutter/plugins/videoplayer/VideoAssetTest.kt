@@ -3,7 +3,6 @@
 // found in the LICENSE file.
 package io.flutter.plugins.videoplayer
 
-import android.content.Context
 import android.net.Uri
 import androidx.media3.common.MediaItem.LocalConfiguration
 import androidx.media3.datasource.DefaultHttpDataSource
@@ -14,7 +13,6 @@ import io.flutter.plugins.videoplayer.VideoAsset.Companion.fromRtspUrl
 import java.util.Objects
 import org.junit.Assert
 import org.junit.Test
-import org.junit.function.ThrowingRunnable
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
@@ -35,9 +33,9 @@ import org.robolectric.RobolectricTestRunner
 class VideoAssetTest {
   @Test
   fun localVideoRequiresAssetUrl() {
-    Assert.assertThrows<IllegalArgumentException?>(
-        IllegalArgumentException::class.java,
-        ThrowingRunnable { fromAssetUrl("https://not.local/video.mp4") })
+    Assert.assertThrows(IllegalArgumentException::class.java) {
+      fromAssetUrl("https://not.local/video.mp4")
+    }
   }
 
   @Test
@@ -53,7 +51,7 @@ class VideoAssetTest {
   fun remoteVideoSetsUserAgentAndCrossProtocolRedirects() {
     val userAgent = "A User Agent"
     val asset =
-        VideoAsset.Companion.fromRemoteUrl(
+        fromRemoteUrl(
             "https://flutter.dev/video.mp4",
             VideoAsset.StreamingFormat.UNKNOWN,
             emptyMap(),
@@ -63,7 +61,7 @@ class VideoAssetTest {
 
     // Cast to HttpVideoAsset to call a testing-only method to intercept calls.
     (asset as HttpVideoAsset).getMediaSourceFactory(
-        ApplicationProvider.getApplicationContext<Context?>(), mockFactory)
+        ApplicationProvider.getApplicationContext(), mockFactory)
 
     verify(mockFactory).setUserAgent(userAgent)
     verify(mockFactory).setAllowCrossProtocolRedirects(true)
@@ -76,32 +74,31 @@ class VideoAssetTest {
   @Test
   fun remoteVideoGetMediaSourceFactoryInProductionReturnsRealMediaSource() {
     val asset =
-        VideoAsset.Companion.fromRemoteUrl(
+        fromRemoteUrl(
             "https://flutter.dev/video.mp4", VideoAsset.StreamingFormat.UNKNOWN, emptyMap(), null)
 
     val source =
         asset
-            .getMediaSourceFactory(ApplicationProvider.getApplicationContext<Context?>())
+            .getMediaSourceFactory(ApplicationProvider.getApplicationContext())
             .createMediaSource(asset.mediaItem)
     Assert.assertEquals(
         Uri.parse("https://flutter.dev/video.mp4"),
-        Objects.requireNonNull<LocalConfiguration?>(source.getMediaItem().localConfiguration).uri)
+        Objects.requireNonNull<LocalConfiguration>(source.mediaItem.localConfiguration).uri)
   }
 
   @Test
   fun remoteVideoSetsAdditionalHttpHeadersIfProvided() {
-    val headers = HashMap<String, String>()
-    headers.put("X-Cache-Forever", "true")
+    val headers = buildMap { this["X-Cache-Forever"] = "true" }
 
     val asset =
-        VideoAsset.Companion.fromRemoteUrl(
+        fromRemoteUrl(
             "https://flutter.dev/video.mp4", VideoAsset.StreamingFormat.UNKNOWN, headers, null)
 
     val mockFactory: DefaultHttpDataSource.Factory = mockHttpFactory()
 
     // Cast to HttpVideoAsset to call a testing-only method to intercept calls.
     (asset as HttpVideoAsset).getMediaSourceFactory(
-        ApplicationProvider.getApplicationContext<Context?>(), mockFactory)
+        ApplicationProvider.getApplicationContext(), mockFactory)
 
     verify(mockFactory).setAllowCrossProtocolRedirects(true)
     verify(mockFactory).setDefaultRequestProperties(headers)
@@ -109,9 +106,9 @@ class VideoAssetTest {
 
   @Test
   fun rtspVideoRequiresRtspUrl() {
-    Assert.assertThrows<IllegalArgumentException?>(
-        IllegalArgumentException::class.java,
-        ThrowingRunnable { fromRtspUrl("https://not.rtsp/video.mp4") })
+    Assert.assertThrows(IllegalArgumentException::class.java) {
+      fromRtspUrl("https://not.rtsp/video.mp4")
+    }
   }
 
   @Test

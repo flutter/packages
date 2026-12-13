@@ -21,7 +21,6 @@ import org.junit.Assert
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.junit.function.ThrowingRunnable
 import org.junit.runner.RunWith
 import org.mockito.junit.MockitoJUnit
 import org.mockito.junit.MockitoRule
@@ -132,10 +131,10 @@ class VideoPlayerTest {
     val videoPlayer = createVideoPlayer()
 
     videoPlayer.setLooping(true)
-    verify(mockExoPlayer).setRepeatMode(Player.REPEAT_MODE_ALL)
+    verify(mockExoPlayer).repeatMode = Player.REPEAT_MODE_ALL
 
     videoPlayer.setLooping(false)
-    verify(mockExoPlayer).setRepeatMode(Player.REPEAT_MODE_OFF)
+    verify(mockExoPlayer).repeatMode = Player.REPEAT_MODE_OFF
 
     videoPlayer.dispose()
   }
@@ -145,13 +144,13 @@ class VideoPlayerTest {
     val videoPlayer = createVideoPlayer()
 
     videoPlayer.setVolume(-1.0)
-    verify(mockExoPlayer).setVolume(0f)
+    verify(mockExoPlayer).volume = 0f
 
     videoPlayer.setVolume(2.0)
-    verify(mockExoPlayer).setVolume(1f)
+    verify(mockExoPlayer).volume = 1f
 
     videoPlayer.setVolume(0.5)
-    verify(mockExoPlayer).setVolume(0.5f)
+    verify(mockExoPlayer).volume = 0.5f
 
     videoPlayer.dispose()
   }
@@ -161,7 +160,7 @@ class VideoPlayerTest {
     val videoPlayer = createVideoPlayer()
 
     videoPlayer.setPlaybackSpeed(2.5)
-    verify(mockExoPlayer).setPlaybackParameters(PlaybackParameters(2.5f))
+    verify(mockExoPlayer).playbackParameters = PlaybackParameters(2.5f)
 
     videoPlayer.dispose()
   }
@@ -181,7 +180,7 @@ class VideoPlayerTest {
     val videoPlayer = createVideoPlayer()
 
     val playbackPosition = 20L
-    whenever(mockExoPlayer.getCurrentPosition()).thenReturn(playbackPosition)
+    whenever(mockExoPlayer.currentPosition).thenReturn(playbackPosition)
 
     val position = videoPlayer.getCurrentPosition()
     Assert.assertEquals(playbackPosition, position)
@@ -194,7 +193,7 @@ class VideoPlayerTest {
     val videoPlayer = createVideoPlayer()
 
     val bufferedPosition = 10L
-    whenever(mockExoPlayer.getBufferedPosition()).thenReturn(bufferedPosition)
+    whenever(mockExoPlayer.bufferedPosition).thenReturn(bufferedPosition)
 
     val position = videoPlayer.getBufferedPosition()
     Assert.assertEquals(bufferedPosition, position)
@@ -207,7 +206,7 @@ class VideoPlayerTest {
     val videoPlayer = createVideoPlayer()
 
     // Pretend we have a video, and capture the registered event listener.
-    whenever(mockExoPlayer.getVideoFormat())
+    whenever(mockExoPlayer.videoFormat)
         .thenReturn(Format.Builder().setWidth(300).setHeight(200).setRotationDegrees(0).build())
     val listenerCaptor = argumentCaptor<Player.Listener>()
     verify(mockExoPlayer).addListener(listenerCaptor.capture())
@@ -233,7 +232,7 @@ class VideoPlayerTest {
   private fun setGroupLength(group: Tracks.Group, length: Int) {
     try {
       val lengthField = group.javaClass.getDeclaredField("length")
-      lengthField.setAccessible(true)
+      lengthField.isAccessible = true
       lengthField.setInt(group, length)
     } catch (e: Exception) {
       throw RuntimeException("Failed to set length field", e)
@@ -274,20 +273,20 @@ class VideoPlayerTest {
     setGroupLength(mockAudioGroup1, 1)
     setGroupLength(mockAudioGroup2, 1)
 
-    whenever(mockAudioGroup1.getType()).thenReturn(C.TRACK_TYPE_AUDIO)
+    whenever(mockAudioGroup1.type).thenReturn(C.TRACK_TYPE_AUDIO)
     whenever(mockAudioGroup1.getTrackFormat(0)).thenReturn(audioFormat1)
     whenever(mockAudioGroup1.isTrackSelected(0)).thenReturn(true)
 
-    whenever(mockAudioGroup2.getType()).thenReturn(C.TRACK_TYPE_AUDIO)
+    whenever(mockAudioGroup2.type).thenReturn(C.TRACK_TYPE_AUDIO)
     whenever(mockAudioGroup2.getTrackFormat(0)).thenReturn(audioFormat2)
     whenever(mockAudioGroup2.isTrackSelected(0)).thenReturn(false)
 
-    whenever(mockVideoGroup.getType()).thenReturn(C.TRACK_TYPE_VIDEO)
+    whenever(mockVideoGroup.type).thenReturn(C.TRACK_TYPE_VIDEO)
 
     // Mock tracks
     val groups = ImmutableList.of(mockAudioGroup1, mockAudioGroup2, mockVideoGroup)
-    whenever(mockTracks.getGroups()).thenReturn(groups)
-    whenever(mockExoPlayer.getCurrentTracks()).thenReturn(mockTracks)
+    whenever(mockTracks.groups).thenReturn(groups)
+    whenever(mockExoPlayer.currentTracks).thenReturn(mockTracks)
 
     val videoPlayer = createVideoPlayer()
 
@@ -300,7 +299,7 @@ class VideoPlayerTest {
     Assert.assertEquals(2, result!!.size.toLong())
 
     // Verify first track
-    val track1 = result.get(0)
+    val track1 = result[0]
     Assert.assertEquals(0L, track1.groupIndex)
     Assert.assertEquals(0L, track1.trackIndex)
     Assert.assertEquals("English", track1.label)
@@ -312,7 +311,7 @@ class VideoPlayerTest {
     Assert.assertEquals("mp4a.40.2", track1.codec)
 
     // Verify second track
-    val track2 = result.get(1)
+    val track2 = result[1]
     Assert.assertEquals(1L, track2.groupIndex)
     Assert.assertEquals(0L, track2.trackIndex)
     Assert.assertEquals("Español", track2.label)
@@ -332,11 +331,11 @@ class VideoPlayerTest {
     val mockVideoGroup = mock<Tracks.Group>()
 
     // Mock video group only (no audio tracks)
-    whenever(mockVideoGroup.getType()).thenReturn(C.TRACK_TYPE_VIDEO)
+    whenever(mockVideoGroup.type).thenReturn(C.TRACK_TYPE_VIDEO)
 
     val groups = ImmutableList.of(mockVideoGroup)
-    whenever(mockTracks.getGroups()).thenReturn(groups)
-    whenever(mockExoPlayer.getCurrentTracks()).thenReturn(mockTracks)
+    whenever(mockTracks.groups).thenReturn(groups)
+    whenever(mockExoPlayer.currentTracks).thenReturn(mockTracks)
 
     val videoPlayer = createVideoPlayer()
 
@@ -370,13 +369,13 @@ class VideoPlayerTest {
 
     // Mock audio group and set length field
     setGroupLength(mockAudioGroup1, 1)
-    whenever(mockAudioGroup1.getType()).thenReturn(C.TRACK_TYPE_AUDIO)
+    whenever(mockAudioGroup1.type).thenReturn(C.TRACK_TYPE_AUDIO)
     whenever(mockAudioGroup1.getTrackFormat(0)).thenReturn(audioFormat)
     whenever(mockAudioGroup1.isTrackSelected(0)).thenReturn(false)
 
     val groups = ImmutableList.of(mockAudioGroup1)
-    whenever(mockTracks.getGroups()).thenReturn(groups)
-    whenever(mockExoPlayer.getCurrentTracks()).thenReturn(mockTracks)
+    whenever(mockTracks.groups).thenReturn(groups)
+    whenever(mockExoPlayer.currentTracks).thenReturn(mockTracks)
 
     val videoPlayer = createVideoPlayer()
 
@@ -388,7 +387,7 @@ class VideoPlayerTest {
     Assert.assertNotNull(result)
     Assert.assertEquals(1, result!!.size.toLong())
 
-    val track = result.get(0)
+    val track = result[0]
     Assert.assertEquals(0L, track.groupIndex)
     Assert.assertEquals(0L, track.trackIndex)
     Assert.assertNull(track.label) // Null values should be preserved
@@ -426,15 +425,15 @@ class VideoPlayerTest {
 
     // Mock audio group with multiple tracks
     setGroupLength(mockAudioGroup1, 2)
-    whenever(mockAudioGroup1.getType()).thenReturn(C.TRACK_TYPE_AUDIO)
+    whenever(mockAudioGroup1.type).thenReturn(C.TRACK_TYPE_AUDIO)
     whenever(mockAudioGroup1.getTrackFormat(0)).thenReturn(audioFormat1)
     whenever(mockAudioGroup1.getTrackFormat(1)).thenReturn(audioFormat2)
     whenever(mockAudioGroup1.isTrackSelected(0)).thenReturn(true)
     whenever(mockAudioGroup1.isTrackSelected(1)).thenReturn(false)
 
     val groups = ImmutableList.of(mockAudioGroup1)
-    whenever(mockTracks.getGroups()).thenReturn(groups)
-    whenever(mockExoPlayer.getCurrentTracks()).thenReturn(mockTracks)
+    whenever(mockTracks.groups).thenReturn(groups)
+    whenever(mockExoPlayer.currentTracks).thenReturn(mockTracks)
 
     val videoPlayer = createVideoPlayer()
 
@@ -447,8 +446,8 @@ class VideoPlayerTest {
     Assert.assertEquals(2, result!!.size.toLong())
 
     // Verify track indices are correct
-    val track1 = result.get(0)
-    val track2 = result.get(1)
+    val track1 = result[0]
+    val track2 = result[1]
     Assert.assertEquals(0L, track1.groupIndex)
     Assert.assertEquals(0L, track1.trackIndex)
     Assert.assertEquals(0L, track2.groupIndex)
@@ -477,15 +476,15 @@ class VideoPlayerTest {
 
     // Mock audio group with 2 tracks
     setGroupLength(mockAudioGroup, 2)
-    whenever(mockAudioGroup.getType()).thenReturn(C.TRACK_TYPE_AUDIO)
-    whenever(mockAudioGroup.getMediaTrackGroup()).thenReturn(trackGroup)
+    whenever(mockAudioGroup.type).thenReturn(C.TRACK_TYPE_AUDIO)
+    whenever(mockAudioGroup.mediaTrackGroup).thenReturn(trackGroup)
 
     val groups = ImmutableList.of(mockAudioGroup)
-    whenever(mockTracks.getGroups()).thenReturn(groups)
+    whenever(mockTracks.groups).thenReturn(groups)
 
     // Set up track selector BEFORE creating VideoPlayer
-    whenever(mockExoPlayer.getTrackSelector()).thenReturn(mockTrackSelector)
-    whenever(mockExoPlayer.getCurrentTracks()).thenReturn(mockTracks)
+    whenever(mockExoPlayer.trackSelector).thenReturn(mockTrackSelector)
+    whenever(mockExoPlayer.currentTracks).thenReturn(mockTracks)
     whenever(mockTrackSelector.buildUponParameters()).thenReturn(mockBuilder)
     whenever(mockBuilder.setOverrideForType(any())).thenReturn(mockBuilder)
     whenever(mockBuilder.build()).thenReturn(mockParameters)
@@ -509,8 +508,7 @@ class VideoPlayerTest {
     // Track selector is null by default in mock
     val videoPlayer = createVideoPlayer()
 
-    Assert.assertThrows<IllegalStateException?>(
-        IllegalStateException::class.java, ThrowingRunnable { videoPlayer.selectAudioTrack(0, 0) })
+    Assert.assertThrows(IllegalStateException::class.java) { videoPlayer.selectAudioTrack(0, 0) }
 
     videoPlayer.dispose()
   }
@@ -521,20 +519,15 @@ class VideoPlayerTest {
     val mockTracks = mock<Tracks>()
     val mockAudioGroup = mock<Tracks.Group>()
 
-    val audioFormat =
-        Format.Builder().setId("audio_track_1").setLabel("English").setLanguage("en").build()
-
     val groups = ImmutableList.of(mockAudioGroup)
-    whenever(mockTracks.getGroups()).thenReturn(groups)
-    whenever(mockExoPlayer.getCurrentTracks()).thenReturn(mockTracks)
-    whenever(mockExoPlayer.getTrackSelector()).thenReturn(mockTrackSelector)
+    whenever(mockTracks.groups).thenReturn(groups)
+    whenever(mockExoPlayer.currentTracks).thenReturn(mockTracks)
+    whenever(mockExoPlayer.trackSelector).thenReturn(mockTrackSelector)
 
     val videoPlayer = createVideoPlayer()
 
     // Test with invalid group index (only 1 group exists at index 0)
-    Assert.assertThrows<IllegalArgumentException?>(
-        IllegalArgumentException::class.java,
-        ThrowingRunnable { videoPlayer.selectAudioTrack(5, 0) })
+    Assert.assertThrows(IllegalArgumentException::class.java) { videoPlayer.selectAudioTrack(5, 0) }
 
     videoPlayer.dispose()
   }
@@ -545,24 +538,19 @@ class VideoPlayerTest {
     val mockTracks = mock<Tracks>()
     val mockAudioGroup = mock<Tracks.Group>()
 
-    val audioFormat =
-        Format.Builder().setId("audio_track_1").setLabel("English").setLanguage("en").build()
-
     // Mock audio group with only 1 track
     setGroupLength(mockAudioGroup, 1)
-    whenever(mockAudioGroup.getType()).thenReturn(C.TRACK_TYPE_AUDIO)
+    whenever(mockAudioGroup.type).thenReturn(C.TRACK_TYPE_AUDIO)
 
     val groups = ImmutableList.of(mockAudioGroup)
-    whenever(mockTracks.getGroups()).thenReturn(groups)
-    whenever(mockExoPlayer.getCurrentTracks()).thenReturn(mockTracks)
-    whenever(mockExoPlayer.getTrackSelector()).thenReturn(mockTrackSelector)
+    whenever(mockTracks.groups).thenReturn(groups)
+    whenever(mockExoPlayer.currentTracks).thenReturn(mockTracks)
+    whenever(mockExoPlayer.trackSelector).thenReturn(mockTrackSelector)
 
     val videoPlayer = createVideoPlayer()
 
     // Test with invalid track index (only 1 track exists at index 0)
-    Assert.assertThrows<IllegalArgumentException?>(
-        IllegalArgumentException::class.java,
-        ThrowingRunnable { videoPlayer.selectAudioTrack(0, 5) })
+    Assert.assertThrows(IllegalArgumentException::class.java) { videoPlayer.selectAudioTrack(0, 5) }
 
     videoPlayer.dispose()
   }
@@ -575,19 +563,17 @@ class VideoPlayerTest {
 
     // Mock video group (not audio)
     setGroupLength(mockVideoGroup, 1)
-    whenever(mockVideoGroup.getType()).thenReturn(C.TRACK_TYPE_VIDEO)
+    whenever(mockVideoGroup.type).thenReturn(C.TRACK_TYPE_VIDEO)
 
     val groups = ImmutableList.of(mockVideoGroup)
-    whenever(mockTracks.getGroups()).thenReturn(groups)
-    whenever(mockExoPlayer.getCurrentTracks()).thenReturn(mockTracks)
-    whenever(mockExoPlayer.getTrackSelector()).thenReturn(mockTrackSelector)
+    whenever(mockTracks.groups).thenReturn(groups)
+    whenever(mockExoPlayer.currentTracks).thenReturn(mockTracks)
+    whenever(mockExoPlayer.trackSelector).thenReturn(mockTrackSelector)
 
     val videoPlayer = createVideoPlayer()
 
     // Test selecting from a non-audio group
-    Assert.assertThrows<IllegalArgumentException?>(
-        IllegalArgumentException::class.java,
-        ThrowingRunnable { videoPlayer.selectAudioTrack(0, 0) })
+    Assert.assertThrows(IllegalArgumentException::class.java) { videoPlayer.selectAudioTrack(0, 0) }
 
     videoPlayer.dispose()
   }
@@ -598,20 +584,17 @@ class VideoPlayerTest {
     val mockTracks = mock<Tracks>()
     val mockAudioGroup = mock<Tracks.Group>()
 
-    val audioFormat =
-        Format.Builder().setId("audio_track_1").setLabel("English").setLanguage("en").build()
-
     val groups = ImmutableList.of(mockAudioGroup)
-    whenever(mockTracks.getGroups()).thenReturn(groups)
-    whenever(mockExoPlayer.getCurrentTracks()).thenReturn(mockTracks)
-    whenever(mockExoPlayer.getTrackSelector()).thenReturn(mockTrackSelector)
+    whenever(mockTracks.groups).thenReturn(groups)
+    whenever(mockExoPlayer.currentTracks).thenReturn(mockTracks)
+    whenever(mockExoPlayer.trackSelector).thenReturn(mockTrackSelector)
 
     val videoPlayer = createVideoPlayer()
 
     // Test with negative indices - should be caught by bounds checking
-    Assert.assertThrows<IllegalArgumentException?>(
-        IllegalArgumentException::class.java,
-        ThrowingRunnable { videoPlayer.selectAudioTrack(-1, 0) })
+    Assert.assertThrows(IllegalArgumentException::class.java) {
+      videoPlayer.selectAudioTrack(-1, 0)
+    }
 
     videoPlayer.dispose()
   }
@@ -651,20 +634,20 @@ class VideoPlayerTest {
     setGroupLength(mockVideoGroup1, 1)
     setGroupLength(mockVideoGroup2, 1)
 
-    whenever(mockVideoGroup1.getType()).thenReturn(C.TRACK_TYPE_VIDEO)
+    whenever(mockVideoGroup1.type).thenReturn(C.TRACK_TYPE_VIDEO)
     whenever(mockVideoGroup1.getTrackFormat(0)).thenReturn(videoFormat1)
     whenever(mockVideoGroup1.isTrackSelected(0)).thenReturn(true)
 
-    whenever(mockVideoGroup2.getType()).thenReturn(C.TRACK_TYPE_VIDEO)
+    whenever(mockVideoGroup2.type).thenReturn(C.TRACK_TYPE_VIDEO)
     whenever(mockVideoGroup2.getTrackFormat(0)).thenReturn(videoFormat2)
     whenever(mockVideoGroup2.isTrackSelected(0)).thenReturn(false)
 
-    whenever(mockAudioGroup.getType()).thenReturn(C.TRACK_TYPE_AUDIO)
+    whenever(mockAudioGroup.type).thenReturn(C.TRACK_TYPE_AUDIO)
 
     // Mock tracks
     val groups = ImmutableList.of(mockVideoGroup1, mockVideoGroup2, mockAudioGroup)
-    whenever(mockTracks.getGroups()).thenReturn(groups)
-    whenever(mockExoPlayer.getCurrentTracks()).thenReturn(mockTracks)
+    whenever(mockTracks.groups).thenReturn(groups)
+    whenever(mockExoPlayer.currentTracks).thenReturn(mockTracks)
 
     val videoPlayer = createVideoPlayer()
 
@@ -677,7 +660,7 @@ class VideoPlayerTest {
     Assert.assertEquals(2, result!!.size.toLong())
 
     // Verify first track
-    val track1 = result.get(0)
+    val track1 = result[0]
     Assert.assertEquals(0L, track1.groupIndex)
     Assert.assertEquals(0L, track1.trackIndex)
     Assert.assertEquals("1080p", track1.label)
@@ -689,7 +672,7 @@ class VideoPlayerTest {
     Assert.assertEquals("avc1.64001f", track1.codec)
 
     // Verify second track
-    val track2 = result.get(1)
+    val track2 = result[1]
     Assert.assertEquals(1L, track2.groupIndex)
     Assert.assertEquals(0L, track2.trackIndex)
     Assert.assertEquals("720p", track2.label)
@@ -709,11 +692,11 @@ class VideoPlayerTest {
     val mockAudioGroup = mock<Tracks.Group>()
 
     // Mock audio group only (no video tracks)
-    whenever(mockAudioGroup.getType()).thenReturn(C.TRACK_TYPE_AUDIO)
+    whenever(mockAudioGroup.type).thenReturn(C.TRACK_TYPE_AUDIO)
 
     val groups = ImmutableList.of(mockAudioGroup)
-    whenever(mockTracks.getGroups()).thenReturn(groups)
-    whenever(mockExoPlayer.getCurrentTracks()).thenReturn(mockTracks)
+    whenever(mockTracks.groups).thenReturn(groups)
+    whenever(mockExoPlayer.currentTracks).thenReturn(mockTracks)
 
     val videoPlayer = createVideoPlayer()
 
@@ -747,13 +730,13 @@ class VideoPlayerTest {
 
     // Mock video group and set length field
     setGroupLength(mockVideoGroup, 1)
-    whenever(mockVideoGroup.getType()).thenReturn(C.TRACK_TYPE_VIDEO)
+    whenever(mockVideoGroup.type).thenReturn(C.TRACK_TYPE_VIDEO)
     whenever(mockVideoGroup.getTrackFormat(0)).thenReturn(videoFormat)
     whenever(mockVideoGroup.isTrackSelected(0)).thenReturn(false)
 
     val groups = ImmutableList.of(mockVideoGroup)
-    whenever(mockTracks.getGroups()).thenReturn(groups)
-    whenever(mockExoPlayer.getCurrentTracks()).thenReturn(mockTracks)
+    whenever(mockTracks.groups).thenReturn(groups)
+    whenever(mockExoPlayer.currentTracks).thenReturn(mockTracks)
 
     val videoPlayer = createVideoPlayer()
 
@@ -765,7 +748,7 @@ class VideoPlayerTest {
     Assert.assertNotNull(result)
     Assert.assertEquals(1, result!!.size.toLong())
 
-    val track = result.get(0)
+    val track = result[0]
     Assert.assertEquals(0L, track.groupIndex)
     Assert.assertEquals(0L, track.trackIndex)
     Assert.assertNull(track.label) // Null values should be preserved
@@ -805,15 +788,15 @@ class VideoPlayerTest {
 
     // Mock video group with multiple tracks
     setGroupLength(mockVideoGroup, 2)
-    whenever(mockVideoGroup.getType()).thenReturn(C.TRACK_TYPE_VIDEO)
+    whenever(mockVideoGroup.type).thenReturn(C.TRACK_TYPE_VIDEO)
     whenever(mockVideoGroup.getTrackFormat(0)).thenReturn(videoFormat1)
     whenever(mockVideoGroup.getTrackFormat(1)).thenReturn(videoFormat2)
     whenever(mockVideoGroup.isTrackSelected(0)).thenReturn(true)
     whenever(mockVideoGroup.isTrackSelected(1)).thenReturn(false)
 
     val groups = ImmutableList.of(mockVideoGroup)
-    whenever(mockTracks.getGroups()).thenReturn(groups)
-    whenever(mockExoPlayer.getCurrentTracks()).thenReturn(mockTracks)
+    whenever(mockTracks.groups).thenReturn(groups)
+    whenever(mockExoPlayer.currentTracks).thenReturn(mockTracks)
 
     val videoPlayer = createVideoPlayer()
 
@@ -826,8 +809,8 @@ class VideoPlayerTest {
     Assert.assertEquals(2, result!!.size.toLong())
 
     // Verify track indices are correct
-    val track1 = result.get(0)
-    val track2 = result.get(1)
+    val track1 = result[0]
+    val track2 = result[1]
     Assert.assertEquals(0L, track1.groupIndex)
     Assert.assertEquals(0L, track1.trackIndex)
     Assert.assertEquals(0L, track2.groupIndex)
@@ -861,16 +844,16 @@ class VideoPlayerTest {
 
     // Mock video group with 2 tracks
     setGroupLength(mockVideoGroup, 2)
-    whenever(mockVideoGroup.getType()).thenReturn(C.TRACK_TYPE_VIDEO)
-    whenever(mockVideoGroup.getMediaTrackGroup()).thenReturn(trackGroup)
+    whenever(mockVideoGroup.type).thenReturn(C.TRACK_TYPE_VIDEO)
+    whenever(mockVideoGroup.mediaTrackGroup).thenReturn(trackGroup)
 
     val groups = ImmutableList.of(mockVideoGroup)
-    whenever(mockTracks.getGroups()).thenReturn(groups)
+    whenever(mockTracks.groups).thenReturn(groups)
 
     // Set up track selector BEFORE creating VideoPlayer
-    whenever(mockExoPlayer.getTrackSelector()).thenReturn(mockTrackSelector)
-    whenever(mockExoPlayer.getCurrentTracks()).thenReturn(mockTracks)
-    whenever(mockExoPlayer.getVideoFormat()).thenReturn(videoFormat)
+    whenever(mockExoPlayer.trackSelector).thenReturn(mockTrackSelector)
+    whenever(mockExoPlayer.currentTracks).thenReturn(mockTracks)
+    whenever(mockExoPlayer.videoFormat).thenReturn(videoFormat)
     whenever(mockTrackSelector.buildUponParameters()).thenReturn(mockBuilder)
     whenever(mockBuilder.setOverrideForType(any())).thenReturn(mockBuilder)
     whenever(mockBuilder.setTrackTypeDisabled(any(), any())).thenReturn(mockBuilder)
@@ -910,17 +893,17 @@ class VideoPlayerTest {
 
     val trackGroup = TrackGroup(newFormat)
     setGroupLength(mockVideoGroup, 1)
-    whenever(mockVideoGroup.getType()).thenReturn(C.TRACK_TYPE_VIDEO)
-    whenever(mockVideoGroup.getMediaTrackGroup()).thenReturn(trackGroup)
+    whenever(mockVideoGroup.type).thenReturn(C.TRACK_TYPE_VIDEO)
+    whenever(mockVideoGroup.mediaTrackGroup).thenReturn(trackGroup)
 
     val groups = ImmutableList.of(mockVideoGroup)
-    whenever(mockTracks.getGroups()).thenReturn(groups)
+    whenever(mockTracks.groups).thenReturn(groups)
 
-    whenever(mockExoPlayer.getTrackSelector()).thenReturn(mockTrackSelector)
-    whenever(mockExoPlayer.getCurrentTracks()).thenReturn(mockTracks)
-    whenever(mockExoPlayer.getVideoFormat()).thenReturn(currentFormat)
-    whenever(mockExoPlayer.isPlaying()).thenReturn(true)
-    whenever(mockExoPlayer.getCurrentPosition()).thenReturn(1234L)
+    whenever(mockExoPlayer.trackSelector).thenReturn(mockTrackSelector)
+    whenever(mockExoPlayer.currentTracks).thenReturn(mockTracks)
+    whenever(mockExoPlayer.videoFormat).thenReturn(currentFormat)
+    whenever(mockExoPlayer.isPlaying).thenReturn(true)
+    whenever(mockExoPlayer.currentPosition).thenReturn(1234L)
     whenever(mockTrackSelector.buildUponParameters()).thenReturn(mockBuilder)
     whenever(mockBuilder.setOverrideForType(any())).thenReturn(mockBuilder)
     whenever(mockBuilder.setTrackTypeDisabled(any(), any())).thenReturn(mockBuilder)
@@ -940,7 +923,7 @@ class VideoPlayerTest {
     doThrow(IllegalStateException("Player released")).whenever(mockExoPlayer).play()
 
     // Advance the main looper past the 150ms delay. Without the fix this
-    // throws IllegalStateException; with the fix the callback is cancelled.
+    // throws IllegalStateException; with the fix the callback is canceled.
     ShadowLooper.shadowMainLooper().idleFor(200, TimeUnit.MILLISECONDS)
 
     verify(mockExoPlayer, never()).seekTo(any())
@@ -960,17 +943,17 @@ class VideoPlayerTest {
 
     val trackGroup = TrackGroup(newFormat)
     setGroupLength(mockVideoGroup, 1)
-    whenever(mockVideoGroup.getType()).thenReturn(C.TRACK_TYPE_VIDEO)
-    whenever(mockVideoGroup.getMediaTrackGroup()).thenReturn(trackGroup)
+    whenever(mockVideoGroup.type).thenReturn(C.TRACK_TYPE_VIDEO)
+    whenever(mockVideoGroup.mediaTrackGroup).thenReturn(trackGroup)
 
     val groups = ImmutableList.of(mockVideoGroup)
-    whenever(mockTracks.getGroups()).thenReturn(groups)
+    whenever(mockTracks.groups).thenReturn(groups)
 
-    whenever(mockExoPlayer.getTrackSelector()).thenReturn(mockTrackSelector)
-    whenever(mockExoPlayer.getCurrentTracks()).thenReturn(mockTracks)
-    whenever(mockExoPlayer.getVideoFormat()).thenReturn(null)
-    whenever(mockExoPlayer.isPlaying()).thenReturn(false)
-    whenever(mockExoPlayer.getCurrentPosition()).thenReturn(1234L)
+    whenever(mockExoPlayer.trackSelector).thenReturn(mockTrackSelector)
+    whenever(mockExoPlayer.currentTracks).thenReturn(mockTracks)
+    whenever(mockExoPlayer.videoFormat).thenReturn(null)
+    whenever(mockExoPlayer.isPlaying).thenReturn(false)
+    whenever(mockExoPlayer.currentPosition).thenReturn(1234L)
     whenever(mockTrackSelector.buildUponParameters()).thenReturn(mockBuilder)
     whenever(mockBuilder.setOverrideForType(any())).thenReturn(mockBuilder)
     whenever(mockBuilder.setTrackTypeDisabled(any(), any())).thenReturn(mockBuilder)
@@ -995,8 +978,7 @@ class VideoPlayerTest {
     // Track selector is null by default in mock
     val videoPlayer = createVideoPlayer()
 
-    Assert.assertThrows<IllegalStateException>(
-        IllegalStateException::class.java, ThrowingRunnable { videoPlayer.selectVideoTrack(0, 0) })
+    Assert.assertThrows(IllegalStateException::class.java) { videoPlayer.selectVideoTrack(0, 0) }
 
     videoPlayer.dispose()
   }
@@ -1008,16 +990,14 @@ class VideoPlayerTest {
     val mockVideoGroup = mock<Tracks.Group>()
 
     val groups = ImmutableList.of(mockVideoGroup)
-    whenever(mockTracks.getGroups()).thenReturn(groups)
-    whenever(mockExoPlayer.getCurrentTracks()).thenReturn(mockTracks)
-    whenever(mockExoPlayer.getTrackSelector()).thenReturn(mockTrackSelector)
+    whenever(mockTracks.groups).thenReturn(groups)
+    whenever(mockExoPlayer.currentTracks).thenReturn(mockTracks)
+    whenever(mockExoPlayer.trackSelector).thenReturn(mockTrackSelector)
 
     val videoPlayer = createVideoPlayer()
 
     // Test with invalid group index (only 1 group exists at index 0)
-    Assert.assertThrows<IllegalArgumentException?>(
-        IllegalArgumentException::class.java,
-        ThrowingRunnable { videoPlayer.selectVideoTrack(5, 0) })
+    Assert.assertThrows(IllegalArgumentException::class.java) { videoPlayer.selectVideoTrack(5, 0) }
 
     videoPlayer.dispose()
   }
@@ -1030,19 +1010,17 @@ class VideoPlayerTest {
 
     // Mock video group with only 1 track
     setGroupLength(mockVideoGroup, 1)
-    whenever(mockVideoGroup.getType()).thenReturn(C.TRACK_TYPE_VIDEO)
+    whenever(mockVideoGroup.type).thenReturn(C.TRACK_TYPE_VIDEO)
 
     val groups = ImmutableList.of(mockVideoGroup)
-    whenever(mockTracks.getGroups()).thenReturn(groups)
-    whenever(mockExoPlayer.getCurrentTracks()).thenReturn(mockTracks)
-    whenever(mockExoPlayer.getTrackSelector()).thenReturn(mockTrackSelector)
+    whenever(mockTracks.groups).thenReturn(groups)
+    whenever(mockExoPlayer.currentTracks).thenReturn(mockTracks)
+    whenever(mockExoPlayer.trackSelector).thenReturn(mockTrackSelector)
 
     val videoPlayer = createVideoPlayer()
 
     // Test with invalid track index (only 1 track exists at index 0)
-    Assert.assertThrows<IllegalArgumentException?>(
-        IllegalArgumentException::class.java,
-        ThrowingRunnable { videoPlayer.selectVideoTrack(0, 5) })
+    Assert.assertThrows(IllegalArgumentException::class.java) { videoPlayer.selectVideoTrack(0, 5) }
 
     videoPlayer.dispose()
   }
@@ -1055,19 +1033,17 @@ class VideoPlayerTest {
 
     // Mock audio group (not video)
     setGroupLength(mockAudioGroup, 1)
-    whenever(mockAudioGroup.getType()).thenReturn(C.TRACK_TYPE_AUDIO)
+    whenever(mockAudioGroup.type).thenReturn(C.TRACK_TYPE_AUDIO)
 
     val groups = ImmutableList.of(mockAudioGroup)
-    whenever(mockTracks.getGroups()).thenReturn(groups)
-    whenever(mockExoPlayer.getCurrentTracks()).thenReturn(mockTracks)
-    whenever(mockExoPlayer.getTrackSelector()).thenReturn(mockTrackSelector)
+    whenever(mockTracks.groups).thenReturn(groups)
+    whenever(mockExoPlayer.currentTracks).thenReturn(mockTracks)
+    whenever(mockExoPlayer.trackSelector).thenReturn(mockTrackSelector)
 
     val videoPlayer = createVideoPlayer()
 
     // Test selecting from a non-video group
-    Assert.assertThrows<IllegalArgumentException?>(
-        IllegalArgumentException::class.java,
-        ThrowingRunnable { videoPlayer.selectVideoTrack(0, 0) })
+    Assert.assertThrows(IllegalArgumentException::class.java) { videoPlayer.selectVideoTrack(0, 0) }
 
     videoPlayer.dispose()
   }
@@ -1079,16 +1055,16 @@ class VideoPlayerTest {
     val mockVideoGroup = mock<Tracks.Group>()
 
     val groups = ImmutableList.of(mockVideoGroup)
-    whenever(mockTracks.getGroups()).thenReturn(groups)
-    whenever(mockExoPlayer.getCurrentTracks()).thenReturn(mockTracks)
-    whenever(mockExoPlayer.getTrackSelector()).thenReturn(mockTrackSelector)
+    whenever(mockTracks.groups).thenReturn(groups)
+    whenever(mockExoPlayer.currentTracks).thenReturn(mockTracks)
+    whenever(mockExoPlayer.trackSelector).thenReturn(mockTrackSelector)
 
     val videoPlayer = createVideoPlayer()
 
     // Test with negative group index only (not both -1)
-    Assert.assertThrows<IllegalArgumentException?>(
-        IllegalArgumentException::class.java,
-        ThrowingRunnable { videoPlayer.selectVideoTrack(-1, 0) })
+    Assert.assertThrows(IllegalArgumentException::class.java) {
+      videoPlayer.selectVideoTrack(-1, 0)
+    }
 
     videoPlayer.dispose()
   }
@@ -1100,7 +1076,7 @@ class VideoPlayerTest {
     val mockBuilder = mock<DefaultTrackSelector.Parameters.Builder>()
 
     // Set up track selector
-    whenever(mockExoPlayer.getTrackSelector()).thenReturn(mockTrackSelector)
+    whenever(mockExoPlayer.trackSelector).thenReturn(mockTrackSelector)
     whenever(mockTrackSelector.buildUponParameters()).thenReturn(mockBuilder)
     whenever(mockBuilder.clearOverridesOfType(C.TRACK_TYPE_VIDEO)).thenReturn(mockBuilder)
     whenever(mockBuilder.build()).thenReturn(mockParameters)

@@ -37,10 +37,10 @@ class VideoPlayerPluginTest {
 
   private fun createMockBinding(): FlutterPluginBinding {
     val binding = mock<FlutterPluginBinding>()
-    whenever(binding.getApplicationContext()).thenReturn(mock<Context>())
-    whenever(binding.getTextureRegistry()).thenReturn(mockTextureRegistry)
-    whenever(binding.getBinaryMessenger()).thenReturn(mock<BinaryMessenger>())
-    whenever(binding.getPlatformViewRegistry()).thenReturn(mockPlatformViewRegistry)
+    whenever(binding.applicationContext).thenReturn(mock<Context>())
+    whenever(binding.textureRegistry).thenReturn(mockTextureRegistry)
+    whenever(binding.binaryMessenger).thenReturn(mock<BinaryMessenger>())
+    whenever(binding.platformViewRegistry).thenReturn(mockPlatformViewRegistry)
     return binding
   }
 
@@ -54,16 +54,7 @@ class VideoPlayerPluginTest {
 
   @Test
   fun createsPlatformViewVideoPlayer() {
-    val plugin =
-        VideoPlayerPlugin(
-            {
-                context: Context?,
-                callbacks: VideoPlayerCallbacks?,
-                asset: VideoAsset?,
-                options: VideoPlayerOptions? ->
-              mock<PlatformViewVideoPlayer>()
-            },
-            null)
+    val plugin = VideoPlayerPlugin({ _, _, _, _ -> mock<PlatformViewVideoPlayer>() }, null)
     plugin.onAttachedToEngine(createMockBinding())
 
     val options =
@@ -74,23 +65,15 @@ class VideoPlayerPluginTest {
             null,
             null)
 
-    val playerId = plugin!!.createForPlatformView(options)
+    val playerId = plugin.createForPlatformView(options)
 
     val videoPlayers = plugin.videoPlayers
-    Assert.assertTrue(videoPlayers!!.get(playerId) is PlatformViewVideoPlayer)
+    Assert.assertTrue(videoPlayers.get(playerId) is PlatformViewVideoPlayer)
   }
 
   @Test
   fun createsTextureVideoPlayer() {
-    val plugin =
-        VideoPlayerPlugin(null) {
-            context: Context?,
-            callbacks: VideoPlayerCallbacks?,
-            producer: SurfaceProducer?,
-            asset: VideoAsset?,
-            options: VideoPlayerOptions? ->
-          mock<TextureVideoPlayer>()
-        }
+    val plugin = VideoPlayerPlugin(null) { _, _, _, _, _ -> mock<TextureVideoPlayer>() }
     plugin.onAttachedToEngine(createMockBinding())
 
     val options =
@@ -104,6 +87,6 @@ class VideoPlayerPluginTest {
     val ids = plugin.createForTextureView(options)
 
     val videoPlayers = plugin.videoPlayers
-    Assert.assertTrue(videoPlayers!!.get(ids.playerId) is TextureVideoPlayer)
+    Assert.assertTrue(videoPlayers.get(ids.playerId) is TextureVideoPlayer)
   }
 }

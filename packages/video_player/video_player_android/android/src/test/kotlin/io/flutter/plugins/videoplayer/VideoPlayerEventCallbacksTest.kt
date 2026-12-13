@@ -37,7 +37,7 @@ class VideoPlayerEventCallbacksTest {
 
   @Before
   fun setUp() {
-    eventCallbacks = VideoPlayerEventCallbacks.Companion.withSink(mockEventSink)
+    eventCallbacks = VideoPlayerEventCallbacks.withSink(mockEventSink)
   }
 
   @Test
@@ -113,13 +113,7 @@ class VideoPlayerEventCallbacksTest {
   fun dispose_removesHandlerFromEventChannel() {
     val mockMessenger = mock<BinaryMessenger>()
     val mockEventChannel = mock<VideoEventsEventChannel>()
-    val callbacks =
-        bindTo(mockMessenger, "1") {
-            messenger: BinaryMessenger?,
-            handler: VideoEventsStreamHandler?,
-            identifier: String? ->
-          mockEventChannel
-        }
+    val callbacks = bindTo(mockMessenger, "1") { _, _, _ -> mockEventChannel }
 
     callbacks.onDisposed()
 

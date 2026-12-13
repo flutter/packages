@@ -56,7 +56,7 @@ class TextureVideoPlayerTest {
   @Before
   fun setUp() {
     fakeVideoAsset = FakeVideoAsset(FAKE_ASSET_URL)
-    whenever(mockProducer.getSurface()).thenReturn(mock<Surface>())
+    whenever(mockProducer.surface).thenReturn(mock<Surface>())
     whenever(mockProducer.handlesCropAndRotation()).thenReturn(true)
   }
 
@@ -76,7 +76,7 @@ class TextureVideoPlayerTest {
 
     verify(mockExoPlayer).setMediaItem(fakeVideoAsset.mediaItem)
     verify(mockExoPlayer).prepare()
-    verify(mockProducer).getSurface()
+    verify(mockProducer).surface
     verify(mockExoPlayer).setVideoSurface(any())
 
     val attributesCaptor = argumentCaptor<AudioAttributes>()
@@ -96,10 +96,10 @@ class TextureVideoPlayerTest {
     verify(mockExoPlayer).setVideoSurface(any())
     verify(mockExoPlayer, never()).release()
 
-    whenever(mockExoPlayer.getCurrentPosition()).thenReturn(10L)
-    whenever(mockExoPlayer.getRepeatMode()).thenReturn(Player.REPEAT_MODE_ALL)
-    whenever(mockExoPlayer.getVolume()).thenReturn(0.5f)
-    whenever(mockExoPlayer.getPlaybackParameters()).thenReturn(PlaybackParameters(2.5f))
+    whenever(mockExoPlayer.currentPosition).thenReturn(10L)
+    whenever(mockExoPlayer.repeatMode).thenReturn(Player.REPEAT_MODE_ALL)
+    whenever(mockExoPlayer.volume).thenReturn(0.5f)
+    whenever(mockExoPlayer.playbackParameters).thenReturn(PlaybackParameters(2.5f))
 
     val producerLifecycle = callbackCaptor.firstValue
     producerLifecycle.onSurfaceCleanup()
@@ -125,7 +125,7 @@ class TextureVideoPlayerTest {
 
     verify(mockExoPlayer, never()).stop()
     verify(mockExoPlayer, never()).pause()
-    verify(mockExoPlayer, never()).setPlayWhenReady(any())
+    verify(mockExoPlayer, never()).playWhenReady = any()
 
     videoPlayer.dispose()
   }
@@ -135,7 +135,7 @@ class TextureVideoPlayerTest {
     val videoPlayer = createVideoPlayer()
 
     // Pretend we have a video, and capture the registered event listener.
-    whenever(mockExoPlayer.getVideoSize()).thenReturn(VideoSize(300, 200))
+    whenever(mockExoPlayer.videoSize).thenReturn(VideoSize(300, 200))
     val listenerCaptor = argumentCaptor<Player.Listener>()
     verify(mockExoPlayer).addListener(listenerCaptor.capture())
     val listener = listenerCaptor.firstValue
@@ -155,7 +155,7 @@ class TextureVideoPlayerTest {
     //
     // Regression test for https://github.com/flutter/flutter/issues/154602.
     val videoPlayer = createVideoPlayer()
-    whenever(mockExoPlayer.getVideoSize()).thenReturn(VideoSize(300, 200))
+    whenever(mockExoPlayer.videoSize).thenReturn(VideoSize(300, 200))
 
     // Capture the lifecycle events so we can simulate onSurfaceAvailable/Cleanup.
     val callbackCaptor = argumentCaptor<SurfaceProducer.Callback>()
@@ -184,7 +184,7 @@ class TextureVideoPlayerTest {
   fun onSurfaceAvailableWithoutCleanupDoesNotRecreate() {
     // Initially create the video player, which creates the initial surface.
     val videoPlayer = createVideoPlayer()
-    verify(mockProducer).getSurface()
+    verify(mockProducer).surface
     verify(mockProducer).handlesCropAndRotation()
 
     // Capture the lifecycle events so we can simulate onSurfaceAvailable/Cleanup.
@@ -226,10 +226,10 @@ class TextureVideoPlayerTest {
         }
         .use { mockedBuilder ->
           val player =
-              TextureVideoPlayer.Companion.create(
+              TextureVideoPlayer.create(
                   mockContext, mockEvents, mockProducer, fakeVideoAsset, options)
           Assert.assertEquals(1, mockedBuilder.constructed().size.toLong())
-          val builderMock = mockedBuilder.constructed().get(0)
+          val builderMock = mockedBuilder.constructed()[0]
           verify(builderMock).setLoadControl(any())
           player.dispose()
         }

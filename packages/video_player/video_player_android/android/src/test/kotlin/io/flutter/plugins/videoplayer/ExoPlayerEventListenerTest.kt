@@ -86,7 +86,7 @@ class ExoPlayerEventListenerTest {
 
   @Test
   fun onPlaybackStateChangedReadySendsInitializedAndReady() {
-    whenever(mockExoPlayer.getDuration()).thenReturn(10L)
+    whenever(mockExoPlayer.duration).thenReturn(10L)
 
     eventListener!!.onPlaybackStateChanged(Player.STATE_READY)
 
@@ -97,9 +97,9 @@ class ExoPlayerEventListenerTest {
 
   @Test
   fun onPlaybackStateChangedReadyDelaysInitializationWhenDurationUnsetForNonLiveMedia() {
-    whenever(mockExoPlayer.getDuration()).thenReturn(C.TIME_UNSET)
-    whenever(mockExoPlayer.isCurrentMediaItemLive()).thenReturn(false)
-    whenever(mockExoPlayer.isCurrentMediaItemDynamic()).thenReturn(false)
+    whenever(mockExoPlayer.duration).thenReturn(C.TIME_UNSET)
+    whenever(mockExoPlayer.isCurrentMediaItemLive).thenReturn(false)
+    whenever(mockExoPlayer.isCurrentMediaItemDynamic).thenReturn(false)
 
     eventListener!!.onPlaybackStateChanged(Player.STATE_READY)
 
@@ -110,7 +110,7 @@ class ExoPlayerEventListenerTest {
 
   @Test
   fun onPlaybackStateChangedReadySendsInitializedImmediatelyWhenDurationAvailable() {
-    whenever(mockExoPlayer.getDuration()).thenReturn(10L)
+    whenever(mockExoPlayer.duration).thenReturn(10L)
 
     eventListener!!.onPlaybackStateChanged(Player.STATE_READY)
 
@@ -119,9 +119,9 @@ class ExoPlayerEventListenerTest {
 
   @Test
   fun onPlaybackStateChangedReadyFallsBackWhenDurationRemainsUnset() {
-    whenever(mockExoPlayer.getDuration()).thenReturn(C.TIME_UNSET)
-    whenever(mockExoPlayer.isCurrentMediaItemLive()).thenReturn(false)
-    whenever(mockExoPlayer.isCurrentMediaItemDynamic()).thenReturn(false)
+    whenever(mockExoPlayer.duration).thenReturn(C.TIME_UNSET)
+    whenever(mockExoPlayer.isCurrentMediaItemLive).thenReturn(false)
+    whenever(mockExoPlayer.isCurrentMediaItemDynamic).thenReturn(false)
 
     eventListener!!.onPlaybackStateChanged(Player.STATE_READY)
     Assert.assertFalse(eventListener!!.calledSendInitialized())
@@ -134,15 +134,15 @@ class ExoPlayerEventListenerTest {
 
   @Test
   fun onTimelineChangedSendsInitializedWhenDurationBecomesAvailable() {
-    whenever(mockExoPlayer.getDuration()).thenReturn(C.TIME_UNSET)
-    whenever(mockExoPlayer.isCurrentMediaItemLive()).thenReturn(false)
-    whenever(mockExoPlayer.isCurrentMediaItemDynamic()).thenReturn(false)
+    whenever(mockExoPlayer.duration).thenReturn(C.TIME_UNSET)
+    whenever(mockExoPlayer.isCurrentMediaItemLive).thenReturn(false)
+    whenever(mockExoPlayer.isCurrentMediaItemDynamic).thenReturn(false)
 
     eventListener!!.onPlaybackStateChanged(Player.STATE_READY)
     Assert.assertFalse(eventListener!!.calledSendInitialized())
 
-    whenever(mockExoPlayer.getPlaybackState()).thenReturn(Player.STATE_READY)
-    whenever(mockExoPlayer.getDuration()).thenReturn(10L)
+    whenever(mockExoPlayer.playbackState).thenReturn(Player.STATE_READY)
+    whenever(mockExoPlayer.duration).thenReturn(10L)
 
     eventListener!!.onTimelineChanged(mock<Timeline>(), Player.TIMELINE_CHANGE_REASON_SOURCE_UPDATE)
 

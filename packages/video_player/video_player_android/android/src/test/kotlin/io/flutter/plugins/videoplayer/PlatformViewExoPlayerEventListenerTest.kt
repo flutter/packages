@@ -44,8 +44,8 @@ class PlatformViewExoPlayerEventListenerTest {
     eventListener = PlatformViewExoPlayerEventListener(mockExoPlayer, mockCallbacks)
 
     val format = Format.Builder().setWidth(800).setHeight(400).build()
-    whenever(mockExoPlayer.getVideoFormat()).thenReturn(format)
-    whenever(mockExoPlayer.getDuration()).thenReturn(10L)
+    whenever(mockExoPlayer.videoFormat).thenReturn(format)
+    whenever(mockExoPlayer.duration).thenReturn(10L)
 
     eventListener!!.onPlaybackStateChanged(Player.STATE_READY)
     verify(mockCallbacks).onInitialized(800, 400, 10L, 0)
@@ -56,8 +56,8 @@ class PlatformViewExoPlayerEventListenerTest {
     eventListener = PlatformViewExoPlayerEventListener(mockExoPlayer, mockCallbacks)
 
     val format = Format.Builder().setWidth(800).setHeight(400).setRotationDegrees(90).build()
-    whenever(mockExoPlayer.getVideoFormat()).thenReturn(format)
-    whenever(mockExoPlayer.getDuration()).thenReturn(10L)
+    whenever(mockExoPlayer.videoFormat).thenReturn(format)
+    whenever(mockExoPlayer.duration).thenReturn(10L)
 
     eventListener!!.onPlaybackStateChanged(Player.STATE_READY)
     verify(mockCallbacks).onInitialized(400, 800, 10L, 0)
@@ -68,8 +68,8 @@ class PlatformViewExoPlayerEventListenerTest {
     eventListener = PlatformViewExoPlayerEventListener(mockExoPlayer, mockCallbacks)
 
     val format = Format.Builder().setWidth(800).setHeight(400).setRotationDegrees(270).build()
-    whenever(mockExoPlayer.getVideoFormat()).thenReturn(format)
-    whenever(mockExoPlayer.getDuration()).thenReturn(10L)
+    whenever(mockExoPlayer.videoFormat).thenReturn(format)
+    whenever(mockExoPlayer.duration).thenReturn(10L)
 
     eventListener!!.onPlaybackStateChanged(Player.STATE_READY)
     verify(mockCallbacks).onInitialized(400, 800, 10L, 0)
@@ -82,8 +82,8 @@ class PlatformViewExoPlayerEventListenerTest {
     // Anamorphic content: 1080x720 coded pixels with a 3:8 pixel aspect ratio displays as 405x720.
     val format =
         Format.Builder().setWidth(1080).setHeight(720).setPixelWidthHeightRatio(0.375f).build()
-    whenever(mockExoPlayer.getVideoFormat()).thenReturn(format)
-    whenever(mockExoPlayer.getDuration()).thenReturn(10L)
+    whenever(mockExoPlayer.videoFormat).thenReturn(format)
+    whenever(mockExoPlayer.duration).thenReturn(10L)
 
     eventListener!!.onPlaybackStateChanged(Player.STATE_READY)
     verify(mockCallbacks).onInitialized(405, 720, 10L, 0)
@@ -101,8 +101,8 @@ class PlatformViewExoPlayerEventListenerTest {
             .setPixelWidthHeightRatio(0.375f)
             .setRotationDegrees(90)
             .build()
-    whenever(mockExoPlayer.getVideoFormat()).thenReturn(format)
-    whenever(mockExoPlayer.getDuration()).thenReturn(10L)
+    whenever(mockExoPlayer.videoFormat).thenReturn(format)
+    whenever(mockExoPlayer.duration).thenReturn(10L)
 
     eventListener!!.onPlaybackStateChanged(Player.STATE_READY)
     verify(mockCallbacks).onInitialized(720, 405, 10L, 0)
@@ -115,8 +115,8 @@ class PlatformViewExoPlayerEventListenerTest {
     // A malformed ratio would otherwise round the width down to zero.
     val format =
         Format.Builder().setWidth(800).setHeight(400).setPixelWidthHeightRatio(0.0001f).build()
-    whenever(mockExoPlayer.getVideoFormat()).thenReturn(format)
-    whenever(mockExoPlayer.getDuration()).thenReturn(10L)
+    whenever(mockExoPlayer.videoFormat).thenReturn(format)
+    whenever(mockExoPlayer.duration).thenReturn(10L)
 
     eventListener!!.onPlaybackStateChanged(Player.STATE_READY)
     verify(mockCallbacks).onInitialized(1, 400, 10L, 0)
@@ -128,8 +128,8 @@ class PlatformViewExoPlayerEventListenerTest {
 
     // Format.NO_VALUE must not be turned into a bogus scaled width.
     val format = Format.Builder().setHeight(400).setPixelWidthHeightRatio(0.375f).build()
-    whenever(mockExoPlayer.getVideoFormat()).thenReturn(format)
-    whenever(mockExoPlayer.getDuration()).thenReturn(10L)
+    whenever(mockExoPlayer.videoFormat).thenReturn(format)
+    whenever(mockExoPlayer.duration).thenReturn(10L)
 
     eventListener!!.onPlaybackStateChanged(Player.STATE_READY)
     verify(mockCallbacks).onInitialized(Format.NO_VALUE, 400, 10L, 0)

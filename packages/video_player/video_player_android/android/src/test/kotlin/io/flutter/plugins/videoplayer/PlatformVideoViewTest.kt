@@ -39,22 +39,21 @@ class PlatformVideoViewTest {
 
     // Get the internal SurfaceView via reflection for testing.
     val field = PlatformVideoView::class.java.getDeclaredField("surfaceView")
-    field.setAccessible(true)
+    field.isAccessible = true
     val surfaceView = field.get(view) as SurfaceView?
 
     // Bypass FakeSurfaceHolder to get the callback registered by PlatformVideoView
     val shadowView = Shadows.shadowOf(surfaceView)
-    val callbacks: Iterable<SurfaceHolder.Callback?>? =
-        shadowView.getFakeSurfaceHolder().getCallbacks()
+    val callbacks: Iterable<SurfaceHolder.Callback?>? = shadowView.fakeSurfaceHolder.callbacks
     Assert.assertNotNull("SurfaceCallbacks should not be null", callbacks)
 
     val callback = callbacks!!.iterator().next()
     Assert.assertNotNull("Callback must exist", callback)
 
     val mockSurface = mock<Surface>()
-    whenever(mockSurface.isValid()).thenReturn(true)
+    whenever(mockSurface.isValid).thenReturn(true)
     val mockHolder = mock<SurfaceHolder>()
-    whenever(mockHolder.getSurface()).thenReturn(mockSurface)
+    whenever(mockHolder.surface).thenReturn(mockSurface)
 
     // Trigger manually
     callback!!.surfaceCreated(mockHolder)
@@ -72,23 +71,22 @@ class PlatformVideoViewTest {
     val view = PlatformVideoView(context, exoPlayer)
 
     val field = PlatformVideoView::class.java.getDeclaredField("surfaceView")
-    field.setAccessible(true)
+    field.isAccessible = true
     val surfaceView = field.get(view) as SurfaceView?
 
     val shadowView = Shadows.shadowOf(surfaceView)
-    val callbacks: Iterable<SurfaceHolder.Callback?>? =
-        shadowView.getFakeSurfaceHolder().getCallbacks()
+    val callbacks: Iterable<SurfaceHolder.Callback?>? = shadowView.fakeSurfaceHolder.callbacks
     Assert.assertNotNull("SurfaceCallbacks should not be null", callbacks)
 
     val callback = callbacks!!.iterator().next()
     Assert.assertNotNull("Callback must exist", callback)
 
     val mockSurface = mock<Surface>()
-    whenever(mockSurface.isValid()).thenReturn(true)
+    whenever(mockSurface.isValid).thenReturn(true)
     val mockHolder = mock<SurfaceHolder>()
-    whenever(mockHolder.getSurface()).thenReturn(mockSurface)
-    whenever(exoPlayer.getPlayWhenReady()).thenReturn(false)
-    whenever(exoPlayer.getCurrentPosition()).thenReturn(0L)
+    whenever(mockHolder.surface).thenReturn(mockSurface)
+    whenever(exoPlayer.playWhenReady).thenReturn(false)
+    whenever(exoPlayer.currentPosition).thenReturn(0L)
 
     callback!!.surfaceCreated(mockHolder)
 
@@ -104,16 +102,16 @@ class PlatformVideoViewTest {
     val view = PlatformVideoView(context, exoPlayer)
 
     val field = PlatformVideoView::class.java.getDeclaredField("surfaceView")
-    field.setAccessible(true)
-    val surfaceView = spy(Objects.requireNonNull<Any?>(field.get(view)) as SurfaceView)
-    whenever(surfaceView.isShown()).thenReturn(true)
+    field.isAccessible = true
+    val surfaceView = spy(Objects.requireNonNull(field.get(view)) as SurfaceView)
+    whenever(surfaceView.isShown).thenReturn(true)
     field.set(view, surfaceView) // Inject the spy back
 
     val mockSurface = mock<Surface>()
-    whenever(mockSurface.isValid()).thenReturn(true)
+    whenever(mockSurface.isValid).thenReturn(true)
     val mockHolder = mock<SurfaceHolder>()
-    whenever(mockHolder.getSurface()).thenReturn(mockSurface)
-    whenever(surfaceView.getHolder()).thenReturn(mockHolder)
+    whenever(mockHolder.surface).thenReturn(mockSurface)
+    whenever(surfaceView.holder).thenReturn(mockHolder)
 
     // Trigger visibility changed
     val method =
@@ -121,7 +119,7 @@ class PlatformVideoViewTest {
             .java
             .getDeclaredMethod(
                 "onVisibilityChanged", View::class.java, Int::class.javaPrimitiveType)
-    method.setAccessible(true)
+    method.isAccessible = true
     method.invoke(surfaceView, surfaceView, View.VISIBLE)
 
     verify(exoPlayer).setVideoSurface(mockSurface)

@@ -37,8 +37,8 @@ class TextureExoPlayerEventListenerTest {
   fun onPlaybackStateChangedReadySendInitialized_whenSurfaceProducerHandlesCropAndRotation() {
     val eventListener = TextureExoPlayerEventListener(mockExoPlayer, mockCallbacks, true)
     val size = VideoSize(800, 400, 0f)
-    whenever(mockExoPlayer.getVideoSize()).thenReturn(size)
-    whenever(mockExoPlayer.getDuration()).thenReturn(10L)
+    whenever(mockExoPlayer.videoSize).thenReturn(size)
+    whenever(mockExoPlayer.duration).thenReturn(10L)
 
     eventListener.onPlaybackStateChanged(Player.STATE_READY)
     verify(mockCallbacks).onInitialized(800, 400, 10L, 0)
@@ -51,9 +51,9 @@ class TextureExoPlayerEventListenerTest {
     val rotationCorrection = 90
     val videoFormat = Format.Builder().setRotationDegrees(rotationCorrection).build()
 
-    whenever(mockExoPlayer.getVideoSize()).thenReturn(size)
-    whenever(mockExoPlayer.getDuration()).thenReturn(10L)
-    whenever(mockExoPlayer.getVideoFormat()).thenReturn(videoFormat)
+    whenever(mockExoPlayer.videoSize).thenReturn(size)
+    whenever(mockExoPlayer.duration).thenReturn(10L)
+    whenever(mockExoPlayer.videoFormat).thenReturn(videoFormat)
 
     eventListener.onPlaybackStateChanged(Player.STATE_READY)
     verify(mockCallbacks).onInitialized(800, 400, 10L, rotationCorrection)
@@ -64,8 +64,8 @@ class TextureExoPlayerEventListenerTest {
     val eventListener = TextureExoPlayerEventListener(mockExoPlayer, mockCallbacks, true)
     val size = VideoSize(800, 400, 0f)
 
-    whenever(mockExoPlayer.getVideoSize()).thenReturn(size)
-    whenever(mockExoPlayer.getDuration()).thenReturn(10L)
+    whenever(mockExoPlayer.videoSize).thenReturn(size)
+    whenever(mockExoPlayer.duration).thenReturn(10L)
 
     eventListener.onPlaybackStateChanged(Player.STATE_READY)
     verify(mockCallbacks).onInitialized(800, 400, 10L, 0)
@@ -78,9 +78,9 @@ class TextureExoPlayerEventListenerTest {
     val rotationCorrection = 90
     val videoFormat = Format.Builder().setRotationDegrees(rotationCorrection).build()
 
-    whenever(mockExoPlayer.getVideoSize()).thenReturn(size)
-    whenever(mockExoPlayer.getDuration()).thenReturn(10L)
-    whenever(mockExoPlayer.getVideoFormat()).thenReturn(videoFormat)
+    whenever(mockExoPlayer.videoSize).thenReturn(size)
+    whenever(mockExoPlayer.duration).thenReturn(10L)
+    whenever(mockExoPlayer.videoFormat).thenReturn(videoFormat)
 
     eventListener.onPlaybackStateChanged(Player.STATE_READY)
     verify(mockCallbacks).onInitialized(800, 400, 10L, 90)
@@ -90,8 +90,8 @@ class TextureExoPlayerEventListenerTest {
   fun onPlaybackStateChangedReadyInPortraitMode270DegreesDoesNotSwapWidthAndHeight_whenSurfaceProducerHandlesCropAndRotation() {
     val eventListener = TextureExoPlayerEventListener(mockExoPlayer, mockCallbacks, true)
     val size = VideoSize(800, 400, 0f)
-    whenever(mockExoPlayer.getVideoSize()).thenReturn(size)
-    whenever(mockExoPlayer.getDuration()).thenReturn(10L)
+    whenever(mockExoPlayer.videoSize).thenReturn(size)
+    whenever(mockExoPlayer.duration).thenReturn(10L)
 
     eventListener.onPlaybackStateChanged(Player.STATE_READY)
     verify(mockCallbacks).onInitialized(800, 400, 10L, 0)
@@ -104,9 +104,9 @@ class TextureExoPlayerEventListenerTest {
     val rotationCorrection = 270
     val videoFormat = Format.Builder().setRotationDegrees(rotationCorrection).build()
 
-    whenever(mockExoPlayer.getVideoSize()).thenReturn(size)
-    whenever(mockExoPlayer.getDuration()).thenReturn(10L)
-    whenever(mockExoPlayer.getVideoFormat()).thenReturn(videoFormat)
+    whenever(mockExoPlayer.videoSize).thenReturn(size)
+    whenever(mockExoPlayer.duration).thenReturn(10L)
+    whenever(mockExoPlayer.videoFormat).thenReturn(videoFormat)
 
     eventListener.onPlaybackStateChanged(Player.STATE_READY)
     verify(mockCallbacks).onInitialized(800, 400, 10L, 270)
@@ -117,8 +117,8 @@ class TextureExoPlayerEventListenerTest {
     val eventListener = TextureExoPlayerEventListener(mockExoPlayer, mockCallbacks, true)
     // Anamorphic content: 1080x720 coded pixels with a 3:8 pixel aspect ratio displays as 405x720.
     val size = VideoSize(1080, 720, 0.375f)
-    whenever(mockExoPlayer.getVideoSize()).thenReturn(size)
-    whenever(mockExoPlayer.getDuration()).thenReturn(10L)
+    whenever(mockExoPlayer.videoSize).thenReturn(size)
+    whenever(mockExoPlayer.duration).thenReturn(10L)
 
     eventListener.onPlaybackStateChanged(Player.STATE_READY)
     verify(mockCallbacks).onInitialized(405, 720, 10L, 0)
@@ -128,8 +128,8 @@ class TextureExoPlayerEventListenerTest {
   fun onPlaybackStateChangedReadyDoesNotScaleWidth_whenPixelAspectRatioIsSquare() {
     val eventListener = TextureExoPlayerEventListener(mockExoPlayer, mockCallbacks, true)
     val size = VideoSize(800, 400, 1f)
-    whenever(mockExoPlayer.getVideoSize()).thenReturn(size)
-    whenever(mockExoPlayer.getDuration()).thenReturn(10L)
+    whenever(mockExoPlayer.videoSize).thenReturn(size)
+    whenever(mockExoPlayer.duration).thenReturn(10L)
 
     eventListener.onPlaybackStateChanged(Player.STATE_READY)
     verify(mockCallbacks).onInitialized(800, 400, 10L, 0)
@@ -144,9 +144,9 @@ class TextureExoPlayerEventListenerTest {
     val rotationCorrection = 90
     val videoFormat = Format.Builder().setRotationDegrees(rotationCorrection).build()
 
-    whenever(mockExoPlayer.getVideoSize()).thenReturn(size)
-    whenever(mockExoPlayer.getDuration()).thenReturn(10L)
-    whenever(mockExoPlayer.getVideoFormat()).thenReturn(videoFormat)
+    whenever(mockExoPlayer.videoSize).thenReturn(size)
+    whenever(mockExoPlayer.duration).thenReturn(10L)
+    whenever(mockExoPlayer.videoFormat).thenReturn(videoFormat)
 
     eventListener.onPlaybackStateChanged(Player.STATE_READY)
     verify(mockCallbacks).onInitialized(405, 720, 10L, rotationCorrection)
@@ -157,8 +157,8 @@ class TextureExoPlayerEventListenerTest {
     val eventListener = TextureExoPlayerEventListener(mockExoPlayer, mockCallbacks, true)
     // A malformed ratio would otherwise round the width down to zero.
     val size = VideoSize(800, 400, 0.0001f)
-    whenever(mockExoPlayer.getVideoSize()).thenReturn(size)
-    whenever(mockExoPlayer.getDuration()).thenReturn(10L)
+    whenever(mockExoPlayer.videoSize).thenReturn(size)
+    whenever(mockExoPlayer.duration).thenReturn(10L)
 
     eventListener.onPlaybackStateChanged(Player.STATE_READY)
     verify(mockCallbacks).onInitialized(1, 400, 10L, 0)

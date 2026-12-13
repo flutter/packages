@@ -52,10 +52,9 @@ class PlatformViewVideoPlayerTest {
         }
         .use { mockedBuilder ->
           val player =
-              PlatformViewVideoPlayer.Companion.create(
-                  mockContext, mockEvents, fakeVideoAsset!!, options)
+              PlatformViewVideoPlayer.create(mockContext, mockEvents, fakeVideoAsset!!, options)
           Assert.assertEquals(1, mockedBuilder.constructed().size.toLong())
-          val builderMock = mockedBuilder.constructed().get(0)
+          val builderMock = mockedBuilder.constructed()[0]
           verify(builderMock).setLoadControl(any())
           player.dispose()
         }
