@@ -23,10 +23,8 @@ import 'state.dart';
 ///
 /// The returned [RouteMatchList] is used as parsed result for the
 /// [GoRouterDelegate].
-typedef ParserExceptionHandler = RouteMatchList Function(
-  BuildContext context,
-  RouteMatchList routeMatchList,
-);
+typedef ParserExceptionHandler =
+    RouteMatchList Function(BuildContext context, RouteMatchList routeMatchList);
 
 /// The function signature for navigation callbacks in [_OnEnterHandler].
 typedef NavigationCallback = Future<RouteMatchList> Function();
