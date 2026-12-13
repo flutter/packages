@@ -1437,27 +1437,25 @@ void main() {
     MapConfiguration mapConfiguration = const MapConfiguration(),
   }) async {
     final completer = Completer<PlatformMapViewCreationParams>();
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform_views,
-      (MethodCall methodCall) async {
-        if (methodCall.method == 'create') {
-          final args = Map<String, dynamic>.from(methodCall.arguments as Map<dynamic, dynamic>);
-          if (args.containsKey('params')) {
-            final paramsUint8List = args['params'] as Uint8List;
-            final byteData = ByteData.sublistView(paramsUint8List);
-            final creationParams =
-                MapsApi.pigeonChannelCodec.decodeMessage(byteData)
-                    as PlatformMapViewCreationParams?;
-            if (creationParams != null && !completer.isCompleted) {
-              completer.complete(creationParams);
-            }
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform_views, (
+      MethodCall methodCall,
+    ) async {
+      if (methodCall.method == 'create') {
+        final args = Map<String, dynamic>.from(methodCall.arguments as Map<dynamic, dynamic>);
+        final Object? params = args['params'];
+        if (params is Uint8List) {
+          final byteData = ByteData.sublistView(params);
+          final creationParams =
+              MapsApi.pigeonChannelCodec.decodeMessage(byteData) as PlatformMapViewCreationParams?;
+          if (creationParams != null && !completer.isCompleted) {
+            completer.complete(creationParams);
           }
         }
-        return 0;
-      },
-    );
+      }
+      return 0;
+    });
     addTearDown(() {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         SystemChannels.platform_views,
         null,
       );
