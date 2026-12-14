@@ -3,6 +3,7 @@
 * Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
 * Fixes a data race that could crash when StoreKit 1 product and receipt refresh requests
   completed on a background queue while the main thread accessed the same state.
+* Fixes StoreKit 1 request handlers not being released when a request fails.
 * Removes unnecessary Material imports.
 
 ## 0.4.17
