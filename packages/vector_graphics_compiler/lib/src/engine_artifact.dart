@@ -57,7 +57,7 @@ Directory? resolveFlutterCacheRoot({String? resolvedExecutable, String? dartSdkP
       // Fall back to the unresolved path if symlink resolution fails.
     }
     final candidate = Directory(p.join(p.dirname(resolvedFlutter), 'cache'));
-    if (candidate.existsSync()) {
+    if (candidate.existsSync() && _isFlutterCacheDir(candidate)) {
       return candidate;
     }
   }

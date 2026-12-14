@@ -2,6 +2,9 @@
 
 * Falls back to `flutter` on `PATH` or `FLUTTER_ROOT` when resolving the Flutter
   artifact cache if a standalone Dart SDK precedes Flutter on `PATH`.
+* Tightens the Flutter cache directory check so a standalone Dart SDK inside a
+  directory named `cache` (without a `bin` parent or `artifacts/engine`) does
+  not mask the fallback.
 
 ## 1.3.8
 
