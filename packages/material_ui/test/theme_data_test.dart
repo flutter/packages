@@ -24,6 +24,38 @@ void main() {
     expect(dawn.primaryColor, Color.lerp(dark.primaryColor, light.primaryColor, 0.25));
   });
 
+  test('ThemeData.showFocusRing and focusRingTheme defaults, copyWith, lerp, equality, and debugFillProperties', () {
+    final defaults = ThemeData();
+    expect(defaults.showFocusRing, isFalse);
+    expect(defaults.focusRingTheme, const FocusRingThemeData());
+
+    const customRingTheme = FocusRingThemeData(
+      outerColor: Color(0xFF00AAFF),
+      innerColor: Color(0xFF112233),
+    );
+    final ThemeData enabled = defaults.copyWith(
+      showFocusRing: true,
+      focusRingTheme: customRingTheme,
+    );
+    expect(enabled.showFocusRing, isTrue);
+    expect(enabled.focusRingTheme, customRingTheme);
+    expect(enabled == defaults, isFalse);
+    expect(enabled == enabled.copyWith(), isTrue);
+    expect(enabled.hashCode, enabled.copyWith().hashCode);
+
+    final ThemeData earlyLerp = ThemeData.lerp(defaults, enabled, 0.25);
+    final ThemeData lateLerp = ThemeData.lerp(defaults, enabled, 0.75);
+    expect(earlyLerp.showFocusRing, isFalse);
+    expect(lateLerp.showFocusRing, isTrue);
+    expect(earlyLerp.focusRingTheme.outerColor, Color.lerp(null, const Color(0xFF00AAFF), 0.25));
+    expect(lateLerp.focusRingTheme.innerColor, Color.lerp(null, const Color(0xFF112233), 0.75));
+
+    final builder = DiagnosticPropertiesBuilder();
+    enabled.debugFillProperties(builder);
+    final List<String> names = builder.properties.map((DiagnosticsNode n) => n.name!).toList();
+    expect(names, containsAll(<String>['showFocusRing', 'focusRingTheme']));
+  });
+
   test('ThemeData objects with .styleFrom() members are equal', () {
     ThemeData createThemeData() {
       return ThemeData(
@@ -1348,6 +1380,7 @@ void main() {
       pageTransitionsTheme: pageTransitionTheme,
       platform: TargetPlatform.iOS,
       scrollbarTheme: const ScrollbarThemeData(radius: Radius.circular(10.0)),
+      showFocusRing: false,
       splashFactory: InkRipple.splashFactory,
       useMaterial3: false,
       visualDensity: VisualDensity.standard,
@@ -1404,6 +1437,7 @@ void main() {
         style: FilledButton.styleFrom(foregroundColor: Colors.green),
       ),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(backgroundColor: Colors.black),
+      focusRingTheme: const FocusRingThemeData(),
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(foregroundColor: Colors.pink),
       ),
@@ -1478,6 +1512,7 @@ void main() {
       pageTransitionsTheme: const PageTransitionsTheme(),
       platform: TargetPlatform.android,
       scrollbarTheme: const ScrollbarThemeData(radius: Radius.circular(10.0)),
+      showFocusRing: true,
       splashFactory: InkRipple.splashFactory,
       useMaterial3: true,
       visualDensity: VisualDensity.standard,
@@ -1530,6 +1565,7 @@ void main() {
       expansionTileTheme: const ExpansionTileThemeData(backgroundColor: Colors.black),
       filledButtonTheme: const FilledButtonThemeData(),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(backgroundColor: Colors.white),
+      focusRingTheme: const FocusRingThemeData(outerColor: Colors.black, innerColor: Colors.white),
       iconButtonTheme: const IconButtonThemeData(),
       listTileTheme: const ListTileThemeData(),
       loadingIndicatorTheme: const LoadingIndicatorThemeData(color: Colors.black),
@@ -1583,6 +1619,7 @@ void main() {
       pageTransitionsTheme: otherTheme.pageTransitionsTheme,
       platform: otherTheme.platform,
       scrollbarTheme: otherTheme.scrollbarTheme,
+      showFocusRing: otherTheme.showFocusRing,
       splashFactory: otherTheme.splashFactory,
       useMaterial3: otherTheme.useMaterial3,
       visualDensity: otherTheme.visualDensity,
@@ -1631,6 +1668,7 @@ void main() {
       expansionTileTheme: otherTheme.expansionTileTheme,
       filledButtonTheme: otherTheme.filledButtonTheme,
       floatingActionButtonTheme: otherTheme.floatingActionButtonTheme,
+      focusRingTheme: otherTheme.focusRingTheme,
       iconButtonTheme: otherTheme.iconButtonTheme,
       listTileTheme: otherTheme.listTileTheme,
       loadingIndicatorTheme: otherTheme.loadingIndicatorTheme,
@@ -1676,6 +1714,7 @@ void main() {
     expect(themeDataCopy.pageTransitionsTheme, equals(otherTheme.pageTransitionsTheme));
     expect(themeDataCopy.platform, equals(otherTheme.platform));
     expect(themeDataCopy.scrollbarTheme, equals(otherTheme.scrollbarTheme));
+    expect(themeDataCopy.showFocusRing, equals(otherTheme.showFocusRing));
     expect(themeDataCopy.splashFactory, equals(otherTheme.splashFactory));
     expect(themeDataCopy.useMaterial3, equals(otherTheme.useMaterial3));
     expect(themeDataCopy.visualDensity, equals(otherTheme.visualDensity));
@@ -1724,6 +1763,7 @@ void main() {
     expect(themeDataCopy.expansionTileTheme, equals(otherTheme.expansionTileTheme));
     expect(themeDataCopy.filledButtonTheme, equals(otherTheme.filledButtonTheme));
     expect(themeDataCopy.floatingActionButtonTheme, equals(otherTheme.floatingActionButtonTheme));
+    expect(themeDataCopy.focusRingTheme, equals(otherTheme.focusRingTheme));
     expect(themeDataCopy.iconButtonTheme, equals(otherTheme.iconButtonTheme));
     expect(themeDataCopy.listTileTheme, equals(otherTheme.listTileTheme));
     expect(themeDataCopy.loadingIndicatorTheme, equals(otherTheme.loadingIndicatorTheme));
@@ -1823,6 +1863,7 @@ void main() {
       'pageTransitionsTheme',
       'platform',
       'scrollbarTheme',
+      'showFocusRing',
       'splashFactory',
       'visualDensity',
       'useMaterial3',
@@ -1873,6 +1914,7 @@ void main() {
       'expansionTileTheme',
       'filledButtonTheme',
       'floatingActionButtonTheme',
+      'focusRingTheme',
       'iconButtonTheme',
       'listTileTheme',
       'loadingIndicatorTheme',

@@ -1,0 +1,3 @@
+changelog: |
+  - Adds `FocusRingThemeData`, `FocusRingTheme`, `ThemeData.showFocusRing`, and `ThemeData.focusRingTheme` for an opt-in Material 3 two-color keyboard focus ring. When `ThemeData.showFocusRing` is true, Material controls paint an inset keyboard focus ring in `FocusHighlightMode.traditional`.
+version: minor

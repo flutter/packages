@@ -22,6 +22,7 @@ import 'color_scheme.dart';
 import 'colors.dart';
 import 'constants.dart';
 import 'debug.dart';
+import 'focus_ring_theme.dart';
 import 'icons.dart';
 import 'ink_decoration.dart';
 import 'ink_well.dart';
@@ -1281,6 +1282,22 @@ class _RawChipState extends State<RawChip> with TickerProviderStateMixin<RawChip
     };
     final VisualDensity effectiveVisualDensity = widget.visualDensity ?? theme.visualDensity;
 
+    Widget deleteInkWell = InkWell(
+      // Radius should be slightly less than the full size of the chip.
+      radius: (_kChipHeight + (widget.padding?.vertical ?? 0.0)) * .45,
+      // Keeps the splash from being constrained to the icon alone.
+      splashFactory: _UnconstrainedInkSplashFactory(Theme.of(context).splashFactory),
+      customBorder: const CircleBorder(),
+      onTap: widget.isEnabled ? widget.onDeleted : null,
+      child: IconTheme(
+        data: iconTheme.copyWith(color: effectiveDeleteIconColor, size: effectiveIconSize),
+        child: widget.deleteIcon,
+      ),
+    );
+    if (theme.showFocusRing) {
+      deleteInkWell = FocusRingScope.outset(child: deleteInkWell);
+    }
+
     return _EnsureMinSemanticsSize(
       semanticSize: semanticSize + effectiveVisualDensity.baseSizeAdjustment,
       child: _wrapWithTooltip(
@@ -1288,18 +1305,7 @@ class _RawChipState extends State<RawChip> with TickerProviderStateMixin<RawChip
             widget.deleteButtonTooltipMessage ??
             MaterialLocalizations.of(context).deleteButtonTooltip,
         enabled: widget.isEnabled && widget.onDeleted != null,
-        child: InkWell(
-          // Radius should be slightly less than the full size of the chip.
-          radius: (_kChipHeight + (widget.padding?.vertical ?? 0.0)) * .45,
-          // Keeps the splash from being constrained to the icon alone.
-          splashFactory: _UnconstrainedInkSplashFactory(Theme.of(context).splashFactory),
-          customBorder: const CircleBorder(),
-          onTap: widget.isEnabled ? widget.onDeleted : null,
-          child: IconTheme(
-            data: iconTheme.copyWith(color: effectiveDeleteIconColor, size: effectiveIconSize),
-            child: widget.deleteIcon,
-          ),
-        ),
+        child: deleteInkWell,
       ),
     );
   }

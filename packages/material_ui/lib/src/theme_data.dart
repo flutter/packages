@@ -39,6 +39,7 @@ import 'expansion_tile_theme.dart';
 import 'filled_button.dart';
 import 'filled_button_theme.dart';
 import 'floating_action_button_theme.dart';
+import 'focus_ring_theme.dart';
 import 'icon_button_theme.dart';
 import 'ink_ripple.dart';
 import 'ink_sparkle.dart';
@@ -358,6 +359,7 @@ class ThemeData with Diagnosticable {
     PageTransitionsTheme? pageTransitionsTheme,
     TargetPlatform? platform,
     ScrollbarThemeData? scrollbarTheme,
+    bool? showFocusRing,
     InteractiveInkFeatureFactory? splashFactory,
     bool? useMaterial3,
     bool? useSystemColors,
@@ -420,6 +422,7 @@ class ThemeData with Diagnosticable {
     ExpansionTileThemeData? expansionTileTheme,
     FilledButtonThemeData? filledButtonTheme,
     FloatingActionButtonThemeData? floatingActionButtonTheme,
+    FocusRingThemeData? focusRingTheme,
     IconButtonThemeData? iconButtonTheme,
     ListTileThemeData? listTileTheme,
     LoadingIndicatorThemeData? loadingIndicatorTheme,
@@ -490,6 +493,7 @@ class ThemeData with Diagnosticable {
     }
     pageTransitionsTheme ??= const PageTransitionsTheme();
     scrollbarTheme ??= const ScrollbarThemeData();
+    showFocusRing ??= false;
     visualDensity ??= VisualDensity.defaultDensityForPlatform(platform);
     useMaterial3 ??= true;
     useSystemColors ??= false;
@@ -654,6 +658,7 @@ class ThemeData with Diagnosticable {
     expansionTileTheme ??= const ExpansionTileThemeData();
     filledButtonTheme ??= const FilledButtonThemeData();
     floatingActionButtonTheme ??= const FloatingActionButtonThemeData();
+    focusRingTheme ??= const FocusRingThemeData();
     iconButtonTheme ??= const IconButtonThemeData();
     listTileTheme ??= const ListTileThemeData();
     loadingIndicatorTheme ??= const LoadingIndicatorThemeData();
@@ -700,6 +705,7 @@ class ThemeData with Diagnosticable {
       pageTransitionsTheme: pageTransitionsTheme,
       platform: platform,
       scrollbarTheme: scrollbarTheme,
+      showFocusRing: showFocusRing,
       splashFactory: splashFactory,
       useMaterial3: useMaterial3,
       visualDensity: visualDensity,
@@ -751,6 +757,7 @@ class ThemeData with Diagnosticable {
       expansionTileTheme: expansionTileTheme,
       filledButtonTheme: filledButtonTheme,
       floatingActionButtonTheme: floatingActionButtonTheme,
+      focusRingTheme: focusRingTheme,
       iconButtonTheme: iconButtonTheme,
       listTileTheme: listTileTheme,
       loadingIndicatorTheme: loadingIndicatorTheme,
@@ -811,6 +818,7 @@ class ThemeData with Diagnosticable {
     required this.pageTransitionsTheme,
     required this.platform,
     required this.scrollbarTheme,
+    required this.showFocusRing,
     required this.splashFactory,
     required this.useMaterial3,
     required this.visualDensity,
@@ -864,6 +872,7 @@ class ThemeData with Diagnosticable {
     required this.expansionTileTheme,
     required this.filledButtonTheme,
     required this.floatingActionButtonTheme,
+    required this.focusRingTheme,
     required this.iconButtonTheme,
     required this.listTileTheme,
     required this.loadingIndicatorTheme,
@@ -1157,6 +1166,21 @@ class ThemeData with Diagnosticable {
 
   /// A theme for customizing the colors, thickness, and shape of [Scrollbar]s.
   final ScrollbarThemeData scrollbarTheme;
+
+  /// Whether Material controls paint a two-color keyboard focus ring inside the
+  /// control's highlight shape when focused in [FocusHighlightMode.traditional].
+  ///
+  /// When true, controls that draw their focus highlight through [InkResponse]
+  /// (such as [InkWell], buttons, chips, [ListTile], and navigation
+  /// destinations) paint the focus ring when they have primary focus in
+  /// [FocusHighlightMode.traditional]. Controls that do not use [InkResponse]
+  /// for their focus highlight do not draw this ring.
+  ///
+  /// To customize the ring colors, use [focusRingTheme] or a local
+  /// [FocusRingTheme].
+  ///
+  /// Defaults to false.
+  final bool showFocusRing;
 
   /// Defines the appearance of ink splashes produces by [InkWell]
   /// and [InkResponse].
@@ -1493,6 +1517,10 @@ class ThemeData with Diagnosticable {
   /// [FloatingActionButton].
   final FloatingActionButtonThemeData floatingActionButtonTheme;
 
+  /// A theme for customizing the colors of focus rings on Material controls
+  /// when [showFocusRing] is true.
+  final FocusRingThemeData focusRingTheme;
+
   /// A theme for customizing the appearance and internal layout of
   /// [IconButton]s.
   final IconButtonThemeData iconButtonTheme;
@@ -1620,6 +1648,7 @@ class ThemeData with Diagnosticable {
     PageTransitionsTheme? pageTransitionsTheme,
     TargetPlatform? platform,
     ScrollbarThemeData? scrollbarTheme,
+    bool? showFocusRing,
     InteractiveInkFeatureFactory? splashFactory,
     VisualDensity? visualDensity,
     // COLOR
@@ -1674,6 +1703,7 @@ class ThemeData with Diagnosticable {
     ExpansionTileThemeData? expansionTileTheme,
     FilledButtonThemeData? filledButtonTheme,
     FloatingActionButtonThemeData? floatingActionButtonTheme,
+    FocusRingThemeData? focusRingTheme,
     IconButtonThemeData? iconButtonTheme,
     ListTileThemeData? listTileTheme,
     LoadingIndicatorThemeData? loadingIndicatorTheme,
@@ -1754,6 +1784,7 @@ class ThemeData with Diagnosticable {
       pageTransitionsTheme: pageTransitionsTheme ?? this.pageTransitionsTheme,
       platform: platform ?? this.platform,
       scrollbarTheme: scrollbarTheme ?? this.scrollbarTheme,
+      showFocusRing: showFocusRing ?? this.showFocusRing,
       splashFactory: splashFactory ?? this.splashFactory,
       // When deprecated useMaterial3 removed, maintain `this.useMaterial3` here
       // for == evaluation.
@@ -1816,6 +1847,7 @@ class ThemeData with Diagnosticable {
       expansionTileTheme: expansionTileTheme ?? this.expansionTileTheme,
       filledButtonTheme: filledButtonTheme ?? this.filledButtonTheme,
       floatingActionButtonTheme: floatingActionButtonTheme ?? this.floatingActionButtonTheme,
+      focusRingTheme: focusRingTheme ?? this.focusRingTheme,
       iconButtonTheme: iconButtonTheme ?? this.iconButtonTheme,
       listTileTheme: listTileTheme ?? this.listTileTheme,
       loadingIndicatorTheme: loadingIndicatorTheme ?? this.loadingIndicatorTheme,
@@ -2082,6 +2114,7 @@ class ThemeData with Diagnosticable {
       pageTransitionsTheme: t < 0.5 ? a.pageTransitionsTheme : b.pageTransitionsTheme,
       platform: t < 0.5 ? a.platform : b.platform,
       scrollbarTheme: ScrollbarThemeData.lerp(a.scrollbarTheme, b.scrollbarTheme, t),
+      showFocusRing: t < 0.5 ? a.showFocusRing : b.showFocusRing,
       splashFactory: t < 0.5 ? a.splashFactory : b.splashFactory,
       useMaterial3: t < 0.5 ? a.useMaterial3 : b.useMaterial3,
       visualDensity: VisualDensity.lerp(a.visualDensity, b.visualDensity, t),
@@ -2148,6 +2181,7 @@ class ThemeData with Diagnosticable {
         b.floatingActionButtonTheme,
         t,
       )!,
+      focusRingTheme: FocusRingThemeData.lerp(a.focusRingTheme, b.focusRingTheme, t),
       iconButtonTheme: IconButtonThemeData.lerp(a.iconButtonTheme, b.iconButtonTheme, t)!,
       listTileTheme: ListTileThemeData.lerp(a.listTileTheme, b.listTileTheme, t)!,
       loadingIndicatorTheme: LoadingIndicatorThemeData.lerp(
@@ -2235,6 +2269,7 @@ class ThemeData with Diagnosticable {
         other.pageTransitionsTheme == pageTransitionsTheme &&
         other.platform == platform &&
         other.scrollbarTheme == scrollbarTheme &&
+        other.showFocusRing == showFocusRing &&
         other.splashFactory == splashFactory &&
         other.useMaterial3 == useMaterial3 &&
         other.visualDensity == visualDensity &&
@@ -2285,6 +2320,7 @@ class ThemeData with Diagnosticable {
         other.expansionTileTheme == expansionTileTheme &&
         other.filledButtonTheme == filledButtonTheme &&
         other.floatingActionButtonTheme == floatingActionButtonTheme &&
+        other.focusRingTheme == focusRingTheme &&
         other.iconButtonTheme == iconButtonTheme &&
         other.listTileTheme == listTileTheme &&
         other.loadingIndicatorTheme == loadingIndicatorTheme &&
@@ -2336,6 +2372,7 @@ class ThemeData with Diagnosticable {
       pageTransitionsTheme,
       platform,
       scrollbarTheme,
+      showFocusRing,
       splashFactory,
       useMaterial3,
       visualDensity,
@@ -2386,6 +2423,7 @@ class ThemeData with Diagnosticable {
       expansionTileTheme,
       filledButtonTheme,
       floatingActionButtonTheme,
+      focusRingTheme,
       iconButtonTheme,
       listTileTheme,
       loadingIndicatorTheme,
@@ -2494,6 +2532,14 @@ class ThemeData with Diagnosticable {
         'scrollbarTheme',
         scrollbarTheme,
         defaultValue: defaultData.scrollbarTheme,
+        level: DiagnosticLevel.debug,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<bool>(
+        'showFocusRing',
+        showFocusRing,
+        defaultValue: defaultData.showFocusRing,
         level: DiagnosticLevel.debug,
       ),
     );
@@ -2848,6 +2894,14 @@ class ThemeData with Diagnosticable {
         'floatingActionButtonTheme',
         floatingActionButtonTheme,
         defaultValue: defaultData.floatingActionButtonTheme,
+        level: DiagnosticLevel.debug,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<FocusRingThemeData>(
+        'focusRingTheme',
+        focusRingTheme,
+        defaultValue: defaultData.focusRingTheme,
         level: DiagnosticLevel.debug,
       ),
     );
