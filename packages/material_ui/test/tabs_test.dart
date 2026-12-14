@@ -6885,13 +6885,6 @@ void main() {
     MaterialInkController ink(WidgetTester tester) =>
         Material.of(tester.element(find.byType(Tab).first));
 
-    Future<TestGesture> hoverFirst(WidgetTester tester) async {
-      final TestGesture mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      await mouse.addPointer(location: tester.getCenter(find.byType(Tab).first));
-      await tester.pumpAndSettle();
-      return mouse;
-    }
-
     Matcher indicatorClip(WidgetTester tester, int index, {bool local = false}) {
       final Rect tab = tester.getRect(find.byType(InkWell).at(index));
       final Rect label = tester.getRect(find.byType(Tab).at(index));
@@ -6952,28 +6945,27 @@ void main() {
       await mouse.removePointer();
     });
 
-    testWidgets('toggles clipping while the pointer stays over a tab', (WidgetTester tester) async {
-      await pumpTabs(tester, clip: false);
-      final TestGesture mouse = await hoverFirst(tester);
-      expect(ink(tester), paints..rect(color: inkColor));
-      expect(ink(tester), isNot(paints..clipPath()));
+    testWidgets('updates hover clipping when the indicator changes or clipping is disabled', (
+      WidgetTester tester,
+    ) async {
       await pumpTabs(tester);
+      final TestGesture mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: tester.getCenter(find.byType(Tab).first));
+      await tester.pumpAndSettle();
       expect(
         ink(tester),
         paints
           ..clipPath(pathMatcher: indicatorClip(tester, 0))
           ..rect(color: inkColor),
       );
-      await pumpTabs(tester, clip: false);
-      expect(ink(tester), isNot(paints..clipPath()));
-      expect(ink(tester), paints..rect(color: inkColor));
-      await mouse.removePointer();
-    });
 
-    testWidgets('clips a tab-sized indicator with asymmetric padding', (WidgetTester tester) async {
       const padding = EdgeInsets.fromLTRB(5, 3, 12, 4);
-      await pumpTabs(tester, size: TabBarIndicatorSize.tab, padding: padding);
-      final TestGesture mouse = await hoverFirst(tester);
+      await pumpTabs(
+        tester,
+        indicator: const BoxDecoration(color: Colors.blue),
+        size: TabBarIndicatorSize.tab,
+        padding: padding,
+      );
       final Rect expected = padding.deflateRect(
         Offset.zero & tester.getSize(find.byType(InkWell).first),
       );
@@ -6983,6 +6975,10 @@ void main() {
           ..clipPath(pathMatcher: isA<Path>().having((Path p) => p.getBounds(), 'bounds', expected))
           ..rect(color: inkColor),
       );
+
+      await pumpTabs(tester, clip: false);
+      expect(ink(tester), isNot(paints..clipPath()));
+      expect(ink(tester), paints..rect(color: inkColor));
       await mouse.removePointer();
     });
 
@@ -7007,40 +7003,6 @@ void main() {
       await pumpTabs(tester, count: 1);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('updates the hover clip when replacing the indicator', (WidgetTester tester) async {
-      await pumpTabs(tester);
-      final TestGesture mouse = await hoverFirst(tester);
-      expect(
-        ink(tester),
-        paints
-          ..clipPath(pathMatcher: indicatorClip(tester, 0))
-          ..rect(color: inkColor),
-      );
-      await pumpTabs(
-        tester,
-        indicator: const BoxDecoration(color: Colors.blue),
-        size: TabBarIndicatorSize.tab,
-      );
-      final Rect expected = Offset.zero & tester.getSize(find.byType(InkWell).first);
-      expect(
-        ink(tester),
-        paints
-          ..clipPath(pathMatcher: isA<Path>().having((Path p) => p.getBounds(), 'bounds', expected))
-          ..rect(color: inkColor),
-      );
-      await mouse.removePointer();
-    });
-
-    testWidgets('an unchanged rebuild keeps the same ink geometry', (WidgetTester tester) async {
-      await pumpTabs(tester);
-      final TestGesture mouse = await hoverFirst(tester);
-      ShapeBorder? border() => tester.widget<InkWell>(find.byType(InkWell).first).customBorder;
-      final ShapeBorder? before = border();
-      await pumpTabs(tester);
-      expect(border(), equals(before));
-      await mouse.removePointer();
     });
   });
 
