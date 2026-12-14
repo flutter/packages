@@ -18,7 +18,11 @@ void main() async {
       ],
       androidSdk: AndroidSdk(addGradleDeps: true, androidExample: Uri.directory('.')),
       backend: SummarizerBackend.asm,
-      classPath: [Uri.directory('build/app/tmp/kotlin-classes/release')],
+      classPath: [
+        Uri.directory(
+          'build/app/intermediates/built_in_kotlinc/release/compileReleaseKotlin/classes',
+        ),
+      ],
     ),
     output: Output(
       preamble: '''
