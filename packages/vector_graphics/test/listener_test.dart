@@ -122,6 +122,75 @@ void main() {
     expect(clipRect.positionalArguments.single, const ui.Rect.fromLTRB(0, 0, 100, 100));
   });
 
+  // A pattern fill whose paint (opaque white) a later white draw shares.
+  const patternThenWhite = '''
+<svg width="40" height="20">
+  <defs>
+    <pattern id="p" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="5" height="5" fill="#ff0000"/>
+    </pattern>
+  </defs>
+  <rect width="10" height="10" fill="url(#p)"/>
+  %s
+</svg>
+''';
+
+  Future<Uint32List> renderPixels(String svg) async {
+    final Uint8List bytes = encodeSvg(
+      xml: svg,
+      debugName: 'pattern',
+      enableClippingOptimizer: false,
+      enableMaskingOptimizer: false,
+      enableOverdrawOptimizer: false,
+    );
+    final PictureInfo info = await decodeVectorGraphics(
+      bytes.buffer.asByteData(),
+      locale: ui.PlatformDispatcher.instance.locale,
+      textDirection: ui.TextDirection.ltr,
+      clipViewbox: true,
+      loader: const AssetBytesLoader('test'),
+    );
+    final ui.Image image = info.picture.toImageSync(40, 20);
+    return (await image.toByteData())!.buffer.asUint32List();
+  }
+
+  test('A pattern fill does not carry over to a later path with the same paint', () async {
+    final Uint32List pixels = await renderPixels(
+      patternThenWhite.replaceFirst('%s', '<rect x="20" width="10" height="10" fill="#ffffff"/>'),
+    );
+    expect(pixels[2 * 40 + 2], 0xFF0000FF, reason: 'the pattern draws');
+    expect(pixels[2 * 40 + 22], 0xFFFFFFFF);
+    expect(pixels[7 * 40 + 27], 0xFFFFFFFF);
+  }, skip: kIsWeb);
+
+  test('A pattern fill does not carry over to later text with the same paint', () async {
+    final Uint32List pixels = await renderPixels(
+      patternThenWhite.replaceFirst(
+        '%s',
+        '<text x="20" y="15" font-size="10" fill="#ffffff">A</text>',
+      ),
+    );
+    // The test font's glyphs are filled squares.
+    expect(pixels[12 * 40 + 24], 0xFFFFFFFF);
+  }, skip: kIsWeb);
+
+  test('A pattern fill on text does not carry over to a later path with the same paint', () async {
+    final Uint32List pixels = await renderPixels('''
+<svg width="40" height="20">
+  <defs>
+    <pattern id="p" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="5" height="5" fill="#ff0000"/>
+    </pattern>
+  </defs>
+  <text x="0" y="15" font-size="10" fill="url(#p)">A</text>
+  <rect x="20" width="10" height="10" fill="#ffffff"/>
+</svg>
+''');
+    expect(pixels[12 * 40 + 4], 0xFF0000FF, reason: 'the pattern draws');
+    expect(pixels[2 * 40 + 22], 0xFFFFFFFF);
+    expect(pixels[7 * 40 + 27], 0xFFFFFFFF);
+  }, skip: kIsWeb);
+
   test('Text position is respected', () async {
     final factory = TestPictureFactory();
     final listener = FlutterVectorGraphicsListener(pictureFactory: factory);
@@ -215,6 +284,267 @@ void main() {
     listener.onImage(0, 0, base64.decode(bluePngPixel));
     await listener.waitForImageDecode();
     expect(() => listener.onDrawImage(2, 10, 10, 100, 100, null), throwsAssertionError);
+  });
+
+  group('parseFontFamilies', () {
+    test('returns no families for a missing font-family', () {
+      expect(parseFontFamilies(null), isEmpty);
+      expect(parseFontFamilies(''), isEmpty);
+    });
+
+    test('returns a single family unchanged', () {
+      expect(parseFontFamilies('Roboto'), <String>['Roboto']);
+      expect(parseFontFamilies('Open Sans'), <String>['Open Sans']);
+    });
+
+    test('splits a list into the family and its fallbacks', () {
+      expect(parseFontFamilies('Roboto, sans-serif'), <String>['Roboto', 'sans-serif']);
+      expect(parseFontFamilies('NoSuchFont,Roboto ,  serif'), <String>[
+        'NoSuchFont',
+        'Roboto',
+        'serif',
+      ]);
+    });
+
+    test('removes quotes around family names', () {
+      expect(parseFontFamilies("'Open Sans', sans-serif"), <String>['Open Sans', 'sans-serif']);
+      expect(parseFontFamilies(' "Roboto" ,serif'), <String>['Roboto', 'serif']);
+    });
+
+    test('skips empty entries', () {
+      expect(parseFontFamilies('Roboto, , sans-serif,'), <String>['Roboto', 'sans-serif']);
+      expect(parseFontFamilies("''"), isEmpty);
+    });
+  });
+
+  test('Paint blur is applied to paint', () async {
+    final factory = TestPictureFactory();
+    final listener = FlutterVectorGraphicsListener(pictureFactory: factory);
+
+    listener.onPaintObject(
+      color: const ui.Color(0xff000000).toARGB32(),
+      strokeCap: null,
+      strokeJoin: null,
+      blendMode: BlendMode.srcIn.index,
+      strokeMiterLimit: null,
+      strokeWidth: null,
+      paintStyle: ui.PaintingStyle.fill.index,
+      id: 0,
+      shaderId: null,
+    );
+
+    listener.onPaintBlur(0, 5.0, 10.0);
+
+    listener.onPathStart(0, 0);
+    listener.onPathMoveTo(0, 0);
+    listener.onPathLineTo(10, 10);
+    listener.onPathFinished();
+
+    await listener.onDrawPath(0, 0, null);
+
+    final Invocation drawPath = factory.fakeCanvases.single.invocations.single;
+    expect(drawPath.isMethod, true);
+    expect(drawPath.memberName, #drawPath);
+    final paint = drawPath.positionalArguments[1] as ui.Paint;
+    expect(paint.imageFilter, isNotNull);
+    expect(paint.imageFilter, ui.ImageFilter.blur(sigmaX: 5.0, sigmaY: 10.0));
+  });
+
+  test('onPaintBlur with 0.0 standard deviations does not set imageFilter', () async {
+    final factory = TestPictureFactory();
+    final listener = FlutterVectorGraphicsListener(pictureFactory: factory);
+
+    listener.onPaintObject(
+      color: const ui.Color(0xff000000).toARGB32(),
+      strokeCap: null,
+      strokeJoin: null,
+      blendMode: BlendMode.srcIn.index,
+      strokeMiterLimit: null,
+      strokeWidth: null,
+      paintStyle: ui.PaintingStyle.fill.index,
+      id: 0,
+      shaderId: null,
+    );
+
+    listener.onPaintBlur(0, 0.0, 0.0);
+
+    listener.onPathStart(0, 0);
+    listener.onPathMoveTo(0, 0);
+    listener.onPathLineTo(10, 10);
+    listener.onPathFinished();
+
+    await listener.onDrawPath(0, 0, null);
+
+    final Invocation drawPath = factory.fakeCanvases.single.invocations.single;
+    expect(drawPath.isMethod, true);
+    expect(drawPath.memberName, #drawPath);
+    final paint = drawPath.positionalArguments[1] as ui.Paint;
+    expect(paint.imageFilter, isNull);
+  });
+
+  test('onPaintBlur with negative standard deviations clamps them to 0.0', () async {
+    final factory = TestPictureFactory();
+    final listener = FlutterVectorGraphicsListener(pictureFactory: factory);
+
+    listener.onPaintObject(
+      color: const ui.Color(0xff000000).toARGB32(),
+      strokeCap: null,
+      strokeJoin: null,
+      blendMode: BlendMode.srcIn.index,
+      strokeMiterLimit: null,
+      strokeWidth: null,
+      paintStyle: ui.PaintingStyle.fill.index,
+      id: 0,
+      shaderId: null,
+    );
+
+    // One negative, one positive -> positive preserved, negative clamped to 0.0
+    listener.onPaintBlur(0, -5.0, 10.0);
+
+    listener.onPathStart(0, 0);
+    listener.onPathMoveTo(0, 0);
+    listener.onPathLineTo(10, 10);
+    listener.onPathFinished();
+
+    await listener.onDrawPath(0, 0, null);
+
+    final Invocation drawPath = factory.fakeCanvases.single.invocations.single;
+    expect(drawPath.isMethod, true);
+    expect(drawPath.memberName, #drawPath);
+    final paint = drawPath.positionalArguments[1] as ui.Paint;
+    expect(paint.imageFilter, isNotNull);
+    expect(paint.imageFilter, ui.ImageFilter.blur(sigmaY: 10.0));
+  });
+
+  test('onPaintBlur with both negative standard deviations does not set imageFilter', () async {
+    final factory = TestPictureFactory();
+    final listener = FlutterVectorGraphicsListener(pictureFactory: factory);
+
+    listener.onPaintObject(
+      color: const ui.Color(0xff000000).toARGB32(),
+      strokeCap: null,
+      strokeJoin: null,
+      blendMode: BlendMode.srcIn.index,
+      strokeMiterLimit: null,
+      strokeWidth: null,
+      paintStyle: ui.PaintingStyle.fill.index,
+      id: 0,
+      shaderId: null,
+    );
+
+    // Both negative -> both clamped to 0.0 -> no filter
+    listener.onPaintBlur(0, -5.0, -10.0);
+
+    listener.onPathStart(0, 0);
+    listener.onPathMoveTo(0, 0);
+    listener.onPathLineTo(10, 10);
+    listener.onPathFinished();
+
+    await listener.onDrawPath(0, 0, null);
+
+    final Invocation drawPath = factory.fakeCanvases.single.invocations.single;
+    expect(drawPath.isMethod, true);
+    expect(drawPath.memberName, #drawPath);
+    final paint = drawPath.positionalArguments[1] as ui.Paint;
+    expect(paint.imageFilter, isNull);
+  });
+
+  test('onPaintBlur with NaN sigmaX clamps sigmaX to 0.0', () async {
+    final factory = TestPictureFactory();
+    final listener = FlutterVectorGraphicsListener(pictureFactory: factory);
+
+    listener.onPaintObject(
+      color: const ui.Color(0xff000000).toARGB32(),
+      strokeCap: null,
+      strokeJoin: null,
+      blendMode: BlendMode.srcIn.index,
+      strokeMiterLimit: null,
+      strokeWidth: null,
+      paintStyle: ui.PaintingStyle.fill.index,
+      id: 0,
+      shaderId: null,
+    );
+
+    listener.onPaintBlur(0, double.nan, 10.0);
+
+    listener.onPathStart(0, 0);
+    listener.onPathMoveTo(0, 0);
+    listener.onPathLineTo(10, 10);
+    listener.onPathFinished();
+
+    await listener.onDrawPath(0, 0, null);
+
+    final Invocation drawPath = factory.fakeCanvases.single.invocations.single;
+    expect(drawPath.isMethod, true);
+    expect(drawPath.memberName, #drawPath);
+    final paint = drawPath.positionalArguments[1] as ui.Paint;
+    expect(paint.imageFilter, isNotNull);
+    expect(paint.imageFilter, ui.ImageFilter.blur(sigmaY: 10.0));
+  });
+
+  test('onPaintBlur with NaN sigmaY clamps sigmaY to 0.0', () async {
+    final factory = TestPictureFactory();
+    final listener = FlutterVectorGraphicsListener(pictureFactory: factory);
+
+    listener.onPaintObject(
+      color: const ui.Color(0xff000000).toARGB32(),
+      strokeCap: null,
+      strokeJoin: null,
+      blendMode: BlendMode.srcIn.index,
+      strokeMiterLimit: null,
+      strokeWidth: null,
+      paintStyle: ui.PaintingStyle.fill.index,
+      id: 0,
+      shaderId: null,
+    );
+
+    listener.onPaintBlur(0, 5.0, double.nan);
+
+    listener.onPathStart(0, 0);
+    listener.onPathMoveTo(0, 0);
+    listener.onPathLineTo(10, 10);
+    listener.onPathFinished();
+
+    await listener.onDrawPath(0, 0, null);
+
+    final Invocation drawPath = factory.fakeCanvases.single.invocations.single;
+    expect(drawPath.isMethod, true);
+    expect(drawPath.memberName, #drawPath);
+    final paint = drawPath.positionalArguments[1] as ui.Paint;
+    expect(paint.imageFilter, isNotNull);
+    expect(paint.imageFilter, ui.ImageFilter.blur(sigmaX: 5.0));
+  });
+
+  test('onPaintBlur with both NaN standard deviations does not set imageFilter', () async {
+    final factory = TestPictureFactory();
+    final listener = FlutterVectorGraphicsListener(pictureFactory: factory);
+
+    listener.onPaintObject(
+      color: const ui.Color(0xff000000).toARGB32(),
+      strokeCap: null,
+      strokeJoin: null,
+      blendMode: BlendMode.srcIn.index,
+      strokeMiterLimit: null,
+      strokeWidth: null,
+      paintStyle: ui.PaintingStyle.fill.index,
+      id: 0,
+      shaderId: null,
+    );
+
+    listener.onPaintBlur(0, double.nan, double.nan);
+
+    listener.onPathStart(0, 0);
+    listener.onPathMoveTo(0, 0);
+    listener.onPathLineTo(10, 10);
+    listener.onPathFinished();
+
+    await listener.onDrawPath(0, 0, null);
+
+    final Invocation drawPath = factory.fakeCanvases.single.invocations.single;
+    expect(drawPath.isMethod, true);
+    expect(drawPath.memberName, #drawPath);
+    final paint = drawPath.positionalArguments[1] as ui.Paint;
+    expect(paint.imageFilter, isNull);
   });
 }
 

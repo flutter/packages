@@ -128,6 +128,7 @@ class TestFlutterTextureRegistry: NSObject, FlutterTextureRegistry {
 
 class TestFlutterPluginRegistrar: NSObject, FlutterPluginRegistrar {
   var publishedValue: NSObject? = nil
+  var engineIdentifier: Int64 { 0 }
 
   #if os(iOS)
     var viewController: UIViewController?
@@ -155,6 +156,10 @@ class TestFlutterPluginRegistrar: NSObject, FlutterPluginRegistrar {
   #elseif os(macOS)
     var view: NSView?
     var viewController: NSViewController?
+
+    func view(forIdentifier viewIdentifier: Int64) -> NSView? {
+      return nil
+    }
 
     var messenger: FlutterBinaryMessenger {
       return TestBinaryMessenger()

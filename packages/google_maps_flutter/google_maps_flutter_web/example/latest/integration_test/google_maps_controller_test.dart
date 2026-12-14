@@ -3,6 +3,7 @@
 // found in the LICENSE file.
 
 import 'dart:async';
+import 'dart:js_interop';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +15,7 @@ import 'package:google_maps_flutter_web/src/utils.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
+import 'package:web/web.dart' as web;
 import 'google_maps_controller_test.mocks.dart';
 import 'resources/pump_map.dart';
 
@@ -255,9 +257,13 @@ void main() {
       testWidgets('reports the map as ready on idle only once its div is laid out', (
         WidgetTester tester,
       ) async {
+        late final web.HTMLElement mapDiv;
         controller = createController()
           ..debugSetOverrides(
-            createMap: (_, _) => map,
+            createMap: (web.HTMLElement div, _) {
+              mapDiv = div;
+              return map;
+            },
             circles: circles,
             heatmaps: heatmaps,
             markers: markers,
@@ -277,11 +283,36 @@ void main() {
         await tester.pump();
         expect(readyEvents, isEmpty);
 
+        final mapLaidOut = Completer<void>();
+        final observer = web.ResizeObserver(
+          (JSArray<web.ResizeObserverEntry> entries, web.ResizeObserver observer) {
+            if (!mapLaidOut.isCompleted &&
+                mapDiv.isConnected &&
+                mapDiv.offsetWidth > 0 &&
+                mapDiv.offsetHeight > 0) {
+              observer.disconnect();
+              mapLaidOut.complete();
+            }
+          }.toJS,
+        );
+        observer.observe(mapDiv);
+        addTearDown(() => observer.disconnect());
+
         await tester.pumpWidget(
           Center(child: SizedBox(width: 100, height: 100, child: controller.widget)),
         );
-        // The platform view is created asynchronously; wait for it to render.
+        // The platform view is created asynchronously, and on Flutter Web its
+        // DOM is committed after rasterization completes. Wait until the map
+        // div is attached and laid out in the DOM.
         await tester.pumpAndSettle();
+        await mapLaidOut.future.timeout(
+          const Duration(seconds: 5),
+          onTimeout: () => fail(
+            'Map div was not laid out within 5 seconds '
+            '(connected=${mapDiv.isConnected}, '
+            'size=${mapDiv.offsetWidth}x${mapDiv.offsetHeight}).',
+          ),
+        );
         gmaps.event.trigger(map, 'idle');
         await tester.pump();
         expect(readyEvents, hasLength(1));

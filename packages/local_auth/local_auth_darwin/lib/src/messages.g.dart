@@ -131,16 +131,14 @@ enum AuthBiometric { face, fingerprint }
 ///
 /// See auth_messages_ios.dart for details.
 class AuthStrings {
-  AuthStrings({required this.reason, required this.cancelButton, this.localizedFallbackTitle});
+  AuthStrings({required this.reason, this.localizedFallbackTitle});
 
   String reason;
-
-  String cancelButton;
 
   String? localizedFallbackTitle;
 
   List<Object?> _toList() {
-    return <Object?>[reason, cancelButton, localizedFallbackTitle];
+    return <Object?>[reason, localizedFallbackTitle];
   }
 
   Object encode() {
@@ -149,11 +147,7 @@ class AuthStrings {
 
   static AuthStrings decode(Object result) {
     result as List<Object?>;
-    return AuthStrings(
-      reason: result[0]! as String,
-      cancelButton: result[1]! as String,
-      localizedFallbackTitle: result[2] as String?,
-    );
+    return AuthStrings(reason: result[0]! as String, localizedFallbackTitle: result[1] as String?);
   }
 
   @override
@@ -166,7 +160,6 @@ class AuthStrings {
       return true;
     }
     return _deepEquals(reason, other.reason) &&
-        _deepEquals(cancelButton, other.cancelButton) &&
         _deepEquals(localizedFallbackTitle, other.localizedFallbackTitle);
   }
 
@@ -176,7 +169,7 @@ class AuthStrings {
 
   @override
   String toString() {
-    return 'AuthStrings(reason: $reason, cancelButton: $cancelButton, localizedFallbackTitle: $localizedFallbackTitle)';
+    return 'AuthStrings(reason: $reason, localizedFallbackTitle: $localizedFallbackTitle)';
   }
 }
 

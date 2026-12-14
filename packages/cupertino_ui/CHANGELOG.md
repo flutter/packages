@@ -1,3 +1,24 @@
+## 1.1.8
+
+- Fixes a `CupertinoNavigationBarBackButton` assertion that fired when the button was used as a navigation bar's `leading` widget during a page transition.
+- Documents that `CupertinoTabScaffold`'s background extends behind bottom view insets (such as from a translucent keyboard or one with rounded corners) when `resizeToAvoidBottomInset` is true.
+- Updates the README examples to use generated code excerpts.
+- Fixes `CupertinoTextSelectionToolbar` throwing when paginating rapidly while the page transition animation is in progress.
+- Fixes `CupertinoTextSelectionToolbar` reporting children on other pages as painted via `paintsChild`.
+- Moves the localization instructions to script/l10n/README.md and fixes outdated details in them.
+
+## 1.1.7
+
+- Dims `CupertinoSlider` when disabled to match native iOS appearance.
+- Fixes `CupertinoSheetRoute` throwing when a drag ends while a relayout of the sheet is pending.
+- Fixes `CupertinoButton.tinted` and `CupertinoActionSheetAction`'s focus highlight filling with 12% of the accent color in light mode instead of iOS's 18%.
+- Fixes `CupertinoActionSheet` semantics label not being localized.
+- Fixes `NoDefaultCupertinoThemeData` equality and `hashCode` ignoring `selectionHandleColor`.
+
+## 1.1.6
+
+- Documents that the default background of `CupertinoSlidingSegmentedControl` is translucent.
+
 ## 1.1.5
 
 - Fixes the installation command in README.md

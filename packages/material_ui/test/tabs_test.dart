@@ -511,6 +511,39 @@ void main() {
     );
   });
 
+  testWidgets('Material 3 primary tab indicator has a minimum width of 24dp', (
+    WidgetTester tester,
+  ) async {
+    const tabs = <String>['A', 'Medium', 'Longer Tab'];
+    await tester.pumpWidget(buildFrame(tabs: tabs, value: 'A', useMaterial3: true));
+
+    final RenderBox tabBarBox = tester.firstRenderObject<RenderBox>(find.byType(TabBar));
+    final RenderBox labelBox = tester.renderObject<RenderBox>(find.text('A'));
+    expect(labelBox.size.width, lessThan(24.0));
+
+    final Offset labelCenter = tabBarBox.globalToLocal(
+      labelBox.localToGlobal(labelBox.size.center(Offset.zero)),
+    );
+    final expectedIndicator = Rect.fromLTRB(
+      labelCenter.dx - 12.0,
+      tabBarBox.size.height - 3.0,
+      labelCenter.dx + 12.0,
+      tabBarBox.size.height,
+    );
+
+    expect(
+      tabBarBox,
+      paints..rrect(
+        color: Theme.of(tester.element(find.byType(TabBar))).colorScheme.primary,
+        rrect: RRect.fromRectAndCorners(
+          expectedIndicator,
+          topLeft: const Radius.circular(3.0),
+          topRight: const Radius.circular(3.0),
+        ),
+      ),
+    );
+  });
+
   testWidgets('TabBar default tab indicator (secondary)', (WidgetTester tester) async {
     final theme = ThemeData();
     final tabs = List<Widget>.generate(4, (int index) {
@@ -8082,7 +8115,7 @@ void main() {
     final SingleChildScrollView scrollable = tester.widget(find.byType(SingleChildScrollView));
     expect(find.text('Page 10'), findsOneWidget);
     expect(find.text('Page 11'), findsNothing);
-    expect(scrollable.controller!.position.pixels, closeTo(683.2, 0.1));
+    expect(scrollable.controller!.position.pixels, closeTo(683.3, 0.1));
 
     // Drag the TabBarView to the left.
     await tester.drag(find.byType(TabBarView), const Offset(-800, 0));
@@ -8091,7 +8124,7 @@ void main() {
 
     expect(find.text('Page 10'), findsNothing);
     expect(find.text('Page 11'), findsOneWidget);
-    expect(scrollable.controller!.position.pixels, closeTo(799.8, 0.1));
+    expect(scrollable.controller!.position.pixels, closeTo(799.9, 0.1));
   });
 
   // This is a regression test for https://github.com/flutter/flutter/issues/150000.

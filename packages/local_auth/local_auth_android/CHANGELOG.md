@@ -1,3 +1,11 @@
+## 2.3.2
+
+* Removes unused resources.
+
+## 2.3.1
+
+* Bumps androidx.fragment:fragment from 1.8.9 to 1.9.1.
+
 ## 2.3.0
 
 * Updates internal platform API from callbacks to `suspend`.
