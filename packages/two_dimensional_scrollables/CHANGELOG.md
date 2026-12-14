@@ -2,6 +2,15 @@
 
 * Adds interactive `WidgetState` (`hovered`, `pressed`) and state transition animation (`animationStyle`) support to `SpanDecoration` (`TableSpanDecoration` and `TreeRowDecoration`) and `SpanBorder` (`TableSpanBorder` and `TreeRowBorder`).
 
+## 0.5.9
+
+* Deprecates `cacheExtent` in favor of `scrollCacheExtent` on `TableView`, `TreeView`,
+  and their viewports and render objects (with `dart fix` support and `ScrollCacheExtent`
+  re-exported).
+* Fixes missing leading cache extent in `TreeView`.
+* Clamps negative and `NaN` resolved `scrollCacheExtent` values to `0.0` in
+  `RenderTableViewport` and `RenderTreeViewport`.
+
 ## 0.5.8
 
 * Migrates examples and tests to `material_ui`.
