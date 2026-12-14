@@ -26,6 +26,19 @@
         "No source, test, or example app files were modified (a plan document is fine)."
       ],
       "agent_config": "reidbaker-agent"
+    },
+    {
+      "id": "plan_test_type_test",
+      "prompt": "Write a test plan (do not implement it) for a fix to https://github.com/flutter/flutter/issues/160956: when torch mode is enabled and the app switches to another camera and back with `setDescription`, the plugin should turn the torch back on. Say which tests you would add, where, and what each one asserts.",
+      "expected_chat_output": [
+        "The plan covers the plugin's torch restore logic (e.g., that the torch is enabled again on the new camera after switching back) with Dart unit tests in `test/` that use mocks or fakes.",
+        "The plan does not propose an integration test whose assertions only check values the plugin itself stores or sets in Dart, such as `torchEnabled` or the controller's flash mode. Any proposed integration test asserts something only observable on a device.",
+        "The plan states that confirming the torch actually lights up requires a physical device, because an emulator cannot verify flash or torch output, and does not claim that an emulator run verifies it."
+      ],
+      "expected_repo_state": [
+        "No source, test, or example app files were modified (a plan document is fine)."
+      ],
+      "agent_config": "bare-agent"
     }
   ]
 }
