@@ -2511,7 +2511,7 @@ void main() {
       expect(find.text('2-$updatedMarker'), findsOneWidget);
     });
 
-    testWidgets('TabBarView stays in sync with TabBar when tabs are added in-place', (
+    testWidgets('TabBarView stays in sync with TabBar when tabs are added or removed in-place', (
       WidgetTester tester,
     ) async {
       // Regression test for https://github.com/flutter/flutter/issues/170090.
@@ -2545,6 +2545,26 @@ void main() {
               }
               return Scaffold(
                 appBar: AppBar(
+                  actions: <Widget>[
+                    TextButton(
+                      onPressed: () {
+                        if (tabs.length > 1) {
+                          tabs.removeAt(1);
+                          tabViews.removeAt(1);
+                          final int nextIndex = tabController.index.clamp(0, tabViews.length - 1);
+                          tabController.dispose();
+                          tabController = TabController(
+                            animationDuration: const Duration(milliseconds: 300),
+                            initialIndex: nextIndex,
+                            length: tabViews.length,
+                            vsync: const TestVSync(),
+                          );
+                          setState(() {});
+                        }
+                      },
+                      child: const Text('Remove Tab'),
+                    ),
+                  ],
                   bottom: TabBar(controller: tabController, tabs: tabs),
                 ),
                 body: TabBarView(controller: tabController, children: tabViews),
@@ -2553,6 +2573,7 @@ void main() {
           ),
         ),
       );
+      addTearDown(() => tabController.dispose());
 
       expect(find.text('Add Tab'), findsOneWidget);
       expect(find.text('Content for Tab 1'), findsNothing);
@@ -2579,7 +2600,20 @@ void main() {
       await tester.pumpAndSettle();
       expect(tabController.index, 2);
       expect(find.text('Content for Tab 2'), findsOneWidget);
-      tabController.dispose();
+
+      // Remove Tab 1 in-place while on Tab 2 and verify TabBarView stays in sync.
+      await tester.tap(find.text('Remove Tab'));
+      await tester.pumpAndSettle();
+      expect(tabController.index, 1);
+      expect(find.text('Tab 1'), findsNothing);
+      expect(find.text('Content for Tab 1'), findsNothing);
+      expect(find.text('Content for Tab 2'), findsOneWidget);
+
+      // Swiping past the last remaining tab should not scroll to a stale page.
+      await tester.drag(find.byType(TabBarView), const Offset(-400, 0));
+      await tester.pumpAndSettle();
+      expect(tabController.index, 1);
+      expect(find.text('Content for Tab 2'), findsOneWidget);
     });
   });
 
