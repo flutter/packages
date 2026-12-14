@@ -6832,6 +6832,104 @@ void main() {
     }
   });
 
+  group('TabBar.clipInkToIndicator', () {
+    const inkColor = Color(0xff336699);
+    const tabs = <Widget>[
+      Tab(child: SizedBox(width: 64, child: Text('A'))),
+      Tab(child: SizedBox(width: 64, child: Text('B'))),
+    ];
+
+    Future<void> pumpTabs(WidgetTester tester, {bool scrollable = false}) async {
+      final bar = scrollable
+          ? const TabBar.secondary(
+              isScrollable: true,
+              labelPadding: EdgeInsets.symmetric(horizontal: 48),
+              clipInkToIndicator: true,
+              indicatorSize: TabBarIndicatorSize.label,
+              overlayColor: WidgetStatePropertyAll<Color>(inkColor),
+              tabs: tabs,
+            )
+          : const TabBar(
+              clipInkToIndicator: true,
+              indicatorSize: TabBarIndicatorSize.label,
+              splashFactory: InkRipple.splashFactory,
+              overlayColor: WidgetStatePropertyAll<Color>(inkColor),
+              tabs: tabs,
+            );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: DefaultTabController(
+            length: tabs.length,
+            child: Material(
+              child: Center(child: SizedBox(width: 240, child: bar)),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Matcher indicatorClip(WidgetTester tester, int index, {bool local = false}) {
+      final Rect tab = tester.getRect(find.byType(InkWell).at(index));
+      final Rect label = tester.getRect(find.byType(Tab).at(index));
+      final rect = Rect.fromLTRB(label.left, tab.top, label.right, tab.bottom);
+      // Ripples translate the canvas, while highlights translate the path.
+      final Rect expected = rect.shift(
+        -(local ? tab.topLeft : tester.getTopLeft(find.byType(TabBar))),
+      );
+      return isA<Path>().having((Path path) => path.getBounds(), 'bounds', expected);
+    }
+
+    testWidgets('clips the ripple when pressing outside the label', (WidgetTester tester) async {
+      await pumpTabs(tester);
+      final Rect tab = tester.getRect(find.byType(InkWell).last);
+      final TestGesture press = await tester.startGesture(tab.centerRight - const Offset(2, 0));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(
+        Material.of(tester.element(find.byType(Tab).last)),
+        paints
+          ..clipPath(pathMatcher: indicatorClip(tester, 1, local: true))
+          ..circle(color: inkColor),
+      );
+      await press.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('clips the keyboard focus highlight', (WidgetTester tester) async {
+      await pumpTabs(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(
+        Material.of(tester.element(find.byType(Tab).last)),
+        paints
+          ..clipPath(pathMatcher: indicatorClip(tester, 0))
+          ..rect(color: inkColor),
+      );
+    });
+
+    testWidgets('clips hover on a secondary tab after scrolling', (WidgetTester tester) async {
+      await pumpTabs(tester, scrollable: true);
+      final Finder target = find.byType(Tab).last;
+      final Offset before = tester.getCenter(target);
+      await tester.drag(find.byType(TabBar), const Offset(-300, 0));
+      await tester.pumpAndSettle();
+      expect(tester.getCenter(target).dx, lessThan(before.dx));
+      final TestGesture mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(
+        location: tester.getRect(find.byType(InkWell).last).centerRight - const Offset(4, 0),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        Material.of(tester.element(find.byType(Tab).last)),
+        paints
+          ..clipPath(pathMatcher: indicatorClip(tester, 1))
+          ..rect(color: inkColor),
+      );
+      await mouse.removePointer();
+    });
+  });
+
   testWidgets('splashBorderRadius is passed to InkWell.borderRadius', (WidgetTester tester) async {
     const hoverColor = Color(0xfff44336);
     const double radius = 20;
