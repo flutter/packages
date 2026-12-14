@@ -1,3 +1,7 @@
+## 30.1.0
+
+* [swift] Adds `SwiftHostApiOptions(isMainActor: true)` to `@HostApi`, marking the generated protocol's asynchronous methods `@MainActor`.
+
 ## 30.0.4
 
 * Stops silently skipping `jnigen` when `ANDROID_HOME` / `ANDROID_SDK_ROOT` or `JAVA_HOME` are unset, and surfaces `jnigen` errors and troubleshooting hints on `stderr` without aborting remaining generation steps.
