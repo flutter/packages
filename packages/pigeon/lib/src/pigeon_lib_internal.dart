@@ -2138,6 +2138,15 @@ class RootBuilder extends dart_ast_visitor.RecursiveAstVisitor<Object?> {
     _storeCurrentClass();
 
     if (node.abstractKeyword != null) {
+      if (node.namePart is dart_ast.PrimaryConstructorDeclaration) {
+        _errors.add(
+          Error(
+            message:
+                'Primary constructors aren\'t supported in API classes ("${node.namePart.typeName.lexeme}").',
+            lineNumber: calculateLineNumber(source, node.namePart.offset),
+          ),
+        );
+      }
       if (node.metadata.length > 2 ||
           (node.metadata.length > 1 && !_hasMetadata(node.metadata, 'ConfigurePigeon'))) {
         _errors.add(
@@ -2294,10 +2303,68 @@ class RootBuilder extends dart_ast_visitor.RecursiveAstVisitor<Object?> {
         isSwiftClass: _hasMetadata(node.metadata, 'SwiftClass'),
         documentationComments: _documentationCommentsParser(node.documentationComment?.tokens),
       );
+      final dart_ast.ClassNamePart namePart = node.namePart;
+      if (namePart is dart_ast.PrimaryConstructorDeclaration) {
+        _addPrimaryConstructorFields(namePart);
+      }
     }
 
     node.visitChildren(this);
     return null;
+  }
+
+  /// Adds the fields that a data class's primary constructor declares, such as
+  /// `latitude` in `class Point({required final double latitude})`.
+  void _addPrimaryConstructorFields(dart_ast.PrimaryConstructorDeclaration constructor) {
+    for (final dart_ast.FormalParameter param in constructor.formalParameters.parameters) {
+      final Token? name = param.name;
+      if (name == null) {
+        continue;
+      }
+      final defaultValue = param.defaultClause?.value.toString();
+      final Keyword? keyword = param.constFinalOrVarKeyword?.keyword;
+      if (keyword != Keyword.FINAL && keyword != Keyword.VAR) {
+        if (param is dart_ast.FieldFormalParameter) {
+          // `this.x` for a field declared in the class body: like a body
+          // constructor, it only adds a default.
+          if (defaultValue != null) {
+            _currentClassDefaultValues[name.lexeme] = defaultValue;
+          }
+        } else {
+          _errors.add(
+            Error(
+              message:
+                  'Primary constructor parameters in data classes must declare a field with "final" or "var", or use "this.fieldName" ("$param").',
+              lineNumber: calculateLineNumber(source, param.offset),
+            ),
+          );
+        }
+        continue;
+      }
+      final dart_ast.TypeAnnotation? type = param.type;
+      if (type is! dart_ast.NamedType || param.functionTypedSuffix != null) {
+        _errors.add(
+          Error(
+            message: 'Expected a named type but found "$param".',
+            lineNumber: calculateLineNumber(source, param.offset),
+          ),
+        );
+        continue;
+      }
+      _currentClass!.fields.add(
+        NamedType(
+          type: TypeDeclaration(
+            baseName: _getNamedTypeQualifiedName(type),
+            isNullable: type.question != null,
+            typeArguments: _typeAnnotationsToTypeArguments(type.typeArguments),
+          ),
+          name: name.lexeme,
+          offset: param.offset,
+          defaultValue: defaultValue,
+          documentationComments: _documentationCommentsParser(param.documentationComment?.tokens),
+        ),
+      );
+    }
   }
 
   /// Converts Token's to Strings and removes documentation comment symbol.
@@ -2656,6 +2723,32 @@ class RootBuilder extends dart_ast_visitor.RecursiveAstVisitor<Object?> {
           lineNumber: calculateLineNumber(source, node.offset),
         ),
       );
+    }
+    node.visitChildren(this);
+    return null;
+  }
+
+  @override
+  Object? visitPrimaryConstructorBody(dart_ast.PrimaryConstructorBody node) {
+    // `this : ...;` or `this { ... }` in a data class: the same rules as a
+    // constructor declared in the class body.
+    if (_currentApi == null && _currentClass != null) {
+      if (node.body.beginToken.lexeme != ';') {
+        _errors.add(
+          Error(
+            message: 'Constructor bodies aren\'t supported in data classes ("$node").',
+            lineNumber: calculateLineNumber(source, node.offset),
+          ),
+        );
+      } else if (node.initializers.isNotEmpty) {
+        _errors.add(
+          Error(
+            message:
+                'Constructor initializers aren\'t supported in data classes (use "this.fieldName") ("$node").',
+            lineNumber: calculateLineNumber(source, node.offset),
+          ),
+        );
+      }
     }
     node.visitChildren(this);
     return null;
