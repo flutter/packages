@@ -2294,10 +2294,58 @@ class RootBuilder extends dart_ast_visitor.RecursiveAstVisitor<Object?> {
         isSwiftClass: _hasMetadata(node.metadata, 'SwiftClass'),
         documentationComments: _documentationCommentsParser(node.documentationComment?.tokens),
       );
+      final dart_ast.ClassNamePart namePart = node.namePart;
+      if (namePart is dart_ast.PrimaryConstructorDeclaration) {
+        _addPrimaryConstructorFields(namePart);
+      }
     }
 
     node.visitChildren(this);
     return null;
+  }
+
+  /// Adds the fields that a data class's primary constructor declares, such as
+  /// `latitude` in `class Point({required final double latitude})`.
+  void _addPrimaryConstructorFields(dart_ast.PrimaryConstructorDeclaration constructor) {
+    for (final dart_ast.FormalParameter param in constructor.formalParameters.parameters) {
+      final Token? name = param.name;
+      if (name == null) {
+        continue;
+      }
+      final defaultValue = param.defaultClause?.value.toString();
+      final Keyword? keyword = param.constFinalOrVarKeyword?.keyword;
+      if (keyword != Keyword.FINAL && keyword != Keyword.VAR) {
+        // Not a declaring parameter, for example `this.x` for a field declared
+        // in the class body: like a body constructor, it only adds a default.
+        if (defaultValue != null) {
+          _currentClassDefaultValues[name.lexeme] = defaultValue;
+        }
+        continue;
+      }
+      final dart_ast.TypeAnnotation? type = param.type;
+      if (type is! dart_ast.NamedType) {
+        _errors.add(
+          Error(
+            message: 'Expected a named type but found "$param".',
+            lineNumber: calculateLineNumber(source, param.offset),
+          ),
+        );
+        continue;
+      }
+      _currentClass!.fields.add(
+        NamedType(
+          type: TypeDeclaration(
+            baseName: _getNamedTypeQualifiedName(type),
+            isNullable: type.question != null,
+            typeArguments: _typeAnnotationsToTypeArguments(type.typeArguments),
+          ),
+          name: name.lexeme,
+          offset: param.offset,
+          defaultValue: defaultValue,
+          documentationComments: _documentationCommentsParser(param.documentationComment?.tokens),
+        ),
+      );
+    }
   }
 
   /// Converts Token's to Strings and removes documentation comment symbol.
