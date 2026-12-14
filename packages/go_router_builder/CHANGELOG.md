@@ -1,3 +1,8 @@
+## 4.5.5
+
+* Fixes a type cast exception when navigating to a sub-route of a route with an
+  optional `$extra` parameter.
+
 ## 4.5.4
 
 * Fixes path parameter regex parsing to support nested parentheses, grouping constructs, and lookahead assertions in `TypedGoRoute` paths. **Requires go_router >= 18.1.3** for these paths to be parsed correctly at runtime.
