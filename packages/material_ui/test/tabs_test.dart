@@ -6781,6 +6781,57 @@ void main() {
     expect(tester.widget<InkWell>(find.byType(InkWell)).overlayColor, overlayColor);
   });
 
+  testWidgets('Tab ink follows the target label without shrinking the tap target', (
+    WidgetTester tester,
+  ) async {
+    for (final TextDirection direction in TextDirection.values) {
+      int? tapped;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Directionality(
+            textDirection: direction,
+            child: DefaultTabController(
+              length: 2,
+              child: Material(
+                child: Center(
+                  child: TabBar(
+                    clipInkToIndicator: true,
+                    indicatorSize: TabBarIndicatorSize.label,
+                    indicatorPadding: const EdgeInsetsDirectional.only(start: 4, bottom: 2),
+                    splashBorderRadius: BorderRadius.circular(8),
+                    onTap: (int index) => tapped = index,
+                    tabs: const <Widget>[
+                      Tab(text: 'A'),
+                      Tab(text: 'Wednesday'),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final Finder target = find.byType(InkWell).last;
+      final Rect tab = tester.getRect(target);
+      final Rect label = tester.getRect(find.byType(Tab).last);
+      final Path clip = tester
+          .widget<InkWell>(target)
+          .customBorder!
+          .getOuterPath(Offset.zero & tab.size);
+      final expected = Rect.fromLTRB(
+        label.left - tab.left + (direction == TextDirection.ltr ? 4 : 0),
+        0,
+        label.right - tab.left - (direction == TextDirection.rtl ? 4 : 0),
+        tab.height - 2,
+      );
+      expect(clip.getBounds(), rectMoreOrLessEquals(expected, epsilon: 0.001));
+      expect(clip.contains(expected.topLeft + const Offset(1, 1)), isFalse);
+      await tester.tapAt(tab.centerLeft + const Offset(2, 0));
+      await tester.pumpAndSettle();
+      expect(tapped, 1);
+    }
+  });
+
   testWidgets('splashBorderRadius is passed to InkWell.borderRadius', (WidgetTester tester) async {
     const hoverColor = Color(0xfff44336);
     const double radius = 20;
@@ -6802,6 +6853,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(tester.widget<InkWell>(find.byType(InkWell)).customBorder, isNull);
     final TestGesture gesture = await tester.createGesture(
       kind: PointerDeviceKind.mouse,
       pointer: 1,
