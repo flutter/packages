@@ -111,6 +111,53 @@ if (webAuthenticationSupported) {
 }
 ```
 
+## Selecting files for upload
+
+To handle HTML `<input type="file">` elements, add
+[`file_selector`](https://pub.dev/packages/file_selector) to your app and import
+`package:file_selector/file_selector.dart`. It uses `file_selector_android` on Android.
+
+Call `enableFileSelection` with your `AndroidWebViewController` before loading
+the page. The callback returns a file URI for each selected file, or an empty
+list if the user cancels or the picker fails. You can report the failure to
+the user in the catch block before returning the empty list.
+
+This example opens existing files, including for
+inputs with the `multiple` attribute. It does not capture new media or save files.
+
+<?code-excerpt "example/lib/readme_excerpts.dart (file_selector_example)"?>
+```dart
+/// Returns the selected file URIs, or an empty list if no files were selected.
+Future<List<String>> selectFiles(FileSelectorParams params) async {
+  final List<String> mimeTypes = params.acceptTypes
+      .where((String type) => type.isNotEmpty)
+      .toList();
+  final types = <XTypeGroup>[if (mimeTypes.isNotEmpty) XTypeGroup(mimeTypes: mimeTypes)];
+  switch (params.mode) {
+    case FileSelectorMode.open:
+      final XFile? file = await openFile(acceptedTypeGroups: types);
+      return <String>[if (file != null) Uri.file(file.path).toString()];
+    case FileSelectorMode.openMultiple:
+      final List<XFile> files = await openFiles(acceptedTypeGroups: types);
+      return files.map((XFile file) => Uri.file(file.path).toString()).toList();
+    case FileSelectorMode.save:
+      return <String>[];
+  }
+}
+
+/// Registers a file picker for HTML file inputs.
+Future<void> enableFileSelection(AndroidWebViewController controller) async {
+  await controller.setOnShowFileSelector((FileSelectorParams params) async {
+    try {
+      return await selectFiles(params);
+    } on Exception {
+      // Complete the WebView request even if the picker fails to read a file.
+      return <String>[];
+    }
+  });
+}
+```
+
 ## Fullscreen Video
 
 To display a video as fullscreen, an app must manually handle the notification that the current page
