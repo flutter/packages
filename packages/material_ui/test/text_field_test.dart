@@ -9537,7 +9537,7 @@ void main() {
                 children: <TestSemantics>[
                   TestSemantics.rootChild(
                     label: 'label',
-                    hint: supportsAnnounce ? 'oh no!' : '',
+                    hint: kIsWeb || supportsAnnounce ? 'oh no!' : '',
                     textDirection: TextDirection.ltr,
                     actions: <SemanticsAction>[SemanticsAction.tap, SemanticsAction.focus],
                     flags: <SemanticsFlag>[
@@ -9551,9 +9551,17 @@ void main() {
                     // With announcement support, the errorText is read as the
                     // hint of the field. Without it, the error text stays as a
                     // live region that announces it and is read as part of the
-                    // field, but cannot take accessibility focus.
+                    // field, but cannot take accessibility focus. The web keeps
+                    // the node in both cases, since there the hint is the
+                    // aria-description of the input.
                     children: <TestSemantics>[
-                      if (!supportsAnnounce)
+                      if (kIsWeb)
+                        TestSemantics(
+                          label: 'oh no!',
+                          textDirection: TextDirection.ltr,
+                          flags: SemanticsFlags(isLiveRegion: !supportsAnnounce),
+                        )
+                      else if (!supportsAnnounce)
                         TestSemantics(
                           label: 'oh no!',
                           textDirection: TextDirection.ltr,
@@ -9623,6 +9631,14 @@ void main() {
         for (final MapEntry<Key, String>(key: Key key, value: String error) in errors.entries) {
           final String fieldHint = fieldNode(key).hint;
           final List<SemanticsNode> errorNodes = find.semantics.byLabel(error).evaluate().toList();
+
+          if (kIsWeb) {
+            // The web keeps both: the hint is the aria-description of the
+            // input and the visible text remains its own node.
+            expect(fieldHint, error);
+            expect(errorNodes, hasLength(1));
+            continue;
+          }
 
           // The error is read exactly once: as the hint of the field, or as
           // the live region below it.
