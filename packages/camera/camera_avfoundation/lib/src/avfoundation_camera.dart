@@ -383,7 +383,13 @@ class AVFoundationCamera extends CameraPlatform {
   _getSupportedVideoStabilizationModeMap(int cameraId) async {
     final ret = <VideoStabilizationMode, PlatformVideoStabilizationMode>{};
 
-    for (final VideoStabilizationMode mode in VideoStabilizationMode.values) {
+    const modes = <VideoStabilizationMode>[
+      VideoStabilizationMode.off,
+      VideoStabilizationMode.level1,
+      VideoStabilizationMode.level2,
+      VideoStabilizationMode.level3,
+    ];
+    for (final mode in modes) {
       final PlatformVideoStabilizationMode? platformMode = _pigeonVideoStabilizationMode(mode);
       if (platformMode != null) {
         final bool isSupported = await _hostApi.isVideoStabilizationModeSupported(platformMode);

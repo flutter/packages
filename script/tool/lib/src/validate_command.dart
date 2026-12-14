@@ -71,20 +71,28 @@ class ValidateCommand extends PackageLoopingCommand {
           'when labels are no longer applicable.',
     );
     argParser.addFlag(
-      _ignorePlatformInterfaceBreaks,
+      _ignoreBreakingChanges,
       help:
-          'Bypasses the check that platform interfaces do not contain '
-          'breaking changes.\n\n'
+          'Bypasses checks that prevent breaking changes (e.g., to platform '
+          'interfaces or batch-release packages).\n\n'
           'This is only intended for use in post-submit CI checks, to '
           'prevent post-submit breakage when overriding the check with '
           'labels. Pre-submit checks should always use '
           '--$_prLabelsArg instead.',
       hide: true,
     );
+    // TODO(elliette): Remove once flutter/core-packages migrates to
+    // --ignore-breaking-changes.
+    argParser.addFlag(
+      _ignorePlatformInterfaceBreaks,
+      help: 'Deprecated alias for --$_ignoreBreakingChanges.',
+      hide: true,
+    );
   }
 
   static const String _prLabelsArg = 'pr-labels';
   static const String _checkForMissingChanges = 'check-for-missing-changes';
+  static const String _ignoreBreakingChanges = 'ignore-breaking-changes';
   static const String _ignorePlatformInterfaceBreaks = 'ignore-platform-interface-breaks';
 
   /// The validators to run.
@@ -298,7 +306,8 @@ class ValidateCommand extends PackageLoopingCommand {
     return validator.validateChangelogAndVersion(
       package,
       checkForMissingChanges: getBoolArg(_checkForMissingChanges),
-      ignorePlatformInterfaceBreaks: getBoolArg(_ignorePlatformInterfaceBreaks),
+      ignoreBreakingChanges:
+          getBoolArg(_ignoreBreakingChanges) || getBoolArg(_ignorePlatformInterfaceBreaks),
     );
   }
 
