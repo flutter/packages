@@ -1252,6 +1252,30 @@ void main() {
     expect(find.text('**Required**'), findsOneWidget);
   });
 
+  testWidgets('Inherits autovalidateMode from an ancestor Form when unset', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Material(
+          child: Form(
+            autovalidateMode: AutovalidateMode.always,
+            child: DropdownButtonFormField<String>(
+              items: menuItems.map((String value) {
+                return DropdownMenuItem<String>(value: value, child: Text(value));
+              }).toList(),
+              onChanged: onChanged,
+              validator: (String? v) => 'Required',
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Required'), findsOneWidget);
+  });
+
   testWidgets('ButtonTheme.alignedDropdown does not affect the field content position', (
     WidgetTester tester,
   ) async {
