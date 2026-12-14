@@ -33,10 +33,7 @@ const List<String> menuItems = <String>['one', 'two', 'three', 'four'];
 
 void onChanged<T>(T _) {}
 
-final Type dropdownButtonType = DropdownButton<String>(
-  onChanged: (_) {},
-  items: const <DropdownMenuItem<String>>[],
-).runtimeType;
+const dropdownButtonType = DropdownButton<String>;
 
 Finder _iconRichText(Key iconKey) {
   return find.descendant(of: find.byKey(iconKey), matching: find.byType(RichText));

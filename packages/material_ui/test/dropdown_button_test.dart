@@ -12,10 +12,7 @@ import 'dropdown_button_test_utils.dart';
 // TODO(navaronbracke): move remaining DropdownButton tests into this file
 
 void main() {
-  final Type dropdownButtonType = DropdownButton<String>(
-    onChanged: (_) {},
-    items: const <DropdownMenuItem<String>>[],
-  ).runtimeType;
+  const dropdownButtonType = DropdownButton<String>;
 
   void onChanged<T>(T _) {}
 
