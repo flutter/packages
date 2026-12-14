@@ -1788,6 +1788,22 @@ interface NativeInteropHostIntegrationCoreApi {
   fun echoOptionalNullableInt(aNullableInt: Long?): Long?
   /** Returns the passed in string. */
   fun echoNamedNullableString(aNullableString: String?): String?
+
+  suspend fun noopCallback()
+
+  suspend fun echoCallbackInt(value: Long): Long
+
+  suspend fun echoCallbackIgnoringDuplicateCompletion(value: Long): Long
+
+  suspend fun echoCallbackNullableString(value: String?): String?
+
+  suspend fun echoCallbackAllTypes(value: NativeInteropAllTypes): NativeInteropAllTypes
+
+  suspend fun throwCallbackError()
+  /** Reports whether the handler entered on the main thread. */
+  suspend fun callbackEnteredOnMainThread(): Boolean
+  /** Returns the entry index once three calls have entered, replying in reverse. */
+  suspend fun callbackEntryIndex(): Long
   /**
    * A no-op function taking no arguments and returning no value, to sanity test basic asynchronous
    * calling.
@@ -3752,6 +3768,130 @@ private constructor(private val engineKey: Long) {
                 "NativeInteropHostIntegrationCoreApi has not been registered.")
     try {
       return pigeonVar_api.echoNamedNullableString(aNullableString)
+    } catch (e: NativeInteropTestsError) {
+      throw NativeInteropTestsError(
+              e.code, e.message, NativeInteropTestsPigeonInteropCodec.encodeOrNull(e.details))
+          .apply { stackTrace = e.stackTrace }
+    }
+  }
+
+  suspend fun noopCallback() {
+    val pigeonVar_api =
+        this.api
+            ?: throw NativeInteropTestsError(
+                "unregistered-instance",
+                "NativeInteropHostIntegrationCoreApi has not been registered.")
+    try {
+      pigeonVar_api.noopCallback()
+    } catch (e: NativeInteropTestsError) {
+      throw NativeInteropTestsError(
+              e.code, e.message, NativeInteropTestsPigeonInteropCodec.encodeOrNull(e.details))
+          .apply { stackTrace = e.stackTrace }
+    }
+  }
+
+  suspend fun echoCallbackInt(value: Long): Long {
+    val pigeonVar_api =
+        this.api
+            ?: throw NativeInteropTestsError(
+                "unregistered-instance",
+                "NativeInteropHostIntegrationCoreApi has not been registered.")
+    try {
+      return pigeonVar_api.echoCallbackInt(value)
+    } catch (e: NativeInteropTestsError) {
+      throw NativeInteropTestsError(
+              e.code, e.message, NativeInteropTestsPigeonInteropCodec.encodeOrNull(e.details))
+          .apply { stackTrace = e.stackTrace }
+    }
+  }
+
+  suspend fun echoCallbackIgnoringDuplicateCompletion(value: Long): Long {
+    val pigeonVar_api =
+        this.api
+            ?: throw NativeInteropTestsError(
+                "unregistered-instance",
+                "NativeInteropHostIntegrationCoreApi has not been registered.")
+    try {
+      return pigeonVar_api.echoCallbackIgnoringDuplicateCompletion(value)
+    } catch (e: NativeInteropTestsError) {
+      throw NativeInteropTestsError(
+              e.code, e.message, NativeInteropTestsPigeonInteropCodec.encodeOrNull(e.details))
+          .apply { stackTrace = e.stackTrace }
+    }
+  }
+
+  suspend fun echoCallbackNullableString(value: String?): String? {
+    val pigeonVar_api =
+        this.api
+            ?: throw NativeInteropTestsError(
+                "unregistered-instance",
+                "NativeInteropHostIntegrationCoreApi has not been registered.")
+    try {
+      return pigeonVar_api.echoCallbackNullableString(value)
+    } catch (e: NativeInteropTestsError) {
+      throw NativeInteropTestsError(
+              e.code, e.message, NativeInteropTestsPigeonInteropCodec.encodeOrNull(e.details))
+          .apply { stackTrace = e.stackTrace }
+    }
+  }
+
+  suspend fun echoCallbackAllTypes(pigeonVar_args: ByteArray): ByteArray? {
+    val pigeonVar_api =
+        this.api
+            ?: throw NativeInteropTestsError(
+                "unregistered-instance",
+                "NativeInteropHostIntegrationCoreApi has not been registered.")
+    try {
+      val pigeonVar_decodedArgs =
+          NativeInteropTestsPigeonInteropCodec.decodeArguments(pigeonVar_args)
+      val pigeonVar_arg_value = pigeonVar_decodedArgs[0] as NativeInteropAllTypes
+      return NativeInteropTestsPigeonInteropCodec.encodeOrNull(
+          pigeonVar_api.echoCallbackAllTypes(pigeonVar_arg_value))
+    } catch (e: NativeInteropTestsError) {
+      throw NativeInteropTestsError(
+              e.code, e.message, NativeInteropTestsPigeonInteropCodec.encodeOrNull(e.details))
+          .apply { stackTrace = e.stackTrace }
+    }
+  }
+
+  suspend fun throwCallbackError() {
+    val pigeonVar_api =
+        this.api
+            ?: throw NativeInteropTestsError(
+                "unregistered-instance",
+                "NativeInteropHostIntegrationCoreApi has not been registered.")
+    try {
+      pigeonVar_api.throwCallbackError()
+    } catch (e: NativeInteropTestsError) {
+      throw NativeInteropTestsError(
+              e.code, e.message, NativeInteropTestsPigeonInteropCodec.encodeOrNull(e.details))
+          .apply { stackTrace = e.stackTrace }
+    }
+  }
+
+  suspend fun callbackEnteredOnMainThread(): Boolean {
+    val pigeonVar_api =
+        this.api
+            ?: throw NativeInteropTestsError(
+                "unregistered-instance",
+                "NativeInteropHostIntegrationCoreApi has not been registered.")
+    try {
+      return pigeonVar_api.callbackEnteredOnMainThread()
+    } catch (e: NativeInteropTestsError) {
+      throw NativeInteropTestsError(
+              e.code, e.message, NativeInteropTestsPigeonInteropCodec.encodeOrNull(e.details))
+          .apply { stackTrace = e.stackTrace }
+    }
+  }
+
+  suspend fun callbackEntryIndex(): Long {
+    val pigeonVar_api =
+        this.api
+            ?: throw NativeInteropTestsError(
+                "unregistered-instance",
+                "NativeInteropHostIntegrationCoreApi has not been registered.")
+    try {
+      return pigeonVar_api.callbackEntryIndex()
     } catch (e: NativeInteropTestsError) {
       throw NativeInteropTestsError(
               e.code, e.message, NativeInteropTestsPigeonInteropCodec.encodeOrNull(e.details))
