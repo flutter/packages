@@ -341,22 +341,25 @@ public class GoogleMapController: NSObject, GMSMapViewDelegate, FlutterPlatformV
   // MARK: - GMSMapViewDelegate methods
 
   public func mapView(_ mapView: GMSMapView, willMove gesture: Bool) {
+    let handler = dartCallbackHandler
     Task {
-      try await dartCallbackHandler.didStartCameraMove()
+      try? await handler.didStartCameraMove()
     }
   }
 
   public func mapView(_ mapView: GMSMapView, didChange position: GMSCameraPosition) {
     if trackCameraPosition {
+      let handler = dartCallbackHandler
       Task {
-        try await dartCallbackHandler.didMoveCamera(to: PlatformCameraPosition.make(from: position))
+        try? await handler.didMoveCamera(to: PlatformCameraPosition.make(from: position))
       }
     }
   }
 
   public func mapView(_ mapView: GMSMapView, idleAt position: GMSCameraPosition) {
+    let handler = dartCallbackHandler
     Task {
-      try await dartCallbackHandler.didIdleCamera()
+      try? await handler.didIdleCamera()
     }
   }
 
@@ -413,14 +416,16 @@ public class GoogleMapController: NSObject, GMSMapViewDelegate, FlutterPlatformV
   }
 
   public func mapView(_ mapView: GMSMapView, didTapAt coordinate: CLLocationCoordinate2D) {
+    let handler = dartCallbackHandler
     Task {
-      try await dartCallbackHandler.didTap(at: PlatformLatLng.make(from: coordinate))
+      try? await handler.didTap(at: PlatformLatLng.make(from: coordinate))
     }
   }
 
   public func mapView(_ mapView: GMSMapView, didLongPressAt coordinate: CLLocationCoordinate2D) {
+    let handler = dartCallbackHandler
     Task {
-      try await dartCallbackHandler.didLongPress(at: PlatformLatLng.make(from: coordinate))
+      try? await handler.didLongPress(at: PlatformLatLng.make(from: coordinate))
     }
   }
 
@@ -428,8 +433,9 @@ public class GoogleMapController: NSObject, GMSMapViewDelegate, FlutterPlatformV
     _ mapView: GMSMapView, didTapPOIWithPlaceID placeID: String, name: String,
     location: CLLocationCoordinate2D
   ) {
+    let handler = dartCallbackHandler
     Task {
-      try await dartCallbackHandler.didTapPointOfInterest(withPlaceIdentifier: placeID)
+      try? await handler.didTapPointOfInterest(withPlaceIdentifier: placeID)
     }
   }
 

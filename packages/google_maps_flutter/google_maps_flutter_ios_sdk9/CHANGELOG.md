@@ -1,3 +1,7 @@
+## 2.19.2
+
+* Explicitly ignores errors from Dart callback tasks on iOS, and stops those tasks from keeping the map controller alive after it is disposed.
+
 ## 2.19.1
 
 * Updates README to reflect that this is now the default endorsed iOS implementation.

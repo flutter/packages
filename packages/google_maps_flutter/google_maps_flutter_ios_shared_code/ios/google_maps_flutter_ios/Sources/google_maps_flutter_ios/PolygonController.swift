@@ -91,8 +91,9 @@ class PolygonsController {
 
   func didTapPolygon(withIdentifier identifier: String) {
     if hasPolygon(withIdentifier: identifier) {
+      let delegate = eventDelegate
       Task {
-        try await eventDelegate?.didTapPolygon(withIdentifier: identifier)
+        try? await delegate?.didTapPolygon(withIdentifier: identifier)
       }
     }
   }

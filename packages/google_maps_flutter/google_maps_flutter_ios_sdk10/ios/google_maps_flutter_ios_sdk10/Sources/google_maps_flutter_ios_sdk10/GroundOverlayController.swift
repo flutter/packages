@@ -197,8 +197,9 @@ class GroundOverlaysController {
 
   func didTapGroundOverlay(withIdentifier identifier: String) {
     if hasGroundOverlays(withIdentifier: identifier) {
+      let delegate = eventDelegate
       Task {
-        try await eventDelegate?.didTapGroundOverlay(withIdentifier: identifier)
+        try? await delegate?.didTapGroundOverlay(withIdentifier: identifier)
       }
     }
   }
