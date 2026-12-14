@@ -1,3 +1,8 @@
+## 0.5.10
+
+* Fixes animation offset calculation in `TreeView` for rows whose extent depends
+  on `precedingExtent` (such as `RemainingTreeRowExtent`).
+
 ## 0.5.9
 
 * Deprecates `cacheExtent` in favor of `scrollCacheExtent` on `TableView`, `TreeView`,

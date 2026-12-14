@@ -273,7 +273,10 @@ class RenderTreeViewport extends RenderTwoDimensionalViewport {
           : span!.configuration;
       span ??= _Span();
       final double extent = configuration.extent.calculateExtent(
-        TreeRowExtentDelegate(viewportExtent: viewportDimension.height, precedingExtent: position),
+        TreeRowExtentDelegate(
+          viewportExtent: viewportDimension.height,
+          precedingExtent: currentPosition,
+        ),
       );
       totalAnimatingOffset += extent;
       currentPosition += extent;
