@@ -1,3 +1,8 @@
+## 18.2.1
+
+- Documents that a `GoRouter` should be created once and not inside `build`.
+- Fixes the `GoRoute` state restoration example in `state-restoration.md` to pass `path` to `GoRoute` instead of `MaterialPage`.
+
 ## 18.2.0
 
 - Fixes `onException` recovery navigation when `onEnter` is configured and preserves an existing error configuration when a later navigation is blocked.
