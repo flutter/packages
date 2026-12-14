@@ -511,7 +511,7 @@ class TableViewport extends TwoDimensionalViewport {
       alignment: alignment,
       textDirection: Directionality.maybeOf(context),
       vsync: vsync ?? Scrollable.maybeOf(context),
-    ).._tickerModeNotifier = TickerMode.getValuesNotifier(context);
+    ).._spanHost.tickerModeNotifier = TickerMode.getValuesNotifier(context);
   }
 
   @override
@@ -528,7 +528,7 @@ class TableViewport extends TwoDimensionalViewport {
       ..alignment = alignment
       ..textDirection = Directionality.maybeOf(context)
       ..vsync = vsync ?? Scrollable.maybeOf(context)
-      .._tickerModeNotifier = TickerMode.getValuesNotifier(context);
+      .._spanHost.tickerModeNotifier = TickerMode.getValuesNotifier(context);
   }
 }
 
@@ -564,8 +564,7 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
          scrollCacheExtent:
              scrollCacheExtent ??
              (cacheExtent != null ? ScrollCacheExtent.pixels(cacheExtent) : null),
-       );
-  }) {
+       ) {
     _spanHost = SpanInteractionHost(onNeedsPaint: markNeedsPaint, vsync: vsync);
   }
 
@@ -576,10 +575,6 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
   TickerProvider? get vsync => _spanHost.vsync;
   set vsync(TickerProvider? value) {
     _spanHost.vsync = value;
-  }
-
-  set _tickerModeNotifier(ValueListenable<TickerModeData>? value) {
-    _spanHost.tickerModeNotifier = value;
   }
 
   @override
