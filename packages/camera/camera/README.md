@@ -106,6 +106,8 @@ If the copy fails, keep the original so you can retry.
 Once your app has finished reading or uploading a capture and no longer needs
 the temporary file, delete only that file with `await File(capture.path).delete()`
 from `dart:io`. Other files in the temporary directory may still be in use.
+If the system removes the file first, catch `PathNotFoundException` from
+`delete()` and treat cleanup as complete. Let other file system errors propagate.
 
 ### Example
 
