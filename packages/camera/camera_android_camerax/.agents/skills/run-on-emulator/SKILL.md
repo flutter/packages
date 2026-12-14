@@ -9,10 +9,6 @@ metadata:
 Run all commands from the `camera_android_camerax` package root. Work through
 the sections in order.
 
-This skill is only for a local emulator. If the task targets a physical
-device, a remote or cloud-hosted device (e.g., Firebase Test Lab), or tests run
-by another build system, do not use it.
-
 ## 1. Should you use an emulator for this?
 
 Yes, unless the behavior depends on specific hardware. The emulator's cameras
@@ -29,7 +25,8 @@ The emulator can verify, for example:
 - Exposure, zoom, and focus/metering calls and their reported ranges.
 - Rotation, lifecycle (background/resume), and permission flows.
 - Both preview backends: `ImageReader` (the default on API 29+) and
-  `SurfaceTexture` (used below API 29; see 3b).
+  `SurfaceTexture` (used below API 29; see
+  [3b](#3b-run-the-example-app)).
 
 It cannot verify behavior that depends on specific hardware, for example:
 
@@ -41,7 +38,7 @@ It cannot verify behavior that depends on specific hardware, for example:
 - Video recording on some older system images, whose video encoders crash or
   never produce a frame (seen on arm64 images on Apple silicon hosts). To
   cover the `SurfaceTexture` preview backend that older API levels use, see
-  3b.
+  [3b](#3b-run-the-example-app).
 
 If the behavior depends on specific hardware, it needs a physical device: tell
 the user, and do not claim it was verified (you may still run the example app
@@ -74,9 +71,9 @@ user learns about the broken setup.
    and suggest `android emulator create medium_phone`. Otherwise use the AVD
    the user named, or the one with the highest API level. To test the
    `SurfaceTexture` preview backend, you do not need an older API level (see
-   3b). If the task needs an API level that no AVD has, stop and ask the user
-   to create one (e.g., in Android Studio's Device Manager). A new AVD needs
-   cameras (see step 4).
+   [3b](#3b-run-the-example-app)). If the task needs an API level that no AVD
+   has, stop and ask the user to create one (e.g., in Android Studio's Device
+   Manager). A new AVD needs cameras (see step 4).
 4. **Check that the AVD has a camera:** run
    `grep hw.camera ~/.android/avd/<AVD ID>.avd/config.ini` (the AVD ID, e.g.
    `Pixel_9`, not its display name). A missing `hw.camera.back` means
