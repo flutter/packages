@@ -8,6 +8,7 @@ import 'package:pigeon/pigeon.dart';
   PigeonOptions(
     dartOut: 'lib/src/messages.g.dart',
     swiftOut: 'darwin/local_auth_darwin/Sources/local_auth_darwin/messages.g.swift',
+    swiftOptions: SwiftOptions(fileSpecificClassNameComponent: 'Messages'),
     copyrightHeader: 'pigeons/copyright.txt',
   ),
 )
@@ -16,14 +17,9 @@ import 'package:pigeon/pigeon.dart';
 /// See auth_messages_ios.dart for details.
 class AuthStrings {
   /// Constructs a new instance.
-  const AuthStrings({
-    required this.reason,
-    required this.cancelButton,
-    required this.localizedFallbackTitle,
-  });
+  const AuthStrings({required this.reason, required this.localizedFallbackTitle});
 
   final String reason;
-  final String cancelButton;
   final String? localizedFallbackTitle;
 }
 
