@@ -1,7 +1,8 @@
 ## 30.0.5
 
 * Renames the `native-interop-migration` agent skill to
-  `pigeon-native-interop-migration` and adds the required YAML frontmatter.
+  `pigeon-native-interop-migration`, adds the required YAML frontmatter, and
+  replaces the relative Native Interop Guide link with a GitHub URL.
 
 ## 30.0.4
 
