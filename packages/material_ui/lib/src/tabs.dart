@@ -1628,6 +1628,17 @@ class _TabInkBorder extends ShapeBorder {
   final BorderRadius radius;
 
   @override
+  bool operator ==(Object other) {
+    return other is _TabInkBorder &&
+        identical(other.painter, painter) &&
+        other.index == index &&
+        other.radius == radius;
+  }
+
+  @override
+  int get hashCode => Object.hash(identityHashCode(painter), index, radius);
+
+  @override
   EdgeInsets get dimensions => EdgeInsets.zero;
 
   @override

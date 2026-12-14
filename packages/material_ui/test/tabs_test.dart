@@ -6839,34 +6839,57 @@ void main() {
       Tab(child: SizedBox(width: 64, child: Text('B'))),
     ];
 
-    Future<void> pumpTabs(WidgetTester tester, {bool scrollable = false}) async {
-      final bar = scrollable
-          ? const TabBar.secondary(
-              isScrollable: true,
-              labelPadding: EdgeInsets.symmetric(horizontal: 48),
-              clipInkToIndicator: true,
-              indicatorSize: TabBarIndicatorSize.label,
-              overlayColor: WidgetStatePropertyAll<Color>(inkColor),
-              tabs: tabs,
-            )
-          : const TabBar(
-              clipInkToIndicator: true,
-              indicatorSize: TabBarIndicatorSize.label,
-              splashFactory: InkRipple.splashFactory,
-              overlayColor: WidgetStatePropertyAll<Color>(inkColor),
-              tabs: tabs,
-            );
+    Future<void> pumpTabs(
+      WidgetTester tester, {
+      bool clip = true,
+      bool scrollable = false,
+      int count = 2,
+      TabBarIndicatorSize size = TabBarIndicatorSize.label,
+      EdgeInsets padding = EdgeInsets.zero,
+      Decoration? indicator,
+    }) async {
       await tester.pumpWidget(
         MaterialApp(
           home: DefaultTabController(
-            length: tabs.length,
+            length: count,
             child: Material(
-              child: Center(child: SizedBox(width: 240, child: bar)),
+              child: Center(
+                child: SizedBox(
+                  width: 240,
+                  child: scrollable
+                      ? const TabBar.secondary(
+                          isScrollable: true,
+                          labelPadding: EdgeInsets.symmetric(horizontal: 48),
+                          clipInkToIndicator: true,
+                          indicatorSize: TabBarIndicatorSize.label,
+                          overlayColor: WidgetStatePropertyAll<Color>(inkColor),
+                          tabs: tabs,
+                        )
+                      : TabBar(
+                          clipInkToIndicator: clip,
+                          indicatorSize: size,
+                          indicatorPadding: padding,
+                          indicator: indicator,
+                          splashFactory: InkRipple.splashFactory,
+                          overlayColor: const WidgetStatePropertyAll<Color>(inkColor),
+                          tabs: tabs.take(count).toList(),
+                        ),
+                ),
+              ),
             ),
           ),
         ),
       );
+    }
+
+    MaterialInkController ink(WidgetTester tester) =>
+        Material.of(tester.element(find.byType(Tab).first));
+
+    Future<TestGesture> hoverFirst(WidgetTester tester) async {
+      final TestGesture mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: tester.getCenter(find.byType(Tab).first));
       await tester.pumpAndSettle();
+      return mouse;
     }
 
     Matcher indicatorClip(WidgetTester tester, int index, {bool local = false}) {
@@ -6887,7 +6910,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
       expect(
-        Material.of(tester.element(find.byType(Tab).last)),
+        ink(tester),
         paints
           ..clipPath(pathMatcher: indicatorClip(tester, 1, local: true))
           ..circle(color: inkColor),
@@ -6901,7 +6924,7 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pumpAndSettle();
       expect(
-        Material.of(tester.element(find.byType(Tab).last)),
+        ink(tester),
         paints
           ..clipPath(pathMatcher: indicatorClip(tester, 0))
           ..rect(color: inkColor),
@@ -6921,11 +6944,102 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(
-        Material.of(tester.element(find.byType(Tab).last)),
+        ink(tester),
         paints
           ..clipPath(pathMatcher: indicatorClip(tester, 1))
           ..rect(color: inkColor),
       );
+      await mouse.removePointer();
+    });
+
+    testWidgets('toggles clipping while the pointer stays over a tab', (WidgetTester tester) async {
+      await pumpTabs(tester, clip: false);
+      final TestGesture mouse = await hoverFirst(tester);
+      expect(ink(tester), paints..rect(color: inkColor));
+      expect(ink(tester), isNot(paints..clipPath()));
+      await pumpTabs(tester);
+      expect(
+        ink(tester),
+        paints
+          ..clipPath(pathMatcher: indicatorClip(tester, 0))
+          ..rect(color: inkColor),
+      );
+      await pumpTabs(tester, clip: false);
+      expect(ink(tester), isNot(paints..clipPath()));
+      expect(ink(tester), paints..rect(color: inkColor));
+      await mouse.removePointer();
+    });
+
+    testWidgets('clips a tab-sized indicator with asymmetric padding', (WidgetTester tester) async {
+      const padding = EdgeInsets.fromLTRB(5, 3, 12, 4);
+      await pumpTabs(tester, size: TabBarIndicatorSize.tab, padding: padding);
+      final TestGesture mouse = await hoverFirst(tester);
+      final Rect expected = padding.deflateRect(
+        Offset.zero & tester.getSize(find.byType(InkWell).first),
+      );
+      expect(
+        ink(tester),
+        paints
+          ..clipPath(pathMatcher: isA<Path>().having((Path p) => p.getBounds(), 'bounds', expected))
+          ..rect(color: inkColor),
+      );
+      await mouse.removePointer();
+    });
+
+    testWidgets('updates a live ripple when the tab count changes', (WidgetTester tester) async {
+      await pumpTabs(tester);
+      final TestGesture press = await tester.startGesture(tester.getCenter(find.byType(Tab).first));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      for (final count in <int>[2, 1, 2]) {
+        await pumpTabs(tester, count: count);
+        expect(
+          ink(tester),
+          paints
+            ..clipPath(pathMatcher: indicatorClip(tester, 0, local: true))
+            ..circle(color: inkColor),
+        );
+      }
+      await press.up();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(Tab).last);
+      await tester.pump(const Duration(milliseconds: 80));
+      await pumpTabs(tester, count: 1);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('updates the hover clip when replacing the indicator', (WidgetTester tester) async {
+      await pumpTabs(tester);
+      final TestGesture mouse = await hoverFirst(tester);
+      expect(
+        ink(tester),
+        paints
+          ..clipPath(pathMatcher: indicatorClip(tester, 0))
+          ..rect(color: inkColor),
+      );
+      await pumpTabs(
+        tester,
+        indicator: const BoxDecoration(color: Colors.blue),
+        size: TabBarIndicatorSize.tab,
+      );
+      final Rect expected = Offset.zero & tester.getSize(find.byType(InkWell).first);
+      expect(
+        ink(tester),
+        paints
+          ..clipPath(pathMatcher: isA<Path>().having((Path p) => p.getBounds(), 'bounds', expected))
+          ..rect(color: inkColor),
+      );
+      await mouse.removePointer();
+    });
+
+    testWidgets('an unchanged rebuild keeps the same ink geometry', (WidgetTester tester) async {
+      await pumpTabs(tester);
+      final TestGesture mouse = await hoverFirst(tester);
+      ShapeBorder? border() => tester.widget<InkWell>(find.byType(InkWell).first).customBorder;
+      final ShapeBorder? before = border();
+      await pumpTabs(tester);
+      expect(border(), equals(before));
       await mouse.removePointer();
     });
   });
