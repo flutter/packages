@@ -3484,20 +3484,19 @@ class _MenuLayout extends SingleChildLayoutDelegate {
   // view insets such as the software keyboard.
   final MediaQueryData mediaQueryData;
 
-  // Whether the menu is attached to its anchor through a LayerLink, in which
-  // case this layout's coordinate space is relative to the anchor.
+  // Whether the menu follows its anchor through a LayerLink, in which case the
+  // layout is relative to the anchor.
   final bool followsLayerLink;
 
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
-    // The menu can be at most the size of the area it is allowed to occupy:
-    // the safe area of the overlay, inset by the reserved padding.
+    // The menu can be at most the size of the safe area minus the reserved
+    // padding.
     return BoxConstraints.loose(_allowedRect(constraints.biggest).size);
   }
 
-  // The part of the overlay that is not obscured by view insets (such as the
-  // software keyboard) or view padding (such as notches and system bars),
-  // restricted to the display sub-screen closest to the anchor.
+  // The overlay minus the view insets and view padding, limited to the display
+  // sub-screen closest to the anchor.
   Rect _safeScreenRect(Size overlaySize) {
     final Rect safeRect = mediaQueryData.padding.deflateRect(
       mediaQueryData.viewInsets.deflateRect(Offset.zero & overlaySize),
@@ -3509,15 +3508,14 @@ class _MenuLayout extends SingleChildLayoutDelegate {
     return _closestScreen(subScreens, anchorRect.center);
   }
 
-  // The area the menu is allowed to occupy: the safe screen rect inset by
-  // reservedPadding.
+  // The safe screen rect inset by reservedPadding.
   Rect _allowedRect(Size overlaySize) {
     final Rect screen = _safeScreenRect(overlaySize);
     final EdgeInsets padding = reservedPadding.resolve(textDirection);
-    final double left = screen.left + padding.left;
-    final double top = screen.top + padding.top;
-    // Don't let the rect become inverted if the reserved padding is larger than
-    // the available space.
+    // Keep the rect within the screen, even if the reserved padding is larger
+    // than the available space.
+    final double left = math.min(screen.left + padding.left, screen.right);
+    final double top = math.min(screen.top + padding.top, screen.bottom);
     return Rect.fromLTRB(
       left,
       top,
@@ -3532,11 +3530,12 @@ class _MenuLayout extends SingleChildLayoutDelegate {
     // childSize: The size of the menu, when fully open, as determined by
     // getConstraintsForChild.
     //
-    // When the menu follows its anchor through a LayerLink, the coordinate
-    // space of this layout is relative to the anchor rather than to the
-    // overlay, so the reserved padding cannot be meaningfully applied to the
-    // position. Keep the previous behavior in that case.
-    final Rect allowedRect = followsLayerLink ? _safeScreenRect(size) : _allowedRect(size);
+    // With a LayerLink, the layout is relative to the anchor, so only the size
+    // of the safe area is used and reservedPadding isn't applied to the
+    // position.
+    final Rect allowedRect = followsLayerLink
+        ? Offset.zero & _safeScreenRect(size).size
+        : _allowedRect(size);
     final double unconstrainedHeight = heightFactor > 0.01 ? childSize.height / heightFactor : 0;
     final double childHeightEstimate = math.min(unconstrainedHeight, size.height);
     final childSizeEstimate = Size(childSize.width, childHeightEstimate);
@@ -3595,7 +3594,8 @@ class _MenuLayout extends SingleChildLayoutDelegate {
     // edge of the screen by the button padding. If the menu is off of the screen,
     // move the menu to the other side of the button first, and then if it
     // doesn't fit there, then just move it over as much as needed to make it
-    // fit.
+    // fit. The anchor can be inside the reserved padding, so the other side is
+    // checked against both edges.
     if (childSize.width >= allowedRect.width) {
       // It just doesn't fit, so put as much on the screen as possible.
       x = allowedRect.left;
@@ -3607,7 +3607,7 @@ class _MenuLayout extends SingleChildLayoutDelegate {
           x = allowedRect.left;
         } else {
           final double newX = anchorRect.right + alignmentOffset.dx;
-          if (!offRightSide(newX)) {
+          if (!offLeftSide(newX) && !offRightSide(newX)) {
             x = newX;
           } else {
             x = allowedRect.left;
@@ -3618,7 +3618,7 @@ class _MenuLayout extends SingleChildLayoutDelegate {
           x = allowedRect.right - childSize.width;
         } else {
           final double newX = anchorRect.left - childSize.width - alignmentOffset.dx;
-          if (!offLeftSide(newX)) {
+          if (!offLeftSide(newX) && !offRightSide(newX)) {
             x = newX;
           } else {
             x = allowedRect.right - childSize.width;
@@ -3632,20 +3632,19 @@ class _MenuLayout extends SingleChildLayoutDelegate {
     } else {
       if (offTop(y)) {
         final double newY = anchorRect.bottom;
-        if (!offBottom(newY)) {
+        if (!offTop(newY) && !offBottom(newY)) {
           y = newY;
         } else {
           y = allowedRect.top;
         }
       } else if (offBottom(y)) {
-        final double newY = anchorRect.top - childSize.height;
-        if (!offTop(newY)) {
-          // Only move the menu up if its parent is horizontal (MenuAnchor/MenuBar).
-          if (parentOrientation == Axis.horizontal) {
-            y = newY - alignmentOffset.dy;
-          } else {
-            y = newY;
-          }
+        // Only move the menu up if its parent is horizontal (MenuAnchor/MenuBar).
+        final double newY =
+            anchorRect.top -
+            childSize.height -
+            (parentOrientation == Axis.horizontal ? alignmentOffset.dy : 0);
+        if (!offTop(newY) && !offBottom(newY)) {
+          y = newY;
         } else {
           y = allowedRect.bottom - childSize.height;
         }
