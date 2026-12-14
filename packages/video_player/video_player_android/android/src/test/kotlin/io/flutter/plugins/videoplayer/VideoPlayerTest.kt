@@ -39,13 +39,14 @@ import org.robolectric.shadows.ShadowLooper
 /**
  * Unit tests for [VideoPlayer].
  *
- * This test suite *narrowly verifies* that [VideoPlayer] interfaces with the [ ] interface
+ * This test suite *narrowly verifies* that [VideoPlayer] interfaces with the [ExoPlayer] interface
  * *exactly* as it did when the test suite was created. That is, if the behavior changes, this test
  * will need to change. However, this suite should catch bugs related to *"this is a safe refactor
  * with no behavior changes"*.
  *
- * It's hypothetically possible to write better tests using [ ], but you really need a PhD in the
- * Android media APIs in order to figure out how to set everything up so the player "works".
+ * It's hypothetically possible to write better tests using
+ * [androidx.media3.test.utils.FakeMediaSource], but you really need a PhD in the Android media APIs
+ * in order to figure out how to set everything up so the player "works".
  */
 @RunWith(RobolectricTestRunner::class)
 class VideoPlayerTest {
@@ -92,8 +93,7 @@ class VideoPlayerTest {
 
     val attributesCaptor = argumentCaptor<AudioAttributes>()
     verify(mockExoPlayer).setAudioAttributes(attributesCaptor.capture(), eq(true))
-    Assert.assertEquals(
-        C.AUDIO_CONTENT_TYPE_MOVIE.toLong(), attributesCaptor.firstValue.contentType.toLong())
+    Assert.assertEquals(C.AUDIO_CONTENT_TYPE_MOVIE, attributesCaptor.firstValue.contentType)
 
     videoPlayer.dispose()
   }
@@ -107,8 +107,7 @@ class VideoPlayerTest {
 
     val attributesCaptor = argumentCaptor<AudioAttributes>()
     verify(mockExoPlayer).setAudioAttributes(attributesCaptor.capture(), eq(false))
-    Assert.assertEquals(
-        C.AUDIO_CONTENT_TYPE_MOVIE.toLong(), attributesCaptor.firstValue.contentType.toLong())
+    Assert.assertEquals(C.AUDIO_CONTENT_TYPE_MOVIE, attributesCaptor.firstValue.contentType)
 
     videoPlayer.dispose()
   }
@@ -292,11 +291,10 @@ class VideoPlayerTest {
 
     // Test the method
     val nativeData = videoPlayer.getAudioTracks()
-    val result: List<ExoPlayerAudioTrackData>? = nativeData.exoPlayerTracks
+    val result: List<ExoPlayerAudioTrackData> = checkNotNull(nativeData.exoPlayerTracks)
 
     // Verify results
-    Assert.assertNotNull(result)
-    Assert.assertEquals(2, result!!.size.toLong())
+    Assert.assertEquals(2, result.size)
 
     // Verify first track
     val track1 = result[0]
@@ -341,11 +339,10 @@ class VideoPlayerTest {
 
     // Test the method
     val nativeData = videoPlayer.getAudioTracks()
-    val result: List<ExoPlayerAudioTrackData>? = nativeData.exoPlayerTracks
+    val result: List<ExoPlayerAudioTrackData> = checkNotNull(nativeData.exoPlayerTracks)
 
     // Verify results
-    Assert.assertNotNull(result)
-    Assert.assertEquals(0, result!!.size.toLong())
+    Assert.assertEquals(0, result.size)
 
     videoPlayer.dispose()
   }
@@ -381,11 +378,10 @@ class VideoPlayerTest {
 
     // Test the method
     val nativeData = videoPlayer.getAudioTracks()
-    val result: List<ExoPlayerAudioTrackData>? = nativeData.exoPlayerTracks
+    val result: List<ExoPlayerAudioTrackData> = checkNotNull(nativeData.exoPlayerTracks)
 
     // Verify results
-    Assert.assertNotNull(result)
-    Assert.assertEquals(1, result!!.size.toLong())
+    Assert.assertEquals(1, result.size)
 
     val track = result[0]
     Assert.assertEquals(0L, track.groupIndex)
@@ -439,11 +435,10 @@ class VideoPlayerTest {
 
     // Test the method
     val nativeData = videoPlayer.getAudioTracks()
-    val result: List<ExoPlayerAudioTrackData>? = nativeData.exoPlayerTracks
+    val result: List<ExoPlayerAudioTrackData> = checkNotNull(nativeData.exoPlayerTracks)
 
     // Verify results
-    Assert.assertNotNull(result)
-    Assert.assertEquals(2, result!!.size.toLong())
+    Assert.assertEquals(2, result.size)
 
     // Verify track indices are correct
     val track1 = result[0]
@@ -653,11 +648,10 @@ class VideoPlayerTest {
 
     // Test the method
     val nativeData = videoPlayer.getVideoTracks()
-    val result: List<ExoPlayerVideoTrackData>? = nativeData.exoPlayerTracks
+    val result: List<ExoPlayerVideoTrackData> = checkNotNull(nativeData.exoPlayerTracks)
 
     // Verify results
-    Assert.assertNotNull(result)
-    Assert.assertEquals(2, result!!.size.toLong())
+    Assert.assertEquals(2, result.size)
 
     // Verify first track
     val track1 = result[0]
@@ -702,11 +696,10 @@ class VideoPlayerTest {
 
     // Test the method
     val nativeData = videoPlayer.getVideoTracks()
-    val result: List<ExoPlayerVideoTrackData>? = nativeData.exoPlayerTracks
+    val result: List<ExoPlayerVideoTrackData> = checkNotNull(nativeData.exoPlayerTracks)
 
     // Verify results
-    Assert.assertNotNull(result)
-    Assert.assertEquals(0, result!!.size.toLong())
+    Assert.assertEquals(0, result.size)
 
     videoPlayer.dispose()
   }
@@ -742,11 +735,10 @@ class VideoPlayerTest {
 
     // Test the method
     val nativeData = videoPlayer.getVideoTracks()
-    val result: List<ExoPlayerVideoTrackData>? = nativeData.exoPlayerTracks
+    val result: List<ExoPlayerVideoTrackData> = checkNotNull(nativeData.exoPlayerTracks)
 
     // Verify results
-    Assert.assertNotNull(result)
-    Assert.assertEquals(1, result!!.size.toLong())
+    Assert.assertEquals(1, result.size)
 
     val track = result[0]
     Assert.assertEquals(0L, track.groupIndex)
@@ -802,11 +794,10 @@ class VideoPlayerTest {
 
     // Test the method
     val nativeData = videoPlayer.getVideoTracks()
-    val result: List<ExoPlayerVideoTrackData>? = nativeData.exoPlayerTracks
+    val result: List<ExoPlayerVideoTrackData> = checkNotNull(nativeData.exoPlayerTracks)
 
     // Verify results
-    Assert.assertNotNull(result)
-    Assert.assertEquals(2, result!!.size.toLong())
+    Assert.assertEquals(2, result.size)
 
     // Verify track indices are correct
     val track1 = result[0]

@@ -24,6 +24,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.inOrder
+import org.mockito.kotlin.isNotNull
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.mockConstruction
 import org.mockito.kotlin.never
@@ -81,8 +82,7 @@ class TextureVideoPlayerTest {
 
     val attributesCaptor = argumentCaptor<AudioAttributes>()
     verify(mockExoPlayer).setAudioAttributes(attributesCaptor.capture(), eq(true))
-    Assert.assertEquals(
-        C.AUDIO_CONTENT_TYPE_MOVIE.toLong(), attributesCaptor.firstValue.contentType.toLong())
+    Assert.assertEquals(C.AUDIO_CONTENT_TYPE_MOVIE, attributesCaptor.firstValue.contentType)
 
     videoPlayer.dispose()
   }
@@ -93,7 +93,7 @@ class TextureVideoPlayerTest {
 
     val callbackCaptor = argumentCaptor<SurfaceProducer.Callback>()
     verify(mockProducer).setCallback(callbackCaptor.capture())
-    verify(mockExoPlayer).setVideoSurface(any())
+    verify(mockExoPlayer).setVideoSurface(isNotNull())
     verify(mockExoPlayer, never()).release()
 
     whenever(mockExoPlayer.currentPosition).thenReturn(10L)
@@ -109,7 +109,7 @@ class TextureVideoPlayerTest {
     reset(mockExoPlayer)
     producerLifecycle.onSurfaceAvailable()
 
-    verify(mockExoPlayer).setVideoSurface(any())
+    verify(mockExoPlayer).setVideoSurface(isNotNull())
 
     videoPlayer.dispose()
   }
@@ -219,7 +219,7 @@ class TextureVideoPlayerTest {
     options.backBufferDurationMs = 20000L
 
     mockConstruction<ExoPlayer.Builder> { mock, _ ->
-          whenever(mock!!.setLoadControl(any())).thenReturn(mock)
+          whenever(mock.setLoadControl(any())).thenReturn(mock)
           whenever(mock.setTrackSelector(any())).thenReturn(mock)
           whenever(mock.setMediaSourceFactory(any())).thenReturn(mock)
           whenever(mock.build()).thenReturn(mockExoPlayer)
@@ -228,7 +228,7 @@ class TextureVideoPlayerTest {
           val player =
               TextureVideoPlayer.create(
                   mockContext, mockEvents, mockProducer, fakeVideoAsset, options)
-          Assert.assertEquals(1, mockedBuilder.constructed().size.toLong())
+          Assert.assertEquals(1, mockedBuilder.constructed().size)
           val builderMock = mockedBuilder.constructed()[0]
           verify(builderMock).setLoadControl(any())
           player.dispose()

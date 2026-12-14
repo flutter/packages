@@ -4,13 +4,11 @@
 package io.flutter.plugins.videoplayer
 
 import android.net.Uri
-import androidx.media3.common.MediaItem.LocalConfiguration
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.test.core.app.ApplicationProvider
 import io.flutter.plugins.videoplayer.VideoAsset.Companion.fromAssetUrl
 import io.flutter.plugins.videoplayer.VideoAsset.Companion.fromRemoteUrl
 import io.flutter.plugins.videoplayer.VideoAsset.Companion.fromRtspUrl
-import java.util.Objects
 import org.junit.Assert
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -25,8 +23,8 @@ import org.robolectric.RobolectricTestRunner
 /**
  * Unit tests for [VideoAsset].
  *
- * This test suite *narrowly verifies* that the [VideoAsset] factory methods, [ ][fromRemoteUrl] and
- * [ ][fromAssetUrl] follow the contract they have documented.
+ * This test suite *narrowly verifies* that the [VideoAsset] factory methods, [fromRemoteUrl] and
+ * [fromAssetUrl] follow the contract they have documented.
  *
  * In other tests of the player, a fake asset is likely to be used.
  */
@@ -45,7 +43,7 @@ class VideoAssetTest {
     val mediaItem = asset.mediaItem
 
     checkNotNull(mediaItem.localConfiguration)
-    Assert.assertEquals(mediaItem.localConfiguration!!.uri, Uri.parse("asset:///asset-key"))
+    Assert.assertEquals(mediaItem.localConfiguration?.uri, Uri.parse("asset:///asset-key"))
   }
 
   @Test
@@ -84,12 +82,12 @@ class VideoAssetTest {
             .createMediaSource(asset.mediaItem)
     Assert.assertEquals(
         Uri.parse("https://flutter.dev/video.mp4"),
-        Objects.requireNonNull<LocalConfiguration>(source.mediaItem.localConfiguration).uri)
+        checkNotNull(source.mediaItem.localConfiguration).uri)
   }
 
   @Test
   fun remoteVideoSetsAdditionalHttpHeadersIfProvided() {
-    val headers = buildMap { this["X-Cache-Forever"] = "true" }
+    val headers = mapOf("X-Cache-Forever" to "true")
 
     val asset =
         fromRemoteUrl(
@@ -119,7 +117,7 @@ class VideoAssetTest {
 
     checkNotNull(mediaItem.localConfiguration)
     Assert.assertEquals(
-        mediaItem.localConfiguration!!.uri, Uri.parse("rtsp://test:pass@flutter.dev/stream"))
+        mediaItem.localConfiguration?.uri, Uri.parse("rtsp://test:pass@flutter.dev/stream"))
   }
 
   companion object {

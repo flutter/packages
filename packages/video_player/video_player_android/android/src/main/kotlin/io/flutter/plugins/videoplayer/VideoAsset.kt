@@ -8,8 +8,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.source.MediaSource
 
 /** A video to be played by [VideoPlayer]. */
-internal abstract class VideoAsset
-protected constructor(protected val assetUrl: String?) {
+internal abstract class VideoAsset protected constructor(protected val assetUrl: String?) {
   /**
    * Returns the configured media item to be played.
    *

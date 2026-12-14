@@ -21,9 +21,9 @@ import org.robolectric.RobolectricTestRunner
 /**
  * Unit tests for [TextureExoPlayerEventListener].
  *
- * This test suite *narrowly verifies* that the events emitted by the underlying [ ] instance are
- * translated to the callback interface we expect ([VideoPlayerCallbacks] and/or interface with the
- * player instance as expected).
+ * This test suite *narrowly verifies* that the events emitted by the underlying [ExoPlayer]
+ * instance are translated to the callback interface we expect ([VideoPlayerCallbacks] and/or
+ * interface with the player instance as expected).
  */
 @RunWith(RobolectricTestRunner::class)
 class TextureExoPlayerEventListenerTest {

@@ -24,7 +24,7 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class PlatformViewVideoPlayerTest {
-  private var fakeVideoAsset: FakeVideoAsset? = null
+  private lateinit var fakeVideoAsset: FakeVideoAsset
 
   private val mockEvents: VideoPlayerCallbacks = mock()
 
@@ -52,8 +52,8 @@ class PlatformViewVideoPlayerTest {
         }
         .use { mockedBuilder ->
           val player =
-              PlatformViewVideoPlayer.create(mockContext, mockEvents, fakeVideoAsset!!, options)
-          Assert.assertEquals(1, mockedBuilder.constructed().size.toLong())
+              PlatformViewVideoPlayer.create(mockContext, mockEvents, fakeVideoAsset, options)
+          Assert.assertEquals(1, mockedBuilder.constructed().size)
           val builderMock = mockedBuilder.constructed()[0]
           verify(builderMock).setLoadControl(any())
           player.dispose()

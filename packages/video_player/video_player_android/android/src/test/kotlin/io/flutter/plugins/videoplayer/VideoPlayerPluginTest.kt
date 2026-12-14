@@ -7,6 +7,7 @@ import android.content.Context
 import io.flutter.embedding.engine.plugins.FlutterPlugin.FlutterPluginBinding
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.platform.PlatformViewRegistry
+import io.flutter.plugins.videoplayer.platformview.PlatformVideoViewFactory
 import io.flutter.plugins.videoplayer.platformview.PlatformViewVideoPlayer
 import io.flutter.plugins.videoplayer.texture.TextureVideoPlayer
 import io.flutter.view.TextureRegistry
@@ -49,7 +50,8 @@ class VideoPlayerPluginTest {
     val plugin = VideoPlayerPlugin()
     plugin.onAttachedToEngine(createMockBinding())
     verify(mockPlatformViewRegistry)
-        .registerViewFactory(eq("plugins.flutter.dev/video_player_android"), any())
+        .registerViewFactory(
+            eq("plugins.flutter.dev/video_player_android"), any<PlatformVideoViewFactory>())
   }
 
   @Test
