@@ -14,6 +14,15 @@ public final class CameraPlugin: NSObject, FlutterPlugin {
   private let captureDeviceFactory: VideoCaptureDeviceFactory
   private let captureSessionFactory: CaptureSessionFactory
   private let captureDeviceInputFactory: CaptureDeviceInputFactory
+  /// Returns the window scene showing the Flutter view, if any.
+  private let windowSceneProvider: () -> UIWindowScene?
+
+  /// Observes the interface orientation of `windowSceneProvider`'s scene on iOS 16 and later.
+  /// While it is set, the preview follows the interface orientation instead of `UIDevice`.
+  private var interfaceOrientationObservation: NSKeyValueObservation?
+
+  /// The latest interface orientation. Accessed on `captureSessionQueue`.
+  private var interfaceOrientation: UIDeviceOrientation?
 
   /// All FLTCam's state access and capture session related operations should be on run on this queue.
   private let captureSessionQueue: DispatchQueue
@@ -40,7 +49,10 @@ public final class CameraPlugin: NSObject, FlutterPlugin {
       },
       captureSessionFactory: { AVCaptureSession() },
       captureDeviceInputFactory: DefaultCaptureDeviceInputFactory(),
-      captureSessionQueue: DispatchQueue(label: "io.flutter.camera.captureSessionQueue")
+      captureSessionQueue: DispatchQueue(label: "io.flutter.camera.captureSessionQueue"),
+      windowSceneProvider: { [weak registrar] in
+        registrar?.viewController?.view.window?.windowScene
+      }
     )
 
     CameraApiSetup.setUp(binaryMessenger: registrar.messenger(), api: instance)
@@ -55,7 +67,8 @@ public final class CameraPlugin: NSObject, FlutterPlugin {
     deviceFactory: @escaping VideoCaptureDeviceFactory,
     captureSessionFactory: @escaping CaptureSessionFactory,
     captureDeviceInputFactory: CaptureDeviceInputFactory,
-    captureSessionQueue: DispatchQueue
+    captureSessionQueue: DispatchQueue,
+    windowSceneProvider: @escaping () -> UIWindowScene? = { nil }
   ) {
     self.registry = registry
     self.messenger = messenger
@@ -66,6 +79,7 @@ public final class CameraPlugin: NSObject, FlutterPlugin {
     self.captureSessionFactory = captureSessionFactory
     self.captureDeviceInputFactory = captureDeviceInputFactory
     self.captureSessionQueue = captureSessionQueue
+    self.windowSceneProvider = windowSceneProvider
 
     super.init()
 
@@ -84,6 +98,8 @@ public final class CameraPlugin: NSObject, FlutterPlugin {
 
   public func detachFromEngine(for registrar: FlutterPluginRegistrar) {
     UIDevice.current.endGeneratingDeviceOrientationNotifications()
+    interfaceOrientationObservation?.invalidate()
+    interfaceOrientationObservation = nil
   }
 
   private static func pigeonErrorFromNSError(_ error: NSError) -> PigeonError {
@@ -94,6 +110,8 @@ public final class CameraPlugin: NSObject, FlutterPlugin {
   }
 
   func orientationChanged(_ notification: Notification) {
+    // The interface orientation observation reports the orientation instead.
+    guard interfaceOrientationObservation == nil else { return }
     guard let device = notification.object as? UIDevice else { return }
     let orientation = device.orientation
 
@@ -107,6 +125,32 @@ public final class CameraPlugin: NSObject, FlutterPlugin {
       // `Camera.deviceOrientation` must be set on capture session queue.
       strongSelf.camera?.deviceOrientation = orientation
       // `CameraPlugin.sendDeviceOrientation` can be called on any queue.
+      strongSelf.sendDeviceOrientation(orientation)
+    }
+  }
+
+  /// Starts following the interface orientation if it can be observed. Must be called on the main
+  /// queue.
+  func startObservingInterfaceOrientation() {
+    guard #available(iOS 16.0, *), interfaceOrientationObservation == nil,
+      let windowScene = windowSceneProvider()
+    else { return }
+    interfaceOrientationObservation = windowScene.observe(
+      \.effectiveGeometry, options: [.initial, .new]
+    ) { [weak self] windowScene, _ in
+      self?.interfaceOrientationChanged(windowScene.effectiveGeometry.interfaceOrientation)
+    }
+  }
+
+  func interfaceOrientationChanged(_ interfaceOrientation: UIInterfaceOrientation) {
+    let orientation = getUIDeviceOrientation(forInterfaceOrientation: interfaceOrientation)
+    guard orientation != .unknown else { return }
+
+    captureSessionQueue.async { [weak self] in
+      guard let strongSelf = self else { return }
+      strongSelf.interfaceOrientation = orientation
+      // `Camera.deviceOrientation` must be set on capture session queue.
+      strongSelf.camera?.deviceOrientation = orientation
       strongSelf.sendDeviceOrientation(orientation)
     }
   }
@@ -192,6 +236,10 @@ extension CameraPlugin: CameraApi {
     cameraName: String, settings: PlatformMediaSettings,
     completion: @escaping (Result<Int64, any Error>) -> Void
   ) {
+    ensureToRunOnMainQueue { [weak self] in
+      self?.startObservingInterfaceOrientation()
+    }
+
     // Create FLTCam only if granted camera access (and audio access if audio is enabled)
     captureSessionQueue.async { [weak self] in
       self?.permissionManager.requestCameraPermission { error in
@@ -260,6 +308,9 @@ extension CameraPlugin: CameraApi {
       captureDeviceInputFactory: captureDeviceInputFactory,
       initialCameraName: name
     )
+    if let interfaceOrientation = interfaceOrientation {
+      camConfiguration.orientation = interfaceOrientation
+    }
 
     do {
       let newCamera = try DefaultCamera(configuration: camConfiguration)
@@ -319,7 +370,7 @@ extension CameraPlugin: CameraApi {
     )
 
     camera.reportInitializationState()
-    sendDeviceOrientation(UIDevice.current.orientation)
+    sendDeviceOrientation(interfaceOrientation ?? UIDevice.current.orientation)
     camera.start()
     completion(.success(()))
   }

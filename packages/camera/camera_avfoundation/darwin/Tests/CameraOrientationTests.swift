@@ -82,6 +82,30 @@ final class CameraOrientationTests: XCTestCase {
     XCTAssertEqual(mockEventAPI.lastOrientation, .landscapeRight)
   }
 
+  func testInterfaceOrientationChanges() {
+    let (cameraPlugin, mockCamera, mockEventAPI, _, _, captureSessionQueue) = createCameraPlugin()
+    var cameraOrientation: UIDeviceOrientation?
+    mockCamera.setDeviceOrientationStub = { cameraOrientation = $0 }
+
+    // The interface turns the opposite way to the device in landscape.
+    cameraPlugin.interfaceOrientationChanged(.landscapeLeft)
+    waitForQueueRoundTrip(with: captureSessionQueue)
+    XCTAssertEqual(cameraOrientation, .landscapeRight)
+    XCTAssertEqual(mockEventAPI.lastOrientation, .landscapeRight)
+
+    cameraPlugin.interfaceOrientationChanged(.portrait)
+    waitForQueueRoundTrip(with: captureSessionQueue)
+    XCTAssertEqual(cameraOrientation, .portrait)
+    XCTAssertEqual(mockEventAPI.lastOrientation, .portraitUp)
+  }
+
+  func testInterfaceOrientationChangesIgnoreUnknown() {
+    let (cameraPlugin, _, mockEventAPI, _, _, captureSessionQueue) = createCameraPlugin()
+    cameraPlugin.interfaceOrientationChanged(.unknown)
+    waitForQueueRoundTrip(with: captureSessionQueue)
+    XCTAssertFalse(mockEventAPI.deviceOrientationChangedCalled)
+  }
+
   func testOrientationNotificationsNotCalledForFaceUp() {
     let (cameraPlugin, _, mockEventAPI, _, _, captureSessionQueue) = createCameraPlugin()
     sendOrientation(.faceUp, to: cameraPlugin, captureSessionQueue: captureSessionQueue)
