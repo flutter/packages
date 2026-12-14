@@ -43,8 +43,8 @@ class VideoAssetTest {
     val asset = fromAssetUrl("asset:///asset-key")
     val mediaItem = asset.mediaItem
 
-    checkNotNull(mediaItem.localConfiguration)
-    assertEquals(mediaItem.localConfiguration?.uri, Uri.parse("asset:///asset-key"))
+    val localConfiguration = checkNotNull(mediaItem.localConfiguration)
+    assertEquals(localConfiguration.uri, Uri.parse("asset:///asset-key"))
   }
 
   @Test
@@ -114,9 +114,8 @@ class VideoAssetTest {
     val asset = fromRtspUrl("rtsp://test:pass@flutter.dev/stream")
     val mediaItem = asset.mediaItem
 
-    checkNotNull(mediaItem.localConfiguration)
-    assertEquals(
-        mediaItem.localConfiguration?.uri, Uri.parse("rtsp://test:pass@flutter.dev/stream"))
+    val localConfiguration = checkNotNull(mediaItem.localConfiguration)
+    assertEquals(localConfiguration.uri, Uri.parse("rtsp://test:pass@flutter.dev/stream"))
   }
 
   companion object {

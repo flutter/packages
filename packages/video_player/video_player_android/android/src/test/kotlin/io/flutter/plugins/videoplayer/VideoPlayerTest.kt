@@ -235,7 +235,7 @@ class VideoPlayerTest {
   // Helper method to set the length field on a mocked Tracks.Group
   private fun setGroupLength(group: Tracks.Group, length: Int) {
     try {
-      val lengthField = group.javaClass.getDeclaredField("length")
+      val lengthField = Tracks.Group::class.java.getDeclaredField("length")
       lengthField.isAccessible = true
       lengthField.setInt(group, length)
     } catch (e: Exception) {
