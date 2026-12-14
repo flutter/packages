@@ -2415,6 +2415,11 @@ void main() {
           type: const TypeDeclaration(baseName: 'bool', isNullable: false),
           value: true,
         ),
+        Constant(
+          name: 'minIntConst',
+          type: const TypeDeclaration(baseName: 'int', isNullable: false),
+          value: -9223372036854775808,
+        ),
       ],
     );
     final sink = StringBuffer();
@@ -2431,6 +2436,7 @@ void main() {
     final code = sink.toString();
     expect(code, contains('inline constexpr const char* stringConst = "hello";'));
     expect(code, contains('inline constexpr int64_t intConst = 42;'));
+    expect(code, contains('inline constexpr int64_t minIntConst = (-9223372036854775807LL - 1);'));
     expect(code, contains('inline constexpr double doubleConst = 3.14;'));
     expect(code, contains('inline constexpr bool boolConst = true;'));
   });

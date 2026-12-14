@@ -965,6 +965,130 @@ abstract class Api {
     expect(results.errors, isEmpty);
   });
 
+  test('data class default values do not depend on member order', () {
+    const code = '''
+class FieldsFirst {
+  int x;
+  String y;
+  int? z;
+  FieldsFirst({this.x = 5, this.y = 'hi', this.z});
+}
+
+class ConstructorFirst {
+  ConstructorFirst({this.x = 5, this.y = 'hi', this.z});
+  int x;
+  String y;
+  int? z;
+}
+
+@HostApi()
+abstract class Api {
+  FieldsFirst doit(FieldsFirst a, ConstructorFirst b);
+}
+''';
+    final ParseResults results = parseSource(code);
+    expect(results.errors, isEmpty);
+    expect(results.root.classes, hasLength(2));
+    for (final Class classDefinition in results.root.classes) {
+      expect(classDefinition.fields.map((NamedType field) => field.defaultValue), <String?>[
+        '5',
+        "'hi'",
+        null,
+      ], reason: classDefinition.name);
+    }
+  });
+
+  test('literal values of data class default values', () {
+    const code = '''
+class Foo {
+  Foo({
+    this.anInt = -5,
+    this.aDouble = 1,
+    this.aNegativeDouble = -2.5,
+    this.aBool = true,
+    this.aString = 'a' "b",
+    this.aColor = Color.darkBlue,
+    this.aShorthandColor = .red,
+    this.aList = const <int>[],
+    this.aNullableInt,
+    this.aMinInt = -9223372036854775808,
+    this.anInfiniteDouble = double.infinity,
+    this.aTooLargeDouble = 1e309,
+    this.aTooSmallDouble = -1e309,
+  });
+
+  int anInt;
+  double aDouble;
+  double aNegativeDouble;
+  bool aBool;
+  String aString;
+  Color aColor;
+  Color? aShorthandColor;
+  List<int> aList;
+  int? aNullableInt;
+  int aMinInt;
+  double anInfiniteDouble;
+  double aTooLargeDouble;
+  double aTooSmallDouble;
+}
+
+enum Color { red, darkBlue }
+
+@HostApi()
+abstract class Api {
+  Foo doit(Foo foo);
+}
+''';
+    final ParseResults results = parseSource(code);
+    expect(results.errors, isEmpty);
+    final List<NamedType> fields = results.root.classes.single.fields;
+    expect(fields[0].literalDefaultValue, -5);
+    expect(fields[1].literalDefaultValue, isA<double>());
+    expect(fields[1].literalDefaultValue, 1.0);
+    expect(fields[2].literalDefaultValue, -2.5);
+    expect(fields[3].literalDefaultValue, true);
+    expect(fields[4].literalDefaultValue, 'ab');
+    expect(
+      fields[5].literalDefaultValue,
+      isA<EnumMember>().having((EnumMember member) => member.name, 'name', 'darkBlue'),
+    );
+    expect(
+      fields[6].literalDefaultValue,
+      isA<EnumMember>().having((EnumMember member) => member.name, 'name', 'red'),
+    );
+    expect(fields[7].defaultValue, 'const <int>[]');
+    expect(fields[7].literalDefaultValue, isNull);
+    expect(fields[8].literalDefaultValue, isNull);
+    expect(fields[9].literalDefaultValue, -9223372036854775808);
+    expect(fields[10].defaultValue, 'double.infinity');
+    expect(fields[10].literalDefaultValue, isNull);
+    expect(fields[11].defaultValue, '1e309');
+    expect(fields[11].literalDefaultValue, isNull);
+    expect(fields[12].defaultValue, '-1e309');
+    expect(fields[12].literalDefaultValue, isNull);
+  });
+
+  test('data class default value that is not a member of its enum', () {
+    const code = '''
+enum Color { red, darkBlue }
+
+class Foo {
+  Foo({this.aColor = Color.typo});
+
+  Color aColor;
+}
+
+@HostApi()
+abstract class Api {
+  Foo doit(Foo foo);
+}
+''';
+    final ParseResults results = parseSource(code);
+    expect(results.errors, hasLength(1));
+    expect(results.errors[0].lineNumber, 6);
+    expect(results.errors[0].message, contains('isn\'t a member of enum "Color"'));
+  });
+
   test('constructor body in data class', () {
     const code = '''
 class Foo {
@@ -3332,6 +3456,54 @@ const String myConst = 'hello ${1 + 2}';
       expect(
         parseResult.errors[0].message,
         contains('String interpolation is not supported in Pigeon constants.'),
+      );
+    });
+
+    test('the minimum int and a negated bool', () {
+      const code = '''
+const int minInt = -9223372036854775808;
+const bool notTrue = !true;
+''';
+      final ParseResults parseResult = parseSource(code);
+      expect(parseResult.errors, isEmpty);
+      expect(parseResult.root.constants.map((Constant c) => c.value), <Object>[
+        -9223372036854775808,
+        false,
+      ]);
+    });
+
+    test('the minimum int with digit separators', () {
+      const code = '''
+const int minInt = -9_223_372_036_854_775_808;
+''';
+      final ParseResults parseResult = parseSource(code);
+      expect(parseResult.errors, isEmpty);
+      expect(parseResult.root.constants.single.value, -9223372036854775808);
+    });
+
+    test('numbers out of range are errors', () {
+      const code = '''
+const int tooLarge = 9223372036854775808;
+const int tooSmall = -9223372036854775809;
+const double huge = 1e309;
+''';
+      final ParseResults parseResult = parseSource(code);
+      expect(parseResult.errors.map((Error e) => e.message), <Matcher>[
+        contains('"9223372036854775808" does not fit in 64 bits'),
+        contains('"-9223372036854775809" does not fit in 64 bits'),
+        contains('"1e309" is too large for a double'),
+      ]);
+      expect(parseResult.errors.map((Error e) => e.lineNumber), <int>[1, 2, 3]);
+    });
+
+    test('an unsupported prefix operator is an error', () {
+      const code = '''
+const int myConst = -true;
+''';
+      final ParseResults parseResult = parseSource(code);
+      expect(
+        parseResult.errors.single.message,
+        contains('Unsupported prefix operator "-" on type "bool".'),
       );
     });
   });
