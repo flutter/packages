@@ -1,6 +1,8 @@
 ## 4.5.5
 
 * Fixes `location` for a child route whose path starts with `/`; it is now nested under its parent, as go_router does at runtime.
+* Fixes a type cast exception when navigating to a sub-route of a route with an
+  optional `$extra` parameter.
 
 ## 4.5.4
 
