@@ -9,7 +9,8 @@ import androidx.test.core.app.ApplicationProvider
 import io.flutter.plugins.videoplayer.VideoAsset.Companion.fromAssetUrl
 import io.flutter.plugins.videoplayer.VideoAsset.Companion.fromRemoteUrl
 import io.flutter.plugins.videoplayer.VideoAsset.Companion.fromRtspUrl
-import org.junit.Assert
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
@@ -32,7 +33,7 @@ import org.robolectric.RobolectricTestRunner
 class VideoAssetTest {
   @Test
   fun localVideoRequiresAssetUrl() {
-    Assert.assertThrows(IllegalArgumentException::class.java) {
+    assertThrows(IllegalArgumentException::class.java) {
       fromAssetUrl("https://not.local/video.mp4")
     }
   }
@@ -43,7 +44,7 @@ class VideoAssetTest {
     val mediaItem = asset.mediaItem
 
     checkNotNull(mediaItem.localConfiguration)
-    Assert.assertEquals(mediaItem.localConfiguration?.uri, Uri.parse("asset:///asset-key"))
+    assertEquals(mediaItem.localConfiguration?.uri, Uri.parse("asset:///asset-key"))
   }
 
   @Test
@@ -80,7 +81,7 @@ class VideoAssetTest {
         asset
             .getMediaSourceFactory(ApplicationProvider.getApplicationContext())
             .createMediaSource(asset.mediaItem)
-    Assert.assertEquals(
+    assertEquals(
         Uri.parse("https://flutter.dev/video.mp4"),
         checkNotNull(source.mediaItem.localConfiguration).uri)
   }
@@ -105,9 +106,7 @@ class VideoAssetTest {
 
   @Test
   fun rtspVideoRequiresRtspUrl() {
-    Assert.assertThrows(IllegalArgumentException::class.java) {
-      fromRtspUrl("https://not.rtsp/video.mp4")
-    }
+    assertThrows(IllegalArgumentException::class.java) { fromRtspUrl("https://not.rtsp/video.mp4") }
   }
 
   @Test
@@ -116,7 +115,7 @@ class VideoAssetTest {
     val mediaItem = asset.mediaItem
 
     checkNotNull(mediaItem.localConfiguration)
-    Assert.assertEquals(
+    assertEquals(
         mediaItem.localConfiguration?.uri, Uri.parse("rtsp://test:pass@flutter.dev/stream"))
   }
 

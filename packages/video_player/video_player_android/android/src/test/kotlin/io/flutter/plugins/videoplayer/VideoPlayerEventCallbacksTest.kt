@@ -5,7 +5,7 @@ package io.flutter.plugins.videoplayer
 
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugins.videoplayer.VideoPlayerEventCallbacks.Companion.bindTo
-import org.junit.Assert
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -52,7 +52,7 @@ class VideoPlayerEventCallbacksTest {
     verify(mockEventSink).success(eventCaptor.capture())
 
     val expected = InitializationEvent(duration, width.toLong(), height.toLong(), rotation.toLong())
-    Assert.assertEquals(expected, eventCaptor.firstValue)
+    assertEquals(expected, eventCaptor.firstValue)
   }
 
   @Test
@@ -64,7 +64,7 @@ class VideoPlayerEventCallbacksTest {
     verify(mockEventSink).success(eventCaptor.capture())
 
     val expected = PlaybackStateChangeEvent(state)
-    Assert.assertEquals(expected, eventCaptor.firstValue)
+    assertEquals(expected, eventCaptor.firstValue)
   }
 
   @Test
@@ -82,7 +82,7 @@ class VideoPlayerEventCallbacksTest {
     verify(mockEventSink).success(eventCaptor.capture())
 
     val expected = IsPlayingStateEvent(true)
-    Assert.assertEquals(expected, eventCaptor.firstValue)
+    assertEquals(expected, eventCaptor.firstValue)
   }
 
   @Test
@@ -94,7 +94,7 @@ class VideoPlayerEventCallbacksTest {
     verify(mockEventSink).success(eventCaptor.capture())
 
     val expected = AudioTrackChangedEvent(trackId)
-    Assert.assertEquals(expected, eventCaptor.firstValue)
+    assertEquals(expected, eventCaptor.firstValue)
   }
 
   @Test
@@ -106,7 +106,7 @@ class VideoPlayerEventCallbacksTest {
     verify(mockEventSink).success(eventCaptor.capture())
 
     val expected = VideoTrackChangedEvent(trackId)
-    Assert.assertEquals(expected, eventCaptor.firstValue)
+    assertEquals(expected, eventCaptor.firstValue)
   }
 
   @Test

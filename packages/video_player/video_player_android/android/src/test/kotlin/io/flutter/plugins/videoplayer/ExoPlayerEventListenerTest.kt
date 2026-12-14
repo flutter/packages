@@ -10,7 +10,8 @@ import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.exoplayer.ExoPlayer
 import java.time.Duration
-import org.junit.Assert
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -89,7 +90,7 @@ class ExoPlayerEventListenerTest {
 
     verify(mockCallbacks).onPlaybackStateChanged(PlatformPlaybackState.READY)
     verifyNoMoreInteractions(mockCallbacks)
-    Assert.assertTrue(eventListener.calledSendInitialized)
+    assertTrue(eventListener.calledSendInitialized)
   }
 
   @Test
@@ -102,7 +103,7 @@ class ExoPlayerEventListenerTest {
 
     verify(mockCallbacks).onPlaybackStateChanged(PlatformPlaybackState.READY)
     verifyNoMoreInteractions(mockCallbacks)
-    Assert.assertFalse(eventListener.calledSendInitialized)
+    assertFalse(eventListener.calledSendInitialized)
   }
 
   @Test
@@ -111,7 +112,7 @@ class ExoPlayerEventListenerTest {
 
     eventListener.onPlaybackStateChanged(Player.STATE_READY)
 
-    Assert.assertTrue(eventListener.calledSendInitialized)
+    assertTrue(eventListener.calledSendInitialized)
   }
 
   @Test
@@ -121,12 +122,12 @@ class ExoPlayerEventListenerTest {
     whenever(mockExoPlayer.isCurrentMediaItemDynamic).thenReturn(false)
 
     eventListener.onPlaybackStateChanged(Player.STATE_READY)
-    Assert.assertFalse(eventListener.calledSendInitialized)
+    assertFalse(eventListener.calledSendInitialized)
 
     Shadows.shadowOf(Looper.getMainLooper())
         .idleFor(Duration.ofMillis(ExoPlayerEventListener.DURATION_UNSET_INITIALIZATION_TIMEOUT_MS))
 
-    Assert.assertTrue(eventListener.calledSendInitialized)
+    assertTrue(eventListener.calledSendInitialized)
   }
 
   @Test
@@ -136,14 +137,14 @@ class ExoPlayerEventListenerTest {
     whenever(mockExoPlayer.isCurrentMediaItemDynamic).thenReturn(false)
 
     eventListener.onPlaybackStateChanged(Player.STATE_READY)
-    Assert.assertFalse(eventListener.calledSendInitialized)
+    assertFalse(eventListener.calledSendInitialized)
 
     whenever(mockExoPlayer.playbackState).thenReturn(Player.STATE_READY)
     whenever(mockExoPlayer.duration).thenReturn(10L)
 
     eventListener.onTimelineChanged(mock<Timeline>(), Player.TIMELINE_CHANGE_REASON_SOURCE_UPDATE)
 
-    Assert.assertTrue(eventListener.calledSendInitialized)
+    assertTrue(eventListener.calledSendInitialized)
   }
 
   @Test

@@ -12,7 +12,7 @@ import io.flutter.plugins.videoplayer.platformview.PlatformViewVideoPlayer
 import io.flutter.plugins.videoplayer.texture.TextureVideoPlayer
 import io.flutter.view.TextureRegistry
 import io.flutter.view.TextureRegistry.SurfaceProducer
-import org.junit.Assert
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -70,7 +70,7 @@ class VideoPlayerPluginTest {
     val playerId = plugin.createForPlatformView(options)
 
     val videoPlayers = plugin.videoPlayers
-    Assert.assertTrue(videoPlayers.get(playerId) is PlatformViewVideoPlayer)
+    assertTrue(videoPlayers.get(playerId) is PlatformViewVideoPlayer)
   }
 
   @Test
@@ -89,6 +89,6 @@ class VideoPlayerPluginTest {
     val ids = plugin.createForTextureView(options)
 
     val videoPlayers = plugin.videoPlayers
-    Assert.assertTrue(videoPlayers.get(ids.playerId) is TextureVideoPlayer)
+    assertTrue(videoPlayers.get(ids.playerId) is TextureVideoPlayer)
   }
 }

@@ -17,7 +17,12 @@ import com.google.common.collect.ImmutableList
 import io.flutter.plugins.videoplayer.platformview.PlatformViewExoPlayerEventListener
 import io.flutter.view.TextureRegistry.SurfaceProducer
 import java.util.concurrent.TimeUnit
-import org.junit.Assert
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -93,7 +98,7 @@ class VideoPlayerTest {
 
     val attributesCaptor = argumentCaptor<AudioAttributes>()
     verify(mockExoPlayer).setAudioAttributes(attributesCaptor.capture(), eq(true))
-    Assert.assertEquals(C.AUDIO_CONTENT_TYPE_MOVIE, attributesCaptor.firstValue.contentType)
+    assertEquals(C.AUDIO_CONTENT_TYPE_MOVIE, attributesCaptor.firstValue.contentType)
 
     videoPlayer.dispose()
   }
@@ -107,7 +112,7 @@ class VideoPlayerTest {
 
     val attributesCaptor = argumentCaptor<AudioAttributes>()
     verify(mockExoPlayer).setAudioAttributes(attributesCaptor.capture(), eq(false))
-    Assert.assertEquals(C.AUDIO_CONTENT_TYPE_MOVIE, attributesCaptor.firstValue.contentType)
+    assertEquals(C.AUDIO_CONTENT_TYPE_MOVIE, attributesCaptor.firstValue.contentType)
 
     videoPlayer.dispose()
   }
@@ -182,7 +187,7 @@ class VideoPlayerTest {
     whenever(mockExoPlayer.currentPosition).thenReturn(playbackPosition)
 
     val position = videoPlayer.getCurrentPosition()
-    Assert.assertEquals(playbackPosition, position)
+    assertEquals(playbackPosition, position)
 
     videoPlayer.dispose()
   }
@@ -195,7 +200,7 @@ class VideoPlayerTest {
     whenever(mockExoPlayer.bufferedPosition).thenReturn(bufferedPosition)
 
     val position = videoPlayer.getBufferedPosition()
-    Assert.assertEquals(bufferedPosition, position)
+    assertEquals(bufferedPosition, position)
 
     videoPlayer.dispose()
   }
@@ -294,31 +299,31 @@ class VideoPlayerTest {
     val result: List<ExoPlayerAudioTrackData> = checkNotNull(nativeData.exoPlayerTracks)
 
     // Verify results
-    Assert.assertEquals(2, result.size)
+    assertEquals(2, result.size)
 
     // Verify first track
     val track1 = result[0]
-    Assert.assertEquals(0L, track1.groupIndex)
-    Assert.assertEquals(0L, track1.trackIndex)
-    Assert.assertEquals("English", track1.label)
-    Assert.assertEquals("en", track1.language)
-    Assert.assertTrue(track1.isSelected)
-    Assert.assertEquals(128000L, track1.bitrate)
-    Assert.assertEquals(48000L, track1.sampleRate)
-    Assert.assertEquals(2L, track1.channelCount)
-    Assert.assertEquals("mp4a.40.2", track1.codec)
+    assertEquals(0L, track1.groupIndex)
+    assertEquals(0L, track1.trackIndex)
+    assertEquals("English", track1.label)
+    assertEquals("en", track1.language)
+    assertTrue(track1.isSelected)
+    assertEquals(128000L, track1.bitrate)
+    assertEquals(48000L, track1.sampleRate)
+    assertEquals(2L, track1.channelCount)
+    assertEquals("mp4a.40.2", track1.codec)
 
     // Verify second track
     val track2 = result[1]
-    Assert.assertEquals(1L, track2.groupIndex)
-    Assert.assertEquals(0L, track2.trackIndex)
-    Assert.assertEquals("Español", track2.label)
-    Assert.assertEquals("es", track2.language)
-    Assert.assertFalse(track2.isSelected)
-    Assert.assertEquals(96000L, track2.bitrate)
-    Assert.assertEquals(44100L, track2.sampleRate)
-    Assert.assertEquals(2L, track2.channelCount)
-    Assert.assertEquals("mp4a.40.2", track2.codec)
+    assertEquals(1L, track2.groupIndex)
+    assertEquals(0L, track2.trackIndex)
+    assertEquals("Español", track2.label)
+    assertEquals("es", track2.language)
+    assertFalse(track2.isSelected)
+    assertEquals(96000L, track2.bitrate)
+    assertEquals(44100L, track2.sampleRate)
+    assertEquals(2L, track2.channelCount)
+    assertEquals("mp4a.40.2", track2.codec)
 
     videoPlayer.dispose()
   }
@@ -342,7 +347,7 @@ class VideoPlayerTest {
     val result: List<ExoPlayerAudioTrackData> = checkNotNull(nativeData.exoPlayerTracks)
 
     // Verify results
-    Assert.assertEquals(0, result.size)
+    assertEquals(0, result.size)
 
     videoPlayer.dispose()
   }
@@ -381,18 +386,18 @@ class VideoPlayerTest {
     val result: List<ExoPlayerAudioTrackData> = checkNotNull(nativeData.exoPlayerTracks)
 
     // Verify results
-    Assert.assertEquals(1, result.size)
+    assertEquals(1, result.size)
 
     val track = result[0]
-    Assert.assertEquals(0L, track.groupIndex)
-    Assert.assertEquals(0L, track.trackIndex)
-    Assert.assertNull(track.label) // Null values should be preserved
-    Assert.assertNull(track.language) // Null values should be preserved
-    Assert.assertFalse(track.isSelected)
-    Assert.assertNull(track.bitrate)
-    Assert.assertNull(track.sampleRate)
-    Assert.assertNull(track.channelCount)
-    Assert.assertNull(track.codec)
+    assertEquals(0L, track.groupIndex)
+    assertEquals(0L, track.trackIndex)
+    assertNull(track.label) // Null values should be preserved
+    assertNull(track.language) // Null values should be preserved
+    assertFalse(track.isSelected)
+    assertNull(track.bitrate)
+    assertNull(track.sampleRate)
+    assertNull(track.channelCount)
+    assertNull(track.codec)
 
     videoPlayer.dispose()
   }
@@ -438,18 +443,18 @@ class VideoPlayerTest {
     val result: List<ExoPlayerAudioTrackData> = checkNotNull(nativeData.exoPlayerTracks)
 
     // Verify results
-    Assert.assertEquals(2, result.size)
+    assertEquals(2, result.size)
 
     // Verify track indices are correct
     val track1 = result[0]
     val track2 = result[1]
-    Assert.assertEquals(0L, track1.groupIndex)
-    Assert.assertEquals(0L, track1.trackIndex)
-    Assert.assertEquals(0L, track2.groupIndex)
-    Assert.assertEquals(1L, track2.trackIndex)
+    assertEquals(0L, track1.groupIndex)
+    assertEquals(0L, track1.trackIndex)
+    assertEquals(0L, track2.groupIndex)
+    assertEquals(1L, track2.trackIndex)
     // Tracks have same group but different track indices
-    Assert.assertEquals(track1.groupIndex, track2.groupIndex)
-    Assert.assertNotEquals(track1.trackIndex, track2.trackIndex)
+    assertEquals(track1.groupIndex, track2.groupIndex)
+    assertNotEquals(track1.trackIndex, track2.trackIndex)
 
     videoPlayer.dispose()
   }
@@ -503,7 +508,7 @@ class VideoPlayerTest {
     // Track selector is null by default in mock
     val videoPlayer = createVideoPlayer()
 
-    Assert.assertThrows(IllegalStateException::class.java) { videoPlayer.selectAudioTrack(0, 0) }
+    assertThrows(IllegalStateException::class.java) { videoPlayer.selectAudioTrack(0, 0) }
 
     videoPlayer.dispose()
   }
@@ -522,7 +527,7 @@ class VideoPlayerTest {
     val videoPlayer = createVideoPlayer()
 
     // Test with invalid group index (only 1 group exists at index 0)
-    Assert.assertThrows(IllegalArgumentException::class.java) { videoPlayer.selectAudioTrack(5, 0) }
+    assertThrows(IllegalArgumentException::class.java) { videoPlayer.selectAudioTrack(5, 0) }
 
     videoPlayer.dispose()
   }
@@ -545,7 +550,7 @@ class VideoPlayerTest {
     val videoPlayer = createVideoPlayer()
 
     // Test with invalid track index (only 1 track exists at index 0)
-    Assert.assertThrows(IllegalArgumentException::class.java) { videoPlayer.selectAudioTrack(0, 5) }
+    assertThrows(IllegalArgumentException::class.java) { videoPlayer.selectAudioTrack(0, 5) }
 
     videoPlayer.dispose()
   }
@@ -568,7 +573,7 @@ class VideoPlayerTest {
     val videoPlayer = createVideoPlayer()
 
     // Test selecting from a non-audio group
-    Assert.assertThrows(IllegalArgumentException::class.java) { videoPlayer.selectAudioTrack(0, 0) }
+    assertThrows(IllegalArgumentException::class.java) { videoPlayer.selectAudioTrack(0, 0) }
 
     videoPlayer.dispose()
   }
@@ -587,9 +592,7 @@ class VideoPlayerTest {
     val videoPlayer = createVideoPlayer()
 
     // Test with negative indices - should be caught by bounds checking
-    Assert.assertThrows(IllegalArgumentException::class.java) {
-      videoPlayer.selectAudioTrack(-1, 0)
-    }
+    assertThrows(IllegalArgumentException::class.java) { videoPlayer.selectAudioTrack(-1, 0) }
 
     videoPlayer.dispose()
   }
@@ -651,31 +654,31 @@ class VideoPlayerTest {
     val result: List<ExoPlayerVideoTrackData> = checkNotNull(nativeData.exoPlayerTracks)
 
     // Verify results
-    Assert.assertEquals(2, result.size)
+    assertEquals(2, result.size)
 
     // Verify first track
     val track1 = result[0]
-    Assert.assertEquals(0L, track1.groupIndex)
-    Assert.assertEquals(0L, track1.trackIndex)
-    Assert.assertEquals("1080p", track1.label)
-    Assert.assertTrue(track1.isSelected)
-    Assert.assertEquals(5000000L, track1.bitrate)
-    Assert.assertEquals(1920L, track1.width)
-    Assert.assertEquals(1080L, track1.height)
-    Assert.assertEquals(30.0, track1.frameRate)
-    Assert.assertEquals("avc1.64001f", track1.codec)
+    assertEquals(0L, track1.groupIndex)
+    assertEquals(0L, track1.trackIndex)
+    assertEquals("1080p", track1.label)
+    assertTrue(track1.isSelected)
+    assertEquals(5000000L, track1.bitrate)
+    assertEquals(1920L, track1.width)
+    assertEquals(1080L, track1.height)
+    assertEquals(30.0, track1.frameRate)
+    assertEquals("avc1.64001f", track1.codec)
 
     // Verify second track
     val track2 = result[1]
-    Assert.assertEquals(1L, track2.groupIndex)
-    Assert.assertEquals(0L, track2.trackIndex)
-    Assert.assertEquals("720p", track2.label)
-    Assert.assertFalse(track2.isSelected)
-    Assert.assertEquals(2500000L, track2.bitrate)
-    Assert.assertEquals(1280L, track2.width)
-    Assert.assertEquals(720L, track2.height)
-    Assert.assertEquals(24.0, track2.frameRate)
-    Assert.assertEquals("avc1.4d401f", track2.codec)
+    assertEquals(1L, track2.groupIndex)
+    assertEquals(0L, track2.trackIndex)
+    assertEquals("720p", track2.label)
+    assertFalse(track2.isSelected)
+    assertEquals(2500000L, track2.bitrate)
+    assertEquals(1280L, track2.width)
+    assertEquals(720L, track2.height)
+    assertEquals(24.0, track2.frameRate)
+    assertEquals("avc1.4d401f", track2.codec)
 
     videoPlayer.dispose()
   }
@@ -699,7 +702,7 @@ class VideoPlayerTest {
     val result: List<ExoPlayerVideoTrackData> = checkNotNull(nativeData.exoPlayerTracks)
 
     // Verify results
-    Assert.assertEquals(0, result.size)
+    assertEquals(0, result.size)
 
     videoPlayer.dispose()
   }
@@ -738,18 +741,18 @@ class VideoPlayerTest {
     val result: List<ExoPlayerVideoTrackData> = checkNotNull(nativeData.exoPlayerTracks)
 
     // Verify results
-    Assert.assertEquals(1, result.size)
+    assertEquals(1, result.size)
 
     val track = result[0]
-    Assert.assertEquals(0L, track.groupIndex)
-    Assert.assertEquals(0L, track.trackIndex)
-    Assert.assertNull(track.label) // Null values should be preserved
-    Assert.assertFalse(track.isSelected)
-    Assert.assertNull(track.bitrate)
-    Assert.assertNull(track.width)
-    Assert.assertNull(track.height)
-    Assert.assertNull(track.frameRate)
-    Assert.assertNull(track.codec)
+    assertEquals(0L, track.groupIndex)
+    assertEquals(0L, track.trackIndex)
+    assertNull(track.label) // Null values should be preserved
+    assertFalse(track.isSelected)
+    assertNull(track.bitrate)
+    assertNull(track.width)
+    assertNull(track.height)
+    assertNull(track.frameRate)
+    assertNull(track.codec)
 
     videoPlayer.dispose()
   }
@@ -797,18 +800,18 @@ class VideoPlayerTest {
     val result: List<ExoPlayerVideoTrackData> = checkNotNull(nativeData.exoPlayerTracks)
 
     // Verify results
-    Assert.assertEquals(2, result.size)
+    assertEquals(2, result.size)
 
     // Verify track indices are correct
     val track1 = result[0]
     val track2 = result[1]
-    Assert.assertEquals(0L, track1.groupIndex)
-    Assert.assertEquals(0L, track1.trackIndex)
-    Assert.assertEquals(0L, track2.groupIndex)
-    Assert.assertEquals(1L, track2.trackIndex)
+    assertEquals(0L, track1.groupIndex)
+    assertEquals(0L, track1.trackIndex)
+    assertEquals(0L, track2.groupIndex)
+    assertEquals(1L, track2.trackIndex)
     // Tracks have same group but different track indices
-    Assert.assertEquals(track1.groupIndex, track2.groupIndex)
-    Assert.assertNotEquals(track1.trackIndex, track2.trackIndex)
+    assertEquals(track1.groupIndex, track2.groupIndex)
+    assertNotEquals(track1.trackIndex, track2.trackIndex)
 
     videoPlayer.dispose()
   }
@@ -969,7 +972,7 @@ class VideoPlayerTest {
     // Track selector is null by default in mock
     val videoPlayer = createVideoPlayer()
 
-    Assert.assertThrows(IllegalStateException::class.java) { videoPlayer.selectVideoTrack(0, 0) }
+    assertThrows(IllegalStateException::class.java) { videoPlayer.selectVideoTrack(0, 0) }
 
     videoPlayer.dispose()
   }
@@ -988,7 +991,7 @@ class VideoPlayerTest {
     val videoPlayer = createVideoPlayer()
 
     // Test with invalid group index (only 1 group exists at index 0)
-    Assert.assertThrows(IllegalArgumentException::class.java) { videoPlayer.selectVideoTrack(5, 0) }
+    assertThrows(IllegalArgumentException::class.java) { videoPlayer.selectVideoTrack(5, 0) }
 
     videoPlayer.dispose()
   }
@@ -1011,7 +1014,7 @@ class VideoPlayerTest {
     val videoPlayer = createVideoPlayer()
 
     // Test with invalid track index (only 1 track exists at index 0)
-    Assert.assertThrows(IllegalArgumentException::class.java) { videoPlayer.selectVideoTrack(0, 5) }
+    assertThrows(IllegalArgumentException::class.java) { videoPlayer.selectVideoTrack(0, 5) }
 
     videoPlayer.dispose()
   }
@@ -1034,7 +1037,7 @@ class VideoPlayerTest {
     val videoPlayer = createVideoPlayer()
 
     // Test selecting from a non-video group
-    Assert.assertThrows(IllegalArgumentException::class.java) { videoPlayer.selectVideoTrack(0, 0) }
+    assertThrows(IllegalArgumentException::class.java) { videoPlayer.selectVideoTrack(0, 0) }
 
     videoPlayer.dispose()
   }
@@ -1053,9 +1056,7 @@ class VideoPlayerTest {
     val videoPlayer = createVideoPlayer()
 
     // Test with negative group index only (not both -1)
-    Assert.assertThrows(IllegalArgumentException::class.java) {
-      videoPlayer.selectVideoTrack(-1, 0)
-    }
+    assertThrows(IllegalArgumentException::class.java) { videoPlayer.selectVideoTrack(-1, 0) }
 
     videoPlayer.dispose()
   }

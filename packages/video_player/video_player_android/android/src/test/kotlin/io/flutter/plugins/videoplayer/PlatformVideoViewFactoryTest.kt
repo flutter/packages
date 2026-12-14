@@ -9,7 +9,7 @@ import androidx.test.core.app.ApplicationProvider
 import io.flutter.plugins.videoplayer.platformview.PlatformVideoView
 import io.flutter.plugins.videoplayer.platformview.PlatformVideoViewFactory
 import io.flutter.plugins.videoplayer.platformview.PlatformVideoViewFactory.VideoPlayerProvider
-import org.junit.Assert
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
@@ -35,7 +35,7 @@ class PlatformVideoViewFactoryTest {
 
     val view = factory.create(context, 0, args)
 
-    Assert.assertTrue(view is PlatformVideoView)
+    assertTrue(view is PlatformVideoView)
     verify(videoPlayerProvider).getVideoPlayer(playerId)
     verify(videoPlayer).exoPlayer
 

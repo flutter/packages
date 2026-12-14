@@ -8,7 +8,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import io.flutter.plugins.videoplayer.platformview.PlatformViewVideoPlayer
-import org.junit.Assert
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -53,7 +53,7 @@ class PlatformViewVideoPlayerTest {
         .use { mockedBuilder ->
           val player =
               PlatformViewVideoPlayer.create(mockContext, mockEvents, fakeVideoAsset, options)
-          Assert.assertEquals(1, mockedBuilder.constructed().size)
+          assertEquals(1, mockedBuilder.constructed().size)
           val builderMock = mockedBuilder.constructed()[0]
           verify(builderMock).setLoadControl(any())
           player.dispose()

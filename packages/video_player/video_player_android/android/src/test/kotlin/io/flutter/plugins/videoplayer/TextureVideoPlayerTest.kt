@@ -13,7 +13,7 @@ import androidx.media3.common.VideoSize
 import androidx.media3.exoplayer.ExoPlayer
 import io.flutter.plugins.videoplayer.texture.TextureVideoPlayer
 import io.flutter.view.TextureRegistry.SurfaceProducer
-import org.junit.Assert
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -82,7 +82,7 @@ class TextureVideoPlayerTest {
 
     val attributesCaptor = argumentCaptor<AudioAttributes>()
     verify(mockExoPlayer).setAudioAttributes(attributesCaptor.capture(), eq(true))
-    Assert.assertEquals(C.AUDIO_CONTENT_TYPE_MOVIE, attributesCaptor.firstValue.contentType)
+    assertEquals(C.AUDIO_CONTENT_TYPE_MOVIE, attributesCaptor.firstValue.contentType)
 
     videoPlayer.dispose()
   }
@@ -228,7 +228,7 @@ class TextureVideoPlayerTest {
           val player =
               TextureVideoPlayer.create(
                   mockContext, mockEvents, mockProducer, fakeVideoAsset, options)
-          Assert.assertEquals(1, mockedBuilder.constructed().size)
+          assertEquals(1, mockedBuilder.constructed().size)
           val builderMock = mockedBuilder.constructed()[0]
           verify(builderMock).setLoadControl(any())
           player.dispose()
