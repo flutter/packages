@@ -1,0 +1,3 @@
+changelog: |
+  - Shows how to avoid repeated relative navigation from rapid taps.
+version: patch
