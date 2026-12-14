@@ -62,11 +62,12 @@ void main() {
         type: LiveDataSupportedType.cameraState,
         pigeon_binaryMessenger: messenger,
       );
-      _addHostCreatedInstance(liveCameraState);
+      final int identifier = _addHostCreatedInstance(liveCameraState);
       messenger.replies['$channelPrefix.CameraInfo.getCameraState'] = liveCameraState;
 
       final LiveData<CameraState> result = await _createCameraInfo(messenger).getCameraState();
 
+      expect(PigeonInstanceManager.instance.getIdentifier(result), identifier);
       expect(result.type, LiveDataSupportedType.cameraState);
       expect(messenger.sentChannels, <String>['$channelPrefix.CameraInfo.getCameraState']);
     });
@@ -76,11 +77,12 @@ void main() {
         type: LiveDataSupportedType.zoomState,
         pigeon_binaryMessenger: messenger,
       );
-      _addHostCreatedInstance(liveZoomState);
+      final int identifier = _addHostCreatedInstance(liveZoomState);
       messenger.replies['$channelPrefix.CameraInfo.getZoomState'] = liveZoomState;
 
       final LiveData<ZoomState> result = await _createCameraInfo(messenger).getZoomState();
 
+      expect(PigeonInstanceManager.instance.getIdentifier(result), identifier);
       expect(result.type, LiveDataSupportedType.zoomState);
       expect(messenger.sentChannels, <String>['$channelPrefix.CameraInfo.getZoomState']);
     });
@@ -119,10 +121,17 @@ void main() {
         onChanged: (_, _) {},
         pigeon_binaryMessenger: messenger,
       );
+      final int liveDataIdentifier = _addHostCreatedInstance(liveData);
+      final int observerIdentifier = PigeonInstanceManager.instance.addDartCreatedInstance(
+        observer,
+      );
 
       await liveData.observe(observer);
 
       expect(messenger.sentChannels, <String>['$channelPrefix.LiveData.observe']);
+      expect(messenger.sentMessages, <Object?>[
+        <Object?>[liveDataIdentifier, observerIdentifier],
+      ]);
     });
 
     test('getValue returns the value typed with the type argument', () async {
@@ -220,8 +229,12 @@ int _nextHostIdentifier = 65536;
 
 /// Adds [instance] to the default [PigeonInstanceManager] as if it was created
 /// by the native side, so that native replies can refer to it.
-void _addHostCreatedInstance(PigeonInternalProxyApiBaseClass instance) {
-  PigeonInstanceManager.instance.addHostCreatedInstance(instance, _nextHostIdentifier++);
+///
+/// Returns the identifier of [instance].
+int _addHostCreatedInstance(PigeonInternalProxyApiBaseClass instance) {
+  final int identifier = _nextHostIdentifier++;
+  PigeonInstanceManager.instance.addHostCreatedInstance(instance, identifier);
+  return identifier;
 }
 
 ExposureState _createExposureState() {
@@ -241,7 +254,7 @@ CameraInfo _createCameraInfo(BinaryMessenger messenger) {
 }
 
 /// A [BinaryMessenger] that replies to Pigeon host API calls with values from
-/// [replies] and records the channels that messages were sent on.
+/// [replies] and records the messages that were sent.
 class _FakeBinaryMessenger extends BinaryMessenger {
   /// The value to reply with for each channel.
   ///
@@ -252,11 +265,17 @@ class _FakeBinaryMessenger extends BinaryMessenger {
   /// The channels that messages were sent on, in order.
   final List<String> sentChannels = <String>[];
 
-  static const MessageCodec<Object?> _codec = _ProxyApiReplyCodec();
+  /// The decoded messages that were sent, in order.
+  ///
+  /// ProxyApi instances in a message are decoded as their identifiers.
+  final List<Object?> sentMessages = <Object?>[];
+
+  static const MessageCodec<Object?> _codec = _ProxyApiTestCodec();
 
   @override
   Future<ByteData?>? send(String channel, ByteData? message) async {
     sentChannels.add(channel);
+    sentMessages.add(_codec.decodeMessage(message));
     return _codec.encodeMessage(<Object?>[replies[channel]]);
   }
 
@@ -271,13 +290,15 @@ class _FakeBinaryMessenger extends BinaryMessenger {
   ) async {}
 }
 
-/// Encodes replies the way the native side of a Pigeon ProxyApi does.
+/// Encodes and decodes messages the way the native side of a Pigeon ProxyApi
+/// does.
 ///
 /// ProxyApi instances are sent as the marker 128 followed by their identifier
-/// in the [PigeonInstanceManager], which the generated Dart codec decodes back
-/// into the instance.
-class _ProxyApiReplyCodec extends StandardMessageCodec {
-  const _ProxyApiReplyCodec();
+/// in the [PigeonInstanceManager]. When encoding a reply, the generated Dart
+/// codec decodes the identifier back into the instance. When decoding a message
+/// sent by the generated Dart code, this codec returns the identifier.
+class _ProxyApiTestCodec extends StandardMessageCodec {
+  const _ProxyApiTestCodec();
 
   static const int _proxyApiInstanceMarker = 128;
 
@@ -289,5 +310,13 @@ class _ProxyApiReplyCodec extends StandardMessageCodec {
     } else {
       super.writeValue(buffer, value);
     }
+  }
+
+  @override
+  Object? readValueOfType(int type, ReadBuffer buffer) {
+    if (type == _proxyApiInstanceMarker) {
+      return readValue(buffer);
+    }
+    return super.readValueOfType(type, buffer);
   }
 }
