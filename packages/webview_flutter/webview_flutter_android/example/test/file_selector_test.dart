@@ -35,6 +35,30 @@ void main() {
     expect(selector.types.single.mimeTypes, <String>['image/png']);
   });
 
+  test('passes file extensions without leading dots to the picker', () async {
+    await selectFiles(
+      const FileSelectorParams(
+        isCaptureEnabled: false,
+        acceptTypes: <String>['.pdf', '.PNG'],
+        mode: FileSelectorMode.open,
+      ),
+    );
+    expect(selector.types.single.extensions, <String>['pdf', 'png']);
+    expect(selector.types.single.mimeTypes, isEmpty);
+  });
+
+  test('keeps extensions separate from MIME types for multiple selection', () async {
+    await selectFiles(
+      const FileSelectorParams(
+        isCaptureEnabled: false,
+        acceptTypes: <String>['image/*', '', '.pdf', 'text/plain'],
+        mode: FileSelectorMode.openMultiple,
+      ),
+    );
+    expect(selector.types.single.mimeTypes, <String>['image/*', 'text/plain']);
+    expect(selector.types.single.extensions, <String>['pdf']);
+  });
+
   test('returns every selected file in order without filtering an empty accept type', () async {
     selector.files = <XFile>[XFile('/cache/a'), XFile('/cache/b')];
     expect(await selectFiles(multiple), <String>['file:///cache/a', 'file:///cache/b']);

@@ -129,10 +129,19 @@ inputs with the `multiple` attribute. It does not capture new media or save file
 ```dart
 /// Returns the selected file URIs, or an empty list if no files were selected.
 Future<List<String>> selectFiles(FileSelectorParams params) async {
-  final List<String> mimeTypes = params.acceptTypes
-      .where((String type) => type.isNotEmpty)
-      .toList();
-  final types = <XTypeGroup>[if (mimeTypes.isNotEmpty) XTypeGroup(mimeTypes: mimeTypes)];
+  final mimeTypes = <String>[];
+  final extensions = <String>[];
+  for (final String type in params.acceptTypes) {
+    if (type.startsWith('.') && type.length > 1) {
+      extensions.add(type.substring(1).toLowerCase());
+    } else if (type.contains('/')) {
+      mimeTypes.add(type);
+    }
+  }
+  final types = <XTypeGroup>[
+    if (mimeTypes.isNotEmpty || extensions.isNotEmpty)
+      XTypeGroup(mimeTypes: mimeTypes, extensions: extensions),
+  ];
   switch (params.mode) {
     case FileSelectorMode.open:
       final XFile? file = await openFile(acceptedTypeGroups: types);
