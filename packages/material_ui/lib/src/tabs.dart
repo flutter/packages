@@ -1645,7 +1645,11 @@ class _TabInkBorder extends ShapeBorder {
   Path getOuterPath(Rect rect, {TextDirection? textDirection}) {
     final Rect indicator = painter.indicatorRect(rect.size, index);
     final Rect local = indicator.shift(Offset(rect.center.dx - painter.centerOf(index), rect.top));
-    return Path()..addRRect(radius.toRRect(local.intersect(rect)));
+    final Rect intersection = local.intersect(rect);
+    if (intersection.isEmpty) {
+      return Path();
+    }
+    return Path()..addRRect(radius.toRRect(intersection));
   }
 
   @override
