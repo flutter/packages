@@ -1,3 +1,8 @@
+## 31.0.0
+
+* **Breaking Change** [swift] Adds Swift strict concurrency annotations to platform-channel-based APIs by default.
+  * Set `SwiftOptions.strictConcurrency` to `false` (or pass `--no-swift_strict_concurrency`) to opt out.
+
 ## 30.0.4
 
 * Stops silently skipping `jnigen` when `ANDROID_HOME` / `ANDROID_SDK_ROOT` or `JAVA_HOME` are unset, and surfaces `jnigen` errors and troubleshooting hints on `stderr` without aborting remaining generation steps.

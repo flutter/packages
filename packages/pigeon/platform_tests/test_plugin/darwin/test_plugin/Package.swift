@@ -1,4 +1,4 @@
-// swift-tools-version: 5.9
+// swift-tools-version: 6.0
 // The swift-tools-version declares the minimum version of Swift required to build this package.
 
 // Copyright 2013 The Flutter Authors
@@ -33,6 +33,7 @@ let package = Package(
         .product(name: "FlutterFramework", package: "FlutterFramework"),
       ]
     ),
-  ]
+  ],
   // #enddocregion swiftpm-package
+  swiftLanguageModes: [.v6]
 )

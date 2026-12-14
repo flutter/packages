@@ -7,9 +7,9 @@
 import Foundation
 
 #if os(iOS)
-  import Flutter
+  @preconcurrency import Flutter
 #elseif os(macOS)
-  import FlutterMacOS
+  @preconcurrency import FlutterMacOS
 #else
   #error("Unsupported platform.")
 #endif
@@ -21,27 +21,27 @@ public let aBoolConstant: Bool = true
 
 /// Error class for passing custom error details to Dart side.
 final class PigeonError: Error {
-  let code: String
-  let message: String?
-  let details: Sendable?
+  nonisolated let code: String
+  nonisolated let message: String?
+  nonisolated let details: Sendable?
 
-  init(code: String, message: String?, details: Sendable?) {
+  nonisolated init(code: String, message: String?, details: Sendable?) {
     self.code = code
     self.message = message
     self.details = details
   }
 
-  var localizedDescription: String {
+  nonisolated var localizedDescription: String {
     return
       "PigeonError(code: \(code), message: \(message ?? "<nil>"), details: \(details ?? "<nil>"))"
   }
 }
 
-private func wrapResult(_ result: Any?) -> [Any?] {
+private nonisolated func wrapResult(_ result: Any?) -> [Any?] {
   return [result]
 }
 
-private func wrapError(_ error: Any) -> [Any?] {
+private nonisolated func wrapError(_ error: Any) -> [Any?] {
   if let pigeonError = error as? PigeonError {
     return [
       pigeonError.code,
@@ -63,6 +63,22 @@ private func wrapError(_ error: Any) -> [Any?] {
   ]
 }
 
+/// Allows a `FlutterReply` to be captured by a `Task` or a `@Sendable` closure.
+///
+/// `FlutterReply` isn't annotated as `Sendable`, but Flutter documents that it
+/// can be invoked from any thread.
+private struct PigeonInternalSendableReply: @unchecked Sendable {
+  nonisolated(unsafe) let reply: FlutterReply
+
+  nonisolated init(_ reply: @escaping FlutterReply) {
+    self.reply = reply
+  }
+
+  nonisolated func callAsFunction(_ result: Any?) {
+    reply(result)
+  }
+}
+
 private func createConnectionError(withChannelName channelName: String) -> PigeonError {
   return PigeonError(
     code: "channel-error", message: "Unable to establish connection on channel: '\(channelName)'.",
@@ -70,7 +86,7 @@ private func createConnectionError(withChannelName channelName: String) -> Pigeo
 }
 
 enum MessagesPigeonInternal {
-  static func isNullish(_ value: Any?) -> Bool {
+  nonisolated static func isNullish(_ value: Any?) -> Bool {
     guard let innerValue = value else {
       return true
     }
@@ -81,11 +97,11 @@ enum MessagesPigeonInternal {
 
     return innerValue is NSNull
   }
-  static func doubleEquals(_ lhs: Double, _ rhs: Double) -> Bool {
+  nonisolated static func doubleEquals(_ lhs: Double, _ rhs: Double) -> Bool {
     return (lhs.isNaN && rhs.isNaN) || lhs == rhs
   }
 
-  static func doubleHash(_ value: Double, _ hasher: inout Hasher) {
+  nonisolated static func doubleHash(_ value: Double, _ hasher: inout Hasher) {
     if value.isNaN {
       hasher.combine(0x7FF8_0000_0000_0000)
     } else {
@@ -94,7 +110,7 @@ enum MessagesPigeonInternal {
     }
   }
 
-  static func deepEquals(_ lhs: Any?, _ rhs: Any?) -> Bool {
+  nonisolated static func deepEquals(_ lhs: Any?, _ rhs: Any?) -> Bool {
     let cleanLhs = nilOrValue(lhs) as Any?
     let cleanRhs = nilOrValue(rhs) as Any?
     switch (cleanLhs, cleanRhs) {
@@ -157,7 +173,7 @@ enum MessagesPigeonInternal {
     }
   }
 
-  static func deepHash(value: Any?, hasher: inout Hasher) {
+  nonisolated static func deepHash(value: Any?, hasher: inout Hasher) {
     let cleanValue = nilOrValue(value) as Any?
     if let cleanValue = cleanValue {
       if let doubleValue = cleanValue as? Double {
@@ -192,7 +208,7 @@ enum MessagesPigeonInternal {
 
 }
 
-private func nilOrValue<T>(_ value: Any?) -> T? {
+private nonisolated func nilOrValue<T>(_ value: Any?) -> T? {
   if value is NSNull { return nil }
   return value as! T?
 }
@@ -202,15 +218,27 @@ enum Code: Int, CaseIterable {
   case two = 1
 }
 
-/// Generated class from Pigeon that represents data sent in messages.
-struct MessageData: Hashable, CustomStringConvertible {
-  var name: String? = nil
-  var messageDescription: String? = nil
-  var code: Code
-  var data: [String: String]
+#if compiler(>=6.2)
+  /// Generated class from Pigeon that represents data sent in messages.
+  nonisolated struct MessageData: Hashable, CustomStringConvertible {
+    var name: String? = nil
+    var messageDescription: String? = nil
+    var code: Code
+    var data: [String: String]
+  }
+#else
+  /// Generated class from Pigeon that represents data sent in messages.
+  struct MessageData: Hashable, CustomStringConvertible {
+    var name: String? = nil
+    var messageDescription: String? = nil
+    var code: Code
+    var data: [String: String]
+  }
+#endif
 
+extension MessageData {
   // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> MessageData? {
+  nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> MessageData? {
     let name: String? = nilOrValue(pigeonVar_list[0])
     let messageDescription: String? = nilOrValue(pigeonVar_list[1])
     let code = pigeonVar_list[2] as! Code
@@ -223,7 +251,7 @@ struct MessageData: Hashable, CustomStringConvertible {
       data: data
     )
   }
-  func toList() -> [Any?] {
+  nonisolated func toList() -> [Any?] {
     return [
       name,
       messageDescription,
@@ -231,7 +259,7 @@ struct MessageData: Hashable, CustomStringConvertible {
       data,
     ]
   }
-  static func == (lhs: MessageData, rhs: MessageData) -> Bool {
+  nonisolated static func == (lhs: MessageData, rhs: MessageData) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
@@ -241,7 +269,7 @@ struct MessageData: Hashable, CustomStringConvertible {
       && MessagesPigeonInternal.deepEquals(lhs.data, rhs.data)
   }
 
-  func hash(into hasher: inout Hasher) {
+  nonisolated func hash(into hasher: inout Hasher) {
     hasher.combine("MessageData")
     MessagesPigeonInternal.deepHash(value: name, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: messageDescription, hasher: &hasher)
@@ -249,14 +277,20 @@ struct MessageData: Hashable, CustomStringConvertible {
     MessagesPigeonInternal.deepHash(value: data, hasher: &hasher)
   }
 
-  public var description: String {
+  public nonisolated var description: String {
     return
       "MessageData(name: \(String(describing: name)), messageDescription: \(String(describing: messageDescription)), code: \(String(describing: code)), data: \(String(describing: data)))"
   }
 }
 
-private class MessagesPigeonCodecReader: FlutterStandardReader {
-  override func readValue(ofType type: UInt8) -> Any? {
+#if compiler(>=6.2)
+  private nonisolated class MessagesPigeonCodecReader: FlutterStandardReader {}
+#else
+  private class MessagesPigeonCodecReader: FlutterStandardReader {}
+#endif
+
+extension MessagesPigeonCodecReader {
+  nonisolated override func readValue(ofType type: UInt8) -> Any? {
     switch type {
     case 129:
       let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
@@ -272,8 +306,14 @@ private class MessagesPigeonCodecReader: FlutterStandardReader {
   }
 }
 
-private class MessagesPigeonCodecWriter: FlutterStandardWriter {
-  override func writeValue(_ value: Any) {
+#if compiler(>=6.2)
+  private nonisolated class MessagesPigeonCodecWriter: FlutterStandardWriter {}
+#else
+  private class MessagesPigeonCodecWriter: FlutterStandardWriter {}
+#endif
+
+extension MessagesPigeonCodecWriter {
+  nonisolated override func writeValue(_ value: Any) {
     if let value = value as? Code {
       super.writeByte(129)
       super.writeValue(value.rawValue)
@@ -287,31 +327,39 @@ private class MessagesPigeonCodecWriter: FlutterStandardWriter {
 }
 
 private class MessagesPigeonCodecReaderWriter: FlutterStandardReaderWriter {
-  override func reader(with data: Data) -> FlutterStandardReader {
+  nonisolated override init() {
+    super.init()
+  }
+
+  nonisolated override func reader(with data: Data) -> FlutterStandardReader {
     return MessagesPigeonCodecReader(data: data)
   }
 
-  override func writer(with data: NSMutableData) -> FlutterStandardWriter {
+  nonisolated override func writer(with data: NSMutableData) -> FlutterStandardWriter {
     return MessagesPigeonCodecWriter(data: data)
   }
 }
 
 class MessagesPigeonCodec: FlutterStandardMessageCodec, @unchecked Sendable {
   static let shared = MessagesPigeonCodec(readerWriter: MessagesPigeonCodecReaderWriter())
+
+  nonisolated override init() {
+    super.init()
+  }
 }
 
 /// Generated protocol from Pigeon that represents a handler of messages from Flutter.
 protocol ExampleHostApi {
-  func getHostLanguage() throws -> String
-  func add(_ a: Int64, to b: Int64) throws -> Int64
-  func sendMessage(message: MessageData) async throws -> Bool
+  @MainActor func getHostLanguage() throws -> String
+  @MainActor func add(_ a: Int64, to b: Int64) throws -> Int64
+  @MainActor func sendMessage(message: MessageData) async throws -> Bool
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
 class ExampleHostApiSetup {
   static var codec: FlutterStandardMessageCodec { MessagesPigeonCodec.shared }
   /// Sets up an instance of `ExampleHostApi` to handle messages through the `binaryMessenger`.
-  static func setUp(
+  @MainActor static func setUp(
     binaryMessenger: FlutterBinaryMessenger, api: ExampleHostApi?, messageChannelSuffix: String = ""
   ) {
     let channelSuffix = messageChannelSuffix.count > 0 ? ".\(messageChannelSuffix)" : ""
@@ -320,7 +368,7 @@ class ExampleHostApiSetup {
         "dev.flutter.pigeon.pigeon_example_package.ExampleHostApi.getHostLanguage\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      getHostLanguageChannel.setMessageHandler { _, reply in
+      @MainActor func handler(_: Any?, reply: @escaping FlutterReply) {
         do {
           let result = try api.getHostLanguage()
           reply(wrapResult(result))
@@ -328,6 +376,7 @@ class ExampleHostApiSetup {
           reply(wrapError(error))
         }
       }
+      getHostLanguageChannel.setMessageHandler(handler)
     } else {
       getHostLanguageChannel.setMessageHandler(nil)
     }
@@ -335,7 +384,7 @@ class ExampleHostApiSetup {
       name: "dev.flutter.pigeon.pigeon_example_package.ExampleHostApi.add\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      addChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
         let args = message as! [Any?]
         let aArg = args[0] as! Int64
         let bArg = args[1] as! Int64
@@ -346,6 +395,7 @@ class ExampleHostApiSetup {
           reply(wrapError(error))
         }
       }
+      addChannel.setMessageHandler(handler)
     } else {
       addChannel.setMessageHandler(nil)
     }
@@ -353,7 +403,8 @@ class ExampleHostApiSetup {
       name: "dev.flutter.pigeon.pigeon_example_package.ExampleHostApi.sendMessage\(channelSuffix)",
       binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      sendMessageChannel.setMessageHandler { message, reply in
+      @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
+        let reply = PigeonInternalSendableReply(reply)
         let args = message as! [Any?]
         let messageArg = args[0] as! MessageData
         Task { @MainActor in
@@ -365,6 +416,7 @@ class ExampleHostApiSetup {
           }
         }
       }
+      sendMessageChannel.setMessageHandler(handler)
     } else {
       sendMessageChannel.setMessageHandler(nil)
     }
@@ -375,7 +427,7 @@ class ExampleHostApiSetup {
 protocol MessageFlutterApiProtocol {
   @MainActor func flutterMethod(aString aStringArg: String?) async throws -> String
 }
-class MessageFlutterApi: MessageFlutterApiProtocol {
+class MessageFlutterApi: MessageFlutterApiProtocol, @unchecked Sendable {
   private let binaryMessenger: FlutterBinaryMessenger
   private let messageChannelSuffix: String
   init(binaryMessenger: FlutterBinaryMessenger, messageChannelSuffix: String = "") {
@@ -391,24 +443,27 @@ class MessageFlutterApi: MessageFlutterApiProtocol {
         "dev.flutter.pigeon.pigeon_example_package.MessageFlutterApi.flutterMethod\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([aStringArg] as [Any?]) { response in
-        guard let listResponse = response as? [Any?] else {
-          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
-          return
-        }
-        if listResponse.count > 1 {
-          let code: String = listResponse[0] as! String
-          let message: String? = nilOrValue(listResponse[1])
-          let details: String? = nilOrValue(listResponse[2])
-          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
-        } else if MessagesPigeonInternal.isNullish(listResponse[0]) {
-          continuation.resume(
-            throwing: PigeonError(
-              code: "null-error",
-              message: "Flutter api returned null value for non-null return value.", details: ""))
-        } else {
-          let result = listResponse[0] as! String
-          continuation.resume(returning: result)
+      channel.sendMessage([aStringArg] as [Any?]) { (response: any Sendable) in
+        MainActor.assumeIsolated {
+          guard let listResponse = response as? [Any?] else {
+            continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+            return
+          }
+          if listResponse.count > 1 {
+            let code: String = listResponse[0] as! String
+            let message: String? = nilOrValue(listResponse[1])
+            let details: String? = nilOrValue(listResponse[2])
+            continuation.resume(
+              throwing: PigeonError(code: code, message: message, details: details))
+          } else if MessagesPigeonInternal.isNullish(listResponse[0]) {
+            continuation.resume(
+              throwing: PigeonError(
+                code: "null-error",
+                message: "Flutter api returned null value for non-null return value.", details: ""))
+          } else {
+            let result = listResponse[0] as! String
+            continuation.resume(returning: result)
+          }
         }
       }
     }

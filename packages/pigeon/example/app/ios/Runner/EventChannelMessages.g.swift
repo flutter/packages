@@ -7,15 +7,15 @@
 import Foundation
 
 #if os(iOS)
-  import Flutter
+  @preconcurrency import Flutter
 #elseif os(macOS)
-  import FlutterMacOS
+  @preconcurrency import FlutterMacOS
 #else
   #error("Unsupported platform.")
 #endif
 
 enum EventChannelMessagesPigeonInternal {
-  static func isNullish(_ value: Any?) -> Bool {
+  nonisolated static func isNullish(_ value: Any?) -> Bool {
     guard let innerValue = value else {
       return true
     }
@@ -26,11 +26,11 @@ enum EventChannelMessagesPigeonInternal {
 
     return innerValue is NSNull
   }
-  static func doubleEquals(_ lhs: Double, _ rhs: Double) -> Bool {
+  nonisolated static func doubleEquals(_ lhs: Double, _ rhs: Double) -> Bool {
     return (lhs.isNaN && rhs.isNaN) || lhs == rhs
   }
 
-  static func doubleHash(_ value: Double, _ hasher: inout Hasher) {
+  nonisolated static func doubleHash(_ value: Double, _ hasher: inout Hasher) {
     if value.isNaN {
       hasher.combine(0x7FF8_0000_0000_0000)
     } else {
@@ -39,7 +39,7 @@ enum EventChannelMessagesPigeonInternal {
     }
   }
 
-  static func deepEquals(_ lhs: Any?, _ rhs: Any?) -> Bool {
+  nonisolated static func deepEquals(_ lhs: Any?, _ rhs: Any?) -> Bool {
     let cleanLhs = nilOrValue(lhs) as Any?
     let cleanRhs = nilOrValue(rhs) as Any?
     switch (cleanLhs, cleanRhs) {
@@ -102,7 +102,7 @@ enum EventChannelMessagesPigeonInternal {
     }
   }
 
-  static func deepHash(value: Any?, hasher: inout Hasher) {
+  nonisolated static func deepHash(value: Any?, hasher: inout Hasher) {
     let cleanValue = nilOrValue(value) as Any?
     if let cleanValue = cleanValue {
       if let doubleValue = cleanValue as? Double {
@@ -137,87 +137,117 @@ enum EventChannelMessagesPigeonInternal {
 
 }
 
-private func nilOrValue<T>(_ value: Any?) -> T? {
+private nonisolated func nilOrValue<T>(_ value: Any?) -> T? {
   if value is NSNull { return nil }
   return value as! T?
 }
 
-/// Generated class from Pigeon that represents data sent in messages.
-/// This protocol should not be extended by any user class outside of the generated file.
-protocol PlatformEvent {
+#if compiler(>=6.2)
+  /// Generated class from Pigeon that represents data sent in messages.
+  /// This protocol should not be extended by any user class outside of the generated file.
+  nonisolated protocol PlatformEvent {
+  }
+#else
+  /// Generated class from Pigeon that represents data sent in messages.
+  /// This protocol should not be extended by any user class outside of the generated file.
+  protocol PlatformEvent {
+  }
+#endif
 
-}
+#if compiler(>=6.2)
+  /// Generated class from Pigeon that represents data sent in messages.
+  nonisolated struct IntEvent: PlatformEvent, Hashable, CustomStringConvertible {
+    var data: Int64
+  }
+#else
+  /// Generated class from Pigeon that represents data sent in messages.
+  struct IntEvent: PlatformEvent, Hashable, CustomStringConvertible {
+    var data: Int64
+  }
+#endif
 
-/// Generated class from Pigeon that represents data sent in messages.
-struct IntEvent: PlatformEvent, Hashable, CustomStringConvertible {
-  var data: Int64
-
+extension IntEvent {
   // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> IntEvent? {
+  nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> IntEvent? {
     let data = pigeonVar_list[0] as! Int64
 
     return IntEvent(
       data: data
     )
   }
-  func toList() -> [Any?] {
+  nonisolated func toList() -> [Any?] {
     return [
       data
     ]
   }
-  static func == (lhs: IntEvent, rhs: IntEvent) -> Bool {
+  nonisolated static func == (lhs: IntEvent, rhs: IntEvent) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
     return EventChannelMessagesPigeonInternal.deepEquals(lhs.data, rhs.data)
   }
 
-  func hash(into hasher: inout Hasher) {
+  nonisolated func hash(into hasher: inout Hasher) {
     hasher.combine("IntEvent")
     EventChannelMessagesPigeonInternal.deepHash(value: data, hasher: &hasher)
   }
 
-  public var description: String {
+  public nonisolated var description: String {
     return "IntEvent(data: \(String(describing: data)))"
   }
 }
 
-/// Generated class from Pigeon that represents data sent in messages.
-struct StringEvent: PlatformEvent, Hashable, CustomStringConvertible {
-  var data: String
+#if compiler(>=6.2)
+  /// Generated class from Pigeon that represents data sent in messages.
+  nonisolated struct StringEvent: PlatformEvent, Hashable, CustomStringConvertible {
+    var data: String
+  }
+#else
+  /// Generated class from Pigeon that represents data sent in messages.
+  struct StringEvent: PlatformEvent, Hashable, CustomStringConvertible {
+    var data: String
+  }
+#endif
 
+extension StringEvent {
   // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> StringEvent? {
+  nonisolated static func fromList(_ pigeonVar_list: [Any?]) -> StringEvent? {
     let data = pigeonVar_list[0] as! String
 
     return StringEvent(
       data: data
     )
   }
-  func toList() -> [Any?] {
+  nonisolated func toList() -> [Any?] {
     return [
       data
     ]
   }
-  static func == (lhs: StringEvent, rhs: StringEvent) -> Bool {
+  nonisolated static func == (lhs: StringEvent, rhs: StringEvent) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
     return EventChannelMessagesPigeonInternal.deepEquals(lhs.data, rhs.data)
   }
 
-  func hash(into hasher: inout Hasher) {
+  nonisolated func hash(into hasher: inout Hasher) {
     hasher.combine("StringEvent")
     EventChannelMessagesPigeonInternal.deepHash(value: data, hasher: &hasher)
   }
 
-  public var description: String {
+  public nonisolated var description: String {
     return "StringEvent(data: \(String(describing: data)))"
   }
 }
 
-private class EventChannelMessagesPigeonCodecReader: FlutterStandardReader {
-  override func readValue(ofType type: UInt8) -> Any? {
+#if compiler(>=6.2)
+  private nonisolated class EventChannelMessagesPigeonCodecReader: FlutterStandardReader {}
+#else
+  private class EventChannelMessagesPigeonCodecReader: FlutterStandardReader {}
+#endif
+
+extension EventChannelMessagesPigeonCodecReader {
+  nonisolated override func readValue(ofType type: UInt8) -> Any? {
     switch type {
     case 129:
       return IntEvent.fromList(self.readValue() as! [Any?])
@@ -229,8 +259,14 @@ private class EventChannelMessagesPigeonCodecReader: FlutterStandardReader {
   }
 }
 
-private class EventChannelMessagesPigeonCodecWriter: FlutterStandardWriter {
-  override func writeValue(_ value: Any) {
+#if compiler(>=6.2)
+  private nonisolated class EventChannelMessagesPigeonCodecWriter: FlutterStandardWriter {}
+#else
+  private class EventChannelMessagesPigeonCodecWriter: FlutterStandardWriter {}
+#endif
+
+extension EventChannelMessagesPigeonCodecWriter {
+  nonisolated override func writeValue(_ value: Any) {
     if let value = value as? IntEvent {
       super.writeByte(129)
       super.writeValue(value.toList())
@@ -244,11 +280,15 @@ private class EventChannelMessagesPigeonCodecWriter: FlutterStandardWriter {
 }
 
 private class EventChannelMessagesPigeonCodecReaderWriter: FlutterStandardReaderWriter {
-  override func reader(with data: Data) -> FlutterStandardReader {
+  nonisolated override init() {
+    super.init()
+  }
+
+  nonisolated override func reader(with data: Data) -> FlutterStandardReader {
     return EventChannelMessagesPigeonCodecReader(data: data)
   }
 
-  override func writer(with data: NSMutableData) -> FlutterStandardWriter {
+  nonisolated override func writer(with data: NSMutableData) -> FlutterStandardWriter {
     return EventChannelMessagesPigeonCodecWriter(data: data)
   }
 }
@@ -256,39 +296,77 @@ private class EventChannelMessagesPigeonCodecReaderWriter: FlutterStandardReader
 class EventChannelMessagesPigeonCodec: FlutterStandardMessageCodec, @unchecked Sendable {
   static let shared = EventChannelMessagesPigeonCodec(
     readerWriter: EventChannelMessagesPigeonCodecReaderWriter())
+
+  nonisolated override init() {
+    super.init()
+  }
 }
 
-var eventChannelMessagesPigeonMethodCodec = FlutterStandardMethodCodec(
+let eventChannelMessagesPigeonMethodCodec = FlutterStandardMethodCodec(
   readerWriter: EventChannelMessagesPigeonCodecReaderWriter())
 
-private class PigeonStreamHandler<ReturnType>: NSObject, FlutterStreamHandler {
-  private let wrapper: PigeonEventChannelWrapper<ReturnType>
-  private var pigeonSink: PigeonEventSink<ReturnType>? = nil
+#if compiler(>=6.0)
+  @MainActor
+  private class PigeonStreamHandler<ReturnType>: NSObject, @preconcurrency FlutterStreamHandler {
+    private let wrapper: PigeonEventChannelWrapper<ReturnType>
+    private var pigeonSink: PigeonEventSink<ReturnType>? = nil
 
-  init(wrapper: PigeonEventChannelWrapper<ReturnType>) {
-    self.wrapper = wrapper
+    init(wrapper: PigeonEventChannelWrapper<ReturnType>) {
+      self.wrapper = wrapper
+    }
+
+    func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink)
+      -> FlutterError?
+    {
+      pigeonSink = PigeonEventSink<ReturnType>(events)
+      wrapper.onListen(withArguments: arguments, sink: pigeonSink!)
+      return nil
+    }
+
+    func onCancel(withArguments arguments: Any?) -> FlutterError? {
+      pigeonSink = nil
+      wrapper.onCancel(withArguments: arguments)
+      return nil
+    }
   }
+#else
+  @MainActor
+  private class PigeonStreamHandler<ReturnType>: NSObject, FlutterStreamHandler {
+    private let wrapper: PigeonEventChannelWrapper<ReturnType>
+    private var pigeonSink: PigeonEventSink<ReturnType>? = nil
 
-  func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink)
-    -> FlutterError?
-  {
-    pigeonSink = PigeonEventSink<ReturnType>(events)
-    wrapper.onListen(withArguments: arguments, sink: pigeonSink!)
-    return nil
+    init(wrapper: PigeonEventChannelWrapper<ReturnType>) {
+      self.wrapper = wrapper
+    }
+
+    func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink)
+      -> FlutterError?
+    {
+      pigeonSink = PigeonEventSink<ReturnType>(events)
+      wrapper.onListen(withArguments: arguments, sink: pigeonSink!)
+      return nil
+    }
+
+    func onCancel(withArguments arguments: Any?) -> FlutterError? {
+      pigeonSink = nil
+      wrapper.onCancel(withArguments: arguments)
+      return nil
+    }
   }
+#endif
 
-  func onCancel(withArguments arguments: Any?) -> FlutterError? {
-    pigeonSink = nil
-    wrapper.onCancel(withArguments: arguments)
-    return nil
-  }
-}
-
+@MainActor
 class PigeonEventChannelWrapper<ReturnType> {
+  // Workaround for https://github.com/swiftlang/swift/issues/84644: without an
+  // explicit initializer, `-default-isolation MainActor` synthesizes a
+  // `nonisolated` `init()` on this generic base class that clashes with the
+  // `@MainActor` `init()` synthesized on subclasses.
+  init() {}
   func onListen(withArguments arguments: Any?, sink: PigeonEventSink<ReturnType>) {}
   func onCancel(withArguments arguments: Any?) {}
 }
 
+@MainActor
 class PigeonEventSink<ReturnType> {
   private let sink: FlutterEventSink
 
@@ -311,6 +389,7 @@ class PigeonEventSink<ReturnType> {
 }
 
 /// A typed channel for communicating with the Flutter application using asynchronous event streams.
+@MainActor
 class StreamEventsEventChannel {
   private let channel: FlutterEventChannel
 
@@ -332,6 +411,7 @@ class StreamEventsEventChannel {
   }
 }
 
+@MainActor
 class StreamEventsStreamHandler: PigeonEventChannelWrapper<PlatformEvent> {
   /// Creates and returns a new event channel that calls the provided stream handler.
   ///

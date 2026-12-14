@@ -36,7 +36,7 @@ import Foundation
 @objc class NativeInteropExampleNumberWrapper: NSObject, NSCopying {
   @objc required init(
     number: NSNumber,
-    type: Int,
+    type: Int
   ) {
     self.number = number
     self.type = type
@@ -210,8 +210,9 @@ private enum PigeonEngineKeys {
   static let noKey: Int64 = Int64.min
   /// Guards the key caches. Recursive because `key(for:)` calls `key(messenger:)`.
   private static let lock = NSRecursiveLock()
-  private static let syntheticKeys = NSMapTable<AnyObject, NSNumber>.weakToStrongObjects()
-  private static var nextSyntheticKey: Int64 = -1
+  private nonisolated(unsafe) static let syntheticKeys = NSMapTable<AnyObject, NSNumber>
+    .weakToStrongObjects()
+  private nonisolated(unsafe) static var nextSyntheticKey: Int64 = -1
 
   /// Returns the key previously assigned to `messenger`, or assigns and returns a new synthetic
   /// key for `messenger`.
@@ -230,7 +231,8 @@ private enum PigeonEngineKeys {
   #if canImport(Flutter) || canImport(FlutterMacOS)
     /// Keys already computed for each registrar, so `unregister` during engine teardown reuses the
     /// key from registration even after the registrar's engine and messenger are gone.
-    private static let registrarKeys = NSMapTable<AnyObject, NSNumber>.weakToStrongObjects()
+    private nonisolated(unsafe) static let registrarKeys = NSMapTable<AnyObject, NSNumber>
+      .weakToStrongObjects()
 
     /// Returns the key for the engine that owns `registrar`, or `noKey` if it can't be determined.
     static func key(for registrar: FlutterPluginRegistrar) -> Int64 {
@@ -1002,7 +1004,9 @@ private enum NativeInteropExamplePigeonInteropCodec {
 }
 
 class NativeInteropExampleApiInstanceTracker {
-  static var instancesOfNativeInteropExampleApi = [String: [NativeInteropExampleApiSetup]]()
+  nonisolated(unsafe) static var instancesOfNativeInteropExampleApi = [
+    String: [NativeInteropExampleApiSetup]
+  ]()
   /// Guards the registrations, which Native Interop calls can read from any thread.
   static let lock = NSLock()
 }
