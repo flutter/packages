@@ -93,6 +93,19 @@ final List<Object?> list = <Object?>['Thing 1', 2, true, 3.14, null];
 
 final List<String?> stringList = <String?>['Thing 1', '2', 'true', '3.14', null];
 
+final List<Uint8List?> byteArrayList = <Uint8List?>[
+  Uint8List.fromList(<int>[1, 2, 3]),
+  null,
+  Uint8List(0),
+];
+
+final Map<String?, Uint8List?> byteArrayMap = <String?, Uint8List?>{
+  'bytes': Uint8List.fromList(<int>[4, 5, 6]),
+  'empty': Uint8List(0),
+  'null': null,
+  null: Uint8List.fromList(<int>[7, 8]),
+};
+
 final List<int?> intList = <int?>[1, 2, 3, 4, null];
 
 final List<double?> doubleList = <double?>[1, 2.99999, 3, 3.14, null];
@@ -254,6 +267,10 @@ final NativeInteropAllTypes genericNativeInteropAllTypes = NativeInteropAllTypes
   objectList: nonNullList,
   listList: nonNullListList,
   mapList: nonNullMapList,
+  byteArrayList: <Uint8List>[
+    Uint8List.fromList(<int>[1, 2, 3]),
+    Uint8List(0),
+  ],
   map: nonNullMap,
   stringMap: nonNullStringMap,
   intMap: nonNullIntMap,
@@ -263,6 +280,10 @@ final NativeInteropAllTypes genericNativeInteropAllTypes = NativeInteropAllTypes
   objectMap: nonNullMap,
   listMap: nonNullListMap,
   mapMap: nonNullMapMap,
+  byteArrayMap: <String, Uint8List>{
+    'bytes': Uint8List.fromList(<int>[4, 5, 6]),
+    'empty': Uint8List(0),
+  },
 );
 
 final List<NativeInteropAllTypes?> allTypesClassList = <NativeInteropAllTypes?>[
@@ -297,6 +318,7 @@ final NativeInteropAllNullableTypes genericNativeInteropAllNullableTypes =
       objectList: list,
       listList: listList,
       mapList: mapList,
+      byteArrayList: byteArrayList,
       map: map,
       stringMap: stringMap,
       intMap: intMap,
@@ -304,6 +326,7 @@ final NativeInteropAllNullableTypes genericNativeInteropAllNullableTypes =
       objectMap: map,
       listMap: listMap,
       mapMap: mapMap,
+      byteArrayMap: byteArrayMap,
     );
 
 final List<NativeInteropAllNullableTypes> nonNullNativeInteropAllNullableTypesList =
@@ -368,6 +391,7 @@ final NativeInteropAllNullableTypes recursiveNativeInteropAllNullableTypes =
       objectList: list,
       listList: listList,
       mapList: mapList,
+      byteArrayList: byteArrayList,
       recursiveClassList: allNullableTypesList,
       map: map,
       stringMap: stringMap,
@@ -376,6 +400,7 @@ final NativeInteropAllNullableTypes recursiveNativeInteropAllNullableTypes =
       objectMap: map,
       listMap: listMap,
       mapMap: mapMap,
+      byteArrayMap: byteArrayMap,
       recursiveClassMap: allNullableTypesMap,
     );
 

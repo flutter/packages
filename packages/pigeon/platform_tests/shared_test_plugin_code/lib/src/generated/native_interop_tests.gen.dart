@@ -181,6 +181,7 @@ class NativeInteropAllTypes {
     required this.objectList,
     required this.listList,
     required this.mapList,
+    required this.byteArrayList,
     required this.map,
     required this.stringMap,
     required this.intMap,
@@ -188,6 +189,7 @@ class NativeInteropAllTypes {
     required this.objectMap,
     required this.listMap,
     required this.mapMap,
+    required this.byteArrayMap,
   });
 
   bool aBool;
@@ -232,6 +234,8 @@ class NativeInteropAllTypes {
 
   List<Map<Object?, Object?>> mapList;
 
+  List<Uint8List> byteArrayList;
+
   Map<Object?, Object?> map;
 
   Map<String, String> stringMap;
@@ -245,6 +249,8 @@ class NativeInteropAllTypes {
   Map<int, List<Object?>> listMap;
 
   Map<int, Map<Object?, Object?>> mapMap;
+
+  Map<String, Uint8List> byteArrayMap;
 
   List<Object?> _toList() {
     return <Object?>[
@@ -269,6 +275,7 @@ class NativeInteropAllTypes {
       objectList,
       listList,
       mapList,
+      byteArrayList,
       map,
       stringMap,
       intMap,
@@ -276,6 +283,7 @@ class NativeInteropAllTypes {
       objectMap,
       listMap,
       mapMap,
+      byteArrayMap,
     ];
   }
 
@@ -307,14 +315,16 @@ class NativeInteropAllTypes {
       objectList: (result[18]! as List<Object?>).cast<Object>(),
       listList: (result[19]! as List<Object?>).cast<List<Object?>>(),
       mapList: (result[20]! as List<Object?>).cast<Map<Object?, Object?>>(),
-      map: result[21]! as Map<Object?, Object?>,
-      stringMap: (result[22]! as Map<Object?, Object?>).cast<String, String>(),
-      intMap: (result[23]! as Map<Object?, Object?>).cast<int, int>(),
-      enumMap: (result[24]! as Map<Object?, Object?>)
+      byteArrayList: (result[21]! as List<Object?>).cast<Uint8List>(),
+      map: result[22]! as Map<Object?, Object?>,
+      stringMap: (result[23]! as Map<Object?, Object?>).cast<String, String>(),
+      intMap: (result[24]! as Map<Object?, Object?>).cast<int, int>(),
+      enumMap: (result[25]! as Map<Object?, Object?>)
           .cast<NativeInteropAnEnum, NativeInteropAnEnum>(),
-      objectMap: (result[25]! as Map<Object?, Object?>).cast<Object, Object>(),
-      listMap: (result[26]! as Map<Object?, Object?>).cast<int, List<Object?>>(),
-      mapMap: (result[27]! as Map<Object?, Object?>).cast<int, Map<Object?, Object?>>(),
+      objectMap: (result[26]! as Map<Object?, Object?>).cast<Object, Object>(),
+      listMap: (result[27]! as Map<Object?, Object?>).cast<int, List<Object?>>(),
+      mapMap: (result[28]! as Map<Object?, Object?>).cast<int, Map<Object?, Object?>>(),
+      byteArrayMap: (result[29]! as Map<Object?, Object?>).cast<String, Uint8List>(),
     );
   }
 
@@ -348,13 +358,15 @@ class NativeInteropAllTypes {
         _deepEquals(objectList, other.objectList) &&
         _deepEquals(listList, other.listList) &&
         _deepEquals(mapList, other.mapList) &&
+        _deepEquals(byteArrayList, other.byteArrayList) &&
         _deepEquals(map, other.map) &&
         _deepEquals(stringMap, other.stringMap) &&
         _deepEquals(intMap, other.intMap) &&
         _deepEquals(enumMap, other.enumMap) &&
         _deepEquals(objectMap, other.objectMap) &&
         _deepEquals(listMap, other.listMap) &&
-        _deepEquals(mapMap, other.mapMap);
+        _deepEquals(mapMap, other.mapMap) &&
+        _deepEquals(byteArrayMap, other.byteArrayMap);
   }
 
   @override
@@ -363,7 +375,7 @@ class NativeInteropAllTypes {
 
   @override
   String toString() {
-    return 'NativeInteropAllTypes(aBool: $aBool, anInt: $anInt, anInt64: $anInt64, aDouble: $aDouble, aByteArray: $aByteArray, a4ByteArray: $a4ByteArray, a8ByteArray: $a8ByteArray, aFloatArray: $aFloatArray, anEnum: $anEnum, anotherEnum: $anotherEnum, aString: $aString, anObject: $anObject, list: $list, stringList: $stringList, intList: $intList, doubleList: $doubleList, boolList: $boolList, enumList: $enumList, objectList: $objectList, listList: $listList, mapList: $mapList, map: $map, stringMap: $stringMap, intMap: $intMap, enumMap: $enumMap, objectMap: $objectMap, listMap: $listMap, mapMap: $mapMap)';
+    return 'NativeInteropAllTypes(aBool: $aBool, anInt: $anInt, anInt64: $anInt64, aDouble: $aDouble, aByteArray: $aByteArray, a4ByteArray: $a4ByteArray, a8ByteArray: $a8ByteArray, aFloatArray: $aFloatArray, anEnum: $anEnum, anotherEnum: $anotherEnum, aString: $aString, anObject: $anObject, list: $list, stringList: $stringList, intList: $intList, doubleList: $doubleList, boolList: $boolList, enumList: $enumList, objectList: $objectList, listList: $listList, mapList: $mapList, byteArrayList: $byteArrayList, map: $map, stringMap: $stringMap, intMap: $intMap, enumMap: $enumMap, objectMap: $objectMap, listMap: $listMap, mapMap: $mapMap, byteArrayMap: $byteArrayMap)';
   }
 }
 
@@ -392,6 +404,7 @@ class NativeInteropAllNullableTypes {
     this.objectList,
     this.listList,
     this.mapList,
+    this.byteArrayList,
     this.recursiveClassList,
     this.map,
     this.stringMap,
@@ -400,6 +413,7 @@ class NativeInteropAllNullableTypes {
     this.objectMap,
     this.listMap,
     this.mapMap,
+    this.byteArrayMap,
     this.recursiveClassMap,
   });
 
@@ -447,6 +461,8 @@ class NativeInteropAllNullableTypes {
 
   List<Map<Object?, Object?>?>? mapList;
 
+  List<Uint8List?>? byteArrayList;
+
   List<NativeInteropAllNullableTypes?>? recursiveClassList;
 
   Map<Object?, Object?>? map;
@@ -462,6 +478,8 @@ class NativeInteropAllNullableTypes {
   Map<int?, List<Object?>?>? listMap;
 
   Map<int?, Map<Object?, Object?>?>? mapMap;
+
+  Map<String?, Uint8List?>? byteArrayMap;
 
   Map<int?, NativeInteropAllNullableTypes?>? recursiveClassMap;
 
@@ -489,6 +507,7 @@ class NativeInteropAllNullableTypes {
       objectList,
       listList,
       mapList,
+      byteArrayList,
       recursiveClassList,
       map,
       stringMap,
@@ -497,6 +516,7 @@ class NativeInteropAllNullableTypes {
       objectMap,
       listMap,
       mapMap,
+      byteArrayMap,
       recursiveClassMap,
     ];
   }
@@ -530,16 +550,18 @@ class NativeInteropAllNullableTypes {
       objectList: result[19] as List<Object?>?,
       listList: (result[20] as List<Object?>?)?.cast<List<Object?>?>(),
       mapList: (result[21] as List<Object?>?)?.cast<Map<Object?, Object?>?>(),
-      recursiveClassList: (result[22] as List<Object?>?)?.cast<NativeInteropAllNullableTypes?>(),
-      map: result[23] as Map<Object?, Object?>?,
-      stringMap: (result[24] as Map<Object?, Object?>?)?.cast<String?, String?>(),
-      intMap: (result[25] as Map<Object?, Object?>?)?.cast<int?, int?>(),
-      enumMap: (result[26] as Map<Object?, Object?>?)
+      byteArrayList: (result[22] as List<Object?>?)?.cast<Uint8List?>(),
+      recursiveClassList: (result[23] as List<Object?>?)?.cast<NativeInteropAllNullableTypes?>(),
+      map: result[24] as Map<Object?, Object?>?,
+      stringMap: (result[25] as Map<Object?, Object?>?)?.cast<String?, String?>(),
+      intMap: (result[26] as Map<Object?, Object?>?)?.cast<int?, int?>(),
+      enumMap: (result[27] as Map<Object?, Object?>?)
           ?.cast<NativeInteropAnEnum?, NativeInteropAnEnum?>(),
-      objectMap: result[27] as Map<Object?, Object?>?,
-      listMap: (result[28] as Map<Object?, Object?>?)?.cast<int?, List<Object?>?>(),
-      mapMap: (result[29] as Map<Object?, Object?>?)?.cast<int?, Map<Object?, Object?>?>(),
-      recursiveClassMap: (result[30] as Map<Object?, Object?>?)
+      objectMap: result[28] as Map<Object?, Object?>?,
+      listMap: (result[29] as Map<Object?, Object?>?)?.cast<int?, List<Object?>?>(),
+      mapMap: (result[30] as Map<Object?, Object?>?)?.cast<int?, Map<Object?, Object?>?>(),
+      byteArrayMap: (result[31] as Map<Object?, Object?>?)?.cast<String?, Uint8List?>(),
+      recursiveClassMap: (result[32] as Map<Object?, Object?>?)
           ?.cast<int?, NativeInteropAllNullableTypes?>(),
     );
   }
@@ -575,6 +597,7 @@ class NativeInteropAllNullableTypes {
         _deepEquals(objectList, other.objectList) &&
         _deepEquals(listList, other.listList) &&
         _deepEquals(mapList, other.mapList) &&
+        _deepEquals(byteArrayList, other.byteArrayList) &&
         _deepEquals(recursiveClassList, other.recursiveClassList) &&
         _deepEquals(map, other.map) &&
         _deepEquals(stringMap, other.stringMap) &&
@@ -583,6 +606,7 @@ class NativeInteropAllNullableTypes {
         _deepEquals(objectMap, other.objectMap) &&
         _deepEquals(listMap, other.listMap) &&
         _deepEquals(mapMap, other.mapMap) &&
+        _deepEquals(byteArrayMap, other.byteArrayMap) &&
         _deepEquals(recursiveClassMap, other.recursiveClassMap);
   }
 
@@ -592,7 +616,7 @@ class NativeInteropAllNullableTypes {
 
   @override
   String toString() {
-    return 'NativeInteropAllNullableTypes(aNullableBool: $aNullableBool, aNullableInt: $aNullableInt, aNullableInt64: $aNullableInt64, aNullableDouble: $aNullableDouble, aNullableByteArray: $aNullableByteArray, aNullable4ByteArray: $aNullable4ByteArray, aNullable8ByteArray: $aNullable8ByteArray, aNullableFloatArray: $aNullableFloatArray, aNullableEnum: $aNullableEnum, anotherNullableEnum: $anotherNullableEnum, aNullableString: $aNullableString, aNullableObject: $aNullableObject, allNullableTypes: $allNullableTypes, list: $list, stringList: $stringList, intList: $intList, doubleList: $doubleList, boolList: $boolList, enumList: $enumList, objectList: $objectList, listList: $listList, mapList: $mapList, recursiveClassList: $recursiveClassList, map: $map, stringMap: $stringMap, intMap: $intMap, enumMap: $enumMap, objectMap: $objectMap, listMap: $listMap, mapMap: $mapMap, recursiveClassMap: $recursiveClassMap)';
+    return 'NativeInteropAllNullableTypes(aNullableBool: $aNullableBool, aNullableInt: $aNullableInt, aNullableInt64: $aNullableInt64, aNullableDouble: $aNullableDouble, aNullableByteArray: $aNullableByteArray, aNullable4ByteArray: $aNullable4ByteArray, aNullable8ByteArray: $aNullable8ByteArray, aNullableFloatArray: $aNullableFloatArray, aNullableEnum: $aNullableEnum, anotherNullableEnum: $anotherNullableEnum, aNullableString: $aNullableString, aNullableObject: $aNullableObject, allNullableTypes: $allNullableTypes, list: $list, stringList: $stringList, intList: $intList, doubleList: $doubleList, boolList: $boolList, enumList: $enumList, objectList: $objectList, listList: $listList, mapList: $mapList, byteArrayList: $byteArrayList, recursiveClassList: $recursiveClassList, map: $map, stringMap: $stringMap, intMap: $intMap, enumMap: $enumMap, objectMap: $objectMap, listMap: $listMap, mapMap: $mapMap, byteArrayMap: $byteArrayMap, recursiveClassMap: $recursiveClassMap)';
   }
 }
 

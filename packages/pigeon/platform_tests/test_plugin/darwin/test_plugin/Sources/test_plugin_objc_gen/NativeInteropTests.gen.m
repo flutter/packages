@@ -53,8 +53,8 @@ id objc_retainBlock(id);
   weakSelfBlock = strongSelfBlock;                                                               \
   return strongSelfBlock;
 
-__attribute__((visibility("default"))) __attribute__((used)) Protocol *
-_julz8q_NativeInteropFlutterIntegrationCoreApiBridge(void) {
+__attribute__((visibility("default"))) __attribute__((used))
+Protocol *_julz8q_NativeInteropFlutterIntegrationCoreApiBridge(void) {
   return @protocol(NativeInteropFlutterIntegrationCoreApiBridge);
 }
 
@@ -71,42 +71,42 @@ _julz8q_NativeInteropSealedClassFlutterApiBridge(void) {
 typedef id (^_ProtocolTrampoline)(void *sel, id arg1, id arg2);
 __attribute__((visibility("default"))) __attribute__((used)) id _julz8q_protocolTrampoline_zi5eed(
     id target, void *sel, id arg1, id arg2) {
-  return ((_ProtocolTrampoline)((id(*)(id, SEL, SEL))objc_msgSend)(
+  return ((_ProtocolTrampoline)((id (*)(id, SEL, SEL))objc_msgSend)(
       target, @selector(getDOBJCDartProtocolMethodForSelector:), sel))(sel, arg1, arg2);
 }
 
 typedef id (^_ProtocolTrampoline_1)(void *sel, id arg1, id arg2, id arg3, id arg4);
 __attribute__((visibility("default"))) __attribute__((used)) id _julz8q_protocolTrampoline_qfyidt(
     id target, void *sel, id arg1, id arg2, id arg3, id arg4) {
-  return ((_ProtocolTrampoline_1)((id(*)(id, SEL, SEL))objc_msgSend)(
+  return ((_ProtocolTrampoline_1)((id (*)(id, SEL, SEL))objc_msgSend)(
       target, @selector(getDOBJCDartProtocolMethodForSelector:), sel))(sel, arg1, arg2, arg3, arg4);
 }
 
 typedef id (^_ProtocolTrampoline_2)(void *sel, id arg1);
 __attribute__((visibility("default"))) __attribute__((used)) id _julz8q_protocolTrampoline_xr62hr(
     id target, void *sel, id arg1) {
-  return ((_ProtocolTrampoline_2)((id(*)(id, SEL, SEL))objc_msgSend)(
+  return ((_ProtocolTrampoline_2)((id (*)(id, SEL, SEL))objc_msgSend)(
       target, @selector(getDOBJCDartProtocolMethodForSelector:), sel))(sel, arg1);
 }
 
 typedef id (^_ProtocolTrampoline_3)(void *sel, int64_t arg1, id arg2);
 __attribute__((visibility("default"))) __attribute__((used)) id _julz8q_protocolTrampoline_1o0u9up(
     id target, void *sel, int64_t arg1, id arg2) {
-  return ((_ProtocolTrampoline_3)((id(*)(id, SEL, SEL))objc_msgSend)(
+  return ((_ProtocolTrampoline_3)((id (*)(id, SEL, SEL))objc_msgSend)(
       target, @selector(getDOBJCDartProtocolMethodForSelector:), sel))(sel, arg1, arg2);
 }
 
 typedef id (^_ProtocolTrampoline_4)(void *sel, BOOL arg1, id arg2);
 __attribute__((visibility("default"))) __attribute__((used)) id _julz8q_protocolTrampoline_1vs8olj(
     id target, void *sel, BOOL arg1, id arg2) {
-  return ((_ProtocolTrampoline_4)((id(*)(id, SEL, SEL))objc_msgSend)(
+  return ((_ProtocolTrampoline_4)((id (*)(id, SEL, SEL))objc_msgSend)(
       target, @selector(getDOBJCDartProtocolMethodForSelector:), sel))(sel, arg1, arg2);
 }
 
 typedef id (^_ProtocolTrampoline_5)(void *sel, double arg1, id arg2);
 __attribute__((visibility("default"))) __attribute__((used)) id _julz8q_protocolTrampoline_nq0aac(
     id target, void *sel, double arg1, id arg2) {
-  return ((_ProtocolTrampoline_5)((id(*)(id, SEL, SEL))objc_msgSend)(
+  return ((_ProtocolTrampoline_5)((id (*)(id, SEL, SEL))objc_msgSend)(
       target, @selector(getDOBJCDartProtocolMethodForSelector:), sel))(sel, arg1, arg2);
 }
 
@@ -269,7 +269,7 @@ _julz8q_wrapBlockingBlock_1aroy1q(int64_t port, DOBJC_Context *ctx,
 typedef void (^_ProtocolTrampoline_6)(void *sel, int64_t arg1, id arg2, id arg3);
 __attribute__((visibility("default"))) __attribute__((used)) void
 _julz8q_protocolTrampoline_1aroy1q(id target, void *sel, int64_t arg1, id arg2, id arg3) {
-  return ((_ProtocolTrampoline_6)((id(*)(id, SEL, SEL))objc_msgSend)(
+  return ((_ProtocolTrampoline_6)((id (*)(id, SEL, SEL))objc_msgSend)(
       target, @selector(getDOBJCDartProtocolMethodForSelector:), sel))(sel, arg1, arg2, arg3);
 }
 
@@ -336,7 +336,7 @@ _julz8q_wrapBlockingBlock_bklti2(int64_t port, DOBJC_Context *ctx,
 typedef void (^_ProtocolTrampoline_7)(void *sel, id arg1, id arg2, id arg3);
 __attribute__((visibility("default"))) __attribute__((used)) void _julz8q_protocolTrampoline_bklti2(
     id target, void *sel, id arg1, id arg2, id arg3) {
-  return ((_ProtocolTrampoline_7)((id(*)(id, SEL, SEL))objc_msgSend)(
+  return ((_ProtocolTrampoline_7)((id (*)(id, SEL, SEL))objc_msgSend)(
       target, @selector(getDOBJCDartProtocolMethodForSelector:), sel))(sel, arg1, arg2, arg3);
 }
 
@@ -395,7 +395,7 @@ _julz8q_wrapBlockingBlock_18v1jvf(int64_t port, DOBJC_Context *ctx,
 typedef void (^_ProtocolTrampoline_8)(void *sel, id arg1);
 __attribute__((visibility("default"))) __attribute__((used)) void
 _julz8q_protocolTrampoline_18v1jvf(id target, void *sel, id arg1) {
-  return ((_ProtocolTrampoline_8)((id(*)(id, SEL, SEL))objc_msgSend)(
+  return ((_ProtocolTrampoline_8)((id (*)(id, SEL, SEL))objc_msgSend)(
       target, @selector(getDOBJCDartProtocolMethodForSelector:), sel))(sel, arg1);
 }
 
@@ -458,7 +458,7 @@ _julz8q_wrapBlockingBlock_jk1ljc(int64_t port, DOBJC_Context *ctx,
 typedef void (^_ProtocolTrampoline_9)(void *sel, id arg1, id arg2);
 __attribute__((visibility("default"))) __attribute__((used)) void _julz8q_protocolTrampoline_jk1ljc(
     id target, void *sel, id arg1, id arg2) {
-  return ((_ProtocolTrampoline_9)((id(*)(id, SEL, SEL))objc_msgSend)(
+  return ((_ProtocolTrampoline_9)((id (*)(id, SEL, SEL))objc_msgSend)(
       target, @selector(getDOBJCDartProtocolMethodForSelector:), sel))(sel, arg1, arg2);
 }
 
@@ -525,7 +525,7 @@ _julz8q_wrapBlockingBlock_ymbgmo(int64_t port, DOBJC_Context *ctx,
 typedef void (^_ProtocolTrampoline_10)(void *sel, BOOL arg1, id arg2, id arg3);
 __attribute__((visibility("default"))) __attribute__((used)) void _julz8q_protocolTrampoline_ymbgmo(
     id target, void *sel, BOOL arg1, id arg2, id arg3) {
-  return ((_ProtocolTrampoline_10)((id(*)(id, SEL, SEL))objc_msgSend)(
+  return ((_ProtocolTrampoline_10)((id (*)(id, SEL, SEL))objc_msgSend)(
       target, @selector(getDOBJCDartProtocolMethodForSelector:), sel))(sel, arg1, arg2, arg3);
 }
 
@@ -592,7 +592,7 @@ _julz8q_wrapBlockingBlock_omyb6r(int64_t port, DOBJC_Context *ctx,
 typedef void (^_ProtocolTrampoline_11)(void *sel, double arg1, id arg2, id arg3);
 __attribute__((visibility("default"))) __attribute__((used)) void _julz8q_protocolTrampoline_omyb6r(
     id target, void *sel, double arg1, id arg2, id arg3) {
-  return ((_ProtocolTrampoline_11)((id(*)(id, SEL, SEL))objc_msgSend)(
+  return ((_ProtocolTrampoline_11)((id (*)(id, SEL, SEL))objc_msgSend)(
       target, @selector(getDOBJCDartProtocolMethodForSelector:), sel))(sel, arg1, arg2, arg3);
 }
 #undef BLOCKING_BLOCK_IMPL

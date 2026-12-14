@@ -2491,5 +2491,137 @@ void main() {
         ),
       );
     });
+
+    for (final NativeInteropTransport transport in NativeInteropTransport.values) {
+      test('useFfi $transport forwards ffiTypedData through List and Map types', () {
+        const listOfBytes = TypeDeclaration(
+          baseName: 'List',
+          isNullable: false,
+          typeArguments: <TypeDeclaration>[
+            TypeDeclaration(baseName: 'Uint8List', isNullable: false),
+          ],
+        );
+        const listOfNullableBytes = TypeDeclaration(
+          baseName: 'List',
+          isNullable: false,
+          typeArguments: <TypeDeclaration>[
+            TypeDeclaration(baseName: 'Uint8List', isNullable: true),
+          ],
+        );
+        const listOfInt32 = TypeDeclaration(
+          baseName: 'List',
+          isNullable: false,
+          typeArguments: <TypeDeclaration>[
+            TypeDeclaration(baseName: 'Int32List', isNullable: false),
+          ],
+        );
+        const listOfInt64 = TypeDeclaration(
+          baseName: 'List',
+          isNullable: false,
+          typeArguments: <TypeDeclaration>[
+            TypeDeclaration(baseName: 'Int64List', isNullable: false),
+          ],
+        );
+        const listOfFloat64 = TypeDeclaration(
+          baseName: 'List',
+          isNullable: false,
+          typeArguments: <TypeDeclaration>[
+            TypeDeclaration(baseName: 'Float64List', isNullable: false),
+          ],
+        );
+        const mapOfNullableBytes = TypeDeclaration(
+          baseName: 'Map',
+          isNullable: false,
+          typeArguments: <TypeDeclaration>[
+            TypeDeclaration(baseName: 'String', isNullable: false),
+            TypeDeclaration(baseName: 'Uint8List', isNullable: true),
+          ],
+        );
+        const nestedListOfBytes = TypeDeclaration(
+          baseName: 'List',
+          isNullable: false,
+          typeArguments: <TypeDeclaration>[listOfBytes],
+        );
+        final payload = Class(
+          name: 'Payload',
+          fields: <NamedType>[
+            NamedType(name: 'bytes', type: listOfBytes),
+            NamedType(name: 'nullableBytes', type: listOfNullableBytes),
+            NamedType(name: 'int32s', type: listOfInt32),
+            NamedType(name: 'int64s', type: listOfInt64),
+            NamedType(name: 'float64s', type: listOfFloat64),
+            NamedType(name: 'byteMap', type: mapOfNullableBytes),
+            NamedType(name: 'nestedBytes', type: nestedListOfBytes),
+          ],
+        );
+        final payloadType = TypeDeclaration(
+          baseName: 'Payload',
+          isNullable: false,
+          associatedClass: payload,
+        );
+        final root = Root(
+          apis: <Api>[
+            AstHostApi(
+              name: 'HostApi',
+              methods: <Method>[
+                Method(
+                  name: 'echoPayload',
+                  location: ApiLocation.host,
+                  parameters: <Parameter>[Parameter(name: 'payload', type: payloadType)],
+                  returnType: payloadType,
+                ),
+                Method(
+                  name: 'echoMap',
+                  location: ApiLocation.host,
+                  parameters: <Parameter>[Parameter(name: 'values', type: mapOfNullableBytes)],
+                  returnType: listOfBytes,
+                ),
+              ],
+            ),
+            AstFlutterApi(
+              name: 'FlutterApi',
+              methods: <Method>[
+                Method(
+                  name: 'sendBytes',
+                  location: ApiLocation.flutter,
+                  parameters: <Parameter>[Parameter(name: 'values', type: listOfBytes)],
+                  returnType: mapOfNullableBytes,
+                ),
+              ],
+            ),
+          ],
+          classes: <Class>[payload],
+          enums: <Enum>[],
+        );
+        final sink = StringBuffer();
+        const SwiftGenerator().generate(
+          InternalSwiftOptions(swiftOut: '', useFfi: true, nativeInteropTransport: transport),
+          root,
+          sink,
+          dartPackageName: DEFAULT_PACKAGE_NAME,
+        );
+        final code = sink.toString();
+        expect(code, isNot(contains('FlutterStandardTypedData')));
+        expect(code, contains('var bytes: [[UInt8]]'));
+        expect(code, contains('var nullableBytes: [[UInt8]?]'));
+        expect(code, contains('var int32s: [[Int32]]'));
+        expect(code, contains('var int64s: [[Int64]]'));
+        expect(code, contains('var float64s: [[Float64]]'));
+        expect(code, contains('var byteMap: [String: [UInt8]?]'));
+        expect(code, contains('var nestedBytes: [[[UInt8]]]'));
+        expect(code, contains('func echoMap(values: [String: [UInt8]?]) throws -> [[UInt8]]'));
+        expect(
+          code,
+          contains('func sendBytes(values valuesArg: [[UInt8]]) throws -> [String: [UInt8]?]'),
+        );
+        if (transport == NativeInteropTransport.hybrid) {
+          expect(code, contains('bytes: read([[UInt8]].self)'));
+          expect(code, contains('byteMap: read([String: [UInt8]?].self)'));
+        } else {
+          expect(code, contains('as! [[UInt8]]'));
+          expect(code, contains('as! [String: [UInt8]?]'));
+        }
+      });
+    }
   });
 }
