@@ -1,3 +1,9 @@
+## 0.7.6+5
+
+* Fixes pictures and videos being captured with the UI orientation instead of
+  the physical device orientation when the UI orientation is locked, such as a
+  landscape photo saved as portrait in a portrait-only app.
+
 ## 0.7.6+4
 
 * Fixes camera preview rotating 90 degrees when recording video while streaming

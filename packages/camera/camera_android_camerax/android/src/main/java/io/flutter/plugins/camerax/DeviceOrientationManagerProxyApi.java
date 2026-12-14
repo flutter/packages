@@ -45,6 +45,11 @@ public class DeviceOrientationManagerProxyApi extends PigeonApiDeviceOrientation
     return pigeonInstance.getDefaultRotation();
   }
 
+  @Override
+  public long getDeviceRotation(@NonNull DeviceOrientationManager pigeonInstance) {
+    return pigeonInstance.getDeviceRotation();
+  }
+
   @NonNull
   @Override
   public String getUiOrientation(@NonNull DeviceOrientationManager pigeonInstance) {

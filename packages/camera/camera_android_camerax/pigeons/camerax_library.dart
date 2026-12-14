@@ -415,6 +415,14 @@ abstract class DeviceOrientationManager {
 
   int getDefaultDisplayRotation();
 
+  /// The rotation of the physical device from its natural orientation, as one
+  /// of the `Surface.ROTATION_*` values, based on the orientation sensor.
+  ///
+  /// Unlike [getDefaultDisplayRotation], this follows the device even when the
+  /// UI orientation is locked. Falls back to the default display rotation when
+  /// the sensor has not reported an orientation yet.
+  int getDeviceRotation();
+
   String getUiOrientation();
 }
 
