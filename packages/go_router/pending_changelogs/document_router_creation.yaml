@@ -1,3 +1,0 @@
-changelog: |
-  - Documents that a `GoRouter` should be created once and not inside `build`.
-version: patch
