@@ -1,0 +1,5 @@
+changelog: |
+  - Adds Material 3 Expressive support to `FloatingActionButton`. Opt in with `FloatingActionButtonThemeData.variant`.
+  - Adds `FloatingActionButtonTheme.variantOf`, which returns the closest non-null `FloatingActionButtonThemeData.variant`, or `StyleVariant.material3` if none is set.
+  - Fixes the default `focusElevation` and `highlightElevation` values in the `FloatingActionButton` documentation.
+version: minor

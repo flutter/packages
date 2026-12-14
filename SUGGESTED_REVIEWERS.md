@@ -32,9 +32,9 @@ reviewed by someone else.
 `file_selector`:
   - **Cross-platform**: @loic-sharma
   - **Android**: @mboetger
-  - **iOS**: @okorohelijah, @vashworth
+  - **iOS**: @louisehsu, @cbracken
   - **Linux**: @robert-ancell
-  - **macOS**: @okorohelijah, @vashworth
+  - **macOS**: @cbracken, @louisehsu
   - **Web**: @mdebbar
   - **Windows**: @flutter/windows-reviewers
 
@@ -65,21 +65,21 @@ reviewed by someone else.
 `google_maps_flutter`:
   - **Cross-platform**: @tarrinneal, @bparrishMines
   - **Android**: @gmackall
-  - **iOS**: @vashworth, @LongCatIsLooong
+  - **iOS**: @LongCatIsLooong, @cbracken
   - **Web**: @mdebbar
 
 `google_sign_in`:
   - **Cross-platform**: @elliette
   - **Android**: @mboetger
-  - **iOS**: @LongCatIsLooong, @okorohelijah
+  - **iOS**: @LongCatIsLooong, @hellohuanlin
   - **Web**: @mdebbar
 
 `image_picker`:
   - **Cross-platform**: @tarrinneal
   - **Android**: @gmackall
-  - **iOS**: @okorohelijah, @vashworth
+  - **iOS**: @hellohuanlin, @louisehsu
   - **Linux**: @robert-ancell
-  - **macOS**: @okorohelijah, @vashworth
+  - **macOS**: @cbracken, @louisehsu
   - **Web**: @mdebbar
   - **Windows**: @flutter/windows-reviewers
 
@@ -104,7 +104,7 @@ reviewed by someone else.
   - @bkonyi
 
 `multicast_dns`:
-  - @vashworth
+  - @Piinks
 
 `mustache_template`:
   - @bkonyi, @parlough
@@ -115,7 +115,7 @@ reviewed by someone else.
 `path_provider`:
   - **Cross-platform**: @pjkammer
   - **Android**: @camsim99
-  - **iOS/macOS**: @cbracken, @okorohelijah
+  - **iOS/macOS**: @cbracken, @hellohuanlin
   - **Linux**: @robert-ancell
   - **Windows**: @flutter/windows-reviewers
 
@@ -156,9 +156,9 @@ reviewed by someone else.
 `url_launcher`:
   - **Cross-platform**: @qunccccccc
   - **Android**: @gmackall
-  - **iOS**: @vashworth, @hellohuanlin
+  - **iOS**: @hellohuanlin, @LongCatIsLooong
   - **Linux**: @robert-ancell
-  - **macOS**: @vashworth, @LongCatIsLooong
+  - **macOS**: @cbracken, @LongCatIsLooong
   - **Windows**: @flutter/windows-reviewers
   - **Web**: @mdebbar
 
