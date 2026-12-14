@@ -464,15 +464,16 @@ class CupertinoNavigationBar extends StatefulWidget implements ObstructingPrefer
   /// causing the child to be clipped or not vertically centered. In that case,
   /// use a smaller [CupertinoButton.padding], or even [EdgeInsets.zero]. The
   /// navigation bar's [padding] already insets the leading widget from the
-  /// start edge of the navigation bar. For example:
+  /// start edge of the navigation bar.
   ///
-  /// ```dart
-  /// CupertinoButton(
-  ///   padding: EdgeInsets.zero,
-  ///   onPressed: () {},
-  ///   child: const Text('Cancel'),
-  /// )
-  /// ```
+  /// <callout-box>
+  ///
+  /// This example shows a [CupertinoButton] with [EdgeInsets.zero] padding as
+  /// the leading widget.
+  ///
+  /// {@example /example/lib/nav_bar/cupertino_navigation_bar.snippet.0.dart#body indent=strip}
+  ///
+  /// </callout-box>
   /// {@endtemplate}
   final Widget? leading;
 
@@ -538,15 +539,16 @@ class CupertinoNavigationBar extends StatefulWidget implements ObstructingPrefer
   /// navigation bar, causing the child to be clipped or not vertically
   /// centered. In that case, use a smaller [CupertinoButton.padding], or even
   /// [EdgeInsets.zero]. The navigation bar's [padding] already insets the
-  /// trailing widget from the end edge of the navigation bar. For example:
+  /// trailing widget from the end edge of the navigation bar.
   ///
-  /// ```dart
-  /// CupertinoButton(
-  ///   padding: EdgeInsets.zero,
-  ///   onPressed: () {},
-  ///   child: const Icon(CupertinoIcons.add),
-  /// )
-  /// ```
+  /// <callout-box>
+  ///
+  /// This example shows a [CupertinoButton] with [EdgeInsets.zero] padding as
+  /// the trailing widget.
+  ///
+  /// {@example /example/lib/nav_bar/cupertino_navigation_bar.snippet.1.dart#body indent=strip}
+  ///
+  /// </callout-box>
   /// {@endtemplate}
   final Widget? trailing;
 

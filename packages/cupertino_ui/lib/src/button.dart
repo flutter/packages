@@ -195,23 +195,16 @@ class CupertinoButton extends StatefulWidget {
   /// case, use a smaller padding, or even [EdgeInsets.zero]. The navigation bar
   /// already insets its [CupertinoNavigationBar.leading] and
   /// [CupertinoNavigationBar.trailing] widgets from its edges; see
-  /// [CupertinoNavigationBar.padding]. For example:
+  /// [CupertinoNavigationBar.padding].
   ///
-  /// ```dart
-  /// CupertinoNavigationBar(
-  ///   leading: CupertinoButton(
-  ///     padding: EdgeInsets.zero,
-  ///     onPressed: () {},
-  ///     child: const Text('Cancel'),
-  ///   ),
-  ///   middle: const Text('Title'),
-  ///   trailing: CupertinoButton(
-  ///     padding: EdgeInsets.zero,
-  ///     onPressed: () {},
-  ///     child: const Icon(CupertinoIcons.add),
-  ///   ),
-  /// )
-  /// ```
+  /// <callout-box>
+  ///
+  /// This example shows [CupertinoButton]s with [EdgeInsets.zero] padding as
+  /// the leading and trailing widgets of a [CupertinoNavigationBar].
+  ///
+  /// {@example /example/lib/button/cupertino_button.snippet.0.dart#body indent=strip}
+  ///
+  /// </callout-box>
   final EdgeInsetsGeometry? padding;
 
   /// The color of the button's background.
