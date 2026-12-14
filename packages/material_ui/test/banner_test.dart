@@ -1158,41 +1158,50 @@ void main() {
     );
   });
 
-  testWidgets('ScaffoldMessenger asserts when showing a MaterialBanner with empty actions', (
-    WidgetTester tester,
-  ) async {
-    // Regression test for https://github.com/flutter/flutter/issues/160365
-    await tester.pumpWidget(const MaterialApp(home: Scaffold()));
+  testWidgets(
+    'ScaffoldMessenger throws a descriptive FlutterError when showing a MaterialBanner with empty actions',
+    (WidgetTester tester) async {
+      // Regression test for https://github.com/flutter/flutter/issues/160365
+      await tester.pumpWidget(const MaterialApp(home: Scaffold()));
 
-    final ScaffoldMessengerState scaffoldMessengerState = tester.state<ScaffoldMessengerState>(
-      find.byType(ScaffoldMessenger),
-    );
-    expect(
-      () {
+      final ScaffoldMessengerState scaffoldMessengerState = tester.state<ScaffoldMessengerState>(
+        find.byType(ScaffoldMessenger),
+      );
+
+      FlutterError? error;
+      try {
         scaffoldMessengerState.showMaterialBanner(
-          const MaterialBanner(content: Text('Banner'), actions: <Widget>[]),
+          const MaterialBanner(content: Text('Banner content'), actions: <Widget>[]),
         );
-      },
-      throwsA(
-        isA<AssertionError>().having(
-          (AssertionError error) => error.toString(),
-          'description',
-          allOf(
-            contains(
-              'ScaffoldMessenger.showMaterialBanner was called with a MaterialBanner '
-              'that has an empty actions list.',
-            ),
-            contains('Add at least one widget to MaterialBanner.actions'),
-          ),
-        ),
-      ),
-    );
+      } on FlutterError catch (e) {
+        error = e;
+      }
 
-    // The assertion is thrown before the banner is queued, so nothing is shown.
-    await tester.pumpAndSettle();
-    expect(find.byType(MaterialBanner), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
+      expect(error, isNotNull);
+      expect(error!.diagnostics.first.level, DiagnosticLevel.summary);
+      expect(
+        error.toStringDeep(),
+        'FlutterError\n'
+        '   ScaffoldMessengerState.showMaterialBanner was called with a\n'
+        '   MaterialBanner that has an empty actions list.\n'
+        '   A MaterialBanner must have at least one action, so that the user\n'
+        '   can address or dismiss the banner.\n'
+        '   The content of the offending MaterialBanner was:\n'
+        '     Text("Banner content")\n'
+        '   Add at least one widget to MaterialBanner.actions, for example a\n'
+        '   TextButton that calls\n'
+        '   ScaffoldMessengerState.hideCurrentMaterialBanner to dismiss the\n'
+        '   banner.\n'
+        '   To show a brief message that does not require any user action,\n'
+        '   consider using a SnackBar instead.\n',
+      );
+
+      // The error is thrown before the banner is queued, so nothing is shown.
+      await tester.pumpAndSettle();
+      expect(find.byType(MaterialBanner), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('Custom Margin respected', (WidgetTester tester) async {
     const margin = EdgeInsets.all(30);

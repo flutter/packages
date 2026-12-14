@@ -565,15 +565,34 @@ class ScaffoldMessengerState extends State<ScaffoldMessenger> with TickerProvide
     // MaterialBanner can't check this in its const constructor, and the banner
     // is only built later in a separate frame, so check here to report the
     // caller of showMaterialBanner in the stack trace.
-    assert(
-      materialBanner.actions.isNotEmpty,
-      'ScaffoldMessenger.showMaterialBanner was called with a MaterialBanner that '
-      'has an empty actions list. A MaterialBanner must have at least one action, '
-      'so that the user can address or dismiss the banner. Add at least one widget '
-      'to MaterialBanner.actions, for example a TextButton that calls '
-      'ScaffoldMessengerState.hideCurrentMaterialBanner, or consider using a '
-      'SnackBar for a brief message that does not require any user action.',
-    );
+    assert(() {
+      if (materialBanner.actions.isEmpty) {
+        throw FlutterError.fromParts(<DiagnosticsNode>[
+          ErrorSummary(
+            'ScaffoldMessengerState.showMaterialBanner was called with a MaterialBanner '
+            'that has an empty actions list.',
+          ),
+          ErrorDescription(
+            'A MaterialBanner must have at least one action, so that the user can '
+            'address or dismiss the banner.',
+          ),
+          materialBanner.content.toDiagnosticsNode(
+            name: 'The content of the offending MaterialBanner was',
+            style: DiagnosticsTreeStyle.errorProperty,
+          ),
+          ErrorHint(
+            'Add at least one widget to MaterialBanner.actions, for example a '
+            'TextButton that calls ScaffoldMessengerState.hideCurrentMaterialBanner '
+            'to dismiss the banner.',
+          ),
+          ErrorHint(
+            'To show a brief message that does not require any user action, '
+            'consider using a SnackBar instead.',
+          ),
+        ]);
+      }
+      return true;
+    }());
     _materialBannerController ??= MaterialBanner.createAnimationController(vsync: this)
       ..addStatusListener(_handleMaterialBannerStatusChanged);
     if (_materialBanners.isEmpty) {
