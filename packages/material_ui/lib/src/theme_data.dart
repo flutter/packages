@@ -39,7 +39,6 @@ import 'expansion_tile_theme.dart';
 import 'filled_button.dart';
 import 'filled_button_theme.dart';
 import 'floating_action_button_theme.dart';
-import 'focus_ring_theme.dart';
 import 'icon_button_theme.dart';
 import 'ink_ripple.dart';
 import 'ink_sparkle.dart';
@@ -48,6 +47,7 @@ import 'ink_well.dart' show InteractiveInkFeatureFactory;
 import 'input_decorator.dart';
 import 'list_tile.dart';
 import 'list_tile_theme.dart';
+import 'loading_indicator_theme.dart';
 import 'menu_bar_theme.dart';
 import 'menu_button_theme.dart';
 import 'menu_theme.dart';
@@ -420,9 +420,9 @@ class ThemeData with Diagnosticable {
     ExpansionTileThemeData? expansionTileTheme,
     FilledButtonThemeData? filledButtonTheme,
     FloatingActionButtonThemeData? floatingActionButtonTheme,
-    FocusRingThemeData? focusRingTheme,
     IconButtonThemeData? iconButtonTheme,
     ListTileThemeData? listTileTheme,
+    LoadingIndicatorThemeData? loadingIndicatorTheme,
     MenuBarThemeData? menuBarTheme,
     MenuButtonThemeData? menuButtonTheme,
     MenuThemeData? menuTheme,
@@ -599,7 +599,7 @@ class ThemeData with Diagnosticable {
 
     // TYPOGRAPHY & ICONOGRAPHY
     typography ??= useMaterial3
-        ? Typography.material2025(platform: platform, colorScheme: colorScheme)
+        ? Typography.material2021(platform: platform, colorScheme: colorScheme)
         : Typography.material2014(platform: platform);
     TextTheme defaultTextTheme = isDark ? typography.white : typography.black;
     TextTheme defaultPrimaryTextTheme = primaryIsDark ? typography.white : typography.black;
@@ -654,9 +654,9 @@ class ThemeData with Diagnosticable {
     expansionTileTheme ??= const ExpansionTileThemeData();
     filledButtonTheme ??= const FilledButtonThemeData();
     floatingActionButtonTheme ??= const FloatingActionButtonThemeData();
-    focusRingTheme ??= const FocusRingThemeData();
     iconButtonTheme ??= const IconButtonThemeData();
     listTileTheme ??= const ListTileThemeData();
+    loadingIndicatorTheme ??= const LoadingIndicatorThemeData();
     menuBarTheme ??= const MenuBarThemeData();
     menuButtonTheme ??= const MenuButtonThemeData();
     menuTheme ??= const MenuThemeData();
@@ -751,9 +751,9 @@ class ThemeData with Diagnosticable {
       expansionTileTheme: expansionTileTheme,
       filledButtonTheme: filledButtonTheme,
       floatingActionButtonTheme: floatingActionButtonTheme,
-      focusRingTheme: focusRingTheme,
       iconButtonTheme: iconButtonTheme,
       listTileTheme: listTileTheme,
+      loadingIndicatorTheme: loadingIndicatorTheme,
       menuBarTheme: menuBarTheme,
       menuButtonTheme: menuButtonTheme,
       menuTheme: menuTheme,
@@ -864,9 +864,9 @@ class ThemeData with Diagnosticable {
     required this.expansionTileTheme,
     required this.filledButtonTheme,
     required this.floatingActionButtonTheme,
-    required this.focusRingTheme,
     required this.iconButtonTheme,
     required this.listTileTheme,
+    required this.loadingIndicatorTheme,
     required this.menuBarTheme,
     required this.menuButtonTheme,
     required this.menuTheme,
@@ -1193,7 +1193,7 @@ class ThemeData with Diagnosticable {
   /// | Property        | Material 3 default             | Material 2 default             |
   /// | :-------------- | :----------------------------- | :----------------------------- |
   /// | [colorScheme]   | M3 baseline light color scheme | M2 baseline light color scheme |
-  /// | [typography]    | [Typography.material2025]      | [Typography.material2014]      |
+  /// | [typography]    | [Typography.material2021]      | [Typography.material2014]      |
   /// | [splashFactory] | [InkSparkle]* or [InkRipple]   | [InkSplash]                    |
   ///
   /// \* if the target platform is Android and the app is not
@@ -1396,7 +1396,8 @@ class ThemeData with Diagnosticable {
   /// Text with a color that contrasts with the card and canvas colors.
   ///
   /// When a [TextTheme] is passed to the [ThemeData] constructor, it is merged
-  /// field by field with the default text theme from [typography]. Overriding a
+  /// field by field with the default text theme from [typography]. If
+  /// [typography] is created with [Typography.material2025], overriding a
   /// baseline style (such as [TextTheme.bodyMedium]) does not change its
   /// emphasized variant (such as [TextTheme.bodyMediumEmphasized]), which keeps
   /// the default typeface. To use a custom font for every style, including the
@@ -1492,16 +1493,15 @@ class ThemeData with Diagnosticable {
   /// [FloatingActionButton].
   final FloatingActionButtonThemeData floatingActionButtonTheme;
 
-  /// A theme for the keyboard focus ring drawn by [InkResponse] and the
-  /// Material widgets built on it.
-  final FocusRingThemeData focusRingTheme;
-
   /// A theme for customizing the appearance and internal layout of
   /// [IconButton]s.
   final IconButtonThemeData iconButtonTheme;
 
   /// A theme for customizing the appearance of [ListTile] widgets.
   final ListTileThemeData listTileTheme;
+
+  /// A theme for customizing the appearance of [LoadingIndicator] widgets.
+  final LoadingIndicatorThemeData loadingIndicatorTheme;
 
   /// A theme for customizing the color, shape, elevation, and other [MenuStyle]
   /// aspects of the menu bar created by the [MenuBar] widget.
@@ -1674,9 +1674,9 @@ class ThemeData with Diagnosticable {
     ExpansionTileThemeData? expansionTileTheme,
     FilledButtonThemeData? filledButtonTheme,
     FloatingActionButtonThemeData? floatingActionButtonTheme,
-    FocusRingThemeData? focusRingTheme,
     IconButtonThemeData? iconButtonTheme,
     ListTileThemeData? listTileTheme,
+    LoadingIndicatorThemeData? loadingIndicatorTheme,
     MenuBarThemeData? menuBarTheme,
     MenuButtonThemeData? menuButtonTheme,
     MenuThemeData? menuTheme,
@@ -1816,9 +1816,9 @@ class ThemeData with Diagnosticable {
       expansionTileTheme: expansionTileTheme ?? this.expansionTileTheme,
       filledButtonTheme: filledButtonTheme ?? this.filledButtonTheme,
       floatingActionButtonTheme: floatingActionButtonTheme ?? this.floatingActionButtonTheme,
-      focusRingTheme: focusRingTheme ?? this.focusRingTheme,
       iconButtonTheme: iconButtonTheme ?? this.iconButtonTheme,
       listTileTheme: listTileTheme ?? this.listTileTheme,
+      loadingIndicatorTheme: loadingIndicatorTheme ?? this.loadingIndicatorTheme,
       menuBarTheme: menuBarTheme ?? this.menuBarTheme,
       menuButtonTheme: menuButtonTheme ?? this.menuButtonTheme,
       menuTheme: menuTheme ?? this.menuTheme,
@@ -2148,9 +2148,13 @@ class ThemeData with Diagnosticable {
         b.floatingActionButtonTheme,
         t,
       )!,
-      focusRingTheme: FocusRingThemeData.lerp(a.focusRingTheme, b.focusRingTheme, t),
       iconButtonTheme: IconButtonThemeData.lerp(a.iconButtonTheme, b.iconButtonTheme, t)!,
       listTileTheme: ListTileThemeData.lerp(a.listTileTheme, b.listTileTheme, t)!,
+      loadingIndicatorTheme: LoadingIndicatorThemeData.lerp(
+        a.loadingIndicatorTheme,
+        b.loadingIndicatorTheme,
+        t,
+      )!,
       menuBarTheme: MenuBarThemeData.lerp(a.menuBarTheme, b.menuBarTheme, t)!,
       menuButtonTheme: MenuButtonThemeData.lerp(a.menuButtonTheme, b.menuButtonTheme, t)!,
       menuTheme: MenuThemeData.lerp(a.menuTheme, b.menuTheme, t)!,
@@ -2281,9 +2285,9 @@ class ThemeData with Diagnosticable {
         other.expansionTileTheme == expansionTileTheme &&
         other.filledButtonTheme == filledButtonTheme &&
         other.floatingActionButtonTheme == floatingActionButtonTheme &&
-        other.focusRingTheme == focusRingTheme &&
         other.iconButtonTheme == iconButtonTheme &&
         other.listTileTheme == listTileTheme &&
+        other.loadingIndicatorTheme == loadingIndicatorTheme &&
         other.menuBarTheme == menuBarTheme &&
         other.menuButtonTheme == menuButtonTheme &&
         other.menuTheme == menuTheme &&
@@ -2382,9 +2386,9 @@ class ThemeData with Diagnosticable {
       expansionTileTheme,
       filledButtonTheme,
       floatingActionButtonTheme,
-      focusRingTheme,
       iconButtonTheme,
       listTileTheme,
+      loadingIndicatorTheme,
       menuBarTheme,
       menuButtonTheme,
       menuTheme,
@@ -2848,14 +2852,6 @@ class ThemeData with Diagnosticable {
       ),
     );
     properties.add(
-      DiagnosticsProperty<FocusRingThemeData>(
-        'focusRingTheme',
-        focusRingTheme,
-        defaultValue: defaultData.focusRingTheme,
-        level: DiagnosticLevel.debug,
-      ),
-    );
-    properties.add(
       DiagnosticsProperty<IconButtonThemeData>(
         'iconButtonTheme',
         iconButtonTheme,
@@ -2868,6 +2864,14 @@ class ThemeData with Diagnosticable {
         'listTileTheme',
         listTileTheme,
         defaultValue: defaultData.listTileTheme,
+        level: DiagnosticLevel.debug,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<LoadingIndicatorThemeData>(
+        'loadingIndicatorTheme',
+        loadingIndicatorTheme,
+        defaultValue: defaultData.loadingIndicatorTheme,
         level: DiagnosticLevel.debug,
       ),
     );

@@ -12,8 +12,30 @@
 - **Verify Tests**: All tests must pass before landing. Add or update tests for
   any new logic.
   - **Dart Unit Tests**: See [dart-add-unit-test](.agents/skills/dart-add-unit-test/SKILL.md).
-  - **Native Unit Tests**: Run `dart pub global run flutter_plugin_tools native-test --android --packages camera_android_camerax --no-integration`.
-  - **Integration Tests**: See [flutter-add-integration-test](.agents/skills/flutter-add-integration-test/SKILL.md).
+  - **Native Unit Tests**: Run `dart run ../../../script/tool/bin/flutter_plugin_tools.dart native-test --android --packages camera_android_camerax --no-integration`.
+  - **Integration Tests**: See [flutter-add-integration-test](.agents/skills/flutter-add-integration-test/SKILL.md)
+    to write them, but do not add the Flutter Driver extension: this package
+    runs them with `flutter test`, not `flutter drive`. Run them with
+    [run-on-emulator](.agents/skills/run-on-emulator/SKILL.md). On a physical
+    device, install the example app with permissions granted first (as in
+    run-on-emulator 3a, step 1), or the camera permission dialog blocks the
+    tests.
+- **Verification**: Prefer automated tests over manual checks: a Dart unit test
+  for logic that can be faked, otherwise an integration test in
+  `example/integration_test` run on an emulator with
+  [run-on-emulator](.agents/skills/run-on-emulator/SKILL.md). For each
+  behavior to verify:
+  - If it needs physical hardware (e.g., flash/torch, real lens
+    characteristics, OEM quirks) or is a subtle visual property that neither a
+    test nor a screenshot can show (e.g., mirroring), assign it to the user and
+    state why.
+  - Otherwise, verify it yourself with run-on-emulator. Write implementation
+    plans (e.g., with `/plan`) this way, and carry out plan steps this way,
+    even ones labeled "Manual Verification". For visual changes, include
+    screenshots in your report as evidence.
+  - If you are not sure whether the emulator can reproduce a bug, do not
+    assign it to the user up front. Plan to reproduce it on the emulator first,
+    and assign it to the user only if that fails.
 - **Run Pre-Push Checks**: Run [pre-push-skill](.agents/skills/pre-push-skill/SKILL.md)
   before pushing to prevent CI failures and code review blocks.
 
@@ -26,6 +48,10 @@
 - Maintain high test coverage using [dart-add-unit-test](.agents/skills/dart-add-unit-test/SKILL.md)
   and [dart-collect-coverage](.agents/skills/dart-collect-coverage/SKILL.md).
 - Avoid duplicating constant strings; reuse existing ones from adjacent code.
+- **Android tooling**: Ask the user before installing or updating the Android
+  CLI, SDK packages, or system images, and before creating or editing AVDs,
+  whichever skill suggests it. These change the user's machine and can
+  download gigabytes.
 - **Testing Guidelines**: You MUST read and follow all rules in [TESTING.md](TESTING.md) BEFORE writing or modifying any tests. This is CRITICAL for preventing CI flakiness.
 - **Native Unit Tests**: When modifying `.java` or `.kt` files in `android/src/main/` (excluding Pigeon generated files like `.g.java` or `.g.kt`) with logic changes, you MUST add or update corresponding native unit test files in `android/src/test/`.
 - **CRITICAL**: When spawning subagents, NEVER provide absolute file paths in prompts. ALWAYS use relative paths. Passing absolute paths breaks `Workspace: branch` isolation and causes state bleed into the active workspace.
