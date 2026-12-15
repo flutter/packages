@@ -87,7 +87,7 @@ enum ScriptCategory {
 ///    specification and include emphasized variants for each of the 2021 text
 ///    styles.
 ///
-/// [ThemeData.typography] defaults to [Typography.material2025] for Material 3
+/// [ThemeData.typography] defaults to [Typography.material2021] for Material 3
 /// and [Typography.material2018] for Material 2. To use the 2014 text styles,
 /// set [ThemeData.typography] to [Typography.material2014].
 ///

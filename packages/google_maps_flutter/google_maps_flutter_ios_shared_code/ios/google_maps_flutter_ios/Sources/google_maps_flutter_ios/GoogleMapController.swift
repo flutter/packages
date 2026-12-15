@@ -342,22 +342,21 @@ public class GoogleMapController: NSObject, GMSMapViewDelegate, FlutterPlatformV
 
   public func mapView(_ mapView: GMSMapView, willMove gesture: Bool) {
     Task {
-      try? await dartCallbackHandler.didStartCameraMove()
+      try await dartCallbackHandler.didStartCameraMove()
     }
   }
 
   public func mapView(_ mapView: GMSMapView, didChange position: GMSCameraPosition) {
     if trackCameraPosition {
       Task {
-        try? await dartCallbackHandler.didMoveCamera(
-          to: PlatformCameraPosition.make(from: position))
+        try await dartCallbackHandler.didMoveCamera(to: PlatformCameraPosition.make(from: position))
       }
     }
   }
 
   public func mapView(_ mapView: GMSMapView, idleAt position: GMSCameraPosition) {
     Task {
-      try? await dartCallbackHandler.didIdleCamera()
+      try await dartCallbackHandler.didIdleCamera()
     }
   }
 
@@ -415,13 +414,13 @@ public class GoogleMapController: NSObject, GMSMapViewDelegate, FlutterPlatformV
 
   public func mapView(_ mapView: GMSMapView, didTapAt coordinate: CLLocationCoordinate2D) {
     Task {
-      try? await dartCallbackHandler.didTap(at: PlatformLatLng.make(from: coordinate))
+      try await dartCallbackHandler.didTap(at: PlatformLatLng.make(from: coordinate))
     }
   }
 
   public func mapView(_ mapView: GMSMapView, didLongPressAt coordinate: CLLocationCoordinate2D) {
     Task {
-      try? await dartCallbackHandler.didLongPress(at: PlatformLatLng.make(from: coordinate))
+      try await dartCallbackHandler.didLongPress(at: PlatformLatLng.make(from: coordinate))
     }
   }
 
@@ -430,7 +429,7 @@ public class GoogleMapController: NSObject, GMSMapViewDelegate, FlutterPlatformV
     location: CLLocationCoordinate2D
   ) {
     Task {
-      try? await dartCallbackHandler.didTapPointOfInterest(withPlaceIdentifier: placeID)
+      try await dartCallbackHandler.didTapPointOfInterest(withPlaceIdentifier: placeID)
     }
   }
 

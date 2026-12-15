@@ -237,12 +237,9 @@ void main() {
     await tester.pumpWidget(buildMenu(visualDensity: VisualDensity.compact));
     await tester.pump();
 
-    // The original horizontal padding with standard visual density for menu buttons are 12 px, and the total length
-    // for the menu bar is (655 - 145) = 510.
-    // There are 4 buttons in the test menu bar, and with compact visual density,
-    // the padding will reduce by abs(2 * (-2)) = 4. So the total length
-    // now should reduce by abs(4 * 2 * (-4)) = 32, which would be 510 - 32 = 478, and
-    // 478 = 639 - 161
+    // The standard menu bar is 673.125 - 126.875 = 546.25 pixels wide.
+    // Compact density removes 4 pixels from each side of all four buttons,
+    // so the width is 546.25 - 32 = 514.25 = 657.125 - 142.875.
     expect(tester.getRect(find.byType(MenuBar)), const Rect.fromLTRB(142.875, 0.0, 657.125, 40.0));
 
     // Open and make sure things are the right size.
@@ -270,11 +267,8 @@ void main() {
     );
     await tester.pump();
 
-    // Similarly, there are 4 buttons in the test menu bar, and with (2, 2) visual density,
-    // the padding will increase by abs(2 * 4) = 8. So the total length for buttons
-    // should increase by abs(4 * 2 * 8) = 64. The horizontal padding for the menu bar
-    // increases by 2 * 8, so the total width increases to 510 + 64 + 16 = 590, and
-    // 590 = 695 - 105
+    // A density of (2, 2) adds 8 pixels to each side of all four buttons
+    // and the menu bar, so the width is 546.25 + 64 + 16 = 626.25 = 713.125 - 86.875.
     expect(tester.getRect(find.byType(MenuBar)), const Rect.fromLTRB(86.875, 0.0, 713.125, 56.0));
 
     // Open and make sure things are the right size.
@@ -3734,7 +3728,8 @@ void main() {
       await changeSurfaceSize(tester, const Size(800, 600));
       await tester.pumpWidget(
         MaterialApp(
-          theme: ThemeData(useMaterial3: false),
+          // Keep the labels narrow enough that only the fourth submenu flips.
+          theme: ThemeData(useMaterial3: false, typography: Typography.material2014()),
           home: Builder(
             builder: (BuildContext context) {
               return Directionality(
@@ -3799,10 +3794,10 @@ void main() {
       expect(
         collectSubmenuRects(),
         equals(const <Rect>[
-          Rect.fromLTRB(0.0, 48.0, 273.5, 112.0),
-          Rect.fromLTRB(283.5, 48.0, 557.0, 112.0),
-          Rect.fromLTRB(10.0, 48.0, 283.5, 112.0),
-          Rect.fromLTRB(293.5, 48.0, 567.0, 112.0),
+          Rect.fromLTRB(0.0, 48.0, 256.0, 112.0),
+          Rect.fromLTRB(266.0, 48.0, 522.0, 112.0),
+          Rect.fromLTRB(522.0, 48.0, 778.0, 112.0),
+          Rect.fromLTRB(256.0, 48.0, 512.0, 112.0),
         ]),
       );
     });
@@ -3813,7 +3808,8 @@ void main() {
       await changeSurfaceSize(tester, const Size(800, 600));
       await tester.pumpWidget(
         MaterialApp(
-          theme: ThemeData(useMaterial3: false),
+          // Keep the labels narrow enough that only the fourth submenu flips.
+          theme: ThemeData(useMaterial3: false, typography: Typography.material2014()),
           home: Builder(
             builder: (BuildContext context) {
               return Directionality(
@@ -3878,10 +3874,10 @@ void main() {
       expect(
         collectSubmenuRects(),
         equals(const <Rect>[
-          Rect.fromLTRB(526.5, 48.0, 800.0, 112.0),
-          Rect.fromLTRB(243.0, 48.0, 516.5, 112.0),
-          Rect.fromLTRB(516.5, 48.0, 790.0, 112.0),
-          Rect.fromLTRB(233.0, 48.0, 506.5, 112.0),
+          Rect.fromLTRB(544.0, 48.0, 800.0, 112.0),
+          Rect.fromLTRB(278.0, 48.0, 534.0, 112.0),
+          Rect.fromLTRB(22.0, 48.0, 278.0, 112.0),
+          Rect.fromLTRB(288.0, 48.0, 544.0, 112.0),
         ]),
       );
     });

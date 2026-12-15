@@ -74,7 +74,7 @@ class ClusterManagersController {
     let platformCluster = PlatformCluster.make(
       from: cluster, clusterManagerIdentifier: clusterManagerId)
     Task {
-      try? await eventDelegate?.didTapCluster(platformCluster)
+      try await eventDelegate?.didTapCluster(platformCluster)
     }
   }
 

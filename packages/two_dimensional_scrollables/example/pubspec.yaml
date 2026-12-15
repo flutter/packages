@@ -6,12 +6,13 @@ publish_to: 'none'
 version: 2.0.0
 
 environment:
-  sdk: ^3.12.0
-  flutter: ">=3.44.0"
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
 
 dependencies:
   flutter:
     sdk: flutter
+  material_ui: ^1.13.0
   two_dimensional_scrollables:
     path: ../
 
