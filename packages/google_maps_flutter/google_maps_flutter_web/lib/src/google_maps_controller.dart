@@ -346,7 +346,7 @@ class GoogleMapController {
     // And bind the (ready) map instance to the other geometry controllers.
     //
     // These controllers are either created in the constructor of this class, or
-    // overriden (for testing) by the [debugSetOverrides] method. They can't be
+    // overridden (for testing) by the [debugSetOverrides] method. They can't be
     // null.
     assert(_circlesController != null, 'Cannot attach a map to a null CirclesController instance.');
     assert(
