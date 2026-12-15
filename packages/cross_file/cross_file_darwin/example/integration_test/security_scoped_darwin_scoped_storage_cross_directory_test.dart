@@ -71,7 +71,11 @@ void main() {
 
   testWidgets('finalizer is not detached after disposed is called once', (_) async {
     const testUri = 'my/dir/';
-    final finalizer = Finalizer<String>(expectAsync1((_) {}));
+    final finalizer = Finalizer<String>(
+      expectAsync1((String uri) {
+        expect(uri, 'reattached');
+      }),
+    );
 
     final WeakReference<SecurityScopedDarwinScopedStorageXDirectory> directory =
         await _createAndDisposeDirectoryTwice(finalizer, dirUri: testUri);
@@ -122,9 +126,9 @@ Future<WeakReference<SecurityScopedDarwinScopedStorageXDirectory>> _createAndDis
   );
   await directory.dispose();
 
-  // Attach finalizer to file again. This finalizer callback should trigger
+  // Attach finalizer to directory again. This finalizer callback should trigger
   // because it isn't removed after the second dispose.
-  finalizer.attach(directory, '', detach: directory);
+  finalizer.attach(directory, 'reattached', detach: directory);
   await directory.dispose();
 
   return WeakReference(directory);

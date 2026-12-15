@@ -75,7 +75,11 @@ void main() {
 
   testWidgets('finalizer is not detached after disposed is called once', (_) async {
     const testUri = 'file.txt';
-    final finalizer = Finalizer<String>(expectAsync1((_) {}));
+    final finalizer = Finalizer<String>(
+      expectAsync1((String uri) {
+        expect(uri, 'reattached');
+      }),
+    );
 
     final WeakReference<SecurityScopedDarwinScopedStorageXFile> file =
         await _createAndDisposeFileTwice(finalizer, fileUri: testUri);
@@ -128,7 +132,7 @@ Future<WeakReference<SecurityScopedDarwinScopedStorageXFile>> _createAndDisposeF
 
   // Attach finalizer to file again. This finalizer callback should trigger
   // because it isn't removed after the second dispose.
-  finalizer.attach(file, '', detach: file);
+  finalizer.attach(file, 'reattached', detach: file);
   await file.dispose();
 
   return WeakReference(file);
