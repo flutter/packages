@@ -1,0 +1,4 @@
+changelog: |
+  - Adds `SemanticsRole.slider` and min/max value bounds to `Slider` semantics.
+  - Updates minimum supported SDK version to Flutter 3.50/Dart 3.14.
+version: patch
