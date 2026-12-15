@@ -114,7 +114,7 @@ import 'package:local_auth_darwin/local_auth_darwin.dart';
           signInTitle: 'Oops! Biometric authentication required!',
           cancelButton: 'No thanks',
         ),
-        IOSAuthMessages(cancelButton: 'No thanks'),
+        IOSAuthMessages(localizedFallbackTitle: 'Use passcode'),
       ],
     );
 ```
