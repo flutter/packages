@@ -1470,6 +1470,11 @@ class _RawChipState extends State<RawChip> with TickerProviderStateMixin<RawChip
         ),
       ),
     );
+    result = FocusRingScope.wrapWithBorderInset(
+      showFocusRing: theme.showFocusRing,
+      shape: resolvedShape,
+      child: result,
+    );
 
     final BoxConstraints constraints;
     final Offset densityAdjustment =

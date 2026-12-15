@@ -101,20 +101,45 @@ void main() {
   );
 
   Object ringRect(Rect rect, {Color? inner, Color? outer}) => paints
-    ..rect(rect: rect.inflate(-2.5), color: inner ?? defaultScheme.onSecondary, strokeWidth: 3.0)
-    ..rect(rect: rect.inflate(-1.0), color: outer ?? defaultScheme.secondary, strokeWidth: 2.0);
-
-  Object ringRRect(Rect rect, BorderRadius rad, {Color? inner, Color? outer}) => paints
-    ..rrect(
-      rrect: adjBorderRadius(rad, -2.5).toRRect(rect.inflate(-2.5)),
+    ..rect(
+      rect: rect.inflate(-2.5),
       color: inner ?? defaultScheme.onSecondary,
       strokeWidth: 3.0,
+      style: PaintingStyle.stroke,
     )
-    ..rrect(
-      rrect: adjBorderRadius(rad, -1.0).toRRect(rect.inflate(-1.0)),
+    ..rect(
+      rect: rect.inflate(-1.0),
       color: outer ?? defaultScheme.secondary,
       strokeWidth: 2.0,
+      style: PaintingStyle.stroke,
     );
+
+  ({RRect inner, RRect outer, Rect base}) ringRRects(Rect rect, BorderRadius rad, double inset) {
+    final Rect base = inset == 0.0 ? rect : rect.deflate(inset);
+    final BorderRadius baseRad = inset == 0.0 ? rad : adjBorderRadius(rad, -inset);
+    return (
+      inner: adjBorderRadius(baseRad, -2.5).toRRect(base.inflate(-2.5)),
+      outer: adjBorderRadius(baseRad, -1.0).toRRect(base.inflate(-1.0)),
+      base: base,
+    );
+  }
+
+  Object ringRRect(Rect rect, BorderRadius rad, {Color? inner, Color? outer, double inset = 0.0}) {
+    final ({RRect inner, RRect outer, Rect base}) target = ringRRects(rect, rad, inset);
+    return paints
+      ..rrect(
+        rrect: target.inner,
+        color: inner ?? defaultScheme.onSecondary,
+        strokeWidth: 3.0,
+        style: PaintingStyle.stroke,
+      )
+      ..rrect(
+        rrect: target.outer,
+        color: outer ?? defaultScheme.secondary,
+        strokeWidth: 2.0,
+        style: PaintingStyle.stroke,
+      );
+  }
 
   Object ringStadium(Rect rect, {Color? inner, Color? outer}) =>
       ringRRect(rect, BorderRadius.circular(rect.shortestSide / 2.0), inner: inner, outer: outer);
@@ -126,6 +151,7 @@ void main() {
       radius: radius - 2.5,
       color: inner ?? defaultScheme.onSecondary,
       strokeWidth: 3.0,
+      style: PaintingStyle.stroke,
     )
     ..circle(
       x: center.dx,
@@ -133,6 +159,7 @@ void main() {
       radius: radius - 1.0,
       color: outer ?? defaultScheme.secondary,
       strokeWidth: 2.0,
+      style: PaintingStyle.stroke,
     );
 
   bool isRingStroke(Symbol method, List<Object?> args, double width, int colorValue) {
@@ -152,6 +179,19 @@ void main() {
         last.color.toARGB32() == colorValue;
   }
 
+  bool isAnyRingStroke(Symbol method, List<Object?> args, {Color? inner, Color? outer}) {
+    final int expectedInner = (inner ?? defaultScheme.onSecondary).toARGB32();
+    final int expectedOuter = (outer ?? defaultScheme.secondary).toARGB32();
+    return isRingStroke(method, args, 3.0, expectedInner) ||
+        isRingStroke(method, args, 2.0, expectedOuter);
+  }
+
+  Object anyRingStroke({Color? inner, Color? outer}) => paints
+    ..something(
+      (Symbol method, List<Object?> args) =>
+          isAnyRingStroke(method, args, inner: inner, outer: outer),
+    );
+
   Object anyRing({Color? inner, Color? outer}) {
     final int expectedInner = (inner ?? defaultScheme.onSecondary).toARGB32();
     final int expectedOuter = (outer ?? defaultScheme.secondary).toARGB32();
@@ -165,16 +205,70 @@ void main() {
   }
 
   Object multipleRingStrokes({Color? inner, Color? outer}) {
-    final int expectedInner = (inner ?? defaultScheme.onSecondary).toARGB32();
-    final int expectedOuter = (outer ?? defaultScheme.secondary).toARGB32();
-    bool anyStroke(Symbol method, List<Object?> args) =>
-        isRingStroke(method, args, 3.0, expectedInner) ||
-        isRingStroke(method, args, 2.0, expectedOuter);
+    bool matches(Symbol method, List<Object?> args) =>
+        isAnyRingStroke(method, args, inner: inner, outer: outer);
     return paints
-      ..something(anyStroke)
-      ..something(anyStroke)
-      ..something(anyStroke);
+      ..something(matches)
+      ..something(matches)
+      ..something(matches);
   }
+
+  Object clearRRectRingInEnclosingControl(
+    Rect rect,
+    BorderRadius rad, {
+    required double borderInset,
+  }) {
+    final ({RRect inner, RRect outer, Rect base}) target = ringRRects(rect, rad, borderInset);
+    bool isExact(Symbol method, List<Object?> args, RRect expected, double width, Color c) =>
+        method == #drawRRect &&
+        args.length == 2 &&
+        args[0] == expected &&
+        isRingStroke(method, args, width, c.toARGB32());
+
+    bool borderClear(Symbol method, List<Object?> args) {
+      if (method != #drawDRRect || args.length < 3 || (args[2]! as Paint).color.a == 0.0) {
+        return true;
+      }
+      final hole = args[1]! as RRect;
+      return hole.left <= target.base.left + 1e-3 &&
+          hole.top <= target.base.top + 1e-3 &&
+          hole.right >= target.base.right - 1e-3 &&
+          hole.bottom >= target.base.bottom - 1e-3;
+    }
+
+    return paints
+      ..something((m, a) => isExact(m, a, target.inner, 3.0, defaultScheme.onSecondary))
+      ..something((m, a) => isExact(m, a, target.outer, 2.0, defaultScheme.secondary))
+      ..everything(borderClear);
+  }
+
+  Object pathRing({
+    required Iterable<Offset> innerIncludes,
+    required Iterable<Offset> innerExcludes,
+    required Iterable<Offset> outerIncludes,
+    required Iterable<Offset> outerExcludes,
+  }) => paints
+    ..path(
+      color: defaultScheme.onSecondary,
+      strokeWidth: 3.0,
+      style: PaintingStyle.stroke,
+      includes: innerIncludes,
+      excludes: innerExcludes,
+    )
+    ..path(
+      color: defaultScheme.secondary,
+      strokeWidth: 2.0,
+      style: PaintingStyle.stroke,
+      includes: outerIncludes,
+      excludes: outerExcludes,
+    );
+
+  Rect firstInkRect(WidgetTester tester, Finder parent) =>
+      Offset.zero &
+      tester.getSize(find.descendant(of: parent, matching: find.byType(InkWell)).first);
+
+  Material firstMaterial(WidgetTester tester, Finder parent) =>
+      tester.widget<Material>(find.descendant(of: parent, matching: find.byType(Material)).first);
 
   group('FocusRingThemeData & FocusRingTheme API', () {
     test('FocusRingThemeData defaults, copyWith, lerp, equality, and debugFillProperties', () {
@@ -495,9 +589,12 @@ void main() {
         await pumpBox(w: 60, border: const CircleBorder(eccentricity: 0.5));
         expect(
           find.byType(InkWell),
-          paints
-            ..path(color: defaultScheme.onSecondary, strokeWidth: 3.0)
-            ..path(color: defaultScheme.secondary, strokeWidth: 2.0),
+          pathRing(
+            innerIncludes: const <Offset>[Offset(30.0, 2.6)],
+            innerExcludes: const <Offset>[Offset(30.0, 2.4), Offset(3.0, 3.0)],
+            outerIncludes: const <Offset>[Offset(30.0, 1.1)],
+            outerExcludes: const <Offset>[Offset(30.0, 0.9), Offset(3.0, 3.0)],
+          ),
         );
 
         // BoxShape.circle with explicit radius and default splash radius.
@@ -510,36 +607,38 @@ void main() {
           ringCircle(const Offset(24, 24), Material.defaultSplashRadius),
         );
 
-        // BeveledRectangleBorder concentric bevel cuts.
+        // BeveledRectangleBorder concentric bevel cuts (includes & excludes catch plain centerDelta).
         const double innerCut = 10.0 - 2.5 * (2.0 - math.sqrt2);
         const double outerCut = 10.0 - 1.0 * (2.0 - math.sqrt2);
         await pumpBox(border: BeveledRectangleBorder(borderRadius: BorderRadius.circular(10.0)));
         expect(
           find.byType(InkWell),
-          paints
-            ..path(
-              color: defaultScheme.onSecondary,
-              strokeWidth: 3.0,
-              includes: <Offset>[
-                Offset(base.inflate(-2.5).left, base.inflate(-2.5).top + innerCut),
-              ],
-            )
-            ..path(
-              color: defaultScheme.secondary,
-              strokeWidth: 2.0,
-              includes: <Offset>[
-                Offset(base.inflate(-1.0).left, base.inflate(-1.0).top + outerCut),
-              ],
-            ),
+          pathRing(
+            innerIncludes: <Offset>[
+              Offset(base.inflate(-2.5).left, base.inflate(-2.5).top + innerCut),
+              const Offset(50.0, 2.6),
+              const Offset(2.5 + innerCut / 2 + 0.1, 2.5 + innerCut / 2 + 0.1),
+            ],
+            innerExcludes: const <Offset>[Offset(50.0, 2.4), Offset(6.5, 6.5)],
+            outerIncludes: <Offset>[
+              Offset(base.inflate(-1.0).left, base.inflate(-1.0).top + outerCut),
+              const Offset(50.0, 1.1),
+              const Offset(1.0 + outerCut / 2 + 0.1, 1.0 + outerCut / 2 + 0.1),
+            ],
+            outerExcludes: const <Offset>[Offset(50.0, 0.9), Offset(5.6, 5.6)],
+          ),
         );
 
         // Other ShapeBorder (ContinuousRectangleBorder) through its own path.
         await pumpBox(border: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(12.0)));
         expect(
           find.byType(InkWell),
-          paints
-            ..path(color: defaultScheme.onSecondary, strokeWidth: 3.0)
-            ..path(color: defaultScheme.secondary, strokeWidth: 2.0),
+          pathRing(
+            innerIncludes: const <Offset>[Offset(50.0, 2.6)],
+            innerExcludes: const <Offset>[Offset(50.0, 2.4), Offset(2.6, 2.6)],
+            outerIncludes: const <Offset>[Offset(50.0, 1.1)],
+            outerExcludes: const <Offset>[Offset(50.0, 0.9), Offset(1.2, 1.2)],
+          ),
         );
 
         // Collapse guard: shapes too small to hold the 4dp ring paint nothing and never throw.
@@ -551,11 +650,11 @@ void main() {
           (8, 8, BeveledRectangleBorder(borderRadius: BorderRadius.circular(4.0))),
         ]) {
           await pumpBox(w: w, h: h, border: border);
-          expect(find.byType(InkWell), isNot(anyRing()));
+          expect(find.byType(InkWell), isNot(anyRingStroke()));
         }
 
         await pumpBox(w: 10, h: 10, circleShape: true, r: 4.0);
-        expect(find.byType(InkResponse), isNot(anyRing()));
+        expect(find.byType(InkResponse), isNot(anyRingStroke()));
       },
     );
   });
@@ -588,7 +687,7 @@ void main() {
       await tester.tap(find.text('A'));
       await tester.pump();
       expect(FocusManager.instance.highlightMode, FocusHighlightMode.touch);
-      expect(find.byType(ElevatedButton).first, isNot(anyRing()));
+      expect(find.byType(ElevatedButton).first, isNot(anyRingStroke()));
 
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
@@ -602,7 +701,7 @@ void main() {
       await tester.tap(find.text('A'));
       await tester.pump();
       expect(FocusManager.instance.highlightMode, FocusHighlightMode.touch);
-      expect(find.byType(ElevatedButton).last, isNot(anyRing()));
+      expect(find.byType(ElevatedButton).last, isNot(anyRingStroke()));
     });
 
     testWidgets('Nested controls draw one ring at a time on primary focus and ignore hover/press', (
@@ -643,7 +742,7 @@ void main() {
       expect(find.byType(ListTile), isNot(multipleRingStrokes()));
 
       await focus(tester, outerNode);
-      expect(find.byType(IconButton), isNot(anyRing()));
+      expect(find.byType(IconButton), isNot(anyRingStroke()));
       expect(find.byType(ListTile), ringRect(Offset.zero & tester.getSize(find.byType(ListTile))));
       expect(find.byType(ListTile), isNot(multipleRingStrokes()));
 
@@ -692,7 +791,7 @@ void main() {
         expect(find.byType(InkWell), ringRect(const Rect.fromLTWH(0, 0, 100, 40)));
 
         await tester.pumpWidget(box(InkWell(focusNode: nodeA)));
-        expect(find.byType(InkWell), isNot(anyRing()));
+        expect(find.byType(InkWell), isNot(anyRingStroke()));
 
         await tester.pumpWidget(box(InkWell(focusNode: nodeA), nav: NavigationMode.directional));
         await focus(tester, nodeA);
@@ -702,7 +801,7 @@ void main() {
         await focus(tester, nodeA);
         await tester.pumpWidget(box(InkWell(focusNode: nodeB, onTap: _noop)));
         expect(nodeB.hasPrimaryFocus, isFalse);
-        expect(find.byType(InkWell), isNot(anyRing()));
+        expect(find.byType(InkWell), isNot(anyRingStroke()));
       },
     );
 
@@ -810,7 +909,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(ctrl.value, contains(WidgetState.focused));
-        expect(outlinedInk, isNot(anyRing()));
+        expect(outlinedInk, isNot(anyRingStroke()));
 
         // SnackBar and AppBar descendants use the same default ColorScheme colors.
         const lowContrast = ColorScheme.light(
@@ -975,18 +1074,30 @@ void main() {
           ),
         );
 
-        for (final finder in <Finder>[
-          find.byType(ActionChip),
-          find.byType(ChoiceChip),
-          find.byType(FilterChip),
-          find.byType(InputChip),
+        for (final (Finder finder, double borderInset) in <(Finder, double)>[
+          (find.byType(ActionChip), 1.0),
+          (find.byType(ChoiceChip), 0.0),
+          (find.byType(FilterChip), 1.0),
+          (find.byType(InputChip), 1.0),
         ]) {
           await tester.sendKeyEvent(LogicalKeyboardKey.tab);
           await tester.pump();
           final Finder chipInk = find.descendant(of: finder, matching: find.byType(InkWell)).first;
           expect(
             chipInk,
-            ringRRect(Offset.zero & tester.getSize(chipInk), BorderRadius.circular(8.0)),
+            ringRRect(
+              Offset.zero & tester.getSize(chipInk),
+              BorderRadius.circular(8.0),
+              inset: borderInset,
+            ),
+          );
+          expect(
+            finder,
+            clearRRectRingInEnclosingControl(
+              Offset.zero & tester.getSize(chipInk),
+              BorderRadius.circular(8.0),
+              borderInset: borderInset,
+            ),
           );
         }
 
@@ -1012,9 +1123,7 @@ void main() {
           isNot(
             paints..something(
               (Symbol method, List<Object?> args) =>
-                  method == #drawRRect &&
-                  (isRingStroke(method, args, 3.0, defaultScheme.onSecondary.toARGB32()) ||
-                      isRingStroke(method, args, 2.0, defaultScheme.secondary.toARGB32())),
+                  method == #drawRRect && isAnyRingStroke(method, args),
             ),
           ),
         );
@@ -1025,6 +1134,96 @@ void main() {
         final outerRingBounds = Rect.fromCircle(center: tester.getCenter(deleteInk), radius: 13.0);
         expect(chipRect.contains(outerRingBounds.topLeft), isTrue);
         expect(chipRect.contains(outerRingBounds.bottomRight), isTrue);
+      },
+    );
+
+    testWidgets(
+      'Focus ring clears foreground borders on ActionChip, 2dp controls, and transparent RawMaterialButton',
+      (WidgetTester tester) async {
+        useAutomatic();
+
+        await tester.pumpWidget(
+          app(
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                const ActionChip(label: Text('Action'), onPressed: _noop),
+                const FloatingActionButton(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(16.0)),
+                    side: BorderSide(width: 2.0),
+                  ),
+                  onPressed: _noop,
+                  child: Icon(Icons.add),
+                ),
+                const RawMaterialButton(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(8.0)),
+                    side: BorderSide(width: 2.0),
+                  ),
+                  onPressed: _noop,
+                  child: SizedBox(
+                    width: 40.0,
+                    height: 24.0,
+                    child: InkWell(onTap: _noop, child: SizedBox.expand()),
+                  ),
+                ),
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(width: 2.0),
+                    shape: const StadiumBorder(),
+                  ),
+                  onPressed: _noop,
+                  child: const Text('Outlined'),
+                ),
+              ],
+            ),
+          ),
+        );
+
+        expect(firstMaterial(tester, find.byType(ActionChip)).borderOnForeground, isTrue);
+        expect(firstMaterial(tester, find.byType(FloatingActionButton)).borderOnForeground, isTrue);
+        expect(firstMaterial(tester, find.byType(OutlinedButton)).borderOnForeground, isFalse);
+        expect(
+          firstMaterial(tester, find.byType(RawMaterialButton).last).type,
+          MaterialType.transparency,
+        );
+
+        for (final (Finder finder, double radius, double borderInset) in <(Finder, double, double)>[
+          (find.byType(ActionChip), 8.0, 1.0),
+          (find.byType(FloatingActionButton), 16.0, 2.0),
+          (find.byType(RawMaterialButton).last, 8.0, 2.0),
+        ]) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          expect(
+            finder,
+            clearRRectRingInEnclosingControl(
+              firstInkRect(tester, finder),
+              BorderRadius.circular(radius),
+              borderInset: borderInset,
+            ),
+          );
+        }
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        final Finder nestedInk = find
+            .descendant(of: find.byType(RawMaterialButton).last, matching: find.byType(InkWell))
+            .last;
+        expect(nestedInk, ringRect(Offset.zero & tester.getSize(nestedInk)));
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        final Rect outlinedRect = firstInkRect(tester, find.byType(OutlinedButton));
+        expect(
+          find.byType(OutlinedButton),
+          clearRRectRingInEnclosingControl(
+            outlinedRect,
+            BorderRadius.circular(outlinedRect.shortestSide / 2.0),
+            borderInset: 0.0,
+          ),
+        );
       },
     );
 

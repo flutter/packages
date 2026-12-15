@@ -1561,6 +1561,7 @@ class _FocusRingHost extends StatelessWidget {
         customBorder: useWidgetBounds ? null : customBorder,
         radius: useWidgetBounds ? null : radius,
         outset: scope?.outset ?? false,
+        borderInset: scope?.borderInset ?? 0.0,
         textDirection: Directionality.maybeOf(context),
         rectResolver: useWidgetBounds ? null : rectResolver,
       ),

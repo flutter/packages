@@ -162,7 +162,8 @@ class FocusRingTheme extends InheritedTheme {
 }
 
 /// Internal scope passed from container controls to their descendant
-/// `InkResponse` to customize focus ring bounds or outward inflation.
+/// `InkResponse` to customize focus ring bounds, outward inflation, or border
+/// inset.
 @internal
 class FocusRingScope extends InheritedWidget {
   /// Forces the descendant `InkResponse` to frame its own widget bounds as a
@@ -170,6 +171,7 @@ class FocusRingScope extends InheritedWidget {
   const FocusRingScope.rectangle({super.key, required super.child})
     : useWidgetBounds = true,
       outset = false,
+      borderInset = 0.0,
       _isReset = false;
 
   /// Inflates the descendant `InkResponse`'s shape outward by the ring
@@ -177,6 +179,14 @@ class FocusRingScope extends InheritedWidget {
   const FocusRingScope.outset({super.key, required super.child})
     : useWidgetBounds = false,
       outset = true,
+      borderInset = 0.0,
+      _isReset = false;
+
+  /// Insets the descendant `InkResponse`'s ring base shape inward by
+  /// [borderInset] so the ring paints inside the control's foreground border.
+  const FocusRingScope.borderInset({super.key, required this.borderInset, required super.child})
+    : useWidgetBounds = false,
+      outset = false,
       _isReset = false;
 
   /// Clears any ancestor [FocusRingScope] so nested controls do not inherit
@@ -184,6 +194,7 @@ class FocusRingScope extends InheritedWidget {
   const FocusRingScope.reset({super.key, required super.child})
     : useWidgetBounds = false,
       outset = false,
+      borderInset = 0.0,
       _isReset = true;
 
   /// Whether the `InkResponse` should use its own rectangular widget bounds
@@ -194,7 +205,30 @@ class FocusRingScope extends InheritedWidget {
   /// thickness before painting the two inset strokes.
   final bool outset;
 
+  /// Inward distance by which to deflate the focus ring base shape to clear an
+  /// enclosing foreground border.
+  final double borderInset;
+
   final bool _isReset;
+
+  /// Wraps [child] in [FocusRingScope.borderInset] when [showFocusRing] is
+  /// true and [shape] paints an inward [OutlinedBorder] stroke.
+  static Widget wrapWithBorderInset({
+    required bool showFocusRing,
+    required ShapeBorder? shape,
+    required Widget child,
+  }) {
+    // Shapes that are not OutlinedBorder get no inset.
+    if (!showFocusRing || shape is! OutlinedBorder) {
+      return child;
+    }
+    final BorderSide side = shape.side;
+    if (side.style == BorderStyle.none || side.width <= 0.0 || side.color.a == 0.0) {
+      return child;
+    }
+    final double inset = math.max(0.0, side.strokeInset);
+    return inset == 0.0 ? child : FocusRingScope.borderInset(borderInset: inset, child: child);
+  }
 
   /// Returns the enclosing [FocusRingScope] unless reset by a barrier.
   static FocusRingScope? maybeOf(BuildContext context) {
@@ -209,6 +243,7 @@ class FocusRingScope extends InheritedWidget {
   bool updateShouldNotify(FocusRingScope oldWidget) {
     return oldWidget.useWidgetBounds != useWidgetBounds ||
         oldWidget.outset != outset ||
+        oldWidget.borderInset != borderInset ||
         oldWidget._isReset != _isReset;
   }
 }
@@ -235,6 +270,7 @@ void _paintFocusRingStroke({
   required Color color,
   required double width,
   required double centerDelta,
+  required double borderInset,
   required ShapeBorder? customBorder,
   required BorderRadius? borderRadius,
   required TextDirection? textDirection,
@@ -249,7 +285,7 @@ void _paintFocusRingStroke({
     switch (customBorder) {
       case RoundedRectangleBorder(:final BorderRadiusGeometry borderRadius):
         final BorderRadius resolved = borderRadius.resolve(textDirection);
-        final BorderRadius adjusted = _adjustBorderRadius(resolved, centerDelta);
+        final BorderRadius adjusted = _adjustBorderRadius(resolved, centerDelta - borderInset);
         canvas.drawRRect(adjusted.toRRect(targetRect), paint);
       case StadiumBorder():
         canvas.drawRRect(
@@ -262,9 +298,16 @@ void _paintFocusRingStroke({
         final BorderRadius resolved = borderRadius.resolve(textDirection);
         final BorderRadius adjusted = _adjustBorderRadius(
           resolved,
-          centerDelta * (2.0 - math.sqrt2),
+          centerDelta * (2.0 - math.sqrt2) - borderInset,
         );
         final Path path = BeveledRectangleBorder(borderRadius: adjusted)
+            .getOuterPath(targetRect, textDirection: textDirection);
+        canvas.drawPath(path, paint);
+      case ContinuousRectangleBorder(:final BorderRadiusGeometry borderRadius)
+          when borderInset != 0.0:
+        final BorderRadius resolved = borderRadius.resolve(textDirection);
+        final BorderRadius adjusted = _adjustBorderRadius(resolved, -borderInset);
+        final Path path = ContinuousRectangleBorder(borderRadius: adjusted)
             .getOuterPath(targetRect, textDirection: textDirection);
         canvas.drawPath(path, paint);
       default:
@@ -274,7 +317,7 @@ void _paintFocusRingStroke({
   }
 
   if (borderRadius != null && borderRadius != BorderRadius.zero) {
-    final BorderRadius adjusted = _adjustBorderRadius(borderRadius, centerDelta);
+    final BorderRadius adjusted = _adjustBorderRadius(borderRadius, centerDelta - borderInset);
     canvas.drawRRect(adjusted.toRRect(targetRect), paint);
     return;
   }
@@ -292,6 +335,7 @@ void _paintTwoColorFocusRing({
   required ShapeBorder? customBorder,
   required double? radius,
   required bool outset,
+  required double borderInset,
   required TextDirection? textDirection,
 }) {
   if (rect.width <= 0.0 || rect.height <= 0.0) {
@@ -303,7 +347,9 @@ void _paintTwoColorFocusRing({
 
   if (customBorder == null && shape == BoxShape.circle) {
     final double baseRadius =
-        (radius ?? Material.defaultSplashRadius) + (outset ? _kFocusRingThickness : 0.0);
+        (radius ?? Material.defaultSplashRadius) -
+        (outset ? 0.0 : borderInset) +
+        (outset ? _kFocusRingThickness : 0.0);
     if (baseRadius <= _kFocusRingThickness) {
       return;
     }
@@ -320,8 +366,10 @@ void _paintTwoColorFocusRing({
     return;
   }
 
-  final Rect baseRect = outset ? rect.inflate(_kFocusRingThickness) : rect;
-  if (baseRect.shortestSide <= 2.0 * _kFocusRingThickness) {
+  final Rect baseRect = outset ? rect.inflate(_kFocusRingThickness) : rect.deflate(borderInset);
+  if (baseRect.width <= 0.0 ||
+      baseRect.height <= 0.0 ||
+      baseRect.shortestSide <= 2.0 * _kFocusRingThickness) {
     return;
   }
 
@@ -332,6 +380,7 @@ void _paintTwoColorFocusRing({
     color: innerColor,
     width: _kFocusRingInnerWidth,
     centerDelta: innerCenterDelta,
+    borderInset: borderInset,
     customBorder: customBorder,
     borderRadius: borderRadius,
     textDirection: textDirection,
@@ -342,6 +391,7 @@ void _paintTwoColorFocusRing({
     color: outerColor,
     width: _kFocusRingOuterWidth,
     centerDelta: outerCenterDelta,
+    borderInset: borderInset,
     customBorder: customBorder,
     borderRadius: borderRadius,
     textDirection: textDirection,
@@ -366,6 +416,7 @@ class FocusRingPainter extends CustomPainter {
     this.customBorder,
     this.radius,
     required this.outset,
+    required this.borderInset,
     this.textDirection,
     this.rectResolver,
   });
@@ -394,6 +445,9 @@ class FocusRingPainter extends CustomPainter {
   /// Whether the ring base shape is inflated outward by the ring thickness.
   final bool outset;
 
+  /// Inward extent of the control's foreground border.
+  final double borderInset;
+
   /// Text direction used when resolving directional shapes.
   final TextDirection? textDirection;
 
@@ -416,6 +470,7 @@ class FocusRingPainter extends CustomPainter {
       customBorder: customBorder,
       radius: radius,
       outset: outset,
+      borderInset: borderInset,
       textDirection: textDirection,
     );
   }
@@ -433,6 +488,7 @@ class FocusRingPainter extends CustomPainter {
         oldDelegate.customBorder != customBorder ||
         oldDelegate.radius != radius ||
         oldDelegate.outset != outset ||
+        oldDelegate.borderInset != borderInset ||
         oldDelegate.textDirection != textDirection ||
         oldDelegate.rectResolver != rectResolver;
   }
