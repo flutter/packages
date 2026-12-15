@@ -16,7 +16,7 @@ import 'generator.dart';
 /// The current version of pigeon.
 ///
 /// This must match the version in pubspec.yaml.
-const String pigeonVersion = '30.0.5';
+const String pigeonVersion = '30.1.0';
 
 /// Default plugin package name.
 const String defaultPluginPackageName = 'dev.flutter.pigeon';
@@ -500,6 +500,15 @@ bool isNativeInteropDirectType(TypeDeclaration type) {
     'Float64List',
   }.contains(type.baseName);
 }
+
+/// Whether a direct hybrid value uses a typed buffer and length in the C ABI.
+bool isNativeInteropDirectBufferType(TypeDeclaration type) => const <String>{
+  'String',
+  'Uint8List',
+  'Int32List',
+  'Int64List',
+  'Float64List',
+}.contains(type.baseName);
 
 /// The parameters of a method that the hybrid transport encodes into the
 /// method's argument buffer, in declaration order.

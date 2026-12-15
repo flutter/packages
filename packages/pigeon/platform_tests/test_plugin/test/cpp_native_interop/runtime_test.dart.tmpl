@@ -1,0 +1,321 @@
+// Copyright 2013 The Flutter Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:ffi';
+import 'dart:io';
+import 'dart:isolate';
+import 'dart:typed_data';
+
+import 'package:ffi/ffi.dart';
+import 'package:flutter/services.dart' hide Size;
+import 'package:flutter_test/flutter_test.dart';
+
+import 'messages.dart';
+
+final DynamicLibrary _library = DynamicLibrary.open(
+  Platform.isWindows ? 'pigeon_cpp_test.dll' : 'libpigeon_cpp_test.so',
+);
+final int Function(Pointer<Uint8>, int, int) _register = _library
+    .lookupFunction<
+      Int64 Function(Pointer<Uint8>, Size, Int64),
+      int Function(Pointer<Uint8>, int, int)
+    >('fixture_register');
+final void Function(int) _unregister = _library
+    .lookupFunction<Void Function(Int64), void Function(int)>('fixture_unregister');
+final void Function(int) _complete = _library
+    .lookupFunction<Void Function(Int64), void Function(int)>('fixture_complete');
+
+int register(String name, int bias) => using((Arena arena) {
+  final List<int> bytes = utf8.encode(name);
+  final Pointer<Uint8> pointer = arena<Uint8>(bytes.length);
+  pointer.asTypedList(bytes.length).setAll(0, bytes);
+  return _register(pointer, bytes.length, bias);
+});
+
+class FlutterImplementation extends CppFlutterApi {
+  FlutterImplementation(this.bias);
+  final int bias;
+  final Completer<void> entered = Completer<void>();
+  final Completer<void> completion = Completer<void>();
+
+  @override
+  Box mixed(int increment, Box value, String? label, Uint8List bytes) => Box(
+    value: value.value + increment + bias + bytes.fold(0, (int a, int b) => a + b),
+    label: label,
+  );
+  @override
+  Future<int> delayed(int value) async {
+    await Future<void>.delayed(Duration.zero);
+    return value + bias;
+  }
+
+  @override
+  Future<void> pending() {
+    entered.complete();
+    return completion.future;
+  }
+
+  @override
+  void fail() => throw PlatformException(
+    code: 'dart-error',
+    message: 'Dart failure',
+    details: <String, int>{'value': bias},
+  );
+  @override
+  Int32List? echoInt32(Int32List? value) => value;
+  @override
+  Choice? echoEnum(Choice? value) => value;
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late int a;
+  late int b;
+  setUp(() {
+    a = register('engine-a', 100);
+    b = register('engine-b', 200);
+    expect(a, isPositive);
+    expect(b, isPositive);
+  });
+  tearDown(() {
+    _unregister(a);
+    _unregister(b);
+  });
+
+  CppTestApiForNativeInterop getApi(String name) =>
+      CppTestApiForNativeInterop.getInstance(channelName: name)!;
+
+  test('direct values, nulls, UTF-8, typed data views, and encoded objects', () async {
+    final CppTestApiForNativeInterop api = getApi('engine-a');
+    expect(api.add(23), 123);
+    expect(api.sumWithNames(1, args: 2), 15);
+    expect(api.sumWithNames(1, args: 2, arena: 30, bytes: 40, id: 50), 123);
+    expect(api.echoInt(), 7);
+    for (final value in <int?>[
+      null,
+      0,
+      -1,
+      2147483648,
+      -9223372036854775808,
+      9223372036854775807,
+    ]) {
+      expect(api.echoInt(value), value);
+    }
+    expect(api.echoBool(true), isTrue);
+    expect(api.echoBool(false), isFalse);
+    expect(api.echoDouble(-1.25), -1.25);
+    for (final value in <String?>[null, '', '中文🙂\u0000tail']) {
+      expect(api.echoString(value), value);
+    }
+    expect(api.echoBytes(Uint8List.sublistView(Uint8List.fromList(<int>[9, 1, 2, 9]), 1, 3)), <int>[
+      1,
+      2,
+    ]);
+    expect(api.echoBytes(Uint8List(0)), isEmpty);
+    expect(api.echoInt32(null), isNull);
+    expect(
+      api.echoInt32(
+        Int32List.sublistView(Int32List.fromList(<int>[9, -2147483648, 2147483647, 9]), 1, 3),
+      ),
+      <int>[-2147483648, 2147483647],
+    );
+    expect(
+      api.echoInt64(Int64List.fromList(<int>[-9223372036854775808, 9223372036854775807])),
+      <int>[-9223372036854775808, 9223372036854775807],
+    );
+    expect(api.echoFloat64(Float64List.fromList(<double>[1.25, -2.5])), <double>[1.25, -2.5]);
+    expect(api.echoEnum(null), isNull);
+    expect(api.echoEnum(Choice.second), Choice.second);
+    final box = Box(value: 31, label: 'box');
+    expect(api.echoBox(box).value, 31);
+    expect(api.mixed(2, box, 'mixed').label, 'mixed');
+    expect(api.mixed(2, box, 'mixed').value, 33);
+    expect(api.echoList(<Object?>[1, null, 'hello']), <Object?>[1, null, 'hello']);
+    expect(api.echoMap(<String?, Object?>{null: 1, 'a': null}), <String?, Object?>{
+      null: 1,
+      'a': null,
+    });
+    expect(api.echoObject(null), isNull);
+    expect((api.echoObject(box)! as Box).value, 31);
+    api.ping();
+    expect(
+      api.fail,
+      throwsA(
+        isA<PlatformException>()
+            .having((PlatformException e) => e.code, 'code', 'native-error')
+            .having((PlatformException e) => e.message, 'message', 'fixture failure'),
+      ),
+    );
+    expect(await api.delayed(value: 42), 42);
+    expect((await api.asyncBox(box)).value, 31);
+    await api.asyncVoid();
+  });
+
+  final Matcher throwsUnregisteredInstance = throwsA(
+    isA<PlatformException>().having(
+      (PlatformException e) => e.code,
+      'code',
+      'unregistered-instance',
+    ),
+  );
+
+  test('explicit names, stale handles, and same-name replacement', () async {
+    final CppTestApiForNativeInterop first = getApi('engine-a');
+    final CppTestApiForNativeInterop shared = getApi('engine-a');
+    expect(register('engine-a', 999), 0);
+    expect(
+      () => CppTestApiForNativeInterop.getInstance(channelName: 'missing'),
+      throwsArgumentError,
+    );
+    expect(
+      () => CppTestApi.createWithNativeInteropApi(messageChannelSuffix: 'missing'),
+      throwsArgumentError,
+    );
+    expect(first.add(1), 101);
+    expect(shared.add(1), 101);
+    expect(getApi('engine-b').add(1), 201);
+    final old = a;
+    _unregister(old);
+    a = register('engine-a', 300);
+    _unregister(old);
+    expect(() => first.add(1), throwsUnregisteredInstance);
+    expect(() => shared.add(1), throwsUnregisteredInstance);
+    await expectLater(first.delayed(value: 1), throwsUnregisteredInstance);
+    expect(getApi('engine-a').add(1), 301);
+    expect(getApi('engine-b').add(1), 201);
+  });
+
+  test('only one reply and cancellation before late native completion', () async {
+    final CppTestApiForNativeInterop api = getApi('engine-a');
+    final Future<int> once = api.pending(42);
+    _complete(a);
+    expect(await once, 42);
+    final Future<void> pending = expectLater(api.pending(43), throwsUnregisteredInstance);
+    final Future<void> abandoned = expectLater(api.abandoned(), throwsUnregisteredInstance);
+    _unregister(a);
+    await Future.wait(<Future<void>>[pending, abandoned]);
+  });
+
+  test('background isolates release their listeners after completion', () async {
+    final List<int> results = await Future.wait(
+      List<Future<int>>.generate(
+        4,
+        (int index) => Isolate.run(() async {
+          final CppTestApiForNativeInterop api = CppTestApiForNativeInterop.getInstance(
+            channelName: index.isEven ? 'engine-a' : 'engine-b',
+          )!;
+          await api.delayed(value: 2);
+          return api.add(1);
+        }),
+      ),
+    );
+    expect(results, <int>[101, 201, 101, 201]);
+  });
+
+  test('Future facade and the existing channel constructor', () async {
+    final api = CppTestApi.createWithNativeInteropApi(messageChannelSuffix: 'engine-a');
+    expect(await api.add(1), 101);
+    expect(await api.delayed(value: 42), 42);
+    await api.ping();
+    const channel = BasicMessageChannel<Object?>(
+      'dev.flutter.pigeon.test_plugin.CppTestApi.add',
+      CppTestApi.pigeonChannelCodec,
+    );
+    final TestDefaultBinaryMessenger messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockDecodedMessageHandler<Object?>(
+      channel,
+      (Object? message) async => <Object?>[777],
+    );
+    try {
+      expect(await CppTestApi().add(1), 777);
+    } finally {
+      messenger.setMockDecodedMessageHandler<Object?>(channel, null);
+    }
+  });
+
+  test('FlutterApi handles hybrid values and worker-thread replies', () async {
+    final CppTestApiForNativeInterop api = getApi('engine-a');
+    final registrar = CppFlutterApiRegistrar();
+    final first = FlutterImplementation(10);
+    final second = FlutterImplementation(20);
+    registrar.register(first, name: 'dart-a');
+    registrar.register(second, name: 'dart-b');
+    try {
+      final Box result = await api.flutterMixed(
+        'dart-a',
+        3,
+        Box(value: 4),
+        '中文🙂',
+        Uint8List.fromList(<int>[5, 6]),
+      );
+      expect(result.value, 28);
+      expect(result.label, '中文🙂');
+      expect(
+        (await api.flutterMixed('dart-b', 0, Box(value: 1), null, Uint8List(0))).label,
+        isNull,
+      );
+      expect(await api.flutterDelayed('dart-a', 2), 12);
+      expect(await api.flutterDelayed('dart-b', 2), 22);
+      expect(await api.flutterInt32('dart-a', null), isNull);
+      expect(
+        await api.flutterInt32('dart-a', Int32List.fromList(<int>[-2147483648, 2147483647])),
+        <int>[-2147483648, 2147483647],
+      );
+      expect(await api.flutterEnum('dart-a', null), isNull);
+      expect(await api.flutterEnum('dart-a', Choice.second), Choice.second);
+      await expectLater(
+        api.flutterFail('dart-a'),
+        throwsA(
+          isA<PlatformException>()
+              .having((PlatformException error) => error.code, 'code', 'dart-error')
+              .having((PlatformException error) => error.details, 'details', <String, int>{
+                'value': 10,
+              }),
+        ),
+      );
+      expect(
+        () => registrar.register(FlutterImplementation(30), name: 'dart-a'),
+        throwsArgumentError,
+      );
+    } finally {
+      registrar.unregister(first, name: 'dart-a');
+      registrar.unregister(second, name: 'dart-b');
+    }
+  });
+
+  test('unregister drains queued notifications and ignores a late Future', () async {
+    final CppTestApiForNativeInterop api = getApi('engine-a');
+    final registrar = CppFlutterApiRegistrar();
+    final queued = FlutterImplementation(10);
+    registrar.register(queued, name: 'dart');
+    final Future<void> beforeDelivery = expectLater(
+      api.flutterPending('dart'),
+      throwsA(isA<PlatformException>()),
+    );
+    registrar.unregister(queued, name: 'dart');
+    await beforeDelivery;
+    expect(queued.entered.isCompleted, isFalse);
+
+    final running = FlutterImplementation(20);
+    registrar.register(running, name: 'dart');
+    final Future<void> beforeCompletion = expectLater(
+      api.flutterPending('dart'),
+      throwsA(isA<PlatformException>()),
+    );
+    await running.entered.future;
+    registrar.unregister(running, name: 'dart');
+    await beforeCompletion;
+    final replacement = FlutterImplementation(30);
+    registrar.register(replacement, name: 'dart');
+    try {
+      running.completion.complete();
+      expect(await api.flutterDelayed('dart', 1), 31);
+    } finally {
+      registrar.unregister(replacement, name: 'dart');
+    }
+  });
+}
