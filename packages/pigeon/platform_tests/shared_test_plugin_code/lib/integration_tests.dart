@@ -2429,11 +2429,13 @@ void runPigeonIntegrationTests(TargetGenerator targetGenerator) {
 
     testWidgets('streams and cancels @asyncCallback host stream', (WidgetTester _) async {
       final api = StreamHostTestApi();
+      await api.resetCancelledStreamCount();
       expect(await api.streamViaCallback('item', 3).toList(), <String>[
         'item:0',
         'item:1',
         'item:2',
       ]);
+      expect(await waitForCancelledCount(api), 1);
       await api.resetCancelledStreamCount();
       expect(await api.streamViaCallback('cut', 200).take(2).toList(), <String>['cut:0', 'cut:1']);
       expect(await waitForCancelledCount(api), greaterThanOrEqualTo(1));

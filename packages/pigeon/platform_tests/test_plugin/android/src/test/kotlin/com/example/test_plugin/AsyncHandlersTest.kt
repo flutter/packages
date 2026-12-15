@@ -22,6 +22,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -166,23 +167,18 @@ internal class AsyncHandlersTest {
   @Test
   fun testHostStreamNonSafeCollectorFlowStopsOnCancel() {
     val frames = mutableListOf<List<Any?>>()
-    val (messenger, slots) = mockStreamMessenger(listOf(STREAM_NUMBERS_CHANNEL), frames)
-    val api = mockk<StreamHostTestApi>()
-    every { api.streamNumbers(3L, 10L) } returns flowOf(10L, 11L, 12L)
-
-    StreamHostTestApi.setUp(messenger, api)
-    val handler = slots[STREAM_NUMBERS_CHANNEL]!!.captured
-    every { messenger.send(any(), any(), any()) } answers
-        {
-          val buffer = arg<ByteBuffer>(1)
-          buffer.rewind()
-          @Suppress("UNCHECKED_CAST")
-          val frame = StreamHostTestApi.codec.decodeMessage(buffer) as List<Any?>
-          frames.add(frame)
+    lateinit var handler: BinaryMessenger.BinaryMessageHandler
+    val (messenger, slots) =
+        mockStreamMessenger(listOf(STREAM_NUMBERS_CHANNEL), frames) { frame ->
           if (frame[1] == 0L && frames.size == 1) {
             sendStreamControl(handler, listOf("cancel", 42L))
           }
         }
+    val api = mockk<StreamHostTestApi>()
+    every { api.streamNumbers(3L, 10L) } returns flowOf(10L, 11L, 12L)
+
+    StreamHostTestApi.setUp(messenger, api)
+    handler = slots[STREAM_NUMBERS_CHANNEL]!!.captured
 
     assertEquals(listOf(null), sendStreamControl(handler, listOf("listen", 42L, 3L, 10L)))
     assertEquals(listOf(listOf(42L, 0L, 10L)), frames)
@@ -226,42 +222,24 @@ internal class AsyncHandlersTest {
     StreamHostTestApi.setUp(binaryMessenger, null)
     assertTrue(flowCancelled)
     assertTrue(callbackClosed)
+    verify { binaryMessenger.setMessageHandler(STREAM_NUMBERS_CHANNEL, null) }
+    verify { binaryMessenger.setMessageHandler(STREAM_CALLBACK_CHANNEL, null) }
   }
 
-  private fun sendStreamControl(
-      handler: BinaryMessenger.BinaryMessageHandler,
-      args: List<Any?>,
-  ): List<Any?> {
-    val codec = StreamHostTestApi.codec
-    val encoded = codec.encodeMessage(args)
-    encoded?.rewind()
-    lateinit var decodedReply: List<Any?>
-    handler.onMessage(encoded) { reply ->
-      assertNotNull(reply)
-      reply!!.rewind()
-      @Suppress("UNCHECKED_CAST")
-      decodedReply = codec.decodeMessage(reply) as List<Any?>
-    }
-    return decodedReply
-  }
+  @Test
+  fun testHostStreamEmptyFlowEmitsOnlyDone() {
+    val frames = mutableListOf<List<Any?>>()
+    val (messenger, slots) = mockStreamMessenger(listOf(STREAM_NUMBERS_CHANNEL), frames)
+    val api = mockk<StreamHostTestApi>()
+    every { api.streamNumbers(0L, 0L) } returns emptyFlow()
 
-  private fun mockStreamMessenger(
-      channels: List<String>,
-      frames: MutableList<List<Any?>>,
-  ): Pair<BinaryMessenger, Map<String, CapturingSlot<BinaryMessenger.BinaryMessageHandler>>> {
-    val messenger = mockk<BinaryMessenger>(relaxed = true)
-    val codec = StreamHostTestApi.codec
-    val slots = channels.associateWith { slot<BinaryMessenger.BinaryMessageHandler>() }
-    for ((channel, handlerSlot) in slots) {
-      every { messenger.setMessageHandler(channel, capture(handlerSlot)) } returns Unit
-    }
-    every { messenger.send(any(), any(), any()) } answers
-        {
-          val buffer = arg<ByteBuffer>(1)
-          buffer.rewind()
-          @Suppress("UNCHECKED_CAST") frames.add(codec.decodeMessage(buffer) as List<Any?>)
-        }
-    return messenger to slots
+    StreamHostTestApi.setUp(messenger, api)
+    val handler = slots[STREAM_NUMBERS_CHANNEL]!!.captured
+
+    assertEquals(listOf(null), sendStreamControl(handler, listOf("listen", 21L, 0L, 0L)))
+    assertEquals(listOf(listOf(21L, 2L)), frames)
+
+    StreamHostTestApi.setUp(messenger, null)
   }
 
   @Test
@@ -413,8 +391,11 @@ internal class AsyncHandlersTest {
 
     assertEquals(listOf(null), sendStreamControl(handler, listOf("listen", 5L, 1L, -1L)))
     assertEquals(1, frames.size)
+    assertEquals(5, frames[0].size)
     assertEquals(5L, frames[0][0])
     assertEquals(1L, frames[0][1])
+    assertEquals("CancellationException", frames[0][2])
+    assertTrue((frames[0][3] as String).contains("host cancelled"))
 
     StreamHostTestApi.setUp(messenger, null)
   }
@@ -431,8 +412,11 @@ internal class AsyncHandlersTest {
 
     assertEquals(listOf(null), sendStreamControl(handler, listOf("listen", 9L, 1L, -2L)))
     assertEquals(1, frames.size)
+    assertEquals(5, frames[0].size)
     assertEquals(9L, frames[0][0])
     assertEquals(1L, frames[0][1])
+    assertEquals("IllegalStateException", frames[0][2])
+    assertTrue((frames[0][3] as String).contains("flow boom"))
 
     StreamHostTestApi.setUp(messenger, null)
   }
@@ -449,6 +433,8 @@ internal class AsyncHandlersTest {
 
     val syncErrReply = sendStreamControl(handler, listOf("listen", 10L, 1L, -3L))
     assertEquals(3, syncErrReply.size)
+    assertEquals("IllegalStateException", syncErrReply[0])
+    assertTrue((syncErrReply[1] as String).contains("sync boom"))
     assertTrue(frames.isEmpty())
 
     StreamHostTestApi.setUp(messenger, null)
@@ -983,6 +969,106 @@ internal class AsyncHandlersTest {
     assertTrue(lateClosed)
 
     registrar.unregister(api, engine, name)
+  }
+
+  @Test
+  fun testHostStreamCallbackTerminateClosesHandleWhenSendThrows() {
+    val frames = mutableListOf<List<Any?>>()
+    val (messenger, slots) = mockStreamMessenger(listOf(STREAM_CALLBACK_CHANNEL), frames)
+    every { messenger.send(any(), any(), any()) } throws IllegalArgumentException("unencodable")
+    val api = mockk<StreamHostTestApi>()
+
+    var capturedSink: EventChannelTestsPigeonEventSink<String>? = null
+    var closed = false
+    every { api.streamViaCallback("cb", 1L, any()) } answers
+        {
+          capturedSink = arg(2)
+          AutoCloseable { closed = true }
+        }
+
+    StreamHostTestApi.setUp(messenger, api)
+    val handler = slots[STREAM_CALLBACK_CHANNEL]!!.captured
+    assertEquals(listOf(null), sendStreamControl(handler, listOf("listen", 17L, "cb", 1L)))
+
+    try {
+      capturedSink!!.error("err_code", "err_msg", Any())
+    } catch (_: IllegalArgumentException) {}
+    assertTrue(closed)
+
+    StreamHostTestApi.setUp(messenger, null)
+  }
+
+  @Test
+  fun testHostStreamCallbackTerminateAndLateAttachIsolateThrowingCloseable() {
+    val frames = mutableListOf<List<Any?>>()
+    val (messenger, slots) = mockStreamMessenger(listOf(STREAM_CALLBACK_CHANNEL), frames)
+    val api = mockk<StreamHostTestApi>()
+
+    var capturedSink: EventChannelTestsPigeonEventSink<String>? = null
+    every { api.streamViaCallback("sync-done-throw", 1L, any()) } answers
+        {
+          val sink = arg<EventChannelTestsPigeonEventSink<String>>(2)
+          sink.endOfStream()
+          AutoCloseable { throw IllegalStateException("late close failed") }
+        }
+    every { api.streamViaCallback("async-done-throw", 1L, any()) } answers
+        {
+          capturedSink = arg(2)
+          AutoCloseable { throw IllegalStateException("terminate close failed") }
+        }
+
+    StreamHostTestApi.setUp(messenger, api)
+    val handler = slots[STREAM_CALLBACK_CHANNEL]!!.captured
+
+    assertEquals(
+        listOf(null),
+        sendStreamControl(handler, listOf("listen", 18L, "sync-done-throw", 1L)),
+    )
+    assertEquals(
+        listOf(null), sendStreamControl(handler, listOf("listen", 19L, "async-done-throw", 1L)))
+    capturedSink!!.endOfStream()
+    assertEquals(listOf(listOf(18L, 2L), listOf(19L, 2L)), frames)
+
+    StreamHostTestApi.setUp(messenger, null)
+  }
+
+  private fun sendStreamControl(
+      handler: BinaryMessenger.BinaryMessageHandler,
+      args: List<Any?>,
+  ): List<Any?> {
+    val codec = StreamHostTestApi.codec
+    val encoded = codec.encodeMessage(args)
+    encoded?.rewind()
+    lateinit var decodedReply: List<Any?>
+    handler.onMessage(encoded) { reply ->
+      assertNotNull(reply)
+      reply!!.rewind()
+      @Suppress("UNCHECKED_CAST")
+      decodedReply = codec.decodeMessage(reply) as List<Any?>
+    }
+    return decodedReply
+  }
+
+  private fun mockStreamMessenger(
+      channels: List<String>,
+      frames: MutableList<List<Any?>>,
+      onFrame: ((List<Any?>) -> Unit)? = null,
+  ): Pair<BinaryMessenger, Map<String, CapturingSlot<BinaryMessenger.BinaryMessageHandler>>> {
+    val messenger = mockk<BinaryMessenger>(relaxed = true)
+    val codec = StreamHostTestApi.codec
+    val slots = channels.associateWith { slot<BinaryMessenger.BinaryMessageHandler>() }
+    for ((channel, handlerSlot) in slots) {
+      every { messenger.setMessageHandler(channel, capture(handlerSlot)) } returns Unit
+    }
+    every { messenger.send(any(), any(), any()) } answers
+        {
+          val buffer = arg<ByteBuffer>(1)
+          buffer.rewind()
+          @Suppress("UNCHECKED_CAST") val frame = codec.decodeMessage(buffer) as List<Any?>
+          frames.add(frame)
+          onFrame?.invoke(frame)
+        }
+    return messenger to slots
   }
 
   companion object {
