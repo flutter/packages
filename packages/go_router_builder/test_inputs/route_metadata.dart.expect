@@ -1,7 +1,7 @@
 RouteBase get $metadataRoute => GoRouteData.$route(
   path: '/metadata/:id',
   hasOverriddenOnExit: false,
-  metadata: const <String, Object?>{
+  metadata: const <String, dynamic>{
     'requiresAuth': true,
     'section': 'library',
     'values': <Object?>[null, false, 42, -1.5, r'dollar$quote"'],
@@ -22,7 +22,7 @@ RouteBase get $metadataRoute => GoRouteData.$route(
     RelativeGoRouteData.$route(
       path: 'child',
       hasOverriddenOnExit: false,
-      metadata: const <String, Object?>{'requiresAuth': false, 'title': 'Preview'},
+      metadata: const <String, dynamic>{'requiresAuth': false, 'title': 'Preview'},
       factory: $MetadataChild._fromState,
     ),
   ],
@@ -101,7 +101,7 @@ mixin $ImportedMetadataRoute on GoRouteData {
 RouteBase get $emptyMetadataRoute => GoRouteData.$route(
   path: '/empty',
   hasOverriddenOnExit: false,
-  metadata: const <String, Object?>{},
+  metadata: const <String, dynamic>{},
   factory: $EmptyMetadataRoute._fromState,
 );
 
