@@ -6,18 +6,28 @@ import 'package:camera_platform_interface/src/types/video_stabilization_mode.dar
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('VideoStabilizationMode should contain 4 options', () {
-    const List<VideoStabilizationMode> values = VideoStabilizationMode.values;
+  test('VideoStabilizationMode.knownValues should contain 4 options', () {
+    const List<VideoStabilizationMode> values = VideoStabilizationMode.knownValues;
 
     expect(values.length, 4);
+    expect(values, <VideoStabilizationMode>[
+      VideoStabilizationMode.off,
+      VideoStabilizationMode.level1,
+      VideoStabilizationMode.level2,
+      VideoStabilizationMode.level3,
+    ]);
   });
 
-  test('VideoStabilizationMode enum should have items in correct index', () {
-    const List<VideoStabilizationMode> values = VideoStabilizationMode.values;
+  test('VideoStabilizationMode.fromString supports value equality and toString', () {
+    const custom = VideoStabilizationMode.fromString('cinematic');
+    // Intentionally non-const to verify value equality when not identical.
+    // ignore: prefer_const_constructors
+    final predefinedMatch = VideoStabilizationMode.fromString('level1');
 
-    expect(values[0], VideoStabilizationMode.off);
-    expect(values[1], VideoStabilizationMode.level1);
-    expect(values[2], VideoStabilizationMode.level2);
-    expect(values[3], VideoStabilizationMode.level3);
+    expect(custom.name, 'cinematic');
+    expect(custom.toString(), 'VideoStabilizationMode.cinematic');
+    expect(predefinedMatch, VideoStabilizationMode.level1);
+    expect(predefinedMatch.hashCode, VideoStabilizationMode.level1.hashCode);
+    expect(custom, isNot(VideoStabilizationMode.level1));
   });
 }
