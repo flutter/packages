@@ -1,3 +1,20 @@
+## 4.5.4
+
+* Fixes path parameter regex parsing to support nested parentheses, grouping constructs, and lookahead assertions in `TypedGoRoute` paths. **Requires go_router >= 18.1.3** for these paths to be parsed correctly at runtime.
+
+## 4.5.3
+
+* Widens `package:build` dependency constraint to `>=3.0.0 <6.0.0`.
+
+## 4.5.2
+
+- Adopts shared analyzer helpers from `package:source_helper` `^1.4.0`.
+
+## 4.5.1
+
+- Migrates examples to `material_ui` package (1.4.0).
+- Updates minimum supported SDK version to Flutter 3.47/Dart 3.13.
+
 ## 4.5.0
 
 - Detects routes that resolve to the same URL pattern. Routes are compared by

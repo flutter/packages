@@ -8,7 +8,7 @@ A Flutter plugin that provides a [Google Maps](https://developers.google.com/map
 
 |             | Android | iOS     | Web                              |
 |-------------|---------|---------|----------------------------------|
-| **Support** | SDK 24+ | iOS 14+ | Same as [Flutter's][web-support] |
+| **Support** | SDK 24+ | iOS 15+ | Same as [Flutter's][web-support] |
 
 [web-support]: https://docs.flutter.dev/reference/supported-platforms
 
@@ -17,7 +17,7 @@ For details, please read the README files
 of the endorsed platform packages:
 
 * [`google_maps_flutter_android` README](https://pub.dev/packages/google_maps_flutter_android)
-* [`google_maps_flutter_ios` README](https://pub.dev/packages/google_maps_flutter_ios)
+* [`google_maps_flutter_ios_sdk9` README](https://pub.dev/packages/google_maps_flutter_ios_sdk9)
 * [`google_maps_flutter_web` README](https://pub.dev/packages/google_maps_flutter_web)
 
 ## Getting Started
@@ -40,9 +40,9 @@ For more details, see [Getting started with Google Maps Platform](https://develo
 
 * **Android**: Please see [the `google_maps_flutter_android` README](https://pub.dev/packages/google_maps_flutter_android#setup).
 * **iOS**: Please select an SDK version, and see the relevant README:
-  * [8.4 (iOS 14+)](https://pub.dev/packages/google_maps_flutter_ios#setup)
-  * [SDK 9.x (iOS 15+)](https://pub.dev/packages/google_maps_flutter_ios_sdk9#setup)
+  * [SDK 11.x (iOS 17+)](https://pub.dev/packages/google_maps_flutter_ios_sdk11#setup)
   * [SDK 10.x (iOS 16+)](https://pub.dev/packages/google_maps_flutter_ios_sdk10#setup)
+  * [SDK 9.x (iOS 15+) [default]](https://pub.dev/packages/google_maps_flutter_ios_sdk9#setup)
 * **Web**: Please see [the `google_maps_flutter_web` README](https://pub.dev/packages/google_maps_flutter_web#setup).
 
 ### Advanced Markers

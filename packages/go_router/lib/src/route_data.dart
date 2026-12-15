@@ -306,6 +306,7 @@ abstract class ShellRouteData extends RouteData {
     bool notifyRootObserver = true,
     List<NavigatorObserver>? observers,
     String? restorationScopeId,
+    Clip clipBehavior = Clip.hardEdge,
   }) {
     T factoryImpl(GoRouterState state) {
       return (_stateObjectExpando[state] ??= factory(state)) as T;
@@ -330,6 +331,7 @@ abstract class ShellRouteData extends RouteData {
       observers: observers,
       restorationScopeId: restorationScopeId,
       redirect: redirect,
+      clipBehavior: clipBehavior,
     );
   }
 
@@ -377,6 +379,7 @@ abstract class StatefulShellRouteData extends RouteData {
     GlobalKey<NavigatorState>? parentNavigatorKey,
     ShellNavigationContainerBuilder? navigatorContainerBuilder,
     String? restorationScopeId,
+    bool notifyRootObserver = true,
   }) {
     T factoryImpl(GoRouterState state) {
       return (_stateObjectExpando[state] ??= factory(state)) as T;
@@ -403,6 +406,7 @@ abstract class StatefulShellRouteData extends RouteData {
         builder: builder,
         pageBuilder: pageBuilder,
         navigatorContainerBuilder: navigatorContainerBuilder,
+        notifyRootObserver: notifyRootObserver,
         parentNavigatorKey: parentNavigatorKey,
         restorationScopeId: restorationScopeId,
         redirect: redirect,
@@ -412,6 +416,7 @@ abstract class StatefulShellRouteData extends RouteData {
       branches: branches,
       builder: builder,
       pageBuilder: pageBuilder,
+      notifyRootObserver: notifyRootObserver,
       parentNavigatorKey: parentNavigatorKey,
       restorationScopeId: restorationScopeId,
       redirect: redirect,
@@ -440,6 +445,7 @@ abstract class StatefulShellBranchData {
     String? initialLocation,
     String? restorationScopeId,
     bool preload = false,
+    Clip clipBehavior = Clip.hardEdge,
   }) {
     return StatefulShellBranch(
       routes: routes,
@@ -448,6 +454,7 @@ abstract class StatefulShellBranchData {
       initialLocation: initialLocation,
       restorationScopeId: restorationScopeId,
       preload: preload,
+      clipBehavior: clipBehavior,
     );
   }
 }

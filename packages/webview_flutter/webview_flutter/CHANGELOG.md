@@ -3,6 +3,7 @@
 * Adds `WebViewController.addDocumentStartJavaScript` and
   `WebViewController.supportsAddDocumentStartJavaScript` to support injecting JavaScript that runs
   before the page's own scripts.
+* Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
 
 ## 4.14.1
 

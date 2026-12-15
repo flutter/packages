@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart';
 
 /// The class containing a TreeView that highlights the selected row. The
@@ -99,9 +99,8 @@ class TreeExampleState extends State<TreeExample> {
                   backgroundDecoration: TreeRowDecoration(color: Colors.purple[100]),
                 );
               }
-              return TreeView.defaultTreeRowBuilder(
-                node,
-              ).copyWith(recognizerFactories: _getTapRecognizer(node));
+              return TreeView.defaultTreeRowBuilder(node)
+                  .copyWith(recognizerFactories: _getTapRecognizer(node));
             },
             // Exaggerated indentation to exceed viewport bounds.
             indentation: TreeViewIndentationType.custom(50.0),

@@ -4,7 +4,6 @@
 
 /// @docImport 'material_localizations.dart';
 /// @docImport 'theme.dart';
-/// @docImport 'theme_data.dart';
 library;
 
 import 'package:flutter/foundation.dart';
@@ -13,6 +12,10 @@ import 'package:flutter/painting.dart';
 import 'color_scheme.dart';
 import 'colors.dart';
 import 'text_theme.dart';
+import 'theme_data.dart';
+
+part 'generated/typography_defaults_m3.g.dart';
+part 'generated/typography_defaults_m3e.g.dart';
 
 // Examples can assume:
 // late TargetPlatform platform;
@@ -68,16 +71,28 @@ enum ScriptCategory {
 /// font](https://developer.apple.com/design/human-interface-guidelines/typography/)
 /// fonts as used by Apple on iOS.
 ///
-/// Two sets of geometry themes are provided: 2014 and 2018. The 2014 themes
-/// correspond to the original version of the Material Design spec and are
-/// the defaults. The 2018 themes correspond the second iteration of the
-/// specification and feature different font sizes, font weights, and
-/// letter spacing values.
+/// [Typography.material2025] instead uses typeface text themes, such as
+/// [mountainView] and [cupertino], which provide the same fonts without any
+/// color. Their colors are derived from a [ColorScheme].
 ///
-/// By default, [ThemeData.typography] is `Typography.material2014(platform:
-/// platform)` which uses [englishLike2014], [dense2014] and [tall2014]. To use
-/// the 2018 text theme geometries, specify a value using the [Typography.material2018]
-/// constructor:
+/// Four sets of geometry themes are provided: 2014, 2018, 2021, and 2025:
+///
+///  * The 2014 themes correspond to the original version of the Material Design
+///    spec.
+///  * The 2018 themes correspond to the second iteration of the specification
+///    and feature different font sizes, font weights, and letter spacing
+///    values.
+///  * The 2021 themes correspond to the Material Design 3 specification.
+///  * The 2025 themes correspond to the Material Design 3 Expressive
+///    specification and include emphasized variants for each of the 2021 text
+///    styles.
+///
+/// By default, [ThemeData.typography] is `Typography.material2021(platform:
+/// platform, colorScheme: colorScheme)` (or `Typography.material2014(platform:
+/// platform)` when [ThemeData.useMaterial3] is false). To use a different set
+/// of text theme geometries, specify a value using one of the [Typography]
+/// constructors, such as [Typography.material2025] or
+/// [Typography.material2018]:
 ///
 /// ```dart
 /// typography: Typography.material2018(platform: platform)
@@ -161,21 +176,52 @@ class Typography with Diagnosticable {
 
   /// Creates a typography instance using Material Design 3 2021 defaults.
   ///
-  /// If [platform] is [TargetPlatform.iOS] or [TargetPlatform.macOS], the
-  /// default values for [black] and [white] are [blackCupertino] and
-  /// [whiteCupertino] respectively. Otherwise they are [blackMountainView] and
-  /// [whiteMountainView]. If [platform] is null then both [black] and [white]
-  /// must be specified.
+  /// Text colors are derived from [colorScheme]. For a light [colorScheme],
+  /// every style in the resulting [Typography.black] uses
+  /// [ColorScheme.onSurface] and every style in [Typography.white] uses
+  /// [ColorScheme.surface]. For a dark [colorScheme], these are reversed. The
+  /// same colors are used for [TextStyle.decorationColor].
+  ///
+  /// The default values for [black] and [white] depend on [platform]:
+  /// [blackCupertino] and [whiteCupertino] on iOS, [blackRedwoodCity] and
+  /// [whiteRedwoodCity] on macOS, [blackRedmond] and [whiteRedmond] on
+  /// Windows, [blackHelsinki] and [whiteHelsinki] on Linux, and
+  /// [blackMountainView] and [whiteMountainView] otherwise. If [platform] is
+  /// null then both [black] and [white] must be specified.
   ///
   /// The default values for [englishLike], [dense], and [tall] are
   /// [englishLike2021], [dense2021], and [tall2021].
+  ///
+  /// The [black] and [white] parameters are deprecated. Only their non-color
+  /// properties (such as font family) are used. Any [TextStyle.color] or
+  /// [TextStyle.decorationColor] they specify is replaced with a color from
+  /// [colorScheme] as described above. To customize the text theme's colors,
+  /// call [copyWith] on the result:
+  ///
+  /// ```dart
+  /// final Typography base = Typography.material2021(colorScheme: colorScheme);
+  /// final Typography typography = base.copyWith(
+  ///   black: base.black.merge(myBlack),
+  ///   white: base.white.merge(myWhite),
+  /// );
+  /// ```
   ///
   /// See also:
   ///  * <https://m3.material.io/styles/typography>
   factory Typography.material2021({
     TargetPlatform? platform = TargetPlatform.android,
     ColorScheme colorScheme = const ColorScheme.light(),
+    @Deprecated(
+      'Text colors are derived from colorScheme, so colors in this text theme are ignored. '
+      'Use copyWith on the result to customize the black text theme. '
+      'This feature was deprecated after material_ui v1.8.0.',
+    )
     TextTheme? black,
+    @Deprecated(
+      'Text colors are derived from colorScheme, so colors in this text theme are ignored. '
+      'Use copyWith on the result to customize the white text theme. '
+      'This feature was deprecated after material_ui v1.8.0.',
+    )
     TextTheme? white,
     TextTheme? englishLike,
     TextTheme? dense,
@@ -191,18 +237,101 @@ class Typography with Diagnosticable {
       tall ?? tall2021,
     );
 
-    // Ensure they are all uniformly dark or light, with
-    // no color variation based on style as it was in previous
-    // versions of Material Design.
-    final Color dark = colorScheme.brightness == Brightness.light
-        ? colorScheme.onSurface
-        : colorScheme.surface;
-    final Color light = colorScheme.brightness == Brightness.light
-        ? colorScheme.surface
-        : colorScheme.onSurface;
-    return base.copyWith(
-      black: base.black.apply(displayColor: dark, bodyColor: dark, decorationColor: dark),
-      white: base.white.apply(displayColor: light, bodyColor: light, decorationColor: light),
+    final (TextTheme coloredBlack, TextTheme coloredWhite) = _applyM3Colors(
+      base.black,
+      base.white,
+      colorScheme,
+    );
+    return base.copyWith(black: coloredBlack, white: coloredWhite);
+  }
+
+  /// Creates a typography instance using Material 3 Expressive (2025)
+  /// defaults.
+  ///
+  /// In addition to the fifteen baseline text styles, the resulting text
+  /// themes include the emphasized type styles (e.g.
+  /// [TextTheme.titleMediumEmphasized]).
+  ///
+  /// The [typeface] provides the font family, fallback fonts, and text
+  /// decoration for each style, but neither color nor geometry. Each
+  /// emphasized style in [typeface] that is null defaults to its baseline
+  /// style, so that emphasized text uses the same font family as its baseline
+  /// counterpart.
+  ///
+  /// The [typeface] replaces the platform's typeface entirely rather than
+  /// being merged with it, so any baseline style that is null in [typeface]
+  /// is also null in the resulting text themes. To override only some styles,
+  /// start from a platform typeface such as [mountainView]:
+  ///
+  /// ```dart
+  /// final Typography typography = Typography.material2025(
+  ///   typeface: Typography.mountainView.merge(
+  ///     const TextTheme(displayLarge: TextStyle(fontFamily: 'Brand')),
+  ///   ),
+  /// );
+  /// ```
+  ///
+  /// If [typeface] is null, it defaults to the [platform]'s typeface:
+  /// [cupertino] on iOS, [redwoodCity] on macOS, [redmond] on Windows,
+  /// [helsinki] on Linux, and [mountainView] otherwise. If [platform] is null
+  /// then [typeface] must be specified.
+  ///
+  /// Text colors are derived from [colorScheme]. For a light [colorScheme],
+  /// every style in the resulting [Typography.black] uses
+  /// [ColorScheme.onSurface] and every style in [Typography.white] uses
+  /// [ColorScheme.surface]. For a dark [colorScheme], these are reversed. The
+  /// same colors are used for [TextStyle.decorationColor]. Any colors in
+  /// [typeface] are replaced.
+  ///
+  /// The default values for [englishLike], [dense], and [tall] are
+  /// [englishLike2025], [dense2025], and [tall2025].
+  ///
+  /// <callout-box>
+  ///
+  /// This example shows each of the Material 3 Expressive baseline text styles
+  /// next to its emphasized counterpart.
+  ///
+  // TODO(framework): Replace the following block with a @dartpad directive
+  // when it's supported. https://github.com/dart-lang/dartdoc/issues/4123
+  /// {@macro material_ui.dartpad_guide}
+  ///
+  /// {@example /example/lib/typography/typography.0.dart#body}
+  ///
+  /// </callout-box>
+  ///
+  /// See also:
+  ///  * <https://m3.material.io/styles/typography>
+  factory Typography.material2025({
+    TargetPlatform? platform = TargetPlatform.android,
+    ColorScheme colorScheme = const ColorScheme.light(),
+    TextTheme? typeface,
+    TextTheme? englishLike,
+    TextTheme? dense,
+    TextTheme? tall,
+  }) {
+    assert(platform != null || typeface != null, 'Either platform or typeface must be provided.');
+    final TextTheme resolvedTypeface = _withEmphasizedFromBaseline(
+      typeface ??
+          switch (platform!) {
+            TargetPlatform.iOS => cupertino,
+            TargetPlatform.android || TargetPlatform.fuchsia => mountainView,
+            TargetPlatform.windows => redmond,
+            TargetPlatform.macOS => redwoodCity,
+            TargetPlatform.linux => helsinki,
+          },
+    );
+
+    final (TextTheme black, TextTheme white) = _applyM3Colors(
+      resolvedTypeface,
+      resolvedTypeface,
+      colorScheme,
+    );
+    return Typography._(
+      black,
+      white,
+      englishLike ?? englishLike2025,
+      dense ?? dense2025,
+      tall ?? tall2025,
     );
   }
 
@@ -228,6 +357,74 @@ class Typography with Diagnosticable {
   }
 
   const Typography._(this.black, this.white, this.englishLike, this.dense, this.tall);
+
+  /// Returns [black] and [white] uniformly colored based on [colorScheme], as
+  /// specified by Material 3 onwards.
+  static (TextTheme, TextTheme) _applyM3Colors(
+    TextTheme black,
+    TextTheme white,
+    ColorScheme colorScheme,
+  ) {
+    // Ensure they are all uniformly dark or light, with
+    // no color variation based on style as it was in previous
+    // versions of Material Design.
+    final Color dark = colorScheme.brightness == Brightness.light
+        ? colorScheme.onSurface
+        : colorScheme.surface;
+    final Color light = colorScheme.brightness == Brightness.light
+        ? colorScheme.surface
+        : colorScheme.onSurface;
+    return (
+      black.apply(displayColor: dark, bodyColor: dark, decorationColor: dark),
+      white.apply(displayColor: light, bodyColor: light, decorationColor: light),
+    );
+  }
+
+  /// Returns a copy of [textTheme] where each null emphasized style is
+  /// replaced by its baseline style.
+  ///
+  /// The platform typeface text themes (e.g. [mountainView]) only define
+  /// baseline styles, so this ensures emphasized styles inherit the same font
+  /// family and other non-geometric properties.
+  static TextTheme _withEmphasizedFromBaseline(TextTheme textTheme) {
+    TextStyle? emphasize(TextStyle? emphasized, TextStyle? baseline) {
+      if (emphasized != null || baseline == null) {
+        return emphasized;
+      }
+      final String? debugLabel = baseline.debugLabel;
+      return baseline.copyWith(debugLabel: debugLabel == null ? null : '${debugLabel}Emphasized');
+    }
+
+    return textTheme.copyWith(
+      displayLargeEmphasized: emphasize(textTheme.displayLargeEmphasized, textTheme.displayLarge),
+      displayMediumEmphasized: emphasize(
+        textTheme.displayMediumEmphasized,
+        textTheme.displayMedium,
+      ),
+      displaySmallEmphasized: emphasize(textTheme.displaySmallEmphasized, textTheme.displaySmall),
+      headlineLargeEmphasized: emphasize(
+        textTheme.headlineLargeEmphasized,
+        textTheme.headlineLarge,
+      ),
+      headlineMediumEmphasized: emphasize(
+        textTheme.headlineMediumEmphasized,
+        textTheme.headlineMedium,
+      ),
+      headlineSmallEmphasized: emphasize(
+        textTheme.headlineSmallEmphasized,
+        textTheme.headlineSmall,
+      ),
+      titleLargeEmphasized: emphasize(textTheme.titleLargeEmphasized, textTheme.titleLarge),
+      titleMediumEmphasized: emphasize(textTheme.titleMediumEmphasized, textTheme.titleMedium),
+      titleSmallEmphasized: emphasize(textTheme.titleSmallEmphasized, textTheme.titleSmall),
+      bodyLargeEmphasized: emphasize(textTheme.bodyLargeEmphasized, textTheme.bodyLarge),
+      bodyMediumEmphasized: emphasize(textTheme.bodyMediumEmphasized, textTheme.bodyMedium),
+      bodySmallEmphasized: emphasize(textTheme.bodySmallEmphasized, textTheme.bodySmall),
+      labelLargeEmphasized: emphasize(textTheme.labelLargeEmphasized, textTheme.labelLarge),
+      labelMediumEmphasized: emphasize(textTheme.labelMediumEmphasized, textTheme.labelMedium),
+      labelSmallEmphasized: emphasize(textTheme.labelSmallEmphasized, textTheme.labelSmall),
+    );
+  }
 
   /// A Material Design text theme with dark glyphs.
   ///
@@ -348,7 +545,7 @@ class Typography with Diagnosticable {
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
-    final defaultTypography = Typography.material2014();
+    final Typography defaultTypography = ThemeData.fallback().typography;
     properties.add(
       DiagnosticsProperty<TextTheme>('black', black, defaultValue: defaultTypography.black),
     );
@@ -1379,6 +1576,434 @@ class Typography with Diagnosticable {
     ),
   );
 
+  /// A Material Design text theme based on Roboto.
+  ///
+  /// This [TextTheme] provides the font family and text decoration for
+  /// each style, but neither color nor geometry (font size, weight, etc).
+  static const TextTheme mountainView = TextTheme(
+    displayLarge: TextStyle(
+      debugLabel: 'mountainView displayLarge',
+      fontFamily: 'Roboto',
+      decoration: TextDecoration.none,
+    ),
+    displayMedium: TextStyle(
+      debugLabel: 'mountainView displayMedium',
+      fontFamily: 'Roboto',
+      decoration: TextDecoration.none,
+    ),
+    displaySmall: TextStyle(
+      debugLabel: 'mountainView displaySmall',
+      fontFamily: 'Roboto',
+      decoration: TextDecoration.none,
+    ),
+    headlineLarge: TextStyle(
+      debugLabel: 'mountainView headlineLarge',
+      fontFamily: 'Roboto',
+      decoration: TextDecoration.none,
+    ),
+    headlineMedium: TextStyle(
+      debugLabel: 'mountainView headlineMedium',
+      fontFamily: 'Roboto',
+      decoration: TextDecoration.none,
+    ),
+    headlineSmall: TextStyle(
+      debugLabel: 'mountainView headlineSmall',
+      fontFamily: 'Roboto',
+      decoration: TextDecoration.none,
+    ),
+    titleLarge: TextStyle(
+      debugLabel: 'mountainView titleLarge',
+      fontFamily: 'Roboto',
+      decoration: TextDecoration.none,
+    ),
+    titleMedium: TextStyle(
+      debugLabel: 'mountainView titleMedium',
+      fontFamily: 'Roboto',
+      decoration: TextDecoration.none,
+    ),
+    titleSmall: TextStyle(
+      debugLabel: 'mountainView titleSmall',
+      fontFamily: 'Roboto',
+      decoration: TextDecoration.none,
+    ),
+    bodyLarge: TextStyle(
+      debugLabel: 'mountainView bodyLarge',
+      fontFamily: 'Roboto',
+      decoration: TextDecoration.none,
+    ),
+    bodyMedium: TextStyle(
+      debugLabel: 'mountainView bodyMedium',
+      fontFamily: 'Roboto',
+      decoration: TextDecoration.none,
+    ),
+    bodySmall: TextStyle(
+      debugLabel: 'mountainView bodySmall',
+      fontFamily: 'Roboto',
+      decoration: TextDecoration.none,
+    ),
+    labelLarge: TextStyle(
+      debugLabel: 'mountainView labelLarge',
+      fontFamily: 'Roboto',
+      decoration: TextDecoration.none,
+    ),
+    labelMedium: TextStyle(
+      debugLabel: 'mountainView labelMedium',
+      fontFamily: 'Roboto',
+      decoration: TextDecoration.none,
+    ),
+    labelSmall: TextStyle(
+      debugLabel: 'mountainView labelSmall',
+      fontFamily: 'Roboto',
+      decoration: TextDecoration.none,
+    ),
+  );
+
+  /// A Material Design text theme based on Segoe UI.
+  ///
+  /// This [TextTheme] provides the font family and text decoration for
+  /// each style, but neither color nor geometry (font size, weight, etc).
+  static const TextTheme redmond = TextTheme(
+    displayLarge: TextStyle(
+      debugLabel: 'redmond displayLarge',
+      fontFamily: 'Segoe UI',
+      decoration: TextDecoration.none,
+    ),
+    displayMedium: TextStyle(
+      debugLabel: 'redmond displayMedium',
+      fontFamily: 'Segoe UI',
+      decoration: TextDecoration.none,
+    ),
+    displaySmall: TextStyle(
+      debugLabel: 'redmond displaySmall',
+      fontFamily: 'Segoe UI',
+      decoration: TextDecoration.none,
+    ),
+    headlineLarge: TextStyle(
+      debugLabel: 'redmond headlineLarge',
+      fontFamily: 'Segoe UI',
+      decoration: TextDecoration.none,
+    ),
+    headlineMedium: TextStyle(
+      debugLabel: 'redmond headlineMedium',
+      fontFamily: 'Segoe UI',
+      decoration: TextDecoration.none,
+    ),
+    headlineSmall: TextStyle(
+      debugLabel: 'redmond headlineSmall',
+      fontFamily: 'Segoe UI',
+      decoration: TextDecoration.none,
+    ),
+    titleLarge: TextStyle(
+      debugLabel: 'redmond titleLarge',
+      fontFamily: 'Segoe UI',
+      decoration: TextDecoration.none,
+    ),
+    titleMedium: TextStyle(
+      debugLabel: 'redmond titleMedium',
+      fontFamily: 'Segoe UI',
+      decoration: TextDecoration.none,
+    ),
+    titleSmall: TextStyle(
+      debugLabel: 'redmond titleSmall',
+      fontFamily: 'Segoe UI',
+      decoration: TextDecoration.none,
+    ),
+    bodyLarge: TextStyle(
+      debugLabel: 'redmond bodyLarge',
+      fontFamily: 'Segoe UI',
+      decoration: TextDecoration.none,
+    ),
+    bodyMedium: TextStyle(
+      debugLabel: 'redmond bodyMedium',
+      fontFamily: 'Segoe UI',
+      decoration: TextDecoration.none,
+    ),
+    bodySmall: TextStyle(
+      debugLabel: 'redmond bodySmall',
+      fontFamily: 'Segoe UI',
+      decoration: TextDecoration.none,
+    ),
+    labelLarge: TextStyle(
+      debugLabel: 'redmond labelLarge',
+      fontFamily: 'Segoe UI',
+      decoration: TextDecoration.none,
+    ),
+    labelMedium: TextStyle(
+      debugLabel: 'redmond labelMedium',
+      fontFamily: 'Segoe UI',
+      decoration: TextDecoration.none,
+    ),
+    labelSmall: TextStyle(
+      debugLabel: 'redmond labelSmall',
+      fontFamily: 'Segoe UI',
+      decoration: TextDecoration.none,
+    ),
+  );
+
+  /// A Material Design text theme based on Roboto, with fallback fonts that are likely
+  /// (but not guaranteed) to be installed on Linux.
+  ///
+  /// This [TextTheme] provides the font family and text decoration for
+  /// each style, but neither color nor geometry (font size, weight, etc).
+  static const TextTheme helsinki = TextTheme(
+    displayLarge: TextStyle(
+      debugLabel: 'helsinki displayLarge',
+      fontFamily: 'Roboto',
+      fontFamilyFallback: _helsinkiFontFallbacks,
+      decoration: TextDecoration.none,
+    ),
+    displayMedium: TextStyle(
+      debugLabel: 'helsinki displayMedium',
+      fontFamily: 'Roboto',
+      fontFamilyFallback: _helsinkiFontFallbacks,
+      decoration: TextDecoration.none,
+    ),
+    displaySmall: TextStyle(
+      debugLabel: 'helsinki displaySmall',
+      fontFamily: 'Roboto',
+      fontFamilyFallback: _helsinkiFontFallbacks,
+      decoration: TextDecoration.none,
+    ),
+    headlineLarge: TextStyle(
+      debugLabel: 'helsinki headlineLarge',
+      fontFamily: 'Roboto',
+      fontFamilyFallback: _helsinkiFontFallbacks,
+      decoration: TextDecoration.none,
+    ),
+    headlineMedium: TextStyle(
+      debugLabel: 'helsinki headlineMedium',
+      fontFamily: 'Roboto',
+      fontFamilyFallback: _helsinkiFontFallbacks,
+      decoration: TextDecoration.none,
+    ),
+    headlineSmall: TextStyle(
+      debugLabel: 'helsinki headlineSmall',
+      fontFamily: 'Roboto',
+      fontFamilyFallback: _helsinkiFontFallbacks,
+      decoration: TextDecoration.none,
+    ),
+    titleLarge: TextStyle(
+      debugLabel: 'helsinki titleLarge',
+      fontFamily: 'Roboto',
+      fontFamilyFallback: _helsinkiFontFallbacks,
+      decoration: TextDecoration.none,
+    ),
+    titleMedium: TextStyle(
+      debugLabel: 'helsinki titleMedium',
+      fontFamily: 'Roboto',
+      fontFamilyFallback: _helsinkiFontFallbacks,
+      decoration: TextDecoration.none,
+    ),
+    titleSmall: TextStyle(
+      debugLabel: 'helsinki titleSmall',
+      fontFamily: 'Roboto',
+      fontFamilyFallback: _helsinkiFontFallbacks,
+      decoration: TextDecoration.none,
+    ),
+    bodyLarge: TextStyle(
+      debugLabel: 'helsinki bodyLarge',
+      fontFamily: 'Roboto',
+      fontFamilyFallback: _helsinkiFontFallbacks,
+      decoration: TextDecoration.none,
+    ),
+    bodyMedium: TextStyle(
+      debugLabel: 'helsinki bodyMedium',
+      fontFamily: 'Roboto',
+      fontFamilyFallback: _helsinkiFontFallbacks,
+      decoration: TextDecoration.none,
+    ),
+    bodySmall: TextStyle(
+      debugLabel: 'helsinki bodySmall',
+      fontFamily: 'Roboto',
+      fontFamilyFallback: _helsinkiFontFallbacks,
+      decoration: TextDecoration.none,
+    ),
+    labelLarge: TextStyle(
+      debugLabel: 'helsinki labelLarge',
+      fontFamily: 'Roboto',
+      fontFamilyFallback: _helsinkiFontFallbacks,
+      decoration: TextDecoration.none,
+    ),
+    labelMedium: TextStyle(
+      debugLabel: 'helsinki labelMedium',
+      fontFamily: 'Roboto',
+      fontFamilyFallback: _helsinkiFontFallbacks,
+      decoration: TextDecoration.none,
+    ),
+    labelSmall: TextStyle(
+      debugLabel: 'helsinki labelSmall',
+      fontFamily: 'Roboto',
+      fontFamilyFallback: _helsinkiFontFallbacks,
+      decoration: TextDecoration.none,
+    ),
+  );
+
+  /// A Material Design text theme based on San Francisco.
+  ///
+  /// This [TextTheme] provides the font family and text decoration for
+  /// each style, but neither color nor geometry (font size, weight, etc).
+  ///
+  /// This theme uses the iOS version of the font names.
+  static const TextTheme cupertino = TextTheme(
+    displayLarge: TextStyle(
+      debugLabel: 'cupertino displayLarge',
+      fontFamily: 'CupertinoSystemDisplay',
+      decoration: TextDecoration.none,
+    ),
+    displayMedium: TextStyle(
+      debugLabel: 'cupertino displayMedium',
+      fontFamily: 'CupertinoSystemDisplay',
+      decoration: TextDecoration.none,
+    ),
+    displaySmall: TextStyle(
+      debugLabel: 'cupertino displaySmall',
+      fontFamily: 'CupertinoSystemDisplay',
+      decoration: TextDecoration.none,
+    ),
+    headlineLarge: TextStyle(
+      debugLabel: 'cupertino headlineLarge',
+      fontFamily: 'CupertinoSystemDisplay',
+      decoration: TextDecoration.none,
+    ),
+    headlineMedium: TextStyle(
+      debugLabel: 'cupertino headlineMedium',
+      fontFamily: 'CupertinoSystemDisplay',
+      decoration: TextDecoration.none,
+    ),
+    headlineSmall: TextStyle(
+      debugLabel: 'cupertino headlineSmall',
+      fontFamily: 'CupertinoSystemDisplay',
+      decoration: TextDecoration.none,
+    ),
+    titleLarge: TextStyle(
+      debugLabel: 'cupertino titleLarge',
+      fontFamily: 'CupertinoSystemDisplay',
+      decoration: TextDecoration.none,
+    ),
+    titleMedium: TextStyle(
+      debugLabel: 'cupertino titleMedium',
+      fontFamily: 'CupertinoSystemText',
+      decoration: TextDecoration.none,
+    ),
+    titleSmall: TextStyle(
+      debugLabel: 'cupertino titleSmall',
+      fontFamily: 'CupertinoSystemText',
+      decoration: TextDecoration.none,
+    ),
+    bodyLarge: TextStyle(
+      debugLabel: 'cupertino bodyLarge',
+      fontFamily: 'CupertinoSystemText',
+      decoration: TextDecoration.none,
+    ),
+    bodyMedium: TextStyle(
+      debugLabel: 'cupertino bodyMedium',
+      fontFamily: 'CupertinoSystemText',
+      decoration: TextDecoration.none,
+    ),
+    bodySmall: TextStyle(
+      debugLabel: 'cupertino bodySmall',
+      fontFamily: 'CupertinoSystemText',
+      decoration: TextDecoration.none,
+    ),
+    labelLarge: TextStyle(
+      debugLabel: 'cupertino labelLarge',
+      fontFamily: 'CupertinoSystemText',
+      decoration: TextDecoration.none,
+    ),
+    labelMedium: TextStyle(
+      debugLabel: 'cupertino labelMedium',
+      fontFamily: 'CupertinoSystemText',
+      decoration: TextDecoration.none,
+    ),
+    labelSmall: TextStyle(
+      debugLabel: 'cupertino labelSmall',
+      fontFamily: 'CupertinoSystemText',
+      decoration: TextDecoration.none,
+    ),
+  );
+
+  /// A Material Design text theme based on San Francisco.
+  ///
+  /// This [TextTheme] provides the font family and text decoration for
+  /// each style, but neither color nor geometry (font size, weight, etc).
+  static const TextTheme redwoodCity = TextTheme(
+    displayLarge: TextStyle(
+      debugLabel: 'redwoodCity displayLarge',
+      fontFamily: '.AppleSystemUIFont',
+      decoration: TextDecoration.none,
+    ),
+    displayMedium: TextStyle(
+      debugLabel: 'redwoodCity displayMedium',
+      fontFamily: '.AppleSystemUIFont',
+      decoration: TextDecoration.none,
+    ),
+    displaySmall: TextStyle(
+      debugLabel: 'redwoodCity displaySmall',
+      fontFamily: '.AppleSystemUIFont',
+      decoration: TextDecoration.none,
+    ),
+    headlineLarge: TextStyle(
+      debugLabel: 'redwoodCity headlineLarge',
+      fontFamily: '.AppleSystemUIFont',
+      decoration: TextDecoration.none,
+    ),
+    headlineMedium: TextStyle(
+      debugLabel: 'redwoodCity headlineMedium',
+      fontFamily: '.AppleSystemUIFont',
+      decoration: TextDecoration.none,
+    ),
+    headlineSmall: TextStyle(
+      debugLabel: 'redwoodCity headlineSmall',
+      fontFamily: '.AppleSystemUIFont',
+      decoration: TextDecoration.none,
+    ),
+    titleLarge: TextStyle(
+      debugLabel: 'redwoodCity titleLarge',
+      fontFamily: '.AppleSystemUIFont',
+      decoration: TextDecoration.none,
+    ),
+    titleMedium: TextStyle(
+      debugLabel: 'redwoodCity titleMedium',
+      fontFamily: '.AppleSystemUIFont',
+      decoration: TextDecoration.none,
+    ),
+    titleSmall: TextStyle(
+      debugLabel: 'redwoodCity titleSmall',
+      fontFamily: '.AppleSystemUIFont',
+      decoration: TextDecoration.none,
+    ),
+    bodyLarge: TextStyle(
+      debugLabel: 'redwoodCity bodyLarge',
+      fontFamily: '.AppleSystemUIFont',
+      decoration: TextDecoration.none,
+    ),
+    bodyMedium: TextStyle(
+      debugLabel: 'redwoodCity bodyMedium',
+      fontFamily: '.AppleSystemUIFont',
+      decoration: TextDecoration.none,
+    ),
+    bodySmall: TextStyle(
+      debugLabel: 'redwoodCity bodySmall',
+      fontFamily: '.AppleSystemUIFont',
+      decoration: TextDecoration.none,
+    ),
+    labelLarge: TextStyle(
+      debugLabel: 'redwoodCity labelLarge',
+      fontFamily: '.AppleSystemUIFont',
+      decoration: TextDecoration.none,
+    ),
+    labelMedium: TextStyle(
+      debugLabel: 'redwoodCity labelMedium',
+      fontFamily: '.AppleSystemUIFont',
+      decoration: TextDecoration.none,
+    ),
+    labelSmall: TextStyle(
+      debugLabel: 'redwoodCity labelSmall',
+      fontFamily: '.AppleSystemUIFont',
+      decoration: TextDecoration.none,
+    ),
+  );
+
   /// Defines text geometry for `ScriptCategory.englishLike` scripts, such as
   /// English, French, Russian, etc.
   static const TextTheme englishLike2014 = TextTheme(
@@ -2082,71 +2707,26 @@ class Typography with Diagnosticable {
   /// The Material Design 3 specification does not include 'tall' text themes,
   /// so this is just here to be consistent with the API.
   static const TextTheme tall2021 = _M3Typography.tall;
+
+  /// Defines text geometry for `ScriptCategory.englishLike` scripts, such as
+  /// English, French, Russian, etc.
+  ///
+  /// The font sizes, weights, and letter spacings in this version match the
+  /// [Material 3 Expressive specification](https://m3.material.io/styles/typography/overview),
+  /// and include the emphasized type styles (e.g.
+  /// [TextTheme.titleMediumEmphasized]).
+  static const TextTheme englishLike2025 = _M3ETypography.englishLike;
+
+  /// Defines text geometry for dense scripts, such as Chinese, Japanese
+  /// and Korean.
+  ///
+  /// The Material 3 Expressive specification does not include 'dense' text
+  /// themes, so this is just here to be consistent with the API.
+  static const TextTheme dense2025 = _M3ETypography.dense;
+
+  /// Defines text geometry for tall scripts, such as Farsi, Hindi, and Thai.
+  ///
+  /// The Material 3 Expressive specification does not include 'tall' text
+  /// themes, so this is just here to be consistent with the API.
+  static const TextTheme tall2025 = _M3ETypography.tall;
 }
-
-// BEGIN GENERATED TOKEN PROPERTIES - Typography
-
-// Do not edit by hand. The code between the "BEGIN GENERATED" and
-// "END GENERATED" comments are generated from data in the Material
-// Design token database by the script:
-//   dev/tools/gen_defaults/bin/gen_defaults.dart.
-
-// dart format off
-abstract final class _M3Typography {
-  static const TextTheme englishLike = TextTheme(
-    displayLarge: TextStyle(debugLabel: 'englishLike displayLarge 2021', inherit: false, fontSize: 57.0, fontWeight: FontWeight.w400, letterSpacing: -0.25, height: 1.12, textBaseline: TextBaseline.alphabetic, leadingDistribution: TextLeadingDistribution.even),
-    displayMedium: TextStyle(debugLabel: 'englishLike displayMedium 2021', inherit: false, fontSize: 45.0, fontWeight: FontWeight.w400, letterSpacing: 0.0, height: 1.16, textBaseline: TextBaseline.alphabetic, leadingDistribution: TextLeadingDistribution.even),
-    displaySmall: TextStyle(debugLabel: 'englishLike displaySmall 2021', inherit: false, fontSize: 36.0, fontWeight: FontWeight.w400, letterSpacing: 0.0, height: 1.22, textBaseline: TextBaseline.alphabetic, leadingDistribution: TextLeadingDistribution.even),
-    headlineLarge: TextStyle(debugLabel: 'englishLike headlineLarge 2021', inherit: false, fontSize: 32.0, fontWeight: FontWeight.w400, letterSpacing: 0.0, height: 1.25, textBaseline: TextBaseline.alphabetic, leadingDistribution: TextLeadingDistribution.even),
-    headlineMedium: TextStyle(debugLabel: 'englishLike headlineMedium 2021', inherit: false, fontSize: 28.0, fontWeight: FontWeight.w400, letterSpacing: 0.0, height: 1.29, textBaseline: TextBaseline.alphabetic, leadingDistribution: TextLeadingDistribution.even),
-    headlineSmall: TextStyle(debugLabel: 'englishLike headlineSmall 2021', inherit: false, fontSize: 24.0, fontWeight: FontWeight.w400, letterSpacing: 0.0, height: 1.33, textBaseline: TextBaseline.alphabetic, leadingDistribution: TextLeadingDistribution.even),
-    titleLarge: TextStyle(debugLabel: 'englishLike titleLarge 2021', inherit: false, fontSize: 22.0, fontWeight: FontWeight.w400, letterSpacing: 0.0, height: 1.27, textBaseline: TextBaseline.alphabetic, leadingDistribution: TextLeadingDistribution.even),
-    titleMedium: TextStyle(debugLabel: 'englishLike titleMedium 2021', inherit: false, fontSize: 16.0, fontWeight: FontWeight.w500, letterSpacing: 0.15, height: 1.50, textBaseline: TextBaseline.alphabetic, leadingDistribution: TextLeadingDistribution.even),
-    titleSmall: TextStyle(debugLabel: 'englishLike titleSmall 2021', inherit: false, fontSize: 14.0, fontWeight: FontWeight.w500, letterSpacing: 0.1, height: 1.43, textBaseline: TextBaseline.alphabetic, leadingDistribution: TextLeadingDistribution.even),
-    labelLarge: TextStyle(debugLabel: 'englishLike labelLarge 2021', inherit: false, fontSize: 14.0, fontWeight: FontWeight.w500, letterSpacing: 0.1, height: 1.43, textBaseline: TextBaseline.alphabetic, leadingDistribution: TextLeadingDistribution.even),
-    labelMedium: TextStyle(debugLabel: 'englishLike labelMedium 2021', inherit: false, fontSize: 12.0, fontWeight: FontWeight.w500, letterSpacing: 0.5, height: 1.33, textBaseline: TextBaseline.alphabetic, leadingDistribution: TextLeadingDistribution.even),
-    labelSmall: TextStyle(debugLabel: 'englishLike labelSmall 2021', inherit: false, fontSize: 11.0, fontWeight: FontWeight.w500, letterSpacing: 0.5, height: 1.45, textBaseline: TextBaseline.alphabetic, leadingDistribution: TextLeadingDistribution.even),
-    bodyLarge: TextStyle(debugLabel: 'englishLike bodyLarge 2021', inherit: false, fontSize: 16.0, fontWeight: FontWeight.w400, letterSpacing: 0.5, height: 1.50, textBaseline: TextBaseline.alphabetic, leadingDistribution: TextLeadingDistribution.even),
-    bodyMedium: TextStyle(debugLabel: 'englishLike bodyMedium 2021', inherit: false, fontSize: 14.0, fontWeight: FontWeight.w400, letterSpacing: 0.25, height: 1.43, textBaseline: TextBaseline.alphabetic, leadingDistribution: TextLeadingDistribution.even),
-    bodySmall: TextStyle(debugLabel: 'englishLike bodySmall 2021', inherit: false, fontSize: 12.0, fontWeight: FontWeight.w400, letterSpacing: 0.4, height: 1.33, textBaseline: TextBaseline.alphabetic, leadingDistribution: TextLeadingDistribution.even),
-  );
-
-  static const TextTheme dense = TextTheme(
-    displayLarge: TextStyle(debugLabel: 'dense displayLarge 2021', inherit: false, fontSize: 57.0, fontWeight: FontWeight.w400, letterSpacing: -0.25, height: 1.12, textBaseline: TextBaseline.ideographic, leadingDistribution: TextLeadingDistribution.even),
-    displayMedium: TextStyle(debugLabel: 'dense displayMedium 2021', inherit: false, fontSize: 45.0, fontWeight: FontWeight.w400, letterSpacing: 0.0, height: 1.16, textBaseline: TextBaseline.ideographic, leadingDistribution: TextLeadingDistribution.even),
-    displaySmall: TextStyle(debugLabel: 'dense displaySmall 2021', inherit: false, fontSize: 36.0, fontWeight: FontWeight.w400, letterSpacing: 0.0, height: 1.22, textBaseline: TextBaseline.ideographic, leadingDistribution: TextLeadingDistribution.even),
-    headlineLarge: TextStyle(debugLabel: 'dense headlineLarge 2021', inherit: false, fontSize: 32.0, fontWeight: FontWeight.w400, letterSpacing: 0.0, height: 1.25, textBaseline: TextBaseline.ideographic, leadingDistribution: TextLeadingDistribution.even),
-    headlineMedium: TextStyle(debugLabel: 'dense headlineMedium 2021', inherit: false, fontSize: 28.0, fontWeight: FontWeight.w400, letterSpacing: 0.0, height: 1.29, textBaseline: TextBaseline.ideographic, leadingDistribution: TextLeadingDistribution.even),
-    headlineSmall: TextStyle(debugLabel: 'dense headlineSmall 2021', inherit: false, fontSize: 24.0, fontWeight: FontWeight.w400, letterSpacing: 0.0, height: 1.33, textBaseline: TextBaseline.ideographic, leadingDistribution: TextLeadingDistribution.even),
-    titleLarge: TextStyle(debugLabel: 'dense titleLarge 2021', inherit: false, fontSize: 22.0, fontWeight: FontWeight.w400, letterSpacing: 0.0, height: 1.27, textBaseline: TextBaseline.ideographic, leadingDistribution: TextLeadingDistribution.even),
-    titleMedium: TextStyle(debugLabel: 'dense titleMedium 2021', inherit: false, fontSize: 16.0, fontWeight: FontWeight.w500, letterSpacing: 0.15, height: 1.50, textBaseline: TextBaseline.ideographic, leadingDistribution: TextLeadingDistribution.even),
-    titleSmall: TextStyle(debugLabel: 'dense titleSmall 2021', inherit: false, fontSize: 14.0, fontWeight: FontWeight.w500, letterSpacing: 0.1, height: 1.43, textBaseline: TextBaseline.ideographic, leadingDistribution: TextLeadingDistribution.even),
-    labelLarge: TextStyle(debugLabel: 'dense labelLarge 2021', inherit: false, fontSize: 14.0, fontWeight: FontWeight.w500, letterSpacing: 0.1, height: 1.43, textBaseline: TextBaseline.ideographic, leadingDistribution: TextLeadingDistribution.even),
-    labelMedium: TextStyle(debugLabel: 'dense labelMedium 2021', inherit: false, fontSize: 12.0, fontWeight: FontWeight.w500, letterSpacing: 0.5, height: 1.33, textBaseline: TextBaseline.ideographic, leadingDistribution: TextLeadingDistribution.even),
-    labelSmall: TextStyle(debugLabel: 'dense labelSmall 2021', inherit: false, fontSize: 11.0, fontWeight: FontWeight.w500, letterSpacing: 0.5, height: 1.45, textBaseline: TextBaseline.ideographic, leadingDistribution: TextLeadingDistribution.even),
-    bodyLarge: TextStyle(debugLabel: 'dense bodyLarge 2021', inherit: false, fontSize: 16.0, fontWeight: FontWeight.w400, letterSpacing: 0.5, height: 1.50, textBaseline: TextBaseline.ideographic, leadingDistribution: TextLeadingDistribution.even),
-    bodyMedium: TextStyle(debugLabel: 'dense bodyMedium 2021', inherit: false, fontSize: 14.0, fontWeight: FontWeight.w400, letterSpacing: 0.25, height: 1.43, textBaseline: TextBaseline.ideographic, leadingDistribution: TextLeadingDistribution.even),
-    bodySmall: TextStyle(debugLabel: 'dense bodySmall 2021', inherit: false, fontSize: 12.0, fontWeight: FontWeight.w400, letterSpacing: 0.4, height: 1.33, textBaseline: TextBaseline.ideographic, leadingDistribution: TextLeadingDistribution.even),
-  );
-
-  static const TextTheme tall = TextTheme(
-    displayLarge: TextStyle(debugLabel: 'tall displayLarge 2021', inherit: false, fontSize: 57.0, fontWeight: FontWeight.w400, letterSpacing: -0.25, height: 1.12, textBaseline: TextBaseline.alphabetic, leadingDistribution: TextLeadingDistribution.even),
-    displayMedium: TextStyle(debugLabel: 'tall displayMedium 2021', inherit: false, fontSize: 45.0, fontWeight: FontWeight.w400, letterSpacing: 0.0, height: 1.16, textBaseline: TextBaseline.alphabetic, leadingDistribution: TextLeadingDistribution.even),
-    displaySmall: TextStyle(debugLabel: 'tall displaySmall 2021', inherit: false, fontSize: 36.0, fontWeight: FontWeight.w400, letterSpacing: 0.0, height: 1.22, textBaseline: TextBaseline.alphabetic, leadingDistribution: TextLeadingDistribution.even),
-    headlineLarge: TextStyle(debugLabel: 'tall headlineLarge 2021', inherit: false, fontSize: 32.0, fontWeight: FontWeight.w400, letterSpacing: 0.0, height: 1.25, textBaseline: TextBaseline.alphabetic, leadingDistribution: TextLeadingDistribution.even),
-    headlineMedium: TextStyle(debugLabel: 'tall headlineMedium 2021', inherit: false, fontSize: 28.0, fontWeight: FontWeight.w400, letterSpacing: 0.0, height: 1.29, textBaseline: TextBaseline.alphabetic, leadingDistribution: TextLeadingDistribution.even),
-    headlineSmall: TextStyle(debugLabel: 'tall headlineSmall 2021', inherit: false, fontSize: 24.0, fontWeight: FontWeight.w400, letterSpacing: 0.0, height: 1.33, textBaseline: TextBaseline.alphabetic, leadingDistribution: TextLeadingDistribution.even),
-    titleLarge: TextStyle(debugLabel: 'tall titleLarge 2021', inherit: false, fontSize: 22.0, fontWeight: FontWeight.w400, letterSpacing: 0.0, height: 1.27, textBaseline: TextBaseline.alphabetic, leadingDistribution: TextLeadingDistribution.even),
-    titleMedium: TextStyle(debugLabel: 'tall titleMedium 2021', inherit: false, fontSize: 16.0, fontWeight: FontWeight.w500, letterSpacing: 0.15, height: 1.50, textBaseline: TextBaseline.alphabetic, leadingDistribution: TextLeadingDistribution.even),
-    titleSmall: TextStyle(debugLabel: 'tall titleSmall 2021', inherit: false, fontSize: 14.0, fontWeight: FontWeight.w500, letterSpacing: 0.1, height: 1.43, textBaseline: TextBaseline.alphabetic, leadingDistribution: TextLeadingDistribution.even),
-    labelLarge: TextStyle(debugLabel: 'tall labelLarge 2021', inherit: false, fontSize: 14.0, fontWeight: FontWeight.w500, letterSpacing: 0.1, height: 1.43, textBaseline: TextBaseline.alphabetic, leadingDistribution: TextLeadingDistribution.even),
-    labelMedium: TextStyle(debugLabel: 'tall labelMedium 2021', inherit: false, fontSize: 12.0, fontWeight: FontWeight.w500, letterSpacing: 0.5, height: 1.33, textBaseline: TextBaseline.alphabetic, leadingDistribution: TextLeadingDistribution.even),
-    labelSmall: TextStyle(debugLabel: 'tall labelSmall 2021', inherit: false, fontSize: 11.0, fontWeight: FontWeight.w500, letterSpacing: 0.5, height: 1.45, textBaseline: TextBaseline.alphabetic, leadingDistribution: TextLeadingDistribution.even),
-    bodyLarge: TextStyle(debugLabel: 'tall bodyLarge 2021', inherit: false, fontSize: 16.0, fontWeight: FontWeight.w400, letterSpacing: 0.5, height: 1.50, textBaseline: TextBaseline.alphabetic, leadingDistribution: TextLeadingDistribution.even),
-    bodyMedium: TextStyle(debugLabel: 'tall bodyMedium 2021', inherit: false, fontSize: 14.0, fontWeight: FontWeight.w400, letterSpacing: 0.25, height: 1.43, textBaseline: TextBaseline.alphabetic, leadingDistribution: TextLeadingDistribution.even),
-    bodySmall: TextStyle(debugLabel: 'tall bodySmall 2021', inherit: false, fontSize: 12.0, fontWeight: FontWeight.w400, letterSpacing: 0.4, height: 1.33, textBaseline: TextBaseline.alphabetic, leadingDistribution: TextLeadingDistribution.even),
-  );
-}
-// dart format on
-
-// END GENERATED TOKEN PROPERTIES - Typography

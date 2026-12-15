@@ -480,7 +480,7 @@ class _DropdownRoute<T> extends PopupRoute<_DropdownRouteResult<T>> {
   _DropdownRoute({
     required this.items,
     required this.padding,
-    required this.buttonRect,
+    required this.getButtonRect,
     required this.selectedIndex,
     this.elevation = 8,
     required this.capturedThemes,
@@ -498,7 +498,11 @@ class _DropdownRoute<T> extends PopupRoute<_DropdownRouteResult<T>> {
 
   final List<_MenuItem<T>> items;
   final EdgeInsetsGeometry padding;
-  final Rect buttonRect;
+  // Returns the current rect of the dropdown button, in the coordinate space of
+  // the navigator. It is called every time the route is laid out, so that the
+  // menu follows the button when the layout changes, for example when the
+  // window is resized.
+  final ValueGetter<Rect> getButtonRect;
   final int selectedIndex;
   final int elevation;
   final CapturedThemes capturedThemes;
@@ -538,7 +542,7 @@ class _DropdownRoute<T> extends PopupRoute<_DropdownRouteResult<T>> {
           constraints: constraints,
           items: items,
           padding: padding,
-          buttonRect: buttonRect,
+          buttonRect: getButtonRect(),
           selectedIndex: selectedIndex,
           elevation: elevation,
           capturedThemes: capturedThemes,
@@ -1045,6 +1049,7 @@ class DropdownButton<T> extends StatefulWidget {
          'with the same value',
        ),
        assert(itemHeight == null || itemHeight >= kMinInteractiveDimension),
+       isVerticallyExpanded = true,
        _inputDecoration = null,
        _isEmpty = false;
 
@@ -1077,6 +1082,7 @@ class DropdownButton<T> extends StatefulWidget {
     this.barrierDismissible = true,
     this.mouseCursor,
     this.dropdownMenuItemMouseCursor,
+    this.isVerticallyExpanded = false,
     required this._inputDecoration,
     required this._isEmpty,
   }) : underline = null,
@@ -1250,6 +1256,10 @@ class DropdownButton<T> extends StatefulWidget {
   /// By default this button's inner width is the minimum size of its contents.
   /// If [isExpanded] is true, the inner width is expanded to fill its
   /// surrounding container.
+  /// See also:
+  ///
+  ///  * [DropdownButton.isVerticallyExpanded], which expands the inner height of the
+  ///    dropdown to fill the available vertical space.
   final bool isExpanded;
 
   /// If null, then the menu item heights will vary according to each menu item's
@@ -1356,6 +1366,26 @@ class DropdownButton<T> extends StatefulWidget {
   /// If this property is null, [WidgetStateMouseCursor.adaptiveClickable] will be used.
   final MouseCursor? dropdownMenuItemMouseCursor;
 
+  /// Whether the dropdown's inner contents expand to fill the
+  /// available vertical space.
+  ///
+  /// When true, the inner height of the dropdown is expanded to match its
+  /// parent container. When false, the inner height is determined by the
+  /// height of the selected item (its intrinsic height).
+  ///
+  /// This is particularly useful when the dropdown is used inside a fixed-height
+  /// container, ensuring that the underline and items align properly within
+  /// the allocated space.
+  ///
+  /// Defaults to false for [DropdownButtonFormField] to ensure the input decorator
+  /// handles the vertical constraints correctly by default.
+  ///
+  /// See also:
+  ///
+  ///  * [DropdownButton.isExpanded], which expands the inner width of the
+  ///    dropdown to fill the available horizontal space.
+  final bool isVerticallyExpanded;
+
   final InputDecoration? _inputDecoration;
 
   final bool _isEmpty;
@@ -1364,7 +1394,7 @@ class DropdownButton<T> extends StatefulWidget {
   State<DropdownButton<T>> createState() => _DropdownButtonState<T>();
 }
 
-class _DropdownButtonState<T> extends State<DropdownButton<T>> with WidgetsBindingObserver {
+class _DropdownButtonState<T> extends State<DropdownButton<T>> {
   int? _selectedIndex;
   _DropdownRoute<T>? _dropdownRoute;
   Orientation? _lastOrientation;
@@ -1400,7 +1430,6 @@ class _DropdownButtonState<T> extends State<DropdownButton<T>> with WidgetsBindi
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     _removeDropdownRoute();
     focusNode.removeListener(_handleFocusChanged);
     _internalNode?.dispose();
@@ -1495,12 +1524,28 @@ class _DropdownButtonState<T> extends State<DropdownButton<T>> with WidgetsBindi
     final NavigatorState navigator = Navigator.of(context);
     assert(_dropdownRoute == null);
     final itemBox = context.findRenderObject()! as RenderBox;
-    final Rect itemRect =
-        itemBox.localToGlobal(Offset.zero, ancestor: navigator.context.findRenderObject()) &
-        itemBox.size;
+    final RenderObject? navigatorBox = navigator.context.findRenderObject();
+    final EdgeInsets resolvedMenuMargin = menuMargin.resolve(textDirection);
+    Rect computeButtonRect() {
+      final Rect itemRect =
+          itemBox.localToGlobal(Offset.zero, ancestor: navigatorBox) & itemBox.size;
+      return resolvedMenuMargin.inflateRect(itemRect);
+    }
+
+    Rect buttonRect = computeButtonRect();
+    Rect getButtonRect() {
+      // The button can be removed from the tree while the menu is still
+      // showing, for example when the window is resized and the button is not
+      // part of the new layout. In that case, the last known rect is used.
+      if (itemBox.attached && (navigatorBox?.attached ?? true)) {
+        buttonRect = computeButtonRect();
+      }
+      return buttonRect;
+    }
+
     _dropdownRoute = _DropdownRoute<T>(
       items: menuItems,
-      buttonRect: menuMargin.resolve(textDirection).inflateRect(itemRect),
+      getButtonRect: getButtonRect,
       padding: _kMenuItemPadding.resolve(textDirection),
       selectedIndex: _selectedIndex ?? 0,
       elevation: widget.elevation,
@@ -1542,12 +1587,27 @@ class _DropdownButtonState<T> extends State<DropdownButton<T>> with WidgetsBindi
   // Similarly, we don't reduce the height of the button so much that its icon
   // would be clipped.
   double get _denseButtonHeight {
+    final TextScaler textScaler = MediaQuery.textScalerOf(context);
     final double fontSize =
         _textStyle!.fontSize ?? Theme.of(context).textTheme.titleMedium!.fontSize!;
     final double lineHeight =
         _textStyle!.height ?? Theme.of(context).textTheme.titleMedium!.height ?? 1.0;
-    final double scaledFontSize = MediaQuery.textScalerOf(context).scale(fontSize * lineHeight);
-    return math.max(scaledFontSize, math.max(widget.iconSize, _kDenseButtonHeight));
+    final double scaledFontSize = textScaler.scale(fontSize * lineHeight);
+    // The estimate above can be smaller than the actual line height of the text,
+    // for example when the style does not define a height and the font is taller
+    // than its font size, or when the text scaler is nonlinear. Measure the line
+    // height of the text so that it is never clipped.
+    final textPainter = TextPainter(
+      text: TextSpan(style: _textStyle),
+      textDirection: Directionality.of(context),
+      textScaler: textScaler,
+    );
+    final double textLineHeight = textPainter.preferredLineHeight;
+    textPainter.dispose();
+    return math.max(
+      math.max(scaledFontSize, textLineHeight),
+      math.max(widget.iconSize, _kDenseButtonHeight),
+    );
   }
 
   Color get _iconColor {
@@ -1719,6 +1779,9 @@ class _DropdownButtonState<T> extends State<DropdownButton<T>> with WidgetsBindi
 
       final suffixIconEndMargin = (filled || outlined) ? 12.0 : 0.0;
       InputDecoration effectiveDecoration = widget._inputDecoration!.copyWith(
+        // The decorator only uses its disabled colors and borders, and ignores
+        // hovering, when the decoration is disabled, as for a disabled TextField.
+        enabled: _enabled && widget._inputDecoration!.enabled,
         // Override the suffix icon constraints to allow the
         // icon alignment to match the regular dropdown button.
         suffixIconConstraints: BoxConstraints(
@@ -1766,6 +1829,7 @@ class _DropdownButtonState<T> extends State<DropdownButton<T>> with WidgetsBindi
               isEmpty: widget._isEmpty,
               isFocused: _hasPrimaryFocus,
               isHovering: _isHovering,
+              expands: widget.isVerticallyExpanded,
               child: widget.padding == null
                   ? result
                   : Padding(padding: widget.padding!, child: result),
@@ -1773,6 +1837,13 @@ class _DropdownButtonState<T> extends State<DropdownButton<T>> with WidgetsBindi
           ),
         ),
       );
+
+      // When vertical expansion is disabled, wrap with Align
+      // to prevent the widget from stretching to fill the parent's
+      // available height.
+      if (!widget.isVerticallyExpanded) {
+        result = Align(alignment: AlignmentDirectional.topStart, heightFactor: 1.0, child: result);
+      }
     } else {
       result = InkWell(
         mouseCursor: effectiveMouseCursor,
@@ -1789,6 +1860,7 @@ class _DropdownButtonState<T> extends State<DropdownButton<T>> with WidgetsBindi
 
     final bool childHasButtonSemantic =
         hintIndex != null || (_selectedIndex != null && widget.selectedItemBuilder == null);
+
     return Semantics(
       button: !childHasButtonSemantic,
       expanded: _isMenuExpanded,
@@ -1817,6 +1889,22 @@ class DropdownButtonFormField<T> extends FormField<T> {
   /// Creates a [DropdownButton] widget that is a [FormField], wrapped in an
   /// [InputDecorator].
   ///
+  /// The `enabled` argument controls whether the user can interact with the
+  /// field:
+  ///
+  ///  * If true, the field is interactive even if [onChanged] is null. The
+  ///    selected value is stored in the [FormFieldState].
+  ///  * If false, the field is not interactive and its own [autovalidateMode]
+  ///    is ignored, even if [onChanged] is non-null. [FormState.validate] and
+  ///    the parent [Form]'s [Form.autovalidateMode] still validate it.
+  ///
+  ///  * If null, the field is interactive if and only if [onChanged] is
+  ///    non-null. In either case, it is still validated. This matches the
+  ///    behavior before `enabled` was added.
+  ///
+  /// The resolved [FormField.enabled] is true unless `enabled` is explicitly
+  /// false.
+  ///
   /// For a description of the `onSaved`, `validator`, or `autovalidateMode`
   /// parameters, see [FormField]. For the rest (other than [decoration]), see
   /// [DropdownButton].
@@ -1833,7 +1921,7 @@ class DropdownButtonFormField<T> extends FormField<T> {
     T? initialValue,
     Widget? hint,
     Widget? disabledHint,
-    required this.onChanged,
+    this.onChanged,
     VoidCallback? onTap,
     int elevation = 8,
     TextStyle? style,
@@ -1853,6 +1941,7 @@ class DropdownButtonFormField<T> extends FormField<T> {
     super.validator,
     super.errorBuilder,
     super.forceErrorText,
+    bool? enabled,
     AutovalidateMode? autovalidateMode,
     double? menuMaxHeight,
     bool? enableFeedback,
@@ -1862,6 +1951,7 @@ class DropdownButtonFormField<T> extends FormField<T> {
     this.barrierDismissible = true,
     this.mouseCursor,
     this.dropdownMenuItemMouseCursor,
+    bool isVerticallyExpanded = false,
     // When adding new arguments, consider adding similar arguments to
     // DropdownButton.
   }) : assert(
@@ -1886,6 +1976,7 @@ class DropdownButtonFormField<T> extends FormField<T> {
        super(
          initialValue: initialValue ?? value,
          autovalidateMode: autovalidateMode ?? AutovalidateMode.disabled,
+         enabled: enabled ?? true,
          builder: (FormFieldState<T> field) {
            final state = field as _DropdownButtonFormFieldState<T>;
            InputDecoration effectiveDecoration = (decoration ?? const InputDecoration())
@@ -1894,7 +1985,8 @@ class DropdownButtonFormField<T> extends FormField<T> {
            final bool showSelectedItem =
                items != null &&
                items.where((DropdownMenuItem<T> item) => item.value == state.value).isNotEmpty;
-           final bool isDropdownEnabled = onChanged != null && items != null && items.isNotEmpty;
+           final bool isDropdownEnabled =
+               (enabled ?? onChanged != null) && items != null && items.isNotEmpty;
            // If decoration hintText is provided, use it as the default value for both hint and disabledHint.
            final Widget? decorationHint = effectiveDecoration.hintText != null
                ? Text(effectiveDecoration.hintText!)
@@ -1933,7 +2025,7 @@ class DropdownButtonFormField<T> extends FormField<T> {
                  value: state.value,
                  hint: effectiveHint,
                  disabledHint: effectiveDisabledHint,
-                 onChanged: onChanged == null ? null : state.didChange,
+                 onChanged: isDropdownEnabled ? state.didChange : null,
                  onTap: onTap,
                  elevation: elevation,
                  style: style,
@@ -1958,6 +2050,7 @@ class DropdownButtonFormField<T> extends FormField<T> {
                  barrierDismissible: barrierDismissible,
                  mouseCursor: mouseCursor,
                  dropdownMenuItemMouseCursor: dropdownMenuItemMouseCursor,
+                 isVerticallyExpanded: isVerticallyExpanded,
                ),
              ),
            );
@@ -1969,6 +2062,9 @@ class DropdownButtonFormField<T> extends FormField<T> {
   /// This callback is invoked after the parent [Form]'s [Form.onChanged] callback.
   /// The field's updated value is available in the [Form.onChanged] callback
   /// via [FormFieldState.value].
+  ///
+  /// If the constructor's `enabled` argument is true, the field is interactive even
+  /// when [onChanged] is null.
   final ValueChanged<T?>? onChanged;
 
   /// The decoration to show around the dropdown button form field.

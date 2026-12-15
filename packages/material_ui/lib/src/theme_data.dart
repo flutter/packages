@@ -47,6 +47,7 @@ import 'ink_well.dart' show InteractiveInkFeatureFactory;
 import 'input_decorator.dart';
 import 'list_tile.dart';
 import 'list_tile_theme.dart';
+import 'loading_indicator_theme.dart';
 import 'menu_bar_theme.dart';
 import 'menu_button_theme.dart';
 import 'menu_theme.dart';
@@ -77,6 +78,8 @@ import 'tooltip_theme.dart';
 import 'typography.dart';
 
 export 'package:flutter/services.dart' show Brightness;
+
+part 'generated/color_scheme_defaults.g.dart';
 
 // Examples can assume:
 // late BuildContext context;
@@ -211,6 +214,35 @@ enum StyleVariant {
   material3Expressive,
 }
 
+/// Named contrast levels for Material 3 color schemes.
+///
+/// Material 3 baseline color schemes provide standard, medium, and high
+/// contrast levels. When the `colorSchemeSeed` parameter of the [ThemeData]
+/// constructor is null, use [standard], [medium], or [high] to select a
+/// token-backed baseline color scheme with that contrast level.
+///
+/// A custom `double` between -1.0 and 1.0 can also be passed as the
+/// `contrastLevel` parameter of the [ThemeData] constructor when
+/// `colorSchemeSeed` is provided, in which case the value is passed to
+/// [ColorScheme.fromSeed].
+///
+/// See also:
+///
+///  * [ColorScheme.fromSeed], which generates a color scheme from a seed color,
+///    brightness, and contrast level.
+///  * <https://m3.material.io/styles/color/system/overview>, the Material 3
+///    color system overview.
+abstract final class ContrastLevel {
+  /// Standard contrast, corresponding to a contrast level of 0.0.
+  static const double standard = 0.0;
+
+  /// Medium contrast, corresponding to a contrast level of 0.5.
+  static const double medium = 0.5;
+
+  /// High contrast, corresponding to a contrast level of 1.0.
+  static const double high = 1.0;
+}
+
 /// Defines the configuration of the overall visual [Theme] for a [MaterialApp]
 /// or a widget subtree within the app.
 ///
@@ -259,12 +291,24 @@ class ThemeData with Diagnosticable {
   /// compute default values for visual properties. The API documentation for
   /// each component widget explains exactly how the defaults are computed.
   ///
-  /// When providing a [ColorScheme], apps can either provide one directly
-  /// with the [colorScheme] parameter, or have one generated for them by
-  /// using the [colorSchemeSeed] and [brightness] parameters. A generated
-  /// color scheme will be based on the tones of [colorSchemeSeed] and all of
-  /// its contrasting color will meet accessibility guidelines for readability.
-  /// (See [ColorScheme.fromSeed] for more details.)
+  /// When providing a [ColorScheme], apps can either provide one directly with
+  /// the [colorScheme] parameter, or have one generated for them. A provided
+  /// [colorScheme] is used directly and is not affected by [brightness],
+  /// [colorSchemeSeed], or [contrastLevel].
+  ///
+  /// If a [colorSchemeSeed] is provided, [ColorScheme.fromSeed] generates the
+  /// color scheme from [colorSchemeSeed], [brightness], and [contrastLevel].
+  /// In this case, [contrastLevel] can be any value between -1.0 and 1.0
+  /// inclusive. All of the color scheme's contrasting colors will meet
+  /// accessibility guidelines for readability. (See [ColorScheme.fromSeed] for
+  /// more details.)
+  ///
+  /// If [colorSchemeSeed] is null, use [brightness] and [contrastLevel] to
+  /// select a token-backed Material 3 baseline color scheme.
+  /// Use [ContrastLevel.standard], [ContrastLevel.medium], or
+  /// [ContrastLevel.high] to choose between the standard, medium, and high
+  /// contrast baselines. Other custom [contrastLevel] values, such as 0.6,
+  /// require a [colorSchemeSeed].
   ///
   /// If the app wants to customize a generated color scheme, it can use
   /// [ColorScheme.fromSeed] directly and then [ColorScheme.copyWith] on the
@@ -322,6 +366,7 @@ class ThemeData with Diagnosticable {
     ColorScheme? colorScheme,
     Brightness? brightness,
     Color? colorSchemeSeed,
+    double? contrastLevel,
     // [colorScheme] is the preferred way to configure colors. The [Color] properties
     // listed below (as well as primarySwatch) will gradually be phased out, see
     // https://github.com/flutter/flutter/issues/91772.
@@ -377,6 +422,7 @@ class ThemeData with Diagnosticable {
     FloatingActionButtonThemeData? floatingActionButtonTheme,
     IconButtonThemeData? iconButtonTheme,
     ListTileThemeData? listTileTheme,
+    LoadingIndicatorThemeData? loadingIndicatorTheme,
     MenuBarThemeData? menuBarTheme,
     MenuButtonThemeData? menuButtonTheme,
     MenuThemeData? menuTheme,
@@ -447,6 +493,20 @@ class ThemeData with Diagnosticable {
     visualDensity ??= VisualDensity.defaultDensityForPlatform(platform);
     useMaterial3 ??= true;
     useSystemColors ??= false;
+    assert(
+      contrastLevel == null ||
+          (contrastLevel + precisionErrorTolerance >= -1.0 &&
+              contrastLevel - precisionErrorTolerance <= 1.0),
+      'contrastLevel must be between -1.0 and 1.0 inclusive.',
+    );
+    contrastLevel ??= ContrastLevel.standard;
+    assert(
+      colorSchemeSeed != null || _debugIsUsingPredefinedContrastLevel(contrastLevel),
+      'colorSchemeSeed must be provided to use a custom contrastLevel. '
+      'Without a colorSchemeSeed, contrastLevel must be '
+      'ContrastLevel.standard (0.0), ContrastLevel.medium (0.5), or '
+      'ContrastLevel.high (1.0).',
+    );
     final bool useInkSparkle = platform == TargetPlatform.android && !kIsWeb;
     splashFactory ??= useMaterial3
         ? useInkSparkle
@@ -474,9 +534,10 @@ class ThemeData with Diagnosticable {
         colorScheme = ColorScheme.fromSeed(
           seedColor: colorSchemeSeed,
           brightness: effectiveBrightness,
+          contrastLevel: contrastLevel,
         );
       }
-      colorScheme ??= isDark ? _colorSchemeDarkM3 : _colorSchemeLightM3;
+      colorScheme ??= _defaultM3ColorScheme(effectiveBrightness, contrastLevel);
 
       // For surfaces that use primary color in light themes and surface color in dark
       final Color primarySurfaceColor = isDark ? colorScheme.surface : colorScheme.primary;
@@ -595,6 +656,7 @@ class ThemeData with Diagnosticable {
     floatingActionButtonTheme ??= const FloatingActionButtonThemeData();
     iconButtonTheme ??= const IconButtonThemeData();
     listTileTheme ??= const ListTileThemeData();
+    loadingIndicatorTheme ??= const LoadingIndicatorThemeData();
     menuBarTheme ??= const MenuBarThemeData();
     menuButtonTheme ??= const MenuButtonThemeData();
     menuTheme ??= const MenuThemeData();
@@ -691,6 +753,7 @@ class ThemeData with Diagnosticable {
       floatingActionButtonTheme: floatingActionButtonTheme,
       iconButtonTheme: iconButtonTheme,
       listTileTheme: listTileTheme,
+      loadingIndicatorTheme: loadingIndicatorTheme,
       menuBarTheme: menuBarTheme,
       menuButtonTheme: menuButtonTheme,
       menuTheme: menuTheme,
@@ -803,6 +866,7 @@ class ThemeData with Diagnosticable {
     required this.floatingActionButtonTheme,
     required this.iconButtonTheme,
     required this.listTileTheme,
+    required this.loadingIndicatorTheme,
     required this.menuBarTheme,
     required this.menuButtonTheme,
     required this.menuTheme,
@@ -1330,6 +1394,16 @@ class ThemeData with Diagnosticable {
   final TextTheme primaryTextTheme;
 
   /// Text with a color that contrasts with the card and canvas colors.
+  ///
+  /// When a [TextTheme] is passed to the [ThemeData] constructor, it is merged
+  /// field by field with the default text theme from [typography]. If
+  /// [typography] is created with [Typography.material2025], overriding a
+  /// baseline style (such as [TextTheme.bodyMedium]) does not change its
+  /// emphasized variant (such as [TextTheme.bodyMediumEmphasized]), which keeps
+  /// the default typeface. To use a custom font for every style, including the
+  /// emphasized styles, use the `fontFamily` and `fontFamilyFallback`
+  /// constructor parameters, or provide the emphasized styles in the custom
+  /// [TextTheme].
   final TextTheme textTheme;
 
   /// The color and geometry [TextTheme] values used to configure [textTheme].
@@ -1425,6 +1499,9 @@ class ThemeData with Diagnosticable {
 
   /// A theme for customizing the appearance of [ListTile] widgets.
   final ListTileThemeData listTileTheme;
+
+  /// A theme for customizing the appearance of [LoadingIndicator] widgets.
+  final LoadingIndicatorThemeData loadingIndicatorTheme;
 
   /// A theme for customizing the color, shape, elevation, and other [MenuStyle]
   /// aspects of the menu bar created by the [MenuBar] widget.
@@ -1599,6 +1676,7 @@ class ThemeData with Diagnosticable {
     FloatingActionButtonThemeData? floatingActionButtonTheme,
     IconButtonThemeData? iconButtonTheme,
     ListTileThemeData? listTileTheme,
+    LoadingIndicatorThemeData? loadingIndicatorTheme,
     MenuBarThemeData? menuBarTheme,
     MenuButtonThemeData? menuButtonTheme,
     MenuThemeData? menuTheme,
@@ -1740,6 +1818,7 @@ class ThemeData with Diagnosticable {
       floatingActionButtonTheme: floatingActionButtonTheme ?? this.floatingActionButtonTheme,
       iconButtonTheme: iconButtonTheme ?? this.iconButtonTheme,
       listTileTheme: listTileTheme ?? this.listTileTheme,
+      loadingIndicatorTheme: loadingIndicatorTheme ?? this.loadingIndicatorTheme,
       menuBarTheme: menuBarTheme ?? this.menuBarTheme,
       menuButtonTheme: menuButtonTheme ?? this.menuButtonTheme,
       menuTheme: menuTheme ?? this.menuTheme,
@@ -2071,6 +2150,11 @@ class ThemeData with Diagnosticable {
       )!,
       iconButtonTheme: IconButtonThemeData.lerp(a.iconButtonTheme, b.iconButtonTheme, t)!,
       listTileTheme: ListTileThemeData.lerp(a.listTileTheme, b.listTileTheme, t)!,
+      loadingIndicatorTheme: LoadingIndicatorThemeData.lerp(
+        a.loadingIndicatorTheme,
+        b.loadingIndicatorTheme,
+        t,
+      )!,
       menuBarTheme: MenuBarThemeData.lerp(a.menuBarTheme, b.menuBarTheme, t)!,
       menuButtonTheme: MenuButtonThemeData.lerp(a.menuButtonTheme, b.menuButtonTheme, t)!,
       menuTheme: MenuThemeData.lerp(a.menuTheme, b.menuTheme, t)!,
@@ -2203,6 +2287,7 @@ class ThemeData with Diagnosticable {
         other.floatingActionButtonTheme == floatingActionButtonTheme &&
         other.iconButtonTheme == iconButtonTheme &&
         other.listTileTheme == listTileTheme &&
+        other.loadingIndicatorTheme == loadingIndicatorTheme &&
         other.menuBarTheme == menuBarTheme &&
         other.menuButtonTheme == menuButtonTheme &&
         other.menuTheme == menuTheme &&
@@ -2303,6 +2388,7 @@ class ThemeData with Diagnosticable {
       floatingActionButtonTheme,
       iconButtonTheme,
       listTileTheme,
+      loadingIndicatorTheme,
       menuBarTheme,
       menuButtonTheme,
       menuTheme,
@@ -2782,6 +2868,14 @@ class ThemeData with Diagnosticable {
       ),
     );
     properties.add(
+      DiagnosticsProperty<LoadingIndicatorThemeData>(
+        'loadingIndicatorTheme',
+        loadingIndicatorTheme,
+        defaultValue: defaultData.loadingIndicatorTheme,
+        level: DiagnosticLevel.debug,
+      ),
+    );
+    properties.add(
       DiagnosticsProperty<MenuBarThemeData>(
         'menuBarTheme',
         menuBarTheme,
@@ -2979,6 +3073,23 @@ class ThemeData with Diagnosticable {
       ),
     );
   }
+}
+
+ColorScheme _defaultM3ColorScheme(Brightness brightness, double contrastLevel) {
+  return switch ((brightness, contrastLevel)) {
+    (Brightness.light, ContrastLevel.medium) => _colorSchemeLightMediumContrastM3,
+    (Brightness.dark, ContrastLevel.medium) => _colorSchemeDarkMediumContrastM3,
+    (Brightness.light, ContrastLevel.high) => _colorSchemeLightHighContrastM3,
+    (Brightness.dark, ContrastLevel.high) => _colorSchemeDarkHighContrastM3,
+    (Brightness.light, _) => _colorSchemeLightM3,
+    (Brightness.dark, _) => _colorSchemeDarkM3,
+  };
+}
+
+bool _debugIsUsingPredefinedContrastLevel(double contrastLevel) {
+  return contrastLevel == ContrastLevel.standard ||
+      contrastLevel == ContrastLevel.medium ||
+      contrastLevel == ContrastLevel.high;
 }
 
 /// A [CupertinoThemeData] that defers unspecified theme attributes to an
@@ -3414,122 +3525,3 @@ class VisualDensity with Diagnosticable {
     return '${super.toStringShort()}(h: ${debugFormatDouble(horizontal)}, v: ${debugFormatDouble(vertical)})';
   }
 }
-
-// BEGIN GENERATED TOKEN PROPERTIES - ColorScheme
-
-// Do not edit by hand. The code between the "BEGIN GENERATED" and
-// "END GENERATED" comments are generated from data in the Material
-// Design token database by the script:
-//   dev/tools/gen_defaults/bin/gen_defaults.dart.
-
-// dart format off
-const ColorScheme _colorSchemeLightM3 = ColorScheme(
-  brightness: Brightness.light,
-  primary: Color(0xFF6750A4),
-  onPrimary: Color(0xFFFFFFFF),
-  primaryContainer: Color(0xFFEADDFF),
-  onPrimaryContainer: Color(0xFF4F378B),
-  primaryFixed: Color(0xFFEADDFF),
-  primaryFixedDim: Color(0xFFD0BCFF),
-  onPrimaryFixed: Color(0xFF21005D),
-  onPrimaryFixedVariant: Color(0xFF4F378B),
-  secondary: Color(0xFF625B71),
-  onSecondary: Color(0xFFFFFFFF),
-  secondaryContainer: Color(0xFFE8DEF8),
-  onSecondaryContainer: Color(0xFF4A4458),
-  secondaryFixed: Color(0xFFE8DEF8),
-  secondaryFixedDim: Color(0xFFCCC2DC),
-  onSecondaryFixed: Color(0xFF1D192B),
-  onSecondaryFixedVariant: Color(0xFF4A4458),
-  tertiary: Color(0xFF7D5260),
-  onTertiary: Color(0xFFFFFFFF),
-  tertiaryContainer: Color(0xFFFFD8E4),
-  onTertiaryContainer: Color(0xFF633B48),
-  tertiaryFixed: Color(0xFFFFD8E4),
-  tertiaryFixedDim: Color(0xFFEFB8C8),
-  onTertiaryFixed: Color(0xFF31111D),
-  onTertiaryFixedVariant: Color(0xFF633B48),
-  error: Color(0xFFB3261E),
-  onError: Color(0xFFFFFFFF),
-  errorContainer: Color(0xFFF9DEDC),
-  onErrorContainer: Color(0xFF8C1D18),
-  background: Color(0xFFFEF7FF),
-  onBackground: Color(0xFF1D1B20),
-  surface: Color(0xFFFEF7FF),
-  surfaceBright: Color(0xFFFEF7FF),
-  surfaceContainerLowest: Color(0xFFFFFFFF),
-  surfaceContainerLow: Color(0xFFF7F2FA),
-  surfaceContainer: Color(0xFFF3EDF7),
-  surfaceContainerHigh: Color(0xFFECE6F0),
-  surfaceContainerHighest: Color(0xFFE6E0E9),
-  surfaceDim: Color(0xFFDED8E1),
-  onSurface: Color(0xFF1D1B20),
-  surfaceVariant: Color(0xFFE7E0EC),
-  onSurfaceVariant: Color(0xFF49454F),
-  outline: Color(0xFF79747E),
-  outlineVariant: Color(0xFFCAC4D0),
-  shadow: Color(0xFF000000),
-  scrim: Color(0xFF000000),
-  inverseSurface: Color(0xFF322F35),
-  onInverseSurface: Color(0xFFF5EFF7),
-  inversePrimary: Color(0xFFD0BCFF),
-  // The surfaceTint color is set to the same color as the primary.
-  surfaceTint: Color(0xFF6750A4),
-);
-
-const ColorScheme _colorSchemeDarkM3 = ColorScheme(
-  brightness: Brightness.dark,
-  primary: Color(0xFFD0BCFF),
-  onPrimary: Color(0xFF381E72),
-  primaryContainer: Color(0xFF4F378B),
-  onPrimaryContainer: Color(0xFFEADDFF),
-  primaryFixed: Color(0xFFEADDFF),
-  primaryFixedDim: Color(0xFFD0BCFF),
-  onPrimaryFixed: Color(0xFF21005D),
-  onPrimaryFixedVariant: Color(0xFF4F378B),
-  secondary: Color(0xFFCCC2DC),
-  onSecondary: Color(0xFF332D41),
-  secondaryContainer: Color(0xFF4A4458),
-  onSecondaryContainer: Color(0xFFE8DEF8),
-  secondaryFixed: Color(0xFFE8DEF8),
-  secondaryFixedDim: Color(0xFFCCC2DC),
-  onSecondaryFixed: Color(0xFF1D192B),
-  onSecondaryFixedVariant: Color(0xFF4A4458),
-  tertiary: Color(0xFFEFB8C8),
-  onTertiary: Color(0xFF492532),
-  tertiaryContainer: Color(0xFF633B48),
-  onTertiaryContainer: Color(0xFFFFD8E4),
-  tertiaryFixed: Color(0xFFFFD8E4),
-  tertiaryFixedDim: Color(0xFFEFB8C8),
-  onTertiaryFixed: Color(0xFF31111D),
-  onTertiaryFixedVariant: Color(0xFF633B48),
-  error: Color(0xFFF2B8B5),
-  onError: Color(0xFF601410),
-  errorContainer: Color(0xFF8C1D18),
-  onErrorContainer: Color(0xFFF9DEDC),
-  background: Color(0xFF141218),
-  onBackground: Color(0xFFE6E0E9),
-  surface: Color(0xFF141218),
-  surfaceBright: Color(0xFF3B383E),
-  surfaceContainerLowest: Color(0xFF0F0D13),
-  surfaceContainerLow: Color(0xFF1D1B20),
-  surfaceContainer: Color(0xFF211F26),
-  surfaceContainerHigh: Color(0xFF2B2930),
-  surfaceContainerHighest: Color(0xFF36343B),
-  surfaceDim: Color(0xFF141218),
-  onSurface: Color(0xFFE6E0E9),
-  surfaceVariant: Color(0xFF49454F),
-  onSurfaceVariant: Color(0xFFCAC4D0),
-  outline: Color(0xFF938F99),
-  outlineVariant: Color(0xFF49454F),
-  shadow: Color(0xFF000000),
-  scrim: Color(0xFF000000),
-  inverseSurface: Color(0xFFE6E0E9),
-  onInverseSurface: Color(0xFF322F35),
-  inversePrimary: Color(0xFF6750A4),
-  // The surfaceTint color is set to the same color as the primary.
-  surfaceTint: Color(0xFFD0BCFF),
-);
-// dart format on
-
-// END GENERATED TOKEN PROPERTIES - ColorScheme

@@ -1223,12 +1223,21 @@ void main() {
     );
 
     const tapTargetSize = 48.0;
+    // The divider x depends on the label width, so it is compared with a small tolerance.
     expect(
       find.byType(SegmentedButton<int>),
-      paints..line(
-        p1: const Offset(166.8000030517578, 4.0),
-        p2: const Offset(166.8000030517578, tapTargetSize - 4.0),
-      ),
+      paints..something((Symbol methodName, List<dynamic> arguments) {
+        if (methodName != #drawLine) {
+          return false;
+        }
+        final p1 = arguments[0] as Offset;
+        final p2 = arguments[1] as Offset;
+        expect(p1.dx, moreOrLessEquals(166.8, epsilon: 0.01));
+        expect(p2.dx, p1.dx);
+        expect(p1.dy, 4.0);
+        expect(p2.dy, tapTargetSize - 4.0);
+        return true;
+      }),
     );
   });
 
@@ -1470,11 +1479,12 @@ void main() {
           child: Center(
             child: SegmentedButton<int>(
               style: const ButtonStyle(
-                side:
-                    WidgetStateProperty<BorderSide?>.fromMap(<WidgetStatesConstraint, BorderSide?>{
-                      WidgetState.disabled: BorderSide(color: disabledColor),
-                      WidgetState.any: BorderSide(color: enabledColor),
-                    }),
+                side: WidgetStateProperty<BorderSide?>.fromMap(
+                  <WidgetStatesConstraint, BorderSide?>{
+                    WidgetState.disabled: BorderSide(color: disabledColor),
+                    WidgetState.any: BorderSide(color: enabledColor),
+                  },
+                ),
               ),
               // First segment is enabled, second is disabled.
               segments: const <ButtonSegment<int>>[
@@ -1536,7 +1546,7 @@ void main() {
       RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1),
       kIsWeb ? SystemMouseCursors.click : SystemMouseCursors.basic,
     );
-  });
+  }, tags: 'reduced-web-test-set');
 
   testWidgets('SegmentedButton has expected mouse cursor when explicitly configured', (
     WidgetTester tester,
@@ -1634,6 +1644,54 @@ void main() {
       expect(segmentBox.size.width, screenWidth);
     }
   });
+
+  testWidgets(
+    'Segments keep the Material 3 TextButton defaults when text buttons use Material 3 Expressive',
+    (WidgetTester tester) async {
+      Future<List<EdgeInsetsGeometry>> segmentPaddings({required bool expressive}) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(
+              textButtonTheme: TextButtonThemeData(
+                variant: expressive ? StyleVariant.material3Expressive : null,
+              ),
+            ),
+            home: Scaffold(
+              body: Center(
+                child: SegmentedButton<int>(
+                  segments: const <ButtonSegment<int>>[
+                    ButtonSegment<int>(value: 0, label: Text('A')),
+                    ButtonSegment<int>(value: 1, label: Text('B')),
+                  ],
+                  selected: const <int>{0},
+                  onSelectionChanged: (Set<int> selected) {},
+                ),
+              ),
+            ),
+          ),
+        );
+        // Let the theme change animation finish.
+        await tester.pumpAndSettle();
+        return <EdgeInsetsGeometry>[
+          for (final Element button in find.byType(TextButton).evaluate())
+            tester
+                .widget<Padding>(
+                  find
+                      .descendant(
+                        of: find.byElementPredicate((Element element) => element == button),
+                        matching: find.byType(Padding),
+                      )
+                      .first,
+                )
+                .padding,
+        ];
+      }
+
+      final List<EdgeInsetsGeometry> material3 = await segmentPaddings(expressive: false);
+      expect(material3, hasLength(2));
+      expect(await segmentPaddings(expressive: true), material3);
+    },
+  );
 }
 
 Set<WidgetState> enabled = const <WidgetState>{};

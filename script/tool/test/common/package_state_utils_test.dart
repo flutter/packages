@@ -26,6 +26,9 @@ void main() {
         package,
         changedPaths: changedFiles,
         relativePackagePath: 'packages/a_package',
+        git: FakeGitVersionFinder(<String, List<String>>{
+          'packages/a_package/lib/plugin.dart': <String>['+void foo() {}'],
+        }),
       );
 
       expect(state.hasChanges, true);
@@ -42,6 +45,9 @@ void main() {
         package,
         changedPaths: changedFiles,
         relativePackagePath: 'packages/a_package/',
+        git: FakeGitVersionFinder(<String, List<String>>{
+          'packages/a_package/lib/plugin.dart': <String>['+void foo() {}'],
+        }),
       );
 
       expect(state.hasChanges, true);
@@ -73,6 +79,9 @@ void main() {
         'packages/a_plugin/tool/a_development_tool.dart',
         // Example build files.
         'packages/a_plugin/example/android/build.gradle',
+        'packages/a_plugin/example/android/app/build.gradle.kts',
+        'packages/a_plugin/example/android/settings.gradle',
+        'packages/a_plugin/example/android/settings.gradle.kts',
         'packages/a_plugin/example/android/gradle/wrapper/gradle-wrapper.properties',
         'packages/a_plugin/example/ios/Runner.xcodeproj/project.pbxproj',
         'packages/a_plugin/example/ios/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme',
@@ -91,6 +100,7 @@ void main() {
         package,
         changedPaths: changedFiles,
         relativePackagePath: 'packages/a_plugin/',
+        git: FakeGitVersionFinder(<String, List<String>>{}),
       );
 
       expect(state.hasChanges, true);
@@ -111,6 +121,7 @@ void main() {
         package,
         changedPaths: changedFiles,
         relativePackagePath: 'packages/a_plugin/',
+        git: FakeGitVersionFinder(<String, List<String>>{}),
       );
 
       expect(state.hasChanges, true);
@@ -127,6 +138,24 @@ void main() {
         package,
         changedPaths: changedFiles,
         relativePackagePath: 'packages/a_plugin/',
+        git: FakeGitVersionFinder(<String, List<String>>{}),
+      );
+
+      expect(state.hasChanges, true);
+      expect(state.needsVersionChange, false);
+      expect(state.needsChangelogChange, false);
+    });
+
+    test('does not require version or changelog change for test_apps changes', () async {
+      final RepositoryPackage package = createFakePlugin('a_plugin', packagesDir);
+
+      const changedFiles = <String>['packages/a_plugin/test_apps/a_test_app/lib/main.dart'];
+
+      final PackageChangeState state = await checkPackageChangeState(
+        package,
+        changedPaths: changedFiles,
+        relativePackagePath: 'packages/a_plugin/',
+        git: FakeGitVersionFinder(<String, List<String>>{}),
       );
 
       expect(state.hasChanges, true);
@@ -143,6 +172,7 @@ void main() {
         package,
         changedPaths: changedFiles,
         relativePackagePath: 'packages/a_plugin/',
+        git: FakeGitVersionFinder(<String, List<String>>{}),
       );
 
       expect(state.hasChanges, true);
@@ -159,6 +189,9 @@ void main() {
         package,
         changedPaths: changedFiles,
         relativePackagePath: 'packages/a_plugin/',
+        git: FakeGitVersionFinder(<String, List<String>>{
+          'packages/a_plugin/lib/foo/tool/tool_thing.dart': <String>['+void foo() {}'],
+        }),
       );
 
       expect(state.hasChanges, true);
@@ -179,6 +212,9 @@ void main() {
         package,
         changedPaths: changedFiles,
         relativePackagePath: 'packages/a_plugin/',
+        git: FakeGitVersionFinder(<String, List<String>>{
+          'packages/a_plugin/example/lib/main.dart': <String>['+void foo() {}'],
+        }),
       );
 
       expect(state.hasChanges, true);
@@ -199,6 +235,9 @@ void main() {
         package,
         changedPaths: changedFiles,
         relativePackagePath: 'packages/a_plugin/',
+        git: FakeGitVersionFinder(<String, List<String>>{
+          'packages/a_plugin/example/main.dart': <String>['+void foo() {}'],
+        }),
       );
 
       expect(state.hasChanges, true);
@@ -215,6 +254,7 @@ void main() {
         package,
         changedPaths: changedFiles,
         relativePackagePath: 'packages/a_plugin/',
+        git: FakeGitVersionFinder(<String, List<String>>{}),
       );
 
       expect(state.hasChanges, true);
@@ -235,6 +275,7 @@ void main() {
         package,
         changedPaths: changedFiles,
         relativePackagePath: 'packages/a_plugin/',
+        git: FakeGitVersionFinder(<String, List<String>>{}),
       );
 
       expect(state.hasChanges, true);
@@ -260,6 +301,10 @@ void main() {
         package,
         changedPaths: changedFiles,
         relativePackagePath: 'packages/a_plugin/',
+        git: FakeGitVersionFinder(<String, List<String>>{
+          'packages/a_plugin/example/lib/main.dart': <String>['+void foo() {}'],
+          'packages/a_plugin/example/main.dart': <String>['+void foo() {}'],
+        }),
       );
 
       expect(state.hasChanges, true);
@@ -281,6 +326,7 @@ void main() {
         package,
         changedPaths: changedFiles,
         relativePackagePath: 'packages/a_plugin/',
+        git: FakeGitVersionFinder(<String, List<String>>{}),
       );
 
       expect(state.hasChanges, true);
@@ -302,6 +348,7 @@ void main() {
         package,
         changedPaths: changedFiles,
         relativePackagePath: 'packages/a_plugin/a_plugin_android',
+        git: FakeGitVersionFinder(<String, List<String>>{}),
       );
 
       expect(state.hasChanges, true);
@@ -361,6 +408,59 @@ void main() {
       expect(state.hasChanges, true);
       expect(state.needsVersionChange, false);
       expect(state.needsChangelogChange, false);
+    });
+
+    test('does not require changelog or version change for build.gradle.kts '
+        'test-dependency-only changes', () async {
+      final RepositoryPackage package = createFakePlugin('a_plugin', packagesDir);
+
+      const changedFiles = <String>['packages/a_plugin/android/build.gradle.kts'];
+
+      final GitVersionFinder git = FakeGitVersionFinder(<String, List<String>>{
+        'packages/a_plugin/android/build.gradle.kts': <String>[
+          '-    testImplementation("org.mockito:mockito-core:5.23.0")',
+          '+    testImplementation("org.mockito:mockito-core:5.24.0")',
+          '-    androidTestImplementation("androidx.test.espresso:espresso-core:3.2.0")',
+          '+    androidTestImplementation("androidx.test.espresso:espresso-core:3.4.0")',
+        ],
+      });
+
+      final PackageChangeState state = await checkPackageChangeState(
+        package,
+        changedPaths: changedFiles,
+        relativePackagePath: 'packages/a_plugin/',
+        git: git,
+      );
+
+      expect(state.hasChanges, true);
+      expect(state.needsVersionChange, false);
+      expect(state.needsChangelogChange, false);
+    });
+
+    test('requires changelog or version change for other build.gradle.kts changes', () async {
+      final RepositoryPackage package = createFakePlugin('a_plugin', packagesDir);
+
+      const changedFiles = <String>['packages/a_plugin/android/build.gradle.kts'];
+
+      final GitVersionFinder git = FakeGitVersionFinder(<String, List<String>>{
+        'packages/a_plugin/android/build.gradle.kts': <String>[
+          '-    testImplementation("org.mockito:mockito-core:5.23.0")',
+          '+    testImplementation("org.mockito:mockito-core:5.24.0")',
+          '-    implementation("com.google.android.gms:play-services-maps:18.0.0")',
+          '+    implementation("com.google.android.gms:play-services-maps:18.0.2")',
+        ],
+      });
+
+      final PackageChangeState state = await checkPackageChangeState(
+        package,
+        changedPaths: changedFiles,
+        relativePackagePath: 'packages/a_plugin/',
+        git: git,
+      );
+
+      expect(state.hasChanges, true);
+      expect(state.needsVersionChange, true);
+      expect(state.needsChangelogChange, true);
     });
 
     test(
@@ -503,23 +603,6 @@ void main() {
     });
 
     test('requires changelog or version change if build.gradle diffs cannot '
-        'be checked', () async {
-      final RepositoryPackage package = createFakePlugin('a_plugin', packagesDir);
-
-      const changedFiles = <String>['packages/a_plugin/android/build.gradle'];
-
-      final PackageChangeState state = await checkPackageChangeState(
-        package,
-        changedPaths: changedFiles,
-        relativePackagePath: 'packages/a_plugin/',
-      );
-
-      expect(state.hasChanges, true);
-      expect(state.needsVersionChange, true);
-      expect(state.needsChangelogChange, true);
-    });
-
-    test('requires changelog or version change if build.gradle diffs cannot '
         'be determined', () async {
       final RepositoryPackage package = createFakePlugin('a_plugin', packagesDir);
 
@@ -554,6 +637,7 @@ release:
         package,
         changedPaths: changedFiles,
         relativePackagePath: 'packages/a_package/',
+        git: FakeGitVersionFinder(<String, List<String>>{}),
       );
 
       expect(state.hasChanges, true);
