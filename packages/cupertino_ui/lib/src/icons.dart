@@ -3694,6 +3694,7 @@ abstract final class CupertinoIcons {
     0xf3cf,
     fontFamily: iconFont,
     fontPackage: iconFontPackage,
+    matchTextDirection: true,
   );
 
   /// <i class='cupertino-icons md-36'>&#xf5d1;</i> &#x2014; Cupertino icon named "chevron_compact_down". Available on cupertino_icons package 1.0.0+ only.
@@ -3765,6 +3766,7 @@ abstract final class CupertinoIcons {
     0xf3d1,
     fontFamily: iconFont,
     fontPackage: iconFontPackage,
+    matchTextDirection: true,
   );
 
   /// <i class='cupertino-icons md-36'>&#xf3d2;</i> &#x2014; Cupertino icon named "chevron_left". Available on cupertino_icons package 1.0.0+ only.
@@ -3773,6 +3775,7 @@ abstract final class CupertinoIcons {
     0xf3d2,
     fontFamily: iconFont,
     fontPackage: iconFontPackage,
+    matchTextDirection: true,
   );
 
   /// <i class='cupertino-icons md-36'>&#xf5da;</i> &#x2014; Cupertino icon named "chevron_left_2". Available on cupertino_icons package 1.0.0+ only.
@@ -3823,6 +3826,7 @@ abstract final class CupertinoIcons {
     0xf3d3,
     fontFamily: iconFont,
     fontPackage: iconFontPackage,
+    matchTextDirection: true,
   );
 
   /// <i class='cupertino-icons md-36'>&#xf5e0;</i> &#x2014; Cupertino icon named "chevron_right_2". Available on cupertino_icons package 1.0.0+ only.

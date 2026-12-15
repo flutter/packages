@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes `CupertinoIcons.chevron_back`, `chevron_forward`, `chevron_left`, and `chevron_right` so they mirror in right-to-left layouts like their legacy counterparts.
+version: patch
