@@ -305,6 +305,7 @@ class ValidateCommand extends PackageLoopingCommand {
 
     return validator.validateChangelogAndVersion(
       package,
+      packageFiles: getFilesForPackage(package),
       checkForMissingChanges: getBoolArg(_checkForMissingChanges),
       ignoreBreakingChanges:
           getBoolArg(_ignoreBreakingChanges) || getBoolArg(_ignorePlatformInterfaceBreaks),
