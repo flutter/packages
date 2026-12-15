@@ -16,6 +16,7 @@ import androidx.annotation.VisibleForTesting
 import androidx.browser.customtabs.CustomTabsClient
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.net.toUri
+import java.net.URISyntaxException
 import java.util.Locale
 
 /** Implements the Pigeon-defined interface for calls from Dart. */
@@ -42,7 +43,7 @@ constructor(
   }
 
   override fun canLaunchUrl(url: String): Boolean {
-    val launchIntent = Intent(Intent.ACTION_VIEW, url.toUri())
+    val launchIntent = intentForUrl(url) ?: return false
     val componentName = getHandlerComponentName(launchIntent)
     if (BuildConfig.DEBUG) {
       Log.i(TAG, "component name for $url is $componentName")
@@ -60,7 +61,7 @@ constructor(
     val activity = ensureActivity()
 
     val launchIntent: Intent =
-        Intent(Intent.ACTION_VIEW, url.toUri()).apply {
+        (intentForUrl(url) ?: return false).apply {
           putExtra(Browser.EXTRA_HEADERS, extractBundle(headers))
           if (requireNonBrowser && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             addFlags(Intent.FLAG_ACTIVITY_REQUIRE_NON_BROWSER)
@@ -71,6 +72,30 @@ constructor(
       true
     } catch (_: ActivityNotFoundException) {
       false
+    }
+  }
+
+  /**
+   * Creates an intent for a URL, parsing Android intent URIs when present.
+   *
+   * Intent URIs may come from untrusted content, so parsed explicit components and selectors are
+   * discarded and the BROWSABLE category is required before resolving or launching them.
+   */
+  private fun intentForUrl(url: String): Intent? {
+    if (!url.regionMatches(0, "intent:", 0, "intent:".length, ignoreCase = true)) {
+      return Intent(Intent.ACTION_VIEW, url.toUri())
+    }
+
+    return try {
+      // Intent.parseUri expects a lowercase scheme even though URI schemes are case-insensitive.
+      val intent =
+          Intent.parseUri("intent:" + url.substring("intent:".length), Intent.URI_INTENT_SCHEME)
+      intent.addCategory(Intent.CATEGORY_BROWSABLE)
+      intent.component = null
+      intent.selector = null
+      intent
+    } catch (_: URISyntaxException) {
+      null
     }
   }
 
