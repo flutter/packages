@@ -476,7 +476,7 @@ abstract class StatefulShellBranchData {
 ///
 /// ```dart
 /// @TypedGoRoute<PrivateRoute>(path: '/private')
-/// @RouteMetadata(<String, Object?>{
+/// @RouteMetadata(<String, dynamic>{
 ///   'requiresAuth': true,
 ///   'analyticsName': 'private',
 /// })
@@ -505,7 +505,7 @@ class RouteMetadata {
   ///
   /// Keys are application-defined strings. An empty map adds no metadata;
   /// omitting the annotation preserves the route's default behavior.
-  final Map<String, Object?> values;
+  final Map<String, dynamic> values;
 }
 
 /// A superclass for each typed route descendant
