@@ -1,0 +1,3 @@
+changelog: |
+  - Keeps the internal `ProgressiveBlur` gradient aligned during scroll and route transitions.
+version: patch
