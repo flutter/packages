@@ -1,3 +1,7 @@
+## 2.19.2
+
+* Fixes map disposal crashes by unregistering message handlers on the main thread without retaining the engine messenger.
+
 ## 2.19.1
 
 * Updates README to reflect that this is now the default endorsed iOS implementation.

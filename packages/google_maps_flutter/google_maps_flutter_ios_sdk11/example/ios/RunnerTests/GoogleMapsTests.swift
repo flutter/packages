@@ -38,6 +38,30 @@ class StubBinaryMessenger: NSObject, FlutterBinaryMessenger {
   }
 }
 
+/// Records handler removal so cleanup can be checked across the main-actor hop.
+class CleanupRecordingMessenger: StubBinaryMessenger {
+  var registeredChannels = Set<String>()
+  var removedChannels = Set<String>()
+
+  override func setMessageHandlerOnChannel(
+    _ channel: String, binaryMessageHandler handler: FlutterBinaryMessageHandler?
+  ) -> FlutterBinaryMessengerConnection {
+    #expect(Thread.isMainThread)
+    if handler == nil {
+      removedChannels.insert(channel)
+    } else {
+      registeredChannels.insert(channel)
+    }
+    return 0
+  }
+}
+
+// Deliberately transfers the last controller reference to reproduce off-main deinit.
+private final class ControllerReleaseBox: @unchecked Sendable {
+  var controller: GoogleMapController?
+  init(_ controller: GoogleMapController) { self.controller = controller }
+}
+
 /// Records POI tap callbacks for unit tests.
 class MockMapEventHandler: TestMapEventHandler {
   var lastTappedPointOfInterestPlaceIdentifier: String?
@@ -83,6 +107,46 @@ class StubPluginRegistrar: NSObject, FlutterPluginRegistrar {
   @Test func plugin() {
     // Verify that creating an actual plugin instance succeeds.
     let _ = GoogleMapsPlugin()
+  }
+
+  @Test func handlersDoNotRetainMessenger() {
+    var messenger: StubBinaryMessenger? = StubBinaryMessenger()
+    let handler = MapCallHandler(messenger: messenger!, pigeonSuffix: "0")
+    let inspector = MapInspector(messenger: messenger!, pigeonSuffix: "0")
+    messenger = nil
+    #expect(handler.messenger == nil)
+    #expect(inspector.messenger == nil)
+  }
+
+  @Test func backgroundDeinitUnregistersHandlersOnMainThread() async {
+    let options = GMSMapViewOptions()
+    options.frame = CGRect(x: 0, y: 0, width: 100, height: 100)
+    options.camera = GMSCameraPosition(latitude: 0, longitude: 0, zoom: 0)
+    let mapView = PartiallyMockedMapView(options: options)
+    let messenger = CleanupRecordingMessenger()
+    let box = ControllerReleaseBox(
+      GoogleMapController(
+        mapView: mapView,
+        viewIdentifier: 123,
+        creationParameters: emptyCreationParameters(),
+        assetProvider: TestAssetProvider(),
+        binaryMessenger: messenger
+      ))
+    weak var controller = box.controller
+    #expect(!messenger.registeredChannels.isEmpty)
+    await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+      DispatchQueue.global().async {
+        #expect(!Thread.isMainThread)
+        box.controller = nil
+        continuation.resume()
+      }
+    }
+    #expect(controller == nil)
+    let deadline = Date().addingTimeInterval(5)
+    while messenger.removedChannels != messenger.registeredChannels && Date() < deadline {
+      try? await Task.sleep(nanoseconds: 10_000_000)
+    }
+    #expect(messenger.removedChannels == messenger.registeredChannels)
   }
 
   @Test func frameObserver() {

@@ -1,5 +1,6 @@
-## NEXT
+## 2.19.1
 
+* Fixes map disposal crashes by unregistering message handlers on the main thread without retaining the engine messenger.
 * Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
 
 ## 2.19.0
