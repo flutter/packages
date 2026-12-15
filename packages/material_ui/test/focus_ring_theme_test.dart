@@ -1227,6 +1227,96 @@ void main() {
       },
     );
 
+    testWidgets('Border transitions keep FocusNode and primary focus while updating ring inset', (
+      WidgetTester tester,
+    ) async {
+      useAutomatic();
+      var selected = false;
+
+      await tester.pumpWidget(
+        app(
+          StatefulBuilder(
+            builder: (BuildContext context, StateSetter setState) {
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  FilterChip(
+                    label: const Text('Filter'),
+                    selected: selected,
+                    onSelected: (bool value) => setState(() => selected = value),
+                  ),
+                  ActionChip(
+                    side: WidgetStateBorderSide.resolveWith(
+                      (Set<WidgetState> states) => states.contains(WidgetState.focused)
+                          ? const BorderSide(width: 2.0)
+                          : BorderSide.none,
+                    ),
+                    onPressed: _noop,
+                    label: const Text('FocusChip'),
+                  ),
+                  RawMaterialButton(
+                    shape: WidgetStateOutlinedBorder.resolveWith(
+                      (Set<WidgetState> states) => RoundedRectangleBorder(
+                        borderRadius: const BorderRadius.all(Radius.circular(8.0)),
+                        side: states.contains(WidgetState.focused)
+                            ? const BorderSide(width: 2.0)
+                            : BorderSide.none,
+                      ),
+                    ),
+                    onPressed: _noop,
+                    child: const Text('FocusBtn'),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      );
+
+      final FocusNode filterNode = Focus.of(
+        tester.element(find.descendant(of: find.byType(FilterChip), matching: find.byType(Ink))),
+      );
+      final FocusNode actionNode = Focus.of(
+        tester.element(find.descendant(of: find.byType(ActionChip), matching: find.byType(Ink))),
+      );
+      final FocusNode buttonNode = Focus.of(tester.element(find.text('FocusBtn')));
+
+      void expectFocusedRing(Finder finder, FocusNode node, double borderInset) {
+        expect(FocusManager.instance.primaryFocus, same(node));
+        expect(node.hasPrimaryFocus, isTrue);
+        expect(
+          finder,
+          clearRRectRingInEnclosingControl(
+            firstInkRect(tester, finder),
+            BorderRadius.circular(8.0),
+            borderInset: borderInset,
+          ),
+        );
+      }
+
+      // Unselected FilterChip starts with 1dp border, Space toggles to 0dp, Space back to 1dp.
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expectFocusedRing(find.byType(FilterChip), filterNode, 1.0);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pumpAndSettle();
+      expectFocusedRing(find.byType(FilterChip), filterNode, 0.0);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pumpAndSettle();
+      expectFocusedRing(find.byType(FilterChip), filterNode, 1.0);
+
+      // Focus-dependent borders on ActionChip and RawMaterialButton keep their FocusNode.
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expectFocusedRing(find.byType(ActionChip), actionNode, 2.0);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expectFocusedRing(find.byType(RawMaterialButton).last, buttonNode, 2.0);
+    });
+
     testWidgets('ListTile, TabBar, MenuItemButton, and SubmenuButton', (WidgetTester tester) async {
       useAutomatic();
 

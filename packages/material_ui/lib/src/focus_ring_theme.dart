@@ -212,22 +212,27 @@ class FocusRingScope extends InheritedWidget {
   final bool _isReset;
 
   /// Wraps [child] in [FocusRingScope.borderInset] when [showFocusRing] is
-  /// true and [shape] paints an inward [OutlinedBorder] stroke.
+  /// true so border changes update the inset in place without remounting
+  /// descendants.
   static Widget wrapWithBorderInset({
     required bool showFocusRing,
     required ShapeBorder? shape,
     required Widget child,
   }) {
+    if (!showFocusRing) {
+      return child;
+    }
+    final double inset;
     // Shapes that are not OutlinedBorder get no inset.
-    if (!showFocusRing || shape is! OutlinedBorder) {
-      return child;
+    if (shape is OutlinedBorder &&
+        shape.side.style != BorderStyle.none &&
+        shape.side.width > 0.0 &&
+        shape.side.color.a > 0.0) {
+      inset = math.max(0.0, shape.side.strokeInset);
+    } else {
+      inset = 0.0;
     }
-    final BorderSide side = shape.side;
-    if (side.style == BorderStyle.none || side.width <= 0.0 || side.color.a == 0.0) {
-      return child;
-    }
-    final double inset = math.max(0.0, side.strokeInset);
-    return inset == 0.0 ? child : FocusRingScope.borderInset(borderInset: inset, child: child);
+    return FocusRingScope.borderInset(borderInset: inset, child: child);
   }
 
   /// Returns the enclosing [FocusRingScope] unless reset by a barrier.
