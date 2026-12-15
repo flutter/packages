@@ -503,8 +503,9 @@ class AndroidCameraCameraX extends CameraPlatform {
   /// Specifically, this method:
   ///  * Configures the [ImageAnalysis] instance according to the specified
   ///   [imageFormatGroup]
-  ///  * Binds the configured [Preview], [ImageCapture], and [ImageAnalysis]
-  ///    instances to the [ProcessCameraProvider] instance.
+  ///  * Binds the configured [Preview] and [ImageCapture] instances to the
+  ///    [ProcessCameraProvider] instance. The [ImageAnalysis] instance is only
+  ///    bound once it is needed for image streaming.
   ///  * Retrieves information about the camera and sends a [CameraInitializedEvent].
   ///
   /// [imageFormatGroup] is used to specify the image format used for image
@@ -535,12 +536,11 @@ class AndroidCameraCameraX extends CameraPlatform {
     );
 
     // Bind configured UseCases to ProcessCameraProvider instance & mark Preview
-    // instance as bound but not paused. Video capture is bound at first use
-    // instead of here.
+    // instance as bound but not paused. Image analysis and video capture are
+    // bound at first use instead of here.
     camera = await processCameraProvider!.bindToLifecycle(cameraSelector!, <UseCase>[
       preview!,
       imageCapture!,
-      imageAnalysis!,
     ]);
     await _updateCameraInfoAndLiveCameraState(_flutterSurfaceTextureId);
     previewInitiallyBound = true;

@@ -1,3 +1,11 @@
+## 0.7.6+5
+
+* Binds the `ImageAnalysis` use case only when image streaming starts, instead
+  of when the camera is initialized, so apps that don't stream images no longer
+  pay for it. CameraX may now choose different preview and image capture
+  resolutions than before, and the first `startImageStream` call may briefly
+  interrupt the preview while the camera session is reconfigured.
+
 ## 0.7.6+4
 
 * Fixes camera preview rotating 90 degrees when recording video while streaming
