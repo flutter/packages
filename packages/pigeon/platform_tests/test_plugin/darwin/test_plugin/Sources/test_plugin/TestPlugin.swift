@@ -3208,6 +3208,7 @@ class StubPluginRegistrar: NSObject, FlutterPluginRegistrar {
     var textures: FlutterTextureRegistry { stubTextures }
     var view: NSView? { nil }
     var viewController: NSViewController? { nil }
+    func view(forIdentifier viewIdentifier: Int64) -> NSView? { nil }
     func addApplicationDelegate(_ delegate: FlutterAppLifecycleDelegate) {}
   #endif
 }

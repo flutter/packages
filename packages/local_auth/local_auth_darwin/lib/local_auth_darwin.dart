@@ -129,7 +129,6 @@ class LocalAuthDarwin extends LocalAuthPlatform {
     }
     return AuthStrings(
       reason: localizedReason,
-      cancelButton: messages?.cancelButton ?? iOSCancelButton,
       localizedFallbackTitle: messages?.localizedFallbackTitle,
     );
   }
@@ -147,7 +146,6 @@ class LocalAuthDarwin extends LocalAuthPlatform {
     }
     return AuthStrings(
       reason: localizedReason,
-      cancelButton: messages?.cancelButton ?? macOSCancelButton,
       localizedFallbackTitle: messages?.localizedFallbackTitle,
     );
   }
