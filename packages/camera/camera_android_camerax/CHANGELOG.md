@@ -1,3 +1,8 @@
+## 0.7.6+5
+
+* Fixes `FlashMode.auto` never firing the flash by applying the flash mode to
+  `ImageCapture` when it is set, rather than only when a picture is taken.
+
 ## 0.7.6+4
 
 * Fixes camera preview rotating 90 degrees when recording video while streaming

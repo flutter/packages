@@ -1185,6 +1185,23 @@ class AndroidCameraCameraX extends CameraPlatform {
 
         await _enableTorchMode(true);
         torchEnabled = true;
+        return;
+    }
+
+    // Apply the mode now rather than only in takePicture: CameraX fires an
+    // auto flash only when the preview's AE state reports FLASH_REQUIRED,
+    // which it does only while AE runs in ON_AUTO_FLASH as the shot is
+    // framed. Applied just before capture, AE has no time to switch and the
+    // auto flash never fires. If this fails, takePicture applies it again,
+    // since _appliedFlashMode is left unchanged.
+    final CameraXFlashMode flashMode = _requestedFlashMode!;
+    if (imageCapture != null && flashMode != _appliedFlashMode) {
+      try {
+        await imageCapture!.setFlashMode(flashMode);
+        _appliedFlashMode = flashMode;
+      } on PlatformException {
+        // Applied again by takePicture.
+      }
     }
   }
 

@@ -4156,6 +4156,43 @@ void main() {
     verify(camera.imageCapture!.setFlashMode(CameraXFlashMode.off));
   });
 
+  group('setFlashMode', () {
+    late AndroidCameraCameraX camera;
+    const cameraId = 76;
+
+    setUp(() {
+      camera = AndroidCameraCameraX();
+
+      // Set directly for test versus calling createCamera.
+      camera.imageCapture = MockImageCapture();
+      camera.cameraControl = MockCameraControl();
+    });
+
+    // CameraX decides an auto flash from the AE state of preview frames, so
+    // the mode has to reach ImageCapture while the shot is framed, not only
+    // when takePicture is called.
+    test('applies the flash mode to ImageCapture as soon as it is set', () async {
+      await camera.setFlashMode(cameraId, FlashMode.auto);
+
+      verify(camera.imageCapture!.setFlashMode(CameraXFlashMode.auto)).called(1);
+    });
+
+    test('does not apply the flash mode again when it is set again unchanged', () async {
+      await camera.setFlashMode(cameraId, FlashMode.always);
+      await camera.setFlashMode(cameraId, FlashMode.always);
+
+      verify(camera.imageCapture!.setFlashMode(CameraXFlashMode.on)).called(1);
+    });
+
+    test('does not throw when applying the flash mode fails', () async {
+      when(
+        camera.imageCapture!.setFlashMode(CameraXFlashMode.off),
+      ).thenThrow(PlatformException(code: 'error'));
+
+      await expectLater(camera.setFlashMode(cameraId, FlashMode.off), completes);
+    });
+  });
+
   group('takePicture only sets ImageCapture flash mode when it would change', () {
     late AndroidCameraCameraX camera;
     late MockProcessCameraProvider mockProcessCameraProvider;
@@ -4254,8 +4291,9 @@ void main() {
         }
       });
 
+      // setFlashMode makes the first attempt and ignores its failure, so
+      // takePicture applies the mode again.
       await camera.setFlashMode(cameraId, FlashMode.off);
-      await expectLater(camera.takePicture(cameraId), throwsA(isA<PlatformException>()));
       await camera.takePicture(cameraId);
 
       expect(calls, 2);
