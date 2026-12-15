@@ -12,12 +12,16 @@ class _FakeBinaryMessenger implements BinaryMessenger {
   final Map<String, MessageHandler> incomingHandlers = <String, MessageHandler>{};
   final Map<String, Future<ByteData?> Function(ByteData? message)> outgoingHandlers =
       <String, Future<ByteData?> Function(ByteData? message)>{};
+  StateError? setMessageHandlerError;
 
   @override
   void setMessageHandler(String channel, MessageHandler? handler) {
     if (handler == null) {
       incomingHandlers.remove(channel);
     } else {
+      if (setMessageHandlerError != null) {
+        throw setMessageHandlerError!;
+      }
       incomingHandlers[channel] = handler;
     }
   }
@@ -334,5 +338,36 @@ void main() {
     expect(messengerB.incomingHandlers, isNot(contains(eventsChannel)));
     await subA.cancel();
     await subB.cancel();
+  });
+
+  test('completes with empty list and detaches handler on zero-event stream', () async {
+    final messenger = _FakeBinaryMessenger();
+    final actions = <String>[];
+    messenger.outgoingHandlers[controlChannel] = (ByteData? raw) async {
+      final request = codec.decodeMessage(raw)! as List<Object?>;
+      actions.add(request[0]! as String);
+      if (request[0] == 'listen') {
+        final subId = request[1]! as int;
+        unawaited(
+          Future<void>.microtask(() async {
+            await messenger.emitToDart(eventsChannel, codec.encodeMessage(<Object?>[subId, 2]));
+          }),
+        );
+      }
+      return codec.encodeMessage(<Object?>[null]);
+    };
+
+    final api = StreamHostTestApi(binaryMessenger: messenger);
+    expect(await api.streamNumbers(count: 0).toList(), isEmpty);
+    expect(actions, <String>['listen']);
+    expect(messenger.incomingHandlers, isNot(contains(eventsChannel)));
+  });
+
+  test('routes setMessageHandler errors during listen to stream error listener', () async {
+    final messenger = _FakeBinaryMessenger()
+      ..setMessageHandlerError = StateError('setMessageHandler unsupported');
+    final api = StreamHostTestApi(binaryMessenger: messenger);
+    await expectLater(api.streamNumbers(count: 1).toList(), throwsA(isA<StateError>()));
+    expect(messenger.incomingHandlers, isNot(contains(eventsChannel)));
   });
 }

@@ -4202,21 +4202,31 @@ func sendOnMain(_ message: [Any?]) -> Bool {
         if (hasCallbackStreams) {
           indent.newln();
           indent.format('''
-func send(_ message: [Any?], closeAfterSend: Bool = false) {
-  guard !isClosed else { return }
+func send(
+  _ message: [Any?],
+  closeAfterSend: Bool = false,
+  completion: (@Sendable () -> Void)? = nil
+) {
+  guard !isClosed else {
+    completion?()
+    return
+  }
   if Thread.isMainThread {
     channel.sendMessage(message)
     if closeAfterSend {
       close()
     }
+    completion?()
   } else {
     let boxed = ${prefix}PigeonMessageBox(message)
     DispatchQueue.main.async {
-      guard !self.isClosed else { return }
-      self.channel.sendMessage(boxed.value)
-      if closeAfterSend {
-        self.close()
+      if !self.isClosed {
+        self.channel.sendMessage(boxed.value)
+        if closeAfterSend {
+          self.close()
+        }
       }
+      completion?()
     }
   }
 }''');
@@ -4497,6 +4507,7 @@ private func listenCallback<Element>(
   let registrationToken = register(
     messengerKey: messengerKey, channelName: eventsChannelName, subscriptionId: subscriptionId
   ) {
+    channelBox.close()
     sink.close()
   }
   sink.attachOnClosed {
@@ -4521,7 +4532,7 @@ final class ${prefix}PigeonEventSink<ReturnType>: @unchecked Sendable {
   private let subscriptionId: Int64
   private let lock = NSLock()
   private var channelBox: ${prefix}PigeonChannelBox?
-  private var onClosed: (() -> Void)?
+  private var onClosed: (@Sendable () -> Void)?
   private var cancelCallback: (() -> Void)?
   private var terminated = false
 
@@ -4533,7 +4544,7 @@ final class ${prefix}PigeonEventSink<ReturnType>: @unchecked Sendable {
     self.channelBox = channelBox
   }
 
-  fileprivate func attachOnClosed(_ onClosed: @escaping () -> Void) {
+  fileprivate func attachOnClosed(_ onClosed: @escaping @Sendable () -> Void) {
     lock.withLock {
       if !terminated {
         self.onClosed = onClosed
@@ -4574,7 +4585,8 @@ final class ${prefix}PigeonEventSink<ReturnType>: @unchecked Sendable {
   }
 
   private func terminate(frame: [Any?]) {
-    let result = lock.withLock { () -> (${prefix}PigeonChannelBox?, (() -> Void)?, (() -> Void)?)? in
+    let result = lock.withLock {
+      () -> (${prefix}PigeonChannelBox?, (@Sendable () -> Void)?, (() -> Void)?)? in
       guard !terminated else { return nil }
       terminated = true
       let current = (channelBox, onClosed, cancelCallback)
@@ -4584,13 +4596,17 @@ final class ${prefix}PigeonEventSink<ReturnType>: @unchecked Sendable {
       return current
     }
     guard let (currentBox, closedAction, cancel) = result else { return }
-    closedAction?()
-    currentBox?.send(frame, closeAfterSend: true)
+    if let currentBox {
+      currentBox.send(frame, closeAfterSend: true, completion: closedAction)
+    } else {
+      closedAction?()
+    }
     cancel?()
   }
 
   fileprivate func close() {
-    let result = lock.withLock { () -> (${prefix}PigeonChannelBox?, (() -> Void)?, (() -> Void)?)? in
+    let result = lock.withLock {
+      () -> (${prefix}PigeonChannelBox?, (@Sendable () -> Void)?, (() -> Void)?)? in
       guard !terminated else { return nil }
       terminated = true
       let current = (channelBox, onClosed, cancelCallback)

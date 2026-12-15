@@ -4563,53 +4563,57 @@ Stream<T> _pigeonChannelStream<T>({
   bool terminatedFromHost = false;
   controller = StreamController<T>(
     onListen: () async {
-      final int id = _PigeonChannelStreamRouter.register(
-        eventsChannelName: eventsChannelName,
-        codec: codec,
-        binaryMessenger: controlChannel.binaryMessenger,
-        handler: _PigeonStreamSubscriptionHandler(
-          onData: (Object? event) {
-            if (controller.isClosed) {
-              return;
-            }
-            try {
-              controller.add(decodeEvent(event));
-            } catch (e, st) {
-              controller.addError(e, st);
-            }
-          },
-          onError: (String code, String? message, Object? details) {
-            terminatedFromHost = true;
-            if (!controller.isClosed) {
-              controller.addError(
-                PlatformException(code: code, message: message, details: details),
-              );
-              unawaited(controller.close());
-            }
-          },
-          onDone: () {
-            terminatedFromHost = true;
-            if (!controller.isClosed) {
-              unawaited(controller.close());
-            }
-          },
-        ),
-      );
-      subscriptionId = id;
+      int? id;
       try {
+        final int registeredId = _PigeonChannelStreamRouter.register(
+          eventsChannelName: eventsChannelName,
+          codec: codec,
+          binaryMessenger: controlChannel.binaryMessenger,
+          handler: _PigeonStreamSubscriptionHandler(
+            onData: (Object? event) {
+              if (controller.isClosed) {
+                return;
+              }
+              try {
+                controller.add(decodeEvent(event));
+              } catch (e, st) {
+                controller.addError(e, st);
+              }
+            },
+            onError: (String code, String? message, Object? details) {
+              terminatedFromHost = true;
+              if (!controller.isClosed) {
+                controller.addError(
+                  PlatformException(code: code, message: message, details: details),
+                );
+                unawaited(controller.close());
+              }
+            },
+            onDone: () {
+              terminatedFromHost = true;
+              if (!controller.isClosed) {
+                unawaited(controller.close());
+              }
+            },
+          ),
+        );
+        id = registeredId;
+        subscriptionId = registeredId;
         final List<Object?>? replyList =
-            await controlChannel.send(<Object?>['listen', id, ...arguments]) as List<Object?>?;
+            await controlChannel.send(<Object?>['listen', registeredId, ...arguments])
+                as List<Object?>?;
         _extractReplyValueOrThrow(
           replyList,
           controlChannelName,
           isNullValid: true,
         );
       } catch (e, st) {
-        final bool wasActive = _PigeonChannelStreamRouter.unregister(
-          eventsChannelName: eventsChannelName,
-          binaryMessenger: controlChannel.binaryMessenger,
-          subscriptionId: id,
-        );
+        final bool wasActive = id == null ||
+            _PigeonChannelStreamRouter.unregister(
+              eventsChannelName: eventsChannelName,
+              binaryMessenger: controlChannel.binaryMessenger,
+              subscriptionId: id,
+            );
         if (wasActive && !controller.isClosed) {
           terminatedFromHost = true;
           controller.addError(e, st);

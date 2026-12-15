@@ -486,6 +486,18 @@ internal constructor(
     }
   }
 
+  private fun invokeCloseSafely(handle: AutoCloseable?) {
+    if (handle == null) return
+    try {
+      handle.close()
+    } catch (exception: Throwable) {
+      // Guard Log.e against non-Robolectric JVM unit tests where android.util.Log is unmocked.
+      try {
+        Log.e("EventChannelTestsPigeonEventSink", "Failed to close stream sink handle", exception)
+      } catch (_: RuntimeException) {}
+    }
+  }
+
   internal fun attachCloseable(handle: AutoCloseable?) {
     if (handle == null) return
     val shouldClose =
@@ -498,7 +510,7 @@ internal constructor(
           }
         }
     if (shouldClose) {
-      handle.close()
+      invokeCloseSafely(handle)
     }
   }
 
@@ -539,38 +551,53 @@ internal constructor(
       toClose = closeable
       closeable = null
     }
-    closedCallback?.invoke()
-    val ch = channelRef.get()
-    if (ch != null) {
-      dispatchToMain {
-        if (channelRef.getAndSet(null) != null) {
-          ch.send(frame)
+    try {
+      val ch = channelRef.get()
+      if (ch != null) {
+        val posted = dispatchToMain {
+          try {
+            if (channelRef.getAndSet(null) != null) {
+              ch.send(frame)
+            }
+          } finally {
+            closedCallback?.invoke()
+          }
         }
+        if (!posted) {
+          channelRef.set(null)
+          closedCallback?.invoke()
+        }
+      } else {
+        closedCallback?.invoke()
       }
+    } finally {
+      invokeCloseSafely(toClose)
     }
-    toClose?.close()
   }
 
   internal fun close() {
     val toClose =
         kotlin.synchronized(cancelLock) {
-          if (terminated) return
-          terminated = true
           onClosed = null
-          val current = closeable
-          closeable = null
-          current
+          if (terminated) {
+            null
+          } else {
+            terminated = true
+            val current = closeable
+            closeable = null
+            current
+          }
         }
     channelRef.set(null)
     toClose?.close()
   }
 
-  private inline fun dispatchToMain(crossinline action: () -> Unit) {
+  private inline fun dispatchToMain(crossinline action: () -> Unit): Boolean {
     if (mainLooper == null || Looper.myLooper() == mainLooper) {
       action()
-    } else {
-      mainHandler?.post { action() }
+      return true
     }
+    return mainHandler?.post { action() } == true
   }
 }
 
