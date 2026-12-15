@@ -2246,7 +2246,22 @@ class _SubmenuButtonState extends State<SubmenuButton> {
             }
             if (_animationStatus.isForwardOrCompleted) {
               controller.close();
-            } else {
+              return;
+            }
+
+            // Focus this button before opening its submenu. A menu item closes
+            // the submenus of its menu when it loses focus, so if focus moved
+            // from a sibling item to this button after the submenu opened, the
+            // submenu would immediately close again.
+            if (!_buttonFocusNode.hasPrimaryFocus) {
+              _buttonFocusNode.requestFocus();
+              FocusManager.instance.applyFocusChangesIfNeeded();
+            }
+
+            // Gaining focus may have already opened the submenu, or started
+            // the hoverOpenDelay timer, which shouldn't delay a press.
+            _clearHoverOpenTimer();
+            if (!_animationStatus.isForwardOrCompleted) {
               controller.open();
             }
           }
