@@ -473,6 +473,8 @@ void main() {
 
         expect(find.text('Translate'), findsOneWidget);
       },
+      // iOS and macOS delegate to CupertinoTextSelectionToolbarButton, which is
+      // tested in cupertino_ui and resolved from pub until cupertino_ui releases.
       variant: const TargetPlatformVariant(<TargetPlatform>{
         TargetPlatform.android,
         TargetPlatform.fuchsia,
