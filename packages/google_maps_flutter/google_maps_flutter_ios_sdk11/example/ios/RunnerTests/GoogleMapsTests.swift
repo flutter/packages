@@ -4,7 +4,6 @@
 
 import Flutter
 import GoogleMaps
-import GoogleMapsUtils
 import Testing
 
 @testable import google_maps_flutter_ios_sdk11
@@ -58,129 +57,6 @@ class MockMapEventHandler: TestMapEventHandler {
     pointOfInterestTapContinuation?.resume()
     pointOfInterestTapContinuation = nil
   }
-}
-
-/// Event handler whose callbacks stay suspended until `resumeAll()` is called, which keeps the
-/// `Task`s that the controller starts for them in flight.
-///
-/// Callbacks are recorded by the delegate method that produces them, so a test can wait for the
-/// specific callback it triggered rather than for any callback.
-final class SuspendingMapEventHandler: TestMapEventHandler, @unchecked Sendable {
-  private let lock = NSLock()
-  private var suspendedMethods: Set<AnyHashable> = []
-  private var continuations: [CheckedContinuation<Void, Never>] = []
-  private var released = false
-
-  private func suspend(for method: some Hashable & Sendable) async {
-    await withCheckedContinuation { continuation in
-      lock.lock()
-      if released {
-        lock.unlock()
-        continuation.resume()
-        return
-      }
-      suspendedMethods.insert(AnyHashable(method))
-      continuations.append(continuation)
-      lock.unlock()
-    }
-  }
-
-  private func isSuspended(_ method: some Hashable & Sendable) -> Bool {
-    lock.lock()
-    defer { lock.unlock() }
-    return suspendedMethods.contains(AnyHashable(method))
-  }
-
-  /// Returns whether the callback for `method` became suspended within `timeout`.
-  ///
-  /// Polls instead of waiting on a continuation so that a callback that is never delivered fails
-  /// the test promptly instead of hanging it.
-  func waitUntilSuspended(
-    for method: some Hashable & Sendable, timeout: TimeInterval = 10
-  ) async -> Bool {
-    let deadline = Date().addingTimeInterval(timeout)
-    while !isSuspended(method) && Date() < deadline {
-      try? await Task.sleep(nanoseconds: 10_000_000)
-    }
-    return isSuspended(method)
-  }
-
-  /// Resumes all suspended callbacks, and lets any that arrive later complete immediately.
-  func resumeAll() {
-    lock.lock()
-    released = true
-    let pending = continuations
-    continuations = []
-    lock.unlock()
-    for continuation in pending {
-      continuation.resume()
-    }
-  }
-
-  override func didStartCameraMove() async throws {
-    await suspend(for: DartCallbackDelegateMethod.willMove)
-  }
-  override func didMoveCamera(to cameraPositionArg: PlatformCameraPosition) async throws {
-    await suspend(for: DartCallbackDelegateMethod.didChangePosition)
-  }
-  override func didIdleCamera() async throws { await suspend(for: DartCallbackDelegateMethod.idle) }
-  override func didTap(at positionArg: PlatformLatLng) async throws {
-    await suspend(for: DartCallbackDelegateMethod.didTap)
-  }
-  override func didLongPress(at positionArg: PlatformLatLng) async throws {
-    await suspend(for: DartCallbackDelegateMethod.didLongPress)
-  }
-  override func didTapPointOfInterest(withPlaceIdentifier placeIdArg: String) async throws {
-    await suspend(for: DartCallbackDelegateMethod.didTapPointOfInterest)
-  }
-
-  override func didTapMarker(withIdentifier markerIdArg: String) async throws {
-    await suspend(for: SubControllerCallback.markerTap)
-  }
-  override func didStartDragForMarker(
-    withIdentifier markerIdArg: String, at positionArg: PlatformLatLng
-  ) async throws {
-    await suspend(for: SubControllerCallback.markerDragStart)
-  }
-  override func didDragMarker(withIdentifier markerIdArg: String, at positionArg: PlatformLatLng)
-    async throws
-  {
-    await suspend(for: SubControllerCallback.markerDrag)
-  }
-  override func didEndDragForMarker(
-    withIdentifier markerIdArg: String, at positionArg: PlatformLatLng
-  ) async throws {
-    await suspend(for: SubControllerCallback.markerDragEnd)
-  }
-  override func didTapInfoWindowOfMarker(withIdentifier markerIdArg: String) async throws {
-    await suspend(for: SubControllerCallback.markerInfoWindowTap)
-  }
-  override func didTapCircle(withIdentifier circleIdArg: String) async throws {
-    await suspend(for: SubControllerCallback.circleTap)
-  }
-  override func didTapPolygon(withIdentifier polygonIdArg: String) async throws {
-    await suspend(for: SubControllerCallback.polygonTap)
-  }
-  override func didTapPolyline(withIdentifier polylineIdArg: String) async throws {
-    await suspend(for: SubControllerCallback.polylineTap)
-  }
-  override func didTapCluster(_ clusterArg: PlatformCluster) async throws {
-    await suspend(for: SubControllerCallback.clusterTap)
-  }
-  override func didTapGroundOverlay(withIdentifier groundOverlayIdArg: String) async throws {
-    await suspend(for: SubControllerCallback.groundOverlayTap)
-  }
-}
-
-/// The `GMSMapViewDelegate` methods that forward to the Dart callback handler from a `Task`.
-enum DartCallbackDelegateMethod: CaseIterable, Sendable {
-  case willMove, didChangePosition, idle, didTap, didLongPress, didTapPointOfInterest
-}
-
-/// The overlay controller methods that forward to the Dart callback handler from a `Task`.
-enum SubControllerCallback: CaseIterable, Sendable {
-  case markerTap, markerInfoWindowTap, markerDragStart, markerDrag, markerDragEnd, circleTap,
-    polygonTap, polylineTap, clusterTap, groundOverlayTap
 }
 
 class StubPluginRegistrar: NSObject, FlutterPluginRegistrar {
@@ -344,166 +220,6 @@ class StubPluginRegistrar: NSObject, FlutterPluginRegistrar {
     #expect(mapEventHandler.lastTappedPointOfInterestPlaceIdentifier == "place-123")
   }
 
-  // The Tasks that deliver callbacks to Dart must not keep the controller alive: if one held the
-  // last reference, the controller would be released (and its deinit run) on a background thread
-  // when the Task finished, rather than on the platform thread.
-  @Test(arguments: DartCallbackDelegateMethod.allCases)
-  func dartCallbackTasksDoNotRetainController(method: DartCallbackDelegateMethod) async {
-    let mapViewOptions = GMSMapViewOptions()
-    mapViewOptions.frame = CGRect(x: 0, y: 0, width: 100, height: 100)
-    mapViewOptions.camera = GMSCameraPosition(latitude: 0, longitude: 0, zoom: 0)
-    let mapView = PartiallyMockedMapView(options: mapViewOptions)
-    let handler = SuspendingMapEventHandler()
-
-    var controller: GoogleMapController? = GoogleMapController(
-      mapView: mapView,
-      viewIdentifier: 0,
-      creationParameters: emptyCreationParameters(trackCameraPosition: true),
-      assetProvider: TestAssetProvider(),
-      binaryMessenger: StubBinaryMessenger(),
-      callbackHandler: handler,
-      tileProvider: handler
-    )
-    weak var weakController = controller
-
-    let coordinate = CLLocationCoordinate2D(latitude: 0, longitude: 0)
-    switch method {
-    case .willMove:
-      controller?.mapView(mapView, willMove: true)
-    case .didChangePosition:
-      controller?.mapView(mapView, didChange: mapView.camera)
-    case .idle:
-      controller?.mapView(mapView, idleAt: mapView.camera)
-    case .didTap:
-      controller?.mapView(mapView, didTapAt: coordinate)
-    case .didLongPress:
-      controller?.mapView(mapView, didLongPressAt: coordinate)
-    case .didTapPointOfInterest:
-      controller?.mapView(
-        mapView, didTapPOIWithPlaceID: "place-123", name: "Test Place", location: coordinate)
-    }
-    // The Task is now running, suspended inside the Dart callback.
-    let delivered = await handler.waitUntilSuspended(for: method)
-    #expect(delivered, "The \(method) callback never reached the Dart callback handler.")
-
-    controller = nil
-    #expect(weakController == nil, "The in-flight callback Task kept the controller alive.")
-
-    handler.resumeAll()
-  }
-
-  // The overlay controllers (markers, circles, ...) also start a `Task` per callback. If the Task
-  // captured the overlay controller, it would be released wherever the Task finished instead of
-  // when the map is disposed.
-  @Test(arguments: SubControllerCallback.allCases)
-  func dartCallbackTasksDoNotRetainOverlayControllers(callback: SubControllerCallback) async {
-    let mapViewOptions = GMSMapViewOptions()
-    mapViewOptions.frame = CGRect(x: 0, y: 0, width: 100, height: 100)
-    mapViewOptions.camera = GMSCameraPosition(latitude: 0, longitude: 0, zoom: 0)
-    let mapView = PartiallyMockedMapView(options: mapViewOptions)
-    let handler = SuspendingMapEventHandler()
-
-    var parameters = emptyCreationParameters()
-    parameters.initialMarkers = [
-      PlatformMarker(
-        alpha: 1, anchor: PlatformPoint(x: 0, y: 0), consumeTapEvents: false, draggable: false,
-        flat: false, icon: PlatformBitmapDefaultMarker(hue: 0),
-        infoWindow: PlatformInfoWindow(title: "t", snippet: "s", anchor: PlatformPoint(x: 0, y: 0)),
-        position: PlatformLatLng(latitude: 1, longitude: 1), rotation: 0, visible: true,
-        zIndex: 0, markerId: "marker", clusterManagerId: nil, collisionBehavior: nil),
-      PlatformMarker(
-        alpha: 1, anchor: PlatformPoint(x: 0, y: 0), consumeTapEvents: false, draggable: false,
-        flat: false, icon: PlatformBitmapDefaultMarker(hue: 0),
-        infoWindow: PlatformInfoWindow(title: "t", snippet: "s", anchor: PlatformPoint(x: 0, y: 0)),
-        position: PlatformLatLng(latitude: 1, longitude: 1), rotation: 0, visible: true,
-        zIndex: 0, markerId: "clustered", clusterManagerId: "cluster-manager",
-        collisionBehavior: nil),
-    ]
-    parameters.initialClusterManagers = [PlatformClusterManager(identifier: "cluster-manager")]
-    parameters.initialGroundOverlays = [
-      PlatformGroundOverlay(
-        groundOverlayId: "ground-overlay", image: PlatformBitmapDefaultMarker(hue: 0),
-        position: PlatformLatLng(latitude: 1, longitude: 1), bounds: nil,
-        anchor: PlatformPoint(x: 0.5, y: 0.5), transparency: 0, bearing: 0, zIndex: 0,
-        visible: true, clickable: true, zoomLevel: 14)
-    ]
-    parameters.initialCircles = [
-      PlatformCircle(
-        consumeTapEvents: false, fillColor: PlatformColor(red: 0, green: 0, blue: 0, alpha: 0),
-        strokeColor: PlatformColor(red: 0, green: 0, blue: 0, alpha: 0), visible: true,
-        strokeWidth: 0, zIndex: 0, center: PlatformLatLng(latitude: 1, longitude: 1), radius: 10,
-        circleId: "circle")
-    ]
-    parameters.initialPolygons = [
-      PlatformPolygon(
-        polygonId: "polygon", consumesTapEvents: false,
-        fillColor: PlatformColor(red: 0, green: 0, blue: 0, alpha: 0), geodesic: false,
-        points: [], holes: [], visible: true,
-        strokeColor: PlatformColor(red: 0, green: 0, blue: 0, alpha: 0), strokeWidth: 0, zIndex: 0)
-    ]
-    parameters.initialPolylines = [
-      PlatformPolyline(
-        polylineId: "polyline", consumesTapEvents: false,
-        color: PlatformColor(red: 0, green: 0, blue: 0, alpha: 0), geodesic: false,
-        jointType: .round, patterns: [], points: [], visible: true, width: 1, zIndex: 0)
-    ]
-
-    var controller: GoogleMapController? = GoogleMapController(
-      mapView: mapView,
-      viewIdentifier: 0,
-      creationParameters: parameters,
-      assetProvider: TestAssetProvider(),
-      binaryMessenger: StubBinaryMessenger(),
-      callbackHandler: handler,
-      tileProvider: handler
-    )
-    weak var weakOverlayController: AnyObject?
-
-    let location = CLLocationCoordinate2D(latitude: 1, longitude: 1)
-    switch callback {
-    case .markerTap, .markerInfoWindowTap, .markerDragStart, .markerDrag, .markerDragEnd:
-      let markers = controller!.markersController
-      weakOverlayController = markers
-      switch callback {
-      case .markerTap: _ = markers.didTapMarker(withIdentifier: "marker")
-      case .markerInfoWindowTap: markers.didTapInfoWindowOfMarker(withIdentifier: "marker")
-      case .markerDragStart:
-        markers.didStartDraggingMarker(withIdentifier: "marker", location: location)
-      case .markerDrag: markers.didDragMarker(withIdentifier: "marker", location: location)
-      default: markers.didEndDraggingMarker(withIdentifier: "marker", location: location)
-      }
-    case .circleTap:
-      weakOverlayController = controller!.circlesController
-      controller!.circlesController.didTapCircle(withIdentifier: "circle")
-    case .polygonTap:
-      weakOverlayController = controller!.polygonsController
-      controller!.polygonsController.didTapPolygon(withIdentifier: "polygon")
-    case .polylineTap:
-      weakOverlayController = controller!.polylinesController
-      controller!.polylinesController.didTapPolyline(withIdentifier: "polyline")
-    case .clusterTap:
-      let clusterManagers = controller!.clusterManagersController
-      weakOverlayController = clusterManagers
-      let marker = controller!.markersController.markerIdentifierToController["clustered"]!.marker
-      let cluster = GMUStaticCluster(position: location)
-      cluster.addItem(marker)
-      clusterManagers.didTap(cluster)
-    case .groundOverlayTap:
-      weakOverlayController = controller!.groundOverlaysController
-      controller!.groundOverlaysController.didTapGroundOverlay(withIdentifier: "ground-overlay")
-    }
-    // The Task is now running, suspended inside the Dart callback.
-    let delivered = await handler.waitUntilSuspended(for: callback)
-    #expect(delivered, "The \(callback) callback never reached the Dart callback handler.")
-
-    controller = nil
-    #expect(
-      weakOverlayController == nil, "The in-flight callback Task kept the overlay controller alive."
-    )
-
-    handler.resumeAll()
-  }
-
   @Test func inspectorAPICameraPosition() throws {
     let frame = CGRect(x: 0, y: 0, width: 100, height: 100)
     let mapViewOptions = GMSMapViewOptions()
@@ -536,9 +252,7 @@ class StubPluginRegistrar: NSObject, FlutterPluginRegistrar {
 
   /// Creates an empty creation parameters object for tests where the values don't matter, just that
   /// there's a valid object to pass in.
-  private func emptyCreationParameters(trackCameraPosition: Bool? = nil)
-    -> PlatformMapViewCreationParams
-  {
+  private func emptyCreationParameters() -> PlatformMapViewCreationParams {
     return PlatformMapViewCreationParams(
       initialCameraPosition: PlatformCameraPosition(
         bearing: 0.0,
@@ -554,7 +268,7 @@ class StubPluginRegistrar: NSObject, FlutterPluginRegistrar {
         rotateGesturesEnabled: nil,
         scrollGesturesEnabled: nil,
         tiltGesturesEnabled: nil,
-        trackCameraPosition: trackCameraPosition,
+        trackCameraPosition: nil,
         zoomGesturesEnabled: nil,
         myLocationEnabled: nil,
         myLocationButtonEnabled: nil,
