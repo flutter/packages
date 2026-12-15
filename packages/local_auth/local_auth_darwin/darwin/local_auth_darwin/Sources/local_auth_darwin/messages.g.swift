@@ -223,25 +223,21 @@ enum AuthBiometric: Int, CaseIterable {
 /// Generated class from Pigeon that represents data sent in messages.
 struct AuthStrings: Hashable, CustomStringConvertible {
   var reason: String
-  var cancelButton: String
   var localizedFallbackTitle: String? = nil
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
   static func fromList(_ pigeonVar_list: [Any?]) -> AuthStrings? {
     let reason = pigeonVar_list[0] as! String
-    let cancelButton = pigeonVar_list[1] as! String
-    let localizedFallbackTitle: String? = nilOrValue(pigeonVar_list[2])
+    let localizedFallbackTitle: String? = nilOrValue(pigeonVar_list[1])
 
     return AuthStrings(
       reason: reason,
-      cancelButton: cancelButton,
       localizedFallbackTitle: localizedFallbackTitle
     )
   }
   func toList() -> [Any?] {
     return [
       reason,
-      cancelButton,
       localizedFallbackTitle,
     ]
   }
@@ -250,20 +246,18 @@ struct AuthStrings: Hashable, CustomStringConvertible {
       return false
     }
     return MessagesPigeonInternal.deepEquals(lhs.reason, rhs.reason)
-      && MessagesPigeonInternal.deepEquals(lhs.cancelButton, rhs.cancelButton)
       && MessagesPigeonInternal.deepEquals(lhs.localizedFallbackTitle, rhs.localizedFallbackTitle)
   }
 
   func hash(into hasher: inout Hasher) {
     hasher.combine("AuthStrings")
     MessagesPigeonInternal.deepHash(value: reason, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: cancelButton, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: localizedFallbackTitle, hasher: &hasher)
   }
 
   public var description: String {
     return
-      "AuthStrings(reason: \(String(describing: reason)), cancelButton: \(String(describing: cancelButton)), localizedFallbackTitle: \(String(describing: localizedFallbackTitle)))"
+      "AuthStrings(reason: \(String(describing: reason)), localizedFallbackTitle: \(String(describing: localizedFallbackTitle)))"
   }
 }
 
