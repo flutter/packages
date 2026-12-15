@@ -511,7 +511,7 @@ void main() {
       );
     });
 
-    test('driving when plugin does not suppport macOS is a no-op', () async {
+    test('driving when plugin does not support macOS is a no-op', () async {
       createFakePlugin(
         'plugin',
         packagesDir,
@@ -734,7 +734,7 @@ void main() {
       });
     });
 
-    test('driving when plugin does not suppport web is a no-op', () async {
+    test('driving when plugin does not support web is a no-op', () async {
       createFakePlugin(
         'plugin',
         packagesDir,
@@ -1131,7 +1131,7 @@ void main() {
       );
     });
 
-    test('driving when plugin does not suppport Windows is a no-op', () async {
+    test('driving when plugin does not support Windows is a no-op', () async {
       createFakePlugin(
         'plugin',
         packagesDir,
