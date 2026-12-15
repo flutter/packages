@@ -530,11 +530,18 @@ struct AsyncHandlersTest {
       channel: Self.streamCallbackChannel,
       args: ["listen", Int64(22), "bg-race", Int64(1)])
     let raceSink = try #require(api.capturedSink)
-    await Task.detached {
-      raceSink.success("late-item")
-      raceSink.endOfStream()
-    }.value
-    StreamHostTestApiSetup.setUp(binaryMessenger: messenger, api: nil)
+    // Hold the main queue while a background queue enqueues success + endOfStream, then tear down
+    // before the queued DispatchQueue.main.async blocks can execute.
+    await MainActor.run {
+      let enqueued = DispatchSemaphore(value: 0)
+      DispatchQueue.global().async {
+        raceSink.success("late-item")
+        raceSink.endOfStream()
+        enqueued.signal()
+      }
+      enqueued.wait()
+      StreamHostTestApiSetup.setUp(binaryMessenger: messenger, api: nil)
+    }
     #expect(messenger.handlers[Self.streamCallbackChannel] == nil)
     // Drain any queued DispatchQueue.main.async blocks before asserting no late frames arrived.
     await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
