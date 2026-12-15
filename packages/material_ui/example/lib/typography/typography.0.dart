@@ -16,9 +16,16 @@ class TypographyExampleApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The default typography provides an emphasized variant of each text
+    // Typography.material2025 provides an emphasized variant of each text
     // style, such as TextTheme.titleMediumEmphasized.
-    return MaterialApp(theme: ThemeData(), home: const TypographyExample());
+    final colorScheme = ColorScheme.fromSeed(seedColor: Colors.deepPurple);
+    return MaterialApp(
+      theme: ThemeData(
+        colorScheme: colorScheme,
+        typography: Typography.material2025(colorScheme: colorScheme),
+      ),
+      home: const TypographyExample(),
+    );
   }
 }
 

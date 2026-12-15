@@ -1,6 +1,7 @@
 ## NEXT
 
 * Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
+* Removes unnecessary Material imports.
 
 ## 0.4.17
 
