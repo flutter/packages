@@ -25,7 +25,9 @@ sealed class DarwinScopedStorageXDirectoryCreationParams
   /// scoped uri.
   ///
   /// `autoRevokeAccessToResource`: Whether the directory should revoke access
-  /// to the URL when it is garbage collected. See
+  /// to the URL when it is garbage collected. If
+  /// [SecurityScopedDarwinScopedStorageXFile.dispose] is called first, access
+  /// won't be revoked after garbage collection. See
   /// [NSURL.stopAccessingSecurityScopedResource](https://developer.apple.com/documentation/foundation/nsurl/stopaccessingsecurityscopedresource()).
   factory DarwinScopedStorageXDirectoryCreationParams.securityScoped({
     required String uri,

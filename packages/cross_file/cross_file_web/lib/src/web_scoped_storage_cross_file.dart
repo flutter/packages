@@ -29,7 +29,9 @@ sealed class WebScopedStorageXFileCreationParams extends PlatformScopedStorageXF
   /// Creates an Object URL using the provided blob. See [URL.createObjectURL].
   ///
   /// `autoRevokeObjectUrl`: Whether the unique object url created with [blob]
-  /// should be revoked when this instance is garbage collected. See
+  /// should be revoked when this instance is garbage collected. If
+  /// [WebScopedStorageXFile.dispose] is called first, access
+  /// won't be revoked after garbage collection. See
   /// [URL.revokeObjectURL].
   factory WebScopedStorageXFileCreationParams.fromBlob(
     Blob blob, {
@@ -51,7 +53,9 @@ sealed class WebScopedStorageXFileCreationParams extends PlatformScopedStorageXF
   /// with the [fileName] passed to it.
   ///
   /// `autoRevokeObjectUrl`: Whether the created object url should be revoked
-  /// when this instance is garbage collected. See [URL.revokeObjectURL].
+  /// when this instance is garbage collected. If
+  /// [WebScopedStorageXFile.dispose] is called first, access
+  /// won't be revoked after garbage collection. See [URL.revokeObjectURL].
   factory WebScopedStorageXFileCreationParams.fromBytes(
     Uint8List bytes, {
     String? fileName,
