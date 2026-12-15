@@ -570,13 +570,8 @@ class _BlobEncoder {
     } else {
       // We use division rather than bit shifts because >> truncates to 32 bits when compiled to JS:
       // https://dart.dev/guides/language/numbers#bitwise-operations
-      if (value >= 0) { // dead code on VM target
-        _scratchIn.setInt32(0, value, _blobEndian); // dead code on VM target
-        _scratchIn.setInt32(4, value ~/ 0x100000000, _blobEndian); // dead code on VM target
-      } else {
-        _scratchIn.setInt32(0, value, _blobEndian); // dead code on VM target
-        _scratchIn.setInt32(4, -((-value) ~/ 0x100000000 + 1), _blobEndian); // dead code on VM target
-      }
+      _scratchIn.setInt32(0, value, _blobEndian); // dead code on VM target
+      _scratchIn.setInt32(4, (value / 0x100000000).floor(), _blobEndian); // dead code on VM target
     }
     bytes.add(_scratchOut);
   }

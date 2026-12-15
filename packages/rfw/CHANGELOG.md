@@ -1,3 +1,7 @@
+## 2.0.1
+
+* Fixes binary encoding of negative multiples of `2^32` on web (JS) targets.
+
 ## 2.0.0
 
 * Migrates to material_ui.

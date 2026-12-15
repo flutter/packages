@@ -40,6 +40,32 @@ void main() {
     expect(value, -largeNumber);
   });
 
+  testWidgets('Negative multiple of 2^32 integer example', (WidgetTester tester) async {
+    const negativeMultiple = -0x100000000;
+    final Uint8List bytes = encodeDataBlob(negativeMultiple);
+    expect(bytes, <int>[
+      0xfe, 0x52, 0x57, 0x44, // RFW data blob signature
+      0x02, // int64 type tag
+      0x00, 0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff, // -0x100000000 = 0xFFFFFFFF00000000 (little-endian)
+    ]);
+    final Object value = decodeDataBlob(bytes);
+    expect(value, isA<int>());
+    expect(value, negativeMultiple);
+  });
+
+  testWidgets('Large negative multiple of 2^32 integer example', (WidgetTester tester) async {
+    const largeNegativeMultiple = -0x1FFFFF00000000;
+    final Uint8List bytes = encodeDataBlob(largeNegativeMultiple);
+    expect(bytes, <int>[
+      0xfe, 0x52, 0x57, 0x44, // RFW data blob signature
+      0x02, // int64 type tag
+      0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0xe0, 0xff, // -0x1FFFFF00000000 = 0xFFE0000100000000 (little-endian)
+    ]);
+    final Object value = decodeDataBlob(bytes);
+    expect(value, isA<int>());
+    expect(value, largeNegativeMultiple);
+  });
+
   testWidgets('Small integer example', (WidgetTester tester) async {
     final Uint8List bytes = encodeDataBlob(1);
     expect(bytes, <int>[ 0xfe, 0x52, 0x57, 0x44, 0x02, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, ]);
