@@ -41,6 +41,8 @@ Future<bool> launchUrl(
   LaunchMode mode = LaunchMode.platformDefault,
   WebViewConfiguration webViewConfiguration = const WebViewConfiguration(),
   BrowserConfiguration browserConfiguration = const BrowserConfiguration(),
+  ExternalApplicationConfiguration externalApplicationConfiguration =
+      const ExternalApplicationConfiguration(),
   String? webOnlyWindowName,
 }) async {
   if ((mode == LaunchMode.inAppWebView || mode == LaunchMode.inAppBrowserView) &&
@@ -57,6 +59,9 @@ Future<bool> launchUrl(
       mode: convertLaunchMode(mode),
       webViewConfiguration: convertWebViewConfiguration(webViewConfiguration),
       browserConfiguration: convertBrowserConfiguration(browserConfiguration),
+      externalAppConfiguration: convertExternalApplicationConfiguration(
+        externalApplicationConfiguration,
+      ),
       webOnlyWindowName: webOnlyWindowName,
     ),
   );

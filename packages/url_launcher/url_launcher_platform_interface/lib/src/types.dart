@@ -62,6 +62,23 @@ class InAppBrowserConfiguration {
   final bool showTitle;
 }
 
+/// Additional configuration options for [PreferredLaunchMode.externalApplication]
+/// and [PreferredLaunchMode.externalNonBrowserApplication].
+@immutable
+class ExternalAppConfiguration {
+  /// Creates a new ExternalAppConfiguration with given settings.
+  const ExternalAppConfiguration({this.launchInNewTask = false});
+
+  /// Whether to launch the external application in a new task rather than the
+  /// current application's task.
+  ///
+  /// On platforms where external applications always run separately from the
+  /// calling application, this option has no effect.
+  ///
+  /// May not be supported on all platforms.
+  final bool launchInNewTask;
+}
+
 /// Options for [launchUrl].
 @immutable
 class LaunchOptions {
@@ -70,6 +87,7 @@ class LaunchOptions {
     this.mode = PreferredLaunchMode.platformDefault,
     this.webViewConfiguration = const InAppWebViewConfiguration(),
     this.browserConfiguration = const InAppBrowserConfiguration(),
+    this.externalAppConfiguration = const ExternalAppConfiguration(),
     this.webOnlyWindowName,
   });
 
@@ -81,6 +99,9 @@ class LaunchOptions {
 
   /// Configuration for the browser view in [PreferredLaunchMode.inAppBrowserView] mode.
   final InAppBrowserConfiguration browserConfiguration;
+
+  /// Configuration for launching in an external application.
+  final ExternalAppConfiguration externalAppConfiguration;
 
   /// A web-platform-specific option to set the link target.
   ///

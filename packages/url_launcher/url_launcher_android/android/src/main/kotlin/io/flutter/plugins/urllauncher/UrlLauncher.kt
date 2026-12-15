@@ -55,7 +55,8 @@ constructor(
   override fun launchUrl(
       url: String,
       headers: Map<String, String>,
-      requireNonBrowser: Boolean
+      requireNonBrowser: Boolean,
+      launchInNewTask: Boolean
   ): Boolean {
     val activity = ensureActivity()
 
@@ -64,6 +65,9 @@ constructor(
           putExtra(Browser.EXTRA_HEADERS, extractBundle(headers))
           if (requireNonBrowser && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             addFlags(Intent.FLAG_ACTIVITY_REQUIRE_NON_BROWSER)
+          }
+          if (launchInNewTask) {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
           }
         }
     return try {

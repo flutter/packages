@@ -1,3 +1,7 @@
+## 6.4.0
+
+* Adds support for `ExternalAppConfiguration` (`launchInNewTask`).
+
 ## 6.3.35
 
 * Converts native implementation code to Kotlin.
