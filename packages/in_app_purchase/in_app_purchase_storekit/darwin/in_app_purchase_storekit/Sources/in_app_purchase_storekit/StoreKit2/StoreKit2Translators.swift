@@ -73,7 +73,8 @@ extension Product.SubscriptionOffer {
       type: type.convertToPigeon,
       period: period.convertToPigeon,
       periodCount: Int64(periodCount),
-      paymentMode: paymentMode.convertToPigeon
+      paymentMode: paymentMode.convertToPigeon,
+      displayPrice: displayPrice
     )
   }
 }

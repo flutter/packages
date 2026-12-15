@@ -801,4 +801,106 @@ void main() {
       expect(transactions.first.appAccountToken, 'fake_app_account_token');
     });
   });
+
+  group('subscription offer displayPrice', () {
+    setUp(() async {
+      setInAppPurchaseHostApis(api2: fakeStoreKit2Platform);
+      await InAppPurchaseStoreKitPlatform.enableStoreKit2();
+    });
+
+    test('should convert non-null displayPrice from Pigeon message', () async {
+      fakeStoreKit2Platform.validProductMessages['sub_with_offer'] = SK2ProductMessage(
+        id: 'sub_with_offer',
+        displayName: 'Silver Subscription',
+        displayPrice: r'$4.99',
+        localizedDescription: 'Monthly subscription',
+        price: 4.99,
+        type: SK2ProductTypeMessage.autoRenewable,
+        priceLocale: SK2PriceLocaleMessage(currencyCode: 'USD', currencySymbol: r'$'),
+        subscription: SK2SubscriptionInfoMessage(
+          subscriptionGroupID: 'group_1',
+          subscriptionPeriod: SK2SubscriptionPeriodMessage(
+            value: 1,
+            unit: SK2SubscriptionPeriodUnitMessage.month,
+          ),
+          promotionalOffers: <SK2SubscriptionOfferMessage>[
+            SK2SubscriptionOfferMessage(
+              id: 'promo_1',
+              price: 0.99,
+              type: SK2SubscriptionOfferTypeMessage.promotional,
+              period: SK2SubscriptionPeriodMessage(
+                value: 1,
+                unit: SK2SubscriptionPeriodUnitMessage.week,
+              ),
+              periodCount: 1,
+              paymentMode: SK2SubscriptionOfferPaymentModeMessage.payAsYouGo,
+              displayPrice: r'$0.99',
+            ),
+          ],
+        ),
+      );
+
+      final List<SK2Product> products = await SK2Product.products(<String>['sub_with_offer']);
+      expect(products, hasLength(1));
+      final List<SK2SubscriptionOffer> offers = products.first.subscription!.promotionalOffers;
+      expect(offers, hasLength(1));
+      expect(offers.first.id, 'promo_1');
+      expect(offers.first.price, 0.99);
+      expect(offers.first.displayPrice, r'$0.99');
+
+      final ProductDetailsResponse response = await iapStoreKitPlatform.queryProductDetails(
+        <String>{'sub_with_offer'},
+      );
+      expect(response.productDetails, hasLength(1));
+      final details = response.productDetails.first as AppStoreProduct2Details;
+      expect(details.sk2Product.subscription!.promotionalOffers.first.displayPrice, r'$0.99');
+    });
+
+    test('should support null displayPrice for backwards compatibility', () async {
+      fakeStoreKit2Platform.validProductMessages['sub_without_display_price'] = SK2ProductMessage(
+        id: 'sub_without_display_price',
+        displayName: 'Silver Subscription',
+        displayPrice: r'$4.99',
+        localizedDescription: 'Monthly subscription',
+        price: 4.99,
+        type: SK2ProductTypeMessage.autoRenewable,
+        priceLocale: SK2PriceLocaleMessage(currencyCode: 'USD', currencySymbol: r'$'),
+        subscription: SK2SubscriptionInfoMessage(
+          subscriptionGroupID: 'group_1',
+          subscriptionPeriod: SK2SubscriptionPeriodMessage(
+            value: 1,
+            unit: SK2SubscriptionPeriodUnitMessage.month,
+          ),
+          promotionalOffers: <SK2SubscriptionOfferMessage>[
+            SK2SubscriptionOfferMessage(
+              price: 0.0,
+              type: SK2SubscriptionOfferTypeMessage.introductory,
+              period: SK2SubscriptionPeriodMessage(
+                value: 1,
+                unit: SK2SubscriptionPeriodUnitMessage.week,
+              ),
+              periodCount: 1,
+              paymentMode: SK2SubscriptionOfferPaymentModeMessage.freeTrial,
+            ),
+          ],
+        ),
+      );
+
+      final List<SK2Product> products = await SK2Product.products(<String>[
+        'sub_without_display_price',
+      ]);
+      expect(products, hasLength(1));
+      final SK2SubscriptionOffer offer = products.first.subscription!.promotionalOffers.first;
+      expect(offer.displayPrice, isNull);
+
+      final directOffer = SK2SubscriptionOffer(
+        price: 1.99,
+        type: SK2SubscriptionOfferType.promotional,
+        period: const SK2SubscriptionPeriod(value: 1, unit: SK2SubscriptionPeriodUnit.month),
+        periodCount: 1,
+        paymentMode: SK2SubscriptionOfferPaymentMode.payUpFront,
+      );
+      expect(directOffer.displayPrice, isNull);
+    });
+  });
 }

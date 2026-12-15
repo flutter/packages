@@ -94,6 +94,7 @@ class SK2SubscriptionOffer {
     required this.period,
     required this.periodCount,
     required this.paymentMode,
+    this.displayPrice,
   });
 
   /// The subscription offer identifier.
@@ -113,6 +114,10 @@ class SK2SubscriptionOffer {
 
   /// The payment modes for subscription offers that apply to a transaction.
   final SK2SubscriptionOfferPaymentMode paymentMode;
+
+  /// A localized string representation of the offer price, suitable for
+  /// display.
+  final String? displayPrice;
 }
 
 extension on SK2SubscriptionOfferMessage {
@@ -124,6 +129,7 @@ extension on SK2SubscriptionOfferMessage {
       period: period.convertFromPigeon(),
       periodCount: periodCount,
       paymentMode: paymentMode.convertFromPigeon(),
+      displayPrice: displayPrice,
     );
   }
 }

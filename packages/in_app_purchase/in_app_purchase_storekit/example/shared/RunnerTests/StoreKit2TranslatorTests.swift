@@ -27,7 +27,8 @@ final class StoreKit2TranslatorTests: XCTestCase {
         type: .promotional,
         period: SK2SubscriptionPeriodMessage(value: 1, unit: .week),
         periodCount: 1,
-        paymentMode: .payAsYouGo)
+        paymentMode: .payAsYouGo,
+        displayPrice: "$0.99")
     ]
 
     if #available(iOS 18.0, macOS 15.0, *) {
@@ -38,7 +39,8 @@ final class StoreKit2TranslatorTests: XCTestCase {
           type: .winBack,
           period: SK2SubscriptionPeriodMessage(value: 1, unit: .week),
           periodCount: 1,
-          paymentMode: .payAsYouGo),
+          paymentMode: .payAsYouGo,
+          displayPrice: "$0.99"),
         at: 0
       )
     }
