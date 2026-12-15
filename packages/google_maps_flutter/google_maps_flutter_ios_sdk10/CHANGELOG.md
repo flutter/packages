@@ -1,6 +1,5 @@
-## 2.19.1
+## NEXT
 
-* Explicitly ignores errors from Dart callback tasks on iOS, and stops those tasks from keeping the map controller alive after it is disposed.
 * Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
 
 ## 2.19.0

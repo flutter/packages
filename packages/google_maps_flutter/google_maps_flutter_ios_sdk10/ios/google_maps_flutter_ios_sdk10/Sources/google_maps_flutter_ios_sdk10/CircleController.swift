@@ -86,9 +86,8 @@ class CirclesController {
 
   func didTapCircle(withIdentifier identifier: String) {
     if hasCircle(withIdentifier: identifier) {
-      let delegate = eventDelegate
       Task {
-        try? await delegate?.didTapCircle(withIdentifier: identifier)
+        try await eventDelegate?.didTapCircle(withIdentifier: identifier)
       }
     }
   }

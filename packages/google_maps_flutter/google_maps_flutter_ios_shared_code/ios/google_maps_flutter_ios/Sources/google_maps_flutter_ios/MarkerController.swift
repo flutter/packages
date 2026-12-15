@@ -217,18 +217,16 @@ class MarkersController {
 
   func didTapMarker(withIdentifier identifier: String) -> Bool {
     guard let controller = markerIdentifierToController[identifier] else { return false }
-    let delegate = eventDelegate
     Task {
-      try? await delegate?.didTapMarker(withIdentifier: identifier)
+      try await eventDelegate?.didTapMarker(withIdentifier: identifier)
     }
     return controller.consumeTapEvents
   }
 
   func didStartDraggingMarker(withIdentifier identifier: String, location: CLLocationCoordinate2D) {
     guard markerIdentifierToController[identifier] != nil else { return }
-    let delegate = eventDelegate
     Task {
-      try? await delegate?.didStartDragForMarker(
+      try await eventDelegate?.didStartDragForMarker(
         withIdentifier: identifier,
         at: PlatformLatLng.make(from: location)
       )
@@ -237,9 +235,8 @@ class MarkersController {
 
   func didDragMarker(withIdentifier identifier: String, location: CLLocationCoordinate2D) {
     guard markerIdentifierToController[identifier] != nil else { return }
-    let delegate = eventDelegate
     Task {
-      try? await delegate?.didDragMarker(
+      try await eventDelegate?.didDragMarker(
         withIdentifier: identifier,
         at: PlatformLatLng.make(from: location)
       )
@@ -248,9 +245,8 @@ class MarkersController {
 
   func didEndDraggingMarker(withIdentifier identifier: String, location: CLLocationCoordinate2D) {
     guard markerIdentifierToController[identifier] != nil else { return }
-    let delegate = eventDelegate
     Task {
-      try? await delegate?.didEndDragForMarker(
+      try await eventDelegate?.didEndDragForMarker(
         withIdentifier: identifier,
         at: PlatformLatLng.make(from: location)
       )
@@ -259,9 +255,8 @@ class MarkersController {
 
   func didTapInfoWindowOfMarker(withIdentifier identifier: String) {
     if markerIdentifierToController[identifier] != nil {
-      let delegate = eventDelegate
       Task {
-        try? await delegate?.didTapInfoWindowOfMarker(withIdentifier: identifier)
+        try await eventDelegate?.didTapInfoWindowOfMarker(withIdentifier: identifier)
       }
     }
   }
