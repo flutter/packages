@@ -72,7 +72,7 @@ per-subscription cancellation:
   once when the stream is cancelled, torn down, completed, or errored — useful when bridging
   callback- or listener-based platform SDKs.
 
-[Example](./example/README.md#event-channel-example) | [Migrating from `@EventChannelApi`](./skills/event-channel-to-stream-migration/SKILL.md).
+[Example](./example/README.md#event-channel-example) | [Migrating from `@EventChannelApi`](./skills/pigeon-event-channel-to-stream-migration/SKILL.md).
 
 ### Error Handling
 

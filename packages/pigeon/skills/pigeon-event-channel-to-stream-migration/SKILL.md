@@ -1,3 +1,8 @@
+---
+name: pigeon-event-channel-to-stream-migration
+description: Migrates a Flutter plugin or app from legacy @EventChannelApi definitions to @HostApi Stream<T> methods in Pigeon 31.0.0
+---
+
 # Skill: Migrating from `@EventChannelApi` to `@HostApi` `Stream<T>` (Pigeon 31.0.0)
 
 ## Overview
