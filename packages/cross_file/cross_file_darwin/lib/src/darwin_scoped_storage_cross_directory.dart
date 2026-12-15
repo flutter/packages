@@ -113,11 +113,15 @@ base class SecurityScopedDarwinScopedStorageXDirectory extends DarwinScopedStora
           yield DarwinScopedStorageXDirectory(
             DarwinScopedStorageXDirectoryCreationParams.securityScoped(
               uri: directory.uri.toString(),
+              autoRevokeAccessToResource: this.params.autoRevokeAccessToResource,
             ),
           );
         case final File file:
           yield DarwinScopedStorageXFile(
-            DarwinScopedStorageXFileCreationParams.securityScoped(uri: file.uri.toString()),
+            DarwinScopedStorageXFileCreationParams.securityScoped(
+              uri: file.uri.toString(),
+              autoRevokeAccessToResource: this.params.autoRevokeAccessToResource,
+            ),
           );
       }
     }
