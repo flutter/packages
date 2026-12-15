@@ -157,6 +157,10 @@ class TestFlutterPluginRegistrar: NSObject, FlutterPluginRegistrar {
     var view: NSView?
     var viewController: NSViewController?
 
+    func view(forIdentifier viewIdentifier: Int64) -> NSView? {
+      return nil
+    }
+
     var messenger: FlutterBinaryMessenger {
       return TestBinaryMessenger()
     }
