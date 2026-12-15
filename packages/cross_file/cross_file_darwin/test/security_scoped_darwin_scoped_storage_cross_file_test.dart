@@ -75,7 +75,7 @@ void main() {
 
   test(
     'DarwinScopedStorageXFileCreationParams.securityScoped defaults autoRevokeAccessToResource to true',
-    () async {
+    () {
       final file = PlatformScopedStorageXFile(
         DarwinScopedStorageXFileCreationParams.securityScoped(uri: 'uri'),
       );
@@ -90,7 +90,7 @@ void main() {
 
   test(
     'DarwinScopedStorageXFileCreationParams.securityScoped passes autoRevokeAccessToResource set to false correctly',
-    () async {
+    () {
       final file = PlatformScopedStorageXFile(
         DarwinScopedStorageXFileCreationParams.securityScoped(
           uri: 'uri',

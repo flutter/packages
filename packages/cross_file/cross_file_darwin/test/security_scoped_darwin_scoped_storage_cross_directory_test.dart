@@ -101,7 +101,7 @@ void main() {
 
   test(
     'DarwinScopedStorageXDirectoryCreationParams.securityScoped defaults autoRevokeAccessToResource to true',
-    () async {
+    () {
       final directory = PlatformScopedStorageXDirectory(
         DarwinScopedStorageXDirectoryCreationParams.securityScoped(uri: 'uri'),
       );
@@ -116,7 +116,7 @@ void main() {
 
   test(
     'DarwinScopedStorageXDirectoryCreationParams.securityScoped passes autoRevokeAccessToResource set to false correctly',
-    () async {
+    () {
       final directory = PlatformScopedStorageXDirectory(
         DarwinScopedStorageXDirectoryCreationParams.securityScoped(
           uri: 'uri',
