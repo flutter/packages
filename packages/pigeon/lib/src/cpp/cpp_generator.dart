@@ -9,6 +9,7 @@ import '../functional.dart';
 import '../generator.dart';
 import '../generator_tools.dart';
 import '../pigeon_lib.dart';
+import 'native_interop_templates.dart';
 
 /// General comment opening token.
 const String _commentPrefix = '//';
@@ -51,6 +52,8 @@ class CppOptions {
     this.namespace,
     this.copyrightHeader,
     this.headerOutPath,
+    this.useFfi = false,
+    this.ffiLibraryName,
   });
 
   /// The path to the header that will get placed in the source file (example:
@@ -66,6 +69,14 @@ class CppOptions {
   /// The path to the output header file location.
   final String? headerOutPath;
 
+  /// Whether to generate C ABI bindings for native interop.
+  final bool useFfi;
+
+  /// Base name of the native library, without a platform prefix or extension.
+  ///
+  /// If omitted, symbols are looked up in the current process.
+  final String? ffiLibraryName;
+
   /// Creates a [CppOptions] from a Map representation where:
   /// `x = CppOptions.fromMap(x.toMap())`.
   static CppOptions fromMap(Map<String, Object> map) {
@@ -74,6 +85,8 @@ class CppOptions {
       namespace: map['namespace'] as String?,
       copyrightHeader: map['copyrightHeader'] as Iterable<String>?,
       headerOutPath: map['cppHeaderOut'] as String?,
+      useFfi: map['useFfi'] as bool? ?? false,
+      ffiLibraryName: map['ffiLibraryName'] as String?,
     );
   }
 
@@ -84,6 +97,8 @@ class CppOptions {
       if (headerIncludePath != null) 'headerIncludePath': headerIncludePath!,
       if (namespace != null) 'namespace': namespace!,
       if (copyrightHeader != null) 'copyrightHeader': copyrightHeader!,
+      'useFfi': useFfi,
+      if (ffiLibraryName != null) 'ffiLibraryName': ffiLibraryName!,
     };
     return result;
   }
@@ -107,6 +122,8 @@ class InternalCppOptions extends InternalOptions {
     this.namespace,
     this.copyrightHeader,
     this.headerOutPath,
+    this.useFfi = false,
+    this.ffiLibraryName,
   });
 
   /// Creates InternalCppOptions from CppOptions.
@@ -118,7 +135,9 @@ class InternalCppOptions extends InternalOptions {
   }) : headerIncludePath = options.headerIncludePath ?? path.basename(cppHeaderOut),
        namespace = options.namespace,
        copyrightHeader = options.copyrightHeader ?? copyrightHeader,
-       headerOutPath = options.headerOutPath;
+       headerOutPath = options.headerOutPath,
+       useFfi = options.useFfi,
+       ffiLibraryName = options.ffiLibraryName;
 
   /// The path to the header that will get placed in the source file (example:
   /// "foo.h").
@@ -129,6 +148,12 @@ class InternalCppOptions extends InternalOptions {
 
   /// Path to the ".cpp" C++ file that will be generated.
   final String cppSourceOut;
+
+  /// Whether to generate C ABI bindings for native interop.
+  final bool useFfi;
+
+  /// Base name of the native library, or null to use the current process.
+  final String? ffiLibraryName;
 
   /// The namespace where the generated class will live.
   final String? namespace;
@@ -212,7 +237,13 @@ class CppHeaderGenerator extends StructuredGenerator<InternalCppOptions> {
       'flutter/standard_message_codec.h',
     ]);
     indent.newln();
-    _writeSystemHeaderIncludeBlock(indent, <String>['map', 'string', 'optional', 'ostream']);
+    _writeSystemHeaderIncludeBlock(indent, <String>[
+      'map',
+      'string',
+      'optional',
+      'ostream',
+      if (generatorOptions.useFfi) 'memory',
+    ]);
     indent.newln();
     if (generatorOptions.namespace != null) {
       indent.writeln('namespace ${generatorOptions.namespace} {');
@@ -557,6 +588,9 @@ class CppHeaderGenerator extends StructuredGenerator<InternalCppOptions> {
     const generatedMessages = <String>[
       ' Generated class from Pigeon that represents Flutter messages that can be called from C++.',
     ];
+    if (generatorOptions.useFfi) {
+      indent.writeln('class PigeonInternal${api.name};');
+    }
     addDocumentationComments(
       indent,
       api.documentationComments,
@@ -608,10 +642,19 @@ class CppHeaderGenerator extends StructuredGenerator<InternalCppOptions> {
             parameters: parameters,
           );
         }
+        if (generatorOptions.useFfi) {
+          indent.writeln('// Returns null when no Dart instance has registered this name.');
+          indent.writeln(
+            'static std::unique_ptr<${api.name}> GetInstanceForNativeInterop(const std::string& name = "$defaultNativeInteropInstanceName");',
+          );
+        }
       });
       indent.addScoped(' private:', null, () {
         indent.writeln('::flutter::BinaryMessenger* binary_messenger_;');
         indent.writeln('std::string message_channel_suffix_;');
+        if (generatorOptions.useFfi) {
+          indent.writeln('std::shared_ptr<PigeonInternal${api.name}> pigeon_ffi_;');
+        }
       });
     }, nestCount: 0);
     indent.newln();
@@ -848,6 +891,16 @@ $friendLines
     Indent indent, {
     required String dartPackageName,
   }) {
+    if (generatorOptions.useFfi) {
+      for (final AstHostApi api in root.apis.whereType<AstHostApi>()) {
+        indent.format('''
+// The implementation is borrowed. Unregister and stop its asynchronous work
+// before destroying it. Use distinct names for independent engines.
+int64_t Register${api.name}Ffi(${api.name}* api, const std::string& name = "$defaultNativeInteropInstanceName");
+void Unregister${api.name}Ffi(int64_t registration_id);
+''');
+      }
+    }
     if (generatorOptions.namespace != null) {
       indent.writeln('}  // namespace ${generatorOptions.namespace}');
     }
@@ -886,6 +939,17 @@ class CppSourceGenerator extends StructuredGenerator<InternalCppOptions> {
     required String dartPackageName,
   }) {
     indent.writeln('#include "${generatorOptions.headerIncludePath}"');
+    if (generatorOptions.useFfi) {
+      indent.writeln('#include "${cppFfiHeaderPath(generatorOptions.headerIncludePath)}"');
+      _writeSystemHeaderIncludeBlock(indent, <String>[
+        if (_hasAsyncCppHostApi(root)) ...<String>['algorithm', 'atomic'],
+        'condition_variable',
+        'cstring',
+        'memory',
+        'mutex',
+        'stdexcept',
+      ]);
+    }
     indent.newln();
     _writeSystemHeaderIncludeBlock(indent, <String>[
       'flutter/basic_message_channel.h',
@@ -953,7 +1017,29 @@ class CppSourceGenerator extends StructuredGenerator<InternalCppOptions> {
     _writeDeepEquals(indent);
     _writeDeepHash(indent);
     _writeDeepToString(indent);
+    if (generatorOptions.useFfi) {
+      indent.format(cppNativeInteropUtilities);
+      if (root.containsHostApi) {
+        indent.format(cppNativeInteropHostUtilities(hasAsync: _hasAsyncCppHostApi(root)));
+      }
+      if (root.apis.any((Api api) => api is AstFlutterApi)) {
+        indent.format(cppNativeInteropFlutterUtilities);
+      }
+    }
     indent.writeln('}  // namespace');
+    if (generatorOptions.useFfi) {
+      for (final AstFlutterApi api in root.apis.whereType<AstFlutterApi>()) {
+        indent.format('''
+class PigeonInternal${api.name} : public PigeonFfiFlutterState {
+ public:
+  ${cppFfiPrefix(dartPackageName, generatorOptions)}Callbacks_${cppFfiMember(api.name)} callbacks;
+};
+namespace {
+PigeonFfiFlutterRegistry<PigeonInternal${api.name}> pigeon_registry_${cppFfiMember(api.name)};
+}
+''');
+      }
+    }
   }
 
   @override
@@ -1287,6 +1373,7 @@ size_t PigeonInternalDeepHash(const ::flutter::EncodableValue& v) {
                  std::get_if<::flutter::EncodableMap>(&v)) {
     result = result * 31 + PigeonInternalDeepHash(*mv);
   } else {
+    // Older C++17 standard libraries require the std::variant base.
     std::visit(
         [&result](const auto& val) {
           using T = std::decay_t<decltype(val)>;
@@ -1298,7 +1385,7 @@ size_t PigeonInternalDeepHash(const ::flutter::EncodableValue& v) {
             result = result * 31 + PigeonInternalDeepHash(val);
           }
         },
-        v);
+        static_cast<const ::flutter::EncodableValue::super&>(v));
   }
   return result;
 }
@@ -1397,7 +1484,7 @@ std::string PigeonInternalToString(const ::flutter::EncodableValue& v) {
           return PigeonInternalToString(val);
         }
       },
-      v);
+      static_cast<const ::flutter::EncodableValue::super&>(v));
 }
 ''');
   }
@@ -1691,6 +1778,17 @@ EncodableValue $_overflowClassName::FromEncodableList(
     indent.writeln(
       '$_commentPrefix Generated class from Pigeon that represents Flutter messages that can be called from C++.',
     );
+    if (generatorOptions.useFfi) {
+      indent.format('''
+std::unique_ptr<${api.name}> ${api.name}::GetInstanceForNativeInterop(const std::string& name) {
+  auto state = pigeon_registry_${cppFfiMember(api.name)}.Get(name);
+  if (!state) return nullptr;
+  auto api = std::make_unique<${api.name}>(nullptr);
+  api->pigeon_ffi_ = std::move(state);
+  return api;
+}
+''');
+    }
     _writeFunctionDefinition(
       indent,
       api.name,
@@ -1753,6 +1851,9 @@ EncodableValue $_overflowClassName::FromEncodableList(
         returnType: _voidType,
         parameters: parameters,
         body: () {
+          if (generatorOptions.useFfi) {
+            _writeCppFfiFlutterCall(indent, root, api, func);
+          }
           indent.writeln(
             'const std::string channel_name = "${makeChannelName(api, func, dartPackageName)}" + message_channel_suffix_;',
           );
@@ -2230,9 +2331,124 @@ ${prefix}reply(EncodableValue(std::move(wrapped)));''';
     Indent indent, {
     required String dartPackageName,
   }) {
+    if (generatorOptions.useFfi) {
+      _writeCppFfiHostApis(generatorOptions, root, indent, dartPackageName);
+      _writeCppFfiFlutterApis(generatorOptions, root, indent, dartPackageName);
+    }
     if (generatorOptions.namespace != null) {
       indent.writeln('}  // namespace ${generatorOptions.namespace}');
     }
+  }
+
+  void _writeCppFfiFlutterCall(Indent indent, Root root, AstFlutterApi api, Method method) {
+    indent.writeln('if (pigeon_ffi_) {');
+    indent.inc();
+    indent.writeln('bool started;');
+    indent.writeln('try {');
+    indent.inc();
+    final captures = <String>[
+      'callback = pigeon_ffi_->callbacks.method_${api.methods.indexOf(method)}',
+    ];
+    final arguments = <String>['request_id'];
+    final encoded = <String>[];
+    for (var i = 0; i < method.parameters.length; ++i) {
+      final Parameter parameter = method.parameters[i];
+      final TypeDeclaration type = parameter.type;
+      final String name = _getSafeArgumentName(i, parameter);
+      final HostDatatype hostType = getFieldHostDatatype(
+        parameter,
+        _shortBaseCppTypeForBuiltinDartType,
+      );
+      if (!isNativeInteropDirectType(type)) {
+        encoded.add(_wrappedHostApiArgumentExpression(root, name, type, hostType, false));
+        continue;
+      }
+      final value = 'arg$i';
+      captures.add(
+        '$value = ${type.isNullable ? '$name ? std::optional<${hostType.datatype}>(*$name) : std::nullopt' : name}',
+      );
+      if (isNativeInteropDirectBufferType(type)) {
+        final data = type.isNullable ? '($value ? $value->data() : nullptr)' : '$value.data()';
+        arguments.add('reinterpret_cast<const ${_cppFfiElementType(type)}*>($data)');
+        arguments.add(type.isNullable ? '($value ? $value->size() : 0)' : '$value.size()');
+      } else {
+        arguments.add(
+          type.isNullable
+              ? '($value ? static_cast<${_cppFfiScalarType(type)}>(*$value) : 0)'
+              : 'static_cast<${_cppFfiScalarType(type)}>($value)',
+        );
+      }
+      if (type.isNullable) {
+        arguments.add('$value ? 0 : 1');
+      }
+    }
+    if (encoded.isNotEmpty) {
+      indent.writeln(
+        'auto pigeon_buffer = *GetCodec().EncodeMessage(EncodableValue(EncodableList{${encoded.join(', ')}}));',
+      );
+      captures.add('buffer = std::move(pigeon_buffer)');
+      arguments.addAll(<String>['buffer.data()', 'buffer.size()']);
+    }
+    indent.writeln(
+      'started = pigeon_ffi_->Invoke([${captures.join(', ')}](int64_t request_id) { callback(${arguments.join(', ')}); },',
+    );
+    indent.writeln('[on_success, on_error](const PigeonCppResult* result) {');
+    indent.inc();
+    final HostDatatype returnType = getHostDatatype(
+      method.returnType,
+      _shortBaseCppTypeForBuiltinDartType,
+    );
+    indent.writeln('auto decode = [&]() -> ${_hostApiReturnType(returnType)} {');
+    indent.inc();
+    indent.writeln('try {');
+    indent.inc();
+    indent.format('''
+if (!result) return FlutterError("native-error", "Dart registration was removed or its result could not be encoded.");
+if (result->is_error) {
+  auto decoded = GetCodec().DecodeMessage(result->data, result->length);
+  const auto& error = std::get<EncodableList>(*decoded);
+  return FlutterError(std::get<std::string>(error.at(0)), error.at(1).IsNull() ? "" : std::get<std::string>(error.at(1)), error.at(2));
+}
+''');
+    _writeCppFfiReadResult(indent, method.returnType);
+    indent.dec();
+    indent.format('''
+} catch (const std::exception& error) {
+  return FlutterError("native-error", error.what());
+} catch (...) {
+  return FlutterError("native-error", "Invalid Dart native interop result.");
+}
+''');
+    indent.dec();
+    indent.writeln('};');
+    indent.writeln('auto output = decode();');
+    final bool isVoid = method.returnType.isVoid;
+    indent.writeln(
+      'if (${isVoid ? 'output.has_value()' : 'output.has_error()'}) { on_error(${isVoid ? '*output' : 'output.error()'}); }',
+    );
+    indent.writeln(
+      'else { on_success(${isVoid
+          ? ''
+          : method.returnType.isNullable
+          ? 'output.value() ? &*output.value() : nullptr'
+          : 'output.value()'}); }',
+    );
+    indent.dec();
+    indent.writeln('});');
+    indent.dec();
+    indent.format('''
+} catch (const std::exception& error) {
+  on_error(FlutterError("native-error", error.what()));
+  return;
+} catch (...) {
+  on_error(FlutterError("native-error", "Native interop invocation failed."));
+  return;
+}
+if (!started) { on_error(FlutterError("native-error", "Dart native interop registration was removed.")); }
+return;
+''');
+    indent.dec();
+    indent.writeln('}');
   }
 
   /// Returns the expression to create an EncodableValue from a host API argument
@@ -2730,6 +2946,479 @@ void _writeAccessBlock(Indent indent, _ClassAccess access, void Function() body)
       accessLabel = 'private';
   }
   indent.addScoped(' $accessLabel:', '', body);
+}
+
+/// Path to the C-compatible header consumed by FFIgen.
+String cppFfiHeaderPath(String header) => '${path.withoutExtension(header)}.ffi.h';
+
+/// Stable C symbol prefix, independent of the consumer's checkout location.
+String cppFfiPrefix(String package, InternalCppOptions options) {
+  String escape(String value) => value.runes
+      .map(
+        (int c) => (c >= 97 && c <= 122) || (c >= 48 && c <= 57)
+            ? String.fromCharCode(c)
+            : '_x${c.toRadixString(16)}_',
+      )
+      .join();
+  return 'pigeon_${escape(package)}_${escape(options.namespace ?? '')}_${escape(path.posix.basename(posixPath(options.cppHeaderOut)))}_';
+}
+
+/// Length-delimited names avoid collisions between API and method boundaries.
+String cppFfiMember(String api, [String? method]) =>
+    '${api.length}_$api${method == null ? '' : '_${method.length}_$method'}';
+
+String _cppFfiScalarType(TypeDeclaration type) => switch (type.baseName) {
+  'double' => 'double',
+  'bool' => 'uint8_t',
+  _ => 'int64_t',
+};
+
+bool _hasAsyncCppHostApi(Root root) => root.apis.whereType<AstHostApi>().any(
+  (AstHostApi api) => api.methods.any((Method method) => method.isAsynchronous),
+);
+
+String _cppFfiElementType(TypeDeclaration type) => switch (type.baseName) {
+  'Int32List' => 'int32_t',
+  'Int64List' => 'int64_t',
+  'Float64List' => 'double',
+  _ => 'uint8_t',
+};
+
+List<String> _cppFfiParameters(Method method) {
+  final parameters = <String>[];
+  for (var i = 0; i < method.parameters.length; ++i) {
+    final TypeDeclaration type = method.parameters[i].type;
+    if (!isNativeInteropDirectType(type)) {
+      continue;
+    }
+    if (isNativeInteropDirectBufferType(type)) {
+      parameters.addAll(<String>[
+        'const ${_cppFfiElementType(type)}* arg$i',
+        'size_t arg${i}_length',
+      ]);
+    } else {
+      parameters.add('${_cppFfiScalarType(type)} arg$i');
+    }
+    if (type.isNullable) {
+      parameters.add('uint8_t arg${i}_is_null');
+    }
+  }
+  if (nativeInteropEncodedParameters(method.parameters).isNotEmpty) {
+    parameters.addAll(<String>['const uint8_t* buffer', 'size_t buffer_length']);
+  }
+  return parameters;
+}
+
+/// Generates only the C ABI, without exposing C++ or Flutter headers to clang.
+class CppFfiHeaderGenerator extends Generator<InternalCppOptions> {
+  @override
+  void generate(
+    InternalCppOptions generatorOptions,
+    Root root,
+    StringSink sink, {
+    required String dartPackageName,
+  }) {
+    final indent = Indent();
+    final String prefix = cppFfiPrefix(dartPackageName, generatorOptions);
+    final guard = '${prefix.toUpperCase()}FFI_H_';
+    if (generatorOptions.copyrightHeader != null) {
+      addLines(indent, generatorOptions.copyrightHeader!, linePrefix: '// ');
+    }
+    indent.format('''
+// ${getGeneratedCodeWarning()}
+// $seeAlsoWarning
+#ifndef $guard
+#define $guard
+#include <stddef.h>
+#include <stdint.h>
+#ifndef PIGEON_CPP_FFI_ABI_V1_
+#define PIGEON_CPP_FFI_ABI_V1_
+#if defined(_WIN32)
+#define PIGEON_CPP_EXPORT __declspec(dllexport)
+#else
+#define PIGEON_CPP_EXPORT __attribute__((visibility("default")))
+#endif
+// Result buffers are owned by this library and must be freed with free_result.
+// length is measured in bytes; is_null distinguishes null from an empty buffer.
+typedef struct PigeonCppResult {
+  int64_t integer;
+  double real;
+  uint8_t* data;
+  size_t length;
+  uint8_t is_null;
+  uint8_t is_error;
+} PigeonCppResult;
+typedef void (*PigeonCppReply)(int64_t request_id, PigeonCppResult* result);
+#endif
+#ifdef __cplusplus
+extern "C" {
+#endif
+PIGEON_CPP_EXPORT void ${prefix}free_result(PigeonCppResult* result);
+''');
+    for (final AstFlutterApi api in root.apis.whereType<AstFlutterApi>()) {
+      final String member = cppFfiMember(api.name);
+      final callbacks = '${prefix}Callbacks_$member';
+      indent.writeln('typedef struct $callbacks {');
+      if (api.methods.isEmpty) {
+        indent.writeln('uint8_t unused;');
+      }
+      for (var i = 0; i < api.methods.length; ++i) {
+        final parameters = <String>['int64_t request_id', ..._cppFfiParameters(api.methods[i])];
+        indent.writeln('void (*method_$i)(${parameters.join(', ')});');
+      }
+      indent.writeln('} $callbacks;');
+      indent.format('''
+PIGEON_CPP_EXPORT void* $prefix${member}_register(const uint8_t* name, size_t length, const $callbacks* callbacks);
+// Stops new notifications and returns the number still awaiting acknowledgement.
+PIGEON_CPP_EXPORT size_t $prefix${member}_unregister(void* instance);
+PIGEON_CPP_EXPORT void $prefix${member}_acknowledge(void* instance, int64_t request_id);
+// Borrows result only for this call; Dart retains ownership.
+PIGEON_CPP_EXPORT void $prefix${member}_complete(void* instance, int64_t request_id, const PigeonCppResult* result);
+// Release only after unregister and all outstanding acknowledgements.
+PIGEON_CPP_EXPORT void $prefix${member}_release(void* instance);
+''');
+    }
+    for (final AstHostApi api in root.apis.whereType<AstHostApi>()) {
+      final String member = cppFfiMember(api.name);
+      indent.writeln(
+        'PIGEON_CPP_EXPORT void* $prefix${member}_get(const uint8_t* name, size_t length);',
+      );
+      indent.writeln('PIGEON_CPP_EXPORT void $prefix${member}_release(void* instance);');
+      for (final Method method in api.methods) {
+        final parameters = <String>[
+          'void* instance',
+          ..._cppFfiParameters(method),
+          if (method.isAsynchronous) ...<String>['int64_t request_id', 'PigeonCppReply reply'],
+        ];
+        indent.writeln(
+          'PIGEON_CPP_EXPORT ${method.isAsynchronous ? 'void' : 'PigeonCppResult*'} $prefix${cppFfiMember(api.name, method.name)}(${parameters.join(', ')});',
+        );
+      }
+    }
+    indent.format('''
+#ifdef __cplusplus
+}
+#endif
+#endif  // $guard
+''');
+    sink.write(indent.toString());
+  }
+}
+
+void _writeCppFfiHostApis(
+  InternalCppOptions options,
+  Root root,
+  Indent indent,
+  String dartPackageName,
+) {
+  final String prefix = cppFfiPrefix(dartPackageName, options);
+  indent.writeln(
+    'extern "C" void ${prefix}free_result(PigeonCppResult* result) { PigeonFfiDestroyResult(result); }',
+  );
+  for (final AstHostApi api in root.apis.whereType<AstHostApi>()) {
+    final String member = cppFfiMember(api.name);
+    final registry = 'pigeon_registry_$member';
+    final handle = 'std::shared_ptr<PigeonFfiRegistration<${api.name}>>';
+    indent.format('''
+namespace { PigeonFfiRegistry<${api.name}> $registry; }
+int64_t Register${api.name}Ffi(${api.name}* api, const std::string& name) {
+  return $registry.Register(api, name);
+}
+void Unregister${api.name}Ffi(int64_t registration_id) {
+  $registry.Unregister(registration_id);
+}
+extern "C" void* $prefix${member}_get(const uint8_t* name, size_t length) {
+  try {
+    if (!name && length) return nullptr;
+    auto registration = $registry.Get(length ? std::string(reinterpret_cast<const char*>(name), length) : std::string());
+    return registration ? new $handle(std::move(registration)) : nullptr;
+  } catch (...) { return nullptr; }
+}
+extern "C" void $prefix${member}_release(void* instance) {
+  delete static_cast<$handle*>(instance);
+}
+''');
+    for (final Method method in api.methods) {
+      final bool async = method.isAsynchronous;
+      final parameters = <String>[
+        'void* instance',
+        ..._cppFfiParameters(method),
+        if (async) ...<String>['int64_t request_id', 'PigeonCppReply callback'],
+      ];
+      indent.writeln(
+        'extern "C" ${async ? 'void' : 'PigeonCppResult*'} $prefix${cppFfiMember(api.name, method.name)}(${parameters.join(', ')}) {',
+      );
+      indent.inc();
+      indent.writeln('const auto& codec = ${api.name}::GetCodec();');
+      if (async) {
+        indent.writeln('if (!callback) return;');
+        indent.writeln('std::shared_ptr<PigeonFfiReply> reply;');
+      }
+      indent.writeln('try {');
+      indent.inc();
+      indent.format('''
+if (!instance) throw std::invalid_argument("Null native interop instance.");
+auto registration = *static_cast<$handle*>(instance);
+PigeonFfiLease lease(registration->gate);
+''');
+      indent.writeScoped('if (!lease) {', '}', () {
+        indent.writeln(
+          'auto* result = PigeonFfiError(codec, "unregistered-instance", "Native interop registration was removed.");',
+        );
+        if (async) {
+          indent.writeln('callback(request_id, result);');
+          indent.writeln('return;');
+        } else {
+          indent.writeln('return result;');
+        }
+      });
+      if (async) {
+        indent.format('''
+reply = std::make_shared<PigeonFfiReply>();
+reply->id = request_id;
+reply->callback = callback;
+reply->codec = &codec;
+registration->Track(reply);
+''');
+      }
+      final List<String> arguments = _writeCppFfiArguments(indent, method);
+      final call = 'registration->api->${_makeMethodName(method)}';
+      if (async) {
+        indent.writeln(
+          '$call(${arguments.isEmpty ? '' : '${arguments.join(', ')}, '}[reply](auto output) {',
+        );
+        indent.inc();
+        indent.writeln('auto encode = [&]() -> PigeonCppResult* {');
+        indent.inc();
+        indent.writeln('const auto& codec = ${api.name}::GetCodec();');
+        indent.writeln('try {');
+        indent.inc();
+        _writeCppFfiReturn(indent, method.returnType);
+        indent.dec();
+        indent.format('''
+} catch (const std::exception& error) {
+  return PigeonFfiError(codec, "native-error", error.what());
+} catch (...) {
+  return PigeonFfiError(codec, "native-error", "Unknown native exception.");
+}
+''');
+        indent.dec();
+        indent.writeln('};');
+        indent.writeln('reply->Send(encode());');
+        indent.dec();
+        indent.writeln('});');
+      } else {
+        indent.writeln('auto output = $call(${arguments.join(', ')});');
+        _writeCppFfiReturn(indent, method.returnType);
+      }
+      indent.dec();
+      for (final known in <bool>[true, false]) {
+        indent.writeln('} catch (${known ? 'const std::exception& error' : '...'}) {');
+        indent.inc();
+        final error =
+            'PigeonFfiError(codec, "native-error", ${known ? 'error.what()' : '"Unknown native exception."'})';
+        if (async) {
+          indent.writeln('auto* result = $error;');
+          indent.format('''
+if (reply) {
+  reply->Send(result);
+} else {
+  callback(request_id, result);
+}
+''');
+        } else {
+          indent.writeln('return $error;');
+        }
+        indent.dec();
+      }
+      indent.writeln('}');
+      indent.dec();
+      indent.writeln('}');
+      indent.newln();
+    }
+  }
+}
+
+List<String> _writeCppFfiArguments(Indent indent, Method method) {
+  final List<Parameter> encoded = nativeInteropEncodedParameters(method.parameters);
+  if (encoded.isNotEmpty) {
+    indent.format('''
+if (!buffer || !buffer_length) throw std::invalid_argument("Empty native interop argument buffer.");
+auto message = codec.DecodeMessage(buffer, buffer_length);
+const auto* values = message ? std::get_if<EncodableList>(message.get()) : nullptr;
+if (!values || values->size() != ${encoded.length}) throw std::invalid_argument("Invalid native interop argument buffer.");
+''');
+  }
+  final arguments = <String>[];
+  for (var i = 0; i < method.parameters.length; ++i) {
+    final Parameter parameter = method.parameters[i];
+    final TypeDeclaration type = parameter.type;
+    final String cppType = _baseCppTypeForBuiltinDartType(type) ?? type.baseName;
+    final name = 'arg$i';
+    if (isNativeInteropDirectType(type)) {
+      indent.writeln('$cppType ${name}_value{};');
+      if (type.isNullable) {
+        indent.writeln('if (!${name}_is_null) {');
+        indent.inc();
+      }
+      if (isNativeInteropDirectBufferType(type)) {
+        indent.writeln(
+          'if (!$name && ${name}_length) throw std::invalid_argument("Null native interop buffer.");',
+        );
+        if (type.baseName == 'String') {
+          indent.writeln(
+            'if (${name}_length) ${name}_value.assign(reinterpret_cast<const char*>($name), ${name}_length);',
+          );
+        } else {
+          indent.writeln(
+            'if (${name}_length) ${name}_value.assign($name, $name + ${name}_length);',
+          );
+        }
+      } else {
+        if (type.isEnum) {
+          indent.writeln(
+            'if ($name < 0 || $name >= ${type.associatedEnum!.members.length}) throw std::invalid_argument("Invalid native interop enum index.");',
+          );
+        }
+        indent.writeln('${name}_value = static_cast<$cppType>($name);');
+      }
+      if (type.isNullable) {
+        indent.dec();
+        indent.writeln('}');
+      }
+      arguments.add(
+        type.isNullable ? '(${name}_is_null ? nullptr : &${name}_value)' : '${name}_value',
+      );
+    } else {
+      indent.writeln('const auto& $name = values->at(${encoded.indexOf(parameter)});');
+      if (!type.isNullable) {
+        indent.writeln(
+          'if ($name.IsNull()) throw std::invalid_argument("Unexpected null native interop argument.");',
+        );
+      }
+      final value = type.baseName == 'Object'
+          ? name
+          : type.isClass
+          ? 'std::any_cast<const $cppType&>(std::get<CustomEncodableValue>($name))'
+          : 'std::get<$cppType>($name)';
+      arguments.add(type.isNullable ? '($name.IsNull() ? nullptr : &($value))' : value);
+    }
+  }
+  return arguments;
+}
+
+void _writeCppFfiReturn(Indent indent, TypeDeclaration type) {
+  indent.writeln(
+    'if (${type.isVoid ? 'output.has_value()' : 'output.has_error()'}) return PigeonFfiError(codec, ${type.isVoid ? '*output' : 'output.error()'});',
+  );
+  if (type.isVoid) {
+    indent.writeln('return new PigeonCppResult{};');
+    return;
+  }
+  if (type.isNullable) {
+    indent.writeln(
+      'if (!output.value()) { auto* result = new PigeonCppResult{}; result->is_null = 1; return result; }',
+    );
+  }
+  final value = type.isNullable ? '*output.value()' : 'output.value()';
+  if (!isNativeInteropDirectType(type)) {
+    indent.writeln(
+      'return PigeonFfiEncode(codec, ${type.isClass ? 'CustomEncodableValue' : 'EncodableValue'}($value));',
+    );
+  } else if (isNativeInteropDirectBufferType(type)) {
+    indent.writeln('const auto& value = $value;');
+    indent.writeln(
+      'return PigeonFfiBytes(value.data(), value.size() * sizeof(${_cppFfiElementType(type)}));',
+    );
+  } else {
+    indent.writeln('auto* result = new PigeonCppResult{};');
+    indent.writeln(
+      'result->${type.baseName == 'double' ? 'real = $value' : 'integer = static_cast<int64_t>($value)'};',
+    );
+    indent.writeln('return result;');
+  }
+}
+
+void _writeCppFfiReadResult(Indent indent, TypeDeclaration type) {
+  if (type.isVoid) {
+    indent.writeln('return std::nullopt;');
+    return;
+  }
+  final String cppType = _baseCppTypeForBuiltinDartType(type) ?? type.baseName;
+  if (type.isNullable) {
+    indent.writeln('if (result->is_null) return std::optional<$cppType>();');
+  }
+  String value;
+  if (!isNativeInteropDirectType(type)) {
+    indent.writeln('auto decoded = GetCodec().DecodeMessage(result->data, result->length);');
+    value = type.baseName == 'Object'
+        ? '*decoded'
+        : type.isClass
+        ? 'std::any_cast<const $cppType&>(std::get<CustomEncodableValue>(*decoded))'
+        : 'std::get<$cppType>(*decoded)';
+  } else if (isNativeInteropDirectBufferType(type)) {
+    indent.writeln('$cppType value;');
+    if (type.baseName == 'String') {
+      indent.writeln(
+        'if (result->length) value.assign(reinterpret_cast<const char*>(result->data), result->length);',
+      );
+    } else {
+      final String element = _cppFfiElementType(type);
+      indent.writeln(
+        'if (result->length % sizeof($element)) throw std::invalid_argument("Invalid native interop buffer length.");',
+      );
+      indent.writeln('value.resize(result->length / sizeof($element));');
+      indent.writeln(
+        'if (result->length) std::memcpy(value.data(), result->data, result->length);',
+      );
+    }
+    value = 'value';
+  } else {
+    if (type.isEnum) {
+      indent.writeln(
+        'if (result->integer < 0 || result->integer >= ${type.associatedEnum!.members.length}) throw std::invalid_argument("Invalid native interop enum index.");',
+      );
+    }
+    value = 'static_cast<$cppType>(result->${type.baseName == 'double' ? 'real' : 'integer'})';
+  }
+  indent.writeln('return ${type.isNullable ? 'std::optional<$cppType>($value)' : value};');
+}
+
+void _writeCppFfiFlutterApis(InternalCppOptions options, Root root, Indent indent, String package) {
+  final String prefix = cppFfiPrefix(package, options);
+  for (final AstFlutterApi api in root.apis.whereType<AstFlutterApi>()) {
+    final String member = cppFfiMember(api.name);
+    final state = 'PigeonInternal${api.name}';
+    final handle = 'std::shared_ptr<$state>';
+    final registry = 'pigeon_registry_$member';
+    indent.format('''
+extern "C" void* $prefix${member}_register(const uint8_t* name, size_t length, const ${prefix}Callbacks_$member* callbacks) {
+  try {
+    if ((!name && length) || !callbacks${api.methods.indexed.map(((int, Method) entry) => ' || !callbacks->method_${entry.$1}').join()}) return nullptr;
+    auto state = std::make_shared<$state>();
+    state->callbacks = *callbacks;
+    auto handle = std::make_unique<$handle>(state);
+    $registry.Add(length ? std::string(reinterpret_cast<const char*>(name), length) : std::string(), state);
+    return handle.release();
+  } catch (...) { return nullptr; }
+}
+extern "C" size_t $prefix${member}_unregister(void* instance) {
+  auto state = *static_cast<$handle*>(instance);
+  $registry.Remove(state);
+  return state->Close();
+}
+extern "C" void $prefix${member}_acknowledge(void* instance, int64_t request_id) {
+  (*static_cast<$handle*>(instance))->Acknowledge(request_id);
+}
+extern "C" void $prefix${member}_complete(void* instance, int64_t request_id, const PigeonCppResult* result) {
+  try { (*static_cast<$handle*>(instance))->Complete(request_id, result); }
+  catch (...) {}  // A user callback must not unwind through a Dart FFI frame.
+}
+extern "C" void $prefix${member}_release(void* instance) {
+  delete static_cast<$handle*>(instance);
+}
+''');
+  }
 }
 
 /// Validates an AST to make sure the cpp generator supports everything.

@@ -11,6 +11,7 @@ import 'dart:io' show Directory, File, Process, ProcessSignal;
 import 'package:meta/meta.dart';
 import 'package:path/path.dart' as p;
 
+import 'cpp_native_interop.dart';
 import 'flutter_utils.dart';
 import 'generation.dart';
 import 'native_project_runners.dart';
@@ -62,8 +63,13 @@ const String windowsIntegrationTests = 'windows_integration_tests';
 const String dartUnitTests = 'dart_unittests';
 const String flutterUnitTests = 'flutter_unittests';
 const String commandLineTests = 'command_line_tests';
+const String cppNativeInteropTests = 'cpp_native_interop_tests';
 
 const Map<String, TestInfo> testSuites = <String, TestInfo>{
+  cppNativeInteropTests: TestInfo(
+    function: runCppNativeInteropTests,
+    description: 'C++ native interop ABI and Dart runtime tests in Debug and Release.',
+  ),
   windowsUnitTests: TestInfo(
     function: _runWindowsUnitTests,
     description: 'Unit tests on generated Windows C++ code.',

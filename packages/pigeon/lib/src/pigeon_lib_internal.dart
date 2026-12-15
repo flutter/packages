@@ -19,6 +19,7 @@ import 'package:yaml/yaml.dart' as yaml;
 import 'ast.dart';
 import 'ast_generator.dart';
 import 'cpp/cpp_generator.dart';
+import 'cpp/ffigen_config_generator.dart';
 import 'dart/dart_generator.dart';
 import 'generator_tools.dart';
 import 'gobject/gobject_generator.dart';
@@ -110,12 +111,14 @@ class InternalPigeonOptions {
                   // ignore: invalid_use_of_visible_for_testing_member
                   options.nativeInteropTransport ?? NativeInteropTransport.hybrid,
             ),
-      cppOptions = (options.cppHeaderOut == null || options.cppSourceOut == null)
+      cppOptions =
+          (options.cppHeaderOut == null || options.cppSourceOut == null) &&
+              !(options.cppOptions?.useFfi ?? false)
           ? null
           : InternalCppOptions.fromCppOptions(
               options.cppOptions ?? const CppOptions(),
-              cppHeaderOut: options.cppHeaderOut!,
-              cppSourceOut: options.cppSourceOut!,
+              cppHeaderOut: options.cppHeaderOut ?? '',
+              cppSourceOut: options.cppSourceOut ?? '',
               copyrightHeader: copyrightHeader,
             ),
       gobjectOptions = options.gobjectHeaderOut == null || options.gobjectSourceOut == null
@@ -135,6 +138,8 @@ class InternalPigeonOptions {
               copyrightHeader: copyrightHeader,
               useJni: options.kotlinOptions?.useJni ?? false,
               useFfi: options.swiftOptions?.useFfi ?? false,
+              useCppFfi: options.cppOptions?.useFfi ?? false,
+              cppFfiLibraryName: options.cppOptions?.ffiLibraryName,
               ffiErrorClassName: options.swiftOptions?.errorClassName ?? 'PigeonError',
               jniErrorClassName: options.kotlinOptions?.errorClassName ?? 'FlutterError',
               fileSpecificClassNameComponent: _dartNativeInteropClassNameComponent(options),
@@ -901,6 +906,20 @@ class CppGeneratorAdapter implements GeneratorAdapter {
     );
     const generator = CppGenerator();
     generator.generate(outputFileOptions, root, sink, dartPackageName: options.dartPackageName);
+    if (options.cppOptions!.useFfi && fileType == FileType.header) {
+      final buffer = StringBuffer();
+      CppFfiHeaderGenerator().generate(
+        options.cppOptions!,
+        root,
+        buffer,
+        dartPackageName: options.dartPackageName,
+      );
+      _writeToOutput(
+        cppFfiHeaderPath(options.cppOptions!.cppHeaderOut),
+        buffer.toString(),
+        basePath: options.basePath ?? '',
+      );
+    }
   }
 
   @override
@@ -918,6 +937,88 @@ class CppGeneratorAdapter implements GeneratorAdapter {
     _errorOnEventChannelApi(errors, languageString, root);
     _errorOnSealedClass(errors, languageString, root);
     _errorOnInheritedClass(errors, languageString, root);
+    return errors;
+  }
+}
+
+/// Generates the C++ FFIgen script alongside the other interop configurations.
+class CppFfigenConfigGeneratorAdapter implements GeneratorAdapter {
+  /// Creates a C++ FFIgen adapter.
+  const CppFfigenConfigGeneratorAdapter();
+
+  @override
+  List<FileType> get fileTypeList => const <FileType>[FileType.na];
+
+  @override
+  IOSink? shouldGenerate(InternalPigeonOptions options, FileType fileType) {
+    if (!(options.cppOptions?.useFfi ?? false)) {
+      return null;
+    }
+    return _openSink(
+      getCppFfigenConfigPath('', options.input),
+      basePath: resolveInteropConfigDir(null, options),
+    );
+  }
+
+  @override
+  void generate(StringSink sink, InternalPigeonOptions options, Root root, FileType fileType) {
+    final InternalCppOptions cppOptions = options.cppOptions!;
+    CppFfigenConfigGenerator().generate(
+      InternalCppFfigenConfigOptions(
+        cppOptions: cppOptions,
+        headerPath: path.join(options.basePath ?? '', cppFfiHeaderPath(cppOptions.cppHeaderOut)),
+        dartPath: path.join(options.basePath ?? '', options.dartOptions!.dartOut),
+        configPath: getCppFfigenConfigPath(resolveInteropConfigDir(null, options), options.input),
+      ),
+      root,
+      sink,
+      dartPackageName: options.dartPackageName,
+    );
+  }
+
+  @override
+  List<Error> validate(InternalPigeonOptions options, Root root) {
+    final InternalCppOptions? cpp = options.cppOptions;
+    if (cpp == null || !cpp.useFfi) {
+      return <Error>[];
+    }
+    final errors = <Error>[];
+    if (!hasFileOutput(cpp.cppHeaderOut) ||
+        !hasFileOutput(cpp.cppSourceOut) ||
+        !hasFileOutput(options.dartOptions?.dartOut)) {
+      errors.add(
+        Error(
+          message:
+              'C++ native interop requires file paths for cppHeaderOut, cppSourceOut, and dartOut.',
+        ),
+      );
+    }
+    if (root.containsProxyApi) {
+      errors.add(Error(message: 'C++ native interop does not support ProxyApi.'));
+    }
+    if (!root.apis.any((Api api) => api is AstHostApi || api is AstFlutterApi)) {
+      errors.add(Error(message: 'C++ native interop requires a HostApi or FlutterApi.'));
+    }
+    if (options.dartOptions?.nativeInteropTransport == NativeInteropTransport.objects) {
+      errors.add(Error(message: 'C++ native interop supports only the hybrid transport.'));
+    }
+    final String? library = cpp.ffiLibraryName;
+    if (library != null && !RegExp(r'^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$').hasMatch(library)) {
+      errors.add(
+        Error(message: 'C++ ffiLibraryName must be a non-empty library base name, not a path.'),
+      );
+    }
+    _errorOnTaskQueueInNativeInterop(errors, 'C++ FFI', root);
+    errors.addAll(
+      _validateDependencies(
+        appDirectory: options.appDirectory,
+        dartOutPath: options.dartOptions?.dartOut,
+        basePath: options.basePath,
+        apiName: 'C++ FFI',
+        requiredDeps: const <String>['ffi', 'meta'],
+        requiredDevDeps: const <String>['ffigen'],
+      ),
+    );
     return errors;
   }
 }

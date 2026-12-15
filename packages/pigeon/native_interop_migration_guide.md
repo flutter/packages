@@ -1,7 +1,7 @@
 <?code-excerpt path-base="example/native_interop_app"?>
 # Pigeon Native Interop Migration Guide
 
-This guide provides detailed information on migrating from the platform-channel-based Pigeon model to the direct **Native Interop (FFI & JNI)** model.
+This guide provides detailed information on migrating from the platform-channel-based Pigeon model to the direct **Native Interop (FFI & JNI)** model for Swift and Kotlin. For C++, see [C++ Native Interop](./native_interop_guide.md#7-c-native-interop).
 
 For a comprehensive walkthrough on setting up Native Interop from scratch, see the main [Native Interop Guide](./native_interop_guide.md).
 

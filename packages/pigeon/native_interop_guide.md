@@ -1,7 +1,11 @@
 <?code-excerpt path-base="."?>
 # Pigeon Native Interop (FFI & JNI) Guide
 
-This guide describes Pigeon's Native Interop feature, which allows for direct, high-performance communication between Dart and native code using **FFI (Foreign Function Interface)** for Swift (iOS/macOS) and **JNI (Java Native Interface)** for Kotlin (Android).
+This guide describes Pigeon's Native Interop feature, which allows for direct, high-performance communication between Dart and native code using **FFI (Foreign Function Interface)** for Swift (iOS/macOS) and C++, and **JNI (Java Native Interface)** for Kotlin (Android).
+
+Sections 2–6 cover Swift and Kotlin setup, engine routing, and troubleshooting.
+For C++ configuration, Windows/Linux builds, and registration lifetimes, see
+[Section 7: C++ Native Interop](#7-c-native-interop).
 
 ---
 
@@ -20,7 +24,8 @@ Native Interop calls are direct in-process function calls across the C ABI (FFI)
   * **Synchronous Calls Block**: Synchronous methods block the calling isolate until native execution returns. Avoid long-running synchronous calls on the main UI isolate.
   * **Platform UI Affinity**: Native APIs that manipulate UI (such as UIKit views or Android `Activity`/views) must run on the platform's main thread. If invoked from a background isolate, native code must explicitly dispatch to the main thread (`DispatchQueue.main.async` in Swift, `Handler(Looper.getMainLooper()).post` in Kotlin) before interacting with UI APIs.
 * **Flutter APIs (Native → Dart)**:
-  * Synchronous callbacks into Dart are isolate-local and must be invoked from the isolate that registered them.
+  * Swift/JNI synchronous callbacks into Dart are isolate-local and must be invoked from the isolate that registered them.
+  * C++ calls use `NativeCallable.listener` to deliver callbacks asynchronously on the registering isolate. Results return through the existing C++ success/error callbacks.
 * **Unsupported Pigeon Features (`@TaskQueue`, `@EventChannelApi`, `@ProxyApi`)**:
   * Platform channels queue work onto engine background threads; Native Interop executes directly on the caller thread. Specifying `@TaskQueue` results in a code generation error. To run host operations on background threads, annotate the method with `@async` in the Pigeon file and implement it using Swift `async` or Kotlin `suspend` functions (with `DispatchQueue.global` or `Dispatchers.IO`).
   * `@EventChannelApi` and `@ProxyApi` are not supported with Native Interop (`useFfi` / `useJni`); move them to a separate Pigeon file without `useFfi` / `useJni`. Swift FFI also requires `SwiftOptions.includeErrorClass: true` (use a distinct `errorClassName` per file when using multiple Swift FFI files in the same module).
@@ -392,3 +397,201 @@ If native interop calls work in debug builds but fail in release builds with `ja
 ## 6. Migration from Platform Channels
 
 If you are migrating an existing Pigeon plugin from the platform-channel-based model to the Native Interop model, see the [Native Interop Migration Guide](./native_interop_migration_guide.md) for a complete comparison of the API models and transition examples.
+
+---
+
+## 7. C++ Native Interop
+
+`CppOptions(useFfi: true)` adds a C ABI to the existing C++ generator. Both
+`HostApi` and `FlutterApi` use the existing generated C++ interfaces and codec.
+The normal Dart constructor still uses platform channels;
+`createWithNativeInteropApi` selects native interop. C++ Flutter API methods
+retain their success/error callbacks.
+
+### Prerequisites and Generation
+
+Add `ffi: ^2.2.0` and `meta: ^1.9.0` to the consumer's dependencies and
+`ffigen: 22.0.0` to its dev_dependencies. Install LLVM with libclang, which FFIgen
+uses to parse the generated C header. Run `flutter pub get` before generation.
+
+```dart
+@ConfigurePigeon(PigeonOptions(
+  dartOut: 'lib/messages.g.dart',
+  cppHeaderOut: 'src/messages.g.h',
+  cppSourceOut: 'src/messages.g.cpp',
+  cppOptions: CppOptions(
+    namespace: 'example',
+    useFfi: true,
+    ffiLibraryName: 'example_plugin',
+  ),
+))
+@HostApi()
+abstract class Counter {
+  int add(int value);
+  @async
+  int delayed(int value);
+}
+
+@FlutterApi()
+abstract class Events {
+  void changed(int value);
+}
+```
+
+Run `dart run pigeon --input pigeons/messages.dart`. The equivalent CLI options
+are `--cpp_use_ffi` and `--cpp_ffi_library_name example_plugin`, alongside the
+usual Dart/C++ output options.
+
+| Output | Responsibility |
+| --- | --- |
+| `messages.g.h` / `messages.g.cpp` | Existing C++ classes, codecs, channels, and the additional C ABI implementation |
+| `messages.g.ffi.h` | C-only declarations consumed by FFIgen |
+| `messages.g.dart` | Public Dart API and Web-compatible conditional import |
+| `messages.native_interop.g.dart` | Typed Dart calls, argument conversion, registration and callback lifetime |
+| `messages.g.cpp_ffi.dart` | FFIgen's low-level C signatures and symbol lookup |
+| `tool/pigeon/messages_cpp_ffigen_config.dart` | Generated FFIgen script, run automatically by Pigeon |
+
+Swift's `.ffi.dart` bindings and C++'s `.cpp_ffi.dart` bindings have separate
+names. `configDirectory` changes where the configuration script is written.
+Always regenerate and rebuild both sides together.
+
+### Building the Native Library
+
+Compile the generated `.cpp` once, together with your implementation. There is
+no additional `.ffi.cpp`. Use C++17 and enable C++ exceptions. Exported C symbols
+have `__declspec(dllexport)` on Windows and default visibility elsewhere.
+
+The existing generator uses Flutter's **common C++ client wrapper**:
+`flutter/encodable_value.h`, `flutter/standard_message_codec.h`, and the channel
+interfaces. Link the codec implementation exactly once. A Windows Flutter
+plugin normally already obtains these from `flutter_wrapper_plugin`.
+
+Linux Flutter plugins normally use the GObject API. A C++ FFI library instead
+needs the common C++ wrapper headers and `standard_codec.cc`, from the same
+Flutter revision as its SDK. It can use these independently of the Linux
+GObject messenger. Calling the generated *channel* branch on Linux additionally
+requires a `flutter::BinaryMessenger` adapter; FFI calls do not use that branch.
+This backend does not generate that adapter or replace the GObject generator.
+
+`ffiLibraryName` is a base name, without directories or the platform extension:
+`example_plugin` loads `example_plugin.dll` on Windows,
+`libexample_plugin.so` on Linux, and `libexample_plugin.dylib` on Apple platforms.
+Arrange installation/search paths in the application build. When omitted, Dart
+uses `DynamicLibrary.process()`; symbols must be visible in the process.
+Do not unload the library while generated objects or finalizers can use it.
+
+### Host APIs: Dart to C++
+
+Implement the same abstract class used by the channel backend:
+
+```cpp
+class CounterImpl : public example::Counter {
+ public:
+  example::ErrorOr<int64_t> Add(int64_t value) override { return value + 1; }
+  void Delayed(int64_t value,
+               std::function<void(example::ErrorOr<int64_t>)> reply) override {
+    reply(value + 1);
+  }
+};
+
+CounterImpl implementation;
+const int64_t registration = example::RegisterCounterFfi(&implementation, "main");
+// Keep implementation alive while registered.
+```
+
+```dart
+final CounterForNativeInterop direct =
+    CounterForNativeInterop.getInstance(channelName: 'main')!;
+final int immediate = direct.add(1);
+final int delayed = await direct.delayed(1);
+
+// Same native implementation, with the existing Future-based Dart facade:
+final Counter counter = Counter.createWithNativeInteropApi(messageChannelSuffix: 'main');
+final int result = await counter.add(1);
+```
+
+Synchronous calls execute on the calling isolate's thread. Returning a `Future`
+from the facade does not move C++ work to another thread. `@async` and
+`@asyncCallback` both use the existing C++ reply callback; implementations choose
+where to schedule work. Replies may arrive on worker threads.
+
+Unregister with `UnregisterCounterFfi(registration)`. This prevents new calls,
+waits for active native method entries, and cancels pending replies. Then stop
+and join your implementation's asynchronous work before destroying it.
+Unregistration does not own or destroy the business object. Do not unregister
+from inside an active method of that same registration: it throws to avoid
+waiting for itself. Calls through old Dart handles and pending replies cancelled
+by unregister fail with `PlatformException` code `unregistered-instance`, even
+if the same name is registered again. Their small native handles are reclaimed
+by a finalizer.
+
+### Flutter APIs: C++ to Dart
+
+```dart
+final Events implementation = MyEvents();
+final EventsRegistrar registrar = EventsRegistrar();
+registrar.register(implementation, name: 'main');
+// Before shutting down this isolate:
+// registrar.unregister(implementation, name: 'main');
+```
+
+```cpp
+auto events = example::Events::GetInstanceForNativeInterop("main");
+if (events) {
+  events->Changed(42, [] {}, [](const example::FlutterError& error) {
+    // Handle a Dart error or cancellation.
+  });
+}
+```
+
+Calls may originate on any native thread. `NativeCallable.listener` schedules
+delivery on the registering Dart isolate. Results return through the existing
+success/error callbacks; there is no synchronous C++ return of a Dart value.
+Success callbacks run on the thread completing the Dart FFI call. Cancellation
+callbacks run on the thread unregistering the Dart registration. Callbacks must
+therefore handle their own application thread-affinity requirements.
+
+Unregister rejects new calls, cancels pending results, and drains queued
+notifications before closing callback pointers. A Dart Future completing after
+unregister cannot complete the old native request. C++ callbacks must not throw;
+exceptions are contained at the C ABI boundary, and are not sent back into Dart.
+
+### Routing and Data
+
+Names are process-wide **per generated API**, not automatically associated with a
+Flutter engine. Use distinct names for independent engines/isolates. Duplicate
+registrations fail. Dart Host API `getInstance` throws `ArgumentError` when no
+matching name exists, as with Swift and JNI. C++ Flutter API
+`GetInstanceForNativeInterop` returns null when no matching name exists.
+Explicit unregister is required before terminating an isolate with Flutter API
+registrations. Do not forcibly kill an isolate that still owns live callbacks.
+
+Only the hybrid transport described in the [overview](#1-overview) is supported.
+Strings are UTF-8 with a byte length, including embedded NUL bytes. Typed-array
+argument lengths count elements. Buffers are copied to make ownership explicit;
+this is not a zero-copy API. Error code, message and details use the existing
+codec and map to `PlatformException` / `FlutterError`.
+
+`TaskQueue`, `EventChannelApi`, `ProxyApi`, and object transport are rejected.
+Other existing C++ generator restrictions still apply. Web can import the public
+Dart output and use its channel API; it cannot execute C++ FFI.
+
+### Tests
+
+From the Pigeon package, with Flutter, CMake, a C++ toolchain and LLVM available:
+
+```sh
+dart run tool/test.dart --test cpp_native_interop_tests --no-generation
+```
+
+The suite generates fresh bindings, compiles the ABI header as C, builds a native
+test and shared library in Debug and Release, and runs native lifetime tests plus
+Flutter runtime tests against each library. The latter still use Flutter's test
+VM: a Release **native library** is not a Flutter desktop AOT release test.
+It also links a second, synchronous-only generated file with the same API name
+in a different namespace, and tests concurrent completion/cancellation and
+unregistration while a native method is executing.
+The suite uses the SDK's common wrapper when available and otherwise checks out
+that directory from the exact SDK revision. Linux and Windows are registered in
+the repository test entrypoints; actual host/toolchain coverage must be confirmed
+by running the suite on each host.

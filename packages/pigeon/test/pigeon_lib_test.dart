@@ -3663,6 +3663,13 @@ abstract class Api {
           final configFile = File(
             path.join(tempDir.path, 'custom_cfg', 'tool', 'pigeon', 'messages_jnigen_config.dart'),
           )..createSync(recursive: true);
+          // This fake script uses only dart:io. Give it a dependency-free
+          // package so `dart run` does not resolve JNI packages over the network.
+          File(path.join(configFile.parent.path, 'pubspec.yaml')).writeAsStringSync('''
+name: jnigen_error_fixture
+environment:
+  sdk: ^3.0.0
+''');
           configFile.writeAsStringSync('''
 import 'dart:io';
 

@@ -5,7 +5,8 @@
 import 'package:pigeon/src/ast.dart';
 import 'package:pigeon/src/cpp/cpp_generator.dart';
 import 'package:pigeon/src/generator_tools.dart';
-import 'package:pigeon/src/pigeon_lib.dart' show Error;
+import 'package:pigeon/src/pigeon_lib.dart' show Error, Pigeon, PigeonOptions;
+import 'package:pigeon/src/pigeon_lib_internal.dart';
 import 'package:test/test.dart';
 
 const String DEFAULT_PACKAGE_NAME = 'test_package';
@@ -26,6 +27,30 @@ final Enum emptyEnum = Enum(
 );
 
 void main() {
+  test('C++ native interop options reach both generators', () {
+    final PigeonOptions options = Pigeon.parseArgs(<String>[
+      '--cpp_use_ffi',
+      '--cpp_ffi_library_name',
+      'messages',
+      '--cpp_header_out',
+      'messages.h',
+      '--cpp_source_out',
+      'messages.cpp',
+      '--dart_out',
+      'messages.g.dart',
+    ]);
+    final InternalPigeonOptions internal = InternalPigeonOptions.fromPigeonOptions(options);
+    expect(internal.cppOptions!.useFfi, isTrue);
+    expect(internal.cppOptions!.ffiLibraryName, 'messages');
+    expect(internal.dartOptions!.useCppFfi, isTrue);
+    expect(internal.dartOptions!.cppFfiLibraryName, 'messages');
+    expect(const CppOptions().useFfi, isFalse);
+    final CppOptions roundTrip = CppOptions.fromMap(options.cppOptions!.toMap());
+    expect(roundTrip.useFfi, isTrue);
+    expect(roundTrip.ffiLibraryName, 'messages');
+    expect(roundTrip.merge(const CppOptions(ffiLibraryName: 'other')).ffiLibraryName, 'other');
+  });
+
   test('gen one api', () {
     final root = Root(
       apis: <Api>[

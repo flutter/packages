@@ -106,11 +106,11 @@ to the api to allow for multiple instances to be created and operate in parallel
 Pigeon supports two distinct models for communication between Dart and native code:
 
 1. **Platform Channels**: The standard Flutter communication model. It serializes data into binary buffers via `StandardMessageCodec` and transmits them asynchronously over platform channels.
-2. **Native Interop (Direct FFI & JNI) \*Preview\***: A direct, memory-bound function call model utilizing Dart FFI (for Swift/Objective-C on iOS/macOS) and JNI (for Kotlin/Java on Android).
+2. **Native Interop (Direct FFI & JNI) \*Preview\***: Direct function calls using Dart FFI for Swift/Objective-C and C++, or JNI for Kotlin/Java. See [C++ Native Interop](./native_interop_guide.md#7-c-native-interop) for the C++ toolchain and lifetime requirements.
 
 > [!WARNING]
-> **Flutter 3.50.0 or higher is strongly recommended** when using Native Interop. Native Interop
-> associates each registration with the `FlutterEngine` that made it, and routing on an engine's
+> **Flutter 3.50.0 or higher is strongly recommended** when using Swift/Kotlin Native Interop. These backends
+> associate each registration with the `FlutterEngine` that made it, and routing on an engine's
 > root isolate is exact when the engine identifier is available to native code (always for Kotlin
 > `register(api, flutterEngine)`, and for plugin bindings and registrars in **Flutter 3.50.0+**). If
 > you run into multi-engine routing issues on an earlier Flutter version, upgrade to Flutter 3.50.0
@@ -138,7 +138,7 @@ Pigeon supports two distinct models for communication between Dart and native co
 | Feature | Platform Channels | Native Interop |
 | :--- | :--- | :--- |
 | **Communication Mechanism** | Asynchronous message passing over platform channels | Direct memory-bound function calls (Dart FFI / JNI) |
-| **Platform Support** | All supported platforms (Android, iOS, macOS, Windows, Linux) | Android, iOS, and macOS |
+| **Platform Support** | All supported platforms (Android, iOS, macOS, Windows, Linux) | Android, iOS, macOS, and C++ FFI on Windows/Linux (common C++ wrapper required) |
 | **Threading Model** | Main UI thread or custom background `TaskQueue` | Direct execution on caller thread (`TaskQueue` is not supported) |
 | **Dart Isolate Support** | Requires `BackgroundIsolateBinaryMessenger` | Supported for Host APIs |
 | **Serialization Overhead** | Every value is encoded into one message and copied | Scalars, strings, enums and typed data cross directly; data classes, lists and maps are encoded into one buffer per call |
@@ -150,7 +150,7 @@ Pigeon supports two distinct models for communication between Dart and native co
 #### When to Choose Which Model
 
 - **Consider Platform Channels if**:
-  - Your plugin targets Windows or Linux (Native Interop is not supported on these platforms, though you can generate platform channel code for them from the same pigeon file alongside Native Interop).
+  - Your Windows or Linux plugin should use the existing engine message channel without adding a native library and FFIgen toolchain.
   - Your plugin primarily passes simple data objects or has low-frequency communication.
   - You want a simpler setup with no external dependencies or additional command-line tools.
 - **Consider Native Interop if**:

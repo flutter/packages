@@ -19,6 +19,7 @@ import 'package:path/path.dart' as path;
 
 import 'ast.dart';
 import 'cpp/cpp_generator.dart';
+import 'cpp/ffigen_config_generator.dart';
 import 'dart/dart_generator.dart';
 import 'generator_tools.dart' as generator_tools;
 import 'generator_tools.dart';
@@ -651,6 +652,11 @@ ${_argParser.usage}''';
       aliases: const <String>['experimental_cpp_source_out'],
     )
     ..addOption('cpp_namespace', help: 'The namespace that generated C++ code will be in.')
+    ..addFlag('cpp_use_ffi', help: 'Generate C++ native interop bindings.')
+    ..addOption(
+      'cpp_ffi_library_name',
+      help: 'Native library base name, without a platform prefix or extension.',
+    )
     ..addOption(
       'cpp_header_include_path',
       help: 'The path to the header that will get placed in the C++ source file.',
@@ -775,6 +781,8 @@ ${_argParser.usage}''';
       cppHeaderOut: results['cpp_header_out'] as String?,
       cppSourceOut: results['cpp_source_out'] as String?,
       cppOptions: CppOptions(
+        useFfi: results['cpp_use_ffi'] as bool? ?? false,
+        ffiLibraryName: results['cpp_ffi_library_name'] as String?,
         namespace: results['cpp_namespace'] as String?,
         headerIncludePath: results['cpp_header_include_path'] as String?,
         headerOutPath: results['cpp_header_out_path'] as String?,
@@ -836,6 +844,7 @@ ${_argParser.usage}''';
           const KotlinGeneratorAdapter(),
           const JnigenConfigGeneratorAdapter(),
           const CppGeneratorAdapter(),
+          const CppFfigenConfigGeneratorAdapter(),
           const GObjectGeneratorAdapter(),
           const DartTestGeneratorAdapter(),
           const ObjcGeneratorAdapter(),
@@ -927,8 +936,7 @@ ${_argParser.usage}''';
           internalOptions,
         );
         final int ffigenExitCode = await _runFfigen(
-          fullConfigDir,
-          internalOptions.input,
+          getFfigenConfigPath(fullConfigDir, internalOptions.input),
           dartExecutable,
           errorSink: effectiveErrorSink,
         );
@@ -939,6 +947,20 @@ ${_argParser.usage}''';
       final String? objcVersionWarning = checkObjectiveCPubspecVersion(internalOptions);
       if (objcVersionWarning != null) {
         effectiveErrorSink.writeln('Warning: $objcVersionWarning');
+      }
+    }
+
+    if (internalOptions.cppOptions?.useFfi ?? false) {
+      final int result = await _runFfigen(
+        getCppFfigenConfigPath(
+          resolveInteropConfigDir(null, internalOptions),
+          internalOptions.input,
+        ),
+        dartExecutable,
+        errorSink: effectiveErrorSink,
+      );
+      if (result != 0) {
+        exitCode = result;
       }
     }
 
@@ -985,17 +1007,11 @@ ${_argParser.usage}''';
 
   /// Runs FFIgen in FFI multi-step generation.
   static Future<int> _runFfigen(
-    String configDir,
-    String? inputPath,
+    String configFile,
     String dartExecutable, {
     StringSink? errorSink,
   }) async {
-    if (!Platform.isMacOS) {
-      print('FFI Multi-step: Skipping FFIgen on non-macOS platform.');
-      return 0;
-    }
     final StringSink sink = errorSink ?? stderr;
-    final String configFile = getFfigenConfigPath(configDir, inputPath);
     if (!File(configFile).existsSync()) {
       sink.writeln('Error: FFIgen config file $configFile does not exist.');
       return 1;

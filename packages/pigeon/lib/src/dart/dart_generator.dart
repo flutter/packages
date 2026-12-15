@@ -9,6 +9,7 @@ import 'package:path/path.dart' as path;
 import 'package:pub_semver/pub_semver.dart';
 
 import '../ast.dart';
+import '../cpp/cpp_generator.dart' show cppFfiMember;
 import '../functional.dart';
 import '../generator.dart';
 import '../generator_tools.dart';
@@ -747,6 +748,8 @@ class InternalDartOptions extends InternalOptions {
     this.fileSpecificClassNameComponent,
     this.useJni = false,
     this.useFfi = false,
+    this.useCppFfi = false,
+    this.cppFfiLibraryName,
     this.ffiErrorClassName,
     this.jniErrorClassName,
     this.nativeInteropTransport = NativeInteropTransport.hybrid,
@@ -761,6 +764,8 @@ class InternalDartOptions extends InternalOptions {
     String? testOut,
     required this.useJni,
     required this.useFfi,
+    this.useCppFfi = false,
+    this.cppFfiLibraryName,
     this.ffiErrorClassName,
     this.jniErrorClassName,
     this.fileSpecificClassNameComponent,
@@ -787,6 +792,12 @@ class InternalDartOptions extends InternalOptions {
 
   /// Whether to use FFI for generating Swift interop code.
   final bool useFfi;
+
+  /// Whether to generate C++ native interop adapters.
+  final bool useCppFfi;
+
+  /// Native library base name, or null to look up symbols in the process.
+  final String? cppFfiLibraryName;
 
   /// The error class name used for FFI methods.
   final String? ffiErrorClassName;
@@ -893,7 +904,10 @@ class DartGenerator extends StructuredGenerator<InternalDartOptions> {
     required String dartPackageName,
   }) {
     indent.writeln("import 'dart:async';");
-    if (generatorOptions.useFfi) {
+    if (generatorOptions.useCppFfi) {
+      indent.writeln("import 'dart:convert' show utf8;");
+    }
+    if (generatorOptions.useFfi || generatorOptions.useCppFfi) {
       indent.writeln("import 'dart:ffi';");
     }
     indent.writeln("import 'dart:io' show Platform;");
@@ -905,16 +919,21 @@ class DartGenerator extends StructuredGenerator<InternalDartOptions> {
       'Int64List',
       if (generatorOptions.useJni) 'Int8List',
       'TypedData',
+      if (generatorOptions.useCppFfi) ...<String>['Uint8List', 'ByteData'],
     ];
+    typedDataClasses.sort();
     indent.writeln("import 'dart:typed_data' show ${typedDataClasses.join(', ')};");
-    if (_hasNativeInteropEngineKeyedApis(root)) {
+    if ((generatorOptions.useFfi || generatorOptions.useJni) &&
+        _hasNativeInteropEngineKeyedApis(root)) {
       indent.writeln("import 'dart:ui' show PlatformDispatcher;");
     }
     indent.newln();
-    if (generatorOptions.useFfi) {
+    if (generatorOptions.useFfi || generatorOptions.useCppFfi) {
       indent.writeln("import 'package:ffi/ffi.dart';");
     }
-    indent.writeln("import 'package:flutter/services.dart';");
+    indent.writeln(
+      "import 'package:flutter/services.dart'${generatorOptions.useCppFfi ? ' hide Size' : ''};",
+    );
     if (generatorOptions.useJni) {
       indent.writeln("import 'package:jni/jni.dart';");
     }
@@ -923,6 +942,9 @@ class DartGenerator extends StructuredGenerator<InternalDartOptions> {
     }
     final String dartOut = generatorOptions.dartOut ?? '$dartPackageName.g.dart';
     final String baseName = path.basename(dartOut);
+    if (generatorOptions.useCppFfi) {
+      indent.writeln("import './${path.withoutExtension(baseName)}.cpp_ffi.dart' as cpp;");
+    }
     indent.writeln("import './$baseName';");
     if (generatorOptions.useFfi) {
       indent.writeln(
@@ -1522,6 +1544,9 @@ class DartGenerator extends StructuredGenerator<InternalDartOptions> {
     AstFlutterApi api, {
     required String dartPackageName,
   }) {
+    if (generatorOptions.useCppFfi) {
+      _writeCppFfiFlutterRegistration(indent, api);
+    }
     final String jniInterfaceName = generatorOptions.useJniHybrid ? '${api.name}Bridge' : api.name;
     final mixin = generatorOptions.useJni ? ' with $_jniBridgePrefix.\$$jniInterfaceName' : '';
     // `<Api>Registrar` in Kotlin declares `registerInstance(api, engineId,
@@ -1646,20 +1671,27 @@ class DartGenerator extends StructuredGenerator<InternalDartOptions> {
               });
             });
           }
+          if (generatorOptions.useCppFfi) {
+            indent.writeln(
+              'if (removedHandle is _${api.name}CppRegistration) { removedHandle.close(); }',
+            );
+          }
         },
       );
       final bool hasHostApi = root.apis.any((Api api) => api is AstHostApi);
       indent.newln();
       indent.writeScoped('${api.name} ${varNamePrefix}register({String name = defaultInstanceName}) {', '}', () {
         indent.writeln('${varNamePrefix}removeHandle(${varNamePrefix}dartApi, name: name);');
-        indent.writeln(
-          'final int engineId = PlatformDispatcher.instance.engineId ?? _pigeonNoEngineKey;',
-        );
-        indent.writeln(
-          hasHostApi
-              ? 'final int affinityKey = _pigeonEngineAffinity ?? _pigeonNoEngineKey;'
-              : 'const int affinityKey = _pigeonNoEngineKey;',
-        );
+        if (generatorOptions.useFfi || generatorOptions.useJni) {
+          indent.writeln(
+            'final int engineId = PlatformDispatcher.instance.engineId ?? _pigeonNoEngineKey;',
+          );
+          indent.writeln(
+            hasHostApi
+                ? 'final int affinityKey = _pigeonEngineAffinity ?? _pigeonNoEngineKey;'
+                : 'const int affinityKey = _pigeonNoEngineKey;',
+          );
+        }
         if (generatorOptions.useJni) {
           indent.writeScoped('if (Platform.isAndroid) {', '}', () {
             indent.writeln(
@@ -1813,9 +1845,28 @@ class DartGenerator extends StructuredGenerator<InternalDartOptions> {
             );
           });
         }
+        if (generatorOptions.useCppFfi) {
+          final excluded = <String>[
+            if (generatorOptions.useJni) 'Platform.isAndroid',
+            if (generatorOptions.useFfi) 'Platform.isIOS || Platform.isMacOS',
+          ];
+          if (excluded.isNotEmpty) {
+            indent.writeln('if (!(${excluded.join(' || ')})) {');
+          }
+          indent.writeln(
+            'final _${api.name}CppRegistration handle = _${api.name}CppRegistration(${varNamePrefix}dartApi);',
+          );
+          indent.writeln('handle.register(name);');
+          indent.writeln(
+            '(${varNamePrefix}registeredHandles[name] ??= <(${api.name}, Object)>[]).add((${varNamePrefix}dartApi, handle));',
+          );
+          if (excluded.isNotEmpty) {
+            indent.writeln('}');
+          }
+        }
         indent.writeln('return ${varNamePrefix}dartApi;');
       });
-      if (hasHostApi) {
+      if (hasHostApi && (generatorOptions.useFfi || generatorOptions.useJni)) {
         indent.newln();
         indent.writeln("/// Re-sends this isolate's registrations to native code with the current");
         indent.writeln(
@@ -2024,9 +2075,13 @@ final class ${api.name}Registrar {
 \t/// Registers [api] under [name] (or the default instance when [name] is
 \t/// omitted) and returns [api].
 \t///
+${generatorOptions.useCppFfi ? '''
+\t/// C++ registrations use process-wide names. Choose a distinct name for
+\t/// each engine or isolate. Registering an occupied name throws ArgumentError.
+\t/// Unregister before shutting down this isolate.''' : '''
 \t/// The registration is tied to this isolate's engine, so native code looking
 \t/// up the instance for that engine receives [api]. Unlike [${api.name}.setUp],
-\t/// this does not replace earlier registrations from this isolate.
+\t/// this does not replace earlier registrations from this isolate.'''}
 \t${api.name} register(
 \t\t${api.name} api, {
 \t\tString name = defaultInstanceName,
@@ -2162,246 +2217,287 @@ $dartApiName? ${classMemberNamePrefix}getInstance_${api.name}({
 }) => $implClassName.getInstance(channelName: channelName);
 ''');
     indent.newln();
-    indent.writeScoped('class $implClassName implements $dartApiName {', '}', () {
-      // In Kotlin bytecode for `<Api>Registrar`, `Companion` is a static field
-      // renamed first by JNIgen. The instance methods follow in declaration
-      // order: `register(api, binding, name)`, `register(api, engine, name)`,
-      // the matching `unregister` overloads, and the overridden API methods.
-      // The `@JvmStatic` bridge methods of the companion come last.
-      final jniNamer = _JniBindingNamer(
-        isInterface: false,
-        declaredFirst: const <String>['Companion'],
-      );
-      jniNamer.next('register', parameterCount: 3, returnsVoid: true);
-      jniNamer.next('register', parameterCount: 3, returnsVoid: true);
-      jniNamer.next('unregister', parameterCount: 3, returnsVoid: true);
-      jniNamer.next('unregister', parameterCount: 3, returnsVoid: true);
-      final jniApiMembers = <Method, _JniMember>{
-        for (final Method method in api.methods)
-          method: jniNamer.nextApiMethod(method, hybrid: generatorOptions.useJniHybrid),
-      };
-      final _JniMember jniResolveInstance = jniNamer.next(
-        'pigeonResolveInstance',
-        parameterCount: 3,
-      );
-      final _JniMember jniEngineKeyOf = jniNamer.next('pigeonEngineKeyOf', parameterCount: 1);
-      final String ffiResolveInstance = _swiftObjcSelectorFirstPiece(
-        'pigeonResolveInstance',
-        'engineId',
-      );
-      final String ffiEngineKeyOf = _swiftObjcSelectorFirstPiece('pigeonEngineKey', 'of');
+    indent.writeScoped(
+      'class $implClassName implements $dartApiName${generatorOptions.useCppFfi ? ', Finalizable' : ''} {',
+      '}',
+      () {
+        // In Kotlin bytecode for `<Api>Registrar`, `Companion` is a static field
+        // renamed first by JNIgen. The instance methods follow in declaration
+        // order: `register(api, binding, name)`, `register(api, engine, name)`,
+        // the matching `unregister` overloads, and the overridden API methods.
+        // The `@JvmStatic` bridge methods of the companion come last.
+        final jniNamer = _JniBindingNamer(
+          isInterface: false,
+          declaredFirst: const <String>['Companion'],
+        );
+        jniNamer.next('register', parameterCount: 3, returnsVoid: true);
+        jniNamer.next('register', parameterCount: 3, returnsVoid: true);
+        jniNamer.next('unregister', parameterCount: 3, returnsVoid: true);
+        jniNamer.next('unregister', parameterCount: 3, returnsVoid: true);
+        final jniApiMembers = <Method, _JniMember>{
+          for (final Method method in api.methods)
+            method: jniNamer.nextApiMethod(method, hybrid: generatorOptions.useJniHybrid),
+        };
+        final _JniMember jniResolveInstance = jniNamer.next(
+          'pigeonResolveInstance',
+          parameterCount: 3,
+        );
+        final _JniMember jniEngineKeyOf = jniNamer.next('pigeonEngineKeyOf', parameterCount: 1);
+        final String ffiResolveInstance = _swiftObjcSelectorFirstPiece(
+          'pigeonResolveInstance',
+          'engineId',
+        );
+        final String ffiEngineKeyOf = _swiftObjcSelectorFirstPiece('pigeonEngineKey', 'of');
 
-      final List<String> constructorParams = [];
-      final List<String> constructorInitializers = [];
-      final List<String> fields = [];
-      if (generatorOptions.useJni) {
-        constructorParams.add('$jniApiRegistrarName? jniApi');
-        constructorInitializers.add('_jniApi = jniApi');
-        fields.add('late final $jniApiRegistrarName? _jniApi;');
-      }
-      if (generatorOptions.useFfi) {
-        constructorParams.add('$ffiApiRegistrarName? ffiApi');
-        constructorInitializers.add('_ffiApi = ffiApi');
-        fields.add('late final $ffiApiRegistrarName? _ffiApi;');
-      }
-
-      final constructorSignature = constructorParams.isEmpty
-          ? ''
-          : '{${constructorParams.join(', ')}}';
-      final constructorInitializerList = constructorInitializers.isEmpty
-          ? ''
-          : ' : ${constructorInitializers.join(', ')}';
-      indent.writeln(
-        '$implClassName._withRegistrar($constructorSignature)$constructorInitializerList;',
-      );
-
-      indent.newln();
-
-      void writeEngineKeys() {
-        indent.writeln('final int? engineId = PlatformDispatcher.instance.engineId;');
-      }
-
-      // Native registrations are matched to this isolate's engine. When an
-      // exact engine key match isn't available (either in a background isolate
-      // or because native code registered with a synthetic messenger key), the
-      // engine of the first resolved instance is remembered so later lookups
-      // stay on the same engine, and Flutter API registrations made before it
-      // was known are updated with it. Root isolates ignore another engine's
-      // positive exact key on fallback so a miss doesn't hijack their affinity.
-      void writeRecordAffinity(String engineKeyOfCall) {
-        indent.writeScoped('if (link != null && _pigeonEngineAffinity == null) {', '}', () {
-          indent.writeln('final int linkEngineKey = $engineKeyOfCall;');
-          indent.writeScoped(
-            'if (linkEngineKey != _pigeonNoEngineKey && (engineId == null || linkEngineKey < 0)) {',
-            '}',
-            () {
-              indent.writeln('_pigeonEngineAffinity = linkEngineKey;');
-              if (root.apis.any((Api api) => api is AstFlutterApi)) {
-                indent.writeln('_pigeonUpdateFlutterApiEngineAffinity();');
-              }
-            },
+        final List<String> constructorParams = [];
+        final List<String> constructorInitializers = [];
+        final List<String> fields = [];
+        if (generatorOptions.useCppFfi) {
+          constructorParams.add('Pointer<Void>? cppApi');
+          constructorInitializers.add('_cppApi = cppApi');
+          fields.add('final Pointer<Void>? _cppApi;');
+          fields.add(
+            'static final NativeFinalizer _cppFinalizer = NativeFinalizer(_pigeonCppBindings.addresses.pigeon_${cppFfiMember(api.name)}_release);',
           );
-        });
-      }
+        }
+        if (generatorOptions.useJni) {
+          constructorParams.add('$jniApiRegistrarName? jniApi');
+          constructorInitializers.add('_jniApi = jniApi');
+          fields.add('late final $jniApiRegistrarName? _jniApi;');
+        }
+        if (generatorOptions.useFfi) {
+          constructorParams.add('$ffiApiRegistrarName? ffiApi');
+          constructorInitializers.add('_ffiApi = ffiApi');
+          fields.add('late final $ffiApiRegistrarName? _ffiApi;');
+        }
 
-      indent.writeln(
-        '/// Returns instance of $dartApiName with specified [channelName] if one has been registered.',
-      );
-      indent.writeln('///');
-      indent.writeln(
-        "/// Returns the instance registered by this isolate's engine when it is known,",
-      );
-      indent.writeln('/// and otherwise the most recent registration.');
-      indent.writeScoped(
-        'static $dartApiName? getInstance({String channelName = defaultInstanceName}) {',
-        '}',
-        () {
-          var isFirst = true;
-          if (generatorOptions.useJni) {
-            indent.writeScoped('if (Platform.isAndroid) {', '}', () {
-              writeEngineKeys();
-              indent.writeln('final JString jName = channelName.toJString();');
-              indent.writeln('final $jniApiRegistrarName? link;');
-              indent.writeScoped('try {', '}', () {
+        final constructorSignature = constructorParams.isEmpty
+            ? ''
+            : '{${constructorParams.join(', ')}}';
+        final constructorInitializerList = constructorInitializers.isEmpty
+            ? ''
+            : ' : ${constructorInitializers.join(', ')}';
+        indent.writeln(
+          '$implClassName._withRegistrar($constructorSignature)$constructorInitializerList${generatorOptions.useCppFfi ? ' { if (cppApi != null) { _cppFinalizer.attach(this, cppApi); } }' : ';'}',
+        );
+
+        indent.newln();
+
+        void writeEngineKeys() {
+          indent.writeln('final int? engineId = PlatformDispatcher.instance.engineId;');
+        }
+
+        // Native registrations are matched to this isolate's engine. When an
+        // exact engine key match isn't available (either in a background isolate
+        // or because native code registered with a synthetic messenger key), the
+        // engine of the first resolved instance is remembered so later lookups
+        // stay on the same engine, and Flutter API registrations made before it
+        // was known are updated with it. Root isolates ignore another engine's
+        // positive exact key on fallback so a miss doesn't hijack their affinity.
+        void writeRecordAffinity(String engineKeyOfCall) {
+          indent.writeScoped('if (link != null && _pigeonEngineAffinity == null) {', '}', () {
+            indent.writeln('final int linkEngineKey = $engineKeyOfCall;');
+            indent.writeScoped(
+              'if (linkEngineKey != _pigeonNoEngineKey && (engineId == null || linkEngineKey < 0)) {',
+              '}',
+              () {
+                indent.writeln('_pigeonEngineAffinity = linkEngineKey;');
+                if (root.apis.any((Api api) => api is AstFlutterApi)) {
+                  indent.writeln('_pigeonUpdateFlutterApiEngineAffinity();');
+                }
+              },
+            );
+          });
+        }
+
+        indent.writeln(
+          '/// Returns instance of $dartApiName with specified [channelName] if one has been registered.',
+        );
+        indent.writeln('///');
+        if (generatorOptions.useCppFfi) {
+          indent.writeln('/// C++ instances are resolved by process-wide name. Use distinct names');
+          indent.writeln('/// for different engines or isolates.');
+        } else {
+          indent.writeln(
+            "/// Returns the instance registered by this isolate's engine when it is known,",
+          );
+          indent.writeln('/// and otherwise the most recent registration.');
+        }
+        indent.writeScoped(
+          'static $dartApiName? getInstance({String channelName = defaultInstanceName}) {',
+          '}',
+          () {
+            var isFirst = true;
+            if (generatorOptions.useJni) {
+              indent.writeScoped('if (Platform.isAndroid) {', '}', () {
+                writeEngineKeys();
+                indent.writeln('final JString jName = channelName.toJString();');
+                indent.writeln('final $jniApiRegistrarName? link;');
+                indent.writeScoped('try {', '}', () {
+                  indent.writeScoped(
+                    'link = $jniApiRegistrarName.${jniResolveInstance.name}(',
+                    ');',
+                    () {
+                      indent.writeln('engineId ?? _pigeonNoEngineKey,');
+                      indent.writeln('_pigeonEngineAffinity ?? _pigeonNoEngineKey,');
+                      indent.writeln('jName,');
+                    },
+                  );
+                }, addTrailingNewline: false);
+                indent.addScoped(' finally {', '}', () {
+                  indent.writeln('jName.release();');
+                });
+                indent.writeScoped('if (link == null) {', '}', () {
+                  indent.writeln('_throwNoInstanceError(channelName);');
+                });
+                writeRecordAffinity('$jniApiRegistrarName.${jniEngineKeyOf.name}(link)');
+                indent.writeln('return $implClassName._withRegistrar(jniApi: link);');
+              }, addTrailingNewline: false);
+              isFirst = false;
+            }
+            if (generatorOptions.useFfi) {
+              final elseStr = isFirst ? '' : ' else';
+              indent.addScoped('$elseStr if (Platform.isIOS || Platform.isMacOS) {', '}', () {
+                writeEngineKeys();
                 indent.writeScoped(
-                  'link = $jniApiRegistrarName.${jniResolveInstance.name}(',
+                  'final $ffiApiRegistrarName? link = $ffiApiRegistrarName.$ffiResolveInstance(',
                   ');',
                   () {
                     indent.writeln('engineId ?? _pigeonNoEngineKey,');
-                    indent.writeln('_pigeonEngineAffinity ?? _pigeonNoEngineKey,');
-                    indent.writeln('jName,');
+                    indent.writeln('affinityKey: _pigeonEngineAffinity ?? _pigeonNoEngineKey,');
+                    indent.writeln('name: NSString(channelName),');
                   },
                 );
+                indent.writeScoped('if (link == null) {', '}', () {
+                  indent.writeln('_throwNoInstanceError(channelName);');
+                });
+                writeRecordAffinity('$ffiApiRegistrarName.$ffiEngineKeyOf(link)');
+                indent.writeln('return $implClassName._withRegistrar(ffiApi: link);');
               }, addTrailingNewline: false);
-              indent.addScoped(' finally {', '}', () {
-                indent.writeln('jName.release();');
+              isFirst = false;
+            }
+            if (generatorOptions.useCppFfi) {
+              void writeCppLookup() {
+                indent.format('''
+return using((Arena arena) {
+  final Uint8List bytes = Uint8List.fromList(utf8.encode(channelName));
+  final Pointer<Void> instance = _pigeonCppBindings.pigeon_${cppFfiMember(api.name)}_get(_pigeonCppBytes(bytes, arena), bytes.length);
+  if (instance == nullptr) {
+    _throwNoInstanceError(channelName);
+  }
+  return $implClassName._withRegistrar(cppApi: instance);
+});
+''');
+              }
+
+              if (isFirst) {
+                writeCppLookup();
+              } else {
+                indent.addScoped(' else {', '}', writeCppLookup);
+              }
+            } else if (!isFirst) {
+              indent.addScoped(' else {', '}', () {
+                indent.writeln(
+                  "throw UnsupportedError('Native Interop is not supported on this platform. Use ${api.name} instead.');",
+                );
               });
-              indent.writeScoped('if (link == null) {', '}', () {
-                indent.writeln('_throwNoInstanceError(channelName);');
-              });
-              writeRecordAffinity('$jniApiRegistrarName.${jniEngineKeyOf.name}(link)');
-              indent.writeln('return $implClassName._withRegistrar(jniApi: link);');
-            }, addTrailingNewline: false);
-            isFirst = false;
-          }
-          if (generatorOptions.useFfi) {
-            final elseStr = isFirst ? '' : ' else';
-            indent.addScoped('$elseStr if (Platform.isIOS || Platform.isMacOS) {', '}', () {
-              writeEngineKeys();
-              indent.writeScoped(
-                'final $ffiApiRegistrarName? link = $ffiApiRegistrarName.$ffiResolveInstance(',
-                ');',
-                () {
-                  indent.writeln('engineId ?? _pigeonNoEngineKey,');
-                  indent.writeln('affinityKey: _pigeonEngineAffinity ?? _pigeonNoEngineKey,');
-                  indent.writeln('name: NSString(channelName),');
-                },
-              );
-              indent.writeScoped('if (link == null) {', '}', () {
-                indent.writeln('_throwNoInstanceError(channelName);');
-              });
-              writeRecordAffinity('$ffiApiRegistrarName.$ffiEngineKeyOf(link)');
-              indent.writeln('return $implClassName._withRegistrar(ffiApi: link);');
-            }, addTrailingNewline: false);
-            isFirst = false;
-          }
-          if (!isFirst) {
-            indent.addScoped(' else {', '}', () {
+            } else {
               indent.writeln(
                 "throw UnsupportedError('Native Interop is not supported on this platform. Use ${api.name} instead.');",
               );
-            });
-          } else {
-            indent.writeln(
-              "throw UnsupportedError('Native Interop is not supported on this platform. Use ${api.name} instead.');",
-            );
-          }
-        },
-      );
-      indent.newln();
+            }
+          },
+        );
+        indent.newln();
 
-      fields.forEach(indent.writeln);
+        fields.forEach(indent.writeln);
 
-      indent.newln();
+        indent.newln();
 
-      for (final Method method in api.methods) {
-        final _JniMember jniMember = jniApiMembers[method]!;
-        indent.writeln('@override');
-        indent.writeScoped(
-          '${method.isAsynchronous ? 'Future<' : ''}${addGenericTypes(method.returnType)}${method.isAsynchronous ? '>' : ''} ${method.name}(${_getMethodParameterSignature(method.parameters)}) ${method.isAsynchronous ? 'async ' : ''}{',
-          '}',
-          () {
-            void writeBody() {
-              var isFirstBranch = true;
-              if (generatorOptions.useJni) {
-                indent.writeScoped('if (_jniApi != null) {', '}', () {
-                  if (generatorOptions.useJniHybrid) {
-                    _writeJniHybridHostCall(indent, method, jniMember);
-                    return;
-                  }
-                  final _JniType returnType = _JniType.fromTypeDeclaration(method.returnType);
-                  const resultVar = '${varNamePrefix}res';
-                  const dartResultVar = '${varNamePrefix}dartTypeRes';
-                  final String methodCallReturnString = switch (jniMember.kind) {
-                    _JniMemberKind.setter => '',
-                    _JniMemberKind.getter =>
-                      (!returnType.nonNullableNeedsUnwrapping && !method.returnType.isNullable)
-                          ? 'return '
-                          : 'final ${returnType.getJniCallReturnType(false)} $resultVar = ',
-                    _JniMemberKind.method =>
-                      returnType.type.baseName == 'void' && method.isAsynchronous
-                          ? ''
-                          : (!returnType.nonNullableNeedsUnwrapping &&
-                                !method.returnType.isNullable &&
-                                !method.isAsynchronous)
-                          ? 'return '
-                          : 'final ${returnType.getJniCallReturnType(method.isAsynchronous)} $resultVar = ',
-                  };
-                  final String jniAccess = jniMember.access(
-                    '_jniApi',
-                    _getJniMethodCallArguments(method.parameters),
-                  );
-
-                  indent.writeln(
-                    '$methodCallReturnString${method.isAsynchronous ? 'await ' : ''}$jniAccess;',
-                  );
-                  if ((method.returnType.isNullable ||
-                          method.isAsynchronous ||
-                          returnType.nonNullableNeedsUnwrapping) &&
-                      returnType.type.baseName != 'void') {
-                    indent.writeln(
-                      'final ${returnType.getDartReturnType(method.isAsynchronous)} $dartResultVar = ${returnType.getToDartCall(method.returnType, varName: resultVar, forceConversion: method.isAsynchronous)};',
+        for (final Method method in api.methods) {
+          final _JniMember jniMember = jniApiMembers[method]!;
+          indent.writeln('@override');
+          indent.writeScoped(
+            '${method.isAsynchronous ? 'Future<' : ''}${addGenericTypes(method.returnType)}${method.isAsynchronous ? '>' : ''} ${method.name}(${_getMethodParameterSignature(method.parameters)}) ${method.isAsynchronous ? 'async ' : ''}{',
+            '}',
+            () {
+              void writeBody() {
+                if (generatorOptions.useCppFfi) {
+                  indent.writeScoped('if (_cppApi != null) {', '}', () {
+                    _writeCppFfiHostCall(indent, api, method);
+                  });
+                }
+                var isFirstBranch = true;
+                if (generatorOptions.useJni) {
+                  indent.writeScoped('if (_jniApi != null) {', '}', () {
+                    if (generatorOptions.useJniHybrid) {
+                      _writeJniHybridHostCall(indent, method, jniMember);
+                      return;
+                    }
+                    final _JniType returnType = _JniType.fromTypeDeclaration(method.returnType);
+                    const resultVar = '${varNamePrefix}res';
+                    const dartResultVar = '${varNamePrefix}dartTypeRes';
+                    final String methodCallReturnString = switch (jniMember.kind) {
+                      _JniMemberKind.setter => '',
+                      _JniMemberKind.getter =>
+                        (!returnType.nonNullableNeedsUnwrapping && !method.returnType.isNullable)
+                            ? 'return '
+                            : 'final ${returnType.getJniCallReturnType(false)} $resultVar = ',
+                      _JniMemberKind.method =>
+                        returnType.type.baseName == 'void' && method.isAsynchronous
+                            ? ''
+                            : (!returnType.nonNullableNeedsUnwrapping &&
+                                  !method.returnType.isNullable &&
+                                  !method.isAsynchronous)
+                            ? 'return '
+                            : 'final ${returnType.getJniCallReturnType(method.isAsynchronous)} $resultVar = ',
+                    };
+                    final String jniAccess = jniMember.access(
+                      '_jniApi',
+                      _getJniMethodCallArguments(method.parameters),
                     );
-                    indent.writeln('return $dartResultVar;');
-                  }
-                }, addTrailingNewline: false);
-                isFirstBranch = false;
-              }
-              if (generatorOptions.useFfi) {
-                final elseStr = isFirstBranch ? '' : ' else';
-                indent.addScoped('$elseStr if (_ffiApi != null) {', '}', () {
-                  if (generatorOptions.useFfiHybrid) {
-                    _writeFfiHybridHostCall(indent, method, generatorOptions);
-                    return;
-                  }
-                  const errorVar = '${varNamePrefix}error';
-                  const resultVar = '${varNamePrefix}res';
-                  const dartResultVar = '${varNamePrefix}dartTypeRes';
-                  const completerVar = '${varNamePrefix}completer';
-                  final _FfiType returnType = _FfiType.fromTypeDeclaration(method.returnType);
-                  final methodCallReturnString = returnType.type.isVoid || method.isAsynchronous
-                      ? ''
-                      : 'final ${returnType.getFfiCallReturnType(forceNullable: true)} $resultVar = ';
-                  indent.writeln(
-                    'final $errorVar = $_ffiBridgePrefix.${generatorOptions.ffiErrorClassName}();',
-                  );
-                  final forceRes =
-                      !returnType.type.isNullable &&
-                          (isPrimitiveType(returnType.type) || returnType.type.baseName == 'String')
-                      ? '!'
-                      : '';
-                  if (method.isAsynchronous) {
-                    indent.format('''
+
+                    indent.writeln(
+                      '$methodCallReturnString${method.isAsynchronous ? 'await ' : ''}$jniAccess;',
+                    );
+                    if ((method.returnType.isNullable ||
+                            method.isAsynchronous ||
+                            returnType.nonNullableNeedsUnwrapping) &&
+                        returnType.type.baseName != 'void') {
+                      indent.writeln(
+                        'final ${returnType.getDartReturnType(method.isAsynchronous)} $dartResultVar = ${returnType.getToDartCall(method.returnType, varName: resultVar, forceConversion: method.isAsynchronous)};',
+                      );
+                      indent.writeln('return $dartResultVar;');
+                    }
+                  }, addTrailingNewline: false);
+                  isFirstBranch = false;
+                }
+                if (generatorOptions.useFfi) {
+                  final elseStr = isFirstBranch ? '' : ' else';
+                  indent.addScoped('$elseStr if (_ffiApi != null) {', '}', () {
+                    if (generatorOptions.useFfiHybrid) {
+                      _writeFfiHybridHostCall(indent, method, generatorOptions);
+                      return;
+                    }
+                    const errorVar = '${varNamePrefix}error';
+                    const resultVar = '${varNamePrefix}res';
+                    const dartResultVar = '${varNamePrefix}dartTypeRes';
+                    const completerVar = '${varNamePrefix}completer';
+                    final _FfiType returnType = _FfiType.fromTypeDeclaration(method.returnType);
+                    final methodCallReturnString = returnType.type.isVoid || method.isAsynchronous
+                        ? ''
+                        : 'final ${returnType.getFfiCallReturnType(forceNullable: true)} $resultVar = ';
+                    indent.writeln(
+                      'final $errorVar = $_ffiBridgePrefix.${generatorOptions.ffiErrorClassName}();',
+                    );
+                    final forceRes =
+                        !returnType.type.isNullable &&
+                            (isPrimitiveType(returnType.type) ||
+                                returnType.type.baseName == 'String')
+                        ? '!'
+                        : '';
+                    if (method.isAsynchronous) {
+                      indent.format('''
 final Completer<${method.returnType.getFullName()}> $completerVar = Completer<${method.returnType.getFullName()}>();
 _ffiApi.${_getFfiMethodCallName(method)}(
   ${method.parameters.isEmpty ? '' : '${_getFfiMethodCallArguments(method.parameters)},\nwrappedError: '}$errorVar,
@@ -2417,41 +2513,462 @@ _ffiApi.${_getFfiMethodCallName(method)}(
 );
 return ${generatorOptions.useJni ? 'await ' : ''}$completerVar.future;
 ''');
-                  } else {
-                    indent.writeln(
-                      '$methodCallReturnString _ffiApi.${_getFfiMethodCallName(method)}(${_getFfiMethodCallArguments(method.parameters)}${method.parameters.isEmpty ? '' : ', wrappedError: '}$errorVar);',
-                    );
-                    indent.writeln('_throwIfFfiError($errorVar);');
-                    if (!returnType.type.isVoid) {
-                      indent.writeln(
-                        'final ${returnType.getDartReturnType(method.isAsynchronous)} $dartResultVar = ${returnType.getToDartCall(method.returnType, varName: '$resultVar$forceRes')};',
-                      );
-                      indent.writeln('return $dartResultVar;');
                     } else {
-                      indent.writeln('return;');
+                      indent.writeln(
+                        '$methodCallReturnString _ffiApi.${_getFfiMethodCallName(method)}(${_getFfiMethodCallArguments(method.parameters)}${method.parameters.isEmpty ? '' : ', wrappedError: '}$errorVar);',
+                      );
+                      indent.writeln('_throwIfFfiError($errorVar);');
+                      if (!returnType.type.isVoid) {
+                        indent.writeln(
+                          'final ${returnType.getDartReturnType(method.isAsynchronous)} $dartResultVar = ${returnType.getToDartCall(method.returnType, varName: '$resultVar$forceRes')};',
+                        );
+                        indent.writeln('return $dartResultVar;');
+                      } else {
+                        indent.writeln('return;');
+                      }
                     }
-                  }
-                }, addTrailingNewline: false);
-                isFirstBranch = false;
+                  }, addTrailingNewline: false);
+                  isFirstBranch = false;
+                }
+                indent.addScoped(' else {', '}', () {
+                  indent.writeln("throw Exception('No JNI or FFI api available');");
+                });
               }
-              indent.addScoped(' else {', '}', () {
-                indent.writeln("throw Exception('No JNI or FFI api available');");
-              });
-            }
 
-            if (generatorOptions.useJni) {
-              indent.writeScoped('try {', '}', writeBody, addTrailingNewline: false);
-              indent.addScoped(' on JThrowable catch (e) {', '}', () {
-                indent.writeln('throw _wrapJniException(e);');
-              });
-            } else {
-              writeBody();
-            }
-          },
-        );
-        indent.newln();
+              if (generatorOptions.useJni) {
+                indent.writeScoped('try {', '}', writeBody, addTrailingNewline: false);
+                indent.addScoped(' on JThrowable catch (e) {', '}', () {
+                  indent.writeln('throw _wrapJniException(e);');
+                });
+              } else {
+                writeBody();
+              }
+            },
+          );
+          indent.newln();
+        }
+      },
+    );
+  }
+
+  void _writeCppFfiFlutterRegistration(Indent indent, AstFlutterApi api) {
+    final String member = cppFfiMember(api.name);
+    final bindings = '_pigeonCppBindings.pigeon_$member';
+    for (final Method method in api.methods) {
+      final nativeTypes = <String>['Int64'];
+      for (final Parameter parameter in method.parameters) {
+        final TypeDeclaration type = parameter.type;
+        if (!isNativeInteropDirectType(type)) {
+          continue;
+        }
+        if (isNativeInteropDirectBufferType(type)) {
+          nativeTypes.addAll(<String>['Pointer<${_cppFfiDartNativeElement(type)}>', 'Size']);
+        } else {
+          nativeTypes.add(
+            type.baseName == 'double'
+                ? 'Double'
+                : type.baseName == 'bool'
+                ? 'Uint8'
+                : 'Int64',
+          );
+        }
+        if (type.isNullable) {
+          nativeTypes.add('Uint8');
+        }
       }
+      if (nativeInteropEncodedParameters(method.parameters).isNotEmpty) {
+        nativeTypes.addAll(<String>['Pointer<Uint8>', 'Size']);
+      }
+      indent.writeln(
+        'typedef _PigeonCpp${api.name}Method${api.methods.indexOf(method)} = Void Function(${nativeTypes.join(', ')});',
+      );
+    }
+    indent.format('''
+final class _${api.name}CppRegistration {
+  _${api.name}CppRegistration(this.api);
+  final ${api.name} api;
+  Pointer<Void> _handle = nullptr;
+  final List<void Function()> _closeListeners = <void Function()>[];
+  bool _closed = false;
+  int _queued = 0;
+
+  void close() {
+    if (_closed) { return; }
+    _closed = true;
+    _queued = ${bindings}_unregister(_handle);
+    if (_queued == 0) { _release(); }
+  }
+
+  void _release() {
+    for (final void Function() close in _closeListeners) { close(); }
+    _closeListeners.clear();
+    if (_handle != nullptr) { ${bindings}_release(_handle); }
+    _handle = nullptr;
+  }
+
+  void _acknowledge(int id) {
+    ${bindings}_acknowledge(_handle, id);
+    if (_closed && --_queued == 0) { _release(); }
+  }
+
+  void _reply(int id, void Function(cpp.PigeonCppResult, Arena) write) {
+    if (_closed) { return; }
+    using((Arena arena) {
+      final Pointer<cpp.PigeonCppResult> result = arena<cpp.PigeonCppResult>();
+      write(result.ref, arena);
+      ${bindings}_complete(_handle, id, result);
     });
+  }
+
+  void _replyError(int id, Object error) {
+    if (_closed) { return; }
+    try {
+      _reply(id, (cpp.PigeonCppResult result, Arena arena) {
+        final ByteData encoded = $classMemberNamePrefix${_classNamePrefix}messageCodec.encodeMessage(
+          error is PlatformException ? <Object?>[error.code, error.message, error.details] : <Object?>['error', error.toString(), null],
+        )!;
+        final Uint8List bytes = encoded.buffer.asUint8List(encoded.offsetInBytes, encoded.lengthInBytes);
+        result.is_error = 1;
+        result.data = _pigeonCppBytes(bytes, arena);
+        result.length = bytes.length;
+      });
+    } catch (_) {
+      ${bindings}_complete(_handle, id, nullptr);
+    }
+  }
+
+  void register(String name) {
+    try {
+      using((Arena arena) {
+        final Pointer<cpp.PigeonCppCallbacks$member> callbacks = arena<cpp.PigeonCppCallbacks$member>();
+''');
+    for (var methodIndex = 0; methodIndex < api.methods.length; ++methodIndex) {
+      final Method method = api.methods[methodIndex];
+      final signature = <String>['int id'];
+      for (var i = 0; i < method.parameters.length; ++i) {
+        final TypeDeclaration type = method.parameters[i].type;
+        if (!isNativeInteropDirectType(type)) {
+          continue;
+        }
+        if (isNativeInteropDirectBufferType(type)) {
+          signature.addAll(<String>[
+            'Pointer<${_cppFfiDartNativeElement(type)}> arg$i',
+            'int length$i',
+          ]);
+        } else {
+          signature.add('${type.baseName == 'double' ? 'double' : 'int'} arg$i');
+        }
+        if (type.isNullable) {
+          signature.add('int isNull$i');
+        }
+      }
+      final List<Parameter> encoded = nativeInteropEncodedParameters(method.parameters);
+      if (encoded.isNotEmpty) {
+        signature.addAll(<String>['Pointer<Uint8> buffer', 'int bufferLength']);
+      }
+      final callbackType = '_PigeonCpp${api.name}Method$methodIndex';
+      indent.writeln(
+        'final NativeCallable<$callbackType> listener$methodIndex = NativeCallable<$callbackType>.listener((${signature.join(', ')}) async {',
+      );
+      indent.writeln('if (_closed) { _acknowledge(id); return; }');
+      for (var i = 0; i < method.parameters.length; ++i) {
+        indent.writeln('late final ${addGenericTypes(method.parameters[i].type)} value$i;');
+      }
+      indent.writeln('try {');
+      if (encoded.isNotEmpty) {
+        indent.writeln(
+          'final List<Object?> values = $classMemberNamePrefix${_classNamePrefix}messageCodec.decodeMessage(ByteData.sublistView(Uint8List.fromList(buffer.asTypedList(bufferLength))))! as List<Object?>;',
+        );
+      }
+      final arguments = <String>[];
+      for (var i = 0; i < method.parameters.length; ++i) {
+        final Parameter parameter = method.parameters[i];
+        final TypeDeclaration type = parameter.type;
+        final String value;
+        if (!isNativeInteropDirectType(type)) {
+          value = _castValue('values[${encoded.indexOf(parameter)}]', type);
+        } else {
+          final String direct = type.isEnum
+              ? '${type.baseName}.values[arg$i]'
+              : switch (type.baseName) {
+                  'String' => 'utf8.decode(arg$i.asTypedList(length$i))',
+                  'Uint8List' ||
+                  'Int32List' ||
+                  'Int64List' ||
+                  'Float64List' => '${type.baseName}.fromList(arg$i.asTypedList(length$i))',
+                  'bool' => 'arg$i != 0',
+                  _ => 'arg$i',
+                };
+          value = type.isNullable ? 'isNull$i != 0 ? null : $direct' : direct;
+        }
+        indent.writeln('value$i = $value;');
+        arguments.add('${parameter.isNamed ? '${parameter.name}: ' : ''}value$i');
+      }
+      indent.format('''
+} catch (error) {
+  _acknowledge(id);
+  _replyError(id, error);
+  return;
+}
+// All arguments now belong to Dart, including typed data inside codec values.
+_acknowledge(id);
+try {
+''');
+      indent.writeln(
+        '${method.returnType.isVoid ? '' : 'final ${addGenericTypes(method.returnType)} response = '}${method.isAsynchronous ? 'await ' : ''}api.${method.name}(${arguments.join(', ')});',
+      );
+      indent.writeln('_reply(id, (cpp.PigeonCppResult result, Arena arena) {');
+      _writeCppFfiDartResult(indent, method.returnType, 'response');
+      indent.format('''
+});
+} catch (error) { _replyError(id, error); }
+});
+_closeListeners.add(listener$methodIndex.close);
+callbacks.ref.method_$methodIndex = listener$methodIndex.nativeFunction;
+''');
+    }
+    indent.format('''
+        final Uint8List bytes = Uint8List.fromList(utf8.encode(name));
+        _handle = ${bindings}_register(_pigeonCppBytes(bytes, arena), bytes.length, callbacks);
+        if (_handle == nullptr) { throw ArgumentError('Could not register ${api.name}: the name may already be registered.'); }
+      });
+    } catch (_) {
+      _release();
+      rethrow;
+    }
+  }
+}
+''');
+  }
+
+  void _writeCppFfiDartResult(Indent indent, TypeDeclaration type, String value) {
+    if (type.isVoid) {
+      return;
+    }
+    if (type.isNullable) {
+      indent.writeln('if ($value == null) { result.is_null = 1; } else {');
+    }
+    if (type.isEnum) {
+      indent.writeln('result.integer = $value.index;');
+    } else if (type.baseName == 'bool') {
+      indent.writeln('result.integer = $value ? 1 : 0;');
+    } else if (type.baseName == 'int' || type.baseName == 'double') {
+      indent.writeln('result.${type.baseName == 'double' ? 'real' : 'integer'} = $value;');
+    } else {
+      if (!isNativeInteropDirectType(type)) {
+        indent.writeln(
+          'final ByteData encoded = $classMemberNamePrefix${_classNamePrefix}messageCodec.encodeMessage($value)!;',
+        );
+        indent.writeln(
+          'final Uint8List bytes = encoded.buffer.asUint8List(encoded.offsetInBytes, encoded.lengthInBytes);',
+        );
+      } else {
+        indent.writeln(
+          'final Uint8List bytes = ${type.baseName == 'String' ? 'Uint8List.fromList(utf8.encode($value))' : '$value.buffer.asUint8List($value.offsetInBytes, $value.lengthInBytes)'};',
+        );
+      }
+      indent.writeln('result.data = _pigeonCppBytes(bytes, arena);');
+      indent.writeln('result.length = bytes.length;');
+    }
+    if (type.isNullable) {
+      indent.writeln('}');
+    }
+  }
+
+  void _writeCppFfiUtilities(InternalDartOptions options, Root root, Indent indent) {
+    final codec = '$classMemberNamePrefix${_classNamePrefix}messageCodec';
+    final String? library = options.cppFfiLibraryName;
+    final loadLibrary = library == null
+        ? 'DynamicLibrary.process()'
+        : "DynamicLibrary.open(Platform.isWindows ? '$library.dll' : Platform.isMacOS || Platform.isIOS ? 'lib$library.dylib' : 'lib$library.so')";
+    indent.format('''
+final cpp.PigeonCppBindings _pigeonCppBindings = cpp.PigeonCppBindings($loadLibrary);
+
+Pointer<Uint8> _pigeonCppBytes(Uint8List bytes, Arena arena) {
+  final Pointer<Uint8> pointer = arena<Uint8>(bytes.isEmpty ? 1 : bytes.length);
+  pointer.asTypedList(bytes.length).setAll(0, bytes);
+  return pointer;
+}
+''');
+    if (root.apis.whereType<AstHostApi>().any((AstHostApi api) => api.methods.isNotEmpty)) {
+      indent.format('''
+Uint8List _pigeonCppCopyBytes(cpp.PigeonCppResult value) =>
+    Uint8List.fromList(value.data.asTypedList(value.length));
+
+Object? _pigeonCppDecode(cpp.PigeonCppResult value) =>
+    $codec.decodeMessage(ByteData.sublistView(_pigeonCppCopyBytes(value)));
+
+T _pigeonCppRead<T>(Pointer<cpp.PigeonCppResult> pointer, T Function(cpp.PigeonCppResult) read) {
+  if (pointer == nullptr) {
+    throw PlatformException(code: 'native-error', message: 'Native result allocation or encoding failed.');
+  }
+  try {
+    final cpp.PigeonCppResult value = pointer.ref;
+    if (value.is_error != 0) {
+      final List<Object?> error = _pigeonCppDecode(value)! as List<Object?>;
+      throw PlatformException(code: error[0]! as String, message: error[1] as String?, details: error[2]);
+    }
+    return read(value);
+  } finally {
+    _pigeonCppBindings.pigeon_free_result(pointer);
+  }
+}
+''');
+    }
+    if (root.apis.whereType<AstHostApi>().any(
+      (AstHostApi api) => api.methods.any((Method method) => method.isAsynchronous),
+    )) {
+      indent.format('''
+typedef _PigeonCppReply = Void Function(Int64, Pointer<cpp.PigeonCppResult>);
+final Map<int, void Function(Pointer<cpp.PigeonCppResult>)> _pigeonCppPending =
+    <int, void Function(Pointer<cpp.PigeonCppResult>)>{};
+NativeCallable<_PigeonCppReply>? _pigeonCppListener;
+int _pigeonCppNextRequest = 0;
+
+void _pigeonCppCloseIdleListener() {
+  if (_pigeonCppPending.isEmpty) {
+    _pigeonCppListener?.close();
+    _pigeonCppListener = null;
+  }
+}
+
+Future<T> _pigeonCppCallAsync<T>(
+  void Function(int, Pointer<NativeFunction<_PigeonCppReply>>) invoke,
+  T Function(cpp.PigeonCppResult) read,
+) {
+  final Completer<T> completer = Completer<T>();
+  final int request = ++_pigeonCppNextRequest;
+  _pigeonCppListener ??= NativeCallable<_PigeonCppReply>.listener((int id, Pointer<cpp.PigeonCppResult> result) {
+    final void Function(Pointer<cpp.PigeonCppResult>)? complete = _pigeonCppPending.remove(id);
+    try {
+      if (complete == null) {
+        _pigeonCppBindings.pigeon_free_result(result);
+      } else {
+        complete(result);
+      }
+    } finally {
+      _pigeonCppCloseIdleListener();
+    }
+  });
+  _pigeonCppPending[request] = (Pointer<cpp.PigeonCppResult> result) {
+    try {
+      completer.complete(_pigeonCppRead(result, read));
+    } catch (error, stack) {
+      completer.completeError(error, stack);
+    }
+  };
+  try {
+    invoke(request, _pigeonCppListener!.nativeFunction);
+  } catch (error, stack) {
+    _pigeonCppPending.remove(request);
+    _pigeonCppCloseIdleListener();
+    completer.completeError(error, stack);
+  }
+  return completer.future;
+}
+''');
+    }
+  }
+
+  void _writeCppFfiHostCall(Indent indent, AstHostApi api, Method method) {
+    final bool allocate = method.parameters.any(
+      (Parameter parameter) =>
+          !isNativeInteropDirectType(parameter.type) ||
+          isNativeInteropDirectBufferType(parameter.type),
+    );
+    const arena = '${varNamePrefix}arena';
+    if (allocate) {
+      indent.writeln('return using((Arena $arena) {');
+    }
+    final arguments = <String>['_cppApi'];
+    for (var i = 0; i < method.parameters.length; ++i) {
+      final Parameter parameter = method.parameters[i];
+      final TypeDeclaration type = parameter.type;
+      if (!isNativeInteropDirectType(type)) {
+        continue;
+      }
+      final String name = parameter.name;
+      if (isNativeInteropDirectBufferType(type)) {
+        final bytes = '${varNamePrefix}bytes$i';
+        final value = name;
+        final encode = type.baseName == 'String'
+            ? 'Uint8List.fromList(utf8.encode($value))'
+            : '$value.buffer.asUint8List($value.offsetInBytes, $value.lengthInBytes)';
+        indent.writeln(
+          'final Uint8List $bytes = ${type.isNullable ? '$name == null ? Uint8List(0) : ' : ''}$encode;',
+        );
+        arguments.add('_pigeonCppBytes($bytes, $arena).cast<${_cppFfiDartNativeElement(type)}>()');
+        arguments.add(
+          type.baseName == 'String'
+              ? '$bytes.length'
+              : '$name${type.isNullable ? '?' : ''}.length${type.isNullable ? ' ?? 0' : ''}',
+        );
+      } else if (type.isEnum) {
+        arguments.add('$name${type.isNullable ? '?' : ''}.index${type.isNullable ? ' ?? 0' : ''}');
+      } else if (type.baseName == 'bool') {
+        arguments.add('${type.isNullable ? '($name ?? false)' : name} ? 1 : 0');
+      } else {
+        arguments.add(type.isNullable ? '$name ?? 0' : name);
+      }
+      if (type.isNullable) {
+        arguments.add('$name == null ? 1 : 0');
+      }
+    }
+    final List<Parameter> encoded = nativeInteropEncodedParameters(method.parameters);
+    if (encoded.isNotEmpty) {
+      indent.writeln(
+        'final ByteData ${varNamePrefix}encoded = $classMemberNamePrefix${_classNamePrefix}messageCodec.encodeMessage(<Object?>[${encoded.map((Parameter p) => p.name).join(', ')}])!;',
+      );
+      indent.writeln(
+        'final Uint8List ${varNamePrefix}buffer = ${varNamePrefix}encoded.buffer.asUint8List(${varNamePrefix}encoded.offsetInBytes, ${varNamePrefix}encoded.lengthInBytes);',
+      );
+      arguments.addAll(<String>[
+        '_pigeonCppBytes(${varNamePrefix}buffer, $arena)',
+        '${varNamePrefix}buffer.length',
+      ]);
+    }
+    final read = method.returnType.isVoid
+        ? '(cpp.PigeonCppResult value) {}'
+        : '(cpp.PigeonCppResult value) => ${_cppFfiDartReadResult(method.returnType, 'value')}';
+    final call = '_pigeonCppBindings.pigeon_${cppFfiMember(api.name, method.name)}';
+    final String resultType = addGenericTypes(method.returnType);
+    if (method.isAsynchronous) {
+      indent.writeln(
+        'return _pigeonCppCallAsync<$resultType>((int ${varNamePrefix}id, Pointer<NativeFunction<_PigeonCppReply>> ${varNamePrefix}reply) => $call(${arguments.join(', ')}, ${varNamePrefix}id, ${varNamePrefix}reply), $read);',
+      );
+    } else {
+      indent.writeln('return _pigeonCppRead<$resultType>($call(${arguments.join(', ')}), $read);');
+    }
+    if (allocate) {
+      indent.writeln('});');
+    }
+  }
+
+  String _cppFfiDartNativeElement(TypeDeclaration type) => switch (type.baseName) {
+    'Int32List' => 'Int32',
+    'Int64List' => 'Int64',
+    'Float64List' => 'Double',
+    _ => 'Uint8',
+  };
+
+  String _cppFfiDartReadResult(TypeDeclaration type, String value) {
+    if (type.isVoid) {
+      return 'null';
+    }
+    final String decoded = type.isEnum
+        ? '${type.baseName}.values[$value.integer]'
+        : switch (type.baseName) {
+            'bool' => '$value.integer != 0',
+            'int' => '$value.integer',
+            'double' => '$value.real',
+            'String' => 'utf8.decode(_pigeonCppCopyBytes($value))',
+            'Uint8List' => '_pigeonCppCopyBytes($value)',
+            'Int32List' => '_pigeonCppCopyBytes($value).buffer.asInt32List()',
+            'Int64List' => '_pigeonCppCopyBytes($value).buffer.asInt64List()',
+            'Float64List' => '_pigeonCppCopyBytes($value).buffer.asFloat64List()',
+            _ => _castValue('_pigeonCppDecode($value)', type),
+          };
+    return type.isNullable ? '$value.is_null != 0 ? null : $decoded' : decoded;
   }
 
   /// Writes the body of the JNI branch of a host API [method] for the hybrid
@@ -3077,7 +3594,7 @@ ${api.name}({
           channelName: makeChannelName(api, func, dartPackageName),
           addSuffixVariable: true,
           useJni: generatorOptions.useJni,
-          useFfi: generatorOptions.useFfi,
+          useFfi: generatorOptions.useFfi || generatorOptions.useCppFfi,
         );
       }
     });
@@ -3433,11 +3950,13 @@ ${api.name}({
       dartPackageName: dartPackageName,
     );
     _writeNativeInteropGeneralUtilities(generatorOptions, root, indent);
-    for (final Enum anEnum in root.enums) {
-      _writeNativeInteropEnum(generatorOptions, indent, anEnum);
-    }
-    for (final Class classDefinition in root.classes) {
-      _writeNativeInteropDataClass(generatorOptions, indent, classDefinition);
+    if (generatorOptions.useFfi || generatorOptions.useJni) {
+      for (final Enum anEnum in root.enums) {
+        _writeNativeInteropEnum(generatorOptions, indent, anEnum);
+      }
+      for (final Class classDefinition in root.classes) {
+        _writeNativeInteropDataClass(generatorOptions, indent, classDefinition);
+      }
     }
     for (final Api api in root.apis) {
       if (api is AstHostApi) {
@@ -3577,6 +4096,15 @@ ${api.name}({
     Root root,
     Indent indent,
   ) {
+    if (generatorOptions.useCppFfi) {
+      _writeCppFfiUtilities(generatorOptions, root, indent);
+      if (!generatorOptions.useFfi && !generatorOptions.useJni) {
+        if (root.containsHostApi) {
+          _writeNoInstanceError(indent);
+        }
+        return;
+      }
+    }
     if (generatorOptions.useJni) {
       _writeJniCodec(indent, root);
       if (generatorOptions.useJniHybrid) {
@@ -3595,15 +4123,7 @@ ${api.name}({
 
     indent.writeln('bool _isTypeOrNullableType<T>(Type t) => _isType<T>(t) || _isType<T?>(t);');
     indent.newln();
-    indent.format('''
-void _throwNoInstanceError(String channelName) {
-\tString nameString = 'named \$channelName';
-\tif (channelName == defaultInstanceName) {
-\t\tnameString = 'with no name';
-\t}
-\tfinal String error = 'No instance \$nameString has been registered.';
-\tthrow ArgumentError(error);
-}''');
+    _writeNoInstanceError(indent);
     if (_hasNativeInteropEngineKeyedApis(root)) {
       indent.newln();
       indent.format('''
@@ -3636,6 +4156,18 @@ int? _pigeonEngineAffinity;''');
     }
     _writeErrorHelpers(indent, generatorOptions);
     indent.newln();
+  }
+
+  void _writeNoInstanceError(Indent indent) {
+    indent.format('''
+void _throwNoInstanceError(String channelName) {
+\tString nameString = 'named \$channelName';
+\tif (channelName == defaultInstanceName) {
+\t\tnameString = 'with no name';
+\t}
+\tfinal String error = 'No instance \$nameString has been registered.';
+\tthrow ArgumentError(error);
+}''');
   }
 
   void _writeJniCodec(Indent indent, Root root) {
@@ -5200,7 +5732,7 @@ String? _getArgumentsForMethodCall(Iterable<Parameter> parameters) {
 
 /// Returns true if the generated code should use native interop (FFI or JNI).
 bool usesNativeInterop(InternalDartOptions options) {
-  return options.useFfi || options.useJni;
+  return options.useFfi || options.useJni || options.useCppFfi;
 }
 
 /// Returns the path of the generated native interop Dart file corresponding to
