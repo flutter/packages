@@ -49,16 +49,50 @@ RouteBase get $optionalExtraRoute => GoRouteData.$route(
   path: '/optionalExtra',
   hasOverriddenOnExit: false,
   factory: $OptionalExtraRoute._fromState,
+  routes: [
+    GoRouteData.$route(
+      path: 'child',
+      hasOverriddenOnExit: false,
+      factory: $ChildExtraRoute._fromState,
+    ),
+  ],
 );
 
 mixin $OptionalExtraRoute on GoRouteData {
   static OptionalExtraRoute _fromState(GoRouterState state) =>
-      OptionalExtraRoute($extra: state.extra as Extra?);
+      OptionalExtraRoute(
+        $extra: state.extra is Extra ? state.extra as Extra : null,
+      );
 
   OptionalExtraRoute get _self => this as OptionalExtraRoute;
 
   @override
   String get location => GoRouteData.$location('/optionalExtra');
+
+  @override
+  void go(BuildContext context) => context.go(location, extra: _self.$extra);
+
+  @override
+  Future<T?> push<T>(BuildContext context) =>
+      context.push<T>(location, extra: _self.$extra);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location, extra: _self.$extra);
+
+  @override
+  void replace(BuildContext context) =>
+      context.replace(location, extra: _self.$extra);
+}
+
+mixin $ChildExtraRoute on GoRouteData {
+  static ChildExtraRoute _fromState(GoRouterState state) =>
+      ChildExtraRoute($extra: state.extra as ChildExtra);
+
+  ChildExtraRoute get _self => this as ChildExtraRoute;
+
+  @override
+  String get location => GoRouteData.$location('/optionalExtra/child');
 
   @override
   void go(BuildContext context) => context.go(location, extra: _self.$extra);
