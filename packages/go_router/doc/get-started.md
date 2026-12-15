@@ -31,6 +31,11 @@ class MyApp extends StatelessWidget {
 }
 ```
 
+Note that `_router` is declared outside `build` so that the router is created
+once and reused. Do not create it inside `build`: every rebuild would then create
+a new router, and the app can lose its current navigation state. See
+[Configuration] for more detail.
+
 For a complete sample, see the [Getting started sample][] in the example directory.
 For more on how to configure GoRouter, see [Configuration].
 
