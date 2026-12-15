@@ -285,6 +285,33 @@ class MockCameraApi extends _i1.Mock implements _i2.CameraApi {
           as _i4.Future<void>);
 
   @override
+  _i4.Future<double> getMaxTorchLevel() =>
+      (super.noSuchMethod(
+            Invocation.method(#getMaxTorchLevel, []),
+            returnValue: _i4.Future<double>.value(0.0),
+            returnValueForMissingStub: _i4.Future<double>.value(0.0),
+          )
+          as _i4.Future<double>);
+
+  @override
+  _i4.Future<double> getTorchLevel() =>
+      (super.noSuchMethod(
+            Invocation.method(#getTorchLevel, []),
+            returnValue: _i4.Future<double>.value(0.0),
+            returnValueForMissingStub: _i4.Future<double>.value(0.0),
+          )
+          as _i4.Future<double>);
+
+  @override
+  _i4.Future<void> setTorchLevel(double? level) =>
+      (super.noSuchMethod(
+            Invocation.method(#setTorchLevel, [level]),
+            returnValue: _i4.Future<void>.value(),
+            returnValueForMissingStub: _i4.Future<void>.value(),
+          )
+          as _i4.Future<void>);
+
+  @override
   _i4.Future<void> pausePreview() =>
       (super.noSuchMethod(
             Invocation.method(#pausePreview, []),

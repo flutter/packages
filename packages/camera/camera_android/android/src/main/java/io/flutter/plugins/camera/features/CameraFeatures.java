@@ -21,6 +21,7 @@ import io.flutter.plugins.camera.features.noisereduction.NoiseReductionFeature;
 import io.flutter.plugins.camera.features.resolution.ResolutionFeature;
 import io.flutter.plugins.camera.features.resolution.ResolutionPreset;
 import io.flutter.plugins.camera.features.sensororientation.SensorOrientationFeature;
+import io.flutter.plugins.camera.features.torchlevel.TorchStrengthFeature;
 import io.flutter.plugins.camera.features.zoomlevel.ZoomLevelFeature;
 import java.util.Collection;
 import java.util.HashMap;
@@ -45,6 +46,7 @@ public class CameraFeatures {
   private static final String SENSOR_ORIENTATION = "SENSOR_ORIENTATION";
   private static final String JPEG_QUALITY = "JPEG_QUALITY";
   private static final String ZOOM_LEVEL = "ZOOM_LEVEL";
+  private static final String TORCH_STRENGTH = "TORCH_STRENGTH";
 
   @NonNull
   public static CameraFeatures init(
@@ -77,6 +79,8 @@ public class CameraFeatures {
         cameraFeatureFactory.createResolutionFeature(
             cameraProperties, resolutionPreset, cameraProperties.getCameraName()));
     cameraFeatures.setZoomLevel(cameraFeatureFactory.createZoomLevelFeature(cameraProperties));
+    cameraFeatures.setTorchStrength(
+        cameraFeatureFactory.createTorchStrengthFeature(cameraProperties));
     return cameraFeatures;
   }
 
@@ -318,5 +322,24 @@ public class CameraFeatures {
    */
   public void setJpegQuality(@NonNull JpegQualityFeature jpegQuality) {
     this.featureMap.put(JPEG_QUALITY, jpegQuality);
+  }
+
+  /**
+   * Gets the torch strength feature if it has been set.
+   *
+   * @return the torch strength feature.
+   */
+  @NonNull
+  public TorchStrengthFeature getTorchStrength() {
+    return (TorchStrengthFeature) Objects.requireNonNull(featureMap.get(TORCH_STRENGTH));
+  }
+
+  /**
+   * Sets the instance of the torch strength feature.
+   *
+   * @param torchStrength the {@link TorchStrengthFeature} instance to set.
+   */
+  public void setTorchStrength(@NonNull TorchStrengthFeature torchStrength) {
+    this.featureMap.put(TORCH_STRENGTH, torchStrength);
   }
 }

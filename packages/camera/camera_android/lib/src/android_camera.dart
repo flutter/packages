@@ -342,6 +342,25 @@ class AndroidCamera extends CameraPlatform {
   }
 
   @override
+  Future<double> getMaxTorchLevel(int cameraId) async {
+    return _hostApi.getMaxTorchLevel();
+  }
+
+  @override
+  Future<double> getTorchLevel(int cameraId) async {
+    return _hostApi.getTorchLevel();
+  }
+
+  @override
+  Future<void> setTorchLevel(int cameraId, double level) async {
+    try {
+      await _hostApi.setTorchLevel(level);
+    } on PlatformException catch (e) {
+      throw CameraException(e.code, e.message);
+    }
+  }
+
+  @override
   Future<void> pausePreview(int cameraId) async {
     await _hostApi.pausePreview();
   }

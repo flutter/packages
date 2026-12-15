@@ -308,6 +308,26 @@ final class CameraApiImpl implements Messages.CameraApi {
     camera.setZoomLevel(result, zoom.floatValue());
   }
 
+  @NonNull
+  @Override
+  public Double getMaxTorchLevel() {
+    assert camera != null;
+    return camera.getMaxTorchLevel();
+  }
+
+  @NonNull
+  @Override
+  public Double getTorchLevel() {
+    assert camera != null;
+    return camera.getTorchLevel();
+  }
+
+  @Override
+  public void setTorchLevel(@NonNull Double level, @NonNull Messages.VoidResult result) {
+    assert camera != null;
+    camera.setTorchLevel(result, level);
+  }
+
   @Override
   public void lockCaptureOrientation(
       @NonNull Messages.PlatformDeviceOrientation platformOrientation) {

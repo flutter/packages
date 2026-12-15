@@ -120,6 +120,21 @@ public interface CameraProperties {
   Boolean getFlashInfoAvailable();
 
   /**
+   * Returns the maximum torch strength level that is supported by this camera device.
+   *
+   * <p>By default maps to the @see
+   * android.hardware.camera2.CameraCharacteristics#FLASH_TORCH_STRENGTH_MAX_LEVEL key. The key
+   * is only present on devices running Android 15 (API level 35) or higher that support controlling
+   * the torch strength; when absent only the default strength level of 1 is available.
+   *
+   * @return Integer Maximum torch strength level supported by this camera device, or null when the
+   *     characteristic is not present.
+   */
+  @RequiresApi(api = VERSION_CODES.VANILLA_ICE_CREAM)
+  @Nullable
+  Integer getTorchStrengthMaxLevel();
+
+  /**
    * Returns the direction the camera faces relative to device screen.
    *
    * <p><string>Possible values:</string>

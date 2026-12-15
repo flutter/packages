@@ -20,6 +20,7 @@ import io.flutter.plugins.camera.features.noisereduction.NoiseReductionFeature;
 import io.flutter.plugins.camera.features.resolution.ResolutionFeature;
 import io.flutter.plugins.camera.features.resolution.ResolutionPreset;
 import io.flutter.plugins.camera.features.sensororientation.SensorOrientationFeature;
+import io.flutter.plugins.camera.features.torchlevel.TorchStrengthFeature;
 import io.flutter.plugins.camera.features.zoomlevel.ZoomLevelFeature;
 
 /**
@@ -111,5 +112,12 @@ public class CameraFeatureFactoryImpl implements CameraFeatureFactory {
   @Override
   public JpegQualityFeature createJpegQualityFeature(@NonNull CameraProperties cameraProperties) {
     return new JpegQualityFeature(cameraProperties);
+  }
+
+  @NonNull
+  @Override
+  public TorchStrengthFeature createTorchStrengthFeature(
+      @NonNull CameraProperties cameraProperties) {
+    return new TorchStrengthFeature(cameraProperties);
   }
 }

@@ -31,6 +31,7 @@ import io.flutter.plugins.camera.features.noisereduction.NoiseReductionFeature;
 import io.flutter.plugins.camera.features.resolution.ResolutionFeature;
 import io.flutter.plugins.camera.features.resolution.ResolutionPreset;
 import io.flutter.plugins.camera.features.sensororientation.SensorOrientationFeature;
+import io.flutter.plugins.camera.features.torchlevel.TorchStrengthFeature;
 import io.flutter.plugins.camera.features.zoomlevel.ZoomLevelFeature;
 import io.flutter.view.TextureRegistry;
 import org.junit.Before;
@@ -117,6 +118,7 @@ public class CameraTest_getRecordingProfileTest {
     private final NoiseReductionFeature mockNoiseReductionFeature;
     private final ResolutionFeature mockResolutionFeature;
     private final SensorOrientationFeature mockSensorOrientationFeature;
+    private final TorchStrengthFeature mockTorchStrengthFeature;
     private final ZoomLevelFeature mockZoomLevelFeature;
 
     public TestCameraFeatureFactory() {
@@ -130,6 +132,7 @@ public class CameraTest_getRecordingProfileTest {
       this.mockNoiseReductionFeature = mock(NoiseReductionFeature.class);
       this.mockResolutionFeature = mock(ResolutionFeature.class);
       this.mockSensorOrientationFeature = mock(SensorOrientationFeature.class);
+      this.mockTorchStrengthFeature = mock(TorchStrengthFeature.class);
       this.mockZoomLevelFeature = mock(ZoomLevelFeature.class);
     }
 
@@ -205,6 +208,12 @@ public class CameraTest_getRecordingProfileTest {
     @Override
     public JpegQualityFeature createJpegQualityFeature(@NonNull CameraProperties cameraProperties) {
       return mock(JpegQualityFeature.class);
+    }
+
+    @Override
+    public TorchStrengthFeature createTorchStrengthFeature(
+        @NonNull CameraProperties cameraProperties) {
+      return mockTorchStrengthFeature;
     }
   }
 }
