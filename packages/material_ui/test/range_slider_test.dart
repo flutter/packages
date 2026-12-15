@@ -2307,55 +2307,37 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      final SemanticsNode root = tester.binding.pipelineOwner.semanticsOwner!.rootSemanticsNode!;
-      SemanticsNode? startThumb;
-      SemanticsNode? endThumb;
-      void findThumbs(SemanticsNode node) {
-        if (node.value == '20%') {
-          startThumb = node;
-        } else if (node.value == '80%') {
-          endThumb = node;
-        }
-        node.visitChildren((SemanticsNode child) {
-          findThumbs(child);
-          return true;
-        });
-      }
-
-      findThumbs(root);
-
-      expect(startThumb, isNotNull);
-      expect(endThumb, isNotNull);
+      final SemanticsFinder startThumbFinder = find.semantics.byValue('20%');
+      final SemanticsFinder endThumbFinder = find.semantics.byValue('80%');
+      final SemanticsNode startThumb = startThumbFinder.evaluate().single;
+      final SemanticsNode endThumb = endThumbFinder.evaluate().single;
 
       // Both thumbs are clipped outside the viewport, so they should be hidden.
-      expect(startThumb!.hasFlag(SemanticsFlag.isHidden), isTrue);
-      expect(endThumb!.hasFlag(SemanticsFlag.isHidden), isTrue);
+      expect(startThumb.hasFlag(SemanticsFlag.isHidden), isTrue);
+      expect(endThumb.hasFlag(SemanticsFlag.isHidden), isTrue);
 
       // Initial scroll offset is 0.
       expect(scrollController.offset, 0.0);
 
       // Performing showOnScreen on the start thumb should scroll it into view.
-      tester.binding.pipelineOwner.semanticsOwner!.performAction(
-        startThumb!.id,
-        SemanticsAction.showOnScreen,
-      );
+      tester.semantics.showOnScreen(startThumbFinder);
       await tester.pumpAndSettle();
 
       expect(scrollController.offset, greaterThan(0.0));
+      expect(startThumb.hasFlag(SemanticsFlag.isHidden), isFalse);
 
       // Reset scroll offset.
       scrollController.jumpTo(0.0);
       await tester.pumpAndSettle();
       expect(scrollController.offset, 0.0);
+      expect(endThumb.hasFlag(SemanticsFlag.isHidden), isTrue);
 
       // Performing showOnScreen on the end thumb should also scroll it into view.
-      tester.binding.pipelineOwner.semanticsOwner!.performAction(
-        endThumb!.id,
-        SemanticsAction.showOnScreen,
-      );
+      tester.semantics.showOnScreen(endThumbFinder);
       await tester.pumpAndSettle();
 
       expect(scrollController.offset, greaterThan(0.0));
+      expect(endThumb.hasFlag(SemanticsFlag.isHidden), isFalse);
       handle.dispose();
     },
   );

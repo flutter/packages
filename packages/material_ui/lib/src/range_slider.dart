@@ -2051,6 +2051,14 @@ class _RenderRangeSlider extends RenderBox with RelayoutWhenSystemFontsChangeMix
   /// Describe the semantics of the end thumb.
   SemanticsNode? _endSemanticsNode;
 
+  SemanticsNode _createThumbSemanticsNode() {
+    late final SemanticsNode thumbNode;
+    thumbNode = SemanticsNode(
+      showOnScreen: () => showOnScreen(descendant: this, rect: thumbNode.rect),
+    );
+    return thumbNode;
+  }
+
   // Create the semantics configuration for a single value.
   SemanticsConfiguration _createSemanticsConfiguration(
     double value,
@@ -2121,24 +2129,8 @@ class _RenderRangeSlider extends RenderBox with RelayoutWhenSystemFontsChangeMix
       height: kMinInteractiveDimension,
     );
 
-    if (_startSemanticsNode == null) {
-      late final SemanticsNode startNode;
-      startNode = SemanticsNode(
-        showOnScreen: () {
-          showOnScreen(descendant: this, rect: startNode.rect);
-        },
-      );
-      _startSemanticsNode = startNode;
-    }
-    if (_endSemanticsNode == null) {
-      late final SemanticsNode endNode;
-      endNode = SemanticsNode(
-        showOnScreen: () {
-          showOnScreen(descendant: this, rect: endNode.rect);
-        },
-      );
-      _endSemanticsNode = endNode;
-    }
+    _startSemanticsNode ??= _createThumbSemanticsNode();
+    _endSemanticsNode ??= _createThumbSemanticsNode();
 
     switch (textDirection) {
       case TextDirection.ltr:
