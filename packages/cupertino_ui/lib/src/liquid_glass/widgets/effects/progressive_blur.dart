@@ -127,11 +127,11 @@ class ProgressiveBlur extends StatefulWidget {
     if (_program != null || !ui.ImageFilter.isShaderFilterSupported) {
       return;
     }
-    // Package-qualified asset key (the shader is declared in cupertino_ui's
-    // pubspec). The bare key is how the package's own tests see the asset.
-    const path = 'packages/cupertino_ui/lib/src/liquid_glass/shaders/progressive_blur.frag';
-    const testPath = 'lib/src/liquid_glass/shaders/progressive_blur.frag';
-    final Future<ui.FragmentProgram> loading = _loading ??= _loadProgram(path, testPath);
+    // The pubspec declares the shader as `packages/cupertino_ui/...`, so apps and
+    // this package's own tests load it under the same key.
+    final Future<ui.FragmentProgram> loading = _loading ??= ui.FragmentProgram.fromAsset(
+      'packages/cupertino_ui/src/liquid_glass/shaders/progressive_blur.frag',
+    );
     try {
       _program = await loading;
     } catch (e) {
@@ -142,14 +142,6 @@ class ProgressiveBlur extends StatefulWidget {
         _loading = null;
       }
       debugPrint('progressive_blur.frag load failed, using uniform-blur fallback: $e');
-    }
-  }
-
-  static Future<ui.FragmentProgram> _loadProgram(String path, String testPath) async {
-    try {
-      return await ui.FragmentProgram.fromAsset(path);
-    } catch (_) {
-      return ui.FragmentProgram.fromAsset(testPath);
     }
   }
 
@@ -179,15 +171,15 @@ class _ProgressiveBlurState extends State<ProgressiveBlur> {
   void _makeShaders() {
     final ui.FragmentProgram? p = ProgressiveBlur._program;
     if (p != null && _hShader == null) {
-      _hShader = p.fragmentShader(); // coverage:ignore-line
-      _vShader = p.fragmentShader(); // coverage:ignore-line
+      _hShader = p.fragmentShader();
+      _vShader = p.fragmentShader();
     }
   }
 
   @override
   void dispose() {
-    _hShader?.dispose(); // coverage:ignore-line
-    _vShader?.dispose(); // coverage:ignore-line
+    _hShader?.dispose();
+    _vShader?.dispose();
     super.dispose();
   }
 
@@ -222,7 +214,7 @@ class _ProgressiveBlurState extends State<ProgressiveBlur> {
     // gradient at the region's edges rather than stopping there, so an
     // unclipped band frosted the whole backdrop width. Under a Cupertino pop
     // that is the route being revealed, which is translated, not clipped.
-    // coverage:ignore-start
+    //
     // Runs only where shader image filters are supported; the default
     // `flutter test` backend has none, so tests reach it with `--enable-impeller`.
     return ClipRect(
@@ -236,7 +228,6 @@ class _ProgressiveBlurState extends State<ProgressiveBlur> {
         child: const SizedBox.expand(),
       ),
     );
-    // coverage:ignore-end
   }
 }
 
@@ -270,7 +261,6 @@ List<double> progressiveBlurUniforms({
 // only with `--enable-impeller` (the default test backend has no shader image
 // filters). The region maths is factored into [progressiveBlurUniforms] above so
 // that it can be tested on any backend.
-// coverage:ignore-start
 
 /// Applies the two-pass shader as a backdrop filter.
 ///
@@ -416,4 +406,3 @@ class _RenderProgressiveBlur extends RenderProxyBox {
     }
   }
 }
-// coverage:ignore-end

@@ -82,6 +82,8 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byType(ProgressiveBlur), findsOneWidget);
     expect(backdropLayers(tester), 1);
+    // TODO(pjkammer): Ensure this runs in CI once --enable-impeller is enabled.
+    // See https://github.com/flutter/flutter/issues/197718.
     if (ui.ImageFilter.isShaderFilterSupported) {
       // The shader path ran (no fallback BackdropFilter widget). It reads the
       // device pixel ratio from the MediaQuery that every View provides.
@@ -107,9 +109,9 @@ void main() {
   test(
     'the shader is declared in the pubspec and loads',
     () async {
-      // The package's own tests see its assets under the bare key.
+      // Apps and the package's own tests see the shader under the same key.
       final ui.FragmentProgram program = await ui.FragmentProgram.fromAsset(
-        'lib/src/liquid_glass/shaders/progressive_blur.frag',
+        'packages/cupertino_ui/src/liquid_glass/shaders/progressive_blur.frag',
       );
       final ui.FragmentShader shader = program.fragmentShader();
       addTearDown(shader.dispose);
@@ -161,6 +163,43 @@ void main() {
         expect(layers, hasLength(1));
         expect(layers.single.filter.toString(), contains('ImageFilter.compose'));
       },
+      // TODO(pjkammer): Ensure this runs in CI once --enable-impeller is enabled.
+      // See https://github.com/flutter/flutter/issues/197718.
+      skip: !shaderFilters, // [intended] Needs shader image filters: run with --enable-impeller.
+    );
+
+    testWidgets(
+      'gives the layer a new filter when maxSigma, falloff or direction change',
+      (tester) async {
+        await tester.runAsync(ProgressiveBlur.preload);
+        BackdropFilterLayer layer() => tester.layers.whereType<BackdropFilterLayer>().single;
+
+        await tester.pumpWidget(host(const ProgressiveBlur(maxSigma: 20)));
+        await tester.pump();
+        final BackdropFilterLayer firstLayer = layer();
+        ui.ImageFilter? previous = firstLayer.filter;
+
+        // The render object updates the same shaders in place, so each change
+        // must still hand the layer a filter that compares unequal.
+        for (final blur in const <ProgressiveBlur>[
+          ProgressiveBlur(maxSigma: 10),
+          ProgressiveBlur(maxSigma: 10, falloff: 2),
+          ProgressiveBlur(
+            maxSigma: 10,
+            falloff: 2,
+            direction: ProgressiveBlurDirection.bottomToTop,
+          ),
+        ]) {
+          await tester.pumpWidget(host(blur));
+          await tester.pump();
+          expect(layer(), same(firstLayer));
+          final ui.ImageFilter? current = layer().filter;
+          expect(current, isNot(equals(previous)));
+          previous = current;
+        }
+      },
+      // TODO(pjkammer): Ensure this runs in CI once --enable-impeller is enabled.
+      // See https://github.com/flutter/flutter/issues/197718.
       skip: !shaderFilters, // [intended] Needs shader image filters: run with --enable-impeller.
     );
 
@@ -182,6 +221,8 @@ void main() {
     expect(() => ProgressiveBlur(falloff: 0), throwsAssertionError);
     expect(() => ProgressiveBlur(falloff: -1), throwsAssertionError);
     expect(() => ProgressiveBlur(falloff: double.infinity), throwsAssertionError);
+    expect(() => ProgressiveBlur(falloff: double.negativeInfinity), throwsAssertionError);
+    expect(() => ProgressiveBlur(falloff: double.nan), throwsAssertionError);
     expect(() => ProgressiveBlur(maxSigma: double.nan), throwsAssertionError);
     expect(() => ProgressiveBlur(maxSigma: double.infinity), throwsAssertionError);
     // Negative values, including negative infinity, are a passthrough.
