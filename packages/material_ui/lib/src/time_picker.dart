@@ -12,6 +12,7 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -1888,11 +1889,28 @@ class _TimePickerInputState extends State<_TimePickerInput> with RestorationMixi
     _TimePickerModel.setSelectedTime(context, _selectedTime.value);
   }
 
+  void _updateErrorState(RestorableBool errorState, bool hasError) {
+    if (errorState.value == hasError) {
+      return;
+    }
+    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && errorState.value != hasError) {
+          setState(() {
+            errorState.value = hasError;
+          });
+        }
+      });
+    } else {
+      setState(() {
+        errorState.value = hasError;
+      });
+    }
+  }
+
   String? _validateHour(String? value) {
     final int? newHour = _parseHour(value);
-    setState(() {
-      hourHasError.value = newHour == null;
-    });
+    _updateErrorState(hourHasError, newHour == null);
     // This is used as the validator for the [TextFormField].
     // Returning an empty string allows the field to go into an error state.
     // Returning null means no error in the validation of the entered text.
@@ -1901,9 +1919,7 @@ class _TimePickerInputState extends State<_TimePickerInput> with RestorationMixi
 
   String? _validateMinute(String? value) {
     final int? newMinute = _parseMinute(value);
-    setState(() {
-      minuteHasError.value = newMinute == null;
-    });
+    _updateErrorState(minuteHasError, newMinute == null);
     // This is used as the validator for the [TextFormField].
     // Returning an empty string allows the field to go into an error state.
     // Returning null means no error in the validation of the entered text.

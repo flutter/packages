@@ -1,0 +1,3 @@
+changelog: |
+  - Lets `TextFormField`, `DropdownButtonFormField`, and `DropdownMenuFormField` inherit an ancestor `Form`'s `autovalidateMode` when theirs is not set, once supported by the framework.
+version: patch
