@@ -499,7 +499,14 @@ class MenuAnchor extends StatefulWidget {
 
   /// The padding between the edge of the safe area and the menu panel.
   ///
-  /// Defaults to EdgeInsets.all(8).
+  /// The menu is sized and positioned so that it stays within the safe area
+  /// (the overlay minus [MediaQueryData.padding] and
+  /// [MediaQueryData.viewInsets]), inset by this padding.
+  ///
+  /// If [layerLink] is provided, this padding only limits the size of the
+  /// menu, because the menu is then positioned relative to the anchor.
+  ///
+  /// Defaults to `EdgeInsets.all(8)`.
   final EdgeInsetsGeometry? reservedPadding;
 
   @override
@@ -3438,6 +3445,7 @@ class _MenuLayout extends SingleChildLayoutDelegate {
     required this.reservedPadding,
     required this.heightFactor,
     required this.mediaQueryData,
+    required this.followsLayerLink,
   });
 
   // Rectangle of underlying button, relative to the overlay's dimensions.
@@ -3479,11 +3487,44 @@ class _MenuLayout extends SingleChildLayoutDelegate {
   // view insets such as the software keyboard.
   final MediaQueryData mediaQueryData;
 
+  // Whether the menu follows its anchor through a LayerLink, in which case the
+  // layout is relative to the anchor.
+  final bool followsLayerLink;
+
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
-    // The menu can be at most the size of the overlay minus the view padding
-    // in each direction.
-    return BoxConstraints.loose(constraints.biggest).deflate(reservedPadding);
+    // The menu can be at most the size of the safe area minus the reserved
+    // padding.
+    return BoxConstraints.loose(_allowedRect(constraints.biggest).size);
+  }
+
+  // The overlay minus the view insets and view padding, limited to the display
+  // sub-screen closest to the anchor.
+  Rect _safeScreenRect(Size overlaySize) {
+    final Rect safeRect = mediaQueryData.padding.deflateRect(
+      mediaQueryData.viewInsets.deflateRect(Offset.zero & overlaySize),
+    );
+    final Iterable<Rect> subScreens = DisplayFeatureSubScreen.subScreensInBounds(
+      safeRect,
+      avoidBounds,
+    );
+    return _closestScreen(subScreens, anchorRect.center);
+  }
+
+  // The safe screen rect inset by reservedPadding.
+  Rect _allowedRect(Size overlaySize) {
+    final Rect screen = _safeScreenRect(overlaySize);
+    final EdgeInsets padding = reservedPadding.resolve(textDirection);
+    // Keep the rect within the screen, even if the reserved padding is larger
+    // than the available space.
+    final double left = math.min(screen.left + padding.left, screen.right);
+    final double top = math.min(screen.top + padding.top, screen.bottom);
+    return Rect.fromLTRB(
+      left,
+      top,
+      math.max(left, screen.right - padding.right),
+      math.max(top, screen.bottom - padding.bottom),
+    );
   }
 
   @override
@@ -3491,13 +3532,17 @@ class _MenuLayout extends SingleChildLayoutDelegate {
     // size: The size of the overlay.
     // childSize: The size of the menu, when fully open, as determined by
     // getConstraintsForChild.
-    final Rect overlayRect = mediaQueryData.padding.deflateRect(
-      mediaQueryData.viewInsets.deflateRect(Offset.zero & size),
-    );
+    //
+    // With a LayerLink, the layout is relative to the anchor, so only the size
+    // of the safe area is used and reservedPadding isn't applied to the
+    // position.
+    final Rect allowedRect = followsLayerLink
+        ? Offset.zero & _safeScreenRect(size).size
+        : _allowedRect(size);
     final double unconstrainedHeight = heightFactor > 0.01 ? childSize.height / heightFactor : 0;
     final double childHeightEstimate = math.min(unconstrainedHeight, size.height);
     final childSizeEstimate = Size(childSize.width, childHeightEstimate);
-    final ui.Offset finalPosition = _positionChild(childSizeEstimate, overlayRect);
+    final ui.Offset finalPosition = _positionChild(childSizeEstimate, allowedRect);
 
     if (menuPosition != null) {
       return finalPosition;
@@ -3515,7 +3560,7 @@ class _MenuLayout extends SingleChildLayoutDelegate {
     return Offset.lerp(initialPosition, finalPosition, heightFactor)!;
   }
 
-  ui.Offset _positionChild(ui.Size childSize, ui.Rect overlayRect) {
+  ui.Offset _positionChild(ui.Size childSize, ui.Rect allowedRect) {
     double x;
     double y;
     if (menuPosition == null) {
@@ -3544,11 +3589,6 @@ class _MenuLayout extends SingleChildLayoutDelegate {
       y = adjustedPosition.dy;
     }
 
-    final Iterable<Rect> subScreens = DisplayFeatureSubScreen.subScreensInBounds(
-      overlayRect,
-      avoidBounds,
-    );
-    final Rect allowedRect = _closestScreen(subScreens, anchorRect.center);
     bool offLeftSide(double x) => x < allowedRect.left;
     bool offRightSide(double x) => x + childSize.width > allowedRect.right;
     bool offTop(double y) => y < allowedRect.top;
@@ -3557,7 +3597,8 @@ class _MenuLayout extends SingleChildLayoutDelegate {
     // edge of the screen by the button padding. If the menu is off of the screen,
     // move the menu to the other side of the button first, and then if it
     // doesn't fit there, then just move it over as much as needed to make it
-    // fit.
+    // fit. The anchor can be inside the reserved padding, so the other side is
+    // checked against both edges.
     if (childSize.width >= allowedRect.width) {
       // It just doesn't fit, so put as much on the screen as possible.
       x = allowedRect.left;
@@ -3569,7 +3610,7 @@ class _MenuLayout extends SingleChildLayoutDelegate {
           x = allowedRect.left;
         } else {
           final double newX = anchorRect.right + alignmentOffset.dx;
-          if (!offRightSide(newX)) {
+          if (!offLeftSide(newX) && !offRightSide(newX)) {
             x = newX;
           } else {
             x = allowedRect.left;
@@ -3580,7 +3621,7 @@ class _MenuLayout extends SingleChildLayoutDelegate {
           x = allowedRect.right - childSize.width;
         } else {
           final double newX = anchorRect.left - childSize.width - alignmentOffset.dx;
-          if (!offLeftSide(newX)) {
+          if (!offLeftSide(newX) && !offRightSide(newX)) {
             x = newX;
           } else {
             x = allowedRect.right - childSize.width;
@@ -3594,20 +3635,19 @@ class _MenuLayout extends SingleChildLayoutDelegate {
     } else {
       if (offTop(y)) {
         final double newY = anchorRect.bottom;
-        if (!offBottom(newY)) {
+        if (!offTop(newY) && !offBottom(newY)) {
           y = newY;
         } else {
           y = allowedRect.top;
         }
       } else if (offBottom(y)) {
-        final double newY = anchorRect.top - childSize.height;
-        if (!offTop(newY)) {
-          // Only move the menu up if its parent is horizontal (MenuAnchor/MenuBar).
-          if (parentOrientation == Axis.horizontal) {
-            y = newY - alignmentOffset.dy;
-          } else {
-            y = newY;
-          }
+        // Only move the menu up if its parent is horizontal (MenuAnchor/MenuBar).
+        final double newY =
+            anchorRect.top -
+            childSize.height -
+            (parentOrientation == Axis.horizontal ? alignmentOffset.dy : 0);
+        if (!offTop(newY) && !offBottom(newY)) {
+          y = newY;
         } else {
           y = allowedRect.bottom - childSize.height;
         }
@@ -3628,6 +3668,9 @@ class _MenuLayout extends SingleChildLayoutDelegate {
         parentOrientation != oldDelegate.parentOrientation ||
         reservedPadding != oldDelegate.reservedPadding ||
         heightFactor != oldDelegate.heightFactor ||
+        followsLayerLink != oldDelegate.followsLayerLink ||
+        mediaQueryData.padding != oldDelegate.mediaQueryData.padding ||
+        mediaQueryData.viewInsets != oldDelegate.mediaQueryData.viewInsets ||
         !setEquals(avoidBounds, oldDelegate.avoidBounds);
   }
 
@@ -4013,6 +4056,7 @@ class _Submenu extends StatelessWidget {
                 reservedPadding: reservedPadding,
                 heightFactor: heightAnimation.value,
                 mediaQueryData: mediaQuery,
+                followsLayerLink: layerLink != null,
               ),
               child: menuPanel,
             );

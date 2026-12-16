@@ -1,0 +1,4 @@
+changelog: |
+  - Fixes `MenuAnchor` and `DropdownMenu` menus ignoring `reservedPadding` when positioned and extending past the safe area. By default, menus near the edge of the screen are now positioned 8 pixels away from it.
+  - Fixes `MenuAnchor` menus with a `layerLink` moving away from their anchor when the view has padding.
+version: minor
