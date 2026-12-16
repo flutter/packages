@@ -1,3 +1,8 @@
+## 0.7.6+5
+
+* Removes the inaccurate `streamOptions` limitation from the README, since
+  `CameraImageStreamOptions` does not currently define any options.
+
 ## 0.7.6+4
 
 * Fixes camera preview rotating 90 degrees when recording video while streaming
