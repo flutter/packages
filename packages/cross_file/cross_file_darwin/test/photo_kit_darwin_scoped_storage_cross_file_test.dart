@@ -97,7 +97,7 @@ void main() {
     });
   });
 
-  test('toFilePath returns null', () async {
+  test('toFilePath returns null', () {
     final file = DarwinScopedStorageXFile(
       DarwinScopedStorageXFileCreationParams.photoKit(localIdentifier: 'id'),
     );

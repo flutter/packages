@@ -15,7 +15,7 @@ void main() {
     final testDirectory = Directory('my/dir/');
 
     final directory = PlatformScopedStorageXDirectory(
-      PlatformScopedStorageXDirectoryCreationParams(uri: testDirectory.path),
+      PlatformScopedStorageXDirectoryCreationParams(uri: testDirectory.uri.toString()),
     );
 
     expect(directory.toFilePath(), testDirectory.path);

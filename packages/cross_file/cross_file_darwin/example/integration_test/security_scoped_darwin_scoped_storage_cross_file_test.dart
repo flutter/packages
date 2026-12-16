@@ -29,7 +29,7 @@ void main() {
     expect(file.toFilePath(), 'dir/my file.txt');
   });
 
-  testWidgets('toFilePath with a path with spaces with uri encoded spaces', (_) async {
+  testWidgets('toFilePath with a path uri encoded spaces', (_) async {
     final file = PlatformScopedStorageXFile(
       const PlatformScopedStorageXFileCreationParams(uri: 'file:///dir/my%20file.txt'),
     );

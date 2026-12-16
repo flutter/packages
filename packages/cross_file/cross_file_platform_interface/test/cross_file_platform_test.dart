@@ -44,7 +44,7 @@ void main() {
         );
         expect(absoluteFile.toFilePath(), '/my/path.txt');
 
-        // Match paths with .. and ..
+        // Match paths with `..` and `.`.
         final dotsFile = TestFileSystemXFile(
           PlatformFileSystemXFileCreationParams('/my/path/../and/./dir/go.txt'),
         );
