@@ -536,6 +536,7 @@ class KotlinGenerator extends StructuredGenerator<InternalKotlinOptions> {
         if (field.type.baseName == 'Uint8List' ||
             field.type.baseName == 'Int32List' ||
             field.type.baseName == 'Int64List' ||
+            field.type.baseName == 'Float32List' ||
             field.type.baseName == 'Float64List') {
           final nullSafe = field.type.isNullable ? '?' : '';
           return '$name=\${$name$nullSafe.contentToString()}';
