@@ -24,6 +24,85 @@ void main() {
     GenericsPigeonOverrides.reset();
   });
 
+  group('setUpGenerics', () {
+    test('creates a LiveData typed with CameraState for a native cameraState LiveData', () async {
+      setUpGenerics(pigeonBinaryMessenger: messenger);
+      final int identifier = _nextHostIdentifier++;
+
+      await _sendFromNative('$channelPrefix.LiveData.pigeon_newInstance', <Object?>[
+        identifier,
+        LiveDataSupportedType.cameraState,
+      ]);
+
+      final Object? instance = PigeonInstanceManager.instance.getInstanceWithWeakReference(
+        identifier,
+      );
+      expect(instance, isA<LiveData<CameraState>>());
+      final liveData = instance! as LiveData<CameraState>;
+      expect(liveData.type, LiveDataSupportedType.cameraState);
+
+      await liveData.getValue();
+      expect(messenger.sentChannels, <String>['$channelPrefix.LiveData.getValue']);
+    });
+
+    test('creates a LiveData typed with ZoomState for a native zoomState LiveData', () async {
+      setUpGenerics(pigeonBinaryMessenger: messenger);
+      final int identifier = _nextHostIdentifier++;
+
+      await _sendFromNative('$channelPrefix.LiveData.pigeon_newInstance', <Object?>[
+        identifier,
+        LiveDataSupportedType.zoomState,
+      ]);
+
+      final Object? instance = PigeonInstanceManager.instance.getInstanceWithWeakReference(
+        identifier,
+      );
+      expect(instance, isA<LiveData<ZoomState>>());
+      final liveData = instance! as LiveData<ZoomState>;
+      expect(liveData.type, LiveDataSupportedType.zoomState);
+
+      await liveData.getValue();
+      expect(messenger.sentChannels, <String>['$channelPrefix.LiveData.getValue']);
+    });
+
+    test('creates the CameraInfo wrapper for a native CameraInfo', () async {
+      setUpGenerics(pigeonBinaryMessenger: messenger);
+      const sensorRotationDegrees = 270;
+      const LensFacing lensFacing = LensFacing.external;
+      final ExposureState exposureState = _createExposureState();
+      _addHostCreatedInstance(exposureState);
+      final int identifier = _nextHostIdentifier++;
+
+      await _sendFromNative('$channelPrefix.CameraInfo.pigeon_newInstance', <Object?>[
+        identifier,
+        sensorRotationDegrees,
+        lensFacing,
+        exposureState,
+      ]);
+
+      final Object? instance = PigeonInstanceManager.instance.getInstanceWithWeakReference(
+        identifier,
+      );
+      expect(instance, isA<CameraInfo>());
+      final cameraInfo = instance! as CameraInfo;
+      expect(cameraInfo.sensorRotationDegrees, sensorRotationDegrees);
+      expect(cameraInfo.lensFacing, lensFacing);
+      expect(
+        PigeonInstanceManager.instance.getIdentifier(cameraInfo.exposureState),
+        PigeonInstanceManager.instance.getIdentifier(exposureState),
+      );
+
+      final liveCameraState = _TestLiveData<CameraState>(
+        type: LiveDataSupportedType.cameraState,
+        pigeon_binaryMessenger: messenger,
+      );
+      _addHostCreatedInstance(liveCameraState);
+      messenger.replies['$channelPrefix.CameraInfo.getCameraState'] = liveCameraState;
+      await cameraInfo.getCameraState();
+      expect(messenger.sentChannels, <String>['$channelPrefix.CameraInfo.getCameraState']);
+    });
+  });
+
   group('CameraInfo', () {
     test('pigeon_copy returns a CameraInfo with the same values', () {
       const sensorRotationDegrees = 90;
@@ -237,6 +316,22 @@ int _addHostCreatedInstance(PigeonInternalProxyApiBaseClass instance) {
   return identifier;
 }
 
+/// Sends a Pigeon Flutter API message on [channel] as if it came from the
+/// native side, and fails if the Dart handler replies with an error.
+///
+/// [setUpGenerics] registers its handlers on the default [BinaryMessenger], so
+/// the message is sent there.
+Future<void> _sendFromNative(String channel, List<Object?> args) async {
+  const MessageCodec<Object?> codec = _ProxyApiTestCodec();
+  ByteData? reply;
+  await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.handlePlatformMessage(
+    channel,
+    codec.encodeMessage(args),
+    (ByteData? data) => reply = data,
+  );
+  expect(codec.decodeMessage(reply), isEmpty, reason: 'Reply from $channel was an error.');
+}
+
 ExposureState _createExposureState() {
   return ExposureState.pigeon_detached(
     exposureCompensationRange: CameraIntegerRange.pigeon_detached(lower: -1, upper: 1),
@@ -294,19 +389,33 @@ class _FakeBinaryMessenger extends BinaryMessenger {
 /// does.
 ///
 /// ProxyApi instances are sent as the marker 128 followed by their identifier
-/// in the [PigeonInstanceManager]. When encoding a reply, the generated Dart
-/// codec decodes the identifier back into the instance. When decoding a message
-/// sent by the generated Dart code, this codec returns the identifier.
+/// in the [PigeonInstanceManager]. When encoding a reply or a message from the
+/// native side, the generated Dart codec decodes the identifier back into the
+/// instance. When decoding a message sent by the generated Dart code, this
+/// codec returns the identifier.
+///
+/// Only the enums that tests send from the native side are supported.
 class _ProxyApiTestCodec extends StandardMessageCodec {
   const _ProxyApiTestCodec();
 
   static const int _proxyApiInstanceMarker = 128;
+
+  // These must match the type markers that `_PigeonCodec` in
+  // camerax_library.g.dart uses for each enum.
+  static const int _liveDataSupportedTypeMarker = 132;
+  static const int _lensFacingMarker = 135;
 
   @override
   void writeValue(WriteBuffer buffer, Object? value) {
     if (value is PigeonInternalProxyApiBaseClass) {
       buffer.putUint8(_proxyApiInstanceMarker);
       writeValue(buffer, PigeonInstanceManager.instance.getIdentifier(value));
+    } else if (value is LiveDataSupportedType) {
+      buffer.putUint8(_liveDataSupportedTypeMarker);
+      writeValue(buffer, value.index);
+    } else if (value is LensFacing) {
+      buffer.putUint8(_lensFacingMarker);
+      writeValue(buffer, value.index);
     } else {
       super.writeValue(buffer, value);
     }
