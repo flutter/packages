@@ -1,4 +1,4 @@
 changelog: |
-  - Fixes `OutlineInputBorder` drawing a straight top border inside the corner radius during floating label animation when the gap lies within the top-left or top-right corner radius.
+  - Fixes `OutlineInputBorder` drawing a straight top border instead of the top-right corner arc during the floating label animation when the gap starts inside the top-right corner radius, such as in RTL layouts.
 version: patch
 
