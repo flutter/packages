@@ -1233,6 +1233,15 @@ class MockImageAnalysis extends _i1.Mock implements _i2.ImageAnalysis {
           as _i5.Future<void>);
 
   @override
+  _i5.Future<void> setImageStreamAnalyzer(_i2.ImageStreamAnalyzer? analyzer) =>
+      (super.noSuchMethod(
+            Invocation.method(#setImageStreamAnalyzer, [analyzer]),
+            returnValue: _i5.Future<void>.value(),
+            returnValueForMissingStub: _i5.Future<void>.value(),
+          )
+          as _i5.Future<void>);
+
+  @override
   _i5.Future<void> clearAnalyzer() =>
       (super.noSuchMethod(
             Invocation.method(#clearAnalyzer, []),

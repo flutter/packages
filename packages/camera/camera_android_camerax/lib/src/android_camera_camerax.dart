@@ -170,6 +170,12 @@ class AndroidCameraCameraX extends CameraPlatform {
   /// frames.
   ImageAnalysis? imageAnalysis;
 
+  /// Receives extracted frame data for the active image stream.
+  ///
+  /// Held by the plugin while streaming so it stays alive until
+  /// [_onFrameStreamCancel] or [dispose] clears the analyzer.
+  ImageStreamAnalyzer? _imageStreamAnalyzer;
+
   /// The [CameraSelector] used to configure the [processCameraProvider] to use
   /// the desired camera.
   @visibleForTesting
@@ -579,6 +585,7 @@ class AndroidCameraCameraX extends CameraPlatform {
     await preview?.releaseSurfaceProvider();
     await liveCameraState?.removeObservers();
     await processCameraProvider?.unbindAll();
+    _imageStreamAnalyzer = null;
     await imageAnalysis?.clearAnalyzer();
     await deviceOrientationManager.stopListeningForDeviceOrientationChange();
 
@@ -1498,6 +1505,7 @@ class AndroidCameraCameraX extends CameraPlatform {
 
   /// Configures the [imageAnalysis] instance for image streaming.
   Future<void> _configureImageAnalysis(int cameraId) async {
+    final StreamController<CameraImageData>? streamController = cameraImageDataStreamController;
     await _bindUseCaseToLifecycle(imageAnalysis!, cameraId);
 
     // Set target rotation to default CameraX rotation only if capture
@@ -1508,75 +1516,66 @@ class AndroidCameraCameraX extends CameraPlatform {
       );
     }
 
-    // Create and set Analyzer that can read image data for image streaming.
-    final weakThis = WeakReference<AndroidCameraCameraX>(this);
-    Future<void> analyze(ImageProxy imageProxy) async {
-      final List<PlaneProxy> planes = await imageProxy.getPlanes();
-      final cameraImagePlanes = <CameraImagePlane>[];
-
-      // Determine image planes.
-      if (_imageAnalysisOutputImageFormat == imageAnalysisOutputImageFormatNv21) {
-        // Convert three generically YUV_420_888 formatted image planes into one singular
-        // NV21 formatted image plane if NV21 was requested for image streaming. The conversion
-        // should be null safe.
-        final Uint8List bytes = await ImageProxyUtils.getNv21Buffer(
-          imageProxy.width,
-          imageProxy.height,
-          planes,
-        );
-
-        cameraImagePlanes.add(
-          CameraImagePlane(
-            bytes: bytes,
-            bytesPerRow: imageProxy.width,
-            // NV21 has 1.5 bytes per pixel (Y plane has width * height; VU plane has width * height / 2),
-            // but this is rounded up because an int is expected. camera_android reports the same.
-            bytesPerPixel: 1,
-          ),
-        );
-      } else {
-        for (final plane in planes) {
-          cameraImagePlanes.add(
-            CameraImagePlane(
-              bytes: plane.buffer,
-              bytesPerRow: plane.rowStride,
-              bytesPerPixel: plane.pixelStride,
-            ),
-          );
-        }
-      }
-
-      // Determine image format.
-      CameraImageFormat? cameraImageFormat;
-
-      if (_imageAnalysisOutputImageFormat == imageAnalysisOutputImageFormatNv21) {
-        // Manually override ImageFormat to NV21 if set for image streaming as CameraX
-        // still reports YUV_420_888 if the underlying format is NV21.
-        cameraImageFormat = const CameraImageFormat(
-          ImageFormatGroup.nv21,
-          raw: imageProxyFormatNv21,
-        );
-      } else {
-        final int imageRawFormat = imageProxy.format;
-        cameraImageFormat = CameraImageFormat(
-          _imageFormatGroupFromPlatformData(imageRawFormat),
-          raw: imageRawFormat,
-        );
-      }
-
-      // Send out CameraImageData.
-      final cameraImageData = CameraImageData(
-        format: cameraImageFormat,
-        planes: cameraImagePlanes,
-        height: imageProxy.height,
-        width: imageProxy.width,
-      );
-
-      weakThis.target!.cameraImageDataStreamController!.add(cameraImageData);
-      await imageProxy.close();
+    if (streamController == null ||
+        !streamController.hasListener ||
+        streamController.isClosed ||
+        !identical(streamController, cameraImageDataStreamController)) {
+      return;
     }
 
-    await imageAnalysis!.setAnalyzer(Analyzer(analyze: (_, ImageProxy image) => analyze(image)));
+    // Create and set ImageStreamAnalyzer that extracts frame data and closes
+    // each ImageProxy on a background thread before notifying Dart.
+    final weakThis = WeakReference<AndroidCameraCameraX>(this);
+    final convertToNv21 = _imageAnalysisOutputImageFormat == imageAnalysisOutputImageFormatNv21;
+
+    void onFrame(
+      ImageStreamAnalyzer analyzer,
+      int width,
+      int height,
+      int format,
+      List<Uint8List> planeBuffers,
+      List<int> planeRowStrides,
+      List<int> planePixelStrides,
+    ) {
+      final AndroidCameraCameraX? self = weakThis.target;
+      final StreamController<CameraImageData>? activeStreamController =
+          self?.cameraImageDataStreamController;
+      if (self == null ||
+          !identical(analyzer, self._imageStreamAnalyzer) ||
+          activeStreamController == null ||
+          !activeStreamController.hasListener ||
+          activeStreamController.isClosed) {
+        return;
+      }
+
+      final cameraImagePlanes = <CameraImagePlane>[
+        for (var i = 0; i < planeBuffers.length; i++)
+          CameraImagePlane(
+            bytes: planeBuffers[i],
+            bytesPerRow: planeRowStrides[i],
+            bytesPerPixel: planePixelStrides[i],
+          ),
+      ];
+
+      // Manually override ImageFormat to NV21 if set for image streaming as CameraX
+      // still reports YUV_420_888 if the underlying format is NV21.
+      final cameraImageFormat = convertToNv21
+          ? const CameraImageFormat(ImageFormatGroup.nv21, raw: imageProxyFormatNv21)
+          : CameraImageFormat(_imageFormatGroupFromPlatformData(format), raw: format);
+
+      activeStreamController.add(
+        CameraImageData(
+          format: cameraImageFormat,
+          planes: cameraImagePlanes,
+          height: height,
+          width: width,
+        ),
+      );
+    }
+
+    final analyzer = ImageStreamAnalyzer(convertToNv21: convertToNv21, onFrame: onFrame);
+    _imageStreamAnalyzer = analyzer;
+    await imageAnalysis!.setImageStreamAnalyzer(analyzer);
   }
 
   /// Unbinds [useCase] from camera lifecycle controlled by the
@@ -1598,6 +1597,7 @@ class AndroidCameraCameraX extends CameraPlatform {
   /// Removes the previously set analyzer on the [imageAnalysis] instance, since
   /// image information should no longer be streamed.
   FutureOr<void> _onFrameStreamCancel() async {
+    _imageStreamAnalyzer = null;
     await imageAnalysis!.clearAnalyzer();
   }
 

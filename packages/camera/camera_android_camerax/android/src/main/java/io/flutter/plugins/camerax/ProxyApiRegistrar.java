@@ -62,6 +62,9 @@ public class ProxyApiRegistrar extends CameraXLibraryPigeonProxyApiRegistrar {
   // PreviewProxyApi maintains a state to track SurfaceProducers provided by the Flutter engine.
   @Nullable private PreviewProxyApi previewProxyApi;
 
+  // ImageAnalysisProxyApi maintains background ExecutorServices used for image streaming.
+  @Nullable private ImageAnalysisProxyApi imageAnalysisProxyApi;
+
   public ProxyApiRegistrar(
       @NonNull BinaryMessenger binaryMessenger,
       @NonNull Context context,
@@ -337,13 +340,28 @@ public class ProxyApiRegistrar extends CameraXLibraryPigeonProxyApiRegistrar {
   @NonNull
   @Override
   public PigeonApiImageAnalysis getPigeonApiImageAnalysis() {
-    return new ImageAnalysisProxyApi(this);
+    if (imageAnalysisProxyApi == null) {
+      imageAnalysisProxyApi = new ImageAnalysisProxyApi(this);
+    }
+    return imageAnalysisProxyApi;
+  }
+
+  void releaseResources() {
+    if (imageAnalysisProxyApi != null) {
+      imageAnalysisProxyApi.shutdownAllExecutors();
+    }
   }
 
   @NonNull
   @Override
   public PigeonApiAnalyzer getPigeonApiAnalyzer() {
     return new AnalyzerProxyApi(this);
+  }
+
+  @NonNull
+  @Override
+  public PigeonApiImageStreamAnalyzer getPigeonApiImageStreamAnalyzer() {
+    return new ImageStreamAnalyzerProxyApi(this);
   }
 
   @NonNull

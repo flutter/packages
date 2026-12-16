@@ -214,4 +214,24 @@ public class CameraAndroidCameraxPluginTest {
     assertNull(plugin.proxyApiRegistrar.getActivity());
     assertNull(plugin.proxyApiRegistrar.getLifecycleOwner());
   }
+
+  @Test
+  public void onDetachedFromEngine_releasesRegistrarResourcesAndClearsRegistrar() {
+    when(flutterPluginBinding.getBinaryMessenger()).thenReturn(mock(BinaryMessenger.class));
+    when(flutterPluginBinding.getApplicationContext()).thenReturn(mock(Context.class));
+    when(flutterPluginBinding.getTextureRegistry()).thenReturn(mock(TextureRegistry.class));
+
+    final CameraAndroidCameraxPlugin plugin = new CameraAndroidCameraxPlugin();
+    plugin.onAttachedToEngine(flutterPluginBinding);
+    assertNotNull(plugin.proxyApiRegistrar);
+    final ProxyApiRegistrar registrarSpy = org.mockito.Mockito.spy(plugin.proxyApiRegistrar);
+    plugin.proxyApiRegistrar = registrarSpy;
+
+    plugin.onDetachedFromEngine(flutterPluginBinding);
+
+    org.mockito.Mockito.verify(registrarSpy).setIgnoreCallsToDart(true);
+    org.mockito.Mockito.verify(registrarSpy).tearDown();
+    org.mockito.Mockito.verify(registrarSpy).releaseResources();
+    assertNull(plugin.proxyApiRegistrar);
+  }
 }
