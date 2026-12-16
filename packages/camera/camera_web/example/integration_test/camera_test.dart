@@ -305,6 +305,21 @@ void main() {
         expect(highQualityBytes.length, greaterThan(lowQualityBytes.length));
       });
 
+      testWidgets('throws a CameraWebException '
+          'when the video has no dimensions', (WidgetTester tester) async {
+        final camera = Camera(textureId: textureId, cameraService: cameraService)
+          ..videoElement = HTMLVideoElement();
+
+        expect(
+          camera.takePicture,
+          throwsA(
+            isA<CameraWebException>()
+                .having((CameraWebException e) => e.cameraId, 'cameraId', textureId)
+                .having((CameraWebException e) => e.code, 'code', CameraErrorCode.unknown),
+          ),
+        );
+      });
+
       group('enables the torch mode '
           'when taking a picture', () {
         late MockMediaStreamTrack mockVideoTrack;
