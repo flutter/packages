@@ -1,3 +1,0 @@
-changelog: |
-  - Adds a 24 pixel default top padding to the `actions` of a Material 3 `AlertDialog` that has no `icon`, `title`, or `content`, so the actions are no longer flush with the top edge of the dialog.
-version: patch

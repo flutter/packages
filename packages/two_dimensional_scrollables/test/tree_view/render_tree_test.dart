@@ -618,6 +618,8 @@ void main() {
         final verticalController = ScrollController();
         addTearDown(verticalController.dispose);
         final treeView = TreeView<String>(
+          // Pin scrollCacheExtent so assertions do not depend on the framework default.
+          scrollCacheExtent: const ScrollCacheExtent.pixels(250.0),
           treeRowBuilder: (_) => const TreeRow(extent: FixedTreeRowExtent(400)),
           tree: treeNodes,
           verticalDetails: ScrollableDetails.vertical(controller: verticalController),

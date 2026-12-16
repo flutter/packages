@@ -85,8 +85,8 @@ void main() {
             data: const MediaQueryData(),
             child: CustomScrollView(
               // TODO(LouiseHsu): Remove once the minimum Flutter SDK includes the new
-              // default scroll cache extent (https://github.com/flutter/flutter/pull/195722).
-              scrollCacheExtent: const ScrollCacheExtent.viewport(0.8),
+              // default scroll cache extent (https://github.com/flutter/flutter/pull/193540).
+              scrollCacheExtent: const ScrollCacheExtent.viewport(1.0),
               slivers: <Widget>[
                 const SliverAppBar(
                   title: Text('Hello'),
@@ -166,6 +166,11 @@ void main() {
                       textDirection: TextDirection.ltr,
                       flags: <SemanticsFlag>[SemanticsFlag.isHidden],
                     ),
+                    TestSemantics(
+                      label: 'Tile 9',
+                      textDirection: TextDirection.ltr,
+                      flags: <SemanticsFlag>[SemanticsFlag.isHidden],
+                    ),
                   ],
                 ),
               ],
@@ -207,6 +212,11 @@ void main() {
                   flags: <SemanticsFlag>[SemanticsFlag.hasImplicitScrolling],
                   scrollIndex: 11,
                   children: <TestSemantics>[
+                    TestSemantics(
+                      label: 'Tile 4',
+                      textDirection: TextDirection.ltr,
+                      flags: <SemanticsFlag>[SemanticsFlag.isHidden],
+                    ),
                     TestSemantics(
                       label: 'Tile 5',
                       textDirection: TextDirection.ltr,
@@ -265,6 +275,11 @@ void main() {
                     ),
                     TestSemantics(
                       label: 'Tile 21',
+                      textDirection: TextDirection.ltr,
+                      flags: <SemanticsFlag>[SemanticsFlag.isHidden],
+                    ),
+                    TestSemantics(
+                      label: 'Tile 22',
                       textDirection: TextDirection.ltr,
                       flags: <SemanticsFlag>[SemanticsFlag.isHidden],
                     ),
