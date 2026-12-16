@@ -2357,7 +2357,8 @@ struct NativeInteropSealedClassWithFields: NativeInteropSealedClass, Hashable,
       aNullableInt: NativeInteropTestsPigeonInternal.isNullish(pigeonVar_Class!.aNullableInt)
         ? nil : NSNumber(value: pigeonVar_Class!.aNullableInt!),
       anEnum: pigeonVar_Class!.anEnum,
-      aClass: NativeInteropAllNullableTypesWithoutRecursionBridge.fromSwift(pigeonVar_Class!.aClass),
+      aClass: NativeInteropAllNullableTypesWithoutRecursionBridge.fromSwift(
+        pigeonVar_Class!.aClass),
     )
   }
   func toSwift() -> NativeInteropSealedClassWithFields {
@@ -13640,7 +13641,7 @@ protocol NativeInteropStreamHostApi: AnyObject {
         }
       )
       try pigeonTrackStream(cancelHandle)
-      sink.attachOnClosed { cancelHandle.markFinished() }
+      sink.attachOnClosed { [weak cancelHandle] in cancelHandle?.markFinished() }
       let cancelCallback = activeApi.streamViaCallback(
         prefix: prefixArg as String, count: countArg, sink: sink)
       sink.attachCancel(cancelCallback)

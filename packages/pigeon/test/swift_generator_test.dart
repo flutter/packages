@@ -2885,6 +2885,10 @@ void main() {
       expect(code, contains('pigeonOnData: @escaping (Int64) -> Void'));
       expect(code, contains('pigeonOnData: @escaping (String?) -> Void'));
       expect(code, contains('"unregistered-instance"'));
+      expect(
+        code,
+        contains('sink.attachOnClosed { [weak cancelHandle] in cancelHandle?.markFinished() }'),
+      );
       expect(code, isNot(contains('handleRef')));
       expect(code, isNot(contains('FlutterBasicMessageChannel')));
     });

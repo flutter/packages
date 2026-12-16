@@ -3039,7 +3039,9 @@ if (wrapped == nil) {
               });
             });
             indent.writeln('try pigeonTrackStream(cancelHandle)');
-            indent.writeln('sink.attachOnClosed { cancelHandle.markFinished() }');
+            indent.writeln(
+              'sink.attachOnClosed { [weak cancelHandle] in cancelHandle?.markFinished() }',
+            );
             final callArgs = arguments.isEmpty ? 'sink: sink' : '$arguments, sink: sink';
             indent.writeln('let cancelCallback = activeApi.${components.name}($callArgs)');
             indent.writeln('sink.attachCancel(cancelCallback)');
