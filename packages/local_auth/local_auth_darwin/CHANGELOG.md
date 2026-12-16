@@ -1,3 +1,11 @@
+## 3.0.0
+
+* **BREAKING CHANGE:** Removes the deprecated, unused `cancelButton` fields in
+  `IOSAuthMessages` and `MacOSAuthMessages`, as well as the deprecated
+  `iOSCancelButton` and `macOSCancelButton` getters.
+* Fixes `IOSAuthMessages.hashCode` and `MacOSAuthMessages.hashCode` to be
+  consistent with `operator ==`.
+
 ## 2.2.0
 
 * Removes `package:intl` dependency. The deprecated, unused `iOSCancelButton`

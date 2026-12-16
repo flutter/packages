@@ -76,13 +76,72 @@ void main() {
     });
   });
 
+  group('IOSAuthMessages', () {
+    test('args is empty by default', () {
+      expect(const IOSAuthMessages().args, isEmpty);
+    });
+
+    test('args includes localizedFallbackTitle when provided', () {
+      const messages = IOSAuthMessages(localizedFallbackTitle: 'Fallback');
+      expect(messages.args, <String, String>{'localizedFallbackTitle': 'Fallback'});
+    });
+
+    test('equality', () {
+      String nonConst(String value) => String.fromCharCodes(value.codeUnits);
+      final a = IOSAuthMessages(localizedFallbackTitle: nonConst('Fallback'));
+      final b = IOSAuthMessages(localizedFallbackTitle: nonConst('Fallback'));
+      expect(const IOSAuthMessages(), equals(const IOSAuthMessages()));
+      expect(a, equals(b));
+      expect(a.hashCode, equals(b.hashCode));
+      expect(
+        const IOSAuthMessages(localizedFallbackTitle: 'A'),
+        isNot(equals(const IOSAuthMessages())),
+      );
+      expect(
+        const IOSAuthMessages(localizedFallbackTitle: 'A'),
+        isNot(equals(const IOSAuthMessages(localizedFallbackTitle: 'B'))),
+      );
+      expect(
+        const IOSAuthMessages(localizedFallbackTitle: 'A'),
+        isNot(equals(const MacOSAuthMessages(localizedFallbackTitle: 'A'))),
+      );
+    });
+  });
+
+  group('MacOSAuthMessages', () {
+    test('args is empty by default', () {
+      expect(const MacOSAuthMessages().args, isEmpty);
+    });
+
+    test('args includes localizedFallbackTitle when provided', () {
+      const messages = MacOSAuthMessages(localizedFallbackTitle: 'Fallback');
+      expect(messages.args, <String, String>{'localizedFallbackTitle': 'Fallback'});
+    });
+
+    test('equality', () {
+      String nonConst(String value) => String.fromCharCodes(value.codeUnits);
+      final a = MacOSAuthMessages(localizedFallbackTitle: nonConst('Fallback'));
+      final b = MacOSAuthMessages(localizedFallbackTitle: nonConst('Fallback'));
+      expect(const MacOSAuthMessages(), equals(const MacOSAuthMessages()));
+      expect(a, equals(b));
+      expect(a.hashCode, equals(b.hashCode));
+      expect(
+        const MacOSAuthMessages(localizedFallbackTitle: 'A'),
+        isNot(equals(const MacOSAuthMessages())),
+      );
+      expect(
+        const MacOSAuthMessages(localizedFallbackTitle: 'A'),
+        isNot(equals(const MacOSAuthMessages(localizedFallbackTitle: 'B'))),
+      );
+      expect(
+        const MacOSAuthMessages(localizedFallbackTitle: 'A'),
+        isNot(equals(const IOSAuthMessages(localizedFallbackTitle: 'A'))),
+      );
+    });
+  });
+
   group('authenticate', () {
     group('strings', () {
-      test('deprecated cancelButton getters return English fallback strings', () {
-        expect(iOSCancelButton, 'OK');
-        expect(macOSCancelButton, 'OK');
-      });
-
       test('passes default values when nothing is provided', () async {
         plugin = LocalAuthDarwin(api: api, overrideUseMacOSAuthMessages: false);
 
