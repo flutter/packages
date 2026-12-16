@@ -74,6 +74,9 @@ base class SecurityScopedDarwinScopedStorageXDirectory extends DarwinScopedStora
   SecurityScopedDarwinScopedStorageXDirectoryExtension? get extension => this;
 
   @override
+  String toFilePath() => _directory.path;
+
+  @override
   Future<bool> exists() async => _directory.existsSync();
 
   @override
@@ -96,14 +99,12 @@ base class SecurityScopedDarwinScopedStorageXDirectory extends DarwinScopedStora
 
   @override
   Future<bool> canRead() async {
-    return NSFileManager.getDefaultManager().isReadableFileAtPath(
-      NSString(Uri.parse(params.uri).toFilePath()),
-    );
+    return NSFileManager.getDefaultManager().isReadableFileAtPath(toFilePath().toNSString());
   }
 
   @override
   Future<bool> startAccessingSecurityScopedResource() async {
-    final NSURL? url = NSURL.URLWithString(NSString(params.uri));
+    final NSURL? url = NSURL.URLWithString(params.uri.toNSString());
     if (url == null) {
       return false;
     }
@@ -112,7 +113,7 @@ base class SecurityScopedDarwinScopedStorageXDirectory extends DarwinScopedStora
 
   @override
   Future<void> stopAccessingSecurityScopedResource() async {
-    final NSURL? url = NSURL.URLWithString(NSString(params.uri));
+    final NSURL? url = NSURL.URLWithString(params.uri.toNSString());
     url?.stopAccessingSecurityScopedResource();
   }
 
