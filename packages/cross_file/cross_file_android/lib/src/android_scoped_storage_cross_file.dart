@@ -219,16 +219,15 @@ class _AndroidStreamConsumer implements StreamConsumer<List<int>> {
   Future<void> addStream(Stream<List<int>> stream) async {
     final android.OutputStream outputStream = await outputStreamFuture;
 
-    await for (final List<int> data in stream) {
-      try {
+    try {
+      await for (final List<int> data in stream) {
         await outputStream.write(data is Uint8List ? data : Uint8List.fromList(data));
-      } catch (exception) {
-        await outputStream.close();
-        rethrow;
+        await outputStream.flush();
       }
+    } catch (exception) {
+      await outputStream.close();
+      rethrow;
     }
-
-    await outputStream.flush();
   }
 
   @override

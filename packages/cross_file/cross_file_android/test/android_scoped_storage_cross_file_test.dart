@@ -524,6 +524,63 @@ void main() {
       final StreamSink<Uint8List> sink = file.openWrite(const PlatformOpenWriteParams());
       await expectLater(sink.close(), throwsA(isA<NullOutputStreamException>()));
     });
+
+    test('openWrite closes OutputStream when flush throws', () async {
+      const uri = 'uri';
+      final mockDocumentFile = MockDocumentFile();
+      android.PigeonOverrides.documentFile_fromSingleUri = ({required String singleUri}) {
+        return mockDocumentFile;
+      };
+
+      final mockOutputStream = MockOutputStream();
+      when(mockOutputStream.write(any)).thenAnswer((_) async {});
+      when(mockOutputStream.flush()).thenThrow(Exception('Flush failed'));
+      when(mockOutputStream.close()).thenAnswer((_) async {});
+      final mockContentResolver = MockContentResolver();
+      when(
+        mockContentResolver.openOutputStreamWithMode(uri, 'wt'),
+      ).thenAnswer((_) async => mockOutputStream);
+      android.PigeonOverrides.contentResolver_instance = mockContentResolver;
+
+      final file = AndroidScopedStorageXFile(
+        const PlatformScopedStorageXFileCreationParams(uri: uri),
+      );
+
+      final StreamSink<Uint8List> sink = file.openWrite(const PlatformOpenWriteParams());
+      sink.add(Uint8List.fromList(<int>[1, 2, 3]));
+      await expectLater(sink.close(), throwsException);
+
+      verify(mockOutputStream.close()).called(1);
+    });
+
+    test('openWrite closes OutputStream when addError is called', () async {
+      const uri = 'uri';
+      final mockDocumentFile = MockDocumentFile();
+      android.PigeonOverrides.documentFile_fromSingleUri = ({required String singleUri}) {
+        return mockDocumentFile;
+      };
+
+      final mockOutputStream = MockOutputStream();
+      when(mockOutputStream.write(any)).thenAnswer((_) async {});
+      when(mockOutputStream.flush()).thenAnswer((_) async {});
+      when(mockOutputStream.close()).thenAnswer((_) async {});
+      final mockContentResolver = MockContentResolver();
+      when(
+        mockContentResolver.openOutputStreamWithMode(uri, 'wt'),
+      ).thenAnswer((_) async => mockOutputStream);
+      android.PigeonOverrides.contentResolver_instance = mockContentResolver;
+
+      final file = AndroidScopedStorageXFile(
+        const PlatformScopedStorageXFileCreationParams(uri: uri),
+      );
+
+      final StreamSink<Uint8List> sink = file.openWrite(const PlatformOpenWriteParams());
+      sink.add(Uint8List.fromList(<int>[1, 2, 3]));
+      sink.addError(Exception('Upstream error'));
+      await expectLater(sink.close(), throwsException);
+
+      verify(mockOutputStream.close()).called(1);
+    });
   });
 }
 
