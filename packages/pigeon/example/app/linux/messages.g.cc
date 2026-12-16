@@ -61,6 +61,20 @@ static gboolean G_GNUC_UNUSED flpigeon_deep_equals(FlValue* a, FlValue* b) {
       return fl_value_get_length(a) == fl_value_get_length(b) &&
              memcmp(fl_value_get_int64_list(a), fl_value_get_int64_list(b),
                     fl_value_get_length(a) * sizeof(int64_t)) == 0;
+    case FL_VALUE_TYPE_FLOAT32_LIST: {
+      size_t len = fl_value_get_length(a);
+      if (len != fl_value_get_length(b)) {
+        return FALSE;
+      }
+      const float* a_data = fl_value_get_float32_list(a);
+      const float* b_data = fl_value_get_float32_list(b);
+      for (size_t i = 0; i < len; i++) {
+        if (!flpigeon_equals_double(a_data[i], b_data[i])) {
+          return FALSE;
+        }
+      }
+      return TRUE;
+    }
     case FL_VALUE_TYPE_FLOAT_LIST: {
       size_t len = fl_value_get_length(a);
       if (len != fl_value_get_length(b)) {
@@ -164,6 +178,15 @@ static guint G_GNUC_UNUSED flpigeon_deep_hash(FlValue* value) {
       }
       return result;
     }
+    case FL_VALUE_TYPE_FLOAT32_LIST: {
+      guint result = 1;
+      size_t len = fl_value_get_length(value);
+      const float* data = fl_value_get_float32_list(value);
+      for (size_t i = 0; i < len; i++) {
+        result = result * 31 + flpigeon_hash_double(data[i]);
+      }
+      return result;
+    }
     case FL_VALUE_TYPE_FLOAT_LIST: {
       guint result = 1;
       size_t len = fl_value_get_length(value);
@@ -246,6 +269,19 @@ static gchar* G_GNUC_UNUSED flpigeon_to_string(FlValue* value) {
           g_string_append(str, ", ");
         }
         g_string_append_printf(str, "%" G_GINT64_FORMAT, data[i]);
+      }
+      g_string_append(str, "]");
+      return g_string_free(str, FALSE);
+    }
+    case FL_VALUE_TYPE_FLOAT32_LIST: {
+      GString* str = g_string_new("[");
+      size_t len = fl_value_get_length(value);
+      const float* data = fl_value_get_float32_list(value);
+      for (size_t i = 0; i < len; i++) {
+        if (i > 0) {
+          g_string_append(str, ", ");
+        }
+        g_string_append_printf(str, "%g", data[i]);
       }
       g_string_append(str, "]");
       return g_string_free(str, FALSE);

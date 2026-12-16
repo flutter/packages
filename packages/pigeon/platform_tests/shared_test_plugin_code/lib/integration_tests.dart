@@ -489,6 +489,16 @@ void runPigeonIntegrationTests(TargetGenerator targetGenerator) {
       expect(receivedClass, genericAllNullableTypesWithoutRecursion);
     });
 
+    testWidgets('Float32List as generic Objects serialize and deserialize correctly', (
+      WidgetTester _,
+    ) async {
+      final api = HostIntegrationCoreApi();
+
+      final Object sentFloat32List = Float32List.fromList(<double>[1.0, 2.0, 3.0]);
+      final Object receivedFloat32List = await api.echoObject(sentFloat32List);
+      expect(receivedFloat32List, sentFloat32List);
+    });
+
     testWidgets('Float64List as generic Objects serialize and deserialize correctly', (
       WidgetTester _,
     ) async {
