@@ -185,9 +185,6 @@ final class _DefaultScopedStorageXFile extends PlatformScopedStorageXFile {
   Future<void> delete(PlatformFileDeleteParams params) async {
     throw UnsupportedError('This instance does not represent any resource.');
   }
-
-  @override
-  Future<void> dispose() async {}
 }
 
 /// Implementation of [PlatformScopedStorageXDirectory] that represents a
@@ -223,7 +220,4 @@ final class _DefaultScopedStorageXDirectory extends PlatformScopedStorageXDirect
   Future<void> delete(PlatformDirectoryDeleteParams params) async {
     throw UnsupportedError('This instance does not represent any directory.');
   }
-
-  @override
-  Future<void> dispose() async {}
 }

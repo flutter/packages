@@ -106,7 +106,4 @@ abstract base class PlatformScopedStorageXFile extends PlatformXFile {
   Future<bool> canWrite() async {
     throw UnsupportedError('`canWrite` is not implemented on the current platform.');
   }
-
-  /// Release the reference this represents.
-  Future<void> dispose();
 }
