@@ -128,19 +128,12 @@ base class AndroidScopedStorageXFile extends PlatformScopedStorageXFile {
 
   @override
   StreamSink<Uint8List> openWrite(PlatformOpenWriteParams params) {
-    return _IOSinkWrapper(IOSink(_AndroidStreamConsumer(this.params.uri)));
+    return _IOSinkWrapper(IOSink(_AndroidStreamConsumer(_getOutputStream(this.params.uri))));
   }
 
   @override
   Future<void> writeAsString(PlatformWriteAsStringParams params) async {
-    final android.OutputStream? outputStream = await _contentResolver.openOutputStream(
-      this.params.uri,
-      'w',
-    );
-
-    if (outputStream == null) {
-      throw NullOutputStreamException(this.params.uri);
-    }
+    final android.OutputStream outputStream = await _getOutputStream(this.params.uri);
 
     try {
       final List<int> contents = params.encoding.encode(params.contents);
@@ -162,6 +155,28 @@ base class AndroidScopedStorageXFile extends PlatformScopedStorageXFile {
   @override
   Future<void> dispose() async {
     // Reference to the resource does not need to be released.
+  }
+
+  Future<android.OutputStream> _getOutputStream(String uri) async {
+    android.OutputStream? outputStream;
+
+    // Attempt to retrieve output stream using mode `wt` to consistently
+    // truncate the file when writing. Starting with Android 10, mode `w` is not
+    // guaranteed to truncate and depends on the provider.
+    try {
+      outputStream = await _contentResolver.openOutputStreamWithMode(uri, 'wt');
+    } catch (_) {}
+
+    // Opening output stream without setting mode will attempt to handle
+    // truncation regardless of provider. May still not truncate on some older
+    // version of Android. See b/180526528.
+    outputStream ??= await _contentResolver.openOutputStream(uri);
+
+    if (outputStream == null) {
+      throw NullOutputStreamException(uri);
+    }
+
+    return outputStream;
   }
 }
 
@@ -196,23 +211,13 @@ final class NullOutputStreamException implements Exception {
 }
 
 class _AndroidStreamConsumer implements StreamConsumer<List<int>> {
-  _AndroidStreamConsumer(this.uri);
+  _AndroidStreamConsumer(this.outputStreamFuture);
 
-  final String uri;
-
-  late final android.ContentResolver _contentResolver = android.ContentResolver.instance;
-
-  late final Future<android.OutputStream?> outputStreamFuture = _contentResolver.openOutputStream(
-    uri,
-    'w',
-  );
+  final Future<android.OutputStream> outputStreamFuture;
 
   @override
   Future<void> addStream(Stream<List<int>> stream) async {
-    final android.OutputStream? outputStream = await outputStreamFuture;
-    if (outputStream == null) {
-      throw NullOutputStreamException(uri);
-    }
+    final android.OutputStream outputStream = await outputStreamFuture;
 
     await for (final List<int> data in stream) {
       try {
@@ -228,11 +233,7 @@ class _AndroidStreamConsumer implements StreamConsumer<List<int>> {
 
   @override
   Future<void> close() async {
-    final android.OutputStream? outputStream = await outputStreamFuture;
-    if (outputStream == null) {
-      throw NullOutputStreamException(uri);
-    }
-
+    final android.OutputStream outputStream = await outputStreamFuture;
     await outputStream.close();
   }
 }

@@ -9,6 +9,7 @@ import 'dart:typed_data';
 import 'package:cross_file_android/src/android_library.g.dart' as android;
 import 'package:cross_file_android/src/android_scoped_storage_cross_file.dart';
 import 'package:cross_file_platform_interface/cross_file_platform_interface.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
@@ -339,7 +340,7 @@ void main() {
       final mockOutputStream = MockOutputStream();
       final mockContentResolver = MockContentResolver();
       when(
-        mockContentResolver.openOutputStream(uri, 'w'),
+        mockContentResolver.openOutputStreamWithMode(uri, 'wt'),
       ).thenAnswer((_) async => mockOutputStream);
       android.PigeonOverrides.contentResolver_instance = mockContentResolver;
 
@@ -354,6 +355,40 @@ void main() {
       verify(mockOutputStream.close()).called(1);
     });
 
+    test(
+      'writeAsString falls back to openOutputStream when openInputStreamWithMode fails',
+      () async {
+        const testString = 'Hello, World!';
+        final Uint8List testBytes = utf8.encode(testString);
+
+        final mockDocumentFile = MockDocumentFile();
+
+        const uri = 'uri';
+        android.PigeonOverrides.documentFile_fromSingleUri = ({required String singleUri}) {
+          expect(singleUri, uri);
+          return mockDocumentFile;
+        };
+
+        final mockOutputStream = MockOutputStream();
+        final mockContentResolver = MockContentResolver();
+        when(
+          mockContentResolver.openOutputStreamWithMode(uri, 'wt'),
+        ).thenThrow(PlatformException(code: 'AndroidException'));
+        when(mockContentResolver.openOutputStream(uri)).thenAnswer((_) async => mockOutputStream);
+        android.PigeonOverrides.contentResolver_instance = mockContentResolver;
+
+        final file = AndroidScopedStorageXFile(
+          const PlatformScopedStorageXFileCreationParams(uri: uri),
+        );
+
+        await file.writeAsString(const PlatformWriteAsStringParams(testString));
+
+        verify(mockOutputStream.write(argThat(equals(testBytes)))).called(1);
+        verify(mockOutputStream.flush()).called(1);
+        verify(mockOutputStream.close()).called(1);
+      },
+    );
+
     test('writeAsString does not leak OutputStream when encoding throws', () async {
       const uri = 'uri';
       final mockDocumentFile = MockDocumentFile();
@@ -364,7 +399,7 @@ void main() {
       final mockOutputStream = MockOutputStream();
       final mockContentResolver = MockContentResolver();
       when(
-        mockContentResolver.openOutputStream(uri, 'w'),
+        mockContentResolver.openOutputStreamWithMode(uri, 'wt'),
       ).thenAnswer((_) async => mockOutputStream);
       android.PigeonOverrides.contentResolver_instance = mockContentResolver;
 
@@ -398,8 +433,41 @@ void main() {
       final mockOutputStream = MockOutputStream();
       final mockContentResolver = MockContentResolver();
       when(
-        mockContentResolver.openOutputStream(uri, 'w'),
+        mockContentResolver.openOutputStreamWithMode(uri, 'wt'),
       ).thenAnswer((_) async => mockOutputStream);
+      android.PigeonOverrides.contentResolver_instance = mockContentResolver;
+
+      final file = AndroidScopedStorageXFile(
+        const PlatformScopedStorageXFileCreationParams(uri: uri),
+      );
+
+      final StreamSink<Uint8List> sink = file.openWrite(const PlatformOpenWriteParams());
+      sink.add(testBytes);
+      await sink.close();
+
+      verify(mockOutputStream.write(argThat(equals(testBytes)))).called(1);
+      verify(mockOutputStream.flush()).called(1);
+      verify(mockOutputStream.close()).called(1);
+    });
+
+    test('openWrite falls back to openOutputStream when openInputStreamWithMode fails', () async {
+      const testString = 'Hello, World!';
+      final Uint8List testBytes = utf8.encode(testString);
+
+      final mockDocumentFile = MockDocumentFile();
+
+      const uri = 'uri';
+      android.PigeonOverrides.documentFile_fromSingleUri = ({required String singleUri}) {
+        expect(singleUri, uri);
+        return mockDocumentFile;
+      };
+
+      final mockOutputStream = MockOutputStream();
+      final mockContentResolver = MockContentResolver();
+      when(
+        mockContentResolver.openOutputStreamWithMode(uri, 'wt'),
+      ).thenThrow(PlatformException(code: 'AndroidException'));
+      when(mockContentResolver.openOutputStream(uri)).thenAnswer((_) async => mockOutputStream);
       android.PigeonOverrides.contentResolver_instance = mockContentResolver;
 
       final file = AndroidScopedStorageXFile(
@@ -426,7 +494,7 @@ void main() {
       when(mockOutputStream.write(any)).thenThrow(Exception('Disk full'));
       final mockContentResolver = MockContentResolver();
       when(
-        mockContentResolver.openOutputStream(uri, 'w'),
+        mockContentResolver.openOutputStreamWithMode(uri, 'wt'),
       ).thenAnswer((_) async => mockOutputStream);
       android.PigeonOverrides.contentResolver_instance = mockContentResolver;
 
@@ -449,7 +517,8 @@ void main() {
       };
 
       final mockContentResolver = MockContentResolver();
-      when(mockContentResolver.openOutputStream(uri, 'w')).thenAnswer((_) async => null);
+      when(mockContentResolver.openOutputStreamWithMode(uri, 'wt')).thenAnswer((_) async => null);
+      when(mockContentResolver.openOutputStream(uri)).thenAnswer((_) async => null);
       android.PigeonOverrides.contentResolver_instance = mockContentResolver;
 
       final file = AndroidScopedStorageXFile(

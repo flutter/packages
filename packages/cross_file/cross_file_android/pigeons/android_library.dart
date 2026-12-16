@@ -87,8 +87,13 @@ abstract class ContentResolver {
   /// Open a stream on to the content associated with a content URI.
   InputStream? openInputStream(String uri);
 
+  /// Opens an OutputStream on the given URI in write mode ("w"), truncating
+  /// existing content when the returned descriptor refers to a whole regular
+  /// file opened for writing at offset 0.
+  OutputStream? openOutputStream(String uri);
+
   /// Open a stream on to the content associated with a content URI.
-  OutputStream? openOutputStream(String uri, String mode);
+  OutputStream? openOutputStreamWithMode(String uri, String mode);
 }
 
 /// This abstract class is the superclass of all classes representing an input
