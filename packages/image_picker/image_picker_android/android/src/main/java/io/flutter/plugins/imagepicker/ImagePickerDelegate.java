@@ -612,6 +612,11 @@ public class ImagePickerDelegate
 
   @SuppressWarnings("QueryPermissionsNeeded")
   private void grantUriPermissions(Intent intent, Uri imageUri) {
+    // Grant access to whichever activity handles the intent. Android used to add these flags to
+    // capture intents itself, and stops doing so for apps that target Android 18:
+    // https://developer.android.com/about/versions/18/behavior-changes-all#restrict-implicit-uri-grants
+    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+
     PackageManager packageManager = activity.getPackageManager();
     List<ResolveInfo> compatibleActivities;
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
