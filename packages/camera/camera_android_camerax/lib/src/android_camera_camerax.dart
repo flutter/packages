@@ -1291,8 +1291,8 @@ class AndroidCameraCameraX extends CameraPlatform {
   /// Starts a video recording and/or streaming session.
   ///
   /// Please see [VideoCaptureOptions] for documentation on the
-  /// configuration options. Currently streamOptions are unsupported due to
-  /// limitations of the platform interface.
+  /// configuration options. `streamOptions` is ignored, since
+  /// [CameraImageStreamOptions] does not currently define any options.
   @override
   Future<void> startVideoCapturing(VideoCaptureOptions options) async {
     if (recording != null) {
