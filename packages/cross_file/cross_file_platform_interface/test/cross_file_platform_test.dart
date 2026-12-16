@@ -239,11 +239,20 @@ void main() {
         },
       );
     });
+
+    group('PlatformXEntity', () {
+      test('dispose does nothing by default', () async {
+        final entity = TestXEntity(const PlatformXFileCreationParams(uri: 'uri'));
+
+        await expectLater(entity.dispose(), completes);
+      });
+    });
   });
 }
 
 final class TestCrossFilePlatform extends CrossFilePlatform {}
 
+<<<<<<< HEAD
 final class TestFileSystemXFile extends PlatformFileSystemXFile {
   TestFileSystemXFile(super.params) : super.implementation();
 
@@ -300,4 +309,11 @@ final class TestFileSystemXDirectory extends PlatformFileSystemXDirectory {
   Stream<PlatformXEntity> list(PlatformListParams params) {
     throw UnimplementedError();
   }
+=======
+final class TestXEntity extends PlatformXEntity {
+  TestXEntity(super.params);
+
+  @override
+  Future<bool> exists() => throw UnimplementedError();
+>>>>>>> ffb9f3b6a217b83eb1df692d193759aad455123b
 }
