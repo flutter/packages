@@ -3466,6 +3466,48 @@ final class NativeInteropStreamHostApiImpl: NativeInteropStreamHostApi, @uncheck
     }
   }
 
+  func streamDoubles() -> AsyncThrowingStream<Double, Error> {
+    AsyncThrowingStream { continuation in
+      continuation.yield(1.5)
+      continuation.yield(-2.25)
+      continuation.finish()
+    }
+  }
+
+  func streamBools() -> AsyncThrowingStream<Bool, Error> {
+    AsyncThrowingStream { continuation in
+      continuation.yield(true)
+      continuation.yield(false)
+      continuation.finish()
+    }
+  }
+
+  func streamNullableStrings() -> AsyncThrowingStream<String?, Error> {
+    AsyncThrowingStream { continuation in
+      continuation.yield("alpha")
+      continuation.yield(nil)
+      continuation.yield("beta")
+      continuation.finish()
+    }
+  }
+
+  func streamBytes() -> AsyncThrowingStream<[UInt8], Error> {
+    AsyncThrowingStream { continuation in
+      continuation.yield([1, 2, 3])
+      continuation.yield([])
+      continuation.finish()
+    }
+  }
+
+  func streamNullableBytes() -> AsyncThrowingStream<[UInt8]?, Error> {
+    AsyncThrowingStream { continuation in
+      continuation.yield([4, 5])
+      continuation.yield(nil)
+      continuation.yield([6])
+      continuation.finish()
+    }
+  }
+
   func streamShapes() -> AsyncThrowingStream<NativeInteropShape, Error> {
     AsyncThrowingStream { continuation in
       continuation.yield(NativeInteropCircle(radius: 3.5))

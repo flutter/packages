@@ -2951,6 +2951,89 @@ void main() {
       expect(code, isNot(contains('BasicMessageChannel')));
     });
 
+    test('generates JNI stream callback interfaces for all direct payload kinds', () {
+      final root = Root(
+        apis: <Api>[
+          AstHostApi(
+            name: 'DirectStreamApi',
+            methods: <Method>[
+              Method(
+                name: 'doubles',
+                location: ApiLocation.host,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration(baseName: 'double', isNullable: false),
+                isStream: true,
+              ),
+              Method(
+                name: 'bools',
+                location: ApiLocation.host,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration(baseName: 'bool', isNullable: false),
+                isStream: true,
+              ),
+              Method(
+                name: 'nullableStrings',
+                location: ApiLocation.host,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration(baseName: 'String', isNullable: true),
+                isStream: true,
+              ),
+              Method(
+                name: 'bytes',
+                location: ApiLocation.host,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration(baseName: 'Uint8List', isNullable: false),
+                isStream: true,
+              ),
+              Method(
+                name: 'nullableBytes',
+                location: ApiLocation.host,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration(baseName: 'Uint8List', isNullable: true),
+                isStream: true,
+              ),
+            ],
+          ),
+        ],
+        classes: <Class>[],
+        enums: <Enum>[],
+      );
+      final sink = StringBuffer();
+      const KotlinGenerator().generate(
+        const InternalKotlinOptions(
+          kotlinOut: 'DirectStreams.g.kt',
+          fileSpecificClassNameComponent: 'DirectStreams',
+          useJni: true,
+        ),
+        root,
+        sink,
+        dartPackageName: DEFAULT_PACKAGE_NAME,
+      );
+      final code = sink.toString();
+      expect(code, contains('interface DirectStreamsPigeonDoubleStreamCallback'));
+      expect(code, contains('fun onData(value: Double)'));
+      expect(code, contains('interface DirectStreamsPigeonBoolStreamCallback'));
+      expect(code, contains('fun onData(value: Boolean)'));
+      expect(code, contains('interface DirectStreamsPigeonStringStreamCallback'));
+      expect(code, contains('fun onData(value: String?)'));
+      expect(code, contains('interface DirectStreamsPigeonBytesStreamCallback'));
+      expect(code, contains('fun onData(value: ByteArray?)'));
+      expect(
+        code,
+        contains('fun doubles(pigeonCallback: DirectStreamsPigeonDoubleStreamCallback)'),
+      );
+      expect(code, contains('fun bools(pigeonCallback: DirectStreamsPigeonBoolStreamCallback)'));
+      expect(
+        code,
+        contains('fun nullableStrings(pigeonCallback: DirectStreamsPigeonStringStreamCallback)'),
+      );
+      expect(code, contains('fun bytes(pigeonCallback: DirectStreamsPigeonBytesStreamCallback)'));
+      expect(
+        code,
+        contains('fun nullableBytes(pigeonCallback: DirectStreamsPigeonBytesStreamCallback)'),
+      );
+    });
+
     test('JNI Flow-only HostApi omits PigeonEventSink and AtomicReference', () {
       final root = Root(
         apis: <Api>[

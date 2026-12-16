@@ -3378,6 +3378,55 @@ SWIFT_CLASS("_TtC11test_plugin31NativeInteropStreamHostApiSetup")
                               (NativeInteropTestsError* _Nonnull)wrappedError
     SWIFT_WARN_UNUSED_RESULT;
 - (NativeInteropTestsPigeonStreamCancelHandle* _Nullable)
+    streamDoublesWithPigeonOnData:(void (^_Nonnull)(double))pigeonOnData
+                    pigeonOnError:
+                        (void (^_Nonnull)(NSString* _Nonnull,
+                                          NSString* _Nullable,
+                                          NSData* _Nullable))pigeonOnError
+                     pigeonOnDone:(void (^_Nonnull)(void))pigeonOnDone
+                     wrappedError:
+                         (NativeInteropTestsError* _Nonnull)wrappedError
+    SWIFT_WARN_UNUSED_RESULT;
+- (NativeInteropTestsPigeonStreamCancelHandle* _Nullable)
+    streamBoolsWithPigeonOnData:(void (^_Nonnull)(BOOL))pigeonOnData
+                  pigeonOnError:
+                      (void (^_Nonnull)(NSString* _Nonnull, NSString* _Nullable,
+                                        NSData* _Nullable))pigeonOnError
+                   pigeonOnDone:(void (^_Nonnull)(void))pigeonOnDone
+                   wrappedError:(NativeInteropTestsError* _Nonnull)wrappedError
+    SWIFT_WARN_UNUSED_RESULT;
+- (NativeInteropTestsPigeonStreamCancelHandle* _Nullable)
+    streamNullableStringsWithPigeonOnData:
+        (void (^_Nonnull)(NSString* _Nullable))pigeonOnData
+                            pigeonOnError:(void (^_Nonnull)(NSString* _Nonnull,
+                                                            NSString* _Nullable,
+                                                            NSData* _Nullable))
+                                              pigeonOnError
+                             pigeonOnDone:(void (^_Nonnull)(void))pigeonOnDone
+                             wrappedError:
+                                 (NativeInteropTestsError* _Nonnull)wrappedError
+    SWIFT_WARN_UNUSED_RESULT;
+- (NativeInteropTestsPigeonStreamCancelHandle* _Nullable)
+    streamBytesWithPigeonOnData:
+        (void (^_Nonnull)(NSData* _Nullable))pigeonOnData
+                  pigeonOnError:
+                      (void (^_Nonnull)(NSString* _Nonnull, NSString* _Nullable,
+                                        NSData* _Nullable))pigeonOnError
+                   pigeonOnDone:(void (^_Nonnull)(void))pigeonOnDone
+                   wrappedError:(NativeInteropTestsError* _Nonnull)wrappedError
+    SWIFT_WARN_UNUSED_RESULT;
+- (NativeInteropTestsPigeonStreamCancelHandle* _Nullable)
+    streamNullableBytesWithPigeonOnData:
+        (void (^_Nonnull)(NSData* _Nullable))pigeonOnData
+                          pigeonOnError:
+                              (void (^_Nonnull)(NSString* _Nonnull,
+                                                NSString* _Nullable,
+                                                NSData* _Nullable))pigeonOnError
+                           pigeonOnDone:(void (^_Nonnull)(void))pigeonOnDone
+                           wrappedError:
+                               (NativeInteropTestsError* _Nonnull)wrappedError
+    SWIFT_WARN_UNUSED_RESULT;
+- (NativeInteropTestsPigeonStreamCancelHandle* _Nullable)
     streamShapesWithPigeonOnData:
         (void (^_Nonnull)(NSData* _Nullable))pigeonOnData
                    pigeonOnError:

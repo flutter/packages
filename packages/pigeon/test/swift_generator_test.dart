@@ -2893,6 +2893,76 @@ void main() {
       expect(code, isNot(contains('FlutterBasicMessageChannel')));
     });
 
+    test('generates FFI AsyncThrowingStream entry points for all direct payload kinds', () {
+      final root = Root(
+        apis: <Api>[
+          AstHostApi(
+            name: 'DirectStreamApi',
+            methods: <Method>[
+              Method(
+                name: 'doubles',
+                location: ApiLocation.host,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration(baseName: 'double', isNullable: false),
+                isStream: true,
+              ),
+              Method(
+                name: 'bools',
+                location: ApiLocation.host,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration(baseName: 'bool', isNullable: false),
+                isStream: true,
+              ),
+              Method(
+                name: 'nullableStrings',
+                location: ApiLocation.host,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration(baseName: 'String', isNullable: true),
+                isStream: true,
+              ),
+              Method(
+                name: 'bytes',
+                location: ApiLocation.host,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration(baseName: 'Uint8List', isNullable: false),
+                isStream: true,
+              ),
+              Method(
+                name: 'nullableBytes',
+                location: ApiLocation.host,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration(baseName: 'Uint8List', isNullable: true),
+                isStream: true,
+              ),
+            ],
+          ),
+        ],
+        classes: <Class>[],
+        enums: <Enum>[],
+      );
+      final sink = StringBuffer();
+      const SwiftGenerator().generate(
+        const InternalSwiftOptions(
+          swiftOut: 'DirectStreams.g.swift',
+          fileSpecificClassNameComponent: 'DirectStreams',
+          useFfi: true,
+        ),
+        root,
+        sink,
+        dartPackageName: DEFAULT_PACKAGE_NAME,
+      );
+      final code = sink.toString();
+      expect(code, contains('pigeonOnData: @escaping (Double) -> Void'));
+      expect(code, contains('pigeonOnData: @escaping (Bool) -> Void'));
+      expect(code, contains('pigeonOnData: @escaping (String?) -> Void'));
+      expect(code, contains('pigeonOnData: @escaping (NSData?) -> Void'));
+      expect(code, contains('encode: { event in DirectStreamsPigeonInteropCodec.data(event) }'));
+      expect(
+        code,
+        contains(r'encode: { event in event.map { DirectStreamsPigeonInteropCodec.data($0) } }'),
+      );
+    });
+
     test('FFI AsyncThrowingStream-only HostApi omits PigeonEventSink', () {
       final root = Root(
         apis: <Api>[

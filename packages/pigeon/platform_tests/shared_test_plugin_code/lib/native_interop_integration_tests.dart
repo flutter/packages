@@ -3431,6 +3431,18 @@ void runPigeonNativeInteropIntegrationTests(TargetGenerator targetGenerator) {
       final NativeInteropStreamHostApiForNativeInterop api =
           NativeInteropStreamHostApiForNativeInterop.getInstance()!;
       expect(await api.streamNullableInts().toList(), <int?>[1, null, 2]);
+      expect(await api.streamDoubles().toList(), <double>[1.5, -2.25]);
+      expect(await api.streamBools().toList(), <bool>[true, false]);
+      expect(await api.streamNullableStrings().toList(), <String?>['alpha', null, 'beta']);
+      expect(await api.streamBytes().toList(), <Uint8List>[
+        Uint8List.fromList(<int>[1, 2, 3]),
+        Uint8List(0),
+      ]);
+      expect(await api.streamNullableBytes().toList(), <Uint8List?>[
+        Uint8List.fromList(<int>[4, 5]),
+        null,
+        Uint8List.fromList(<int>[6]),
+      ]);
       expect(await api.streamShapes().toList(), <NativeInteropShape>[
         NativeInteropCircle(radius: 3.5),
         NativeInteropSquare(side: 4.0, label: 'square'),
@@ -3489,11 +3501,13 @@ void runPigeonNativeInteropIntegrationTests(TargetGenerator targetGenerator) {
     testWidgets('streams and cancels @asyncCallback native interop stream', (WidgetTester _) async {
       final NativeInteropStreamHostApiForNativeInterop api =
           NativeInteropStreamHostApiForNativeInterop.getInstance()!;
+      api.resetCancelledStreamCount();
       expect(await api.streamViaCallback('item', 3).toList(), <String>[
         'item:0',
         'item:1',
         'item:2',
       ]);
+      expect(await waitForCancelledCount(api), 1);
       api.resetCancelledStreamCount();
       expect(await api.streamViaCallback('cut', 200).take(2).toList(), <String>['cut:0', 'cut:1']);
       expect(await waitForCancelledCount(api), greaterThanOrEqualTo(1));

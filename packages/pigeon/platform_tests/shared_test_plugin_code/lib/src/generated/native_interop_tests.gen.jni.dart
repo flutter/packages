@@ -726,6 +726,506 @@ final class $NativeInteropTestsPigeonStreamCallback$Type$
   String get signature => r'Lcom/example/test_plugin/NativeInteropTestsPigeonStreamCallback;';
 }
 
+/// from: `com.example.test_plugin.NativeInteropTestsPigeonDoubleStreamCallback`
+extension type NativeInteropTestsPigeonDoubleStreamCallback._(jni$_.JObject _$this)
+    implements jni$_.JObject {
+  static final _class = jni$_.JClass.forName(
+    r'com/example/test_plugin/NativeInteropTestsPigeonDoubleStreamCallback',
+  );
+
+  /// The type which includes information such as the signature of this class.
+  static const jni$_.JType<NativeInteropTestsPigeonDoubleStreamCallback> type =
+      $NativeInteropTestsPigeonDoubleStreamCallback$Type$();
+
+  /// Maps a specific port to the implemented interface.
+  static final core$_.Map<core$_.int, $NativeInteropTestsPigeonDoubleStreamCallback> _$impls = {};
+  static jni$_.JObjectPtr _$invoke(
+    core$_.int port,
+    jni$_.JObjectPtr descriptor,
+    jni$_.JObjectPtr args,
+  ) {
+    return _$invokeMethod(
+      port,
+      jni$_.MethodInvocation.fromAddresses(0, descriptor.address, args.address),
+    );
+  }
+
+  static final jni$_.Pointer<
+    jni$_.NativeFunction<jni$_.JObjectPtr Function(jni$_.Int64, jni$_.JObjectPtr, jni$_.JObjectPtr)>
+  >
+  _$invokePointer = jni$_.Pointer.fromFunction(_$invoke);
+
+  static jni$_.Pointer<jni$_.Void> _$invokeMethod(core$_.int $p, jni$_.MethodInvocation $i) {
+    try {
+      final $d = $i.methodDescriptor.toDartString(releaseOriginal: true);
+      final $a = $i.args;
+      if ($d == r'onData(D)V') {
+        _$impls[$p]!.onData(($a![0] as jni$_.JDouble).toDartDouble(releaseOriginal: true));
+        return jni$_.nullptr;
+      }
+      if ($d == r'onError(Ljava/lang/String;Ljava/lang/String;[B)V') {
+        _$impls[$p]!.onError(
+          ($a![0] as jni$_.JString),
+          ($a![1] as jni$_.JString?),
+          ($a![2] as jni$_.JByteArray?),
+        );
+        return jni$_.nullptr;
+      }
+      if ($d == r'onDone()V') {
+        _$impls[$p]!.onDone();
+        return jni$_.nullptr;
+      }
+    } catch (e) {
+      return jni$_.ProtectedJniExtensions.newDartException(e);
+    }
+    return jni$_.nullptr;
+  }
+
+  static void implementIn(
+    jni$_.JImplementer implementer,
+    $NativeInteropTestsPigeonDoubleStreamCallback $impl,
+  ) {
+    late final jni$_.RawReceivePort $p;
+    $p = jni$_.RawReceivePort(($m) {
+      if ($m == null) {
+        _$impls.remove($p.sendPort.nativePort);
+        $p.close();
+        return;
+      }
+      final $i = jni$_.MethodInvocation.fromMessage($m);
+      final $r = _$invokeMethod($p.sendPort.nativePort, $i);
+      $i.args?.release();
+      jni$_.ProtectedJniExtensions.returnResult($i.result, $r);
+    });
+    implementer.add(
+      r'com.example.test_plugin.NativeInteropTestsPigeonDoubleStreamCallback',
+      $p,
+      _$invokePointer,
+      [
+        if ($impl.onData$async) r'onData(D)V',
+        if ($impl.onError$async) r'onError(Ljava/lang/String;Ljava/lang/String;[B)V',
+        if ($impl.onDone$async) r'onDone()V',
+      ],
+    );
+    final $a = $p.sendPort.nativePort;
+    _$impls[$a] = $impl;
+  }
+
+  factory NativeInteropTestsPigeonDoubleStreamCallback.implement(
+    $NativeInteropTestsPigeonDoubleStreamCallback $impl,
+  ) {
+    final $i = jni$_.JImplementer();
+    implementIn($i, $impl);
+    return $i.implement<NativeInteropTestsPigeonDoubleStreamCallback>();
+  }
+}
+
+extension NativeInteropTestsPigeonDoubleStreamCallback$$Methods
+    on NativeInteropTestsPigeonDoubleStreamCallback {
+  static final _id_onData = NativeInteropTestsPigeonDoubleStreamCallback._class.instanceMethodId(
+    r'onData',
+    r'(D)V',
+  );
+
+  static final _onData =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JThrowablePtr Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Double,)>,
+              )
+            >
+          >('globalEnv_CallVoidMethod')
+          .asFunction<
+            jni$_.JThrowablePtr Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              core$_.double,
+            )
+          >();
+
+  /// from: `public fun onData(value: kotlin.Double): kotlin.Unit`
+  void onData(core$_.double d) {
+    final _$$selfRef = reference;
+    _onData(_$$selfRef.pointer, _id_onData.pointer, d).check();
+  }
+
+  static final _id_onError = NativeInteropTestsPigeonDoubleStreamCallback._class.instanceMethodId(
+    r'onError',
+    r'(Ljava/lang/String;Ljava/lang/String;[B)V',
+  );
+
+  static final _onError =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JThrowablePtr Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<
+                  (jni$_.Pointer<jni$_.Void>, jni$_.Pointer<jni$_.Void>, jni$_.Pointer<jni$_.Void>)
+                >,
+              )
+            >
+          >('globalEnv_CallVoidMethod')
+          .asFunction<
+            jni$_.JThrowablePtr Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public fun onError(code: kotlin.String, message: kotlin.String?, encodedDetails: kotlin.ByteArray?): kotlin.Unit`
+  void onError(jni$_.JString string, jni$_.JString? string1, jni$_.JByteArray? bs) {
+    final _$$selfRef = reference;
+    final _$string = string.reference;
+    final _$string1 = string1?.reference ?? jni$_.jNullReference;
+    final _$bs = bs?.reference ?? jni$_.jNullReference;
+    _onError(
+      _$$selfRef.pointer,
+      _id_onError.pointer,
+      _$string.pointer,
+      _$string1.pointer,
+      _$bs.pointer,
+    ).check();
+  }
+
+  static final _id_onDone = NativeInteropTestsPigeonDoubleStreamCallback._class.instanceMethodId(
+    r'onDone',
+    r'()V',
+  );
+
+  static final _onDone =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JThrowablePtr Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)
+            >
+          >('globalEnv_CallVoidMethod')
+          .asFunction<
+            jni$_.JThrowablePtr Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)
+          >();
+
+  /// from: `public fun onDone(): kotlin.Unit`
+  void onDone() {
+    final _$$selfRef = reference;
+    _onDone(_$$selfRef.pointer, _id_onDone.pointer).check();
+  }
+}
+
+abstract base mixin class $NativeInteropTestsPigeonDoubleStreamCallback {
+  factory $NativeInteropTestsPigeonDoubleStreamCallback({
+    required void Function(core$_.double d) onData,
+    core$_.bool onData$async,
+    required void Function(jni$_.JString string, jni$_.JString? string1, jni$_.JByteArray? bs)
+    onError,
+    core$_.bool onError$async,
+    required void Function() onDone,
+    core$_.bool onDone$async,
+  }) = _$NativeInteropTestsPigeonDoubleStreamCallback;
+
+  void onData(core$_.double d);
+  core$_.bool get onData$async => false;
+  void onError(jni$_.JString string, jni$_.JString? string1, jni$_.JByteArray? bs);
+  core$_.bool get onError$async => false;
+  void onDone();
+  core$_.bool get onDone$async => false;
+}
+
+final class _$NativeInteropTestsPigeonDoubleStreamCallback
+    with $NativeInteropTestsPigeonDoubleStreamCallback {
+  _$NativeInteropTestsPigeonDoubleStreamCallback({
+    required void Function(core$_.double d) onData,
+    this.onData$async = false,
+    required void Function(jni$_.JString string, jni$_.JString? string1, jni$_.JByteArray? bs)
+    onError,
+    this.onError$async = false,
+    required void Function() onDone,
+    this.onDone$async = false,
+  }) : _onData = onData,
+       _onError = onError,
+       _onDone = onDone;
+
+  final void Function(core$_.double d) _onData;
+  final core$_.bool onData$async;
+  final void Function(jni$_.JString string, jni$_.JString? string1, jni$_.JByteArray? bs) _onError;
+  final core$_.bool onError$async;
+  final void Function() _onDone;
+  final core$_.bool onDone$async;
+
+  void onData(core$_.double d) {
+    return _onData(d);
+  }
+
+  void onError(jni$_.JString string, jni$_.JString? string1, jni$_.JByteArray? bs) {
+    return _onError(string, string1, bs);
+  }
+
+  void onDone() {
+    return _onDone();
+  }
+}
+
+final class $NativeInteropTestsPigeonDoubleStreamCallback$Type$
+    extends jni$_.JType<NativeInteropTestsPigeonDoubleStreamCallback> {
+  @jni$_.internal
+  const $NativeInteropTestsPigeonDoubleStreamCallback$Type$();
+
+  @jni$_.internal
+  @core$_.override
+  String get signature => r'Lcom/example/test_plugin/NativeInteropTestsPigeonDoubleStreamCallback;';
+}
+
+/// from: `com.example.test_plugin.NativeInteropTestsPigeonBoolStreamCallback`
+extension type NativeInteropTestsPigeonBoolStreamCallback._(jni$_.JObject _$this)
+    implements jni$_.JObject {
+  static final _class = jni$_.JClass.forName(
+    r'com/example/test_plugin/NativeInteropTestsPigeonBoolStreamCallback',
+  );
+
+  /// The type which includes information such as the signature of this class.
+  static const jni$_.JType<NativeInteropTestsPigeonBoolStreamCallback> type =
+      $NativeInteropTestsPigeonBoolStreamCallback$Type$();
+
+  /// Maps a specific port to the implemented interface.
+  static final core$_.Map<core$_.int, $NativeInteropTestsPigeonBoolStreamCallback> _$impls = {};
+  static jni$_.JObjectPtr _$invoke(
+    core$_.int port,
+    jni$_.JObjectPtr descriptor,
+    jni$_.JObjectPtr args,
+  ) {
+    return _$invokeMethod(
+      port,
+      jni$_.MethodInvocation.fromAddresses(0, descriptor.address, args.address),
+    );
+  }
+
+  static final jni$_.Pointer<
+    jni$_.NativeFunction<jni$_.JObjectPtr Function(jni$_.Int64, jni$_.JObjectPtr, jni$_.JObjectPtr)>
+  >
+  _$invokePointer = jni$_.Pointer.fromFunction(_$invoke);
+
+  static jni$_.Pointer<jni$_.Void> _$invokeMethod(core$_.int $p, jni$_.MethodInvocation $i) {
+    try {
+      final $d = $i.methodDescriptor.toDartString(releaseOriginal: true);
+      final $a = $i.args;
+      if ($d == r'onData(Z)V') {
+        _$impls[$p]!.onData(($a![0] as jni$_.JBoolean).toDartBool(releaseOriginal: true));
+        return jni$_.nullptr;
+      }
+      if ($d == r'onError(Ljava/lang/String;Ljava/lang/String;[B)V') {
+        _$impls[$p]!.onError(
+          ($a![0] as jni$_.JString),
+          ($a![1] as jni$_.JString?),
+          ($a![2] as jni$_.JByteArray?),
+        );
+        return jni$_.nullptr;
+      }
+      if ($d == r'onDone()V') {
+        _$impls[$p]!.onDone();
+        return jni$_.nullptr;
+      }
+    } catch (e) {
+      return jni$_.ProtectedJniExtensions.newDartException(e);
+    }
+    return jni$_.nullptr;
+  }
+
+  static void implementIn(
+    jni$_.JImplementer implementer,
+    $NativeInteropTestsPigeonBoolStreamCallback $impl,
+  ) {
+    late final jni$_.RawReceivePort $p;
+    $p = jni$_.RawReceivePort(($m) {
+      if ($m == null) {
+        _$impls.remove($p.sendPort.nativePort);
+        $p.close();
+        return;
+      }
+      final $i = jni$_.MethodInvocation.fromMessage($m);
+      final $r = _$invokeMethod($p.sendPort.nativePort, $i);
+      $i.args?.release();
+      jni$_.ProtectedJniExtensions.returnResult($i.result, $r);
+    });
+    implementer.add(
+      r'com.example.test_plugin.NativeInteropTestsPigeonBoolStreamCallback',
+      $p,
+      _$invokePointer,
+      [
+        if ($impl.onData$async) r'onData(Z)V',
+        if ($impl.onError$async) r'onError(Ljava/lang/String;Ljava/lang/String;[B)V',
+        if ($impl.onDone$async) r'onDone()V',
+      ],
+    );
+    final $a = $p.sendPort.nativePort;
+    _$impls[$a] = $impl;
+  }
+
+  factory NativeInteropTestsPigeonBoolStreamCallback.implement(
+    $NativeInteropTestsPigeonBoolStreamCallback $impl,
+  ) {
+    final $i = jni$_.JImplementer();
+    implementIn($i, $impl);
+    return $i.implement<NativeInteropTestsPigeonBoolStreamCallback>();
+  }
+}
+
+extension NativeInteropTestsPigeonBoolStreamCallback$$Methods
+    on NativeInteropTestsPigeonBoolStreamCallback {
+  static final _id_onData = NativeInteropTestsPigeonBoolStreamCallback._class.instanceMethodId(
+    r'onData',
+    r'(Z)V',
+  );
+
+  static final _onData =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JThrowablePtr Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Int32,)>,
+              )
+            >
+          >('globalEnv_CallVoidMethod')
+          .asFunction<
+            jni$_.JThrowablePtr Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr, core$_.int)
+          >();
+
+  /// from: `public fun onData(value: kotlin.Boolean): kotlin.Unit`
+  void onData(core$_.bool z) {
+    final _$$selfRef = reference;
+    _onData(_$$selfRef.pointer, _id_onData.pointer, z ? 1 : 0).check();
+  }
+
+  static final _id_onError = NativeInteropTestsPigeonBoolStreamCallback._class.instanceMethodId(
+    r'onError',
+    r'(Ljava/lang/String;Ljava/lang/String;[B)V',
+  );
+
+  static final _onError =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JThrowablePtr Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<
+                  (jni$_.Pointer<jni$_.Void>, jni$_.Pointer<jni$_.Void>, jni$_.Pointer<jni$_.Void>)
+                >,
+              )
+            >
+          >('globalEnv_CallVoidMethod')
+          .asFunction<
+            jni$_.JThrowablePtr Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public fun onError(code: kotlin.String, message: kotlin.String?, encodedDetails: kotlin.ByteArray?): kotlin.Unit`
+  void onError(jni$_.JString string, jni$_.JString? string1, jni$_.JByteArray? bs) {
+    final _$$selfRef = reference;
+    final _$string = string.reference;
+    final _$string1 = string1?.reference ?? jni$_.jNullReference;
+    final _$bs = bs?.reference ?? jni$_.jNullReference;
+    _onError(
+      _$$selfRef.pointer,
+      _id_onError.pointer,
+      _$string.pointer,
+      _$string1.pointer,
+      _$bs.pointer,
+    ).check();
+  }
+
+  static final _id_onDone = NativeInteropTestsPigeonBoolStreamCallback._class.instanceMethodId(
+    r'onDone',
+    r'()V',
+  );
+
+  static final _onDone =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JThrowablePtr Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)
+            >
+          >('globalEnv_CallVoidMethod')
+          .asFunction<
+            jni$_.JThrowablePtr Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)
+          >();
+
+  /// from: `public fun onDone(): kotlin.Unit`
+  void onDone() {
+    final _$$selfRef = reference;
+    _onDone(_$$selfRef.pointer, _id_onDone.pointer).check();
+  }
+}
+
+abstract base mixin class $NativeInteropTestsPigeonBoolStreamCallback {
+  factory $NativeInteropTestsPigeonBoolStreamCallback({
+    required void Function(core$_.bool z) onData,
+    core$_.bool onData$async,
+    required void Function(jni$_.JString string, jni$_.JString? string1, jni$_.JByteArray? bs)
+    onError,
+    core$_.bool onError$async,
+    required void Function() onDone,
+    core$_.bool onDone$async,
+  }) = _$NativeInteropTestsPigeonBoolStreamCallback;
+
+  void onData(core$_.bool z);
+  core$_.bool get onData$async => false;
+  void onError(jni$_.JString string, jni$_.JString? string1, jni$_.JByteArray? bs);
+  core$_.bool get onError$async => false;
+  void onDone();
+  core$_.bool get onDone$async => false;
+}
+
+final class _$NativeInteropTestsPigeonBoolStreamCallback
+    with $NativeInteropTestsPigeonBoolStreamCallback {
+  _$NativeInteropTestsPigeonBoolStreamCallback({
+    required void Function(core$_.bool z) onData,
+    this.onData$async = false,
+    required void Function(jni$_.JString string, jni$_.JString? string1, jni$_.JByteArray? bs)
+    onError,
+    this.onError$async = false,
+    required void Function() onDone,
+    this.onDone$async = false,
+  }) : _onData = onData,
+       _onError = onError,
+       _onDone = onDone;
+
+  final void Function(core$_.bool z) _onData;
+  final core$_.bool onData$async;
+  final void Function(jni$_.JString string, jni$_.JString? string1, jni$_.JByteArray? bs) _onError;
+  final core$_.bool onError$async;
+  final void Function() _onDone;
+  final core$_.bool onDone$async;
+
+  void onData(core$_.bool z) {
+    return _onData(z);
+  }
+
+  void onError(jni$_.JString string, jni$_.JString? string1, jni$_.JByteArray? bs) {
+    return _onError(string, string1, bs);
+  }
+
+  void onDone() {
+    return _onDone();
+  }
+}
+
+final class $NativeInteropTestsPigeonBoolStreamCallback$Type$
+    extends jni$_.JType<NativeInteropTestsPigeonBoolStreamCallback> {
+  @jni$_.internal
+  const $NativeInteropTestsPigeonBoolStreamCallback$Type$();
+
+  @jni$_.internal
+  @core$_.override
+  String get signature => r'Lcom/example/test_plugin/NativeInteropTestsPigeonBoolStreamCallback;';
+}
+
 /// from: `com.example.test_plugin.NativeInteropTestsPigeonStringStreamCallback`
 extension type NativeInteropTestsPigeonStringStreamCallback._(jni$_.JObject _$this)
     implements jni$_.JObject {
@@ -977,6 +1477,259 @@ final class $NativeInteropTestsPigeonStringStreamCallback$Type$
   @jni$_.internal
   @core$_.override
   String get signature => r'Lcom/example/test_plugin/NativeInteropTestsPigeonStringStreamCallback;';
+}
+
+/// from: `com.example.test_plugin.NativeInteropTestsPigeonBytesStreamCallback`
+extension type NativeInteropTestsPigeonBytesStreamCallback._(jni$_.JObject _$this)
+    implements jni$_.JObject {
+  static final _class = jni$_.JClass.forName(
+    r'com/example/test_plugin/NativeInteropTestsPigeonBytesStreamCallback',
+  );
+
+  /// The type which includes information such as the signature of this class.
+  static const jni$_.JType<NativeInteropTestsPigeonBytesStreamCallback> type =
+      $NativeInteropTestsPigeonBytesStreamCallback$Type$();
+
+  /// Maps a specific port to the implemented interface.
+  static final core$_.Map<core$_.int, $NativeInteropTestsPigeonBytesStreamCallback> _$impls = {};
+  static jni$_.JObjectPtr _$invoke(
+    core$_.int port,
+    jni$_.JObjectPtr descriptor,
+    jni$_.JObjectPtr args,
+  ) {
+    return _$invokeMethod(
+      port,
+      jni$_.MethodInvocation.fromAddresses(0, descriptor.address, args.address),
+    );
+  }
+
+  static final jni$_.Pointer<
+    jni$_.NativeFunction<jni$_.JObjectPtr Function(jni$_.Int64, jni$_.JObjectPtr, jni$_.JObjectPtr)>
+  >
+  _$invokePointer = jni$_.Pointer.fromFunction(_$invoke);
+
+  static jni$_.Pointer<jni$_.Void> _$invokeMethod(core$_.int $p, jni$_.MethodInvocation $i) {
+    try {
+      final $d = $i.methodDescriptor.toDartString(releaseOriginal: true);
+      final $a = $i.args;
+      if ($d == r'onData([B)V') {
+        _$impls[$p]!.onData(($a![0] as jni$_.JByteArray?));
+        return jni$_.nullptr;
+      }
+      if ($d == r'onError(Ljava/lang/String;Ljava/lang/String;[B)V') {
+        _$impls[$p]!.onError(
+          ($a![0] as jni$_.JString),
+          ($a![1] as jni$_.JString?),
+          ($a![2] as jni$_.JByteArray?),
+        );
+        return jni$_.nullptr;
+      }
+      if ($d == r'onDone()V') {
+        _$impls[$p]!.onDone();
+        return jni$_.nullptr;
+      }
+    } catch (e) {
+      return jni$_.ProtectedJniExtensions.newDartException(e);
+    }
+    return jni$_.nullptr;
+  }
+
+  static void implementIn(
+    jni$_.JImplementer implementer,
+    $NativeInteropTestsPigeonBytesStreamCallback $impl,
+  ) {
+    late final jni$_.RawReceivePort $p;
+    $p = jni$_.RawReceivePort(($m) {
+      if ($m == null) {
+        _$impls.remove($p.sendPort.nativePort);
+        $p.close();
+        return;
+      }
+      final $i = jni$_.MethodInvocation.fromMessage($m);
+      final $r = _$invokeMethod($p.sendPort.nativePort, $i);
+      $i.args?.release();
+      jni$_.ProtectedJniExtensions.returnResult($i.result, $r);
+    });
+    implementer.add(
+      r'com.example.test_plugin.NativeInteropTestsPigeonBytesStreamCallback',
+      $p,
+      _$invokePointer,
+      [
+        if ($impl.onData$async) r'onData([B)V',
+        if ($impl.onError$async) r'onError(Ljava/lang/String;Ljava/lang/String;[B)V',
+        if ($impl.onDone$async) r'onDone()V',
+      ],
+    );
+    final $a = $p.sendPort.nativePort;
+    _$impls[$a] = $impl;
+  }
+
+  factory NativeInteropTestsPigeonBytesStreamCallback.implement(
+    $NativeInteropTestsPigeonBytesStreamCallback $impl,
+  ) {
+    final $i = jni$_.JImplementer();
+    implementIn($i, $impl);
+    return $i.implement<NativeInteropTestsPigeonBytesStreamCallback>();
+  }
+}
+
+extension NativeInteropTestsPigeonBytesStreamCallback$$Methods
+    on NativeInteropTestsPigeonBytesStreamCallback {
+  static final _id_onData = NativeInteropTestsPigeonBytesStreamCallback._class.instanceMethodId(
+    r'onData',
+    r'([B)V',
+  );
+
+  static final _onData =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JThrowablePtr Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>,)>,
+              )
+            >
+          >('globalEnv_CallVoidMethod')
+          .asFunction<
+            jni$_.JThrowablePtr Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public fun onData(value: kotlin.ByteArray?): kotlin.Unit`
+  void onData(jni$_.JByteArray? bs) {
+    final _$$selfRef = reference;
+    final _$bs = bs?.reference ?? jni$_.jNullReference;
+    _onData(_$$selfRef.pointer, _id_onData.pointer, _$bs.pointer).check();
+  }
+
+  static final _id_onError = NativeInteropTestsPigeonBytesStreamCallback._class.instanceMethodId(
+    r'onError',
+    r'(Ljava/lang/String;Ljava/lang/String;[B)V',
+  );
+
+  static final _onError =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JThrowablePtr Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<
+                  (jni$_.Pointer<jni$_.Void>, jni$_.Pointer<jni$_.Void>, jni$_.Pointer<jni$_.Void>)
+                >,
+              )
+            >
+          >('globalEnv_CallVoidMethod')
+          .asFunction<
+            jni$_.JThrowablePtr Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public fun onError(code: kotlin.String, message: kotlin.String?, encodedDetails: kotlin.ByteArray?): kotlin.Unit`
+  void onError(jni$_.JString string, jni$_.JString? string1, jni$_.JByteArray? bs) {
+    final _$$selfRef = reference;
+    final _$string = string.reference;
+    final _$string1 = string1?.reference ?? jni$_.jNullReference;
+    final _$bs = bs?.reference ?? jni$_.jNullReference;
+    _onError(
+      _$$selfRef.pointer,
+      _id_onError.pointer,
+      _$string.pointer,
+      _$string1.pointer,
+      _$bs.pointer,
+    ).check();
+  }
+
+  static final _id_onDone = NativeInteropTestsPigeonBytesStreamCallback._class.instanceMethodId(
+    r'onDone',
+    r'()V',
+  );
+
+  static final _onDone =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JThrowablePtr Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)
+            >
+          >('globalEnv_CallVoidMethod')
+          .asFunction<
+            jni$_.JThrowablePtr Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)
+          >();
+
+  /// from: `public fun onDone(): kotlin.Unit`
+  void onDone() {
+    final _$$selfRef = reference;
+    _onDone(_$$selfRef.pointer, _id_onDone.pointer).check();
+  }
+}
+
+abstract base mixin class $NativeInteropTestsPigeonBytesStreamCallback {
+  factory $NativeInteropTestsPigeonBytesStreamCallback({
+    required void Function(jni$_.JByteArray? bs) onData,
+    core$_.bool onData$async,
+    required void Function(jni$_.JString string, jni$_.JString? string1, jni$_.JByteArray? bs)
+    onError,
+    core$_.bool onError$async,
+    required void Function() onDone,
+    core$_.bool onDone$async,
+  }) = _$NativeInteropTestsPigeonBytesStreamCallback;
+
+  void onData(jni$_.JByteArray? bs);
+  core$_.bool get onData$async => false;
+  void onError(jni$_.JString string, jni$_.JString? string1, jni$_.JByteArray? bs);
+  core$_.bool get onError$async => false;
+  void onDone();
+  core$_.bool get onDone$async => false;
+}
+
+final class _$NativeInteropTestsPigeonBytesStreamCallback
+    with $NativeInteropTestsPigeonBytesStreamCallback {
+  _$NativeInteropTestsPigeonBytesStreamCallback({
+    required void Function(jni$_.JByteArray? bs) onData,
+    this.onData$async = false,
+    required void Function(jni$_.JString string, jni$_.JString? string1, jni$_.JByteArray? bs)
+    onError,
+    this.onError$async = false,
+    required void Function() onDone,
+    this.onDone$async = false,
+  }) : _onData = onData,
+       _onError = onError,
+       _onDone = onDone;
+
+  final void Function(jni$_.JByteArray? bs) _onData;
+  final core$_.bool onData$async;
+  final void Function(jni$_.JString string, jni$_.JString? string1, jni$_.JByteArray? bs) _onError;
+  final core$_.bool onError$async;
+  final void Function() _onDone;
+  final core$_.bool onDone$async;
+
+  void onData(jni$_.JByteArray? bs) {
+    return _onData(bs);
+  }
+
+  void onError(jni$_.JString string, jni$_.JString? string1, jni$_.JByteArray? bs) {
+    return _onError(string, string1, bs);
+  }
+
+  void onDone() {
+    return _onDone();
+  }
+}
+
+final class $NativeInteropTestsPigeonBytesStreamCallback$Type$
+    extends jni$_.JType<NativeInteropTestsPigeonBytesStreamCallback> {
+  @jni$_.internal
+  const $NativeInteropTestsPigeonBytesStreamCallback$Type$();
+
+  @jni$_.internal
+  @core$_.override
+  String get signature => r'Lcom/example/test_plugin/NativeInteropTestsPigeonBytesStreamCallback;';
 }
 
 /// from: `com.example.test_plugin.NativeInteropTestsPigeonStreamCancelHandle`
@@ -21621,6 +22374,196 @@ extension NativeInteropStreamHostApiRegistrar$$Methods on NativeInteropStreamHos
       _$$selfRef.pointer,
       _id_streamNullableInts.pointer,
       _$nativeInteropTestsPigeonStreamCallback.pointer,
+    ).object<NativeInteropTestsPigeonStreamCancelHandle>();
+  }
+
+  static final _id_streamDoubles = NativeInteropStreamHostApiRegistrar._class.instanceMethodId(
+    r'streamDoubles',
+    r'(Lcom/example/test_plugin/NativeInteropTestsPigeonDoubleStreamCallback;)Lcom/example/test_plugin/NativeInteropTestsPigeonStreamCancelHandle;',
+  );
+
+  static final _streamDoubles =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>,)>,
+              )
+            >
+          >('globalEnv_CallObjectMethod')
+          .asFunction<
+            jni$_.JniResult Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public fun streamDoubles(pigeonCallback: com.example.test_plugin.NativeInteropTestsPigeonDoubleStreamCallback): com.example.test_plugin.NativeInteropTestsPigeonStreamCancelHandle`
+  /// The returned object must be released after use, by calling the [release] method.
+  NativeInteropTestsPigeonStreamCancelHandle streamDoubles(
+    NativeInteropTestsPigeonDoubleStreamCallback nativeInteropTestsPigeonDoubleStreamCallback,
+  ) {
+    final _$$selfRef = reference;
+    final _$nativeInteropTestsPigeonDoubleStreamCallback =
+        nativeInteropTestsPigeonDoubleStreamCallback.reference;
+    return _streamDoubles(
+      _$$selfRef.pointer,
+      _id_streamDoubles.pointer,
+      _$nativeInteropTestsPigeonDoubleStreamCallback.pointer,
+    ).object<NativeInteropTestsPigeonStreamCancelHandle>();
+  }
+
+  static final _id_streamBools = NativeInteropStreamHostApiRegistrar._class.instanceMethodId(
+    r'streamBools',
+    r'(Lcom/example/test_plugin/NativeInteropTestsPigeonBoolStreamCallback;)Lcom/example/test_plugin/NativeInteropTestsPigeonStreamCancelHandle;',
+  );
+
+  static final _streamBools =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>,)>,
+              )
+            >
+          >('globalEnv_CallObjectMethod')
+          .asFunction<
+            jni$_.JniResult Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public fun streamBools(pigeonCallback: com.example.test_plugin.NativeInteropTestsPigeonBoolStreamCallback): com.example.test_plugin.NativeInteropTestsPigeonStreamCancelHandle`
+  /// The returned object must be released after use, by calling the [release] method.
+  NativeInteropTestsPigeonStreamCancelHandle streamBools(
+    NativeInteropTestsPigeonBoolStreamCallback nativeInteropTestsPigeonBoolStreamCallback,
+  ) {
+    final _$$selfRef = reference;
+    final _$nativeInteropTestsPigeonBoolStreamCallback =
+        nativeInteropTestsPigeonBoolStreamCallback.reference;
+    return _streamBools(
+      _$$selfRef.pointer,
+      _id_streamBools.pointer,
+      _$nativeInteropTestsPigeonBoolStreamCallback.pointer,
+    ).object<NativeInteropTestsPigeonStreamCancelHandle>();
+  }
+
+  static final _id_streamNullableStrings = NativeInteropStreamHostApiRegistrar._class.instanceMethodId(
+    r'streamNullableStrings',
+    r'(Lcom/example/test_plugin/NativeInteropTestsPigeonStringStreamCallback;)Lcom/example/test_plugin/NativeInteropTestsPigeonStreamCancelHandle;',
+  );
+
+  static final _streamNullableStrings =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>,)>,
+              )
+            >
+          >('globalEnv_CallObjectMethod')
+          .asFunction<
+            jni$_.JniResult Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public fun streamNullableStrings(pigeonCallback: com.example.test_plugin.NativeInteropTestsPigeonStringStreamCallback): com.example.test_plugin.NativeInteropTestsPigeonStreamCancelHandle`
+  /// The returned object must be released after use, by calling the [release] method.
+  NativeInteropTestsPigeonStreamCancelHandle streamNullableStrings(
+    NativeInteropTestsPigeonStringStreamCallback nativeInteropTestsPigeonStringStreamCallback,
+  ) {
+    final _$$selfRef = reference;
+    final _$nativeInteropTestsPigeonStringStreamCallback =
+        nativeInteropTestsPigeonStringStreamCallback.reference;
+    return _streamNullableStrings(
+      _$$selfRef.pointer,
+      _id_streamNullableStrings.pointer,
+      _$nativeInteropTestsPigeonStringStreamCallback.pointer,
+    ).object<NativeInteropTestsPigeonStreamCancelHandle>();
+  }
+
+  static final _id_streamBytes = NativeInteropStreamHostApiRegistrar._class.instanceMethodId(
+    r'streamBytes',
+    r'(Lcom/example/test_plugin/NativeInteropTestsPigeonBytesStreamCallback;)Lcom/example/test_plugin/NativeInteropTestsPigeonStreamCancelHandle;',
+  );
+
+  static final _streamBytes =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>,)>,
+              )
+            >
+          >('globalEnv_CallObjectMethod')
+          .asFunction<
+            jni$_.JniResult Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public fun streamBytes(pigeonCallback: com.example.test_plugin.NativeInteropTestsPigeonBytesStreamCallback): com.example.test_plugin.NativeInteropTestsPigeonStreamCancelHandle`
+  /// The returned object must be released after use, by calling the [release] method.
+  NativeInteropTestsPigeonStreamCancelHandle streamBytes(
+    NativeInteropTestsPigeonBytesStreamCallback nativeInteropTestsPigeonBytesStreamCallback,
+  ) {
+    final _$$selfRef = reference;
+    final _$nativeInteropTestsPigeonBytesStreamCallback =
+        nativeInteropTestsPigeonBytesStreamCallback.reference;
+    return _streamBytes(
+      _$$selfRef.pointer,
+      _id_streamBytes.pointer,
+      _$nativeInteropTestsPigeonBytesStreamCallback.pointer,
+    ).object<NativeInteropTestsPigeonStreamCancelHandle>();
+  }
+
+  static final _id_streamNullableBytes = NativeInteropStreamHostApiRegistrar._class.instanceMethodId(
+    r'streamNullableBytes',
+    r'(Lcom/example/test_plugin/NativeInteropTestsPigeonBytesStreamCallback;)Lcom/example/test_plugin/NativeInteropTestsPigeonStreamCancelHandle;',
+  );
+
+  static final _streamNullableBytes =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>,)>,
+              )
+            >
+          >('globalEnv_CallObjectMethod')
+          .asFunction<
+            jni$_.JniResult Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public fun streamNullableBytes(pigeonCallback: com.example.test_plugin.NativeInteropTestsPigeonBytesStreamCallback): com.example.test_plugin.NativeInteropTestsPigeonStreamCancelHandle`
+  /// The returned object must be released after use, by calling the [release] method.
+  NativeInteropTestsPigeonStreamCancelHandle streamNullableBytes(
+    NativeInteropTestsPigeonBytesStreamCallback nativeInteropTestsPigeonBytesStreamCallback,
+  ) {
+    final _$$selfRef = reference;
+    final _$nativeInteropTestsPigeonBytesStreamCallback =
+        nativeInteropTestsPigeonBytesStreamCallback.reference;
+    return _streamNullableBytes(
+      _$$selfRef.pointer,
+      _id_streamNullableBytes.pointer,
+      _$nativeInteropTestsPigeonBytesStreamCallback.pointer,
     ).object<NativeInteropTestsPigeonStreamCancelHandle>();
   }
 

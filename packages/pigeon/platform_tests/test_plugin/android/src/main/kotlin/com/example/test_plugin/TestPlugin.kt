@@ -2659,7 +2659,7 @@ class StreamHostTestApiImpl(private val offset: Long = 0) : StreamHostTestApi {
 }
 
 class NativeInteropStreamHostApiImpl : NativeInteropStreamHostApi {
-  private val cancelledStreamCount = java.util.concurrent.atomic.AtomicLong(0)
+  private val cancelledStreamCount = AtomicLong(0)
 
   override fun streamNumbers(count: Long, start: Long): Flow<Long> = flow {
     var emitted = 0L
@@ -2682,6 +2682,33 @@ class NativeInteropStreamHostApiImpl : NativeInteropStreamHostApi {
     emit(1L)
     emit(null)
     emit(2L)
+  }
+
+  override fun streamDoubles(): Flow<Double> = flow {
+    emit(1.5)
+    emit(-2.25)
+  }
+
+  override fun streamBools(): Flow<Boolean> = flow {
+    emit(true)
+    emit(false)
+  }
+
+  override fun streamNullableStrings(): Flow<String?> = flow {
+    emit("alpha")
+    emit(null)
+    emit("beta")
+  }
+
+  override fun streamBytes(): Flow<ByteArray> = flow {
+    emit(byteArrayOf(1, 2, 3))
+    emit(byteArrayOf())
+  }
+
+  override fun streamNullableBytes(): Flow<ByteArray?> = flow {
+    emit(byteArrayOf(4, 5))
+    emit(null)
+    emit(byteArrayOf(6))
   }
 
   override fun streamShapes(): Flow<NativeInteropShape> = flow {
@@ -2707,10 +2734,10 @@ class NativeInteropStreamHostApiImpl : NativeInteropStreamHostApi {
       count: Long,
       sink: NativeInteropTestsPigeonEventSink<String>,
   ): AutoCloseable {
-    val handlerThread = android.os.HandlerThread("NativeInteropStreamHostApiImpl-callback")
+    val handlerThread = HandlerThread("NativeInteropStreamHostApiImpl-callback")
     handlerThread.start()
-    val handler = android.os.Handler(handlerThread.looper)
-    val cancelled = java.util.concurrent.atomic.AtomicBoolean(false)
+    val handler = Handler(handlerThread.looper)
+    val cancelled = AtomicBoolean(false)
     var index = 0L
     val runnable =
         object : Runnable {

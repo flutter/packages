@@ -855,18 +855,112 @@ internal class AsyncHandlersTest {
   }
 
   @Test
-  fun testJniEventSinkErrorWithUnencodableDetailsStillClosesAutoCloseable() {
-    val sink = NativeInteropTestsPigeonEventSink<String>({}, { _, _, _ -> }, {})
+  fun testJniEventSinkErrorWithUnencodableDetailsReportsEncodeErrorAndClosesAutoCloseable() {
+    var reportedCode: String? = null
+    var reportedMessage: String? = null
+    var reportedDetails: Any? = Any()
+    val sink =
+        NativeInteropTestsPigeonEventSink<String>(
+            {},
+            { code, message, details ->
+              reportedCode = code
+              reportedMessage = message
+              reportedDetails = details
+            },
+            {},
+        )
     var closed = false
     sink.attachCloseable(AutoCloseable { closed = true })
+    sink.error("code", "msg", Any())
+    assertEquals("IllegalArgumentException", reportedCode)
+    assertNotNull(reportedMessage)
+    assertNull(reportedDetails)
+    assertTrue(closed)
+  }
+
+  @Test
+  fun testJniEventSinkSuppressesThrowingAutoCloseableOnAttachAndTerminate() {
+    val cancelledSink = NativeInteropTestsPigeonEventSink<String>({}, { _, _, _ -> }, {})
+    cancelledSink.close()
+    cancelledSink.attachCloseable(AutoCloseable { throw IllegalStateException("close boom") })
+
+    var doneCount = 0
+    val completedSink =
+        NativeInteropTestsPigeonEventSink<String>({}, { _, _, _ -> }, { doneCount++ })
+    completedSink.attachCloseable(AutoCloseable { throw IllegalStateException("close boom") })
+    completedSink.endOfStream()
+    assertEquals(1, doneCount)
+
+    val explicitCancelSink = NativeInteropTestsPigeonEventSink<String>({}, { _, _, _ -> }, {})
+    explicitCancelSink.attachCloseable(AutoCloseable { throw IllegalStateException("close boom") })
     var threw = false
     try {
-      sink.error("code", "msg", Any())
-    } catch (_: IllegalArgumentException) {
+      explicitCancelSink.close()
+    } catch (_: IllegalStateException) {
       threw = true
     }
     assertTrue(threw)
+  }
+
+  @Test
+  fun testJniCallbackUnregisterDuringStartClosesAndThrowsUnregisteredInstance() {
+    val api = mockk<NativeInteropStreamHostApi>()
+    val engine = mockInteropStreamEngine(9005L)
+    val name = "test-jni-callback-unregister-during-start"
+    val registrar = NativeInteropStreamHostApiRegistrar()
+    registrar.register(api, engine, name)
+    val resolved =
+        NativeInteropStreamHostApiRegistrar.pigeonResolveInstance(9005L, Long.MIN_VALUE, name)
+    assertNotNull(resolved)
+
+    var closed = false
+    every { api.streamViaCallback("cb", 1L, any()) } answers
+        {
+          registrar.unregister(api, engine, name)
+          AutoCloseable { closed = true }
+        }
+
+    var thrown: NativeInteropTestsError? = null
+    try {
+      resolved!!.streamViaCallback("cb", 1L, jniStringStreamCallback())
+    } catch (e: NativeInteropTestsError) {
+      thrown = e
+    }
+    assertNotNull(thrown)
+    assertEquals("unregistered-instance", thrown!!.code)
     assertTrue(closed)
+  }
+
+  @Test
+  fun testJniFlowUnregisterDuringStartThrowsUnregisteredInstance() {
+    val api = mockk<NativeInteropStreamHostApi>()
+    val engine = mockInteropStreamEngine(9006L)
+    val name = "test-jni-flow-unregister-during-start"
+    val registrar = NativeInteropStreamHostApiRegistrar()
+    registrar.register(api, engine, name)
+    val resolved =
+        NativeInteropStreamHostApiRegistrar.pigeonResolveInstance(9006L, Long.MIN_VALUE, name)
+    assertNotNull(resolved)
+
+    var flowCollected = false
+    every { api.streamNumbers(1L, 0L) } answers
+        {
+          registrar.unregister(api, engine, name)
+          flow {
+            flowCollected = true
+            emit(1L)
+          }
+        }
+
+    var thrown: NativeInteropTestsError? = null
+    try {
+      resolved!!.streamNumbers(1L, 0L, jniIntStreamCallback())
+    } catch (e: NativeInteropTestsError) {
+      thrown = e
+    }
+    assertNotNull(thrown)
+    assertEquals("unregistered-instance", thrown!!.code)
+    assertFalse(flowCollected)
   }
 
   @Test

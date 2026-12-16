@@ -12039,6 +12039,16 @@ abstract class NativeInteropStreamHostApiForNativeInterop {
 
   Stream<int?> streamNullableInts();
 
+  Stream<double> streamDoubles();
+
+  Stream<bool> streamBools();
+
+  Stream<String?> streamNullableStrings();
+
+  Stream<Uint8List> streamBytes();
+
+  Stream<Uint8List?> streamNullableBytes();
+
   Stream<NativeInteropShape> streamShapes();
 
   Stream<NativeInteropShape> streamShapesWithFilter(NativeInteropShape filter);
@@ -12131,6 +12141,81 @@ class NativeInteropStreamHostApi {
       binaryMessenger: pigeonVar_binaryMessenger,
       arguments: const <Object?>[],
       decodeEvent: (Object? pigeonVar_event) => pigeonVar_event as int?,
+    );
+  }
+
+  Stream<double> streamDoubles() {
+    if (_nativeInteropApi != null) {
+      return _nativeInteropApi.streamDoubles();
+    }
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.pigeon_integration_tests.NativeInteropStreamHostApi.streamDoubles$pigeonVar_messageChannelSuffix';
+    return _pigeonChannelStream<double>(
+      controlChannelName: pigeonVar_channelName,
+      codec: pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+      arguments: const <Object?>[],
+      decodeEvent: (Object? pigeonVar_event) => pigeonVar_event! as double,
+    );
+  }
+
+  Stream<bool> streamBools() {
+    if (_nativeInteropApi != null) {
+      return _nativeInteropApi.streamBools();
+    }
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.pigeon_integration_tests.NativeInteropStreamHostApi.streamBools$pigeonVar_messageChannelSuffix';
+    return _pigeonChannelStream<bool>(
+      controlChannelName: pigeonVar_channelName,
+      codec: pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+      arguments: const <Object?>[],
+      decodeEvent: (Object? pigeonVar_event) => pigeonVar_event! as bool,
+    );
+  }
+
+  Stream<String?> streamNullableStrings() {
+    if (_nativeInteropApi != null) {
+      return _nativeInteropApi.streamNullableStrings();
+    }
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.pigeon_integration_tests.NativeInteropStreamHostApi.streamNullableStrings$pigeonVar_messageChannelSuffix';
+    return _pigeonChannelStream<String?>(
+      controlChannelName: pigeonVar_channelName,
+      codec: pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+      arguments: const <Object?>[],
+      decodeEvent: (Object? pigeonVar_event) => pigeonVar_event as String?,
+    );
+  }
+
+  Stream<Uint8List> streamBytes() {
+    if (_nativeInteropApi != null) {
+      return _nativeInteropApi.streamBytes();
+    }
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.pigeon_integration_tests.NativeInteropStreamHostApi.streamBytes$pigeonVar_messageChannelSuffix';
+    return _pigeonChannelStream<Uint8List>(
+      controlChannelName: pigeonVar_channelName,
+      codec: pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+      arguments: const <Object?>[],
+      decodeEvent: (Object? pigeonVar_event) => pigeonVar_event! as Uint8List,
+    );
+  }
+
+  Stream<Uint8List?> streamNullableBytes() {
+    if (_nativeInteropApi != null) {
+      return _nativeInteropApi.streamNullableBytes();
+    }
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.pigeon_integration_tests.NativeInteropStreamHostApi.streamNullableBytes$pigeonVar_messageChannelSuffix';
+    return _pigeonChannelStream<Uint8List?>(
+      controlChannelName: pigeonVar_channelName,
+      codec: pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+      arguments: const <Object?>[],
+      decodeEvent: (Object? pigeonVar_event) => pigeonVar_event as Uint8List?,
     );
   }
 

@@ -4326,9 +4326,11 @@ Stream<T> _pigeonJniStream<T, C, W>({
             encodedDetails?.release();
             return;
           }
+          var detailsDecoded = false;
           try {
-            final String codeStr = code.toDartString(releaseOriginal: true);
-            final String? messageStr = message?.toDartString(releaseOriginal: true);
+            final String codeStr = code.toDartString();
+            final String? messageStr = message?.toDartString();
+            detailsDecoded = true;
             final Object? details = _PigeonJniBuffers.decode(encodedDetails);
             if (!cancelled && !controller.isClosed) {
               controller.addError(
@@ -4340,6 +4342,11 @@ Stream<T> _pigeonJniStream<T, C, W>({
               controller.addError(e, st);
             }
           } finally {
+            code.release();
+            message?.release();
+            if (!detailsDecoded) {
+              encodedDetails?.release();
+            }
             terminatedFromHost = true;
             releaseHandles();
             if (!controller.isClosed) {

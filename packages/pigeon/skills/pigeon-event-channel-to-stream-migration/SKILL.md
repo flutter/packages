@@ -6,7 +6,7 @@ description: Migrates a Flutter plugin or app from legacy @EventChannelApi defin
 # Skill: Migrating from `@EventChannelApi` to `@HostApi` `Stream<T>` (Pigeon 31.0.0)
 
 ## Overview
-Pigeon 31.0.0 removes `@EventChannelApi`, `KotlinEventChannelOptions`, and `SwiftEventChannelOptions` in favor of `Stream<T>` return types directly on `@HostApi` methods (supported on Dart, Kotlin, and Swift — both platform channels and Native Interop).
+Pigeon 31.0.0 removes `@EventChannelApi`, `KotlinEventChannelOptions`, and `SwiftEventChannelOptions` in favor of `Stream<T>` return types directly on `@HostApi` methods (supported on Dart, Kotlin, and Swift — platform channels in 31.0.0+, and Native Interop `useJni`/`useFfi` in 31.1.0+).
 
 This skill guides AI agents and developers through migrating an existing Flutter plugin or app from legacy `@EventChannelApi` definitions to `@HostApi` `Stream<T>` methods.
 
@@ -112,7 +112,8 @@ override fun streamInts(count: Long): Flow<Long> = flow {
   }
 }
 ```
-- Cancellation from Dart or `setUp(..., null)` cancels the collecting coroutine (clean up in `finally` or `awaitClose`).
+- Cancellation from Dart, `setUp(..., null)` (platform channels), or `unregister(...)` (Native Interop `useJni: true`) cancels the collecting coroutine (clean up in `finally` or `awaitClose`).
+- Under Native Interop (`useJni: true`), the returned `Flow<T>` is collected on `Dispatchers.Default` (off-main even when called from the root isolate), so UI work inside it must explicitly dispatch to the main thread.
 - Throw your generated `FlutterError` class to send a terminal `PlatformException` to Dart.
 
 ### Option B: `@asyncCallback` (`<FilePrefix>PigeonEventSink<T>`)
@@ -160,6 +161,8 @@ func streamInts(count: Int64) -> AsyncThrowingStream<Int64, Error> {
   }
 }
 ```
+- Cancellation from Dart, `setUp(..., api: nil)` (platform channels), or `unregister(...)` (Native Interop `useFfi: true`) cancels the stream and its collecting task.
+- Under Native Interop (`useFfi: true`), the returned `AsyncThrowingStream` is collected in a non-`@MainActor` `Task` (off-main even when called from the root isolate), so UI work inside it must explicitly dispatch to `@MainActor` / `DispatchQueue.main`.
 - Call `continuation.finish(throwing: PigeonError(code: ..., message: ..., details: ...))` to send a terminal `PlatformException` to Dart.
 
 ### Option B: `@asyncCallback` (`<FilePrefix>PigeonEventSink<T>`)

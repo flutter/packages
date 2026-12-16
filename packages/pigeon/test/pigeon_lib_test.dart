@@ -3198,6 +3198,7 @@ dev_dependencies:
           ),
         );
         expect(const JnigenConfigGeneratorAdapter().validate(options, root), isEmpty);
+        expect(const KotlinGeneratorAdapter().validate(options, root), isEmpty);
       } finally {
         tempDir.deleteSync(recursive: true);
       }

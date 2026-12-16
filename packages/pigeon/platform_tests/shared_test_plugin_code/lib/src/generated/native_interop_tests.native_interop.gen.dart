@@ -1235,6 +1235,70 @@ final class _PigeonJniStreamCallback with jni_bridge.$NativeInteropTestsPigeonSt
   void onDone() => onDoneCallback();
 }
 
+final class _PigeonJniDoubleStreamCallback
+    with jni_bridge.$NativeInteropTestsPigeonDoubleStreamCallback {
+  _PigeonJniDoubleStreamCallback({
+    required this.onDataCallback,
+    required this.onErrorCallback,
+    required this.onDoneCallback,
+  });
+
+  final void Function(double value) onDataCallback;
+  final void Function(JString code, JString? message, JByteArray? encodedDetails) onErrorCallback;
+  final void Function() onDoneCallback;
+
+  @override
+  bool get onData$async => true;
+
+  @override
+  bool get onError$async => true;
+
+  @override
+  bool get onDone$async => true;
+
+  @override
+  void onData(double value) => onDataCallback(value);
+
+  @override
+  void onError(JString code, JString? message, JByteArray? encodedDetails) =>
+      onErrorCallback(code, message, encodedDetails);
+
+  @override
+  void onDone() => onDoneCallback();
+}
+
+final class _PigeonJniBoolStreamCallback
+    with jni_bridge.$NativeInteropTestsPigeonBoolStreamCallback {
+  _PigeonJniBoolStreamCallback({
+    required this.onDataCallback,
+    required this.onErrorCallback,
+    required this.onDoneCallback,
+  });
+
+  final void Function(bool value) onDataCallback;
+  final void Function(JString code, JString? message, JByteArray? encodedDetails) onErrorCallback;
+  final void Function() onDoneCallback;
+
+  @override
+  bool get onData$async => true;
+
+  @override
+  bool get onError$async => true;
+
+  @override
+  bool get onDone$async => true;
+
+  @override
+  void onData(bool value) => onDataCallback(value);
+
+  @override
+  void onError(JString code, JString? message, JByteArray? encodedDetails) =>
+      onErrorCallback(code, message, encodedDetails);
+
+  @override
+  void onDone() => onDoneCallback();
+}
+
 final class _PigeonJniStringStreamCallback
     with jni_bridge.$NativeInteropTestsPigeonStringStreamCallback {
   _PigeonJniStringStreamCallback({
@@ -1258,6 +1322,38 @@ final class _PigeonJniStringStreamCallback
 
   @override
   void onData(JString? value) => onDataCallback(value);
+
+  @override
+  void onError(JString code, JString? message, JByteArray? encodedDetails) =>
+      onErrorCallback(code, message, encodedDetails);
+
+  @override
+  void onDone() => onDoneCallback();
+}
+
+final class _PigeonJniBytesStreamCallback
+    with jni_bridge.$NativeInteropTestsPigeonBytesStreamCallback {
+  _PigeonJniBytesStreamCallback({
+    required this.onDataCallback,
+    required this.onErrorCallback,
+    required this.onDoneCallback,
+  });
+
+  final void Function(JByteArray? value) onDataCallback;
+  final void Function(JString code, JString? message, JByteArray? encodedDetails) onErrorCallback;
+  final void Function() onDoneCallback;
+
+  @override
+  bool get onData$async => true;
+
+  @override
+  bool get onError$async => true;
+
+  @override
+  bool get onDone$async => true;
+
+  @override
+  void onData(JByteArray? value) => onDataCallback(value);
 
   @override
   void onError(JString code, JString? message, JByteArray? encodedDetails) =>
@@ -1319,9 +1415,11 @@ Stream<T> _pigeonJniStream<T, C, W>({
             encodedDetails?.release();
             return;
           }
+          var detailsDecoded = false;
           try {
-            final String codeStr = code.toDartString(releaseOriginal: true);
-            final String? messageStr = message?.toDartString(releaseOriginal: true);
+            final String codeStr = code.toDartString();
+            final String? messageStr = message?.toDartString();
+            detailsDecoded = true;
             final Object? details = _PigeonJniBuffers.decode(encodedDetails);
             if (!cancelled && !controller.isClosed) {
               controller.addError(
@@ -1333,6 +1431,11 @@ Stream<T> _pigeonJniStream<T, C, W>({
               controller.addError(e, st);
             }
           } finally {
+            code.release();
+            message?.release();
+            if (!detailsDecoded) {
+              encodedDetails?.release();
+            }
             terminatedFromHost = true;
             releaseHandles();
             if (!controller.isClosed) {
@@ -15706,6 +15809,205 @@ class _NativeInteropStreamHostApiForNativeInterop
           final Object? event = _PigeonFfiBuffers.decode(value);
           return event as int?;
         },
+      );
+    } else {
+      throw UnsupportedError('Platform not supported for Native Interop.');
+    }
+  }
+
+  @override
+  Stream<double> streamDoubles() {
+    if (_jniApi != null) {
+      return _pigeonJniStream<
+        double,
+        jni_bridge.NativeInteropTestsPigeonDoubleStreamCallback,
+        double
+      >(
+        createCallback: (onData, onError, onDone) {
+          return jni_bridge.NativeInteropTestsPigeonDoubleStreamCallback.implement(
+            _PigeonJniDoubleStreamCallback(
+              onDataCallback: onData,
+              onErrorCallback: onError,
+              onDoneCallback: onDone,
+            ),
+          );
+        },
+        start: (jni_bridge.NativeInteropTestsPigeonDoubleStreamCallback pigeonVar_callback) {
+          return _jniApi.streamDoubles(pigeonVar_callback);
+        },
+        decodeEvent: (double value) => value,
+      );
+    } else if (_ffiApi != null) {
+      return _pigeonFfiStream<double, Void Function(Double), double>(
+        createOnData: ffi_bridge.ObjCBlock_ffiVoid_ffiDouble.listener,
+        start: (pigeonVar_onData, pigeonVar_onError, pigeonVar_onDone, pigeonVar_error) {
+          return _ffiApi.streamDoublesWithPigeonOnData(
+            pigeonVar_onData,
+            pigeonOnError: pigeonVar_onError,
+            pigeonOnDone: pigeonVar_onDone,
+            wrappedError: pigeonVar_error,
+          );
+        },
+        decodeEvent: (double value) => value,
+      );
+    } else {
+      throw UnsupportedError('Platform not supported for Native Interop.');
+    }
+  }
+
+  @override
+  Stream<bool> streamBools() {
+    if (_jniApi != null) {
+      return _pigeonJniStream<bool, jni_bridge.NativeInteropTestsPigeonBoolStreamCallback, bool>(
+        createCallback: (onData, onError, onDone) {
+          return jni_bridge.NativeInteropTestsPigeonBoolStreamCallback.implement(
+            _PigeonJniBoolStreamCallback(
+              onDataCallback: onData,
+              onErrorCallback: onError,
+              onDoneCallback: onDone,
+            ),
+          );
+        },
+        start: (jni_bridge.NativeInteropTestsPigeonBoolStreamCallback pigeonVar_callback) {
+          return _jniApi.streamBools(pigeonVar_callback);
+        },
+        decodeEvent: (bool value) => value,
+      );
+    } else if (_ffiApi != null) {
+      return _pigeonFfiStream<bool, Void Function(Bool), bool>(
+        createOnData: ffi_bridge.ObjCBlock_ffiVoid_bool.listener,
+        start: (pigeonVar_onData, pigeonVar_onError, pigeonVar_onDone, pigeonVar_error) {
+          return _ffiApi.streamBoolsWithPigeonOnData(
+            pigeonVar_onData,
+            pigeonOnError: pigeonVar_onError,
+            pigeonOnDone: pigeonVar_onDone,
+            wrappedError: pigeonVar_error,
+          );
+        },
+        decodeEvent: (bool value) => value,
+      );
+    } else {
+      throw UnsupportedError('Platform not supported for Native Interop.');
+    }
+  }
+
+  @override
+  Stream<String?> streamNullableStrings() {
+    if (_jniApi != null) {
+      return _pigeonJniStream<
+        String?,
+        jni_bridge.NativeInteropTestsPigeonStringStreamCallback,
+        JString?
+      >(
+        createCallback: (onData, onError, onDone) {
+          return jni_bridge.NativeInteropTestsPigeonStringStreamCallback.implement(
+            _PigeonJniStringStreamCallback(
+              onDataCallback: onData,
+              onErrorCallback: onError,
+              onDoneCallback: onDone,
+            ),
+          );
+        },
+        start: (jni_bridge.NativeInteropTestsPigeonStringStreamCallback pigeonVar_callback) {
+          return _jniApi.streamNullableStrings(pigeonVar_callback);
+        },
+        decodeEvent: (JString? value) => value?.toDartString(releaseOriginal: true),
+        releaseDropped: (JString? value) => value?.release(),
+      );
+    } else if (_ffiApi != null) {
+      return _pigeonFfiStream<String?, Void Function(NSString?), NSString?>(
+        createOnData: ffi_bridge.ObjCBlock_ffiVoid_NSString.listener,
+        start: (pigeonVar_onData, pigeonVar_onError, pigeonVar_onDone, pigeonVar_error) {
+          return _ffiApi.streamNullableStringsWithPigeonOnData(
+            pigeonVar_onData,
+            pigeonOnError: pigeonVar_onError,
+            pigeonOnDone: pigeonVar_onDone,
+            wrappedError: pigeonVar_error,
+          );
+        },
+        decodeEvent: (NSString? value) => value?.toDartString(),
+      );
+    } else {
+      throw UnsupportedError('Platform not supported for Native Interop.');
+    }
+  }
+
+  @override
+  Stream<Uint8List> streamBytes() {
+    if (_jniApi != null) {
+      return _pigeonJniStream<
+        Uint8List,
+        jni_bridge.NativeInteropTestsPigeonBytesStreamCallback,
+        JByteArray?
+      >(
+        createCallback: (onData, onError, onDone) {
+          return jni_bridge.NativeInteropTestsPigeonBytesStreamCallback.implement(
+            _PigeonJniBytesStreamCallback(
+              onDataCallback: onData,
+              onErrorCallback: onError,
+              onDoneCallback: onDone,
+            ),
+          );
+        },
+        start: (jni_bridge.NativeInteropTestsPigeonBytesStreamCallback pigeonVar_callback) {
+          return _jniApi.streamBytes(pigeonVar_callback);
+        },
+        decodeEvent: (JByteArray? value) => _jByteArrayToDart(value, release: true)!,
+        releaseDropped: (JByteArray? value) => value?.release(),
+      );
+    } else if (_ffiApi != null) {
+      return _pigeonFfiStream<Uint8List, Void Function(NSData?), NSData?>(
+        createOnData: ffi_bridge.ObjCBlock_ffiVoid_NSData.listener,
+        start: (pigeonVar_onData, pigeonVar_onError, pigeonVar_onDone, pigeonVar_error) {
+          return _ffiApi.streamBytesWithPigeonOnData(
+            pigeonVar_onData,
+            pigeonOnError: pigeonVar_onError,
+            pigeonOnDone: pigeonVar_onDone,
+            wrappedError: pigeonVar_error,
+          );
+        },
+        decodeEvent: (NSData? value) => _PigeonFfiBuffers.toUint8List(value)!,
+      );
+    } else {
+      throw UnsupportedError('Platform not supported for Native Interop.');
+    }
+  }
+
+  @override
+  Stream<Uint8List?> streamNullableBytes() {
+    if (_jniApi != null) {
+      return _pigeonJniStream<
+        Uint8List?,
+        jni_bridge.NativeInteropTestsPigeonBytesStreamCallback,
+        JByteArray?
+      >(
+        createCallback: (onData, onError, onDone) {
+          return jni_bridge.NativeInteropTestsPigeonBytesStreamCallback.implement(
+            _PigeonJniBytesStreamCallback(
+              onDataCallback: onData,
+              onErrorCallback: onError,
+              onDoneCallback: onDone,
+            ),
+          );
+        },
+        start: (jni_bridge.NativeInteropTestsPigeonBytesStreamCallback pigeonVar_callback) {
+          return _jniApi.streamNullableBytes(pigeonVar_callback);
+        },
+        decodeEvent: (JByteArray? value) => _jByteArrayToDart(value, release: true),
+        releaseDropped: (JByteArray? value) => value?.release(),
+      );
+    } else if (_ffiApi != null) {
+      return _pigeonFfiStream<Uint8List?, Void Function(NSData?), NSData?>(
+        createOnData: ffi_bridge.ObjCBlock_ffiVoid_NSData.listener,
+        start: (pigeonVar_onData, pigeonVar_onError, pigeonVar_onDone, pigeonVar_error) {
+          return _ffiApi.streamNullableBytesWithPigeonOnData(
+            pigeonVar_onData,
+            pigeonOnError: pigeonVar_onError,
+            pigeonOnDone: pigeonVar_onDone,
+            wrappedError: pigeonVar_error,
+          );
+        },
+        decodeEvent: (NSData? value) => _PigeonFfiBuffers.toUint8List(value),
       );
     } else {
       throw UnsupportedError('Platform not supported for Native Interop.');

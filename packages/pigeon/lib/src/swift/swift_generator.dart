@@ -2761,6 +2761,19 @@ if (wrapped == nil) {
               indent.writeln('handle.cancel()');
             });
           });
+          indent.writeScoped(
+            'private func pigeonThrowIfCancelled(_ handle: ${prefix}PigeonStreamCancelHandle) throws {',
+            '}',
+            () {
+              indent.writeScoped('if handle.isCancelled {', '}', () {
+                indent.writeScoped('throw $errorClassName(', ')', () {
+                  indent.writeln('code: "unregistered-instance",');
+                  indent.writeln('message: "${api.name} has not been registered.",');
+                  indent.writeln('details: nil');
+                });
+              });
+            },
+          );
           if (apiHasAsyncStream) {
             indent.writeScoped(
               'private func pigeonStartAsyncStream<Element, Payload>(_ makeStream: () -> AsyncThrowingStream<Element, Error>, onData: @escaping (Payload) -> Void, onError: @escaping (String, String?, NSData?) -> Void, onDone: @escaping () -> Void, encode: @escaping @Sendable (Element) -> Payload) throws -> ${prefix}PigeonStreamCancelHandle {',
@@ -2784,37 +2797,40 @@ if (wrapped == nil) {
                   },
                 );
                 indent.writeln('try pigeonTrackStream(cancelHandle)');
+                indent.writeln('try pigeonThrowIfCancelled(cancelHandle)');
                 indent.writeln('let streamBox = ${prefix}PigeonStreamBox(makeStream())');
+                indent.writeln('try pigeonThrowIfCancelled(cancelHandle)');
                 indent.writeScoped('let task = Task {', '}', () {
                   indent.writeScoped('do {', '}', () {
                     indent.writeScoped('for try await event in streamBox.stream {', '}', () {
                       indent.writeln('if Task.isCancelled { break }');
                       indent.writeln('callbacks.sendData(encode(event))');
                     });
+                    indent.writeln('cancelHandle.markFinished()');
                     indent.writeScoped('if !Task.isCancelled {', '}', () {
                       indent.writeln('callbacks.sendDone()');
                     });
-                    indent.writeln('cancelHandle.markFinished()');
                   }, addTrailingNewline: false);
                   indent.addScoped(' catch let error as $errorClassName {', '}', () {
+                    indent.writeln('cancelHandle.markFinished()');
                     indent.writeScoped('if !Task.isCancelled {', '}', () {
                       indent.writeln(
                         'callbacks.sendError(code: error.code ?? "", message: error.message, details: $codec.encodeOrNil(error.details))',
                       );
                     });
-                    indent.writeln('cancelHandle.markFinished()');
                   }, addTrailingNewline: false);
                   indent.addScoped(' catch {', '}', () {
+                    indent.writeln('cancelHandle.markFinished()');
                     indent.writeScoped('if !Task.isCancelled {', '}', () {
                       indent.writeln(
                         r'callbacks.sendError(code: "\(error)", message: "\(Swift.type(of: error))", details: '
                         '$codec.encodeOrNil("Stacktrace: \\(Thread.callStackSymbols)"))',
                       );
                     });
-                    indent.writeln('cancelHandle.markFinished()');
                   });
                 });
                 indent.writeln('taskHandle.attach(task)');
+                indent.writeln('try pigeonThrowIfCancelled(cancelHandle)');
                 indent.writeln('return cancelHandle');
               },
             );
@@ -3039,12 +3055,14 @@ if (wrapped == nil) {
               });
             });
             indent.writeln('try pigeonTrackStream(cancelHandle)');
+            indent.writeln('try pigeonThrowIfCancelled(cancelHandle)');
             indent.writeln(
               'sink.attachOnClosed { [weak cancelHandle] in cancelHandle?.markFinished() }',
             );
             final callArgs = arguments.isEmpty ? 'sink: sink' : '$arguments, sink: sink';
             indent.writeln('let cancelCallback = activeApi.${components.name}($callArgs)');
             indent.writeln('sink.attachCancel(cancelCallback)');
+            indent.writeln('try pigeonThrowIfCancelled(cancelHandle)');
             indent.writeln('return cancelHandle');
           } else {
             indent.writeScoped('return try pigeonStartAsyncStream(', ')', () {
@@ -3071,7 +3089,6 @@ if (wrapped == nil) {
     );
   }
 
-  /// Writes the hybrid transport entry point for the host API [method].
   /// Decodes hybrid FFI parameters into Swift local variables and returns the
   /// formatted Swift argument list for invoking the host API implementation.
   String _writeFfiHybridDecodeArguments(
@@ -3104,6 +3121,7 @@ if (wrapped == nil) {
     }).join(', ');
   }
 
+  /// Writes the hybrid transport entry point for the host API [method].
   void _writeFfiHybridHostEntryPoint(
     InternalSwiftOptions generatorOptions,
     Indent indent,
@@ -4463,6 +4481,7 @@ private final class ${prefix}PigeonStreamTaskHandle: @unchecked Sendable {
 @objc public class ${prefix}PigeonStreamCancelHandle: NSObject, @unchecked Sendable {
   private let lock = NSLock()
   private var finished = false
+  private var cancelled = false
   private var onCancel: (() -> Void)?
   private var onFinish: ((${prefix}PigeonStreamCancelHandle) -> Void)?
 
@@ -4474,40 +4493,41 @@ private final class ${prefix}PigeonStreamTaskHandle: @unchecked Sendable {
     self.onFinish = onFinish
   }
 
+  fileprivate var isCancelled: Bool {
+    lock.lock()
+    defer { lock.unlock() }
+    return cancelled
+  }
+
   /// Cancels the stream associated with this handle. Safe to call more than once.
   @objc public func cancel() {
-    let cancelAction: (() -> Void)?
-    let finishAction: ((${prefix}PigeonStreamCancelHandle) -> Void)?
-    do {
-      lock.lock()
-      defer { lock.unlock() }
-      guard !finished else { return }
-      finished = true
-      cancelAction = onCancel
-      finishAction = onFinish
-      onCancel = nil
-      onFinish = nil
-    }
-    finishAction?(self)
-    cancelAction?()
+    guard let actions = finishLocked(markCancelled: true) else { return }
+    actions.onFinish?(self)
+    actions.onCancel?()
   }
 
   fileprivate func markFinished() {
-    let finishAction: ((${prefix}PigeonStreamCancelHandle) -> Void)?
-    let displacedCancel: (() -> Void)?
-    do {
-      lock.lock()
-      defer { lock.unlock() }
-      guard !finished else { return }
-      finished = true
-      finishAction = onFinish
-      displacedCancel = onCancel
-      onCancel = nil
-      onFinish = nil
+    guard let actions = finishLocked(markCancelled: false) else { return }
+    actions.onFinish?(self)
+    // Keep displaced onCancel alive past lock.unlock() so deallocation cannot re-enter lock.
+    withExtendedLifetime(actions.onCancel) {}
+  }
+
+  private func finishLocked(
+    markCancelled: Bool
+  ) -> (onCancel: (() -> Void)?, onFinish: ((${prefix}PigeonStreamCancelHandle) -> Void)?)? {
+    lock.lock()
+    defer { lock.unlock() }
+    guard !finished else { return nil }
+    finished = true
+    if markCancelled {
+      cancelled = true
     }
-    finishAction?(self)
-    // Keep displacedCancel alive past lock.unlock() so deallocation cannot re-enter lock.
-    withExtendedLifetime(displacedCancel) {}
+    let cancelAction = onCancel
+    let finishAction = onFinish
+    onCancel = nil
+    onFinish = nil
+    return (cancelAction, finishAction)
   }
 }
 ''');
@@ -4655,56 +4675,50 @@ final class ${prefix}PigeonEventSink<ReturnType>: @unchecked Sendable {
     terminate { _, onDone in onDone?() }
   }
 
+  private struct ClearedState {
+    let onData: ((ReturnType) -> Void)?
+    let onError: ((String, String?, NSData?) -> Void)?
+    let onDone: (() -> Void)?
+    let onClosed: (() -> Void)?
+    let cancelCallback: (() -> Void)?
+  }
+
+  private func clearState() -> ClearedState? {
+    lock.lock()
+    defer { lock.unlock() }
+    guard !terminated else { return nil }
+    terminated = true
+    let state = ClearedState(
+      onData: onData,
+      onError: onError,
+      onDone: onDone,
+      onClosed: onClosed,
+      cancelCallback: cancelCallback
+    )
+    onData = nil
+    onError = nil
+    onDone = nil
+    onClosed = nil
+    cancelCallback = nil
+    return state
+  }
+
   private func terminate(
     _ deliver: (((String, String?, NSData?) -> Void)?, (() -> Void)?) -> Void
   ) {
-    let capturedError: ((String, String?, NSData?) -> Void)?
-    let capturedDone: (() -> Void)?
-    let closedAction: (() -> Void)?
-    let cancel: (() -> Void)?
-    let displaced: ((ReturnType) -> Void)?
-    do {
-      lock.lock()
-      defer { lock.unlock() }
-      guard !terminated else { return }
-      terminated = true
-      capturedError = onError
-      capturedDone = onDone
-      closedAction = onClosed
-      cancel = cancelCallback
-      displaced = onData
-      onData = nil
-      onError = nil
-      onDone = nil
-      onClosed = nil
-      cancelCallback = nil
-    }
-    closedAction?()
-    deliver(capturedError, capturedDone)
-    cancel?()
+    guard let state = clearState() else { return }
+    state.onClosed?()
+    deliver(state.onError, state.onDone)
+    state.cancelCallback?()
     // Keep cleared closures alive past lock.unlock() so deallocation cannot re-enter lock.
-    withExtendedLifetime(displaced) {}
+    withExtendedLifetime(state.onData) {}
   }
 
   fileprivate func close() {
-    let cancel: (() -> Void)?
-    let displaced: (((ReturnType) -> Void)?, ((String, String?, NSData?) -> Void)?, (() -> Void)?, (() -> Void)?)
-    do {
-      lock.lock()
-      defer { lock.unlock() }
-      guard !terminated else { return }
-      terminated = true
-      cancel = cancelCallback
-      displaced = (onData, onError, onDone, onClosed)
-      onData = nil
-      onError = nil
-      onDone = nil
-      onClosed = nil
-      cancelCallback = nil
-    }
-    cancel?()
+    guard let state = clearState() else { return }
+    state.cancelCallback?()
     // Keep cleared closures alive past lock.unlock() so deallocation cannot re-enter lock.
-    withExtendedLifetime(displaced) {}
+    withExtendedLifetime(state) {}
   }
 }
 ''');

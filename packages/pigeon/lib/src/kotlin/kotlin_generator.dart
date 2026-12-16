@@ -1461,8 +1461,14 @@ This is called by the generated Dart code and is not intended for direct use.'''
                   });
                   indent.writeln('toCancel?.cancel()');
                 });
+                indent.writeScoped('if (handle.isCancelled) {', '}', () {
+                  indent.writeln(
+                    'throw $errorClassName("unregistered-instance", "${api.name} has not been registered.")',
+                  );
+                });
                 indent.writeScoped('fun reportThrowable(e: Throwable) {', '}', () {
                   indent.writeScoped('if (active.compareAndSet(true, false)) {', '}', () {
+                    indent.writeln('handle.markFinished()');
                     indent.writeln('pigeonUntrackStream(handle)');
                     indent.writeScoped('onError(', ')', () {
                       indent.writeln('e.javaClass.simpleName,');
@@ -1478,8 +1484,16 @@ This is called by the generated Dart code and is not intended for direct use.'''
                 }, addTrailingNewline: false);
                 indent.addScoped(' catch (e: Throwable) {', '}', () {
                   indent.writeln('active.set(false)');
+                  indent.writeln('handle.markFinished()');
                   indent.writeln('pigeonUntrackStream(handle)');
                   indent.writeln('throw e');
+                });
+                indent.writeScoped('if (handle.isCancelled) {', '}', () {
+                  indent.writeln('active.set(false)');
+                  indent.writeln('pigeonUntrackStream(handle)');
+                  indent.writeln(
+                    'throw $errorClassName("unregistered-instance", "${api.name} has not been registered.")',
+                  );
                 });
                 // LAZY ensures `job` is attached (or cancelled if unregister raced) before collecting.
                 indent.writeScoped(
@@ -1494,6 +1508,7 @@ This is called by the generated Dart code and is not intended for direct use.'''
                         });
                       });
                       indent.writeScoped('if (active.compareAndSet(true, false)) {', '}', () {
+                        indent.writeln('handle.markFinished()');
                         indent.writeln('pigeonUntrackStream(handle)');
                         indent.writeln('onDone()');
                       });
@@ -1504,6 +1519,7 @@ This is called by the generated Dart code and is not intended for direct use.'''
                     }, addTrailingNewline: false);
                     indent.addScoped(' catch (e: $errorClassName) {', '}', () {
                       indent.writeScoped('if (active.compareAndSet(true, false)) {', '}', () {
+                        indent.writeln('handle.markFinished()');
                         indent.writeln('pigeonUntrackStream(handle)');
                         indent.writeScoped('try {', '}', () {
                           indent.writeln(
@@ -1536,6 +1552,14 @@ This is called by the generated Dart code and is not intended for direct use.'''
                 }, addTrailingNewline: false);
                 indent.addScoped(' else {', '}', () {
                   indent.writeln('createdJob.cancel()');
+                  indent.writeln(
+                    'throw $errorClassName("unregistered-instance", "${api.name} has not been registered.")',
+                  );
+                });
+                indent.writeScoped('if (handle.isCancelled) {', '}', () {
+                  indent.writeln(
+                    'throw $errorClassName("unregistered-instance", "${api.name} has not been registered.")',
+                  );
                 });
                 indent.writeln('return handle');
               },
@@ -1629,19 +1653,31 @@ This is called by the generated Dart code and is not intended for direct use.'''
           indent.writeln(
             'val ${varNamePrefix}handle = pigeonTrackStream { ${varNamePrefix}sink.close() }',
           );
-          indent.writeln(
-            '${varNamePrefix}sink.attachOnClosed { pigeonUntrackStream(${varNamePrefix}handle) }',
-          );
+          indent.writeScoped('if (${varNamePrefix}handle.isCancelled) {', '}', () {
+            indent.writeln(
+              'throw $errorClassName("unregistered-instance", "${api.name} has not been registered.")',
+            );
+          });
+          indent.writeScoped('${varNamePrefix}sink.attachOnClosed {', '}', () {
+            indent.writeln('${varNamePrefix}handle.markFinished()');
+            indent.writeln('pigeonUntrackStream(${varNamePrefix}handle)');
+          });
           indent.writeScoped('try {', '}', () {
             final callArgs = <String>[...arguments, '${varNamePrefix}sink'];
             indent.writeln(
               'val ${varNamePrefix}closeable = ${varNamePrefix}api.${method.name}(${callArgs.join(', ')})',
             );
             indent.writeln('${varNamePrefix}sink.attachCloseable(${varNamePrefix}closeable)');
+            indent.writeScoped('if (${varNamePrefix}handle.isCancelled) {', '}', () {
+              indent.writeln(
+                'throw $errorClassName("unregistered-instance", "${api.name} has not been registered.")',
+              );
+            });
             indent.writeln('return ${varNamePrefix}handle');
           }, addTrailingNewline: false);
           indent.addScoped(' catch (e: Throwable) {', '}', () {
             indent.writeln('${varNamePrefix}sink.close()');
+            indent.writeln('${varNamePrefix}handle.markFinished()');
             indent.writeln('pigeonUntrackStream(${varNamePrefix}handle)');
             indent.writeln('throw e');
           });
@@ -2575,11 +2611,28 @@ interface $prefix${kind.jniCallbackInterfaceSuffix} {
       'class ${prefix}PigeonStreamCancelHandle internal constructor(private val onCancel: () -> Unit) {',
       '}',
       () {
-        indent.writeln('private val cancelled = AtomicBoolean(false)');
+        indent.writeln('private val stateLock = Any()');
+        indent.writeln('private var finished = false');
+        indent.writeln('@Volatile private var cancelled = false');
+        indent.newln();
+        indent.writeln('internal val isCancelled: Boolean');
+        indent.nest(2, () {
+          indent.writeln('get() = cancelled');
+        });
         indent.newln();
         indent.writeln('@Keep');
         indent.writeScoped('fun cancel() {', '}', () {
-          indent.writeScoped('if (cancelled.compareAndSet(false, true)) {', '}', () {
+          indent.writeScoped('val shouldCancel = kotlin.synchronized(stateLock) {', '}', () {
+            indent.writeScoped('if (finished) {', '}', () {
+              indent.writeln('false');
+            }, addTrailingNewline: false);
+            indent.addScoped(' else {', '}', () {
+              indent.writeln('finished = true');
+              indent.writeln('cancelled = true');
+              indent.writeln('true');
+            });
+          });
+          indent.writeScoped('if (shouldCancel) {', '}', () {
             if (hybrid) {
               indent.format('''
 try {
@@ -2592,6 +2645,12 @@ try {
             } else {
               indent.writeln('onCancel()');
             }
+          });
+        });
+        indent.newln();
+        indent.writeScoped('internal fun markFinished() {', '}', () {
+          indent.writeScoped('kotlin.synchronized(stateLock) {', '}', () {
+            indent.writeln('finished = true');
           });
         });
       },
@@ -2634,6 +2693,18 @@ class ${prefix}PigeonEventSink<T> internal constructor(
     }
   }
 
+  private fun invokeCloseSafely(handle: AutoCloseable?) {
+    if (handle == null) return
+    try {
+      handle.close()
+    } catch (exception: Throwable) {
+      // Guard Log.e against non-Robolectric JVM unit tests where android.util.Log is unmocked.
+      try {
+        Log.e("${prefix}PigeonEventSink", "Failed to close stream sink handle", exception)
+      } catch (_: RuntimeException) {}
+    }
+  }
+
   internal fun attachCloseable(handle: AutoCloseable?) {
     if (handle == null) return
     val shouldClose =
@@ -2646,7 +2717,7 @@ class ${prefix}PigeonEventSink<T> internal constructor(
           }
         }
     if (shouldClose) {
-      handle.close()
+      invokeCloseSafely(handle)
     }
   }
 
@@ -2657,7 +2728,13 @@ class ${prefix}PigeonEventSink<T> internal constructor(
   }
 
   fun error(code: String, message: String? = null, details: Any? = null) {
-    terminate { callbacks -> callbacks.onError(code, message, $codec.encodeOrNull(details)) }
+    terminate { callbacks ->
+      try {
+        callbacks.onError(code, message, $codec.encodeOrNull(details))
+      } catch (encodeError: Throwable) {
+        callbacks.onError(encodeError.javaClass.simpleName, encodeError.toString(), null)
+      }
+    }
   }
 
   fun endOfStream() {
@@ -2681,7 +2758,7 @@ class ${prefix}PigeonEventSink<T> internal constructor(
     try {
       callbacks?.let(send)
     } finally {
-      toClose?.close()
+      invokeCloseSafely(toClose)
     }
   }
 

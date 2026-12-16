@@ -2216,6 +2216,16 @@ abstract class NativeInteropStreamHostApi {
 
   Stream<int?> streamNullableInts();
 
+  Stream<double> streamDoubles();
+
+  Stream<bool> streamBools();
+
+  Stream<String?> streamNullableStrings();
+
+  Stream<Uint8List> streamBytes();
+
+  Stream<Uint8List?> streamNullableBytes();
+
   Stream<NativeInteropShape> streamShapes();
 
   Stream<NativeInteropShape> streamShapesWithFilter(NativeInteropShape filter);

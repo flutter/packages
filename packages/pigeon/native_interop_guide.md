@@ -19,6 +19,7 @@ Native Interop calls are direct in-process function calls across the C ABI (FFI)
   * **Background Isolates**: Host APIs can be called directly from worker isolates (e.g., via `Isolate.run`) without requiring `BackgroundIsolateBinaryMessenger` or engine tokens. Callers must ensure the isolate stays alive while there are pending asynchronous calls, as attempting to execute a callback after the isolate has terminated will cause a crash.
   * **Synchronous Calls Block**: Synchronous methods block the calling isolate until native execution returns. Avoid long-running synchronous calls on the main UI isolate.
   * **Platform UI Affinity**: Native APIs that manipulate UI (such as UIKit views or Android `Activity`/views) must run on the platform's main thread. If invoked from a background isolate, native code must explicitly dispatch to the main thread (`DispatchQueue.main.async` in Swift, `Handler(Looper.getMainLooper()).post` in Kotlin) before interacting with UI APIs.
+  * **Streaming Host APIs (`Stream<T>`)**: Default `Stream<T>` producers (`Flow<T>` collected on `Dispatchers.Default` in Kotlin and `AsyncThrowingStream` collected in a non-`@MainActor` `Task` in Swift) run off the main thread even when started from the root isolate, so UI work inside them still needs explicit main-thread dispatch.
 * **Flutter APIs (Native → Dart)**:
   * Synchronous callbacks into Dart are isolate-local and must be invoked from the isolate that registered them.
 * **Unsupported Pigeon Features (`@TaskQueue`, `@ProxyApi`)**:
