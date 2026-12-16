@@ -1,0 +1,3 @@
+changelog: |
+  - Prevents an infinite loop in `GoRouterState.of` when a page has no registered state inside a shell navigator.
+version: patch

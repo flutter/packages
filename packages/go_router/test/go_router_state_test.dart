@@ -11,6 +11,77 @@ import 'test_helpers.dart';
 
 void main() {
   group('GoRouterState from context', () {
+    // Regression coverage for https://github.com/flutter/flutter/issues/197930.
+    for (final useShell in <bool>[false, true]) {
+      for (final readBeforeExit in <bool>[false, true]) {
+        final navigator = useShell ? 'shell' : 'root';
+        testWidgets(
+          readBeforeExit
+              ? 'cached state remains available during $navigator exit'
+              : 'first state lookup during $navigator exit reports missing state',
+          (WidgetTester tester) async {
+            final showState = ValueNotifier<bool>(readBeforeExit);
+            addTearDown(showState.dispose);
+            final home = GoRoute(
+              path: '/',
+              builder: (_, _) => const Text('home'),
+              routes: <RouteBase>[
+                GoRoute(
+                  path: 'details',
+                  builder: (_, _) => ValueListenableBuilder<bool>(
+                    valueListenable: showState,
+                    builder: (BuildContext context, bool show, Widget? child) {
+                      return show
+                          ? Text(GoRouterState.of(context).uri.path)
+                          : const Text('waiting');
+                    },
+                  ),
+                ),
+              ],
+            );
+            final GoRouter router = await createRouter(<RouteBase>[
+              if (useShell)
+                ShellRoute(builder: (_, _, Widget child) => child, routes: <RouteBase>[home])
+              else
+                home,
+            ], tester);
+            router.push('/details');
+            await tester.pumpAndSettle();
+            expect(find.text(readBeforeExit ? '/details' : 'waiting'), findsOneWidget);
+
+            router.pop();
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 50));
+            expect(find.text(readBeforeExit ? '/details' : 'waiting'), findsOneWidget);
+
+            showState.value = true;
+            await tester.pump();
+            if (readBeforeExit) {
+              expect(tester.takeException(), isNull);
+              expect(find.text('/details'), findsOneWidget);
+            } else {
+              expect(tester.takeException(), isA<GoError>());
+            }
+            await tester.pumpAndSettle();
+            expect(find.text('home'), findsOneWidget);
+          },
+        );
+      }
+    }
+
+    testWidgets('reports missing state for a shell navigator context', (WidgetTester tester) async {
+      final navigatorKey = GlobalKey<NavigatorState>();
+      await createRouter(<RouteBase>[
+        ShellRoute(
+          navigatorKey: navigatorKey,
+          builder: (_, _, Widget child) => child,
+          routes: <RouteBase>[GoRoute(path: '/', builder: (_, _) => const Text('home'))],
+        ),
+      ], tester);
+
+      expect(() => GoRouterState.of(navigatorKey.currentContext!), throwsA(isA<GoError>()));
+    });
+
     testWidgets('works in builder', (WidgetTester tester) async {
       final routes = <GoRoute>[
         GoRoute(
