@@ -29,6 +29,14 @@ protocol Camera: FlutterTexture, AVCaptureVideoDataOutputSampleBufferDelegate,
   var minimumExposureOffset: CGFloat { get }
   var maximumExposureOffset: CGFloat { get }
 
+  /// The maximum supported torch strength level, or 1.0 when the device only
+  /// supports the default torch strength.
+  var maximumAvailableTorchLevel: CGFloat { get }
+
+  /// The currently configured torch strength level, applied while the flash
+  /// mode is torch. 1.0 corresponds to the default torch strength.
+  var currentTorchLevel: CGFloat { get }
+
   func setUpCaptureSessionForAudioIfNeeded()
 
   /// Informs the Dart side of the plugin of the current camera state and capabilities.
@@ -110,6 +118,11 @@ protocol Camera: FlutterTexture, AVCaptureVideoDataOutputSampleBufferDelegate,
 
   func setFlashMode(
     _ mode: PlatformFlashMode,
+    withCompletion: @escaping (Result<Void, any Error>) -> Void
+  )
+
+  func setTorchLevel(
+    _ level: CGFloat,
     withCompletion: @escaping (Result<Void, any Error>) -> Void
   )
 

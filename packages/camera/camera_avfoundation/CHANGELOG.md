@@ -1,5 +1,7 @@
-## NEXT
+## 0.12.0
 
+* Adds support for adjusting the camera torch (flashlight) strength via
+  `getMaxTorchLevel`, `getTorchLevel`, and `setTorchLevel`.
 * Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
 
 ## 0.11.1
