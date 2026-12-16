@@ -1,5 +1,7 @@
-## NEXT
+## 0.3.7
 
+* Adds `setTorchLevel` as an unimplemented method matching the new
+  platform interface API.
 * Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
 
 ## 0.3.6

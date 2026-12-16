@@ -835,6 +835,50 @@ class CameraController extends ValueNotifier<CameraValue> {
     }
   }
 
+  /// Gets the maximum supported torch strength level for the selected camera.
+  ///
+  /// A return value of 1.0 means the camera only supports the default torch
+  /// strength, i.e. torch strength control is unsupported.
+  Future<double> getMaxTorchLevel() async {
+    _throwIfNotInitialized('getMaxTorchLevel');
+    try {
+      return await CameraPlatform.instance.getMaxTorchLevel(_cameraId);
+    } on PlatformException catch (e) {
+      throw CameraException(e.code, e.message);
+    }
+  }
+
+  /// Gets the currently configured torch strength level for the selected
+  /// camera.
+  ///
+  /// The level only takes effect while [FlashMode.torch] is the active flash
+  /// mode; 1.0 corresponds to the default torch strength.
+  Future<double> getTorchLevel() async {
+    _throwIfNotInitialized('getTorchLevel');
+    try {
+      return await CameraPlatform.instance.getTorchLevel(_cameraId);
+    } on PlatformException catch (e) {
+      throw CameraException(e.code, e.message);
+    }
+  }
+
+  /// Sets the torch strength level for the selected camera.
+  ///
+  /// The supplied [level] should be between 1.0 (default strength) and the
+  /// maximum supported torch level returned by `getMaxTorchLevel`; values
+  /// outside of that range are clamped to it. The level is applied while
+  /// [FlashMode.torch] is the active flash mode. Throws a `CameraException`
+  /// when the platform implementation does not support torch strength
+  /// control.
+  Future<void> setTorchLevel(double level) async {
+    _throwIfNotInitialized('setTorchLevel');
+    try {
+      await CameraPlatform.instance.setTorchLevel(_cameraId, level);
+    } on PlatformException catch (e) {
+      throw CameraException(e.code, e.message);
+    }
+  }
+
   /// Sets the exposure mode for taking pictures.
   Future<void> setExposureMode(ExposureMode mode) async {
     try {

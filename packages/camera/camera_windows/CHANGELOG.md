@@ -1,3 +1,8 @@
+## 0.3.2
+
+* Adds `setTorchLevel` as an unimplemented method matching the new
+  platform interface API.
+
 ## 0.3.1
 
 * Falls back to the system temp directory for captured pictures and videos when

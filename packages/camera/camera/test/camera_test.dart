@@ -934,6 +934,167 @@ void main() {
       expect(() => cameraController.setJpegImageQuality(101), throwsA(isA<ArgumentError>()));
     });
 
+    test('getMaxTorchLevel() calls $CameraPlatform', () async {
+      final cameraController = CameraController(
+        const CameraDescription(
+          name: 'cam',
+          lensDirection: CameraLensDirection.back,
+          sensorOrientation: 90,
+        ),
+        ResolutionPreset.max,
+      );
+      await cameraController.initialize();
+
+      when(
+        CameraPlatform.instance.getMaxTorchLevel(cameraController.cameraId),
+      ).thenAnswer((_) async => 2.0);
+
+      expect(await cameraController.getMaxTorchLevel(), 2.0);
+
+      verify(
+        CameraPlatform.instance.getMaxTorchLevel(cameraController.cameraId),
+      ).called(1);
+    });
+
+    test(
+      'getMaxTorchLevel() throws $CameraException on $PlatformException',
+      () async {
+        final cameraController = CameraController(
+          const CameraDescription(
+            name: 'cam',
+            lensDirection: CameraLensDirection.back,
+            sensorOrientation: 90,
+          ),
+          ResolutionPreset.max,
+        );
+        await cameraController.initialize();
+
+        when(
+          CameraPlatform.instance.getMaxTorchLevel(cameraController.cameraId),
+        ).thenThrow(
+          PlatformException(
+            code: 'TEST_ERROR',
+            message: 'This is a test error message',
+          ),
+        );
+
+        expect(
+          cameraController.getMaxTorchLevel(),
+          throwsA(
+            isA<CameraException>()
+                .having((CameraException error) => error.code, 'code', 'TEST_ERROR')
+                .having((CameraException error) => error.description, 'description', 'This is a test error message'),
+          ),
+        );
+      },
+    );
+
+    test('getTorchLevel() calls $CameraPlatform', () async {
+      final cameraController = CameraController(
+        const CameraDescription(
+          name: 'cam',
+          lensDirection: CameraLensDirection.back,
+          sensorOrientation: 90,
+        ),
+        ResolutionPreset.max,
+      );
+      await cameraController.initialize();
+
+      when(
+        CameraPlatform.instance.getTorchLevel(cameraController.cameraId),
+      ).thenAnswer((_) async => 2.0);
+
+      expect(await cameraController.getTorchLevel(), 2.0);
+
+      verify(
+        CameraPlatform.instance.getTorchLevel(cameraController.cameraId),
+      ).called(1);
+    });
+
+    test(
+      'getTorchLevel() throws $CameraException on $PlatformException',
+      () async {
+        final cameraController = CameraController(
+          const CameraDescription(
+            name: 'cam',
+            lensDirection: CameraLensDirection.back,
+            sensorOrientation: 90,
+          ),
+          ResolutionPreset.max,
+        );
+        await cameraController.initialize();
+
+        when(
+          CameraPlatform.instance.getTorchLevel(cameraController.cameraId),
+        ).thenThrow(
+          PlatformException(
+            code: 'TEST_ERROR',
+            message: 'This is a test error message',
+          ),
+        );
+
+        expect(
+          cameraController.getTorchLevel(),
+          throwsA(
+            isA<CameraException>()
+                .having((CameraException error) => error.code, 'code', 'TEST_ERROR')
+                .having((CameraException error) => error.description, 'description', 'This is a test error message'),
+          ),
+        );
+      },
+    );
+
+    test('setTorchLevel() calls $CameraPlatform', () async {
+      final cameraController = CameraController(
+        const CameraDescription(
+          name: 'cam',
+          lensDirection: CameraLensDirection.back,
+          sensorOrientation: 90,
+        ),
+        ResolutionPreset.max,
+      );
+      await cameraController.initialize();
+
+      await cameraController.setTorchLevel(2.0);
+
+      verify(
+        CameraPlatform.instance.setTorchLevel(cameraController.cameraId, 2.0),
+      ).called(1);
+    });
+
+    test(
+      'setTorchLevel() throws $CameraException on $PlatformException',
+      () async {
+        final cameraController = CameraController(
+          const CameraDescription(
+            name: 'cam',
+            lensDirection: CameraLensDirection.back,
+            sensorOrientation: 90,
+          ),
+          ResolutionPreset.max,
+        );
+        await cameraController.initialize();
+
+        when(
+          CameraPlatform.instance.setTorchLevel(cameraController.cameraId, 2.0),
+        ).thenThrow(
+          PlatformException(
+            code: 'TEST_ERROR',
+            message: 'This is a test error message',
+          ),
+        );
+
+        expect(
+          cameraController.setTorchLevel(2.0),
+          throwsA(
+            isA<CameraException>()
+                .having((CameraException error) => error.code, 'code', 'TEST_ERROR')
+                .having((CameraException error) => error.description, 'description', 'This is a test error message'),
+          ),
+        );
+      },
+    );
+
     test('setExposureMode() calls $CameraPlatform', () async {
       final cameraController = CameraController(
         const CameraDescription(
@@ -3755,6 +3916,30 @@ class MockCameraPlatform extends Mock with MockPlatformInterfaceMixin implements
   @override
   Future<void> setFlashMode(int? cameraId, FlashMode? mode) async =>
       super.noSuchMethod(Invocation.method(#setFlashMode, <Object?>[cameraId, mode]));
+
+  @override
+  Future<double> getMaxTorchLevel(int? cameraId) async =>
+      super.noSuchMethod(
+            Invocation.method(#getMaxTorchLevel, <Object?>[cameraId]),
+            returnValue: Future<double>.value(1.0),
+            returnValueForMissingStub: Future<double>.value(1.0),
+          )
+          as Future<double>;
+
+  @override
+  Future<double> getTorchLevel(int? cameraId) async =>
+      super.noSuchMethod(
+            Invocation.method(#getTorchLevel, <Object?>[cameraId]),
+            returnValue: Future<double>.value(1.0),
+            returnValueForMissingStub: Future<double>.value(1.0),
+          )
+          as Future<double>;
+
+  @override
+  Future<void> setTorchLevel(int? cameraId, double? level) async =>
+      super.noSuchMethod(
+        Invocation.method(#setTorchLevel, <Object?>[cameraId, level]),
+      );
 
   @override
   Future<void> setExposureMode(int? cameraId, ExposureMode? mode) async =>

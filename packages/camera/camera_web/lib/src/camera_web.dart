@@ -542,6 +542,11 @@ class CameraPlugin extends CameraPlatform {
   }
 
   @override
+  Future<void> setTorchLevel(int cameraId, double level) {
+    throw UnimplementedError('setTorchLevel() is not implemented.');
+  }
+
+  @override
   Future<void> setExposureMode(int cameraId, ExposureMode mode) {
     throw UnimplementedError('setExposureMode() is not implemented.');
   }
