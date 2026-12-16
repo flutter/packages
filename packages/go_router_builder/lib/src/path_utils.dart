@@ -121,6 +121,47 @@ Set<String> pathParametersFromPattern(String pattern) => <String>{
 String normalizePathParameters(String pattern) =>
     _replacePathParameters(pattern, (_PathParameter parameter) => ':_${parameter.constraint}');
 
+/// Joins route path [segments], from the root route down, into the path that
+/// the innermost route matches at runtime.
+///
+/// Like go_router's `concatenatePaths`, a child segment that starts with `/`
+/// is still nested under its parent, and a child segment made only of `/`
+/// adds nothing. Segments are joined as text rather than with `p.url.join`,
+/// which would drop everything before a segment that starts with `/` or that
+/// looks like a URL scheme, such as `item-:id`.
+///
+/// For example:
+///
+/// ```dart
+/// joinRoutePaths(['/profile', '/setting']); // '/profile/setting'
+/// joinRoutePaths(['/', 'home']); // '/home'
+/// joinRoutePaths(['profile', 'setting']); // 'profile/setting'
+/// ```
+String joinRoutePaths(Iterable<String> segments) {
+  final buffer = StringBuffer();
+  var endsWithSlash = false;
+  for (final segment in segments) {
+    if (buffer.isEmpty) {
+      buffer.write(segment);
+      endsWithSlash = segment.endsWith('/');
+      continue;
+    }
+    var start = 0;
+    while (start < segment.length && segment.codeUnitAt(start) == 0x2F /* '/' */ ) {
+      start++;
+    }
+    if (start == segment.length) {
+      continue;
+    }
+    if (!endsWithSlash) {
+      buffer.write('/');
+    }
+    buffer.write(segment.substring(start));
+    endsWithSlash = segment.endsWith('/');
+  }
+  return buffer.toString();
+}
+
 /// Reconstructs the full path from a [pattern] and path parameters.
 ///
 /// For example:
