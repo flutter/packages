@@ -2001,6 +2001,7 @@ script/tool/lib/src/foo.dart
               '-destination',
               'generic/platform=iOS Simulator',
               'GCC_TREAT_WARNINGS_AS_ERRORS=YES',
+              r'SWIFT_TREAT_WARNINGS_AS_ERRORS=$(SWIFT_SUPPRESS_WARNINGS:not)',
             ], pluginExampleDirectory.path),
           ]),
         );
