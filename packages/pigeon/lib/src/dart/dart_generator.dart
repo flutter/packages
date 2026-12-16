@@ -610,7 +610,11 @@ String _ffiHybridParameterType(TypeDeclaration type) {
   return switch (type.baseName) {
     'bool' || 'int' || 'double' => type.isNullable ? 'NSNumber?' : type.baseName,
     'String' => 'NSString$nullable',
-    'Uint8List' || 'Int32List' || 'Int64List' || 'Float32List' || 'Float64List' => 'NSData$nullable',
+    'Uint8List' ||
+    'Int32List' ||
+    'Int64List' ||
+    'Float32List' ||
+    'Float64List' => 'NSData$nullable',
     _ => throw ArgumentError.value(type.baseName),
   };
 }
@@ -686,7 +690,11 @@ String _ffiDirectParameterToDart(String value, TypeDeclaration type) {
     'int' => type.isNullable ? '$value?.longValue' : value,
     'double' => type.isNullable ? '$value?.doubleValue' : value,
     'String' => '$value$nullAware.toDartString()',
-    'Uint8List' || 'Int32List' || 'Int64List' || 'Float32List' || 'Float64List' => _nsDataToTypedData(value, type),
+    'Uint8List' ||
+    'Int32List' ||
+    'Int64List' ||
+    'Float32List' ||
+    'Float64List' => _nsDataToTypedData(value, type),
     _ => throw ArgumentError.value(type.baseName),
   };
 }
@@ -705,7 +713,11 @@ String _ffiDirectReturnToDart(String value, TypeDeclaration type) {
     'int' => '$value$unwrap.longValue',
     'double' => '$value$unwrap.doubleValue',
     'String' => '$value$unwrap.toDartString()',
-    'Uint8List' || 'Int32List' || 'Int64List' || 'Float32List' || 'Float64List' => _nsDataToTypedData(value, type),
+    'Uint8List' ||
+    'Int32List' ||
+    'Int64List' ||
+    'Float32List' ||
+    'Float64List' => _nsDataToTypedData(value, type),
     _ => throw ArgumentError.value(type.baseName),
   };
 }
@@ -3512,7 +3524,9 @@ ${api.name}({
   /// Writes file imports to sink.
   void _writeTestImports(InternalDartOptions opt, Root root, Indent indent) {
     indent.writeln("import 'dart:async';");
-    indent.writeln("import 'dart:typed_data' show Float32List, Float64List, Int32List, Int64List, Uint8List;");
+    indent.writeln(
+      "import 'dart:typed_data' show Float32List, Float64List, Int32List, Int64List, Uint8List;",
+    );
     indent.writeln("import 'package:flutter/foundation.dart' show ReadBuffer, WriteBuffer;");
     indent.writeln("import 'package:flutter/services.dart';");
     indent.writeln("import 'package:flutter_test/flutter_test.dart';");

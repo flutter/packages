@@ -4039,7 +4039,10 @@ name: foobar
     final interopCode = interopSink.toString();
     expect(interopCode, contains('Float32List? _jFloatArrayToDart(JFloatArray? array'));
     expect(interopCode, contains('JFloatArray _float32ListToJni(Float32List value)'));
-    expect(interopCode, contains('static final JClass _floatArrayClass = JFloatArray.type.jClass;'));
+    expect(
+      interopCode,
+      contains('static final JClass _floatArrayClass = JFloatArray.type.jClass;'),
+    );
     expect(interopCode, contains('return _jFloatArrayToDart(value as JFloatArray);'));
     expect(interopCode, contains('return _float32ListToJni(value) as T;'));
     expect(interopCode, contains('asFloat32List()'));
