@@ -178,7 +178,7 @@ Specifically check:
 - **Dart changes**: If Dart source files in `lib/` (excluding generated files, e.g., `.g.dart` files) were modified or added, verify that corresponding Dart tests in `test/` were added or updated.
 - **Native Android changes**: If native Android source files (`.java`, `.kt` in `android/src/main/`, excluding Pigeon generated files like `.g.java` and `.g.kt`) were modified or added, verify that corresponding native unit tests in `android/src/test/` were added or updated.
 - **Package testing rules**: Read [TESTING.md](../../../TESTING.md) and check every test added or modified on this branch against each of its rules that can be checked by reading the test, including whether the test is the right type (see its "Choosing a Test Type" section). For each violation, name the rule, the test, and its file and line. Any such violation fails this check.
-  - Rules that cannot be checked by reading a test do not fail this check. For "Regression Tests": if the branch fixes a bug, name the test that covers the fixed behavior, and ask the user to confirm that it fails without the fix, unless they already said so. If no added or modified test covers the fixed behavior, this check fails. "Running Integration Tests" is covered by step 5.
+  - Rules that can't be checked by reading a test don't fail this check. If the branch fixes a bug, remind the user that TESTING.md's "Regression Tests" rule asks them to confirm the new test fails without the fix. This is a reminder only.
 
 Based on the rubric, if the change requires a test,
 give the user a quote from the testing documentation
