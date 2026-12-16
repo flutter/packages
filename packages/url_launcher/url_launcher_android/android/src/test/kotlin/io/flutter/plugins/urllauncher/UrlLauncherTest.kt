@@ -454,4 +454,23 @@ class UrlLauncherTest {
     verify(context).sendBroadcast(intentCaptor.capture())
     assertEquals(WebViewActivity.ACTION_CLOSE, intentCaptor.firstValue.action)
   }
+
+  @Test
+  fun containsRestrictedHeader_allowsCorsSafelistedHeaders() {
+    assertFalse(UrlLauncher.containsRestrictedHeader(emptyMap()))
+    assertFalse(
+        UrlLauncher.containsRestrictedHeader(
+            mapOf(
+                "Accept" to "text/html",
+                "Accept-Language" to "en-US",
+                "Content-Language" to "en",
+                "Content-Type" to "text/plain")))
+  }
+
+  @Test
+  fun containsRestrictedHeader_detectsRestrictedHeaders() {
+    assertTrue(
+        UrlLauncher.containsRestrictedHeader(
+            mapOf("Content-Type" to "text/plain", "Authorization" to "Bearer token")))
+  }
 }
