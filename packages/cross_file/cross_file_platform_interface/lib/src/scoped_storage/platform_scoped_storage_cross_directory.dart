@@ -109,7 +109,4 @@ abstract base class PlatformScopedStorageXDirectory extends PlatformXDirectory {
   Future<bool> canWrite() async {
     throw UnsupportedError('`canWrite` is not implemented on the current platform.');
   }
-
-  /// Release the reference this represents.
-  Future<void> dispose();
 }

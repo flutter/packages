@@ -5,6 +5,8 @@
 import 'dart:io';
 
 import 'package:cross_file_darwin/cross_file_darwin.dart';
+import 'package:cross_file_darwin/src/darwin_scoped_storage_cross_directory.dart';
+import 'package:cross_file_darwin/src/darwin_scoped_storage_cross_file.dart';
 import 'package:cross_file_platform_interface/cross_file_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as path;
@@ -84,4 +86,97 @@ void main() {
     await dir.delete(const PlatformDirectoryDeleteParams());
     expect(testDir.existsSync(), isFalse);
   });
+
+  test('list returns entities with same value for autoRevokeAccessToResource', () async {
+    final tempDir = Directory(path.join(Directory.systemTemp.path, 'cross_file_darwin_temp'));
+    tempDir.createSync();
+    addTearDown(() => tempDir.deleteSync(recursive: true));
+
+    Directory(path.join(tempDir.path, 'myDir')).createSync();
+    File(path.join(tempDir.path, 'myFile.txt')).createSync();
+
+    // Check false
+    final falseDirectory = PlatformScopedStorageXDirectory(
+      DarwinScopedStorageXDirectoryCreationParams.securityScoped(
+        uri: tempDir.uri.toString(),
+        autoRevokeAccessToResource: false,
+      ),
+    );
+
+    final List<PlatformXEntity> falseEntities = await falseDirectory
+        .list(const PlatformListParams())
+        .toList();
+
+    expect(falseEntities, isNotEmpty);
+    expect(
+      falseEntities.every((PlatformXEntity entity) {
+        switch (entity.params) {
+          case final SecurityScopedDarwinScopedStorageXDirectoryCreationParams params:
+            return !params.autoRevokeAccessToResource;
+          case final SecurityScopedDarwinScopedStorageXFileCreationParams params:
+            return !params.autoRevokeAccessToResource;
+        }
+
+        throw UnsupportedError('Unknown params: ${entity.params}');
+      }),
+      isTrue,
+    );
+
+    // Check true
+    final trueDirectory = PlatformScopedStorageXDirectory(
+      DarwinScopedStorageXDirectoryCreationParams.securityScoped(uri: tempDir.uri.toString()),
+    );
+
+    final List<PlatformXEntity> trueEntities = await trueDirectory
+        .list(const PlatformListParams())
+        .toList();
+
+    expect(trueEntities, isNotEmpty);
+    expect(
+      trueEntities.every((PlatformXEntity entity) {
+        switch (entity.params) {
+          case final SecurityScopedDarwinScopedStorageXDirectoryCreationParams params:
+            return params.autoRevokeAccessToResource;
+          case final SecurityScopedDarwinScopedStorageXFileCreationParams params:
+            return params.autoRevokeAccessToResource;
+        }
+
+        throw UnsupportedError('Unknown params: ${entity.params}');
+      }),
+      isTrue,
+    );
+  });
+
+  test(
+    'DarwinScopedStorageXDirectoryCreationParams.securityScoped defaults autoRevokeAccessToResource to true',
+    () {
+      final directory = PlatformScopedStorageXDirectory(
+        DarwinScopedStorageXDirectoryCreationParams.securityScoped(uri: 'uri'),
+      );
+
+      expect(
+        (directory.params as SecurityScopedDarwinScopedStorageXDirectoryCreationParams)
+            .autoRevokeAccessToResource,
+        true,
+      );
+    },
+  );
+
+  test(
+    'DarwinScopedStorageXDirectoryCreationParams.securityScoped passes autoRevokeAccessToResource set to false correctly',
+    () {
+      final directory = PlatformScopedStorageXDirectory(
+        DarwinScopedStorageXDirectoryCreationParams.securityScoped(
+          uri: 'uri',
+          autoRevokeAccessToResource: false,
+        ),
+      );
+
+      expect(
+        (directory.params as SecurityScopedDarwinScopedStorageXDirectoryCreationParams)
+            .autoRevokeAccessToResource,
+        false,
+      );
+    },
+  );
 }

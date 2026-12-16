@@ -29,7 +29,9 @@ sealed class WebScopedStorageXFileCreationParams extends PlatformScopedStorageXF
   /// Creates an Object URL using the provided blob. See [URL.createObjectURL].
   ///
   /// `autoRevokeObjectUrl`: Whether the unique object url created with [blob]
-  /// should be revoked when this instance is garbage collected. See
+  /// should be revoked when this instance is garbage collected. If
+  /// [WebScopedStorageXFile.dispose] is called first, access
+  /// won't be revoked after garbage collection. See
   /// [URL.revokeObjectURL].
   factory WebScopedStorageXFileCreationParams.fromBlob(
     Blob blob, {
@@ -51,7 +53,9 @@ sealed class WebScopedStorageXFileCreationParams extends PlatformScopedStorageXF
   /// with the [fileName] passed to it.
   ///
   /// `autoRevokeObjectUrl`: Whether the created object url should be revoked
-  /// when this instance is garbage collected. See [URL.revokeObjectURL].
+  /// when this instance is garbage collected. If
+  /// [WebScopedStorageXFile.dispose] is called first, access
+  /// won't be revoked after garbage collection. See [URL.revokeObjectURL].
   factory WebScopedStorageXFileCreationParams.fromBytes(
     Uint8List bytes, {
     String? fileName,
@@ -90,7 +94,7 @@ base class BlobWebScopedStorageXFileCreationParams extends WebScopedStorageXFile
     @visibleForTesting super.testOverrides,
   }) : super(uri: URL.createObjectURL(blob)) {
     if (autoRevokeObjectUrl) {
-      _finalizer.attach(this, uri);
+      _finalizer.attach(this, uri, detach: this);
     }
   }
 
@@ -122,6 +126,8 @@ base class WebScopedStorageXFile extends PlatformScopedStorageXFile
       super.params is WebScopedStorageXFileCreationParams
       ? super.params as WebScopedStorageXFileCreationParams
       : UrlWebScopedStorageXFileCreationParams(objectUrl: super.params.uri);
+
+  bool _isDisposed = false;
 
   @override
   Future<Blob> getBlob() async {
@@ -206,9 +212,13 @@ base class WebScopedStorageXFile extends PlatformScopedStorageXFile
 
   @override
   Future<void> dispose() async {
-    // Only revoke the object URL if the XFile was the one that created it.
-    if (params is BlobWebScopedStorageXFileCreationParams) {
-      URL.revokeObjectURL(params.uri);
+    if (!_isDisposed) {
+      _isDisposed = true;
+      // Only revoke the object URL if the XFile was the one that created it.
+      if (params is BlobWebScopedStorageXFileCreationParams) {
+        BlobWebScopedStorageXFileCreationParams._finalizer.detach(params);
+        URL.revokeObjectURL(params.uri);
+      }
     }
   }
 }

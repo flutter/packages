@@ -8,6 +8,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:cross_file_darwin/cross_file_darwin.dart';
+import 'package:cross_file_darwin/src/darwin_scoped_storage_cross_file.dart';
 import 'package:cross_file_platform_interface/cross_file_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as path;
@@ -75,6 +76,7 @@ void main() {
     expect(await file.name(), 'test_file.txt');
   });
 
+
   test('openWrite', () async {
     final Directory tempDir = Directory.systemTemp.createTempSync();
     final tempFile = File(path.join(tempDir.path, 'temp_file.txt'));
@@ -119,4 +121,37 @@ void main() {
     await file.delete(const PlatformFileDeleteParams());
     expect(tempFile.existsSync(), isFalse);
   });
+
+  test(
+    'DarwinScopedStorageXFileCreationParams.securityScoped defaults autoRevokeAccessToResource to true',
+    () {
+      final file = PlatformScopedStorageXFile(
+        DarwinScopedStorageXFileCreationParams.securityScoped(uri: 'uri'),
+      );
+
+      expect(
+        (file.params as SecurityScopedDarwinScopedStorageXFileCreationParams)
+            .autoRevokeAccessToResource,
+        true,
+      );
+    },
+  );
+
+  test(
+    'DarwinScopedStorageXFileCreationParams.securityScoped passes autoRevokeAccessToResource set to false correctly',
+    () {
+      final file = PlatformScopedStorageXFile(
+        DarwinScopedStorageXFileCreationParams.securityScoped(
+          uri: 'uri',
+          autoRevokeAccessToResource: false,
+        ),
+      );
+
+      expect(
+        (file.params as SecurityScopedDarwinScopedStorageXFileCreationParams)
+            .autoRevokeAccessToResource,
+        false,
+      );
+    },
+  );
 }
