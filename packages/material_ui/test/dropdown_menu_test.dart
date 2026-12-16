@@ -579,6 +579,11 @@ void main() {
         iconColor: WidgetStateProperty.resolveWith((Set<WidgetState> states) {
           return states.contains(WidgetState.selected) ? selectedIcon : defaultIcon;
         }),
+        textStyle: WidgetStateProperty.resolveWith((Set<WidgetState> states) {
+          return TextStyle(
+            fontWeight: states.contains(WidgetState.selected) ? FontWeight.bold : FontWeight.normal,
+          );
+        }),
       );
 
       await tester.pumpWidget(
@@ -606,11 +611,13 @@ void main() {
       final Material selectedMaterial = getButtonMaterial(tester, TestMenu.mainMenu3.label);
       expect(selectedMaterial.color, selectedBg);
       expect(selectedMaterial.textStyle?.color, selectedFg);
+      expect(selectedMaterial.textStyle?.fontWeight, FontWeight.bold);
       expect(iconStyle(tester, leadingIconKey(TestMenu.mainMenu3))?.color, selectedIcon);
 
       final Material unselectedMaterial = getButtonMaterial(tester, TestMenu.mainMenu2.label);
       expect(unselectedMaterial.color, defaultBg);
       expect(unselectedMaterial.textStyle?.color, defaultFg);
+      expect(unselectedMaterial.textStyle?.fontWeight, FontWeight.normal);
       expect(iconStyle(tester, leadingIconKey(TestMenu.mainMenu2))?.color, defaultIcon);
     });
 
