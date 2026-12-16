@@ -101,7 +101,11 @@ class AVFoundationVideoPlayer extends VideoPlayerPlatform {
     if (uri == null) {
       throw ArgumentError('Unable to construct a video asset from $options');
     }
-    final pigeonCreationOptions = CreationOptions(uri: uri, httpHeaders: dataSource.httpHeaders);
+    final pigeonCreationOptions = CreationOptions(
+      uri: uri,
+      httpHeaders: dataSource.httpHeaders,
+      cacheKey: dataSource.cacheKey,
+    );
 
     final int playerId;
     final VideoPlayerViewState state;
@@ -297,6 +301,44 @@ class AVFoundationVideoPlayer extends VideoPlayerPlatform {
   bool isVideoTrackSupportAvailable() {
     // iOS with AVFoundation supports video track selection
     return true;
+  }
+
+  @override
+  bool isPrecacheSupportAvailable() => true;
+
+  @override
+  Future<void> precache(DataSource dataSource, {int? maxCacheBytes}) {
+    final String uri = _networkUriOrThrow(dataSource, 'precache');
+    if (maxCacheBytes != null && maxCacheBytes <= 0) {
+      throw ArgumentError.value(maxCacheBytes, 'maxCacheBytes', 'Must be greater than zero.');
+    }
+    return _api.precache(
+      PrecacheOptions(
+        uri: uri,
+        httpHeaders: dataSource.httpHeaders,
+        cacheKey: dataSource.cacheKey,
+        maxCacheBytes: maxCacheBytes,
+      ),
+    );
+  }
+
+  @override
+  Future<void> cancelPrecache(DataSource dataSource) {
+    final String uri = _networkUriOrThrow(dataSource, 'cancelPrecache');
+    return _api.cancelPrecache(uri, dataSource.cacheKey);
+  }
+
+  @override
+  Future<void> clearCache() => _api.clearCache();
+
+  String _networkUriOrThrow(DataSource dataSource, String method) {
+    final String? uri = dataSource.uri;
+    if (dataSource.sourceType != DataSourceType.network || uri == null) {
+      throw ArgumentError(
+        '$method() requires a network data source with a non-null uri, but got $dataSource',
+      );
+    }
+    return uri;
   }
 
   @override

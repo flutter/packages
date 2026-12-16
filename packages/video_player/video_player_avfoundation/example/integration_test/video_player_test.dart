@@ -196,4 +196,33 @@ void main() {
       );
     });
   });
+
+  group('precaching', () {
+    setUp(() {
+      controller = MiniController.network(getUrlForAssetAsNetworkSource(_videoAssetKey));
+    });
+
+    testWidgets('reports precache support available', (WidgetTester tester) async {
+      expect(VideoPlayerPlatform.instance.isPrecacheSupportAvailable(), isTrue);
+    });
+
+    testWidgets('precaches, plays, cancels, and clears cache', (WidgetTester tester) async {
+      final VideoPlayerPlatform platform = VideoPlayerPlatform.instance;
+      final String videoUrl = getUrlForAssetAsNetworkSource(_videoAssetKey);
+      final dataSource = DataSource(
+        sourceType: DataSourceType.network,
+        uri: videoUrl,
+        cacheKey: 'integration-test-butterfly',
+      );
+
+      await platform.clearCache();
+      await platform.precache(dataSource, maxCacheBytes: 512 * 1024);
+
+      await controller.initialize();
+      expect(controller.value.isInitialized, isTrue);
+
+      await platform.cancelPrecache(dataSource);
+      await platform.clearCache();
+    });
+  });
 }

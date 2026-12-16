@@ -1,3 +1,7 @@
+## 2.13.0
+
+* Implements `precache`, `cancelPrecache`, `clearCache`, and `isPrecacheSupportAvailable` using a sparse byte-span disk cache with `AVAssetResourceLoaderDelegate` for progressive streams and `AVAssetDownloadURLSession` for HLS streams on iOS.
+
 ## 2.12.6
 
 * Fixes a deprecation warning when building with a macOS 14 or later deployment target.
