@@ -23,16 +23,11 @@ base class XEntity {
   /// This should only be called inside of an `assert`.
   @protected
   bool debugAssertNotDisposed() {
-    assert(() {
-      if (_disposeFuture != null) {
-        throw AssertionError(
-          'A $runtimeType was used after being disposed.\n'
-          'Once you have called dispose() on a $runtimeType, it can no longer be used.',
-        );
-      }
-      return true;
-    }(), 'Replacing the old IIFE closure without removing the assert itself.');
-
+    assert(
+      _disposeFuture == null,
+      'A $runtimeType was used after being disposed.\n'
+      'Once you have called dispose() on a $runtimeType, it can no longer be used.',
+    );
     return true;
   }
 
