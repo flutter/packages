@@ -19,7 +19,8 @@ internal class HttpVideoAsset(
     assetUrl: String?,
     private val streamingFormat: StreamingFormat,
     private val httpHeaders: Map<String, String>,
-    private val userAgent: String?
+    private val userAgent: String?,
+    private val cacheKey: String? = null
 ) : VideoAsset(assetUrl) {
   override val mediaItem: MediaItem
     get() {
@@ -33,6 +34,9 @@ internal class HttpVideoAsset(
           }
       if (mimeType != null) {
         builder.setMimeType(mimeType)
+      }
+      if (!cacheKey.isNullOrEmpty()) {
+        builder.setCustomCacheKey(cacheKey)
       }
       return builder.build()
     }
@@ -50,14 +54,17 @@ internal class HttpVideoAsset(
    * @param initialFactory initial factory, to be configured.
    * @return configured factory, or `null` if not needed for this asset type.
    */
+  @OptIn(UnstableApi::class)
   @VisibleForTesting
   fun getMediaSourceFactory(
       context: Context,
       initialFactory: DefaultHttpDataSource.Factory
   ): MediaSource.Factory {
     unstableUpdateDataSourceFactory(initialFactory, httpHeaders, userAgent)
-    val dataSourceFactory: DataSource.Factory = DefaultDataSource.Factory(context, initialFactory)
-    return DefaultMediaSourceFactory(context).setDataSourceFactory(dataSourceFactory)
+    val upstreamFactory: DataSource.Factory = DefaultDataSource.Factory(context, initialFactory)
+    val cacheDataSourceFactory: DataSource.Factory =
+        VideoCacheManager.getInstance(context).createCacheDataSourceFactory(upstreamFactory)
+    return DefaultMediaSourceFactory(context).setDataSourceFactory(cacheDataSourceFactory)
   }
 
   private companion object {
