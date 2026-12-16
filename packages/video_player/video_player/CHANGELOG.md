@@ -1,5 +1,8 @@
-## NEXT
+## 2.15.0
 
+* Adds disk pre-caching support via `precache()`, `cancelPrecache()`,
+  `clearCache()`, `isPrecacheSupportAvailable()`, and `cacheKey` on
+  `VideoPlayerController`.
 * Updates README to reflect currently supported OS versions for the latest
   versions of the endorsed iOS and macOS platform implementations.
   * Applications built with older versions of Flutter will continue to
