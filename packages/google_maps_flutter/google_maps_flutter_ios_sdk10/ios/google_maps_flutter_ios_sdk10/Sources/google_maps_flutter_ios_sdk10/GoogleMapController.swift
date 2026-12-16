@@ -248,15 +248,25 @@ public class GoogleMapController: NSObject, GMSMapViewDelegate, FlutterPlatformV
     if isObservingFrame {
       mapView.removeObserver(self, forKeyPath: "frame")
     }
-    MapsApiSetup.setUp(
-      binaryMessenger: callHandler.messenger,
-      api: nil,
-      messageChannelSuffix: callHandler.pigeonSuffix
-    )
-    MapsInspectorApiSetup.setUp(
-      binaryMessenger: inspector.messenger,
-      api: nil,
-      messageChannelSuffix: inspector.pigeonSuffix)
+
+    let mainHandler = callHandler
+    let inspectorHandler = inspector
+    // Unregistering can only happen on the main thread, so do so conditionally on the
+    // messenger still being present when the async code runs; if it's not, then the
+    // engine has shut down, and there is no need to remove handlers.
+    Task { @MainActor in
+      if let messenger = mainHandler.messenger {
+        MapsApiSetup.setUp(
+          binaryMessenger: messenger,
+          api: nil,
+          messageChannelSuffix: mainHandler.pigeonSuffix
+        )
+        MapsInspectorApiSetup.setUp(
+          binaryMessenger: messenger,
+          api: nil,
+          messageChannelSuffix: inspectorHandler.pigeonSuffix)
+      }
+    }
   }
 
   public func view() -> UIView {
@@ -521,7 +531,7 @@ public class GoogleMapController: NSObject, GMSMapViewDelegate, FlutterPlatformV
 
 class MapCallHandler: MapsApi {
   weak var controller: GoogleMapController?
-  let messenger: FlutterBinaryMessenger
+  weak var messenger: FlutterBinaryMessenger?
   let pigeonSuffix: String
   var transactionWrapper: MapAnimationCATransactionProtocol
 
@@ -753,7 +763,7 @@ class MapCallHandler: MapsApi {
 
 class MapInspector: MapsInspectorApi {
   weak var controller: GoogleMapController?
-  let messenger: FlutterBinaryMessenger
+  weak var messenger: FlutterBinaryMessenger?
   let pigeonSuffix: String
 
   init(
