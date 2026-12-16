@@ -165,7 +165,10 @@ base class SecurityScopedDarwinScopedStorageXDirectory extends DarwinScopedStora
     newFile = await newFile.create();
 
     return DarwinScopedStorageXFile(
-      DarwinScopedStorageXFileCreationParams.securityScoped(uri: newFile.uri.toString(), autoRevokeAccessToResource: this.params.autoRevokeAccessToResource),
+      DarwinScopedStorageXFileCreationParams.securityScoped(
+        uri: newFile.uri.toString(),
+        autoRevokeAccessToResource: this.params.autoRevokeAccessToResource,
+      ),
     );
   }
 
@@ -175,7 +178,10 @@ base class SecurityScopedDarwinScopedStorageXDirectory extends DarwinScopedStora
     newDirectory = await newDirectory.create();
 
     return DarwinScopedStorageXDirectory(
-      DarwinScopedStorageXDirectoryCreationParams.securityScoped(uri: newDirectory.uri.toString(), autoRevokeAccessToResource: this.params.autoRevokeAccessToResource),
+      DarwinScopedStorageXDirectoryCreationParams.securityScoped(
+        uri: newDirectory.uri.toString(),
+        autoRevokeAccessToResource: this.params.autoRevokeAccessToResource,
+      ),
     );
   }
 

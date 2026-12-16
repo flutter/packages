@@ -76,7 +76,6 @@ void main() {
     expect(await file.name(), 'test_file.txt');
   });
 
-
   test('openWrite', () async {
     final Directory tempDir = Directory.systemTemp.createTempSync();
     final tempFile = File(path.join(tempDir.path, 'temp_file.txt'));

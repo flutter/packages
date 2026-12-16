@@ -26,18 +26,15 @@ class ContentResolverProxyApi(override val pigeonRegistrar: ProxyApiRegistrar) :
     return pigeon_instance.openInputStream(uri.toUri())
   }
 
-    override fun openOutputStream(
-        pigeon_instance: ContentResolver,
-        uri: String
-    ): OutputStream? {
-        return pigeon_instance.openOutputStream(uri.toUri())
-    }
+  override fun openOutputStream(pigeon_instance: ContentResolver, uri: String): OutputStream? {
+    return pigeon_instance.openOutputStream(uri.toUri())
+  }
 
-    override fun openOutputStreamWithMode(
-        pigeon_instance: ContentResolver,
-        uri: String,
-        mode: String
-    ): OutputStream? {
-        return pigeon_instance.openOutputStream(uri.toUri(), mode)
-    }
+  override fun openOutputStreamWithMode(
+      pigeon_instance: ContentResolver,
+      uri: String,
+      mode: String
+  ): OutputStream? {
+    return pigeon_instance.openOutputStream(uri.toUri(), mode)
+  }
 }
