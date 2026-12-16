@@ -86,7 +86,7 @@ void main() {
         );
         expect(absoluteDirectory.toFilePath(), '/my/path/');
 
-        // Match paths with .. and ..
+        // Match paths with `..` and `.`.
         final dotsDirectory = TestFileSystemXDirectory(
           PlatformFileSystemXDirectoryCreationParams('/my/path/../and/./dir/'),
         );
