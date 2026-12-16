@@ -389,18 +389,14 @@ void main() {
       },
     );
 
-    test('writeAsString does not leak OutputStream when encoding throws', () async {
+    test('writeAsString does not open OutputStream when encoding throws', () async {
       const uri = 'uri';
       final mockDocumentFile = MockDocumentFile();
       android.PigeonOverrides.documentFile_fromSingleUri = ({required String singleUri}) {
         return mockDocumentFile;
       };
 
-      final mockOutputStream = MockOutputStream();
       final mockContentResolver = MockContentResolver();
-      when(
-        mockContentResolver.openOutputStreamWithMode(uri, 'wt'),
-      ).thenAnswer((_) async => mockOutputStream);
       android.PigeonOverrides.contentResolver_instance = mockContentResolver;
 
       final file = AndroidScopedStorageXFile(
@@ -412,8 +408,8 @@ void main() {
         throwsArgumentError,
       );
 
-      verifyNever(mockOutputStream.write(any));
-      verify(mockOutputStream.close());
+      verifyNever(mockContentResolver.openOutputStream(any));
+      verifyNever(mockContentResolver.openOutputStreamWithMode(any, any));
     });
   });
 

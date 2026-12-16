@@ -133,10 +133,10 @@ base class AndroidScopedStorageXFile extends PlatformScopedStorageXFile {
 
   @override
   Future<void> writeAsString(PlatformWriteAsStringParams params) async {
+    final List<int> contents = params.encoding.encode(params.contents);
     final android.OutputStream outputStream = await _getOutputStream(this.params.uri);
 
     try {
-      final List<int> contents = params.encoding.encode(params.contents);
       await outputStream.write(Uint8List.fromList(contents));
       await outputStream.flush();
     } finally {
