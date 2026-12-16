@@ -1,3 +1,7 @@
+## 2.2.1
+
+* Updates example code to use `material_ui`.
+
 ## 2.2.0
 
 * Removes `package:intl` dependency. The deprecated, unused `iOSCancelButton`

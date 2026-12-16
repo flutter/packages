@@ -1,3 +1,7 @@
+## 3.0.5
+
+* Updates example code to use `material_ui`.
+
 ## 3.0.4
 
 * Documents how to localize authentication dialogs in README.

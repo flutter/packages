@@ -1,3 +1,7 @@
+## 2.4.1
+
+* Updates example code to use `material_ui`.
+
 ## 2.4.0
 
 * Removes `package:intl` dependency. Default messages (`androidSignInHint`,
