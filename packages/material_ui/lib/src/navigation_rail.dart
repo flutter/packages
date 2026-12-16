@@ -512,6 +512,51 @@ class _NavigationRailState extends State<NavigationRail> with TickerProviderStat
 
     final isRTLDirection = Directionality.of(context) == TextDirection.rtl;
 
+    final Widget destinations = Semantics(
+      role: SemanticsRole.tabBar,
+      explicitChildNodes: true,
+      container: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: widget.mainAxisAlignment ?? MainAxisAlignment.start,
+        children: <Widget>[
+          for (int i = 0; i < widget.destinations.length; i += 1)
+            _RailDestination(
+              minWidth: minWidth,
+              minExtendedWidth: minExtendedWidth,
+              extendedTransitionAnimation: _extendedAnimation,
+              selected: widget.selectedIndex == i,
+              icon: widget.selectedIndex == i
+                  ? widget.destinations[i].selectedIcon
+                  : widget.destinations[i].icon,
+              label: widget.destinations[i].label,
+              destinationAnimation: _destinationAnimations[i],
+              labelType: labelType,
+              iconTheme: widget.selectedIndex == i
+                  ? selectedIconTheme
+                  : effectiveUnselectedIconTheme,
+              labelTextStyle: widget.selectedIndex == i
+                  ? selectedLabelTextStyle
+                  : unselectedLabelTextStyle,
+              padding: widget.destinations[i].padding,
+              useIndicator: useIndicator,
+              indicatorColor: useIndicator ? indicatorColor : null,
+              indicatorShape: useIndicator ? indicatorShape : null,
+              onTap: () {
+                if (widget.onDestinationSelected != null) {
+                  widget.onDestinationSelected!(i);
+                }
+              },
+              indexLabel: localizations.tabLabel(
+                tabIndex: i + 1,
+                tabCount: widget.destinations.length,
+              ),
+              disabled: widget.destinations[i].disabled,
+            ),
+        ],
+      ),
+    );
+
     Widget mainGroup = Column(
       mainAxisSize: widget.mainAxisAlignment != null ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: widget.mainAxisAlignment ?? MainAxisAlignment.start,
@@ -520,49 +565,10 @@ class _NavigationRailState extends State<NavigationRail> with TickerProviderStat
           widget.leading!,
           _verticalSpacer,
         ],
-        Semantics(
-          role: SemanticsRole.tabBar,
-          explicitChildNodes: true,
-          container: true,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              for (int i = 0; i < widget.destinations.length; i += 1)
-                _RailDestination(
-                  minWidth: minWidth,
-                  minExtendedWidth: minExtendedWidth,
-                  extendedTransitionAnimation: _extendedAnimation,
-                  selected: widget.selectedIndex == i,
-                  icon: widget.selectedIndex == i
-                      ? widget.destinations[i].selectedIcon
-                      : widget.destinations[i].icon,
-                  label: widget.destinations[i].label,
-                  destinationAnimation: _destinationAnimations[i],
-                  labelType: labelType,
-                  iconTheme: widget.selectedIndex == i
-                      ? selectedIconTheme
-                      : effectiveUnselectedIconTheme,
-                  labelTextStyle: widget.selectedIndex == i
-                      ? selectedLabelTextStyle
-                      : unselectedLabelTextStyle,
-                  padding: widget.destinations[i].padding,
-                  useIndicator: useIndicator,
-                  indicatorColor: useIndicator ? indicatorColor : null,
-                  indicatorShape: useIndicator ? indicatorShape : null,
-                  onTap: () {
-                    if (widget.onDestinationSelected != null) {
-                      widget.onDestinationSelected!(i);
-                    }
-                  },
-                  indexLabel: localizations.tabLabel(
-                    tabIndex: i + 1,
-                    tabCount: widget.destinations.length,
-                  ),
-                  disabled: widget.destinations[i].disabled,
-                ),
-            ],
-          ),
-        ),
+        if (widget.mainAxisAlignment != null && !widget.scrollable)
+          Expanded(child: destinations)
+        else
+          destinations,
         if (!widget.trailingAtBottom && widget.trailing != null) widget.trailing!,
       ],
     );
