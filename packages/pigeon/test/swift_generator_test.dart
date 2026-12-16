@@ -221,6 +221,10 @@ void main() {
               name: 'aInt64List',
             ),
             NamedType(
+              type: const TypeDeclaration(baseName: 'Float32List', isNullable: true),
+              name: 'aFloat32List',
+            ),
+            NamedType(
               type: const TypeDeclaration(baseName: 'Float64List', isNullable: true),
               name: 'aFloat64List',
             ),
@@ -242,6 +246,7 @@ void main() {
     expect(code, contains('var aUint8List: FlutterStandardTypedData? = nil'));
     expect(code, contains('var aInt32List: FlutterStandardTypedData? = nil'));
     expect(code, contains('var aInt64List: FlutterStandardTypedData? = nil'));
+    expect(code, contains('var aFloat32List: FlutterStandardTypedData? = nil'));
     expect(code, contains('var aFloat64List: FlutterStandardTypedData? = nil'));
   });
 
@@ -2828,5 +2833,55 @@ void main() {
       expect('class MultiStreamsPigeonStreamRegistry'.allMatches(code).length, 1);
       expect('class MultiStreamsPigeonEventSink'.allMatches(code).length, 1);
     });
+  });
+
+  test('Float32List generates deepEquals, deepHash, and FFI helpers', () {
+    final root = Root(
+      apis: <Api>[
+        AstHostApi(
+          name: 'Api',
+          methods: <Method>[
+            Method(
+              name: 'echoFloat32',
+              location: ApiLocation.host,
+              parameters: <Parameter>[
+                Parameter(
+                  name: 'value',
+                  type: const TypeDeclaration(baseName: 'Float32List', isNullable: false),
+                ),
+              ],
+              returnType: const TypeDeclaration(baseName: 'Float32List', isNullable: false),
+            ),
+          ],
+        ),
+      ],
+      classes: <Class>[
+        Class(
+          name: 'Float32Holder',
+          fields: <NamedType>[
+            NamedType(
+              name: 'floats',
+              type: const TypeDeclaration(baseName: 'Float32List', isNullable: false),
+            ),
+          ],
+        ),
+      ],
+      enums: <Enum>[],
+    );
+
+    final sink = StringBuffer();
+    const SwiftGenerator().generate(
+      const InternalSwiftOptions(swiftOut: 'Messages.g.swift', useFfi: true),
+      root,
+      sink,
+      dartPackageName: DEFAULT_PACKAGE_NAME,
+    );
+    final code = sink.toString();
+    expect(code, contains('static func floatEquals(_ lhs: Float32, _ rhs: Float32) -> Bool'));
+    expect(code, contains('static func floatHash(_ value: Float32, _ hasher: inout Hasher)'));
+    expect(code, contains('case (let lhsArray, let rhsArray) as ([Float32], [Float32]):'));
+    expect(code, contains('case (let lhs as Float32, let rhs as Float32):'));
+    expect(code, contains('else if let valueList = cleanValue as? [Float32]'));
+    expect(code, contains('static let typeFloat32List: UInt8 = 14'));
   });
 }
