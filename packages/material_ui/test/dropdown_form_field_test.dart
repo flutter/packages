@@ -2,6 +2,15 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+// TODO(navaronbracke): remove this test file once all tests have been moved
+// See https://github.com/flutter/packages/pull/12782
+// See https://github.com/flutter/flutter/issues/192412
+
+// Instead of adding new tests in this file, add them to
+// 'packages/material_ui/test/dropdown_button_test.dart'
+// or 'packages/material_ui/test/dropdown_button_form_field_test.dart'
+// or 'packages/material_ui/test/dropdown_menu_item_test.dart'
+
 import 'dart:math' as math;
 import 'dart:ui' show PointerDeviceKind;
 
@@ -188,7 +197,7 @@ void main() {
           child: DropdownButtonFormField<int?>(
             decoration: const InputDecoration(labelText: 'labelText'),
             initialValue: value,
-            onChanged: null, // this disables the menu and shows the disabledHint.
+            // onChanged is null by default, which disables the menu and shows the disabledHint.
             disabledHint: const Text('disabledHint'),
             items: const <DropdownMenuItem<int?>>[
               DropdownMenuItem<int?>(value: 1, child: Text('One')),
@@ -320,7 +329,7 @@ void main() {
             decoration: const InputDecoration(labelText: 'labelText'),
             initialValue: value,
             hint: const Text('hint'),
-            onChanged: null, // disabled
+            // onChanged is null by default, so disabled
             disabledHint: const Text('disabledHint'),
             items: const <DropdownMenuItem<int?>>[
               DropdownMenuItem<int?>(value: 1, child: Text('One')),
@@ -586,6 +595,85 @@ void main() {
     const decorationVerticalPadding = 16.0;
     final RenderBox box = tester.renderObject<RenderBox>(find.byType(DropdownButton<String>));
     expect(box.size.height, labelHeight + decorationVerticalPadding);
+  });
+
+  // Regression test for https://github.com/flutter/flutter/issues/136649.
+  testWidgets(
+    'DropdownButtonFormField does not clip text when its line height is taller than estimated',
+    (WidgetTester tester) async {
+      const value = 'two';
+      const fontSize = 40.0;
+
+      await tester.pumpWidget(
+        TestApp(
+          textDirection: TextDirection.ltr,
+          child: Theme(
+            // When the style does not define a height, the line height of the
+            // text is defined by the font. The line height of the test font is
+            // equal to its font size, so a theme line height smaller than 1.0
+            // simulates a font whose line height is taller than estimated from
+            // the theme, such as a custom font in Material 2.
+            data: ThemeData(textTheme: const TextTheme(titleMedium: TextStyle(height: 0.75))),
+            child: Material(
+              child: Center(
+                child: DropdownButtonFormField<String>(
+                  initialValue: value,
+                  onChanged: onChanged,
+                  style: const TextStyle(fontSize: fontSize),
+                  items: menuItems.map<DropdownMenuItem<String>>((String item) {
+                    return DropdownMenuItem<String>(value: item, child: Text(item));
+                  }).toList(),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      // The selected item's text is not clipped.
+      expect(tester.getSize(find.text(value)).height, fontSize);
+      const decorationVerticalPadding = 16.0;
+      final RenderBox box = tester.renderObject<RenderBox>(find.byType(DropdownButton<String>));
+      expect(box.size.height, fontSize + decorationVerticalPadding);
+    },
+  );
+
+  // Regression test for https://github.com/flutter/flutter/issues/136649.
+  testWidgets('DropdownButtonFormField does not clip text with a nonlinear text scaler', (
+    WidgetTester tester,
+  ) async {
+    const value = 'two';
+
+    await tester.pumpWidget(
+      TestApp(
+        textDirection: TextDirection.ltr,
+        child: MediaQuery(
+          data: const MediaQueryData(textScaler: _NonlinearTextScaler()),
+          child: Material(
+            child: Center(
+              child: DropdownButtonFormField<String>(
+                initialValue: value,
+                onChanged: onChanged,
+                items: menuItems.map<DropdownMenuItem<String>>((String item) {
+                  return DropdownMenuItem<String>(value: item, child: Text(item));
+                }).toList(),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final BuildContext context = tester.element(find.byType(DropdownButton<String>));
+    final TextStyle style = Theme.of(context).textTheme.titleMedium!;
+    // Only the font size is scaled, the line height is the scaled font size
+    // multiplied by the style's height: 32 * 1.5 = 48.
+    final double lineHeight = const _NonlinearTextScaler().scale(style.fontSize!) * style.height!;
+    // The selected item's text is not clipped.
+    expect(tester.getSize(find.text(value)).height, lineHeight);
+    const decorationVerticalPadding = 16.0;
+    final RenderBox box = tester.renderObject<RenderBox>(find.byType(DropdownButton<String>));
+    expect(box.size.height, lineHeight + decorationVerticalPadding);
   });
 
   testWidgets('DropdownButtonFormField.isDense is true by default', (WidgetTester tester) async {
@@ -1056,7 +1144,7 @@ void main() {
     expect(find.text(currentValue), findsOneWidget);
 
     // Tap the DropdownButtonFormField widget
-    await tester.tap(find.byType(DropdownButton<String>));
+    await tester.tap(find.text(currentValue));
     await tester.pumpAndSettle();
 
     // Tap the first dropdown menu item.
@@ -1183,7 +1271,6 @@ void main() {
               ) {
                 return DropdownMenuItem<String>(value: value, child: Text(value));
               }).toList(),
-              onChanged: null,
             ),
           ),
         ),
@@ -1315,7 +1402,6 @@ void main() {
                         items: menuItems.map((String value) {
                           return DropdownMenuItem<String>(value: value, child: Text(value));
                         }).toList(),
-                        onChanged: null,
                         autovalidateMode: AutovalidateMode.disabled,
                       ),
                       DropdownButtonFormField<String>(
@@ -1364,7 +1450,6 @@ void main() {
                     }).toList(),
                     decoration: const InputDecoration(errorText: decorationErrorText),
                     forceErrorText: forceErrorText,
-                    onChanged: null,
                   ),
                 ),
               ),
@@ -1497,7 +1582,7 @@ void main() {
       RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1),
       kIsWeb ? SystemMouseCursors.click : SystemMouseCursors.basic,
     );
-  });
+  }, tags: 'reduced-web-test-set');
 
   testWidgets('DropdownButtonFormField has expected mouse cursor when explicitly configured', (
     WidgetTester tester,
@@ -1529,4 +1614,135 @@ void main() {
       SystemMouseCursors.cell,
     );
   });
+
+  testWidgets(
+    'DropdownButtonFormField enabled: true without onChanged updates FormFieldState.value',
+    (WidgetTester tester) async {
+      final fieldKey = GlobalKey<FormFieldState<int>>();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Material(
+            child: DropdownButtonFormField<int>(
+              key: fieldKey,
+              initialValue: 1,
+              items: const <DropdownMenuItem<int>>[
+                DropdownMenuItem<int>(value: 1, child: Text('one')),
+                DropdownMenuItem<int>(value: 2, child: Text('two')),
+              ],
+              enabled: true,
+            ),
+          ),
+        ),
+      );
+
+      // Open the menu,
+      await tester.tap(find.text('one'));
+      await tester.pumpAndSettle();
+
+      // Select the second item,
+      await tester.tap(find.text('two').last);
+      await tester.pumpAndSettle();
+
+      // Menu should be closed and value updated.
+      expect(fieldKey.currentState!.value, 2);
+      expect(find.text('two'), findsOneWidget);
+    },
+  );
+
+  testWidgets('DropdownButtonFormField enabled: false with onChanged does not open menu', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Material(
+          child: DropdownButtonFormField<int>(
+            initialValue: 1,
+            items: const <DropdownMenuItem<int>>[
+              DropdownMenuItem<int>(value: 1, child: Text('one')),
+              DropdownMenuItem<int>(value: 2, child: Text('two')),
+            ],
+            enabled: false,
+            onChanged: (int? v) {},
+          ),
+        ),
+      ),
+    );
+
+    // Attempt to open the menu.
+    await tester.tap(find.text('one'));
+    await tester.pumpAndSettle();
+
+    // Menu should not open, so 'two' should not be visible.
+    expect(find.text('two'), findsNothing);
+  });
+
+  // Regression test for https://github.com/flutter/flutter/issues/195192.
+  testWidgets('DropdownButtonFormField decoration is disabled when the field is disabled', (
+    WidgetTester tester,
+  ) async {
+    Widget buildFormField({bool? enabled, ValueChanged<int?>? onChanged}) {
+      return MaterialApp(
+        home: Material(
+          child: DropdownButtonFormField<int>(
+            initialValue: 1,
+            items: const <DropdownMenuItem<int>>[
+              DropdownMenuItem<int>(value: 1, child: Text('one')),
+              DropdownMenuItem<int>(value: 2, child: Text('two')),
+            ],
+            enabled: enabled,
+            onChanged: onChanged,
+          ),
+        ),
+      );
+    }
+
+    bool isDecorationEnabled() =>
+        tester.widget<InputDecorator>(find.byType(InputDecorator)).decoration.enabled;
+
+    await tester.pumpWidget(buildFormField(onChanged: (int? value) {}));
+    expect(isDecorationEnabled(), isTrue);
+
+    await tester.pumpWidget(buildFormField(enabled: false, onChanged: (int? value) {}));
+    expect(isDecorationEnabled(), isFalse);
+
+    // Without `enabled`, a null onChanged disables the field.
+    await tester.pumpWidget(buildFormField());
+    expect(isDecorationEnabled(), isFalse);
+  });
+
+  testWidgets('DropdownButtonFormField with onChanged: null still autovalidates', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Material(
+          child: DropdownButtonFormField<int>(
+            initialValue: 1,
+            items: const <DropdownMenuItem<int>>[
+              DropdownMenuItem<int>(value: 1, child: Text('one')),
+              DropdownMenuItem<int>(value: 2, child: Text('two')),
+            ],
+            autovalidateMode: AutovalidateMode.always,
+            validator: (int? value) => 'error text',
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('error text'), findsOneWidget);
+  });
+}
+
+// Scales small font sizes more than large ones, like the nonlinear font
+// scaling on Android 14 and above.
+final class _NonlinearTextScaler extends TextScaler {
+  const _NonlinearTextScaler();
+
+  @override
+  double scale(double fontSize) {
+    return fontSize <= 16.0 ? fontSize * 2.0 : 32.0 + (fontSize - 16.0) * 0.5;
+  }
+
+  @override
+  double get textScaleFactor => 2.0;
 }

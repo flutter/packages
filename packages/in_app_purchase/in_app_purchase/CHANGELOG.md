@@ -1,3 +1,14 @@
+## 3.3.2
+
+* Adds a README section on Android subscriptions that return one `ProductDetails` for each base
+  plan and offer.
+* Removes outdated `skuDetails` and `introductoryPricePeriod` references from the README.
+* Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
+
+## 3.3.1
+
+* Updates README examples and doc excerpts to match the current package API and extraction workflow.
+
 ## 3.3.0
 
 * Updates `in_app_purchase_android` dependency to `^0.5.0`.

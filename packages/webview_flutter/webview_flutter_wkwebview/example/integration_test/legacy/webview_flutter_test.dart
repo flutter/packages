@@ -27,6 +27,11 @@ import 'package:webview_flutter_wkwebview_example/legacy/web_view.dart';
 // is fixed.
 const bool skipOnIosFor154676 = true;
 
+// TODO(elliette): Remove once https://github.com/flutter/flutter/issues/198648
+// is fixed. Stable releases have no prerelease suffix (e.g. `3.50.3`, compared
+// to `3.51.0-0.1.pre` on master).
+final bool skipOnStableFor198648 = !(FlutterVersion.version?.contains('-') ?? true);
+
 Future<void> main() async {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -76,22 +81,25 @@ Future<void> main() async {
     expect(currentUrl, primaryUrl);
   });
 
-  testWidgets('withWeakRefenceTo allows encapsulating class to be garbage collected', (
-    WidgetTester tester,
-  ) async {
-    final gcCompleter = Completer<int>();
-    final instanceManager = PigeonInstanceManager(onWeakReferenceRemoved: gcCompleter.complete);
+  testWidgets(
+    'withWeakRefenceTo allows encapsulating class to be garbage collected',
+    (WidgetTester tester) async {
+      final gcCompleter = Completer<int>();
+      final instanceManager = PigeonInstanceManager(onWeakReferenceRemoved: gcCompleter.complete);
 
-    ClassWithCallbackClass? instance = ClassWithCallbackClass();
-    instanceManager.addDartCreatedInstance(instance.callbackClass);
-    instance = null;
+      ClassWithCallbackClass? instance = ClassWithCallbackClass();
+      instanceManager.addDartCreatedInstance(instance.callbackClass);
+      instance = null;
 
-    // Force garbage collection.
-    await forceGC();
+      // Force garbage collection.
+      await forceGC();
 
-    final int gcIdentifier = await gcCompleter.future;
-    expect(gcIdentifier, 0);
-  }, timeout: const Timeout(Duration(seconds: 10)));
+      final int gcIdentifier = await gcCompleter.future;
+      expect(gcIdentifier, 0);
+    },
+    timeout: const Timeout(Duration(seconds: 10)),
+    skip: skipOnStableFor198648,
+  );
 
   testWidgets('loadUrl', (WidgetTester tester) async {
     final controllerCompleter = Completer<WebViewController>();
@@ -201,10 +209,10 @@ Future<void> main() async {
             ),
           },
           onPageStarted: (String url) {
-            pageStarted.complete(null);
+            pageStarted.complete();
           },
           onPageFinished: (String url) {
-            pageLoaded.complete(null);
+            pageLoaded.complete();
           },
         ),
       ),
@@ -351,7 +359,7 @@ Future<void> main() async {
                 },
                 javascriptMode: JavascriptMode.unrestricted,
                 onPageFinished: (String url) {
-                  pageLoaded.complete(null);
+                  pageLoaded.complete();
                 },
                 initialMediaPlaybackPolicy: AutoMediaPlaybackPolicy.always_allow,
               ),
@@ -378,7 +386,7 @@ Future<void> main() async {
                 },
                 javascriptMode: JavascriptMode.unrestricted,
                 onPageFinished: (String url) {
-                  pageLoaded.complete(null);
+                  pageLoaded.complete();
                 },
               ),
             ),
@@ -413,7 +421,7 @@ Future<void> main() async {
                 },
                 javascriptMode: JavascriptMode.unrestricted,
                 onPageFinished: (String url) {
-                  pageLoaded.complete(null);
+                  pageLoaded.complete();
                 },
                 initialMediaPlaybackPolicy: AutoMediaPlaybackPolicy.always_allow,
               ),
@@ -438,7 +446,7 @@ Future<void> main() async {
                 },
                 javascriptMode: JavascriptMode.unrestricted,
                 onPageFinished: (String url) {
-                  pageLoaded.complete(null);
+                  pageLoaded.complete();
                 },
               ),
             ),
@@ -479,13 +487,13 @@ Future<void> main() async {
                     final double currentTime = double.parse(message.message);
                     // Let it play for at least 1 second to make sure the related video's properties are set.
                     if (currentTime > 1 && !videoPlaying.isCompleted) {
-                      videoPlaying.complete(null);
+                      videoPlaying.complete();
                     }
                   },
                 ),
               },
               onPageFinished: (String url) {
-                pageLoaded.complete(null);
+                pageLoaded.complete();
               },
               initialMediaPlaybackPolicy: AutoMediaPlaybackPolicy.always_allow,
               allowsInlineMediaPlayback: true,
@@ -529,13 +537,13 @@ Future<void> main() async {
                     final double currentTime = double.parse(message.message);
                     // Let it play for at least 1 second to make sure the related video's properties are set.
                     if (currentTime > 1 && !videoPlaying.isCompleted) {
-                      videoPlaying.complete(null);
+                      videoPlaying.complete();
                     }
                   },
                 ),
               },
               onPageFinished: (String url) {
-                pageLoaded.complete(null);
+                pageLoaded.complete();
               },
               initialMediaPlaybackPolicy: AutoMediaPlaybackPolicy.always_allow,
             ),
@@ -606,10 +614,10 @@ Future<void> main() async {
               },
               javascriptMode: JavascriptMode.unrestricted,
               onPageStarted: (String url) {
-                pageStarted.complete(null);
+                pageStarted.complete();
               },
               onPageFinished: (String url) {
-                pageLoaded.complete(null);
+                pageLoaded.complete();
               },
               initialMediaPlaybackPolicy: AutoMediaPlaybackPolicy.always_allow,
             ),
@@ -638,10 +646,10 @@ Future<void> main() async {
               },
               javascriptMode: JavascriptMode.unrestricted,
               onPageStarted: (String url) {
-                pageStarted.complete(null);
+                pageStarted.complete();
               },
               onPageFinished: (String url) {
-                pageLoaded.complete(null);
+                pageLoaded.complete();
               },
             ),
           ),
@@ -672,10 +680,10 @@ Future<void> main() async {
               },
               javascriptMode: JavascriptMode.unrestricted,
               onPageStarted: (String url) {
-                pageStarted.complete(null);
+                pageStarted.complete();
               },
               onPageFinished: (String url) {
-                pageLoaded.complete(null);
+                pageLoaded.complete();
               },
               initialMediaPlaybackPolicy: AutoMediaPlaybackPolicy.always_allow,
             ),
@@ -702,10 +710,10 @@ Future<void> main() async {
               },
               javascriptMode: JavascriptMode.unrestricted,
               onPageStarted: (String url) {
-                pageStarted.complete(null);
+                pageStarted.complete();
               },
               onPageFinished: (String url) {
-                pageLoaded.complete(null);
+                pageLoaded.complete();
               },
             ),
           ),
@@ -749,10 +757,10 @@ Future<void> main() async {
             controllerCompleter.complete(controller);
           },
           onPageStarted: (String url) {
-            pageStarted.complete(null);
+            pageStarted.complete();
           },
           onPageFinished: (String url) {
-            pageLoaded.complete(null);
+            pageLoaded.complete();
           },
         ),
       ),
@@ -813,7 +821,7 @@ Future<void> main() async {
                 controllerCompleter.complete(controller);
               },
               onPageFinished: (String url) {
-                pageLoaded.complete(null);
+                pageLoaded.complete();
               },
             ),
           ),
@@ -1086,7 +1094,7 @@ Future<void> main() async {
           },
           javascriptMode: JavascriptMode.unrestricted,
           onPageFinished: (String url) {
-            pageLoaded.complete(null);
+            pageLoaded.complete();
           },
         ),
       ),

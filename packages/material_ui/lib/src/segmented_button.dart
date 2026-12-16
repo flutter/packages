@@ -33,6 +33,8 @@ import 'theme.dart';
 import 'theme_data.dart';
 import 'tooltip.dart';
 
+part 'generated/segmented_button_defaults_m3.g.dart';
+
 /// Data describing a segment of a [SegmentedButton].
 class ButtonSegment<T> {
   /// Construct a [ButtonSegment].
@@ -568,9 +570,8 @@ class SegmentedButtonState<T> extends State<SegmentedButton<T>> {
     }
 
     final ButtonStyle segmentStyle = segmentStyleFor(widget.style);
-    final ButtonStyle segmentThemeStyle = segmentStyleFor(
-      theme.style,
-    ).merge(segmentStyleFor(defaults.style));
+    final ButtonStyle segmentThemeStyle = segmentStyleFor(theme.style)
+        .merge(segmentStyleFor(defaults.style));
     final Widget? selectedIcon = widget.showSelectedIcon
         ? widget.selectedIcon ?? theme.selectedIcon ?? defaults.selectedIcon
         : null;
@@ -707,7 +708,12 @@ class SegmentedButtonState<T> extends State<SegmentedButton<T>> {
       shadowColor: resolve<Color?>((ButtonStyle? style) => style?.shadowColor),
       surfaceTintColor: resolve<Color?>((ButtonStyle? style) => style?.surfaceTintColor),
       child: TextButtonTheme(
-        data: TextButtonThemeData(style: segmentThemeStyle),
+        // The segments are TextButtons, and the properties that this style
+        // doesn't set, such as padding, come from the TextButton defaults.
+        // SegmentedButton doesn't have a Material 3 Expressive style, so its
+        // segments keep the Material 3 TextButton defaults even when an
+        // ancestor opts text buttons into Material 3 Expressive.
+        data: TextButtonThemeData(style: segmentThemeStyle, variant: StyleVariant.material3),
         child: Padding(
           padding: widget.expandedInsets ?? EdgeInsets.zero,
           child: _SegmentedButtonRenderWidget<T>(
@@ -1200,120 +1206,3 @@ class _RenderSegmentedButton<T> extends RenderBox
     return false;
   }
 }
-
-// BEGIN GENERATED TOKEN PROPERTIES - SegmentedButton
-
-// Do not edit by hand. The code between the "BEGIN GENERATED" and
-// "END GENERATED" comments are generated from data in the Material
-// Design token database by the script:
-//   dev/tools/gen_defaults/bin/gen_defaults.dart.
-
-// dart format off
-class _SegmentedButtonDefaultsM3 extends SegmentedButtonThemeData {
-  _SegmentedButtonDefaultsM3(this.context);
-  final BuildContext context;
-  late final ThemeData _theme = Theme.of(context);
-  late final ColorScheme _colors = _theme.colorScheme;
-  @override ButtonStyle? get style {
-    return ButtonStyle(
-      textStyle: WidgetStatePropertyAll<TextStyle?>(Theme.of(context).textTheme.labelLarge),
-      backgroundColor: WidgetStateProperty.resolveWith((Set<WidgetState> states) {
-        if (states.contains(WidgetState.disabled)) {
-          return null;
-        }
-        if (states.contains(WidgetState.selected)) {
-          return _colors.secondaryContainer;
-        }
-        return null;
-      }),
-      foregroundColor: WidgetStateProperty.resolveWith((Set<WidgetState> states) {
-        if (states.contains(WidgetState.disabled)) {
-          return _colors.onSurface.withOpacity(0.38);
-        }
-        if (states.contains(WidgetState.selected)) {
-          if (states.contains(WidgetState.pressed)) {
-            return _colors.onSecondaryContainer;
-          }
-          if (states.contains(WidgetState.hovered)) {
-            return _colors.onSecondaryContainer;
-          }
-          if (states.contains(WidgetState.focused)) {
-            return _colors.onSecondaryContainer;
-          }
-          return _colors.onSecondaryContainer;
-        } else {
-          if (states.contains(WidgetState.pressed)) {
-            return _colors.onSurface;
-          }
-          if (states.contains(WidgetState.hovered)) {
-            return _colors.onSurface;
-          }
-          if (states.contains(WidgetState.focused)) {
-            return _colors.onSurface;
-          }
-          return _colors.onSurface;
-        }
-      }),
-      overlayColor: WidgetStateProperty.resolveWith((Set<WidgetState> states) {
-        if (states.contains(WidgetState.selected)) {
-          if (states.contains(WidgetState.pressed)) {
-            return _colors.onSecondaryContainer.withOpacity(0.1);
-          }
-          if (states.contains(WidgetState.hovered)) {
-            return _colors.onSecondaryContainer.withOpacity(0.08);
-          }
-          if (states.contains(WidgetState.focused)) {
-            return _colors.onSecondaryContainer.withOpacity(0.1);
-          }
-        } else {
-          if (states.contains(WidgetState.pressed)) {
-            return _colors.onSurface.withOpacity(0.1);
-          }
-          if (states.contains(WidgetState.hovered)) {
-            return _colors.onSurface.withOpacity(0.08);
-          }
-          if (states.contains(WidgetState.focused)) {
-            return _colors.onSurface.withOpacity(0.1);
-          }
-        }
-        return null;
-      }),
-      surfaceTintColor: const WidgetStatePropertyAll<Color>(Colors.transparent),
-      elevation: const WidgetStatePropertyAll<double>(0),
-      iconSize: const WidgetStatePropertyAll<double?>(18.0),
-      side: WidgetStateProperty.resolveWith((Set<WidgetState> states) {
-        if (states.contains(WidgetState.disabled)) {
-          return BorderSide(color: _colors.onSurface.withOpacity(0.12));
-        }
-        return BorderSide(color: _colors.outline);
-      }),
-      shape: const WidgetStatePropertyAll<OutlinedBorder>(StadiumBorder()),
-      minimumSize: const WidgetStatePropertyAll<Size?>(Size.fromHeight(40.0)),
-    );
-  }
-  @override
-  Widget? get selectedIcon => const Icon(Icons.check);
-
-  static WidgetStateProperty<Color?> resolveStateColor(
-    Color? unselectedColor,
-    Color? selectedColor,
-    Color? overlayColor,
-  ) {
-    final Color? selected = overlayColor ?? selectedColor;
-    final Color? unselected = overlayColor ?? unselectedColor;
-    return WidgetStateProperty<Color?>.fromMap(
-      <WidgetStatesConstraint, Color?>{
-        WidgetState.selected & WidgetState.pressed: selected?.withOpacity(0.1),
-        WidgetState.selected & WidgetState.hovered: selected?.withOpacity(0.08),
-        WidgetState.selected & WidgetState.focused: selected?.withOpacity(0.1),
-        WidgetState.pressed: unselected?.withOpacity(0.1),
-        WidgetState.hovered: unselected?.withOpacity(0.08),
-        WidgetState.focused: unselected?.withOpacity(0.1),
-        WidgetState.any: Colors.transparent,
-      },
-    );
-  }
-}
-// dart format on
-
-// END GENERATED TOKEN PROPERTIES - SegmentedButton

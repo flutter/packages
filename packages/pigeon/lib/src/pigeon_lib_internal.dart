@@ -93,6 +93,9 @@ class InternalPigeonOptions {
               fileSpecificClassNameComponent:
                   options.swiftOptions?.fileSpecificClassNameComponent ??
                   options.fileSpecificClassNameComponent,
+              nativeInteropTransport:
+                  // ignore: invalid_use_of_visible_for_testing_member
+                  options.nativeInteropTransport ?? NativeInteropTransport.hybrid,
             ),
       kotlinOptions = options.kotlinOut == null
           ? null
@@ -103,6 +106,9 @@ class InternalPigeonOptions {
               fileSpecificClassNameComponent:
                   options.kotlinOptions?.fileSpecificClassNameComponent ??
                   options.fileSpecificClassNameComponent,
+              nativeInteropTransport:
+                  // ignore: invalid_use_of_visible_for_testing_member
+                  options.nativeInteropTransport ?? NativeInteropTransport.hybrid,
             ),
       cppOptions = (options.cppHeaderOut == null || options.cppSourceOut == null)
           ? null
@@ -131,20 +137,10 @@ class InternalPigeonOptions {
               useFfi: options.swiftOptions?.useFfi ?? false,
               ffiErrorClassName: options.swiftOptions?.errorClassName ?? 'PigeonError',
               jniErrorClassName: options.kotlinOptions?.errorClassName ?? 'FlutterError',
-              fileSpecificClassNameComponent:
-                  options.fileSpecificClassNameComponent ??
-                  (options.swiftOptions?.useFfi ?? false
-                      ? options.swiftOptions?.fileSpecificClassNameComponent ??
-                            (options.swiftOutPaths?.firstOrNull == null
-                                ? null
-                                : deduceClassNameComponent(options.swiftOutPaths!.first))
-                      : null) ??
-                  (options.kotlinOptions?.useJni ?? false
-                      ? options.kotlinOptions?.fileSpecificClassNameComponent ??
-                            (options.kotlinOut == null
-                                ? null
-                                : deduceClassNameComponent(options.kotlinOut))
-                      : null),
+              fileSpecificClassNameComponent: _dartNativeInteropClassNameComponent(options),
+              nativeInteropTransport:
+                  // ignore: invalid_use_of_visible_for_testing_member
+                  options.nativeInteropTransport ?? NativeInteropTransport.hybrid,
             ),
       copyrightHeader = options.copyrightHeader != null
           ? _lineReader(path.posix.join(options.basePath ?? '', options.copyrightHeader))
@@ -218,6 +214,30 @@ Iterable<String> _lineReader(String path) sync* {
   }
 }
 
+/// The class name component that the Dart generator uses to reference the
+/// per-file helper classes declared by the native interop generators.
+///
+/// This must match the derivation in `InternalSwiftOptions.fromSwiftOptions`
+/// and `InternalKotlinOptions.fromKotlinOptions`, including the precedence of
+/// the language-specific option and the conversion to UpperCamelCase.
+String? _dartNativeInteropClassNameComponent(PigeonOptions options) {
+  final String? component;
+  if (options.swiftOptions?.useFfi ?? false) {
+    component =
+        options.swiftOptions?.fileSpecificClassNameComponent ??
+        options.fileSpecificClassNameComponent ??
+        deduceClassNameComponent(options.swiftOutPaths?.firstOrNull);
+  } else if (options.kotlinOptions?.useJni ?? false) {
+    component =
+        options.kotlinOptions?.fileSpecificClassNameComponent ??
+        options.fileSpecificClassNameComponent ??
+        deduceClassNameComponent(options.kotlinOut);
+  } else {
+    component = options.fileSpecificClassNameComponent;
+  }
+  return component == null ? null : toUpperCamelCase(component);
+}
+
 File _getFile(String output, {String basePath = ''}) {
   final file = File(path.posix.join(basePath, output));
   file.createSync(recursive: true);
@@ -263,9 +283,18 @@ abstract class GeneratorAdapter {
   List<Error> validate(InternalPigeonOptions options, Root root);
 }
 
-void _errorOnEventChannelApi(List<Error> errors, String generator, Root root) {
-  if (root.containsEventChannel) {
-    errors.add(Error(message: '$generator does not support event channels'));
+void _errorOnStreamMethod(List<Error> errors, String generator, Root root) {
+  for (final Api api in root.apis) {
+    for (final Method method in api.methods) {
+      if (method.isStream) {
+        errors.add(
+          Error(
+            message:
+                '$generator does not support Stream return types (in method "${method.name}" in API "${api.name}")',
+          ),
+        );
+      }
+    }
   }
 }
 
@@ -325,6 +354,165 @@ void _errorOnJniPropertyCollisions(List<Error> errors, Root root) {
   }
 }
 
+/// Names that Swift FFI data class fields can't use.
+///
+/// FFI bridge classes subclass `NSObject`, so a field with one of these names
+/// either fails to compile in Swift, because it conflicts with an `NSObject`
+/// member, or is renamed by FFIgen, because it conflicts with a member of the
+/// Dart `NSObject` bindings.
+const Set<String> _swiftFfiReservedFieldNames = <String>{
+  // Swift compile errors.
+  'attributeKeys',
+  'autoContentAccessingProxy',
+  'autorelease',
+  'classCode',
+  'classDescription',
+  'classForArchiver',
+  'classForCoder',
+  'classForKeyedArchiver',
+  'classForPortCoder',
+  'className',
+  'copy',
+  'dealloc',
+  'debugDescription',
+  'description',
+  'finalize',
+  'hash',
+  'hashValue',
+  'isProxy',
+  'mutableCopy',
+  'objectSpecifier',
+  'observationInfo',
+  'release',
+  'retain',
+  'retainCount',
+  'scriptingProperties',
+  'superclass',
+  'toManyRelationshipKeys',
+  'toOneRelationshipKeys',
+  'zone',
+  // FFIgen renames.
+  'alloc',
+  'allocWithZone',
+  'conformsToProtocol',
+  'copyWithZone',
+  'doesNotRecognizeSelector',
+  'forwardInvocation',
+  'forwardingTargetForSelector',
+  'initialize',
+  'instanceMethodForSelector',
+  'instanceMethodSignatureForSelector',
+  'instancesRespondToSelector',
+  'isA',
+  'isEqual',
+  'isKindOfClass',
+  'isMemberOfClass',
+  'isSubclassOfClass',
+  'load',
+  'methodSignatureForSelector',
+  'mutableCopyWithZone',
+  'performSelector',
+  'ref',
+  'resolveClassMethod',
+  'resolveInstanceMethod',
+};
+
+const String _moveToNonFfiFileSuggestion =
+    "Move them to a separate pigeon file that doesn't use Swift FFI (`SwiftOptions.useFfi` or `--swift_use_ffi`).";
+
+void _errorOnSwiftFfiUnsupportedFeatures(
+  List<Error> errors,
+  InternalSwiftOptions swiftOptions,
+  Root root,
+) {
+  for (final Api api in root.apis) {
+    if (api is AstProxyApi) {
+      errors.add(
+        Error(
+          message:
+              'Swift FFI does not support ProxyApis yet (in API "${api.name}"). $_moveToNonFfiFileSuggestion',
+        ),
+      );
+    } else if (api is AstHostApi) {
+      for (final Method method in api.methods) {
+        if (method.isStream) {
+          errors.add(
+            Error(
+              message:
+                  'Swift FFI does not support Stream return types yet (in method "${method.name}" in API "${api.name}"). $_moveToNonFfiFileSuggestion',
+            ),
+          );
+        }
+        if (method.parameters.any((Parameter parameter) => parameter.name == 'wrappedError')) {
+          errors.add(
+            Error(
+              message:
+                  'Parameter "wrappedError" in method "${method.name}" in API "${api.name}" conflicts with the error parameter that Swift FFI adds to host API methods. Rename the parameter.',
+            ),
+          );
+        }
+        if (method.isAsynchronous &&
+            method.parameters.any((Parameter parameter) => parameter.name == 'completionHandler')) {
+          errors.add(
+            Error(
+              message:
+                  'Parameter "completionHandler" in asynchronous method "${method.name}" in API "${api.name}" conflicts with the completion handler parameter that Swift FFI adds to asynchronous host API methods. Rename the parameter.',
+            ),
+          );
+        }
+      }
+    }
+  }
+  for (final Class classDefinition in root.classes) {
+    for (final NamedType field in classDefinition.fields) {
+      // `description` has its own error for all Swift generation.
+      if (field.name != 'description' && _swiftFfiReservedFieldNames.contains(field.name)) {
+        errors.add(
+          Error(
+            message:
+                'Field "${field.name}" is not allowed in class "${classDefinition.name}" with Swift FFI because it conflicts with a member of NSObject, which FFI bridge classes extend. Rename the field.',
+          ),
+        );
+      }
+    }
+  }
+  if (!swiftOptions.includeErrorClass) {
+    errors.add(
+      Error(
+        message:
+            'Swift FFI requires `includeErrorClass: true`, because the FFI bindings are generated from this file alone, so the error class "${swiftOptions.errorClassName ?? 'PigeonError'}" must be declared in it. To use Swift FFI in more than one pigeon file in the same module, give each file a different `errorClassName` instead.',
+      ),
+    );
+  }
+}
+
+const String _moveToNonJniFileSuggestion =
+    "Move them to a separate pigeon file that doesn't use Kotlin JNI (`KotlinOptions.useJni` or `--kotlin_use_jni`).";
+
+void _errorOnKotlinJniUnsupportedFeatures(List<Error> errors, Root root) {
+  for (final Api api in root.apis) {
+    if (api is AstProxyApi) {
+      errors.add(
+        Error(
+          message:
+              'Kotlin JNI does not support ProxyApis yet (in API "${api.name}"). $_moveToNonJniFileSuggestion',
+        ),
+      );
+    } else if (api is AstHostApi) {
+      for (final Method method in api.methods) {
+        if (method.isStream) {
+          errors.add(
+            Error(
+              message:
+                  'Kotlin JNI does not support Stream return types yet (in method "${method.name}" in API "${api.name}"). $_moveToNonJniFileSuggestion',
+            ),
+          );
+        }
+      }
+    }
+  }
+}
+
 /// A [GeneratorAdapter] that generates the AST.
 class AstGeneratorAdapter implements GeneratorAdapter {
   /// Constructor for [AstGeneratorAdapter].
@@ -365,6 +553,23 @@ class DartGeneratorAdapter implements GeneratorAdapter {
 
     const generator = DartGenerator();
     generator.generate(options.dartOptions!, root, sink, dartPackageName: options.dartPackageName);
+    if (usesNativeInterop(options.dartOptions!) &&
+        options.dartOptions!.dartOut != null &&
+        options.dartOptions!.dartOut!.isNotEmpty &&
+        options.dartOptions!.dartOut != 'stdout') {
+      final buffer = StringBuffer();
+      generator.generateNativeInterop(
+        options.dartOptions!,
+        root,
+        buffer,
+        dartPackageName: options.dartPackageName,
+      );
+      _writeToOutput(
+        getNativeInteropDartPath(options.dartOptions!.dartOut!),
+        buffer.toString(),
+        basePath: options.basePath ?? '',
+      );
+    }
   }
 
   @override
@@ -372,7 +577,54 @@ class DartGeneratorAdapter implements GeneratorAdapter {
       _openSink(options.dartOptions?.dartOut, basePath: options.basePath ?? '');
 
   @override
-  List<Error> validate(InternalPigeonOptions options, Root root) => <Error>[];
+  List<Error> validate(InternalPigeonOptions options, Root root) {
+    final InternalDartOptions? dartOptions = options.dartOptions;
+    if (dartOptions == null || !usesNativeInterop(dartOptions)) {
+      return <Error>[];
+    }
+    final errors = <Error>[];
+    if (dartOptions.dartOut != null &&
+        (dartOptions.dartOut!.isEmpty || dartOptions.dartOut == 'stdout')) {
+      errors.add(
+        Error(
+          message: 'Native interop requires a file path for dartOut (cannot be empty or "stdout").',
+        ),
+      );
+    }
+    _errorOnStreamMethod(errors, 'Dart native interop', root);
+    errors.addAll(_errorOnNativeInteropReservedMethodNames(root));
+    return errors;
+  }
+}
+
+/// Returns errors for API methods whose names conflict with members of the
+/// Dart classes that native interop generates for the API.
+List<Error> _errorOnNativeInteropReservedMethodNames(Root root) {
+  final errors = <Error>[];
+  for (final Api api in root.apis) {
+    final Set<String> reservedNames = switch (api) {
+      AstHostApi() => const <String>{
+        'createWithNativeInteropApi',
+        'getInstance',
+        'pigeonResolveInstance',
+        'pigeonEngineKey',
+        'pigeonEngineKeyOf',
+      },
+      AstFlutterApi() => const <String>{'implement'},
+      _ => const <String>{},
+    };
+    for (final Method method in api.methods) {
+      if (reservedNames.contains(method.name)) {
+        errors.add(
+          Error(
+            message:
+                'Method name "${method.name}" in API "${api.name}" conflicts with a member of the Dart code that native interop generates for the API. Rename the method.',
+          ),
+        );
+      }
+    }
+  }
+  return errors;
 }
 
 /// A [GeneratorAdapter] that generates Dart test source code.
@@ -450,7 +702,7 @@ class ObjcGeneratorAdapter implements GeneratorAdapter {
   @override
   List<Error> validate(InternalPigeonOptions options, Root root) {
     final errors = <Error>[];
-    _errorOnEventChannelApi(errors, languageString, root);
+    _errorOnStreamMethod(errors, languageString, root);
     _errorOnSealedClass(errors, languageString, root);
     _errorOnInheritedClass(errors, languageString, root);
     return errors;
@@ -484,7 +736,7 @@ class JavaGeneratorAdapter implements GeneratorAdapter {
   @override
   List<Error> validate(InternalPigeonOptions options, Root root) {
     final errors = <Error>[];
-    _errorOnEventChannelApi(errors, languageString, root);
+    _errorOnStreamMethod(errors, languageString, root);
     _errorOnSealedClass(errors, languageString, root);
     _errorOnInheritedClass(errors, languageString, root);
     return errors;
@@ -555,9 +807,28 @@ class SwiftGeneratorAdapter implements GeneratorAdapter {
     }
     if (options.swiftOptions?.useFfi ?? false) {
       _errorOnTaskQueueInNativeInterop(errors, 'Swift FFI', root);
+      _errorOnSwiftFfiUnsupportedFeatures(errors, options.swiftOptions!, root);
     }
     return errors;
   }
+}
+
+/// Returns true when [out] is a non-empty file path (not `'stdout'`).
+bool hasFileOutput(String? out) => out != null && out.isNotEmpty && out != 'stdout';
+
+/// Resolves the output directory for generated FFIgen and JNIgen config scripts.
+String resolveInteropConfigDir(String? languageConfigDir, InternalPigeonOptions options) {
+  final String? targetDir = (languageConfigDir != null && languageConfigDir.isNotEmpty)
+      ? languageConfigDir
+      : options.configDirectory;
+  final String basePath = options.basePath ?? '';
+  if (basePath.isNotEmpty &&
+      targetDir != null &&
+      targetDir.isNotEmpty &&
+      !isWithinOrEquals(basePath, targetDir)) {
+    return path.join(basePath, targetDir);
+  }
+  return (targetDir != null && targetDir.isNotEmpty) ? targetDir : basePath;
 }
 
 /// A [GeneratorAdapter] that generates FFIgen config source code.
@@ -572,7 +843,7 @@ class FfigenConfigGeneratorAdapter implements GeneratorAdapter {
   void generate(StringSink sink, InternalPigeonOptions options, Root root, FileType fileType) {
     final InternalSwiftOptions? swiftOptions = options.swiftOptions;
     final InternalDartOptions? dartOptions = options.dartOptions;
-    if (swiftOptions == null || dartOptions == null) {
+    if (swiftOptions == null || dartOptions == null || !hasFileOutput(dartOptions.dartOut)) {
       return;
     }
     final generator = FfigenConfigGenerator();
@@ -591,12 +862,15 @@ class FfigenConfigGeneratorAdapter implements GeneratorAdapter {
 
   @override
   IOSink? shouldGenerate(InternalPigeonOptions options, FileType _) {
-    if (!(options.swiftOptions?.useFfi ?? false)) {
+    if (!(options.swiftOptions?.useFfi ?? false) ||
+        !hasFileOutput(options.swiftOptions?.allSwiftOuts.firstOrNull) ||
+        !hasFileOutput(options.dartOptions?.dartOut)) {
       return null;
     }
-    final String targetDir =
-        options.swiftOptions?.configDirectory ?? options.configDirectory ?? options.basePath ?? '';
-    return _openSink(getFfigenConfigPath('', options.input), basePath: targetDir);
+    return _openSink(
+      getFfigenConfigPath('', options.input),
+      basePath: resolveInteropConfigDir(options.swiftOptions?.configDirectory, options),
+    );
   }
 
   @override
@@ -656,7 +930,7 @@ class CppGeneratorAdapter implements GeneratorAdapter {
   @override
   List<Error> validate(InternalPigeonOptions options, Root root) {
     final errors = <Error>[];
-    _errorOnEventChannelApi(errors, languageString, root);
+    _errorOnStreamMethod(errors, languageString, root);
     _errorOnSealedClass(errors, languageString, root);
     _errorOnInheritedClass(errors, languageString, root);
     return errors;
@@ -709,7 +983,7 @@ class GObjectGeneratorAdapter implements GeneratorAdapter {
         ),
       );
     }
-    _errorOnEventChannelApi(errors, languageString, root);
+    _errorOnStreamMethod(errors, languageString, root);
     _errorOnSealedClass(errors, languageString, root);
     _errorOnInheritedClass(errors, languageString, root);
 
@@ -749,6 +1023,7 @@ class KotlinGeneratorAdapter implements GeneratorAdapter {
     if (options.kotlinOptions?.useJni ?? false) {
       _errorOnTaskQueueInNativeInterop(errors, 'Kotlin JNI', root);
       _errorOnJniPropertyCollisions(errors, root);
+      _errorOnKotlinJniUnsupportedFeatures(errors, root);
     }
     return errors;
   }
@@ -764,7 +1039,7 @@ class JnigenConfigGeneratorAdapter implements GeneratorAdapter {
 
   @override
   void generate(StringSink sink, InternalPigeonOptions options, Root root, FileType fileType) {
-    if (options.kotlinOptions == null || options.dartOptions == null) {
+    if (options.kotlinOptions == null || !hasFileOutput(options.dartOptions?.dartOut)) {
       return;
     }
     final generator = JnigenConfigGenerator();
@@ -781,12 +1056,15 @@ class JnigenConfigGeneratorAdapter implements GeneratorAdapter {
 
   @override
   IOSink? shouldGenerate(InternalPigeonOptions options, FileType _) {
-    if (options.kotlinOptions?.kotlinOut == null || !(options.kotlinOptions?.useJni ?? false)) {
+    if (!hasFileOutput(options.kotlinOptions?.kotlinOut) ||
+        !(options.kotlinOptions?.useJni ?? false) ||
+        !hasFileOutput(options.dartOptions?.dartOut)) {
       return null;
     }
-    final String targetDir =
-        options.kotlinOptions?.configDirectory ?? options.configDirectory ?? options.basePath ?? '';
-    return _openSink(getJnigenConfigPath('', options.input), basePath: targetDir);
+    return _openSink(
+      getJnigenConfigPath('', options.input),
+      basePath: resolveInteropConfigDir(options.kotlinOptions?.configDirectory, options),
+    );
   }
 
   @override
@@ -920,8 +1198,6 @@ List<Error> _validateAst(Root root, String source) {
     }
   }
 
-  var containsEventChannelApi = false;
-
   for (final Api api in root.apis) {
     final String? matchingPrefix = _findMatchingPrefixOrNull(
       api.name,
@@ -931,14 +1207,6 @@ List<Error> _validateAst(Root root, String source) {
       result.add(
         Error(message: 'API name must not begin with "$matchingPrefix" in API "${api.name}"'),
       );
-    }
-    if (api is AstEventChannelApi) {
-      if (containsEventChannelApi) {
-        result.add(
-          Error(message: 'Event Channel methods must all be included in a single EventChannelApi'),
-        );
-      }
-      containsEventChannelApi = true;
     }
     if (api is AstProxyApi) {
       result.addAll(
@@ -964,14 +1232,34 @@ List<Error> _validateAst(Root root, String source) {
           ),
         );
       }
-      if (api is AstEventChannelApi && method.parameters.isNotEmpty) {
-        result.add(
-          Error(
-            message:
-                'event channel methods must not be contain parameters, in method "${method.name}" in API: "${api.name}"',
-            lineNumber: _calculateLineNumberNullable(source, method.offset),
-          ),
-        );
+      if (method.isStream) {
+        if (api is AstFlutterApi) {
+          result.add(
+            Error(
+              message:
+                  'Stream return types are not supported in @FlutterApi yet, in method "${method.name}" in API: "${api.name}"',
+              lineNumber: _calculateLineNumberNullable(source, method.offset),
+            ),
+          );
+        } else if (api is AstProxyApi) {
+          result.add(
+            Error(
+              message:
+                  'Stream return types are not supported in @ProxyApi, in method "${method.name}" in API: "${api.name}"',
+              lineNumber: _calculateLineNumberNullable(source, method.offset),
+            ),
+          );
+        }
+        if (method.isAsynchronousCallback &&
+            method.parameters.any((Parameter p) => p.name == 'sink')) {
+          result.add(
+            Error(
+              message:
+                  'Parameter "sink" in @asyncCallback stream method "${method.name}" in API: "${api.name}" conflicts with the generated event sink parameter. Rename the parameter.',
+              lineNumber: _calculateLineNumberNullable(source, method.offset),
+            ),
+          );
+        }
       }
       for (final Parameter param in method.parameters) {
         if (param.type.baseName.isEmpty) {
@@ -1395,7 +1683,6 @@ class RootBuilder extends dart_ast_visitor.RecursiveAstVisitor<Object?> {
     var containsHostApi = false;
     var containsFlutterApi = false;
     var containsProxyApi = false;
-    var containsEventChannel = false;
 
     for (final Api api in _apis) {
       switch (api) {
@@ -1405,10 +1692,8 @@ class RootBuilder extends dart_ast_visitor.RecursiveAstVisitor<Object?> {
           containsFlutterApi = true;
         case AstProxyApi():
           containsProxyApi = true;
-        case AstEventChannelApi():
-          containsEventChannel = true;
       }
-      if (containsEventChannel && containsFlutterApi && containsProxyApi && containsHostApi) {
+      if (containsFlutterApi && containsProxyApi && containsHostApi) {
         break;
       }
     }
@@ -1430,9 +1715,18 @@ class RootBuilder extends dart_ast_visitor.RecursiveAstVisitor<Object?> {
         final int? lineNumber = element.value.isEmpty
             ? null
             : calculateLineNumber(source, element.value.first);
-        totalErrors.add(
-          Error(message: 'Unknown type: ${element.key.baseName}', lineNumber: lineNumber),
-        );
+        if (element.key.baseName == 'Stream') {
+          totalErrors.add(
+            Error(
+              message: 'Stream is only supported as a HostApi method return type.',
+              lineNumber: lineNumber,
+            ),
+          );
+        } else {
+          totalErrors.add(
+            Error(message: 'Unknown type: ${element.key.baseName}', lineNumber: lineNumber),
+          );
+        }
       }
     }
     for (final Class classDefinition in _classes) {
@@ -1487,7 +1781,6 @@ class RootBuilder extends dart_ast_visitor.RecursiveAstVisitor<Object?> {
       containsHostApi: containsHostApi,
       containsFlutterApi: containsFlutterApi,
       containsProxyApi: containsProxyApi,
-      containsEventChannel: containsEventChannel,
     );
 
     final List<Error> validateErrors = _validateAst(completeRoot, source);
@@ -1614,6 +1907,11 @@ class RootBuilder extends dart_ast_visitor.RecursiveAstVisitor<Object?> {
       return expression.value;
     } else if (expression is dart_ast.SimpleIdentifier) {
       return expression.name;
+    } else if (expression is dart_ast.PrefixedIdentifier &&
+        expression.prefix.name == 'NativeInteropTransport') {
+      // `NativeInteropTransport` values are stored by name. Any other prefixed
+      // identifier is reported as unrecognized below.
+      return expression.identifier.name;
     } else if (expression is dart_ast.ListLiteral) {
       final list = <dynamic>[];
       for (final dart_ast.CollectionElement element in expression.elements) {
@@ -1960,40 +2258,12 @@ class RootBuilder extends dart_ast_visitor.RecursiveAstVisitor<Object?> {
           documentationComments: _documentationCommentsParser(node.documentationComment?.tokens),
         );
       } else if (_hasMetadata(node.metadata, 'EventChannelApi')) {
-        final dart_ast.Annotation annotation = node.metadata.firstWhere(
-          (dart_ast.Annotation element) => element.name.name == 'EventChannelApi',
-        );
-
-        final annotationMap = <String, Object?>{};
-        final dart_ast.ArgumentList? arguments = annotation.arguments;
-        if (arguments != null) {
-          for (final dart_ast.Argument argument in arguments.arguments) {
-            if (argument is dart_ast.NamedArgument) {
-              annotationMap[argument.name.lexeme] = _expressionToMap(argument.argumentExpression);
-            }
-          }
-        }
-
-        SwiftEventChannelOptions? swiftOptions;
-        KotlinEventChannelOptions? kotlinOptions;
-        final swiftOptionsMap = annotationMap['swiftOptions'] as Map<String, Object?>?;
-        if (swiftOptionsMap != null) {
-          swiftOptions = SwiftEventChannelOptions(
-            includeSharedClasses: swiftOptionsMap['includeSharedClasses'] as bool? ?? true,
-          );
-        }
-        final kotlinOptionsMap = annotationMap['kotlinOptions'] as Map<String, Object?>?;
-        if (kotlinOptionsMap != null) {
-          kotlinOptions = KotlinEventChannelOptions(
-            includeSharedClasses: kotlinOptionsMap['includeSharedClasses'] as bool? ?? true,
-          );
-        }
-        _currentApi = AstEventChannelApi(
-          name: node.namePart.typeName.lexeme,
-          methods: <Method>[],
-          swiftOptions: swiftOptions,
-          kotlinOptions: kotlinOptions,
-          documentationComments: _documentationCommentsParser(node.documentationComment?.tokens),
+        _errors.add(
+          Error(
+            message:
+                '@EventChannelApi has been removed (in API "${node.namePart.typeName.lexeme}"). Declare Stream<T> return types on @HostApi() methods instead.',
+            lineNumber: calculateLineNumber(source, node.offset),
+          ),
         );
       }
     } else {
@@ -2154,24 +2424,83 @@ class RootBuilder extends dart_ast_visitor.RecursiveAstVisitor<Object?> {
           ),
         );
       } else {
+        final String returnTypeName = _getNamedTypeQualifiedName(returnType);
+        final List<TypeDeclaration> returnTypeArgs = _typeAnnotationsToTypeArguments(
+          returnType.typeArguments,
+        );
+        final isStream = returnTypeName == 'Stream';
+        late final TypeDeclaration resolvedReturnType;
+        if (isStream) {
+          final int lineNumber = calculateLineNumber(source, node.offset);
+          if (returnType.question != null) {
+            _errors.add(
+              Error(
+                message:
+                    'Stream return types must not be nullable, in method "${node.name.lexeme}" in API: "${_currentApi!.name}". Use Stream<T?> for nullable events.',
+                lineNumber: lineNumber,
+              ),
+            );
+          }
+          if (hasAsync) {
+            _errors.add(
+              Error(
+                message:
+                    'Stream methods are already asynchronous; remove @async (or use @asyncCallback for callback-based stream sinks), in method "${node.name.lexeme}" in API: "${_currentApi!.name}".',
+                lineNumber: lineNumber,
+              ),
+            );
+          }
+          if (taskQueueArguments != null) {
+            _errors.add(
+              Error(
+                message:
+                    '@TaskQueue is not supported on Stream methods, in method "${node.name.lexeme}" in API: "${_currentApi!.name}".',
+                lineNumber: lineNumber,
+              ),
+            );
+          }
+          if (returnTypeArgs.length != 1) {
+            _errors.add(
+              Error(
+                message:
+                    'Stream return types must specify a single type argument (e.g. Stream<int>), in method "${node.name.lexeme}" in API: "${_currentApi!.name}".',
+                lineNumber: lineNumber,
+              ),
+            );
+            resolvedReturnType = const TypeDeclaration.voidDeclaration();
+          } else if (returnTypeArgs.single.isVoid) {
+            _errors.add(
+              Error(
+                message:
+                    'Stream<void> is not supported, in method "${node.name.lexeme}" in API: "${_currentApi!.name}".',
+                lineNumber: lineNumber,
+              ),
+            );
+            resolvedReturnType = const TypeDeclaration.voidDeclaration();
+          } else {
+            resolvedReturnType = returnTypeArgs.single;
+          }
+        } else {
+          resolvedReturnType = TypeDeclaration(
+            baseName: returnTypeName,
+            typeArguments: returnTypeArgs,
+            isNullable: returnType.question != null,
+          );
+        }
         _currentApi!.methods.add(
           Method(
             name: node.name.lexeme,
-            returnType: TypeDeclaration(
-              baseName: _getNamedTypeQualifiedName(returnType),
-              typeArguments: _typeAnnotationsToTypeArguments(returnType.typeArguments),
-              isNullable: returnType.question != null,
-            ),
+            returnType: resolvedReturnType,
             parameters: arguments,
             isStatic: isStatic,
             location: switch (_currentApi!) {
               AstHostApi() => ApiLocation.host,
               AstProxyApi() => ApiLocation.host,
               AstFlutterApi() => ApiLocation.flutter,
-              AstEventChannelApi() => ApiLocation.host,
             },
-            isAsynchronous: isAsynchronous,
+            isAsynchronous: !isStream && isAsynchronous,
             isAsynchronousCallback: isAsynchronousCallback,
+            isStream: isStream,
             objcSelector: objcSelector,
             swiftFunction: swiftFunction,
             offset: node.offset,
@@ -2475,27 +2804,21 @@ int calculateLineNumber(String contents, int offset) {
   return result;
 }
 
-List<Error> _validateDependencies({
+String? _findTargetPubspecPath({
   required String? appDirectory,
   required String? dartOutPath,
   String? basePath,
-  required String apiName,
-  required List<String> requiredDeps,
-  List<String> requiredDevDeps = const <String>[],
 }) {
-  final errors = <Error>[];
-
   String? pubspecPath;
   if (dartOutPath != null && dartOutPath.isNotEmpty) {
-    final String fullDartOut =
-        (basePath != null && basePath.isNotEmpty && !dartOutPath.startsWith(basePath))
+    final String fullDartOut = (basePath != null && basePath.isNotEmpty)
         ? path.join(basePath, dartOutPath)
         : dartOutPath;
     pubspecPath = findPubspecPath(File(fullDartOut).parent);
   }
   if (pubspecPath == null && appDirectory != null && appDirectory.isNotEmpty) {
     final String fullAppDir =
-        (basePath != null && basePath.isNotEmpty && !appDirectory.startsWith(basePath))
+        (basePath != null && basePath.isNotEmpty && !isWithinOrEquals(basePath, appDirectory))
         ? path.join(basePath, appDirectory)
         : appDirectory;
     pubspecPath = findPubspecPath(Directory(fullAppDir));
@@ -2508,6 +2831,174 @@ List<Error> _validateDependencies({
       (dartOutPath == null || dartOutPath.isEmpty)) {
     pubspecPath = findPubspecPath(Directory.current);
   }
+  return pubspecPath;
+}
+
+/// Checks whether the `objective_c` dependency constraint in `pubspec.yaml`
+/// matches the `ObjCVersionCheck(major, minor)` emitted by `ffigen` in the
+/// generated `.ffi.dart` file.
+///
+/// Returns a warning message if the constraint allows incompatible versions, or
+/// `null` if the constraint is compatible or cannot be checked.
+String? checkObjectiveCPubspecVersion(InternalPigeonOptions options) {
+  return _checkGeneratedBindingsPubspecVersion(
+    options: options,
+    appDirectory: options.swiftOptions?.appDirectory ?? options.appDirectory,
+    generatedFileSuffix: '.ffi.dart',
+    versionCheckName: 'ObjCVersionCheck',
+    packageName: 'objective_c',
+    bindingTypeLabel: 'FFI',
+  );
+}
+
+/// Checks whether the `jni` dependency constraint in `pubspec.yaml`
+/// matches the `JniVersionCheck(major, minor)` emitted by `jnigen` in the
+/// generated `.jni.dart` file (and is at least `1.1.1`, which includes the
+/// required Android R8 keep rules).
+///
+/// Returns a warning message if the constraint allows incompatible versions, or
+/// `null` if the constraint is compatible or cannot be checked.
+String? checkJniPubspecVersion(InternalPigeonOptions options) {
+  return _checkGeneratedBindingsPubspecVersion(
+    options: options,
+    appDirectory: options.kotlinOptions?.appDirectory ?? options.appDirectory,
+    generatedFileSuffix: '.jni.dart',
+    versionCheckName: 'JniVersionCheck',
+    packageName: 'jni',
+    bindingTypeLabel: 'JNI',
+    minimumVersionFloor: Version(1, 1, 1),
+  );
+}
+
+String? _checkGeneratedBindingsPubspecVersion({
+  required InternalPigeonOptions options,
+  required String? appDirectory,
+  required String generatedFileSuffix,
+  required String versionCheckName,
+  required String packageName,
+  required String bindingTypeLabel,
+  Version? minimumVersionFloor,
+}) {
+  final String? dartOutPath = options.dartOptions?.dartOut;
+  if (dartOutPath == null || dartOutPath.isEmpty) {
+    return null;
+  }
+  final String basePath = options.basePath ?? '';
+  final String fullDartOut = basePath.isNotEmpty ? path.join(basePath, dartOutPath) : dartOutPath;
+  final bindingsDartFile = File('${path.withoutExtension(fullDartOut)}$generatedFileSuffix');
+  if (!bindingsDartFile.existsSync()) {
+    return null;
+  }
+
+  final String bindingsContent;
+  try {
+    bindingsContent = bindingsDartFile.readAsStringSync();
+  } catch (_) {
+    return null;
+  }
+
+  final RegExpMatch? match = RegExp(
+    '$versionCheckName\\(\\s*(\\d+)\\s*,\\s*(\\d+)\\s*\\)',
+  ).firstMatch(bindingsContent);
+  if (match == null) {
+    return null;
+  }
+
+  final int major = int.parse(match.group(1)!);
+  final int minor = int.parse(match.group(2)!);
+  final versionCheckMinVersion = Version(major, minor, 0);
+  final Version requiredMinVersion =
+      (minimumVersionFloor != null && versionCheckMinVersion < minimumVersionFloor)
+      ? minimumVersionFloor
+      : versionCheckMinVersion;
+  final nextMajorVersion = Version(requiredMinVersion.major + 1, 0, 0);
+
+  final String? pubspecPath = _findTargetPubspecPath(
+    appDirectory: appDirectory,
+    dartOutPath: dartOutPath,
+    basePath: options.basePath,
+  );
+  if (pubspecPath == null) {
+    return null;
+  }
+
+  final resolvedPubspec = File(pubspecPath);
+  if (!resolvedPubspec.existsSync()) {
+    return null;
+  }
+
+  try {
+    final dynamic doc = yaml.loadYaml(resolvedPubspec.readAsStringSync());
+    if (doc is! yaml.YamlMap) {
+      return null;
+    }
+    final dependencies = doc['dependencies'] as yaml.YamlMap?;
+    final dependencyOverrides = doc['dependency_overrides'] as yaml.YamlMap?;
+    final bool hasOverride =
+        dependencyOverrides != null && dependencyOverrides.containsKey(packageName);
+    final bool hasDependency =
+        hasOverride || (dependencies != null && dependencies.containsKey(packageName));
+    if (!hasDependency) {
+      return null;
+    }
+    final Object? rawDependency = hasOverride
+        ? dependencyOverrides[packageName]
+        : dependencies![packageName];
+    final Object? rawConstraint;
+    if (rawDependency == null) {
+      rawConstraint = 'any';
+    } else if (rawDependency is Map) {
+      if (!rawDependency.containsKey('version') &&
+          (rawDependency.containsKey('path') ||
+              rawDependency.containsKey('git') ||
+              rawDependency.containsKey('sdk'))) {
+        return null;
+      }
+      rawConstraint = rawDependency['version'] ?? 'any';
+    } else {
+      rawConstraint = rawDependency;
+    }
+    if (rawConstraint is! String) {
+      return null;
+    }
+
+    final constraint = VersionConstraint.parse(rawConstraint);
+    final bool allowsValidVersion = constraint.allowsAny(
+      VersionRange(min: requiredMinVersion, max: nextMajorVersion, includeMin: true),
+    );
+    final bool allowsLowerVersion = constraint.allowsAny(VersionRange(max: requiredMinVersion));
+    final bool allowsHigherMajorVersion = constraint.allowsAny(
+      VersionRange(min: nextMajorVersion.firstPreRelease, includeMin: true),
+    );
+
+    if (!allowsValidVersion || allowsLowerVersion || allowsHigherMajorVersion) {
+      return 'Generated $bindingTypeLabel bindings in "${path.basename(bindingsDartFile.path)}" require '
+          'package:$packageName ^$requiredMinVersion (from $versionCheckName($major, $minor)), '
+          'but "$pubspecPath" specifies "$packageName: $rawConstraint". '
+          'Consider updating pubspec.yaml to "$packageName: ^$requiredMinVersion".';
+    }
+  } catch (_) {
+    return null;
+  }
+
+  return null;
+}
+
+List<Error> _validateDependencies({
+  required String? appDirectory,
+  required String? dartOutPath,
+  String? basePath,
+  required String apiName,
+  required List<String> requiredDeps,
+  List<String> requiredDevDeps = const <String>[],
+}) {
+  final errors = <Error>[];
+
+  final String? pubspecPath = _findTargetPubspecPath(
+    appDirectory: appDirectory,
+    dartOutPath: dartOutPath,
+    basePath: basePath,
+  );
 
   if (pubspecPath == null) {
     errors.add(

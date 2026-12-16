@@ -1,3 +1,37 @@
+## NEXT
+
+* Requires `override: allow breaking change` for PRs adding or modifying a
+  `version: major` pending changelog in batch-release packages, and adds
+  `--ignore-breaking-changes` (deprecating `--ignore-platform-interface-breaks`).
+* Exempts `test_apps/` from requiring version and changelog changes.
+* Applies the `build.gradle` version and changelog exemptions to `build.gradle.kts`.
+* Applies the diff-based version exemptions in `update-release-info --version=minimal`.
+* Fixes `dart-test --package-tags` not matching any packages when the
+  repository is checked out into a directory named `packages`, as it is in CI.
+* Runs `chromedriver` for `drive-examples --run-chromedriver` on an
+  OS-assigned port, and waits for it to exit before starting the next example.
+* Updates `branches-for-batch-release` to replace `{{NEXT_VERSION}}`
+  placeholders in Dart files in `lib/` with the new release version.
+* Updates `validate` to fail if `{{NEXT_VERSION}}` placeholders are present in
+  packages that don't use batch release, in packages without pending changelog
+  entries, or in files other than Dart files in `lib/`.
+* Updates `publish` to refuse to publish packages containing `{{NEXT_VERSION}}`
+  placeholders.
+
+## 0.14.4+4
+
+* Uses `flutter pub` instead of `dart pub` for non-Flutter packages that depend
+  on `jni`.
+  
+## 0.14.4+3
+
+* Adds validation that the root README package table is sorted alphabetically.
+
+## 0.14.4+2
+
+* Adds an `in-flight-release-check` command, which reports whether an earlier
+  batch release for a package hasn't been merged back yet.
+
 ## 0.14.4+1
 
 * Adds support for batch release of pre-1.0 packages.

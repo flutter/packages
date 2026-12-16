@@ -4,7 +4,7 @@
   deleting each other's preferences when an app uses both in one isolate.
 * Recovers from a damaged `shared_preferences.json` instead of throwing, keeping
   the preferences that can still be read.
-* Updates minimum supported SDK version to Flutter 3.38/Dart 3.10.
+* Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
 
 ## 2.4.1
 

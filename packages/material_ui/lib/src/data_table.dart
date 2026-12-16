@@ -2,6 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+/// @docImport 'ink_decoration.dart';
 /// @docImport 'paginated_data_table.dart';
 /// @docImport 'text_theme.dart';
 library;
@@ -508,6 +509,7 @@ class DataTable extends StatelessWidget {
     this.checkboxHorizontalMargin,
     this.border,
     this.clipBehavior = Clip.none,
+    this.sortIconBuilder,
   }) : assert(columns.isNotEmpty),
        assert(
          sortColumnIndex == null || (sortColumnIndex >= 0 && sortColumnIndex < columns.length),
@@ -561,6 +563,27 @@ class DataTable extends StatelessWidget {
   ///
   /// Ascending order is represented by an upwards-facing arrow.
   final bool sortAscending;
+
+  /// {@template flutter.material.dataTable.sortIconBuilder}
+  /// A builder function that returns a widget to use as the sorting indicator
+  /// icon for the table's header cells.
+  ///
+  /// When providing a custom sort icon via this builder, the default sort arrow's
+  /// automatic rotation and opacity transitions are omitted. To achieve animated
+  /// transitions for custom icons, wrap the returned widget in explicit
+  /// transition widgets such as [AnimatedRotation] or [AnimatedOpacity].
+  ///
+  /// Custom icons should target a size of approximately 18.0 logical pixels or
+  /// be wrapped in a fixed-size container to maintain visually balanced header
+  /// labels. For columns where [DataColumn.numeric] is true, [DataTable] adds
+  /// a leading 20.0 logical pixel spacer to mirror the space occupied by the
+  /// sort icon and its padding, ensuring centered column labels remain properly
+  /// aligned.
+  ///
+  /// If null, [DataTableThemeData.sortIconBuilder] is used. If that is also null,
+  /// the default Material design sort arrow animation is used.
+  /// {@endtemplate}
+  final DataTableSortIconBuilder? sortIconBuilder;
 
   /// Invoked when the user selects or unselects every row, using the
   /// checkbox in the heading row.
@@ -845,6 +868,14 @@ class DataTable extends StatelessWidget {
 
   static const Duration _sortArrowAnimationDuration = Duration(milliseconds: 150);
 
+  // The duration of the hover and focus highlight animations of a data row.
+  //
+  // Every cell of a row has its own TableRowInkWell, and each of them
+  // highlights the entire row. Animating those highlights would cross-fade two
+  // overlapping highlights whenever the pointer or the focus moves between
+  // cells of the same row, which momentarily dims the row and makes it flicker.
+  static const Duration _rowHighlightDuration = Duration.zero;
+
   Widget _buildCheckbox({
     required BuildContext context,
     required bool? checked,
@@ -882,6 +913,7 @@ class DataTable extends StatelessWidget {
         onTap: onRowTap,
         overlayColor: overlayColor,
         mouseCursor: rowMouseCursor,
+        hoverDuration: _rowHighlightDuration,
         child: contents,
       );
     }
@@ -903,6 +935,9 @@ class DataTable extends StatelessWidget {
   }) {
     final ThemeData themeData = Theme.of(context);
     final DataTableThemeData dataTableTheme = DataTableTheme.of(context);
+    final DataTableSortIconBuilder? effectiveSortIconBuilder =
+        sortIconBuilder ?? dataTableTheme.sortIconBuilder;
+
     label = Semantics(
       role: SemanticsRole.columnHeader,
       child: Row(
@@ -913,11 +948,14 @@ class DataTable extends StatelessWidget {
             const SizedBox(width: _SortArrowState._arrowIconSize + _sortArrowPadding),
           label,
           if (onSort != null) ...<Widget>[
-            _SortArrow(
-              visible: sorted,
-              up: sorted ? ascending : null,
-              duration: _sortArrowAnimationDuration,
-            ),
+            if (effectiveSortIconBuilder != null)
+              effectiveSortIconBuilder(context, sorted, ascending)
+            else
+              _SortArrow(
+                visible: sorted,
+                up: sorted ? ascending : null,
+                duration: _sortArrowAnimationDuration,
+              ),
             const SizedBox(width: _sortArrowPadding),
           ],
         ],
@@ -1037,6 +1075,7 @@ class DataTable extends StatelessWidget {
         onHover: onRowHover,
         overlayColor: overlayColor,
         mouseCursor: mouseCursor,
+        hoverDuration: _rowHighlightDuration,
         child: label,
       );
     }
@@ -1282,11 +1321,37 @@ class DataTable extends StatelessWidget {
 /// achieve: just put the [TableRowInkWell] as the direct child of the
 /// [Table], and put the other contents of the cell inside it.)
 ///
+/// ## Troubleshooting
+///
+/// ### The ink highlights and splashes aren't visible!
+///
+/// Like other ink responses, [TableRowInkWell] paints its highlights and
+/// splashes on the nearest ancestor [Material], which is painted beneath the
+/// [Table]. A [TableRow.decoration] is painted by the [Table] itself, and
+/// opaque widgets between the [Material] and the [Table] or inside the cells
+/// (such as a [Container] or [DecoratedBox]) also paint above that
+/// [Material]. An opaque color in any of these places covers the ink effects,
+/// including those resolved from [InkResponse.overlayColor].
+///
+/// To keep the ink effects visible, either use a translucent color in the
+/// [TableRow.decoration], or leave the decoration without a color and give
+/// the ancestor [Material] the background color instead. Similarly, [Ink] can
+/// be used instead of an opaque [Container] or [DecoratedBox] (either wrapping
+/// the [Table] or inside the cells) so the decoration paints on the ancestor
+/// [Material] beneath the ink.
+///
+/// Wrapping the [TableRowInkWell] in its own [Material] is not recommended,
+/// because the ink effects would then be clipped to that cell instead of
+/// covering the whole row.
+///
 /// See also:
 ///
 ///  * [DataTable], which makes use of [TableRowInkWell] when
 ///    [DataRow.onSelectChanged] is defined and [DataCell.onTap]
-///    is not.
+///    is not, using a [hoverDuration] of [Duration.zero] so that moving hover
+///    or focus between cells of the same row does not flicker.
+///  * [Ink], which paints decorations on a [Material] so that ink effects
+///    remain visible on top of them.
 class TableRowInkWell extends InkResponse {
   /// Creates an ink well for a table row.
   const TableRowInkWell({
@@ -1301,6 +1366,7 @@ class TableRowInkWell extends InkResponse {
     super.onSecondaryTapDown,
     super.overlayColor,
     super.mouseCursor,
+    super.hoverDuration,
   }) : super(containedInkWell: true, highlightShape: BoxShape.rectangle);
 
   @override

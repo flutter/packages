@@ -1,3 +1,17 @@
+## 2.19.1
+
+* Updates README to reflect that this is now the default endorsed iOS implementation.
+* Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
+
+## 2.19.0
+
+* Adds support for tapping points of interest on the map.
+* Updates minimum supported SDK version to Flutter 3.41/Dart 3.11.
+
+## 2.18.14
+
+* Adopts new Pigeon async Swift support.
+
 ## 2.18.13
 
 * Converts remaining Objective-C code to Swift.

@@ -1,14 +1,5 @@
 allprojects {
     repositories {
-        // See https://github.com/flutter/flutter/blob/master/docs/ecosystem/Plugins-and-Packages-repository-structure.md#gradle-structure for more info.
-        val artifactRepoKey = "ARTIFACT_HUB_REPOSITORY"
-        val artifactRepoUrl = System.getenv(artifactRepoKey)
-        if (artifactRepoUrl != null) {
-            println("Using artifact hub")
-            maven {
-                url = uri(artifactRepoUrl)
-            }
-        }
         google()
         mavenCentral()
     }
@@ -40,6 +31,12 @@ gradle.projectsEvaluated {
     project(":url_launcher_android") {
         tasks.withType<JavaCompile> {
             options.compilerArgs.addAll(listOf("-Xlint:all", "-Werror"))
+            // javac 23+ adds the dangling-doc-comments lint, which flags the header
+            // comment of the AGP-generated BuildConfig.java. See b/567587949 for more
+            // details.
+            if (JavaVersion.current() >= JavaVersion.VERSION_23) {
+                options.compilerArgs.add("-Xlint:-dangling-doc-comments")
+            }
         }
     }
 }

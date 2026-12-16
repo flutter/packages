@@ -106,6 +106,42 @@ void main() {
       );
     });
 
+    test('refuses to publish packages containing version placeholders', () async {
+      final RepositoryPackage plugin = createFakePlugin('foo', packagesDir, examples: <String>[]);
+      plugin.libDirectory.childFile('foo.dart').writeAsStringSync('''
+@Deprecated('Deprecated in v{{NEXT_VERSION}}.')
+void foo() {}
+''');
+      plugin.directory.childFile('README.md').writeAsStringSync('Since {{NEXT_VERSION}}.');
+
+      Error? commandError;
+      final List<String> output = await runCapturingPrint(
+        commandRunner,
+        <String>['publish', '--packages=foo'],
+        errorHandler: (Error e) {
+          commandError = e;
+        },
+      );
+
+      expect(commandError, isA<ToolExit>());
+      expect(
+        output,
+        containsAllInOrder(<Matcher>[
+          contains(
+            'Refusing to publish a package containing {{NEXT_VERSION}} '
+            'placeholders. Replace them with the release version:\n'
+            '  README.md\n'
+            '  lib/foo.dart',
+          ),
+          contains(
+            'foo:\n'
+            '    unreplaced {{NEXT_VERSION}} placeholder',
+          ),
+        ]),
+      );
+      expect(output, isNot(contains('Publishing...')));
+    });
+
     test("fails immediately if the remote doesn't exist", () async {
       createFakePlugin('foo', packagesDir, examples: <String>[]);
 
@@ -253,6 +289,22 @@ void main() {
       expect(
         processRunner.recordedCalls,
         contains(ProcessCall('dart', const <String>['pub', 'publish'], package.directory.path)),
+      );
+    });
+
+    test('uses flutter for non-Flutter packages with a jni dev_dependency', () async {
+      final RepositoryPackage package = createFakePackage('foo', packagesDir, examples: <String>[]);
+      package.pubspecFile.writeAsStringSync('''
+${package.pubspecFile.readAsStringSync()}
+dev_dependencies:
+  jni: ^1.0.0
+''');
+
+      await runCapturingPrint(commandRunner, <String>['publish', '--packages=foo']);
+
+      expect(
+        processRunner.recordedCalls,
+        contains(ProcessCall('flutter', const <String>['pub', 'publish'], package.directory.path)),
       );
     });
 

@@ -27,8 +27,8 @@ import 'table_span.dart';
 /// column as represented by its [TableVicinity], or it can span multiple rows
 /// and columns through merging. The table supports lazy rendering and will only
 /// instantiate those cells that are currently visible in the table's viewport
-/// and those that extend into the [cacheExtent]. Therefore, when merging cells
-/// in a [TableView], the same child with the same merge information must be
+/// and those that extend into the [scrollCacheExtent]. Therefore, when merging
+/// cells in a [TableView], the same child with the same merge information must be
 /// returned from every vicinity the merged cell contains. The `build` method
 /// will only be called once for a merged cell, but since the table's children
 /// are lazily laid out, returning the same child and merge information ensures
@@ -39,8 +39,9 @@ import 'table_span.dart';
 /// [columnMergeStart] as 1, and [columnMergeSpan] as 3 for all three
 /// [TableVicinity]s (column 1, 2, and 3). If the merge information is only
 /// provided for the first vicinity (column 1), and that vicinity is scrolled
-/// out of the viewport and [cacheExtent], the table will not know the following
-/// vicinities (column 2 and 3) are part of a merge and will "unmerge" them.
+/// out of the viewport and [scrollCacheExtent], the table will not know the
+/// following vicinities (column 2 and 3) are part of a merge and will "unmerge"
+/// them.
 ///
 /// The layout of the table (e.g. how many rows/columns there are and their
 /// extents) as well as the content of the individual cells is defined by
@@ -121,9 +122,10 @@ class TableView extends StatefulWidget {
     this.horizontalDetails = const ScrollableDetails.horizontal(),
     @Deprecated(
       'Use scrollCacheExtent instead. '
-      'This feature was deprecated after v3.41.0-0.0.pre.',
+      'This feature was deprecated after v0.5.8.',
     )
     this.cacheExtent,
+    this.scrollCacheExtent,
     required this.delegate,
     this.diagonalDragBehavior = DiagonalDragBehavior.none,
     this.dragStartBehavior = DragStartBehavior.start,
@@ -160,9 +162,10 @@ class TableView extends StatefulWidget {
     this.horizontalDetails = const ScrollableDetails.horizontal(),
     @Deprecated(
       'Use scrollCacheExtent instead. '
-      'This feature was deprecated after v3.41.0-0.0.pre.',
+      'This feature was deprecated after v0.5.8.',
     )
     this.cacheExtent,
+    this.scrollCacheExtent,
     this.diagonalDragBehavior = DiagonalDragBehavior.none,
     this.dragStartBehavior = DragStartBehavior.start,
     this.keyboardDismissBehavior,
@@ -216,9 +219,10 @@ class TableView extends StatefulWidget {
     this.horizontalDetails = const ScrollableDetails.horizontal(),
     @Deprecated(
       'Use scrollCacheExtent instead. '
-      'This feature was deprecated after v3.41.0-0.0.pre.',
+      'This feature was deprecated after v0.5.8.',
     )
     this.cacheExtent,
+    this.scrollCacheExtent,
     this.diagonalDragBehavior = DiagonalDragBehavior.none,
     this.dragStartBehavior = DragStartBehavior.start,
     this.keyboardDismissBehavior,
@@ -270,12 +274,44 @@ class TableView extends StatefulWidget {
   /// [ScrollController], [ScrollPhysics] and more for the vertical axis.
   final ScrollableDetails verticalDetails;
 
-  /// {@macro flutter.rendering.RenderViewportBase.cacheExtent}
+  /// The number of logical pixels before the leading edge and after the
+  /// trailing edge of the viewport to cache children.
+  ///
+  /// See also:
+  ///
+  ///   * [scrollCacheExtent], the replacement for this property.
   @Deprecated(
     'Use scrollCacheExtent instead. '
-    'This feature was deprecated after v3.41.0-0.0.pre.',
+    'This feature was deprecated after v0.5.8.',
   )
   final double? cacheExtent;
+
+  /// The additional cache distance for [TableViewport] before or after the
+  /// trailing edges of the visible area.
+  ///
+  /// Cells that fall in this cache area are laid out even though they are not
+  /// (yet) visible on screen. The [scrollCacheExtent] describes how far the
+  /// cache area extends beyond the viewport bounds, either in logical pixels
+  /// (via [ScrollCacheExtent.pixels]) or as a multiple of the viewport extent
+  /// (via [ScrollCacheExtent.viewport]).
+  ///
+  /// When using [CacheExtentStyle.viewport], the multiplier is applied to the
+  /// viewport width horizontally and the viewport height vertically,
+  /// independent of [mainAxis].
+  ///
+  /// The cache area is also used to implement implicit accessibility scrolling
+  /// on iOS: when the accessibility focus moves from a cell in the visible
+  /// viewport to an invisible cell in the cache area, the framework brings
+  /// that cell into view with an implicit scroll action.
+  ///
+  /// If null, defaults to [RenderTwoDimensionalViewport]'s default
+  /// [RenderTwoDimensionalViewport.scrollCacheExtent].
+  ///
+  /// See also:
+  ///
+  ///   * [TwoDimensionalScrollView.scrollCacheExtent], the area beyond the
+  ///     viewport bounds where soon-to-be-visible children are rendered.
+  final ScrollCacheExtent? scrollCacheExtent;
 
   /// A delegate that provides the children for the [TwoDimensionalScrollView].
   final TableCellDelegateMixin delegate;
@@ -300,7 +336,10 @@ class TableView extends StatefulWidget {
   /// [ScrollBehavior.getKeyboardDismissBehavior].
   final ScrollViewKeyboardDismissBehavior? keyboardDismissBehavior;
 
-  /// {@macro flutter.material.Material.clipBehavior}
+  /// The content will be clipped (or not) according to this option.
+  ///
+  /// See the enum [Clip] for details of all possible options and their common
+  /// use cases.
   ///
   /// Defaults to [Clip.hardEdge].
   final Clip clipBehavior;
@@ -333,12 +372,17 @@ class _TableViewState extends State<TableView> {
 
   @override
   Widget build(BuildContext context) {
+    // ignore: deprecated_member_use_from_same_package
+    final double? cacheExtent = widget.cacheExtent;
+    final ScrollCacheExtent? effectiveScrollCacheExtent =
+        widget.scrollCacheExtent ??
+        (cacheExtent != null ? ScrollCacheExtent.pixels(cacheExtent) : null);
     return _TableView(
       primary: widget.primary,
       mainAxis: widget.mainAxis,
       horizontalDetails: widget.horizontalDetails,
       verticalDetails: widget.verticalDetails,
-      cacheExtent: widget.cacheExtent,
+      scrollCacheExtent: effectiveScrollCacheExtent,
       diagonalDragBehavior: widget.diagonalDragBehavior,
       dragStartBehavior: widget.dragStartBehavior,
       keyboardDismissBehavior: widget.keyboardDismissBehavior,
@@ -355,7 +399,7 @@ class _TableView extends TwoDimensionalScrollView {
     super.mainAxis,
     super.horizontalDetails,
     super.verticalDetails,
-    super.cacheExtent,
+    super.scrollCacheExtent,
     required TableCellDelegateMixin super.delegate,
     super.diagonalDragBehavior = DiagonalDragBehavior.none,
     super.dragStartBehavior,
@@ -382,7 +426,7 @@ class _TableView extends TwoDimensionalScrollView {
       horizontalAxisDirection: horizontalDetails.direction,
       delegate: delegate as TableCellDelegateMixin,
       mainAxis: mainAxis,
-      cacheExtent: cacheExtent,
+      scrollCacheExtent: scrollCacheExtent,
       clipBehavior: clipBehavior,
       alignment: alignment,
     );
@@ -402,13 +446,45 @@ class TableViewport extends TwoDimensionalViewport {
     required super.horizontalAxisDirection,
     required TableCellDelegateMixin super.delegate,
     required super.mainAxis,
-    super.cacheExtent,
+    @Deprecated(
+      'Use scrollCacheExtent instead. '
+      'This feature was deprecated after v0.5.8.',
+    )
+    this._cacheExtent,
+    super.scrollCacheExtent,
     super.clipBehavior,
     this.alignment = Alignment.topLeft,
   });
 
+  /// The number of logical pixels before the leading edge and after the
+  /// trailing edge of the viewport to cache children.
+  ///
+  /// See also:
+  ///
+  ///   * [scrollCacheExtent], the replacement for this property.
+  @Deprecated(
+    'Use scrollCacheExtent instead. '
+    'This feature was deprecated after v0.5.8.',
+  )
+  // Intentionally omits @override so this continues to compile after
+  // TwoDimensionalViewport.cacheExtent is removed from Flutter.
+  // ignore: annotate_overrides, deprecated_member_use_from_same_package
+  double? get cacheExtent => _cacheExtent;
+  @Deprecated(
+    'Use scrollCacheExtent instead. '
+    'This feature was deprecated after v0.5.8.',
+  )
+  final double? _cacheExtent;
+
   /// The alignment of the table within the viewport when there is extra space.
   final AlignmentGeometry alignment;
+
+  ScrollCacheExtent? get _effectiveScrollCacheExtent {
+    // ignore: deprecated_member_use_from_same_package
+    final double? cacheExtent = _cacheExtent;
+    return scrollCacheExtent ??
+        (cacheExtent != null ? ScrollCacheExtent.pixels(cacheExtent) : null);
+  }
 
   @override
   RenderTwoDimensionalViewport createRenderObject(BuildContext context) {
@@ -418,7 +494,7 @@ class TableViewport extends TwoDimensionalViewport {
       verticalOffset: verticalOffset,
       verticalAxisDirection: verticalAxisDirection,
       mainAxis: mainAxis,
-      cacheExtent: cacheExtent,
+      scrollCacheExtent: _effectiveScrollCacheExtent,
       clipBehavior: clipBehavior,
       delegate: delegate as TableCellDelegateMixin,
       childManager: context as TwoDimensionalChildManager,
@@ -435,7 +511,7 @@ class TableViewport extends TwoDimensionalViewport {
       ..verticalOffset = verticalOffset
       ..verticalAxisDirection = verticalAxisDirection
       ..mainAxis = mainAxis
-      ..cacheExtent = cacheExtent
+      ..scrollCacheExtent = _effectiveScrollCacheExtent
       ..clipBehavior = clipBehavior
       ..delegate = delegate as TableCellDelegateMixin
       ..alignment = alignment
@@ -461,12 +537,20 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
     required TableCellDelegateMixin super.delegate,
     required super.mainAxis,
     required super.childManager,
-    super.cacheExtent,
+    @Deprecated(
+      'Use scrollCacheExtent instead. '
+      'This feature was deprecated after v0.5.8.',
+    )
+    double? cacheExtent,
+    ScrollCacheExtent? scrollCacheExtent,
     super.clipBehavior,
-    AlignmentGeometry alignment = Alignment.topLeft,
-    TextDirection? textDirection,
-  }) : _alignment = alignment,
-       _textDirection = textDirection;
+    this._alignment = Alignment.topLeft,
+    this._textDirection,
+  }) : super(
+         scrollCacheExtent:
+             scrollCacheExtent ??
+             (cacheExtent != null ? ScrollCacheExtent.pixels(cacheExtent) : null),
+       );
 
   @override
   TableCellDelegateMixin get delegate => super.delegate as TableCellDelegateMixin;
@@ -520,12 +604,38 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
   int? _lastNonPinnedRow;
   int? _lastNonPinnedColumn;
 
+  // The cache extent in pixels for each axis, clamped to be non-negative (and
+  // treating NaN, such as infinity * 0 on a zero-sized viewport, as 0) so
+  // invalid values cannot shrink the visible layout range.
+  double _resolveCacheExtent(double viewportExtent) {
+    final double raw = switch (scrollCacheExtent.style) {
+      CacheExtentStyle.pixel => scrollCacheExtent.value,
+      CacheExtentStyle.viewport => scrollCacheExtent.value * viewportExtent,
+    };
+    return raw > 0.0 ? raw : 0.0;
+  }
+
+  double get _horizontalCacheExtent => _resolveCacheExtent(viewportDimension.width);
+  double get _verticalCacheExtent => _resolveCacheExtent(viewportDimension.height);
+
+  @override
+  Rect? describeSemanticsClip(RenderObject? child) {
+    final double horizontal = _horizontalCacheExtent;
+    final double vertical = _verticalCacheExtent;
+    return Rect.fromLTRB(
+      horizontal.isFinite ? semanticBounds.left - horizontal : Rect.largest.left,
+      vertical.isFinite ? semanticBounds.top - vertical : Rect.largest.top,
+      horizontal.isFinite ? semanticBounds.right + horizontal : Rect.largest.right,
+      vertical.isFinite ? semanticBounds.bottom + vertical : Rect.largest.bottom,
+    );
+  }
+
   int? _columnNullTerminatedIndex;
   bool get _columnsAreInfinite => delegate.columnCount == null;
   // Where column layout begins, potentially outside of the visible area.
   double get _targetLeadingColumnPixel {
     return clampDouble(
-      horizontalOffset.pixels - math.max(_leadingPinnedColumnsExtent, cacheExtent),
+      horizontalOffset.pixels - math.max(_leadingPinnedColumnsExtent, _horizontalCacheExtent),
       0,
       double.infinity,
     );
@@ -533,7 +643,10 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
 
   // How far columns should be laid out in a given frame.
   double get _targetTrailingColumnPixel {
-    return cacheExtent + horizontalOffset.pixels + viewportDimension.width - _pinnedColumnsExtent;
+    return _horizontalCacheExtent +
+        horizontalOffset.pixels +
+        viewportDimension.width -
+        _pinnedColumnsExtent;
   }
 
   int? _rowNullTerminatedIndex;
@@ -541,7 +654,7 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
   // Where row layout begins, potentially outside of the visible area.
   double get _targetLeadingRowPixel {
     return clampDouble(
-      verticalOffset.pixels - math.max(_leadingPinnedRowsExtent, cacheExtent),
+      verticalOffset.pixels - math.max(_leadingPinnedRowsExtent, _verticalCacheExtent),
       0,
       double.infinity,
     );
@@ -549,7 +662,10 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
 
   // How far rows should be laid out in a given frame.
   double get _targetTrailingRowPixel {
-    return cacheExtent + verticalOffset.pixels + viewportDimension.height - _pinnedRowsExtent;
+    return _verticalCacheExtent +
+        verticalOffset.pixels +
+        viewportDimension.height -
+        _pinnedRowsExtent;
   }
 
   TableVicinity? get _firstNonPinnedCell {
@@ -681,7 +797,11 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
         continue;
       }
       final Rect cellRect = cellParentData.paintOffset! & cell.size;
-      if (cellRect.contains(position)) {
+      // Intersect with the section clip rect for this cell to prevent
+      // scrollable cells from stealing hits inside the trailing pinned area.
+      // This mirrors the pushClipRect applied to each section during painting.
+      if (cellRect.contains(position) &&
+          _sectionClipRectFor(cellParentData.tableVicinity).contains(position)) {
         result.addWithPaintOffset(
           offset: cellParentData.paintOffset,
           position: position,
@@ -705,6 +825,89 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
       cell = childAfter(cell);
     }
     return false;
+  }
+
+  // Returns the viewport-space clip rect that painting applies to the section
+  // a cell belongs to (leading-pinned, non-pinned, or trailing-pinned for each
+  // axis). Intersecting the raw cell rect with this rect in hitTestChildren
+  // prevents scrollable cells from capturing taps inside pinned areas.
+  //
+  // Alignment offsets must be factored in:
+  //   * Leading-pinned cells are laid out with _hAlignmentOffset /
+  //     _vAlignmentOffset applied, so their paint position (and section
+  //     boundary) shifts by those values.
+  //   * Trailing-pinned cells are always placed at the absolute viewport edge
+  //     via -(viewportDimension - trailingExtent), independent of alignment.
+  //   * Non-pinned boundaries that border the leading-pinned section inherit
+  //     the same shift; boundaries that border the trailing-pinned section
+  //     do not.
+  Rect _sectionClipRectFor(TableVicinity vicinity) {
+    final bool reversedH = axisDirectionIsReversed(horizontalAxisDirection);
+    final bool reversedV = axisDirectionIsReversed(verticalAxisDirection);
+    final Size viewportSize = viewportDimension;
+
+    final double colLeft, colRight;
+    if (vicinity.column < delegate.pinnedColumnCount) {
+      // Leading pinned column.
+      if (reversedH) {
+        colLeft = viewportSize.width - _leadingPinnedColumnsExtent - _hAlignmentOffset;
+        colRight = viewportSize.width - _hAlignmentOffset;
+      } else {
+        colLeft = _hAlignmentOffset;
+        colRight = _hAlignmentOffset + _leadingPinnedColumnsExtent;
+      }
+    } else if (_firstTrailingPinnedColumn != null &&
+        vicinity.column >= _firstTrailingPinnedColumn!) {
+      // Trailing pinned column.
+      if (reversedH) {
+        colLeft = 0.0;
+        colRight = _trailingPinnedColumnsExtent;
+      } else {
+        colLeft = viewportSize.width - _trailingPinnedColumnsExtent;
+        colRight = viewportSize.width;
+      }
+    } else {
+      // Non-pinned column.
+      if (reversedH) {
+        colLeft = _trailingPinnedColumnsExtent;
+        colRight = viewportSize.width - _leadingPinnedColumnsExtent - _hAlignmentOffset;
+      } else {
+        colLeft = _leadingPinnedColumnsExtent + _hAlignmentOffset;
+        colRight = viewportSize.width - _trailingPinnedColumnsExtent;
+      }
+    }
+
+    final double rowTop, rowBottom;
+    if (vicinity.row < delegate.pinnedRowCount) {
+      // Leading pinned row.
+      if (reversedV) {
+        rowTop = viewportSize.height - _leadingPinnedRowsExtent - _vAlignmentOffset;
+        rowBottom = viewportSize.height - _vAlignmentOffset;
+      } else {
+        rowTop = _vAlignmentOffset;
+        rowBottom = _vAlignmentOffset + _leadingPinnedRowsExtent;
+      }
+    } else if (_firstTrailingPinnedRow != null && vicinity.row >= _firstTrailingPinnedRow!) {
+      // Trailing pinned row.
+      if (reversedV) {
+        rowTop = 0.0;
+        rowBottom = _trailingPinnedRowsExtent;
+      } else {
+        rowTop = viewportSize.height - _trailingPinnedRowsExtent;
+        rowBottom = viewportSize.height;
+      }
+    } else {
+      // Non-pinned row.
+      if (reversedV) {
+        rowTop = _trailingPinnedRowsExtent;
+        rowBottom = viewportSize.height - _leadingPinnedRowsExtent - _vAlignmentOffset;
+      } else {
+        rowTop = _leadingPinnedRowsExtent + _vAlignmentOffset;
+        rowBottom = viewportSize.height - _trailingPinnedRowsExtent;
+      }
+    }
+
+    return Rect.fromLTRB(colLeft, rowTop, colRight, rowBottom);
   }
 
   // Updates the cached column metrics for the table.
@@ -1033,15 +1236,27 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
     return verticalOffset.applyContentDimensions(0.0, maxVerticalScrollExtent);
   }
 
-  /// Binary search to find the first index with [_Span] matching the condition.
-  /// [map]: Index-[_Span] map, [condition]: Match rule
-  /// Returns the first matched index or null if not found.
-  int? _binarySearchFirstFromMap(Map<int, _Span> map, bool Function(_Span) condition) {
+  /// Returns the first index in the given [map] whose [_Span] satisfies the
+  /// [condition], searching only from [first] to [last].
+  ///
+  /// If no [_Span] in that range satisfies the [condition], this will return
+  /// null.
+  ///
+  /// This is a binary search, so once the [condition] is true for an index, it
+  /// must remain true for every following index in the range. Pinned spans do
+  /// not follow this order, so callers should limit the range to the regular
+  /// spans.
+  int? _binarySearchFirstFromMap(
+    Map<int, _Span> map,
+    bool Function(_Span) condition, {
+    int first = 0,
+    int? last,
+  }) {
     if (map.isEmpty) {
       return null;
     }
-    var low = 0;
-    int high = map.length - 1;
+    var low = first;
+    int high = math.min(last ?? map.length - 1, map.length - 1);
     int? result;
     while (low <= high) {
       final int mid = low + ((high - low) >> 1);
@@ -1081,13 +1296,19 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
     _firstNonPinnedColumn = _binarySearchFirstFromMap(
       _columnMetrics,
       (span) => !span.isPinned && span.trailingOffset >= _targetLeadingColumnPixel,
+      first: delegate.pinnedColumnCount,
+      last: _lastRegularColumnIndex,
     );
     _lastNonPinnedColumn = _binarySearchFirstFromMap(
       _columnMetrics,
       (span) => !span.isPinned && span.trailingOffset >= _targetTrailingColumnPixel,
+      first: delegate.pinnedColumnCount,
+      last: _lastRegularColumnIndex,
     );
     if (_firstNonPinnedColumn != null) {
-      _lastNonPinnedColumn ??= _columnMetrics.length - 1;
+      // Trailing pinned columns are laid out and painted separately, so the
+      // range of regular columns must never extend into them.
+      _lastNonPinnedColumn ??= _lastRegularColumnIndex ?? _columnMetrics.length - 1;
     }
 
     if (_rowMetrics.isNotEmpty) {
@@ -1110,13 +1331,19 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
     _firstNonPinnedRow = _binarySearchFirstFromMap(
       _rowMetrics,
       (span) => !span.isPinned && span.trailingOffset >= _targetLeadingRowPixel,
+      first: delegate.pinnedRowCount,
+      last: _lastRegularRowIndex,
     );
     _lastNonPinnedRow = _binarySearchFirstFromMap(
       _rowMetrics,
       (span) => !span.isPinned && span.trailingOffset >= _targetTrailingRowPixel,
+      first: delegate.pinnedRowCount,
+      last: _lastRegularRowIndex,
     );
     if (_firstNonPinnedRow != null) {
-      _lastNonPinnedRow ??= _rowMetrics.length - 1;
+      // Trailing pinned rows are laid out and painted separately, so the range
+      // of regular rows must never extend into them.
+      _lastNonPinnedRow ??= _lastRegularRowIndex ?? _rowMetrics.length - 1;
     }
   }
 

@@ -12,7 +12,6 @@ import 'package:analyzer/dart/element/type.dart';
 import 'package:build/build.dart';
 import 'package:collection/collection.dart';
 import 'package:meta/meta.dart';
-import 'package:path/path.dart' as p;
 import 'package:source_gen/source_gen.dart';
 import 'package:source_helper/source_helper.dart';
 
@@ -218,7 +217,7 @@ mixin _GoRouteMixin on RouteBaseConfig {
       config = config.parent;
     }
 
-    return p.url.joinAll(pathSegments.reversed);
+    return joinRoutePaths(pathSegments.reversed);
   }
 
   late final Set<String> _pathParams = pathParametersFromPattern(_basePathForLocation);
@@ -459,9 +458,8 @@ class GoRouteConfig extends RouteBaseConfig with _GoRouteMixin {
   @override
   String get _mixinDefinition {
     final bool hasMixin =
-        getNodeDeclaration<ClassDeclaration>(
-          routeDataClass,
-        )?.withClause?.mixinTypes.any((NamedType e) => e.name.toString() == _mixinName) ??
+        getNodeDeclaration<ClassDeclaration>(routeDataClass)?.withClause?.mixinTypes
+            .any((NamedType e) => e.name.toString() == _mixinName) ??
         false;
 
     if (!hasMixin) {
@@ -544,9 +542,8 @@ class RelativeGoRouteConfig extends RouteBaseConfig with _GoRouteMixin {
   @override
   String get _mixinDefinition {
     final bool hasMixin =
-        getNodeDeclaration<ClassDeclaration>(
-          routeDataClass,
-        )?.withClause?.mixinTypes.any((NamedType e) => e.name.toString() == _mixinName) ??
+        getNodeDeclaration<ClassDeclaration>(routeDataClass)?.withClause?.mixinTypes
+            .any((NamedType e) => e.name.toString() == _mixinName) ??
         false;
 
     if (!hasMixin) {
@@ -805,7 +802,7 @@ abstract class RouteBaseConfig {
               return false;
             }
             final DartType typeArgument = typeArguments.single;
-            if (withoutNullability(typeArgument.getDisplayString()) != 'NavigatorState') {
+            if (typeArgument.toStringNonNullable() != 'NavigatorState') {
               return false;
             }
           }
@@ -923,9 +920,7 @@ String _enumMapConst(InterfaceType type) {
 
   final buffer = StringBuffer('const ${enumMapName(type)} = {');
 
-  for (final FieldElement enumField in type.element.fields.where(
-    (FieldElement element) => element.isEnumConstant,
-  )) {
+  for (final FieldElement enumField in type.enumConstants) {
     buffer.writeln(
       '$enumName.${enumField.displayName}: ${escapeDartString(enumField.displayName.kebab)},',
     );

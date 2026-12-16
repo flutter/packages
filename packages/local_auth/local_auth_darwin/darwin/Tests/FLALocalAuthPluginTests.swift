@@ -458,7 +458,6 @@ struct LocalAuthPluginTests {
   func createAuthStrings(localizedFallbackTitle: String? = nil) -> AuthStrings {
     return AuthStrings(
       reason: "a reason",
-      cancelButton: "Cancel",
       localizedFallbackTitle: localizedFallbackTitle)
   }
 

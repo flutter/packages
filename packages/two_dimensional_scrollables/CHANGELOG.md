@@ -1,3 +1,32 @@
+## 0.5.9
+
+* Deprecates `cacheExtent` in favor of `scrollCacheExtent` on `TableView`, `TreeView`,
+  and their viewports and render objects (with `dart fix` support and `ScrollCacheExtent`
+  re-exported).
+* Fixes missing leading cache extent in `TreeView`.
+* Clamps negative and `NaN` resolved `scrollCacheExtent` values to `0.0` in
+  `RenderTableViewport` and `RenderTreeViewport`.
+
+## 0.5.8
+
+* Migrates examples and tests to `material_ui`.
+* Updates minimum supported SDK version to Flutter 3.47/Dart 3.13.
+
+## 0.5.7
+
+* Fixes `RenderTableViewport` and `RenderTreeViewport` to resolve viewport-relative `scrollCacheExtent` values against `viewportDimension` instead of treating `cacheExtent` as pixels.
+* Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
+
+## 0.5.6
+
+* Fixes an issue where trailing pinned cells in `TableView` were losing hit tests to underlying non-pinned cells.
+
+## 0.5.5
+
+* Fixes `TableView` laying out and painting trailing pinned rows and columns twice, which could throw when the table was scrolled to the end.
+* Fixes `TableView` losing its regular rows or columns on scroll when more than one row or column is trailing pinned.
+* Updates minimum supported SDK version to Flutter 3.41/Dart 3.11.
+
 ## 0.5.4
 
 * Fixes memory leaks.

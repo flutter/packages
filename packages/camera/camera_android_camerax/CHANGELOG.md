@@ -1,3 +1,43 @@
+## 0.7.6+4
+
+* Fixes camera preview rotating 90 degrees when recording video while streaming
+  images.
+* Fixes front camera preview being mirrored incorrectly when recording video
+  while streaming images.
+* Fixes camera preview freezing when starting a video recording with image
+  streaming after a recording without it.
+
+## 0.7.6+3
+
+* Bumps com.google.guava:guava from 33.5.0-android to 33.8.0-android.
+
+## 0.7.6+2
+
+* Reduces `takePicture` latency by not setting the `ImageCapture` flash mode
+  again when it has not changed.
+
+## 0.7.6+1
+
+* Fixes video recording duration discrepancy by waiting for the first recorded frame before completing `startVideoCapturing`, and validates errors on `stopVideoRecording`.
+
+## 0.7.6
+
+* Adds support for zero-shutter-lag still image capture via
+  `isZeroShutterLagSupported` and `setZeroShutterLagEnabled`.
+
+## 0.7.5+2
+
+* Updates Robolectric to 4.17 and adds the JVM arguments it requires for unit tests.
+
+## 0.7.5+1
+
+* Fix exposure offset slider freezing camera preview and fix setExposureOffset return value.
+
+## 0.7.5
+
+* Adds support for custom video output path in video recording.
+* Updates minimum supported SDK version to Flutter 3.41/Dart 3.11.
+
 ## 0.7.4+8
 
 * Bumps cameraxVersion from 1.6.1 to 1.6.2.
