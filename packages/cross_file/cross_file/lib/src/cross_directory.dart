@@ -38,6 +38,11 @@ abstract base class XDirectory extends XEntity {
   PlatformXDirectory get platform => super.platform as PlatformXDirectory;
 
   /// Lists the sub-directories and files of this directory.
+  ///
+  /// The requirement to call [XEntity.dispose] on all returned entities is
+  /// unlikely, but platform dependent. Implementations of
+  /// `PlatformXDirectory.list()` are expected to not require per-child disposal
+  /// and disposing the highest parent [XDirectory] should be sufficient.
   Stream<XEntity> list() async* {
     assert(debugAssertNotDisposed());
     // Converts PlatformXEntities to XEntities.
