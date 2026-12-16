@@ -5,7 +5,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:local_auth_darwin/local_auth_darwin.dart';
 import 'package:local_auth_darwin/src/messages.g.dart';
-import 'package:local_auth_darwin/types/auth_messages_macos.dart';
 import 'package:local_auth_platform_interface/local_auth_platform_interface.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
@@ -79,6 +78,11 @@ void main() {
 
   group('authenticate', () {
     group('strings', () {
+      test('deprecated cancelButton getters return English fallback strings', () {
+        expect(iOSCancelButton, 'OK');
+        expect(macOSCancelButton, 'OK');
+      });
+
       test('passes default values when nothing is provided', () async {
         plugin = LocalAuthDarwin(api: api, overrideUseMacOSAuthMessages: false);
 
