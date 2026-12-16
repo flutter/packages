@@ -506,6 +506,7 @@ bool isNativeInteropDirectType(TypeDeclaration type) {
     'Uint8List',
     'Int32List',
     'Int64List',
+    'Float32List',
     'Float64List',
   }.contains(type.baseName);
 }
@@ -621,6 +622,7 @@ const List<String> validTypes = <String>[
   'Uint8List',
   'Int32List',
   'Int64List',
+  'Float32List',
   'Float64List',
   'List',
   'Map',
