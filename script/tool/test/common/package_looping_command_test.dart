@@ -124,7 +124,7 @@ void main() {
 
   /// Runs [command] with the given [arguments], and returns its output.
   Future<List<String>> runCommand(
-    TestPackageLoopingCommand command, {
+    PackageLoopingCommand command, {
     List<String> arguments = const <String>[],
     void Function(Error error)? errorHandler,
   }) async {
@@ -224,9 +224,9 @@ void main() {
         FakeProcessInfo(
           MockProcess(
             stdout: '''
-skip/a
+repo_skip/a
 other
-skip/b
+packages/a/package_skip/b
 ''',
           ),
         ),
@@ -248,8 +248,8 @@ skip/b
         FakeProcessInfo(
           MockProcess(
             stdout: '''
-skip/a
-skip/b
+repo_skip/a
+packages/a/package_skip/b
 ''',
           ),
         ),
@@ -266,6 +266,78 @@ skip/b
         ]),
       );
     });
+
+    test('does not apply package level file skipping to repo level files', () async {
+      createFakePackage('package_a', packagesDir);
+
+      gitProcessRunner.mockProcessesForExecutable['git-diff'] = <FakeProcessInfo>[
+        FakeProcessInfo(
+          MockProcess(
+            stdout: '''
+package_skip/a
+''',
+          ),
+        ),
+      ];
+
+      final TestPackageLoopingCommand command = createTestCommand(hasLongOutput: false);
+      final List<String> output = await runCommand(command);
+
+      expect(
+        output,
+        containsAllInOrder(<String>['${_startHeadingColor}Running for package_a...$_endColor']),
+      );
+    });
+
+    test('does not apply repo level file skipping to package level files', () async {
+      createFakePackage('package_a', packagesDir);
+
+      gitProcessRunner.mockProcessesForExecutable['git-diff'] = <FakeProcessInfo>[
+        FakeProcessInfo(
+          MockProcess(
+            stdout: '''
+packages/a/repo_skip/a
+''',
+          ),
+        ),
+      ];
+
+      final TestPackageLoopingCommand command = createTestCommand(hasLongOutput: false);
+      final List<String> output = await runCommand(command);
+
+      expect(
+        output,
+        containsAllInOrder(<String>['${_startHeadingColor}Running for package_a...$_endColor']),
+      );
+    });
+
+    const criticalRepoFiles = <String>[
+      'script/tool/lib/src/some_tool_file.dart',
+      '.ci.yaml',
+      '.repo_tool_config.yaml',
+      '.ci/targets/some_target.yaml',
+    ];
+    for (final file in criticalRepoFiles) {
+      test('runs even if a package tries to ignore $file', () async {
+        createFakePackage('package_a', packagesDir);
+
+        gitProcessRunner.mockProcessesForExecutable['git-diff'] = <FakeProcessInfo>[
+          FakeProcessInfo(MockProcess(stdout: file)),
+        ];
+
+        final command = OverignoringPackageLoopingCommand(
+          packagesDir,
+          platform: mockPlatform,
+          gitDir: gitDir,
+        );
+        final List<String> output = await runCommand(command);
+
+        expect(
+          output,
+          containsAllInOrder(<String>['${_startHeadingColor}Running for package_a...$_endColor']),
+        );
+      });
+    }
   });
 
   group('package iteration', () {
@@ -981,9 +1053,10 @@ class TestPackageLoopingCommand extends PackageLoopingCommand {
   final String description = 'sample package looping command';
 
   @override
-  bool shouldIgnoreFile(String path) {
-    return path.startsWith('skip/');
-  }
+  bool shouldIgnoreRepoLevelFile(String path) => path.contains('repo_skip/');
+
+  @override
+  bool shouldIgnorePackageLevelFile(String path) => path.contains('package_skip/');
 
   @override
   Future<void> initializeRun() async {
@@ -1029,4 +1102,26 @@ class TestPackageLoopingCommand extends PackageLoopingCommand {
   Future<void> handleCapturedOutput(List<String> output) async {
     capturedOutput.addAll(output);
   }
+}
+
+class OverignoringPackageLoopingCommand extends PackageLoopingCommand {
+  OverignoringPackageLoopingCommand(super.packagesDir, {required super.platform, super.gitDir});
+
+  @override
+  String get name => 'overignore';
+
+  @override
+  String get description => 'ignores everything, to test a command that accidentally ignores files';
+
+  @override
+  bool get hasLongOutput => false;
+
+  @override
+  Future<PackageResult> runForPackage(RepositoryPackage package) async => PackageResult.success();
+
+  @override
+  bool shouldIgnoreRepoLevelFile(String path) => true;
+
+  @override
+  bool shouldIgnorePackageLevelFile(String path) => true;
 }
