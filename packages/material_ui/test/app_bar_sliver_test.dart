@@ -4,6 +4,7 @@
 
 import 'dart:async' show unawaited;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -1851,6 +1852,38 @@ void main() {
     );
 
     semantics.dispose();
+  });
+
+  testWidgets('SliverAppBar flexible space has a heading level', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: CustomScrollView(
+          slivers: <Widget>[SliverAppBar(flexibleSpace: Text('Flexible space'))],
+        ),
+      ),
+    );
+
+    final SemanticsNode flexibleSpace = tester.getSemantics(find.text('Flexible space'));
+    expect(flexibleSpace.flagsCollection.isHeader, isTrue);
+    expect(flexibleSpace.headingLevel, kIsWeb ? 0 : 1);
+  });
+
+  testWidgets('SliverAppBar flexible space has no heading level when excluding header semantics', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: CustomScrollView(
+          slivers: <Widget>[
+            SliverAppBar(flexibleSpace: Text('Flexible space'), excludeHeaderSemantics: true),
+          ],
+        ),
+      ),
+    );
+
+    final SemanticsNode flexibleSpace = tester.getSemantics(find.text('Flexible space'));
+    expect(flexibleSpace.flagsCollection.isHeader, isFalse);
+    expect(flexibleSpace.headingLevel, 0);
   });
 
   testWidgets('SliverAppBar excludes header semantics correctly', (WidgetTester tester) async {
