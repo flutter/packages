@@ -4016,4 +4016,33 @@ abstract class Api {
       },
     );
   });
+
+  test('parse Float32List types', () {
+    const code = '''
+import 'package:pigeon/pigeon.dart';
+
+class Data {
+  Data({required this.requiredFloats, this.nullableFloats});
+  Float32List requiredFloats;
+  Float32List? nullableFloats;
+}
+
+@HostApi()
+abstract class Api {
+  Float32List echo(Float32List value, List<Float32List> list, Map<String, Float32List?> map);
+}
+''';
+    final ParseResults results = parseSource(code);
+    expect(results.errors, isEmpty);
+    expect(results.root.classes.length, 1);
+    expect(results.root.classes.first.fields[0].type.baseName, 'Float32List');
+    expect(results.root.classes.first.fields[0].type.isNullable, isFalse);
+    expect(results.root.classes.first.fields[1].type.baseName, 'Float32List');
+    expect(results.root.classes.first.fields[1].type.isNullable, isTrue);
+    final Method method = results.root.apis.first.methods.first;
+    expect(method.returnType.baseName, 'Float32List');
+    expect(method.parameters[0].type.baseName, 'Float32List');
+    expect(method.parameters[1].type.typeArguments.first.baseName, 'Float32List');
+    expect(method.parameters[2].type.typeArguments.last.baseName, 'Float32List');
+  });
 }

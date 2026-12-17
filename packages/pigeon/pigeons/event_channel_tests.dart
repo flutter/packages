@@ -21,6 +21,7 @@ class EventAllNullableTypes {
     this.aNullableByteArray,
     this.aNullable4ByteArray,
     this.aNullable8ByteArray,
+    this.aNullableFloat32Array,
     this.aNullableFloatArray,
     this.aNullableEnum,
     this.anotherNullableEnum,
@@ -60,6 +61,7 @@ class EventAllNullableTypes {
   Uint8List? aNullableByteArray;
   Int32List? aNullable4ByteArray;
   Int64List? aNullable8ByteArray;
+  Float32List? aNullableFloat32Array;
   Float64List? aNullableFloatArray;
   EventEnum? aNullableEnum;
   AnotherEventEnum? anotherNullableEnum;

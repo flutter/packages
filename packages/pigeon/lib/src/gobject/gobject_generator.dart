@@ -2636,8 +2636,7 @@ String _fromFlValue(String module, TypeDeclaration type, String variableName) {
   } else if (type.baseName == 'Int64List') {
     return 'fl_value_get_int64_list($variableName)';
   } else if (type.baseName == 'Float32List') {
-    // TODO(stuartmorgan): Support Float32List.
-    return 'nullptr';
+    return 'fl_value_get_float32_list($variableName)';
   } else if (type.baseName == 'Float64List') {
     return 'fl_value_get_float_list($variableName)';
   } else {
@@ -2715,6 +2714,20 @@ void _writeDeepEquals(Indent indent) {
         indent.writeln(
           '         memcmp(fl_value_get_int64_list(a), fl_value_get_int64_list(b), fl_value_get_length(a) * sizeof(int64_t)) == 0;',
         );
+        indent.writeln('case FL_VALUE_TYPE_FLOAT32_LIST: {');
+        indent.writeln('  size_t len = fl_value_get_length(a);');
+        indent.writeln('  if (len != fl_value_get_length(b)) {');
+        indent.writeln('    return FALSE;');
+        indent.writeln('  }');
+        indent.writeln('  const float* a_data = fl_value_get_float32_list(a);');
+        indent.writeln('  const float* b_data = fl_value_get_float32_list(b);');
+        indent.writeScoped('  for (size_t i = 0; i < len; i++) {', '}', () {
+          indent.writeln('if (!flpigeon_equals_double(a_data[i], b_data[i])) {');
+          indent.writeln('  return FALSE;');
+          indent.writeln('}');
+        });
+        indent.writeln('  return TRUE;');
+        indent.writeln('}');
         indent.writeln('case FL_VALUE_TYPE_FLOAT_LIST: {');
         indent.writeln('  size_t len = fl_value_get_length(a);');
         indent.writeln('  if (len != fl_value_get_length(b)) {');
@@ -2827,6 +2840,15 @@ void _writeDeepHash(Indent indent) {
       });
       indent.writeln('  return result;');
       indent.writeln('}');
+      indent.writeln('case FL_VALUE_TYPE_FLOAT32_LIST: {');
+      indent.writeln('  guint result = 1;');
+      indent.writeln('  size_t len = fl_value_get_length(value);');
+      indent.writeln('  const float* data = fl_value_get_float32_list(value);');
+      indent.writeScoped('  for (size_t i = 0; i < len; i++) {', '}', () {
+        indent.writeln('result = result * 31 + flpigeon_hash_double(data[i]);');
+      });
+      indent.writeln('  return result;');
+      indent.writeln('}');
       indent.writeln('case FL_VALUE_TYPE_FLOAT_LIST: {');
       indent.writeln('  guint result = 1;');
       indent.writeln('  size_t len = fl_value_get_length(value);');
@@ -2915,6 +2937,19 @@ static gchar* G_GNUC_UNUSED flpigeon_to_string(FlValue* value) {
           g_string_append(str, ", ");
         }
         g_string_append_printf(str, "%" G_GINT64_FORMAT, data[i]);
+      }
+      g_string_append(str, "]");
+      return g_string_free(str, FALSE);
+    }
+    case FL_VALUE_TYPE_FLOAT32_LIST: {
+      GString* str = g_string_new("[");
+      size_t len = fl_value_get_length(value);
+      const float* data = fl_value_get_float32_list(value);
+      for (size_t i = 0; i < len; i++) {
+        if (i > 0) {
+          g_string_append(str, ", ");
+        }
+        g_string_append_printf(str, "%g", data[i]);
       }
       g_string_append(str, "]");
       return g_string_free(str, FALSE);

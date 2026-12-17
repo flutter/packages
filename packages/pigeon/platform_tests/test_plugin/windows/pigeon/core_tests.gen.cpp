@@ -39,6 +39,8 @@ namespace {
 template <typename T>
 bool PigeonInternalDeepEquals(const T& a, const T& b);
 
+bool PigeonInternalDeepEquals(const float& a, const float& b);
+
 bool PigeonInternalDeepEquals(const double& a, const double& b);
 
 template <typename T>
@@ -102,6 +104,11 @@ bool PigeonInternalDeepEquals(const std::map<K, V>& a,
   return true;
 }
 
+bool PigeonInternalDeepEquals(const float& a, const float& b) {
+  // Normalize -0.0f to 0.0f and handle NaN equality.
+  return (a == b) || (std::isnan(a) && std::isnan(b));
+}
+
 bool PigeonInternalDeepEquals(const double& a, const double& b) {
   // Normalize -0.0 to 0.0 and handle NaN equality.
   return (a == b) || (std::isnan(a) && std::isnan(b));
@@ -138,6 +145,12 @@ bool PigeonInternalDeepEquals(const ::flutter::EncodableValue& a,
   }
   if (const double* da = std::get_if<double>(&a)) {
     return PigeonInternalDeepEquals(*da, std::get<double>(b));
+  } else if (const std::vector<float>* fa =
+                 std::get_if<std::vector<float>>(&a)) {
+    return PigeonInternalDeepEquals(*fa, std::get<std::vector<float>>(b));
+  } else if (const std::vector<double>* da_vec =
+                 std::get_if<std::vector<double>>(&a)) {
+    return PigeonInternalDeepEquals(*da_vec, std::get<std::vector<double>>(b));
   } else if (const ::flutter::EncodableList* la =
                  std::get_if<::flutter::EncodableList>(&a)) {
     return PigeonInternalDeepEquals(*la, std::get<::flutter::EncodableList>(b));
@@ -150,6 +163,8 @@ bool PigeonInternalDeepEquals(const ::flutter::EncodableValue& a,
 
 template <typename T>
 size_t PigeonInternalDeepHash(const T& v);
+
+size_t PigeonInternalDeepHash(const float& v);
 
 size_t PigeonInternalDeepHash(const double& v);
 
@@ -189,6 +204,18 @@ size_t PigeonInternalDeepHash(const std::map<K, V>& v) {
                PigeonInternalDeepHash(kv.second));
   }
   return result;
+}
+
+size_t PigeonInternalDeepHash(const float& v) {
+  if (std::isnan(v)) {
+    // Normalize NaN to a consistent hash.
+    return std::hash<float>()(std::numeric_limits<float>::quiet_NaN());
+  }
+  if (v == 0.0f) {
+    // Normalize -0.0f to 0.0f so they have the same hash code.
+    return std::hash<float>()(0.0f);
+  }
+  return std::hash<float>()(v);
 }
 
 size_t PigeonInternalDeepHash(const double& v) {
@@ -407,6 +434,7 @@ AllTypes::AllTypes(bool a_bool, int64_t an_int, int64_t an_int64,
                    double a_double, const std::vector<uint8_t>& a_byte_array,
                    const std::vector<int32_t>& a4_byte_array,
                    const std::vector<int64_t>& a8_byte_array,
+                   const std::vector<float>& a_float32_array,
                    const std::vector<double>& a_float_array,
                    const AnEnum& an_enum, const AnotherEnum& another_enum,
                    const std::string& a_string, const EncodableValue& an_object,
@@ -428,6 +456,7 @@ AllTypes::AllTypes(bool a_bool, int64_t an_int, int64_t an_int64,
       a_byte_array_(a_byte_array),
       a4_byte_array_(a4_byte_array),
       a8_byte_array_(a8_byte_array),
+      a_float32_array_(a_float32_array),
       a_float_array_(a_float_array),
       an_enum_(an_enum),
       another_enum_(another_enum),
@@ -488,6 +517,14 @@ const std::vector<int64_t>& AllTypes::a8_byte_array() const {
 
 void AllTypes::set_a8_byte_array(const std::vector<int64_t>& value_arg) {
   a8_byte_array_ = value_arg;
+}
+
+const std::vector<float>& AllTypes::a_float32_array() const {
+  return a_float32_array_;
+}
+
+void AllTypes::set_a_float32_array(const std::vector<float>& value_arg) {
+  a_float32_array_ = value_arg;
 }
 
 const std::vector<double>& AllTypes::a_float_array() const {
@@ -614,7 +651,7 @@ void AllTypes::set_map_map(const EncodableMap& value_arg) {
 
 EncodableList AllTypes::ToEncodableList() const {
   EncodableList list;
-  list.reserve(28);
+  list.reserve(29);
   list.push_back(EncodableValue(a_bool_));
   list.push_back(EncodableValue(an_int_));
   list.push_back(EncodableValue(an_int64_));
@@ -622,6 +659,7 @@ EncodableList AllTypes::ToEncodableList() const {
   list.push_back(EncodableValue(a_byte_array_));
   list.push_back(EncodableValue(a4_byte_array_));
   list.push_back(EncodableValue(a8_byte_array_));
+  list.push_back(EncodableValue(a_float32_array_));
   list.push_back(EncodableValue(a_float_array_));
   list.push_back(CustomEncodableValue(an_enum_));
   list.push_back(CustomEncodableValue(another_enum_));
@@ -653,19 +691,20 @@ AllTypes AllTypes::FromEncodableList(const EncodableList& list) {
       std::get<std::vector<uint8_t>>(list[4]),
       std::get<std::vector<int32_t>>(list[5]),
       std::get<std::vector<int64_t>>(list[6]),
-      std::get<std::vector<double>>(list[7]),
-      std::any_cast<const AnEnum&>(std::get<CustomEncodableValue>(list[8])),
+      std::get<std::vector<float>>(list[7]),
+      std::get<std::vector<double>>(list[8]),
+      std::any_cast<const AnEnum&>(std::get<CustomEncodableValue>(list[9])),
       std::any_cast<const AnotherEnum&>(
-          std::get<CustomEncodableValue>(list[9])),
-      std::get<std::string>(list[10]), list[11],
-      std::get<EncodableList>(list[12]), std::get<EncodableList>(list[13]),
-      std::get<EncodableList>(list[14]), std::get<EncodableList>(list[15]),
-      std::get<EncodableList>(list[16]), std::get<EncodableList>(list[17]),
-      std::get<EncodableList>(list[18]), std::get<EncodableList>(list[19]),
-      std::get<EncodableList>(list[20]), std::get<EncodableMap>(list[21]),
-      std::get<EncodableMap>(list[22]), std::get<EncodableMap>(list[23]),
-      std::get<EncodableMap>(list[24]), std::get<EncodableMap>(list[25]),
-      std::get<EncodableMap>(list[26]), std::get<EncodableMap>(list[27]));
+          std::get<CustomEncodableValue>(list[10])),
+      std::get<std::string>(list[11]), list[12],
+      std::get<EncodableList>(list[13]), std::get<EncodableList>(list[14]),
+      std::get<EncodableList>(list[15]), std::get<EncodableList>(list[16]),
+      std::get<EncodableList>(list[17]), std::get<EncodableList>(list[18]),
+      std::get<EncodableList>(list[19]), std::get<EncodableList>(list[20]),
+      std::get<EncodableList>(list[21]), std::get<EncodableMap>(list[22]),
+      std::get<EncodableMap>(list[23]), std::get<EncodableMap>(list[24]),
+      std::get<EncodableMap>(list[25]), std::get<EncodableMap>(list[26]),
+      std::get<EncodableMap>(list[27]), std::get<EncodableMap>(list[28]));
   return decoded;
 }
 
@@ -677,6 +716,7 @@ bool AllTypes::operator==(const AllTypes& other) const {
          PigeonInternalDeepEquals(a_byte_array_, other.a_byte_array_) &&
          PigeonInternalDeepEquals(a4_byte_array_, other.a4_byte_array_) &&
          PigeonInternalDeepEquals(a8_byte_array_, other.a8_byte_array_) &&
+         PigeonInternalDeepEquals(a_float32_array_, other.a_float32_array_) &&
          PigeonInternalDeepEquals(a_float_array_, other.a_float_array_) &&
          PigeonInternalDeepEquals(an_enum_, other.an_enum_) &&
          PigeonInternalDeepEquals(another_enum_, other.another_enum_) &&
@@ -713,6 +753,7 @@ size_t AllTypes::Hash() const {
   result = result * 31 + PigeonInternalDeepHash(a_byte_array_);
   result = result * 31 + PigeonInternalDeepHash(a4_byte_array_);
   result = result * 31 + PigeonInternalDeepHash(a8_byte_array_);
+  result = result * 31 + PigeonInternalDeepHash(a_float32_array_);
   result = result * 31 + PigeonInternalDeepHash(a_float_array_);
   result = result * 31 + PigeonInternalDeepHash(an_enum_);
   result = result * 31 + PigeonInternalDeepHash(another_enum_);
@@ -753,6 +794,8 @@ std::ostream& operator<<(std::ostream& os, const AllTypes& obj) {
   os << PigeonInternalToString(obj.a4_byte_array_);
   os << ", a8_byte_array: ";
   os << PigeonInternalToString(obj.a8_byte_array_);
+  os << ", a_float32_array: ";
+  os << PigeonInternalToString(obj.a_float32_array_);
   os << ", a_float_array: ";
   os << PigeonInternalToString(obj.a_float_array_);
   os << ", an_enum: ";
@@ -811,6 +854,7 @@ AllNullableTypes::AllNullableTypes(
     const std::vector<uint8_t>* a_nullable_byte_array,
     const std::vector<int32_t>* a_nullable4_byte_array,
     const std::vector<int64_t>* a_nullable8_byte_array,
+    const std::vector<float>* a_nullable_float32_array,
     const std::vector<double>* a_nullable_float_array,
     const AnEnum* a_nullable_enum, const AnotherEnum* another_nullable_enum,
     const std::string* a_nullable_string,
@@ -846,6 +890,10 @@ AllNullableTypes::AllNullableTypes(
       a_nullable8_byte_array_(
           a_nullable8_byte_array
               ? std::optional<std::vector<int64_t>>(*a_nullable8_byte_array)
+              : std::nullopt),
+      a_nullable_float32_array_(
+          a_nullable_float32_array
+              ? std::optional<std::vector<float>>(*a_nullable_float32_array)
               : std::nullopt),
       a_nullable_float_array_(
           a_nullable_float_array
@@ -926,6 +974,10 @@ AllNullableTypes::AllNullableTypes(const AllNullableTypes& other)
                                   ? std::optional<std::vector<int64_t>>(
                                         *other.a_nullable8_byte_array_)
                                   : std::nullopt),
+      a_nullable_float32_array_(other.a_nullable_float32_array_
+                                    ? std::optional<std::vector<float>>(
+                                          *other.a_nullable_float32_array_)
+                                    : std::nullopt),
       a_nullable_float_array_(other.a_nullable_float_array_
                                   ? std::optional<std::vector<double>>(
                                         *other.a_nullable_float_array_)
@@ -1006,6 +1058,7 @@ AllNullableTypes& AllNullableTypes::operator=(const AllNullableTypes& other) {
   a_nullable_byte_array_ = other.a_nullable_byte_array_;
   a_nullable4_byte_array_ = other.a_nullable4_byte_array_;
   a_nullable8_byte_array_ = other.a_nullable8_byte_array_;
+  a_nullable_float32_array_ = other.a_nullable_float32_array_;
   a_nullable_float_array_ = other.a_nullable_float_array_;
   a_nullable_enum_ = other.a_nullable_enum_;
   another_nullable_enum_ = other.another_nullable_enum_;
@@ -1133,6 +1186,21 @@ void AllNullableTypes::set_a_nullable8_byte_array(
 void AllNullableTypes::set_a_nullable8_byte_array(
     const std::vector<int64_t>& value_arg) {
   a_nullable8_byte_array_ = value_arg;
+}
+
+const std::vector<float>* AllNullableTypes::a_nullable_float32_array() const {
+  return a_nullable_float32_array_ ? &(*a_nullable_float32_array_) : nullptr;
+}
+
+void AllNullableTypes::set_a_nullable_float32_array(
+    const std::vector<float>* value_arg) {
+  a_nullable_float32_array_ =
+      value_arg ? std::optional<std::vector<float>>(*value_arg) : std::nullopt;
+}
+
+void AllNullableTypes::set_a_nullable_float32_array(
+    const std::vector<float>& value_arg) {
+  a_nullable_float32_array_ = value_arg;
 }
 
 const std::vector<double>* AllNullableTypes::a_nullable_float_array() const {
@@ -1452,7 +1520,7 @@ void AllNullableTypes::set_recursive_class_map(const EncodableMap& value_arg) {
 
 EncodableList AllNullableTypes::ToEncodableList() const {
   EncodableList list;
-  list.reserve(31);
+  list.reserve(32);
   list.push_back(a_nullable_bool_ ? EncodableValue(*a_nullable_bool_)
                                   : EncodableValue());
   list.push_back(a_nullable_int_ ? EncodableValue(*a_nullable_int_)
@@ -1469,6 +1537,9 @@ EncodableList AllNullableTypes::ToEncodableList() const {
                      : EncodableValue());
   list.push_back(a_nullable8_byte_array_
                      ? EncodableValue(*a_nullable8_byte_array_)
+                     : EncodableValue());
+  list.push_back(a_nullable_float32_array_
+                     ? EncodableValue(*a_nullable_float32_array_)
                      : EncodableValue());
   list.push_back(a_nullable_float_array_
                      ? EncodableValue(*a_nullable_float_array_)
@@ -1545,105 +1616,110 @@ AllNullableTypes AllNullableTypes::FromEncodableList(
     decoded.set_a_nullable8_byte_array(
         std::get<std::vector<int64_t>>(encodable_a_nullable8_byte_array));
   }
-  auto& encodable_a_nullable_float_array = list[7];
+  auto& encodable_a_nullable_float32_array = list[7];
+  if (!encodable_a_nullable_float32_array.IsNull()) {
+    decoded.set_a_nullable_float32_array(
+        std::get<std::vector<float>>(encodable_a_nullable_float32_array));
+  }
+  auto& encodable_a_nullable_float_array = list[8];
   if (!encodable_a_nullable_float_array.IsNull()) {
     decoded.set_a_nullable_float_array(
         std::get<std::vector<double>>(encodable_a_nullable_float_array));
   }
-  auto& encodable_a_nullable_enum = list[8];
+  auto& encodable_a_nullable_enum = list[9];
   if (!encodable_a_nullable_enum.IsNull()) {
     decoded.set_a_nullable_enum(std::any_cast<const AnEnum&>(
         std::get<CustomEncodableValue>(encodable_a_nullable_enum)));
   }
-  auto& encodable_another_nullable_enum = list[9];
+  auto& encodable_another_nullable_enum = list[10];
   if (!encodable_another_nullable_enum.IsNull()) {
     decoded.set_another_nullable_enum(std::any_cast<const AnotherEnum&>(
         std::get<CustomEncodableValue>(encodable_another_nullable_enum)));
   }
-  auto& encodable_a_nullable_string = list[10];
+  auto& encodable_a_nullable_string = list[11];
   if (!encodable_a_nullable_string.IsNull()) {
     decoded.set_a_nullable_string(
         std::get<std::string>(encodable_a_nullable_string));
   }
-  auto& encodable_a_nullable_object = list[11];
+  auto& encodable_a_nullable_object = list[12];
   if (!encodable_a_nullable_object.IsNull()) {
     decoded.set_a_nullable_object(encodable_a_nullable_object);
   }
-  auto& encodable_all_nullable_types = list[12];
+  auto& encodable_all_nullable_types = list[13];
   if (!encodable_all_nullable_types.IsNull()) {
     decoded.set_all_nullable_types(std::any_cast<const AllNullableTypes&>(
         std::get<CustomEncodableValue>(encodable_all_nullable_types)));
   }
-  auto& encodable_list = list[13];
+  auto& encodable_list = list[14];
   if (!encodable_list.IsNull()) {
     decoded.set_list(std::get<EncodableList>(encodable_list));
   }
-  auto& encodable_string_list = list[14];
+  auto& encodable_string_list = list[15];
   if (!encodable_string_list.IsNull()) {
     decoded.set_string_list(std::get<EncodableList>(encodable_string_list));
   }
-  auto& encodable_int_list = list[15];
+  auto& encodable_int_list = list[16];
   if (!encodable_int_list.IsNull()) {
     decoded.set_int_list(std::get<EncodableList>(encodable_int_list));
   }
-  auto& encodable_double_list = list[16];
+  auto& encodable_double_list = list[17];
   if (!encodable_double_list.IsNull()) {
     decoded.set_double_list(std::get<EncodableList>(encodable_double_list));
   }
-  auto& encodable_bool_list = list[17];
+  auto& encodable_bool_list = list[18];
   if (!encodable_bool_list.IsNull()) {
     decoded.set_bool_list(std::get<EncodableList>(encodable_bool_list));
   }
-  auto& encodable_enum_list = list[18];
+  auto& encodable_enum_list = list[19];
   if (!encodable_enum_list.IsNull()) {
     decoded.set_enum_list(std::get<EncodableList>(encodable_enum_list));
   }
-  auto& encodable_object_list = list[19];
+  auto& encodable_object_list = list[20];
   if (!encodable_object_list.IsNull()) {
     decoded.set_object_list(std::get<EncodableList>(encodable_object_list));
   }
-  auto& encodable_list_list = list[20];
+  auto& encodable_list_list = list[21];
   if (!encodable_list_list.IsNull()) {
     decoded.set_list_list(std::get<EncodableList>(encodable_list_list));
   }
-  auto& encodable_map_list = list[21];
+  auto& encodable_map_list = list[22];
   if (!encodable_map_list.IsNull()) {
     decoded.set_map_list(std::get<EncodableList>(encodable_map_list));
   }
-  auto& encodable_recursive_class_list = list[22];
+  auto& encodable_recursive_class_list = list[23];
   if (!encodable_recursive_class_list.IsNull()) {
     decoded.set_recursive_class_list(
         std::get<EncodableList>(encodable_recursive_class_list));
   }
-  auto& encodable_map = list[23];
+  auto& encodable_map = list[24];
   if (!encodable_map.IsNull()) {
     decoded.set_map(std::get<EncodableMap>(encodable_map));
   }
-  auto& encodable_string_map = list[24];
+  auto& encodable_string_map = list[25];
   if (!encodable_string_map.IsNull()) {
     decoded.set_string_map(std::get<EncodableMap>(encodable_string_map));
   }
-  auto& encodable_int_map = list[25];
+  auto& encodable_int_map = list[26];
   if (!encodable_int_map.IsNull()) {
     decoded.set_int_map(std::get<EncodableMap>(encodable_int_map));
   }
-  auto& encodable_enum_map = list[26];
+  auto& encodable_enum_map = list[27];
   if (!encodable_enum_map.IsNull()) {
     decoded.set_enum_map(std::get<EncodableMap>(encodable_enum_map));
   }
-  auto& encodable_object_map = list[27];
+  auto& encodable_object_map = list[28];
   if (!encodable_object_map.IsNull()) {
     decoded.set_object_map(std::get<EncodableMap>(encodable_object_map));
   }
-  auto& encodable_list_map = list[28];
+  auto& encodable_list_map = list[29];
   if (!encodable_list_map.IsNull()) {
     decoded.set_list_map(std::get<EncodableMap>(encodable_list_map));
   }
-  auto& encodable_map_map = list[29];
+  auto& encodable_map_map = list[30];
   if (!encodable_map_map.IsNull()) {
     decoded.set_map_map(std::get<EncodableMap>(encodable_map_map));
   }
-  auto& encodable_recursive_class_map = list[30];
+  auto& encodable_recursive_class_map = list[31];
   if (!encodable_recursive_class_map.IsNull()) {
     decoded.set_recursive_class_map(
         std::get<EncodableMap>(encodable_recursive_class_map));
@@ -1663,6 +1739,8 @@ bool AllNullableTypes::operator==(const AllNullableTypes& other) const {
                                   other.a_nullable4_byte_array_) &&
          PigeonInternalDeepEquals(a_nullable8_byte_array_,
                                   other.a_nullable8_byte_array_) &&
+         PigeonInternalDeepEquals(a_nullable_float32_array_,
+                                  other.a_nullable_float32_array_) &&
          PigeonInternalDeepEquals(a_nullable_float_array_,
                                   other.a_nullable_float_array_) &&
          PigeonInternalDeepEquals(a_nullable_enum_, other.a_nullable_enum_) &&
@@ -1709,6 +1787,7 @@ size_t AllNullableTypes::Hash() const {
   result = result * 31 + PigeonInternalDeepHash(a_nullable_byte_array_);
   result = result * 31 + PigeonInternalDeepHash(a_nullable4_byte_array_);
   result = result * 31 + PigeonInternalDeepHash(a_nullable8_byte_array_);
+  result = result * 31 + PigeonInternalDeepHash(a_nullable_float32_array_);
   result = result * 31 + PigeonInternalDeepHash(a_nullable_float_array_);
   result = result * 31 + PigeonInternalDeepHash(a_nullable_enum_);
   result = result * 31 + PigeonInternalDeepHash(another_nullable_enum_);
@@ -1777,6 +1856,12 @@ std::ostream& operator<<(std::ostream& os, const AllNullableTypes& obj) {
   os << ", a_nullable8_byte_array: ";
   if (obj.a_nullable8_byte_array_) {
     os << PigeonInternalToString(*obj.a_nullable8_byte_array_);
+  } else {
+    os << "null";
+  }
+  os << ", a_nullable_float32_array: ";
+  if (obj.a_nullable_float32_array_) {
+    os << PigeonInternalToString(*obj.a_nullable_float32_array_);
   } else {
     os << "null";
   }
@@ -1940,6 +2025,7 @@ AllNullableTypesWithoutRecursion::AllNullableTypesWithoutRecursion(
     const std::vector<uint8_t>* a_nullable_byte_array,
     const std::vector<int32_t>* a_nullable4_byte_array,
     const std::vector<int64_t>* a_nullable8_byte_array,
+    const std::vector<float>* a_nullable_float32_array,
     const std::vector<double>* a_nullable_float_array,
     const AnEnum* a_nullable_enum, const AnotherEnum* another_nullable_enum,
     const std::string* a_nullable_string,
@@ -1973,6 +2059,10 @@ AllNullableTypesWithoutRecursion::AllNullableTypesWithoutRecursion(
       a_nullable8_byte_array_(
           a_nullable8_byte_array
               ? std::optional<std::vector<int64_t>>(*a_nullable8_byte_array)
+              : std::nullopt),
+      a_nullable_float32_array_(
+          a_nullable_float32_array
+              ? std::optional<std::vector<float>>(*a_nullable_float32_array)
               : std::nullopt),
       a_nullable_float_array_(
           a_nullable_float_array
@@ -2123,6 +2213,22 @@ void AllNullableTypesWithoutRecursion::set_a_nullable8_byte_array(
 void AllNullableTypesWithoutRecursion::set_a_nullable8_byte_array(
     const std::vector<int64_t>& value_arg) {
   a_nullable8_byte_array_ = value_arg;
+}
+
+const std::vector<float>*
+AllNullableTypesWithoutRecursion::a_nullable_float32_array() const {
+  return a_nullable_float32_array_ ? &(*a_nullable_float32_array_) : nullptr;
+}
+
+void AllNullableTypesWithoutRecursion::set_a_nullable_float32_array(
+    const std::vector<float>* value_arg) {
+  a_nullable_float32_array_ =
+      value_arg ? std::optional<std::vector<float>>(*value_arg) : std::nullopt;
+}
+
+void AllNullableTypesWithoutRecursion::set_a_nullable_float32_array(
+    const std::vector<float>& value_arg) {
+  a_nullable_float32_array_ = value_arg;
 }
 
 const std::vector<double>*
@@ -2439,7 +2545,7 @@ void AllNullableTypesWithoutRecursion::set_map_map(
 
 EncodableList AllNullableTypesWithoutRecursion::ToEncodableList() const {
   EncodableList list;
-  list.reserve(28);
+  list.reserve(29);
   list.push_back(a_nullable_bool_ ? EncodableValue(*a_nullable_bool_)
                                   : EncodableValue());
   list.push_back(a_nullable_int_ ? EncodableValue(*a_nullable_int_)
@@ -2456,6 +2562,9 @@ EncodableList AllNullableTypesWithoutRecursion::ToEncodableList() const {
                      : EncodableValue());
   list.push_back(a_nullable8_byte_array_
                      ? EncodableValue(*a_nullable8_byte_array_)
+                     : EncodableValue());
+  list.push_back(a_nullable_float32_array_
+                     ? EncodableValue(*a_nullable_float32_array_)
                      : EncodableValue());
   list.push_back(a_nullable_float_array_
                      ? EncodableValue(*a_nullable_float_array_)
@@ -2525,91 +2634,96 @@ AllNullableTypesWithoutRecursion::FromEncodableList(const EncodableList& list) {
     decoded.set_a_nullable8_byte_array(
         std::get<std::vector<int64_t>>(encodable_a_nullable8_byte_array));
   }
-  auto& encodable_a_nullable_float_array = list[7];
+  auto& encodable_a_nullable_float32_array = list[7];
+  if (!encodable_a_nullable_float32_array.IsNull()) {
+    decoded.set_a_nullable_float32_array(
+        std::get<std::vector<float>>(encodable_a_nullable_float32_array));
+  }
+  auto& encodable_a_nullable_float_array = list[8];
   if (!encodable_a_nullable_float_array.IsNull()) {
     decoded.set_a_nullable_float_array(
         std::get<std::vector<double>>(encodable_a_nullable_float_array));
   }
-  auto& encodable_a_nullable_enum = list[8];
+  auto& encodable_a_nullable_enum = list[9];
   if (!encodable_a_nullable_enum.IsNull()) {
     decoded.set_a_nullable_enum(std::any_cast<const AnEnum&>(
         std::get<CustomEncodableValue>(encodable_a_nullable_enum)));
   }
-  auto& encodable_another_nullable_enum = list[9];
+  auto& encodable_another_nullable_enum = list[10];
   if (!encodable_another_nullable_enum.IsNull()) {
     decoded.set_another_nullable_enum(std::any_cast<const AnotherEnum&>(
         std::get<CustomEncodableValue>(encodable_another_nullable_enum)));
   }
-  auto& encodable_a_nullable_string = list[10];
+  auto& encodable_a_nullable_string = list[11];
   if (!encodable_a_nullable_string.IsNull()) {
     decoded.set_a_nullable_string(
         std::get<std::string>(encodable_a_nullable_string));
   }
-  auto& encodable_a_nullable_object = list[11];
+  auto& encodable_a_nullable_object = list[12];
   if (!encodable_a_nullable_object.IsNull()) {
     decoded.set_a_nullable_object(encodable_a_nullable_object);
   }
-  auto& encodable_list = list[12];
+  auto& encodable_list = list[13];
   if (!encodable_list.IsNull()) {
     decoded.set_list(std::get<EncodableList>(encodable_list));
   }
-  auto& encodable_string_list = list[13];
+  auto& encodable_string_list = list[14];
   if (!encodable_string_list.IsNull()) {
     decoded.set_string_list(std::get<EncodableList>(encodable_string_list));
   }
-  auto& encodable_int_list = list[14];
+  auto& encodable_int_list = list[15];
   if (!encodable_int_list.IsNull()) {
     decoded.set_int_list(std::get<EncodableList>(encodable_int_list));
   }
-  auto& encodable_double_list = list[15];
+  auto& encodable_double_list = list[16];
   if (!encodable_double_list.IsNull()) {
     decoded.set_double_list(std::get<EncodableList>(encodable_double_list));
   }
-  auto& encodable_bool_list = list[16];
+  auto& encodable_bool_list = list[17];
   if (!encodable_bool_list.IsNull()) {
     decoded.set_bool_list(std::get<EncodableList>(encodable_bool_list));
   }
-  auto& encodable_enum_list = list[17];
+  auto& encodable_enum_list = list[18];
   if (!encodable_enum_list.IsNull()) {
     decoded.set_enum_list(std::get<EncodableList>(encodable_enum_list));
   }
-  auto& encodable_object_list = list[18];
+  auto& encodable_object_list = list[19];
   if (!encodable_object_list.IsNull()) {
     decoded.set_object_list(std::get<EncodableList>(encodable_object_list));
   }
-  auto& encodable_list_list = list[19];
+  auto& encodable_list_list = list[20];
   if (!encodable_list_list.IsNull()) {
     decoded.set_list_list(std::get<EncodableList>(encodable_list_list));
   }
-  auto& encodable_map_list = list[20];
+  auto& encodable_map_list = list[21];
   if (!encodable_map_list.IsNull()) {
     decoded.set_map_list(std::get<EncodableList>(encodable_map_list));
   }
-  auto& encodable_map = list[21];
+  auto& encodable_map = list[22];
   if (!encodable_map.IsNull()) {
     decoded.set_map(std::get<EncodableMap>(encodable_map));
   }
-  auto& encodable_string_map = list[22];
+  auto& encodable_string_map = list[23];
   if (!encodable_string_map.IsNull()) {
     decoded.set_string_map(std::get<EncodableMap>(encodable_string_map));
   }
-  auto& encodable_int_map = list[23];
+  auto& encodable_int_map = list[24];
   if (!encodable_int_map.IsNull()) {
     decoded.set_int_map(std::get<EncodableMap>(encodable_int_map));
   }
-  auto& encodable_enum_map = list[24];
+  auto& encodable_enum_map = list[25];
   if (!encodable_enum_map.IsNull()) {
     decoded.set_enum_map(std::get<EncodableMap>(encodable_enum_map));
   }
-  auto& encodable_object_map = list[25];
+  auto& encodable_object_map = list[26];
   if (!encodable_object_map.IsNull()) {
     decoded.set_object_map(std::get<EncodableMap>(encodable_object_map));
   }
-  auto& encodable_list_map = list[26];
+  auto& encodable_list_map = list[27];
   if (!encodable_list_map.IsNull()) {
     decoded.set_list_map(std::get<EncodableMap>(encodable_list_map));
   }
-  auto& encodable_map_map = list[27];
+  auto& encodable_map_map = list[28];
   if (!encodable_map_map.IsNull()) {
     decoded.set_map_map(std::get<EncodableMap>(encodable_map_map));
   }
@@ -2629,6 +2743,8 @@ bool AllNullableTypesWithoutRecursion::operator==(
                                   other.a_nullable4_byte_array_) &&
          PigeonInternalDeepEquals(a_nullable8_byte_array_,
                                   other.a_nullable8_byte_array_) &&
+         PigeonInternalDeepEquals(a_nullable_float32_array_,
+                                  other.a_nullable_float32_array_) &&
          PigeonInternalDeepEquals(a_nullable_float_array_,
                                   other.a_nullable_float_array_) &&
          PigeonInternalDeepEquals(a_nullable_enum_, other.a_nullable_enum_) &&
@@ -2670,6 +2786,7 @@ size_t AllNullableTypesWithoutRecursion::Hash() const {
   result = result * 31 + PigeonInternalDeepHash(a_nullable_byte_array_);
   result = result * 31 + PigeonInternalDeepHash(a_nullable4_byte_array_);
   result = result * 31 + PigeonInternalDeepHash(a_nullable8_byte_array_);
+  result = result * 31 + PigeonInternalDeepHash(a_nullable_float32_array_);
   result = result * 31 + PigeonInternalDeepHash(a_nullable_float_array_);
   result = result * 31 + PigeonInternalDeepHash(a_nullable_enum_);
   result = result * 31 + PigeonInternalDeepHash(another_nullable_enum_);
@@ -2736,6 +2853,12 @@ std::ostream& operator<<(std::ostream& os,
   os << ", a_nullable8_byte_array: ";
   if (obj.a_nullable8_byte_array_) {
     os << PigeonInternalToString(*obj.a_nullable8_byte_array_);
+  } else {
+    os << "null";
+  }
+  os << ", a_nullable_float32_array: ";
+  if (obj.a_nullable_float32_array_) {
+    os << PigeonInternalToString(*obj.a_nullable_float32_array_);
   } else {
     os << "null";
   }

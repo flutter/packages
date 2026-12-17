@@ -131,6 +131,7 @@ class AllTypes {
                     double a_double, const std::vector<uint8_t>& a_byte_array,
                     const std::vector<int32_t>& a4_byte_array,
                     const std::vector<int64_t>& a8_byte_array,
+                    const std::vector<float>& a_float32_array,
                     const std::vector<double>& a_float_array,
                     const AnEnum& an_enum, const AnotherEnum& another_enum,
                     const std::string& a_string,
@@ -172,6 +173,9 @@ class AllTypes {
 
   const std::vector<int64_t>& a8_byte_array() const;
   void set_a8_byte_array(const std::vector<int64_t>& value_arg);
+
+  const std::vector<float>& a_float32_array() const;
+  void set_a_float32_array(const std::vector<float>& value_arg);
 
   const std::vector<double>& a_float_array() const;
   void set_a_float_array(const std::vector<double>& value_arg);
@@ -264,6 +268,7 @@ class AllTypes {
   std::vector<uint8_t> a_byte_array_;
   std::vector<int32_t> a4_byte_array_;
   std::vector<int64_t> a8_byte_array_;
+  std::vector<float> a_float32_array_;
   std::vector<double> a_float_array_;
   AnEnum an_enum_;
   AnotherEnum another_enum_;
@@ -302,6 +307,7 @@ class AllNullableTypes {
       const std::vector<uint8_t>* a_nullable_byte_array,
       const std::vector<int32_t>* a_nullable4_byte_array,
       const std::vector<int64_t>* a_nullable8_byte_array,
+      const std::vector<float>* a_nullable_float32_array,
       const std::vector<double>* a_nullable_float_array,
       const AnEnum* a_nullable_enum, const AnotherEnum* another_nullable_enum,
       const std::string* a_nullable_string,
@@ -358,6 +364,10 @@ class AllNullableTypes {
   const std::vector<int64_t>* a_nullable8_byte_array() const;
   void set_a_nullable8_byte_array(const std::vector<int64_t>* value_arg);
   void set_a_nullable8_byte_array(const std::vector<int64_t>& value_arg);
+
+  const std::vector<float>* a_nullable_float32_array() const;
+  void set_a_nullable_float32_array(const std::vector<float>* value_arg);
+  void set_a_nullable_float32_array(const std::vector<float>& value_arg);
 
   const std::vector<double>* a_nullable_float_array() const;
   void set_a_nullable_float_array(const std::vector<double>* value_arg);
@@ -485,6 +495,7 @@ class AllNullableTypes {
   std::optional<std::vector<uint8_t>> a_nullable_byte_array_;
   std::optional<std::vector<int32_t>> a_nullable4_byte_array_;
   std::optional<std::vector<int64_t>> a_nullable8_byte_array_;
+  std::optional<std::vector<float>> a_nullable_float32_array_;
   std::optional<std::vector<double>> a_nullable_float_array_;
   std::optional<AnEnum> a_nullable_enum_;
   std::optional<AnotherEnum> another_nullable_enum_;
@@ -528,6 +539,7 @@ class AllNullableTypesWithoutRecursion {
       const std::vector<uint8_t>* a_nullable_byte_array,
       const std::vector<int32_t>* a_nullable4_byte_array,
       const std::vector<int64_t>* a_nullable8_byte_array,
+      const std::vector<float>* a_nullable_float32_array,
       const std::vector<double>* a_nullable_float_array,
       const AnEnum* a_nullable_enum, const AnotherEnum* another_nullable_enum,
       const std::string* a_nullable_string,
@@ -576,6 +588,10 @@ class AllNullableTypesWithoutRecursion {
   const std::vector<int64_t>* a_nullable8_byte_array() const;
   void set_a_nullable8_byte_array(const std::vector<int64_t>* value_arg);
   void set_a_nullable8_byte_array(const std::vector<int64_t>& value_arg);
+
+  const std::vector<float>* a_nullable_float32_array() const;
+  void set_a_nullable_float32_array(const std::vector<float>* value_arg);
+  void set_a_nullable_float32_array(const std::vector<float>& value_arg);
 
   const std::vector<double>* a_nullable_float_array() const;
   void set_a_nullable_float_array(const std::vector<double>* value_arg);
@@ -691,6 +707,7 @@ class AllNullableTypesWithoutRecursion {
   std::optional<std::vector<uint8_t>> a_nullable_byte_array_;
   std::optional<std::vector<int32_t>> a_nullable4_byte_array_;
   std::optional<std::vector<int64_t>> a_nullable8_byte_array_;
+  std::optional<std::vector<float>> a_nullable_float32_array_;
   std::optional<std::vector<double>> a_nullable_float_array_;
   std::optional<AnEnum> a_nullable_enum_;
   std::optional<AnotherEnum> another_nullable_enum_;

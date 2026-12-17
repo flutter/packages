@@ -404,6 +404,7 @@ class JavaGenerator extends StructuredGenerator<InternalJavaOptions> {
         if (field.type.baseName == 'Uint8List' ||
             field.type.baseName == 'Int32List' ||
             field.type.baseName == 'Int64List' ||
+            field.type.baseName == 'Float32List' ||
             field.type.baseName == 'Float64List') {
           return '"$fieldName=" + java.util.Arrays.toString($fieldName)';
         }
@@ -432,6 +433,19 @@ class JavaGenerator extends StructuredGenerator<InternalJavaOptions> {
       });
       indent.writeScoped('if (a instanceof long[] && b instanceof long[]) {', '}', () {
         indent.writeln('return Arrays.equals((long[]) a, (long[]) b);');
+      });
+      indent.writeScoped('if (a instanceof float[] && b instanceof float[]) {', '}', () {
+        indent.writeln('float[] fa = (float[]) a;');
+        indent.writeln('float[] fb = (float[]) b;');
+        indent.writeScoped('if (fa.length != fb.length) {', '}', () {
+          indent.writeln('return false;');
+        });
+        indent.writeScoped('for (int i = 0; i < fa.length; i++) {', '}', () {
+          indent.writeScoped('if (!pigeonFloatEquals(fa[i], fb[i])) {', '}', () {
+            indent.writeln('return false;');
+          });
+        });
+        indent.writeln('return true;');
       });
       indent.writeScoped('if (a instanceof double[] && b instanceof double[]) {', '}', () {
         indent.writeln('double[] da = (double[]) a;');
@@ -509,6 +523,14 @@ class JavaGenerator extends StructuredGenerator<InternalJavaOptions> {
       });
       indent.writeScoped('if (value instanceof long[]) {', '}', () {
         indent.writeln('return Arrays.hashCode((long[]) value);');
+      });
+      indent.writeScoped('if (value instanceof float[]) {', '}', () {
+        indent.writeln('float[] fa = (float[]) value;');
+        indent.writeln('int result = 1;');
+        indent.writeScoped('for (float f : fa) {', '}', () {
+          indent.writeln('result = 31 * result + pigeonFloatHashCode(f);');
+        });
+        indent.writeln('return result;');
       });
       indent.writeScoped('if (value instanceof double[]) {', '}', () {
         indent.writeln('double[] da = (double[]) value;');
@@ -1437,6 +1459,7 @@ String? _javaTypeForBuiltinDartType(TypeDeclaration type, {bool primitive = fals
     'Uint8List': 'byte[]',
     'Int32List': 'int[]',
     'Int64List': 'long[]',
+    'Float32List': 'float[]',
     'Float64List': 'double[]',
     'Object': 'Object',
   };

@@ -212,6 +212,19 @@ enum NativeInteropTestsPigeonInternal {
 
     return innerValue is NSNull || innerValue is NativeInteropTestsPigeonInternalNull
   }
+  static func floatEquals(_ lhs: Float32, _ rhs: Float32) -> Bool {
+    return (lhs.isNaN && rhs.isNaN) || lhs == rhs
+  }
+
+  static func floatHash(_ value: Float32, _ hasher: inout Hasher) {
+    if value.isNaN {
+      hasher.combine(0x7FC0_0000)
+    } else {
+      // Normalize -0.0 to 0.0
+      hasher.combine(value == 0 ? 0 : value)
+    }
+  }
+
   static func doubleEquals(_ lhs: Double, _ rhs: Double) -> Bool {
     return (lhs.isNaN && rhs.isNaN) || lhs == rhs
   }
@@ -239,6 +252,15 @@ enum NativeInteropTestsPigeonInternal {
       return true
 
     case is (Void, Void):
+      return true
+
+    case (let lhsArray, let rhsArray) as ([Float32], [Float32]):
+      guard lhsArray.count == rhsArray.count else { return false }
+      for (index, element) in lhsArray.enumerated() {
+        if !floatEquals(element, rhsArray[index]) {
+          return false
+        }
+      }
       return true
 
     case (let lhsArray, let rhsArray) as ([Double], [Double]):
@@ -277,6 +299,9 @@ enum NativeInteropTestsPigeonInternal {
       }
       return true
 
+    case (let lhs as Float32, let rhs as Float32):
+      return floatEquals(lhs, rhs)
+
     case (let lhs as Double, let rhs as Double):
       return doubleEquals(lhs, rhs)
 
@@ -291,11 +316,17 @@ enum NativeInteropTestsPigeonInternal {
   static func deepHash(value: Any?, hasher: inout Hasher) {
     let cleanValue = nilOrValue(value) as Any?
     if let cleanValue = cleanValue {
-      if let doubleValue = cleanValue as? Double {
+      if let floatValue = cleanValue as? Float32 {
+        floatHash(floatValue, &hasher)
+      } else if let doubleValue = cleanValue as? Double {
         doubleHash(doubleValue, &hasher)
       } else if let valueList = cleanValue as? [Any?] {
         for item in valueList {
           deepHash(value: item, hasher: &hasher)
+        }
+      } else if let valueList = cleanValue as? [Float32] {
+        for item in valueList {
+          floatHash(item, &hasher)
         }
       } else if let valueList = cleanValue as? [Double] {
         for item in valueList {

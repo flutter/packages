@@ -248,6 +248,7 @@ class _FfiType extends _NativeInteropType<_FfiType> {
       'Uint8List' ||
       'Int32List' ||
       'Int64List' ||
+      'Float32List' ||
       'Float64List' => '$prefix${_classNamePrefix}PigeonTypedData',
       'Object' => 'NSObject',
       'List' => 'NSMutableArray',
@@ -333,7 +334,7 @@ class _FfiType extends _NativeInteropType<_FfiType> {
     switch (type.baseName) {
       case 'String' || 'int' || 'double' || 'bool':
         return primitiveGetter(primitiveToDartMethodName, classField);
-      case 'Uint8List' || 'Int32List' || 'Int64List' || 'Float64List':
+      case 'Uint8List' || 'Int32List' || 'Int64List' || 'Float32List' || 'Float64List':
         return '_PigeonFfiCodec.readTypedData($varName)${getForceNonNullSymbol(!type.isNullable)} as ${type.baseName}${getNullabilitySymbol(type.isNullable)}';
       case 'Object':
         asType = '';
@@ -437,6 +438,7 @@ class _JniType extends _NativeInteropType<_JniType> {
     'Uint8List' => 'JByteArray',
     'Int32List' => 'JIntArray',
     'Int64List' => 'JLongArray',
+    'Float32List' => 'JFloatArray',
     'Float64List' => 'JDoubleArray',
     'Object' => 'JObject',
     'List' => 'JList',
@@ -485,7 +487,7 @@ class _JniType extends _NativeInteropType<_JniType> {
           primitiveToDartMethodName,
           type.baseName == 'String' || type.isNullable || forceConversion,
         );
-      case 'Uint8List' || 'Int32List' || 'Int64List' || 'Float64List':
+      case 'Uint8List' || 'Int32List' || 'Int64List' || 'Float32List' || 'Float64List':
         return '${_jniTypedDataToDartFunction(type.baseName)}($varName, release: true)${getForceNonNullSymbol(!type.isNullable)}';
       case 'Object':
         asType = '';
@@ -592,6 +594,7 @@ String _dartToJniDirect(String name, TypeDeclaration type) {
     'Uint8List' => '${nullCheck}_uint8ListToJni($name)',
     'Int32List' => '${nullCheck}_int32ListToJni($name)',
     'Int64List' => '${nullCheck}_int64ListToJni($name)',
+    'Float32List' => '${nullCheck}_float32ListToJni($name)',
     'Float64List' => '${nullCheck}_float64ListToJni($name)',
     _ => throw ArgumentError.value(type.baseName),
   };
@@ -607,7 +610,11 @@ String _ffiHybridParameterType(TypeDeclaration type) {
   return switch (type.baseName) {
     'bool' || 'int' || 'double' => type.isNullable ? 'NSNumber?' : type.baseName,
     'String' => 'NSString$nullable',
-    'Uint8List' || 'Int32List' || 'Int64List' || 'Float64List' => 'NSData$nullable',
+    'Uint8List' ||
+    'Int32List' ||
+    'Int64List' ||
+    'Float32List' ||
+    'Float64List' => 'NSData$nullable',
     _ => throw ArgumentError.value(type.baseName),
   };
 }
@@ -626,7 +633,7 @@ String _ffiHybridReturnType(TypeDeclaration type) {
   }
   return switch (type.baseName) {
     'String' => 'NSString?',
-    'Uint8List' || 'Int32List' || 'Int64List' || 'Float64List' => 'NSData?',
+    'Uint8List' || 'Int32List' || 'Int64List' || 'Float32List' || 'Float64List' => 'NSData?',
     _ => throw ArgumentError.value(type.baseName),
   };
 }
@@ -646,6 +653,7 @@ String _dartToFfiDirect(String name, TypeDeclaration type) {
     'Uint8List' ||
     'Int32List' ||
     'Int64List' ||
+    'Float32List' ||
     'Float64List' => '${nullCheck}_typedDataToNSData($name)',
     _ => throw ArgumentError.value(type.baseName),
   };
@@ -664,6 +672,7 @@ String _dartToFfiDirectReturn(String name, TypeDeclaration type) {
     'Uint8List' ||
     'Int32List' ||
     'Int64List' ||
+    'Float32List' ||
     'Float64List' => '${nullCheck}_typedDataToNSData($name)',
     _ => throw ArgumentError.value(type.baseName),
   };
@@ -681,7 +690,11 @@ String _ffiDirectParameterToDart(String value, TypeDeclaration type) {
     'int' => type.isNullable ? '$value?.longValue' : value,
     'double' => type.isNullable ? '$value?.doubleValue' : value,
     'String' => '$value$nullAware.toDartString()',
-    'Uint8List' || 'Int32List' || 'Int64List' || 'Float64List' => _nsDataToTypedData(value, type),
+    'Uint8List' ||
+    'Int32List' ||
+    'Int64List' ||
+    'Float32List' ||
+    'Float64List' => _nsDataToTypedData(value, type),
     _ => throw ArgumentError.value(type.baseName),
   };
 }
@@ -700,7 +713,11 @@ String _ffiDirectReturnToDart(String value, TypeDeclaration type) {
     'int' => '$value$unwrap.longValue',
     'double' => '$value$unwrap.doubleValue',
     'String' => '$value$unwrap.toDartString()',
-    'Uint8List' || 'Int32List' || 'Int64List' || 'Float64List' => _nsDataToTypedData(value, type),
+    'Uint8List' ||
+    'Int32List' ||
+    'Int64List' ||
+    'Float32List' ||
+    'Float64List' => _nsDataToTypedData(value, type),
     _ => throw ArgumentError.value(type.baseName),
   };
 }
@@ -712,6 +729,7 @@ String _nsDataToTypedData(String value, TypeDeclaration type) {
     'Uint8List' => '_PigeonFfiBuffers.toUint8List($value)${type.isNullable ? '' : '!'}',
     'Int32List' => '$bytes.buffer.asInt32List()',
     'Int64List' => '$bytes.buffer.asInt64List()',
+    'Float32List' => '$bytes.buffer.asFloat32List()',
     'Float64List' => '$bytes.buffer.asFloat64List()',
     _ => throw ArgumentError.value(type.baseName),
   };
@@ -730,6 +748,7 @@ String _jniTypedDataToDartFunction(String typedDataName) => switch (typedDataNam
   'Uint8List' => '_jByteArrayToDart',
   'Int32List' => '_jIntArrayToDart',
   'Int64List' => '_jLongArrayToDart',
+  'Float32List' => '_jFloatArrayToDart',
   'Float64List' => '_jDoubleArrayToDart',
   _ => throw ArgumentError.value(typedDataName),
 };
@@ -858,7 +877,7 @@ class DartGenerator extends StructuredGenerator<InternalDartOptions> {
       indent.writeln("import 'dart:io' show Platform;");
     }
 
-    final typedDataClasses = <String>['Float64List', 'Int32List', 'Int64List'];
+    final typedDataClasses = <String>['Float32List', 'Float64List', 'Int32List', 'Int64List'];
     indent.writeln("import 'dart:typed_data' show ${typedDataClasses.join(', ')};");
     indent.newln();
     if (usesNativeInterop(generatorOptions)) {
@@ -3505,7 +3524,9 @@ ${api.name}({
   /// Writes file imports to sink.
   void _writeTestImports(InternalDartOptions opt, Root root, Indent indent) {
     indent.writeln("import 'dart:async';");
-    indent.writeln("import 'dart:typed_data' show Float64List, Int32List, Int64List, Uint8List;");
+    indent.writeln(
+      "import 'dart:typed_data' show Float32List, Float64List, Int32List, Int64List, Uint8List;",
+    );
     indent.writeln("import 'package:flutter/foundation.dart' show ReadBuffer, WriteBuffer;");
     indent.writeln("import 'package:flutter/services.dart';");
     indent.writeln("import 'package:flutter_test/flutter_test.dart';");
@@ -3660,6 +3681,19 @@ Int64List? _jLongArrayToDart(JLongArray? array, {bool release = false}) {
   }
 }
 
+Float32List? _jFloatArrayToDart(JFloatArray? array, {bool release = false}) {
+  if (array == null) {
+    return null;
+  }
+  try {
+    return Float32List.fromList(array.getRange(0, array.length));
+  } finally {
+    if (release) {
+      array.release();
+    }
+  }
+}
+
 Float64List? _jDoubleArrayToDart(JDoubleArray? array, {bool release = false}) {
   if (array == null) {
     return null;
@@ -3691,6 +3725,12 @@ JLongArray _int64ListToJni(Int64List value) {
   return array;
 }
 
+JFloatArray _float32ListToJni(Float32List value) {
+  final JFloatArray array = JFloatArray(value.length);
+  array.setRange(0, value.length, value);
+  return array;
+}
+
 JDoubleArray _float64ListToJni(Float64List value) {
   final JDoubleArray array = JDoubleArray(value.length);
   array.setRange(0, value.length, value);
@@ -3718,6 +3758,7 @@ JDoubleArray _float64ListToJni(Float64List value) {
   static final JClass _byteArrayClass = JByteArray.type.jClass;
   static final JClass _intArrayClass = JIntArray.type.jClass;
   static final JClass _longArrayClass = JLongArray.type.jClass;
+  static final JClass _floatArrayClass = JFloatArray.type.jClass;
   static final JClass _doubleArrayClass = JDoubleArray.type.jClass;
   static final JClass _listClass = JList.type.jClass;
   static final JClass _mapClass = JMap.type.jClass;
@@ -3751,6 +3792,8 @@ JDoubleArray _float64ListToJni(Float64List value) {
       return _jIntArrayToDart(value as JIntArray);
     } else if (value.isInstanceOf(_longArrayClass)) {
       return _jLongArrayToDart(value as JLongArray);
+    } else if (value.isInstanceOf(_floatArrayClass)) {
+      return _jFloatArrayToDart(value as JFloatArray);
     } else if (value.isInstanceOf(_doubleArrayClass)) {
       return _jDoubleArrayToDart(value as JDoubleArray);
     } else if (value.isInstanceOf(_listClass)) {
@@ -3813,6 +3856,8 @@ JDoubleArray _float64ListToJni(Float64List value) {
       return _int32ListToJni(value) as T;
     } else if (value is Int64List) {
       return _int64ListToJni(value) as T;
+    } else if (value is Float32List) {
+      return _float32ListToJni(value) as T;
     } else if (value is Float64List) {
       return _float64ListToJni(value) as T;
     ${root.lists.values.sorted(sortByObjectCount).map((TypeDeclaration list) {

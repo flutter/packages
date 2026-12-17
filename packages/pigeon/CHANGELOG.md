@@ -1,3 +1,7 @@
+## 31.1.0
+
+* Adds support for `Float32List`.
+
 ## 31.0.0
 
 * **BREAKING CHANGE**: Removes `@EventChannelApi`, `KotlinEventChannelOptions`, and `SwiftEventChannelOptions` in favor of `Stream<T>` return types on `@HostApi` methods:

@@ -2434,4 +2434,87 @@ void main() {
     expect(code, contains('inline constexpr double doubleConst = 3.14;'));
     expect(code, contains('inline constexpr bool boolConst = true;'));
   });
+
+  test('Float32List generates std::vector<float> and float equality/hash helpers', () {
+    final root = Root(
+      apis: <Api>[
+        AstHostApi(
+          name: 'Api',
+          methods: <Method>[
+            Method(
+              name: 'echoFloat32',
+              location: ApiLocation.host,
+              parameters: <Parameter>[
+                Parameter(
+                  name: 'value',
+                  type: const TypeDeclaration(baseName: 'Float32List', isNullable: false),
+                ),
+                Parameter(
+                  name: 'nullableValue',
+                  type: const TypeDeclaration(baseName: 'Float32List', isNullable: true),
+                ),
+              ],
+              returnType: const TypeDeclaration(baseName: 'Float32List', isNullable: false),
+            ),
+          ],
+        ),
+      ],
+      classes: <Class>[
+        Class(
+          name: 'Float32Holder',
+          fields: <NamedType>[
+            NamedType(
+              name: 'floats',
+              type: const TypeDeclaration(baseName: 'Float32List', isNullable: false),
+            ),
+            NamedType(
+              name: 'nullableFloats',
+              type: const TypeDeclaration(baseName: 'Float32List', isNullable: true),
+            ),
+          ],
+        ),
+      ],
+      enums: <Enum>[],
+    );
+
+    const generator = CppGenerator();
+    final headerSink = StringBuffer();
+    generator.generate(
+      OutputFileOptions<InternalCppOptions>(
+        fileType: FileType.header,
+        languageOptions: const InternalCppOptions(
+          headerIncludePath: 'foo.h',
+          cppHeaderOut: '',
+          cppSourceOut: '',
+        ),
+      ),
+      root,
+      headerSink,
+      dartPackageName: DEFAULT_PACKAGE_NAME,
+    );
+    final headerCode = headerSink.toString();
+    expect(headerCode, contains('const std::vector<float>& floats() const;'));
+    expect(headerCode, contains('const std::vector<float>* nullable_floats() const;'));
+
+    final sourceSink = StringBuffer();
+    generator.generate(
+      OutputFileOptions<InternalCppOptions>(
+        fileType: FileType.source,
+        languageOptions: const InternalCppOptions(
+          headerIncludePath: 'foo.h',
+          cppHeaderOut: '',
+          cppSourceOut: '',
+        ),
+      ),
+      root,
+      sourceSink,
+      dartPackageName: DEFAULT_PACKAGE_NAME,
+    );
+    final sourceCode = sourceSink.toString();
+    expect(sourceCode, contains('bool PigeonInternalDeepEquals(const float& a, const float& b)'));
+    expect(sourceCode, contains('size_t PigeonInternalDeepHash(const float& v)'));
+    expect(sourceCode, contains('std::get_if<std::vector<float>>(&a)'));
+    expect(sourceCode, contains('std::get<std::vector<float>>(list[0])'));
+    expect(sourceCode, contains('std::get<std::vector<float>>(encodable_value_arg)'));
+  });
 }
