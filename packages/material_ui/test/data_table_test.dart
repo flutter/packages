@@ -2724,13 +2724,14 @@ void main() {
     // Cell 1 is below the heading row in the coordinates of the table. Its
     // semantics node may have a transform, so it is applied up to the table.
     Rect rect = cell1Node.rect;
-    var node = cell1Node;
-    while (node.role != SemanticsRole.table) {
+    SemanticsNode? node = cell1Node;
+    while (node != null && node.role != SemanticsRole.table) {
       if (node.transform != null) {
         rect = MatrixUtils.transformRect(node.transform!, rect);
       }
-      node = node.parent!;
+      node = node.parent;
     }
+    expect(node, isNotNull, reason: 'Cell 1 should be in a table.');
     expect(rect, const Rect.fromLTRB(0.0, 56.0, 302.0, 126.0));
 
     semantics.dispose();
