@@ -127,10 +127,7 @@ class SKTransactionStatusConverter
     if (json == null) {
       return SKPaymentTransactionStateWrapper.unspecified;
     }
-    return $enumDecode<SKPaymentTransactionStateWrapper, dynamic>(
-      _$SKPaymentTransactionStateWrapperEnumMap.cast<SKPaymentTransactionStateWrapper, dynamic>(),
-      json,
-    );
+    return $enumDecode(_$SKPaymentTransactionStateWrapperEnumMap, json);
   }
 
   /// Converts an [SKPaymentTransactionStateWrapper] to a [PurchaseStatus].

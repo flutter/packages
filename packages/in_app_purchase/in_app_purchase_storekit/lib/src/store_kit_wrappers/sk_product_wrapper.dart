@@ -155,10 +155,7 @@ class SKSubscriptionPeriodUnitConverter implements JsonConverter<SKSubscriptionP
     if (json == null) {
       return SKSubscriptionPeriodUnit.day;
     }
-    return $enumDecode<SKSubscriptionPeriodUnit, dynamic>(
-      _$SKSubscriptionPeriodUnitEnumMap.cast<SKSubscriptionPeriodUnit, dynamic>(),
-      json,
-    );
+    return $enumDecode(_$SKSubscriptionPeriodUnitEnumMap, json);
   }
 
   @override
@@ -306,10 +303,7 @@ class SKProductDiscountPaymentModeConverter
     if (json == null) {
       return SKProductDiscountPaymentMode.payAsYouGo;
     }
-    return $enumDecode<SKProductDiscountPaymentMode, dynamic>(
-      _$SKProductDiscountPaymentModeEnumMap.cast<SKProductDiscountPaymentMode, dynamic>(),
-      json,
-    );
+    return $enumDecode(_$SKProductDiscountPaymentModeEnumMap, json);
   }
 
   @override
@@ -369,10 +363,7 @@ class SKProductDiscountTypeConverter implements JsonConverter<SKProductDiscountT
     if (json == null) {
       return SKProductDiscountType.introductory;
     }
-    return $enumDecode<SKProductDiscountType, dynamic>(
-      _$SKProductDiscountTypeEnumMap.cast<SKProductDiscountType, dynamic>(),
-      json,
-    );
+    return $enumDecode(_$SKProductDiscountTypeEnumMap, json);
   }
 
   @override
