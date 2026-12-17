@@ -26,24 +26,26 @@ void main() {
       expect(controller, isNull);
 
       int buildCount = 0;
+      final Widget child = Builder(
+        builder: (BuildContext context) {
+          buildCount += 1;
+          controller = example.lookupTabController(context);
+          return const SizedBox.shrink();
+        },
+      );
       Widget buildWithDefaultController(int length) {
         return MaterialApp(
-          home: DefaultTabController(
-            length: length,
-            child: Builder(
-              builder: (BuildContext context) {
-                buildCount += 1;
-                controller = example.lookupTabController(context);
-                return const SizedBox.shrink();
-              },
-            ),
-          ),
+          home: DefaultTabController(length: length, child: child),
         );
       }
 
       await tester.pumpWidget(buildWithDefaultController(2));
       expect(controller, isNotNull);
       expect(controller!.length, 2);
+      expect(buildCount, 1);
+
+      // Rebuilding with the same length should not notify the dependent child.
+      await tester.pumpWidget(buildWithDefaultController(2));
       expect(buildCount, 1);
 
       await tester.pumpWidget(buildWithDefaultController(4));
