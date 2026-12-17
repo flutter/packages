@@ -2634,6 +2634,7 @@ final class SecondaryEngineCheckTracker: @unchecked Sendable {
     let timeoutTask = Task {
       // Cancellation means the check finished in time, so don't report a timeout.
       do { try await Task.sleep(nanoseconds: timeoutNanoseconds) } catch { return }
+      guard !Task.isCancelled else { return }
       self.timeoutIfPending()
     }
     let outcome = await withCheckedContinuation { (cont: CheckedContinuation<Bool, Never>) in
