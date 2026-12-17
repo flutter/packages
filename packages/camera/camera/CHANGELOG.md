@@ -1,3 +1,7 @@
+## NEXT
+
+* Removes unnecessary Material imports.
+
 ## 0.12.2
 
 * Adds `CameraController.isZeroShutterLagSupported` and
