@@ -202,8 +202,6 @@ void main() {
   float smoothing = 1.0 / uScale.x;
   float mask = 1.0 - smoothstep(-smoothing, smoothing, dist);
 
-  // Single exit from main(): early returns next to texture samplers can break
-  // shader compilation on Windows (https://github.com/flutter/flutter/issues/190809).
   if (mask <= 0.0) {
     fragColor = vec4(0.0);
   } else {
