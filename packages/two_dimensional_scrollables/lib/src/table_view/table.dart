@@ -7,9 +7,9 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../common/span_state.dart';
 import 'table_cell.dart';
 import 'table_delegate.dart';
 import 'table_span.dart';
@@ -353,7 +353,7 @@ class TableView extends StatefulWidget {
   State<TableView> createState() => _TableViewState();
 }
 
-class _TableViewState extends State<TableView> {
+class _TableViewState extends State<TableView> with TickerProviderStateMixin {
   @override
   void didUpdateWidget(TableView oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -389,6 +389,7 @@ class _TableViewState extends State<TableView> {
       clipBehavior: widget.clipBehavior,
       delegate: widget.delegate,
       alignment: widget.alignment,
+      vsync: this,
     );
   }
 }
@@ -406,12 +407,15 @@ class _TableView extends TwoDimensionalScrollView {
     super.keyboardDismissBehavior,
     super.clipBehavior,
     this.alignment = Alignment.topLeft,
+    this.vsync,
   });
 
   /// The alignment of the table within the viewport when there is extra space.
   ///
   /// Defaults to [Alignment.topLeft].
   final AlignmentGeometry alignment;
+
+  final TickerProvider? vsync;
 
   @override
   TableViewport buildViewport(
@@ -429,6 +433,7 @@ class _TableView extends TwoDimensionalScrollView {
       scrollCacheExtent: scrollCacheExtent,
       clipBehavior: clipBehavior,
       alignment: alignment,
+      vsync: vsync,
     );
   }
 }
@@ -454,6 +459,7 @@ class TableViewport extends TwoDimensionalViewport {
     super.scrollCacheExtent,
     super.clipBehavior,
     this.alignment = Alignment.topLeft,
+    this.vsync,
   });
 
   /// The number of logical pixels before the leading edge and after the
@@ -486,6 +492,10 @@ class TableViewport extends TwoDimensionalViewport {
         (cacheExtent != null ? ScrollCacheExtent.pixels(cacheExtent) : null);
   }
 
+  /// The [TickerProvider] used to drive interactive [TableSpanDecoration]
+  /// state transition animations.
+  final TickerProvider? vsync;
+
   @override
   RenderTwoDimensionalViewport createRenderObject(BuildContext context) {
     return RenderTableViewport(
@@ -500,7 +510,8 @@ class TableViewport extends TwoDimensionalViewport {
       childManager: context as TwoDimensionalChildManager,
       alignment: alignment,
       textDirection: Directionality.maybeOf(context),
-    );
+      vsync: vsync ?? Scrollable.maybeOf(context),
+    ).._spanHost.tickerModeNotifier = TickerMode.getValuesNotifier(context);
   }
 
   @override
@@ -515,7 +526,9 @@ class TableViewport extends TwoDimensionalViewport {
       ..clipBehavior = clipBehavior
       ..delegate = delegate as TableCellDelegateMixin
       ..alignment = alignment
-      ..textDirection = Directionality.maybeOf(context);
+      ..textDirection = Directionality.maybeOf(context)
+      ..vsync = vsync ?? Scrollable.maybeOf(context)
+      .._spanHost.tickerModeNotifier = TickerMode.getValuesNotifier(context);
   }
 }
 
@@ -546,11 +559,35 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
     super.clipBehavior,
     this._alignment = Alignment.topLeft,
     this._textDirection,
+    TickerProvider? vsync,
   }) : super(
          scrollCacheExtent:
              scrollCacheExtent ??
              (cacheExtent != null ? ScrollCacheExtent.pixels(cacheExtent) : null),
-       );
+       ) {
+    _spanHost = SpanInteractionHost(onNeedsPaint: markNeedsPaint, vsync: vsync);
+  }
+
+  late final SpanInteractionHost _spanHost;
+
+  /// The [TickerProvider] used to drive interactive [TableSpanDecoration]
+  /// state transition animations.
+  TickerProvider? get vsync => _spanHost.vsync;
+  set vsync(TickerProvider? value) {
+    _spanHost.vsync = value;
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _spanHost.attach();
+  }
+
+  @override
+  void detach() {
+    _spanHost.detach();
+    super.detach();
+  }
 
   @override
   TableCellDelegateMixin get delegate => super.delegate as TableCellDelegateMixin;
@@ -810,15 +847,18 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
             return cell!.hitTest(result, position: transformed);
           },
         );
+        final int rowIndex = cellParentData.rowMergeStart ?? cellParentData.tableVicinity.row;
+        final int columnIndex =
+            cellParentData.columnMergeStart ?? cellParentData.tableVicinity.column;
         switch (mainAxis) {
           case Axis.vertical:
             // Row major order, rows go first.
-            result.add(HitTestEntry(_rowMetrics[cellParentData.tableVicinity.row]!));
-            result.add(HitTestEntry(_columnMetrics[cellParentData.tableVicinity.column]!));
+            result.add(HitTestEntry(_rowMetrics[rowIndex]!));
+            result.add(HitTestEntry(_columnMetrics[columnIndex]!));
           case Axis.horizontal:
             // Column major order, columns go first.
-            result.add(HitTestEntry(_columnMetrics[cellParentData.tableVicinity.column]!));
-            result.add(HitTestEntry(_rowMetrics[cellParentData.tableVicinity.row]!));
+            result.add(HitTestEntry(_columnMetrics[columnIndex]!));
+            result.add(HitTestEntry(_rowMetrics[rowIndex]!));
         }
         return true;
       }
@@ -993,7 +1033,7 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
         span?.dispose();
         break;
       }
-      span ??= _Span();
+      span ??= _Span(host: _spanHost);
       span.update(
         isPinned: isPinned,
         configuration: configuration,
@@ -1118,7 +1158,7 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
         span?.dispose();
         break;
       }
-      span ??= _Span();
+      span ??= _Span(host: _spanHost);
       span.update(
         isPinned: isPinned,
         configuration: configuration,
@@ -2019,11 +2059,12 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
     required Offset offset,
   }) {
     // Column decorations
-    final foregroundColumns = <Rect, TableSpanDecoration>{};
-    final backgroundColumns = <Rect, TableSpanDecoration>{};
+    final foregroundColumns = <Rect, ({TableSpanDecoration decoration, _Span span})>{};
+    final backgroundColumns = <Rect, ({TableSpanDecoration decoration, _Span span})>{};
 
     for (int column = leadingVicinity.column; column <= trailingVicinity.column; column++) {
-      TableSpan columnSpan = _columnMetrics[column]!.configuration;
+      _Span columnMetric = _columnMetrics[column]!;
+      TableSpan columnSpan = columnMetric.configuration;
       if (columnSpan.backgroundDecoration != null ||
           columnSpan.foregroundDecoration != null ||
           _mergedColumns.contains(column)) {
@@ -2124,14 +2165,18 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
           final int columnIndex =
               parentDataOf(cell.leading).columnMergeStart ??
               parentDataOf(cell.leading).tableVicinity.column;
-          columnSpan = _columnMetrics[columnIndex]!.configuration;
+          columnMetric = _columnMetrics[columnIndex]!;
+          columnSpan = columnMetric.configuration;
           if (columnSpan.backgroundDecoration != null) {
             final Rect rect = getColumnRect(
               leadingCell: cell.leading,
               trailingCell: cell.trailing,
               consumePadding: columnSpan.backgroundDecoration!.consumeSpanPadding,
             );
-            backgroundColumns[rect] = columnSpan.backgroundDecoration!;
+            backgroundColumns[rect] = (
+              decoration: columnSpan.backgroundDecoration!,
+              span: columnMetric,
+            );
           }
           if (columnSpan.foregroundDecoration != null) {
             final Rect rect = getColumnRect(
@@ -2139,17 +2184,21 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
               trailingCell: cell.trailing,
               consumePadding: columnSpan.foregroundDecoration!.consumeSpanPadding,
             );
-            foregroundColumns[rect] = columnSpan.foregroundDecoration!;
+            foregroundColumns[rect] = (
+              decoration: columnSpan.foregroundDecoration!,
+              span: columnMetric,
+            );
           }
         }
       }
     }
 
     // Row decorations
-    final foregroundRows = <Rect, TableSpanDecoration>{};
-    final backgroundRows = <Rect, TableSpanDecoration>{};
+    final foregroundRows = <Rect, ({TableSpanDecoration decoration, _Span span})>{};
+    final backgroundRows = <Rect, ({TableSpanDecoration decoration, _Span span})>{};
     for (int row = leadingVicinity.row; row <= trailingVicinity.row; row++) {
-      TableSpan rowSpan = _rowMetrics[row]!.configuration;
+      _Span rowMetric = _rowMetrics[row]!;
+      TableSpan rowSpan = rowMetric.configuration;
       if (rowSpan.backgroundDecoration != null ||
           rowSpan.foregroundDecoration != null ||
           _mergedRows.contains(row)) {
@@ -2254,14 +2303,15 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
           final int rowIndex =
               parentDataOf(cell.leading).rowMergeStart ??
               parentDataOf(cell.trailing).tableVicinity.row;
-          rowSpan = _rowMetrics[rowIndex]!.configuration;
+          rowMetric = _rowMetrics[rowIndex]!;
+          rowSpan = rowMetric.configuration;
           if (rowSpan.backgroundDecoration != null) {
             final Rect rect = getRowRect(
               leadingCell: cell.leading,
               trailingCell: cell.trailing,
               consumePadding: rowSpan.backgroundDecoration!.consumeSpanPadding,
             );
-            backgroundRows[rect] = rowSpan.backgroundDecoration!;
+            backgroundRows[rect] = (decoration: rowSpan.backgroundDecoration!, span: rowMetric);
           }
           if (rowSpan.foregroundDecoration != null) {
             final Rect rect = getRowRect(
@@ -2269,10 +2319,32 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
               trailingCell: cell.trailing,
               consumePadding: rowSpan.foregroundDecoration!.consumeSpanPadding,
             );
-            foregroundRows[rect] = rowSpan.foregroundDecoration!;
+            foregroundRows[rect] = (decoration: rowSpan.foregroundDecoration!, span: rowMetric);
           }
         }
       }
+    }
+
+    TableSpanDecorationPaintDetails createPaintDetails({
+      required Rect rect,
+      required AxisDirection axisDirection,
+      required AxisDirection crossAxisDirection,
+      required TableSpanDecoration decoration,
+      required _Span span,
+      required bool isForeground,
+    }) {
+      return TableSpanDecorationPaintDetails(
+        canvas: context.canvas,
+        rect: rect,
+        axisDirection: axisDirection,
+        crossAxisDirection: crossAxisDirection,
+        states: span.states,
+        previousStates: span.previousStatesFor(isForeground: isForeground),
+        stateAnimationProgress: span.stateAnimationProgressFor(
+          decoration,
+          isForeground: isForeground,
+        ),
+      );
     }
 
     // Get to painting.
@@ -2284,43 +2356,61 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
     switch (mainAxis) {
       // Default, row major order. Rows go first.
       case Axis.vertical:
-        backgroundRows.forEach((Rect rect, TableSpanDecoration decoration) {
-          final paintingDetails = TableSpanDecorationPaintDetails(
-            canvas: context.canvas,
-            rect: rect,
-            axisDirection: horizontalAxisDirection,
-            crossAxisDirection: verticalAxisDirection,
+        backgroundRows.forEach((Rect rect, ({TableSpanDecoration decoration, _Span span}) entry) {
+          entry.decoration.paint(
+            createPaintDetails(
+              rect: rect,
+              axisDirection: horizontalAxisDirection,
+              crossAxisDirection: verticalAxisDirection,
+              decoration: entry.decoration,
+              span: entry.span,
+              isForeground: false,
+            ),
           );
-          decoration.paint(paintingDetails);
         });
-        backgroundColumns.forEach((Rect rect, TableSpanDecoration decoration) {
-          final paintingDetails = TableSpanDecorationPaintDetails(
-            canvas: context.canvas,
-            rect: rect,
-            axisDirection: verticalAxisDirection,
-            crossAxisDirection: horizontalAxisDirection,
+        backgroundColumns.forEach((
+          Rect rect,
+          ({TableSpanDecoration decoration, _Span span}) entry,
+        ) {
+          entry.decoration.paint(
+            createPaintDetails(
+              rect: rect,
+              axisDirection: verticalAxisDirection,
+              crossAxisDirection: horizontalAxisDirection,
+              decoration: entry.decoration,
+              span: entry.span,
+              isForeground: false,
+            ),
           );
-          decoration.paint(paintingDetails);
         });
       // Column major order. Columns go first.
       case Axis.horizontal:
-        backgroundColumns.forEach((Rect rect, TableSpanDecoration decoration) {
-          final paintingDetails = TableSpanDecorationPaintDetails(
-            canvas: context.canvas,
-            rect: rect,
-            axisDirection: verticalAxisDirection,
-            crossAxisDirection: horizontalAxisDirection,
+        backgroundColumns.forEach((
+          Rect rect,
+          ({TableSpanDecoration decoration, _Span span}) entry,
+        ) {
+          entry.decoration.paint(
+            createPaintDetails(
+              rect: rect,
+              axisDirection: verticalAxisDirection,
+              crossAxisDirection: horizontalAxisDirection,
+              decoration: entry.decoration,
+              span: entry.span,
+              isForeground: false,
+            ),
           );
-          decoration.paint(paintingDetails);
         });
-        backgroundRows.forEach((Rect rect, TableSpanDecoration decoration) {
-          final paintingDetails = TableSpanDecorationPaintDetails(
-            canvas: context.canvas,
-            rect: rect,
-            axisDirection: horizontalAxisDirection,
-            crossAxisDirection: verticalAxisDirection,
+        backgroundRows.forEach((Rect rect, ({TableSpanDecoration decoration, _Span span}) entry) {
+          entry.decoration.paint(
+            createPaintDetails(
+              rect: rect,
+              axisDirection: horizontalAxisDirection,
+              crossAxisDirection: verticalAxisDirection,
+              decoration: entry.decoration,
+              span: entry.span,
+              isForeground: false,
+            ),
           );
-          decoration.paint(paintingDetails);
         });
     }
 
@@ -2351,43 +2441,61 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
     switch (mainAxis) {
       // Default, row major order. Rows go first.
       case Axis.vertical:
-        foregroundRows.forEach((Rect rect, TableSpanDecoration decoration) {
-          final paintingDetails = TableSpanDecorationPaintDetails(
-            canvas: context.canvas,
-            rect: rect,
-            axisDirection: horizontalAxisDirection,
-            crossAxisDirection: verticalAxisDirection,
+        foregroundRows.forEach((Rect rect, ({TableSpanDecoration decoration, _Span span}) entry) {
+          entry.decoration.paint(
+            createPaintDetails(
+              rect: rect,
+              axisDirection: horizontalAxisDirection,
+              crossAxisDirection: verticalAxisDirection,
+              decoration: entry.decoration,
+              span: entry.span,
+              isForeground: true,
+            ),
           );
-          decoration.paint(paintingDetails);
         });
-        foregroundColumns.forEach((Rect rect, TableSpanDecoration decoration) {
-          final paintingDetails = TableSpanDecorationPaintDetails(
-            canvas: context.canvas,
-            rect: rect,
-            axisDirection: verticalAxisDirection,
-            crossAxisDirection: horizontalAxisDirection,
+        foregroundColumns.forEach((
+          Rect rect,
+          ({TableSpanDecoration decoration, _Span span}) entry,
+        ) {
+          entry.decoration.paint(
+            createPaintDetails(
+              rect: rect,
+              axisDirection: verticalAxisDirection,
+              crossAxisDirection: horizontalAxisDirection,
+              decoration: entry.decoration,
+              span: entry.span,
+              isForeground: true,
+            ),
           );
-          decoration.paint(paintingDetails);
         });
       // Column major order. Columns go first.
       case Axis.horizontal:
-        foregroundColumns.forEach((Rect rect, TableSpanDecoration decoration) {
-          final paintingDetails = TableSpanDecorationPaintDetails(
-            canvas: context.canvas,
-            rect: rect,
-            axisDirection: verticalAxisDirection,
-            crossAxisDirection: horizontalAxisDirection,
+        foregroundColumns.forEach((
+          Rect rect,
+          ({TableSpanDecoration decoration, _Span span}) entry,
+        ) {
+          entry.decoration.paint(
+            createPaintDetails(
+              rect: rect,
+              axisDirection: verticalAxisDirection,
+              crossAxisDirection: horizontalAxisDirection,
+              decoration: entry.decoration,
+              span: entry.span,
+              isForeground: true,
+            ),
           );
-          decoration.paint(paintingDetails);
         });
-        foregroundRows.forEach((Rect rect, TableSpanDecoration decoration) {
-          final paintingDetails = TableSpanDecorationPaintDetails(
-            canvas: context.canvas,
-            rect: rect,
-            axisDirection: horizontalAxisDirection,
-            crossAxisDirection: verticalAxisDirection,
+        foregroundRows.forEach((Rect rect, ({TableSpanDecoration decoration, _Span span}) entry) {
+          entry.decoration.paint(
+            createPaintDetails(
+              rect: rect,
+              axisDirection: horizontalAxisDirection,
+              crossAxisDirection: verticalAxisDirection,
+              decoration: entry.decoration,
+              span: entry.span,
+              isForeground: true,
+            ),
           );
-          decoration.paint(paintingDetails);
         });
     }
   }
@@ -2405,114 +2513,31 @@ class RenderTableViewport extends RenderTwoDimensionalViewport {
     for (final _Span span in _columnMetrics.values) {
       span.dispose();
     }
+    _spanHost.dispose();
     super.dispose();
   }
 }
 
-class _Span with Diagnosticable implements HitTestTarget, MouseTrackerAnnotation {
-  double get leadingOffset => _leadingOffset;
-  late double _leadingOffset;
-
-  double get extent => _extent;
-  late double _extent;
-
-  TableSpan get configuration => _configuration!;
-  TableSpan? _configuration;
+class _Span extends SpanState<TableSpan> {
+  _Span({super.host});
 
   bool get isPinned => _isPinned;
-  late bool _isPinned;
+  bool _isPinned = false;
 
-  double get trailingOffset {
-    return leadingOffset + extent + configuration.padding.leading + configuration.padding.trailing;
-  }
-
-  // ---- Span Management ----
-
+  @override
   void update({
     required TableSpan configuration,
     required double leadingOffset,
     required double extent,
-    required bool isPinned,
+    bool isPinned = false,
   }) {
-    _leadingOffset = leadingOffset;
-    _extent = extent;
     _isPinned = isPinned;
-    if (configuration == _configuration) {
-      return;
-    }
-    _configuration = configuration;
-    // Only sync recognizers if they are in use already.
-    if (_recognizers != null) {
-      _syncRecognizers();
-    }
+    super.update(configuration: configuration, leadingOffset: leadingOffset, extent: extent);
   }
 
-  void dispose() {
-    _disposeRecognizers();
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(DiagnosticsProperty<bool>('isPinned', _isPinned));
   }
-
-  // ---- Recognizers management ----
-
-  Map<Type, GestureRecognizer>? _recognizers;
-
-  void _syncRecognizers() {
-    if (configuration.recognizerFactories.isEmpty) {
-      _disposeRecognizers();
-      return;
-    }
-    final newRecognizers = <Type, GestureRecognizer>{};
-    for (final Type type in configuration.recognizerFactories.keys) {
-      assert(!newRecognizers.containsKey(type));
-      newRecognizers[type] =
-          _recognizers?.remove(type) ?? configuration.recognizerFactories[type]!.constructor();
-      assert(
-        newRecognizers[type].runtimeType == type,
-        'GestureRecognizerFactory of type $type created a GestureRecognizer of '
-        'type ${newRecognizers[type].runtimeType}. The '
-        'GestureRecognizerFactory must be specialized with the type of the '
-        'class that it returns from its constructor method.',
-      );
-      configuration.recognizerFactories[type]!.initializer(newRecognizers[type]!);
-    }
-    _disposeRecognizers(); // only disposes the ones that where not re-used above.
-    _recognizers = newRecognizers;
-  }
-
-  void _disposeRecognizers() {
-    if (_recognizers != null) {
-      for (final GestureRecognizer recognizer in _recognizers!.values) {
-        recognizer.dispose();
-      }
-      _recognizers = null;
-    }
-  }
-
-  // ---- HitTestTarget ----
-
-  @override
-  void handleEvent(PointerEvent event, HitTestEntry entry) {
-    if (event is PointerDownEvent && configuration.recognizerFactories.isNotEmpty) {
-      if (_recognizers == null) {
-        _syncRecognizers();
-      }
-      assert(_recognizers != null);
-      for (final GestureRecognizer recognizer in _recognizers!.values) {
-        recognizer.addPointer(event);
-      }
-    }
-  }
-
-  // ---- MouseTrackerAnnotation ----
-
-  @override
-  MouseCursor get cursor => configuration.cursor;
-
-  @override
-  PointerEnterEventListener? get onEnter => configuration.onEnter;
-
-  @override
-  PointerExitEventListener? get onExit => configuration.onExit;
-
-  @override
-  bool get validForMouseTracker => true;
 }
