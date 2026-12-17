@@ -202,331 +202,333 @@ void main() {
   float smoothing = 1.0 / uScale.x;
   float mask = 1.0 - smoothstep(-smoothing, smoothing, dist);
 
+  // Single exit from main(): early returns next to texture samplers can break
+  // shader compilation on Windows (https://github.com/flutter/flutter/issues/190809).
   if (mask <= 0.0) {
     fragColor = vec4(0.0);
-    return;
-  }
+  } else {
 
-  // ---- STAGE 2: SURFACE NORMALS ----
-  // Since gradient is analytically derived from maximum positive divergence,
-  // we do not need to re-clamp and calculate vector magnitudes.
-  bool isEdge = maxQLen > kNormalThreshold;
-  vec2 surfaceNormal = isEdge ? (sign(p) * maxQ / maxQLen) : vec2(0.0);
+    // ---- STAGE 2: SURFACE NORMALS ----
+    // Since gradient is analytically derived from maximum positive divergence,
+    // we do not need to re-clamp and calculate vector magnitudes.
+    bool isEdge = maxQLen > kNormalThreshold;
+    vec2 surfaceNormal = isEdge ? (sign(p) * maxQ / maxQLen) : vec2(0.0);
 
-  // normalZ: the Z component of the 3D surface normal (view-facing component).
-  // normalZ → 0 at the rim (surface nearly perpendicular to view ray)
-  // normalZ → 1 at flat interior (surface facing camera directly)
-  // Used by VQ2 Fresnel at Stage 7.8. Must be computed from dot(n,n) — not
-  // collapsed to a binary int — because the SDF normal varies smoothly across
-  // the corner arc, producing a continuous grazing-angle ramp that drives the
-  // iOS 26 rim brightening effect. A binary snap would turn this into a hard
-  // step, eliminating the smooth Fresnel highlight on rounded corners.
-  float normalZ = sqrt(max(0.0, 1.0 - dot(surfaceNormal, surfaceNormal)));
+    // normalZ: the Z component of the 3D surface normal (view-facing component).
+    // normalZ → 0 at the rim (surface nearly perpendicular to view ray)
+    // normalZ → 1 at flat interior (surface facing camera directly)
+    // Used by VQ2 Fresnel at Stage 7.8. Must be computed from dot(n,n) — not
+    // collapsed to a binary int — because the SDF normal varies smoothly across
+    // the corner arc, producing a continuous grazing-angle ramp that drives the
+    // iOS 26 rim brightening effect. A binary snap would turn this into a hard
+    // step, eliminating the smooth Fresnel highlight on rounded corners.
+    float normalZ = sqrt(max(0.0, 1.0 - dot(surfaceNormal, surfaceNormal)));
 
-  // ---- STAGE 3: HAIRLINE MASK ----
-  float effectiveBorder = kBorderThickness + uIndicatorWeight * 0.2;
-  float effectiveSmoothing = smoothing * (1.0 + uIndicatorWeight * 0.2);
-  float borderMask = 1.0 - smoothstep(0.0, effectiveSmoothing, abs(dist) - effectiveBorder);
+    // ---- STAGE 3: HAIRLINE MASK ----
+    float effectiveBorder = kBorderThickness + uIndicatorWeight * 0.2;
+    float effectiveSmoothing = smoothing * (1.0 + uIndicatorWeight * 0.2);
+    float borderMask = 1.0 - smoothstep(0.0, effectiveSmoothing, abs(dist) - effectiveBorder);
 
-  // ---- STAGE 3.5: SYNTHETIC DENSITY PHYSICS ----
-  // Performance Optimization: When a parent container provides blur (Batch-Blur O(1) optimization),
-  // child buttons lose the visual "double-darkening" effect of nested BackdropFilters.
-  // This stage ANALYTICALLY SIMULATES that visual effect without the O(n) performance cost.
-  //
-  // Density Factor (uDensityFactor):
-  //   - Provided explicitly by AdaptiveGlass for elevated buttons
-  //   - 0.0 = normal button (standalone or no elevation)
-  //   - 1.0 = fully elevated button (inside glass container with shared blur)
-  //
-  // Four Coordinated Effects (mimic physics of nested blur):
-  //   1. Sharper specular (+20% sharpness) - Appears "harder" like denser material
-  //   2. Darker body (-30% ambient) - Simulates double-blur darkening
-  //   3. Higher opacity (+15% alpha) - More "solid" appearance
-  //   4. Brighter rim (+5% brightness) - Enhanced frost/edge definition
-  float densityFactor = uDensityFactor;
+    // ---- STAGE 3.5: SYNTHETIC DENSITY PHYSICS ----
+    // Performance Optimization: When a parent container provides blur (Batch-Blur O(1) optimization),
+    // child buttons lose the visual "double-darkening" effect of nested BackdropFilters.
+    // This stage ANALYTICALLY SIMULATES that visual effect without the O(n) performance cost.
+    //
+    // Density Factor (uDensityFactor):
+    //   - Provided explicitly by AdaptiveGlass for elevated buttons
+    //   - 0.0 = normal button (standalone or no elevation)
+    //   - 1.0 = fully elevated button (inside glass container with shared blur)
+    //
+    // Four Coordinated Effects (mimic physics of nested blur):
+    //   1. Sharper specular (+20% sharpness) - Appears "harder" like denser material
+    //   2. Darker body (-30% ambient) - Simulates double-blur darkening
+    //   3. Higher opacity (+15% alpha) - More "solid" appearance
+    //   4. Brighter rim (+5% brightness) - Enhanced frost/edge definition
+    float densityFactor = uDensityFactor;
 
-  // Density elevation physics: elevated surfaces have a slightly tighter highlight.
-  // Applied as a multiplier on the specular, NOT on the exponent — the exponent is
-  // now fixed per enum variant (zero-transcendental multiply chain below).
-  // Range: 1.0 (normal) → 1.2 (fully elevated), continuous.
-  float thicknessNorm = uThickness / kThicknessReference;
-  float densitySpecularBoost = (1.0 + (thicknessNorm - 1.0) * 0.15) * (1.0 + densityFactor * 0.2);
+    // Density elevation physics: elevated surfaces have a slightly tighter highlight.
+    // Applied as a multiplier on the specular, NOT on the exponent — the exponent is
+    // now fixed per enum variant (zero-transcendental multiply chain below).
+    // Range: 1.0 (normal) → 1.2 (fully elevated), continuous.
+    float thicknessNorm = uThickness / kThicknessReference;
+    float densitySpecularBoost = (1.0 + (thicknessNorm - 1.0) * 0.15) * (1.0 + densityFactor * 0.2);
 
-  // Decode specular level. Flutter's FragmentShader API only supports setFloat,
-  // so the Dart side passes 0.0/1.0/2.0 and we round() to get an exact int.
-  // The GPU compiler sees literal-constant exponents per branch and fully unrolls.
-  int specLevel = int(round(uSpecularSharpnessF));
+    // Decode specular level. Flutter's FragmentShader API only supports setFloat,
+    // so the Dart side passes 0.0/1.0/2.0 and we round() to get an exact int.
+    // The GPU compiler sees literal-constant exponents per branch and fully unrolls.
+    int specLevel = int(round(uSpecularSharpnessF));
 
-  // ---- STAGE 4: DETERMINISTIC LIGHTING (zero-transcendental specular) ----
-  // PP2 optimisation: The old code was:
-  //   pow(lightCatch, kSpecularPowerPrimary * specularSharpness)
-  // pow(x, uniform) compiles on Metal/Vulkan as exp(n·log(x)) — two transcendental
-  // ops per fragment. On Apple Metal, ARM Mali, and Qualcomm Adreno this is 4–8×
-  // slower than a multiply. kSpecularPowerPrimary * specularSharpness ranged 14–20.
-  //
-  // Fix: uSpecularSharpness is an integer uniform (0/1/2). Each branch uses a
-  // GLSL literal-constant exponent the GPU compiler sees at compilation time and
-  // fully unrolls into a pure multiply chain — zero transcendentals.
-  //
-  // Wave coherency bonus: all fragments in a glass surface share the same value.
-  // The driver eliminates dead branches for the entire draw call. In practice:
-  // one branch executes, the rest are compiled away — zero warp divergence.
-  //
-  // Exponents chosen as powers-of-2 for minimum multiply count:
-  //   n=8  → 3 multiplies  (soft:   x² → x⁴ → x⁸)
-  //   n=16 → 4 multiplies  (medium: x² → x⁴ → x⁸ → x¹⁶, iOS 26 default)
-  //   n=32 → 5 multiplies  (sharp:  x² → x⁴ → x⁸ → x¹⁶ → x³²)
+    // ---- STAGE 4: DETERMINISTIC LIGHTING (zero-transcendental specular) ----
+    // PP2 optimisation: The old code was:
+    //   pow(lightCatch, kSpecularPowerPrimary * specularSharpness)
+    // pow(x, uniform) compiles on Metal/Vulkan as exp(n·log(x)) — two transcendental
+    // ops per fragment. On Apple Metal, ARM Mali, and Qualcomm Adreno this is 4–8×
+    // slower than a multiply. kSpecularPowerPrimary * specularSharpness ranged 14–20.
+    //
+    // Fix: uSpecularSharpness is an integer uniform (0/1/2). Each branch uses a
+    // GLSL literal-constant exponent the GPU compiler sees at compilation time and
+    // fully unrolls into a pure multiply chain — zero transcendentals.
+    //
+    // Wave coherency bonus: all fragments in a glass surface share the same value.
+    // The driver eliminates dead branches for the entire draw call. In practice:
+    // one branch executes, the rest are compiled away — zero warp divergence.
+    //
+    // Exponents chosen as powers-of-2 for minimum multiply count:
+    //   n=8  → 3 multiplies  (soft:   x² → x⁴ → x⁸)
+    //   n=16 → 4 multiplies  (medium: x² → x⁴ → x⁸ → x¹⁶, iOS 26 default)
+    //   n=32 → 5 multiplies  (sharp:  x² → x⁴ → x⁸ → x¹⁶ → x³²)
   
-  // VQ1: Anisotropic specular
-  // Mathematical shortcut: surfaceNormal is strictly length 1.0 (if isEdge)
-  // or 0.0. We avoid length(), division, and normalize() entirely.
-  // length(surfaceNormal + tangent*0.2) = sqrt(1.0 + 0.04) = 1.0198039
-  // 1.0 / 1.0198039 = 0.9805806
-  vec2 anisoN = isEdge 
-      ? (surfaceNormal + vec2(-surfaceNormal.y, surfaceNormal.x) * 0.2) * 0.9805806
-      : vec2(0.0);
+    // VQ1: Anisotropic specular
+    // Mathematical shortcut: surfaceNormal is strictly length 1.0 (if isEdge)
+    // or 0.0. We avoid length(), division, and normalize() entirely.
+    // length(surfaceNormal + tangent*0.2) = sqrt(1.0 + 0.04) = 1.0198039
+    // 1.0 / 1.0198039 = 0.9805806
+    vec2 anisoN = isEdge 
+        ? (surfaceNormal + vec2(-surfaceNormal.y, surfaceNormal.x) * 0.2) * 0.9805806
+        : vec2(0.0);
 
-  float lightCatch = max(dot(anisoN, uLightDirection), 0.0);
-  float kickCatch  = max(dot(anisoN, -uLightDirection), 0.0);
+    float lightCatch = max(dot(anisoN, uLightDirection), 0.0);
+    float kickCatch  = max(dot(anisoN, -uLightDirection), 0.0);
 
-  float keySpecular;
-  float kickSpecular;
-  if (specLevel == 0) {
-    // soft: n=8 — 3 multiplies
-    float lc2 = lightCatch * lightCatch;
-    float lc4 = lc2 * lc2;
-    keySpecular = lc4 * lc4;
-    float kc2 = kickCatch * kickCatch;
-    float kc4 = kc2 * kc2;
-    kickSpecular = kc4 * kc4;
-  } else if (specLevel == 1) {
-    // medium: n=16 — 4 multiplies (iOS 26 default)
-    float lc2 = lightCatch * lightCatch;
-    float lc4 = lc2 * lc2;
-    float lc8 = lc4 * lc4;
-    keySpecular = lc8 * lc8;
-    float kc2 = kickCatch * kickCatch;
-    float kc4 = kc2 * kc2;
-    float kc8 = kc4 * kc4;
-    kickSpecular = kc8 * kc8;
-  } else {
-    // sharp: n=32 — 5 multiplies
-    float lc2 = lightCatch * lightCatch;
-    float lc4 = lc2 * lc2;
-    float lc8 = lc4 * lc4;
-    float lc16 = lc8 * lc8;
-    keySpecular = lc16 * lc16;
-    float kc2 = kickCatch * kickCatch;
-    float kc4 = kc2 * kc2;
-    float kc8 = kc4 * kc4;
-    float kc16 = kc8 * kc8;
-    kickSpecular = kc16 * kc16;
-  }
-  keySpecular  *= uLightIntensity * densitySpecularBoost;
-  kickSpecular *= uLightIntensity * kKickIntensity * densitySpecularBoost;
-  // ---- STAGE 5: GLASS ALPHA ----
-  // glassColor.a IS the opacity. 
-  float glassAlpha = clamp(uGlassColor.a, 0.0, 1.0);
-
-  // ---- STAGE 6: RIM & BEVEL LAYER ----
-  float thicknessOffset = (uThickness - kThicknessReference) / kThicknessReference;
-  float totalSpecular = keySpecular + kickSpecular;
-  float rimBaseWithIntensity = max(kMinRimVisibility, kRimBaseOpacity * uLightIntensity * kRimIntensityScale);
-  float rimBrightness = rimBaseWithIntensity + thicknessOffset * 0.10 + (densityFactor * 0.05);
-  vec3 rimColorBase = vec3(1.0) * (rimBrightness + totalSpecular * kRimSpecularMix);
-
-  // Directional light influence for a subtle lit-side bonus.
-  float normalDotLight = max(0.0, dot(surfaceNormal, uLightDirection));
-  float normalDotOpposite = max(0.0, dot(surfaceNormal, -uLightDirection));
-  float directionalInfluence = normalDotLight + normalDotOpposite * 0.8;
-  directionalInfluence *= directionalInfluence; // squared for tighter highlight
-
-  // Constant base rim (structural edge) + small directional bonus.
-  // iOS 26 uses near-invisible rims in light mode — the glass edge is
-  // defined by subtle refraction and shadow, not by an opaque border.
-  //
-  // smoothstep(0.3, 0.5, luma) creates a sharp binary-like transition:
-  //   dark  (luma=0.15) → smoothstep=0.0 → rimFade=1.0  (FULL rim, untouched)
-  //   light (luma=0.85) → smoothstep=1.0 → rimFade=0.08 (near-invisible rim)
-  // Dark mode is completely unaffected.
-  float rimFade = 1.0 - smoothstep(0.3, 0.5, uBackdropLuma) * 0.92;
-  float rimAlphaBase = kRimAlphaBase * rimFade + 0.15 * directionalInfluence * uLightIntensity;
-  rimAlphaBase *= uRefractiveIndex;
-  rimAlphaBase += totalSpecular * kRimAlphaSpecular * rimFade;
-  rimAlphaBase *= (1.0 + thicknessOffset * kThicknessRimBoost) * (1.0 + densityFactor * 0.1);
-  rimAlphaBase *= borderMask;
-  rimAlphaBase = clamp(rimAlphaBase, 0.0, 1.0);
-
-  // ---- STAGE 7: EXTRAS (fresnel) ----
-  // uFresnelStrength (slot 33) scales the grazing-angle rim. Default 1.0 = calibrated
-  // iOS 26 baseline. 0.0 removes the rim highlight entirely.
-  float adaptiveStrength = mix(1.2, 0.8, uBackdropLuma);
-  float fresnel = (1.0 - normalZ) * borderMask * 0.10 * adaptiveStrength * uFresnelStrength;
-
-  // ---- STAGE 8: FINAL COMPOSITE ----
-  float vertCoord = localLogical.y / max(uSize.y, 1.0);
-
-  // PATH-SPECIFIC frosted-glass material weight.
-  // PATH A (BG texture): background ALREADY provides visual presence. Adding white frost
-  //   neutralises the warm background colours that show through the glass (wrong look).
-  //   Premium shows blurred warm background through glass — so frost = 0 in PATH A.
-  // PATH B (no texture): need modest opacity so glass body is visible over the blur layer.
-  //   20% white lift is enough to be distinct without looking frosty.
-  // Hoist edgeInfluence to outer scope — used for refraction (PATH A) and
-  // meniscus rim darkening (all paths). Must be declared before PATH A/B split.
-  float distFromEdge = abs(dist);
-  const float edgeZone = 10.0;
-  float edgeInfluence = smoothstep(edgeZone, 0.0, distFromEdge);
-  edgeInfluence *= edgeInfluence; // quadratic falloff for natural lens curve
-
-  if (uBackgroundSize.x > 1.0) {
-    // PATH A: BG Sample ON
-    // We have the background. We composite glass over it manually.
-    // Output: fully opaque (mask) — Flutter must NOT re-composite the bg on top.
-    vec2 posInBg = uBackgroundOrigin + localLogical;
-    vec2 uv = posInBg / uBackgroundSize;
-
-    // Safety valve: first do a fast baseline sample to check if the texture is valid.
-    // If the texture is near-black, the GPU hasn't flushed yet.
-    vec3 testRgb = texture(uBackground, uv).rgb;
-    float testLuma = dot(testRgb, LUMA_WEIGHTS);
-
-    if (testLuma < 0.02) {
-      // Treat as PATH B — premultiplied transparent output.
-      float isLightFallback = step(0.5, uBackdropLuma);
-      float frost2 = 0.08 + densityFactor * 0.05 + isLightFallback * 0.04;
-      float pmA2 = max(glassAlpha, frost2);
-      vec3 frostRgb2 = vec3(isLightFallback);
-      vec3 baseRgb2 = mix(frostRgb2, uGlassColor.rgb, min(glassAlpha / (frost2 + 0.01), 1.0));
-      vec3 pmRgb2 = baseRgb2 * pmA2;
-      
-      // Min 3% ambient darkening + bottom volumetric gradient shadow
-      float bottomDarken = vertCoord * 0.04;
-      float ambientDarken2 = clamp((uAmbientStrength * 0.25 + 0.03) * (1.0 + densityFactor * 0.5) + bottomDarken, 0.0, 0.8);
-      ambientDarken2 *= mix(1.0, 0.2, isLightFallback); // Reduce grey shadow in light mode
-      pmA2 = pmA2 + ambientDarken2 * (1.0 - pmA2);
-      
-      float outA2 = rimAlphaBase + pmA2 * (1.0 - rimAlphaBase);
-      vec3 outRgb2 = rimColorBase * rimAlphaBase + pmRgb2 * (1.0 - rimAlphaBase);
-      pmRgb2 = outRgb2 + vec3(0.05) * uIndicatorWeight + vec3(fresnel);
-      // Meniscus rim darkening (PATH A fallback — no valid texture)
-      pmRgb2 *= meniscusAbsorption(distFromEdge, edgeZone, surfaceNormal, uLightDirection, uEdgeAbsorption);
-      fragColor = vec4(clamp(pmRgb2, 0.0, 1.0) * mask, outA2 * mask);
+    float keySpecular;
+    float kickSpecular;
+    if (specLevel == 0) {
+      // soft: n=8 — 3 multiplies
+      float lc2 = lightCatch * lightCatch;
+      float lc4 = lc2 * lc2;
+      keySpecular = lc4 * lc4;
+      float kc2 = kickCatch * kickCatch;
+      float kc4 = kc2 * kc2;
+      kickSpecular = kc4 * kc4;
+    } else if (specLevel == 1) {
+      // medium: n=16 — 4 multiplies (iOS 26 default)
+      float lc2 = lightCatch * lightCatch;
+      float lc4 = lc2 * lc2;
+      float lc8 = lc4 * lc4;
+      keySpecular = lc8 * lc8;
+      float kc2 = kickCatch * kickCatch;
+      float kc4 = kc2 * kc2;
+      float kc8 = kc4 * kc4;
+      kickSpecular = kc8 * kc8;
     } else {
-      // Normal PATH A — background texture is valid.
-      //
-      // Edge-zone refraction uses the edgeInfluence already computed above.
-      vec2 edgeOffset = surfaceNormal * edgeInfluence * uThickness * 0.5;
-      vec2 refractedUV = uv + edgeOffset / uBackgroundSize;
-
-      vec3 bgRgb;
-      if (uChromaticAberration < 0.001) {
-        // No chromatic aberration — single bilinear fetch.
-        bgRgb = texture(uBackground, refractedUV).rgb;
-      } else {
-        // [3] EDGE-CONCENTRATED CHROMATIC ABERRATION
-        // RGB channels split along the surface normal, weighted by edgeInfluence
-        // so dispersion is concentrated at the SDF boundary (the curved glass rim)
-        // and zero in the flat interior — matching the prismatic fringe visible on
-        // real glass edges and iOS 26 pills.
-        float abScale = uChromaticAberration * edgeInfluence * 0.006;
-        vec2 abShift = surfaceNormal * abScale;
-        float bgR = texture(uBackground, refractedUV + abShift).r;
-        float bgG = texture(uBackground, refractedUV).g;
-        float bgB = texture(uBackground, refractedUV - abShift).b;
-        bgRgb = vec3(bgR, bgG, bgB);
-      }
-      float bgLuminance = dot(bgRgb, LUMA_WEIGHTS);
-
-      // Apply saturation to the background to match Premium's depth.
-      vec3 saturatedBg = mix(vec3(bgLuminance), bgRgb, uSaturation);
-
-      // Min 8% ambient darkening + bottom volumetric gradient shadow
-      float bottomDarken = vertCoord * 0.04;
-      float ambientDarken = clamp((uAmbientStrength * 0.25 + 0.08) * (1.0 + densityFactor * 0.5) + bottomDarken, 0.0, 0.8);
-      vec3 darkenedBg = saturatedBg * (1.0 - ambientDarken);
-
-      // PATH A body: use luminosity-preserving glass tint (applyGlassColorLW) in adaptive mode.
-      // In clear mode (uBodyMode > 0.5, iOS 26 Glass.clear), bypass luminosity normalization
-      // and directly alpha composite the glass color over the background.
-      vec3 bodyColor;
-      if (uBodyMode > 0.5) {
-        bodyColor = mix(saturatedBg, uGlassColor.rgb, uGlassColor.a);
-      } else {
-        bodyColor = applyGlassColorLW(darkenedBg, uGlassColor);
-      }
-
-      // Adaptive rim color: brighten the background at the edge (Premium's getHighlightColor).
-      vec3 adaptiveRimColor = mix(bgRgb, vec3(1.0), 0.7);
-
-      vec3 finalColor = bodyColor * (1.0 - rimAlphaBase) + adaptiveRimColor * rimAlphaBase;
-      finalColor += vec3(0.05) * uIndicatorWeight;
-
-      // Unified interactive glow: active state feedback on standard interactive widgets
-      float glowMask = step(0.01, uGlowIntensity);
-      finalColor += vec3(uGlowIntensity * 0.3 * glowMask);
-
-      finalColor = clamp(finalColor + vec3(fresnel), 0.0, 1.0);
-
-      // [1] Hemisphere lens profile + [2] light-modulated absorption (PATH A normal)
-      finalColor *= meniscusAbsorption(distFromEdge, edgeZone, surfaceNormal, uLightDirection, uEdgeAbsorption);
-
-      fragColor = vec4(finalColor * mask, mask);
+      // sharp: n=32 — 5 multiplies
+      float lc2 = lightCatch * lightCatch;
+      float lc4 = lc2 * lc2;
+      float lc8 = lc4 * lc4;
+      float lc16 = lc8 * lc8;
+      keySpecular = lc16 * lc16;
+      float kc2 = kickCatch * kickCatch;
+      float kc4 = kc2 * kc2;
+      float kc8 = kc4 * kc4;
+      float kc16 = kc8 * kc8;
+      kickSpecular = kc16 * kc16;
     }
+    keySpecular  *= uLightIntensity * densitySpecularBoost;
+    kickSpecular *= uLightIntensity * kKickIntensity * densitySpecularBoost;
+    // ---- STAGE 5: GLASS ALPHA ----
+    // glassColor.a IS the opacity. 
+    float glassAlpha = clamp(uGlassColor.a, 0.0, 1.0);
 
-  } else {
-    // PATH B: All Standard widgets use this path.
-    // Flutter SrcOver composites us over the BackdropFilter(blur+saturation) background.
-    float isLight = step(0.5, uBackdropLuma);
-    float isClear = step(0.5, uBodyMode);
+    // ---- STAGE 6: RIM & BEVEL LAYER ----
+    float thicknessOffset = (uThickness - kThicknessReference) / kThicknessReference;
+    float totalSpecular = keySpecular + kickSpecular;
+    float rimBaseWithIntensity = max(kMinRimVisibility, kRimBaseOpacity * uLightIntensity * kRimIntensityScale);
+    float rimBrightness = rimBaseWithIntensity + thicknessOffset * 0.10 + (densityFactor * 0.05);
+    vec3 rimColorBase = vec3(1.0) * (rimBrightness + totalSpecular * kRimSpecularMix);
+
+    // Directional light influence for a subtle lit-side bonus.
+    float normalDotLight = max(0.0, dot(surfaceNormal, uLightDirection));
+    float normalDotOpposite = max(0.0, dot(surfaceNormal, -uLightDirection));
+    float directionalInfluence = normalDotLight + normalDotOpposite * 0.8;
+    directionalInfluence *= directionalInfluence; // squared for tighter highlight
+
+    // Constant base rim (structural edge) + small directional bonus.
+    // iOS 26 uses near-invisible rims in light mode — the glass edge is
+    // defined by subtle refraction and shadow, not by an opaque border.
+    //
+    // smoothstep(0.3, 0.5, luma) creates a sharp binary-like transition:
+    //   dark  (luma=0.15) → smoothstep=0.0 → rimFade=1.0  (FULL rim, untouched)
+    //   light (luma=0.85) → smoothstep=1.0 → rimFade=0.08 (near-invisible rim)
+    // Dark mode is completely unaffected.
+    float rimFade = 1.0 - smoothstep(0.3, 0.5, uBackdropLuma) * 0.92;
+    float rimAlphaBase = kRimAlphaBase * rimFade + 0.15 * directionalInfluence * uLightIntensity;
+    rimAlphaBase *= uRefractiveIndex;
+    rimAlphaBase += totalSpecular * kRimAlphaSpecular * rimFade;
+    rimAlphaBase *= (1.0 + thicknessOffset * kThicknessRimBoost) * (1.0 + densityFactor * 0.1);
+    rimAlphaBase *= borderMask;
+    rimAlphaBase = clamp(rimAlphaBase, 0.0, 1.0);
+
+    // ---- STAGE 7: EXTRAS (fresnel) ----
+    // uFresnelStrength (slot 33) scales the grazing-angle rim. Default 1.0 = calibrated
+    // iOS 26 baseline. 0.0 removes the rim highlight entirely.
+    float adaptiveStrength = mix(1.2, 0.8, uBackdropLuma);
+    float fresnel = (1.0 - normalZ) * borderMask * 0.10 * adaptiveStrength * uFresnelStrength;
+
+    // ---- STAGE 8: FINAL COMPOSITE ----
+    float vertCoord = localLogical.y / max(uSize.y, 1.0);
+
+    // PATH-SPECIFIC frosted-glass material weight.
+    // PATH A (BG texture): background ALREADY provides visual presence. Adding white frost
+    //   neutralises the warm background colours that show through the glass (wrong look).
+    //   Premium shows blurred warm background through glass — so frost = 0 in PATH A.
+    // PATH B (no texture): need modest opacity so glass body is visible over the blur layer.
+    //   20% white lift is enough to be distinct without looking frosty.
+    // Hoist edgeInfluence to outer scope — used for refraction (PATH A) and
+    // meniscus rim darkening (all paths). Must be declared before PATH A/B split.
+    float distFromEdge = abs(dist);
+    const float edgeZone = 10.0;
+    float edgeInfluence = smoothstep(edgeZone, 0.0, distFromEdge);
+    edgeInfluence *= edgeInfluence; // quadratic falloff for natural lens curve
+
+    if (uBackgroundSize.x > 1.0) {
+      // PATH A: BG Sample ON
+      // We have the background. We composite glass over it manually.
+      // Output: fully opaque (mask) — Flutter must NOT re-composite the bg on top.
+      vec2 posInBg = uBackgroundOrigin + localLogical;
+      vec2 uv = posInBg / uBackgroundSize;
+
+      // Safety valve: first do a fast baseline sample to check if the texture is valid.
+      // If the texture is near-black, the GPU hasn't flushed yet.
+      vec3 testRgb = texture(uBackground, uv).rgb;
+      float testLuma = dot(testRgb, LUMA_WEIGHTS);
+
+      if (testLuma < 0.02) {
+        // Treat as PATH B — premultiplied transparent output.
+        float isLightFallback = step(0.5, uBackdropLuma);
+        float frost2 = 0.08 + densityFactor * 0.05 + isLightFallback * 0.04;
+        float pmA2 = max(glassAlpha, frost2);
+        vec3 frostRgb2 = vec3(isLightFallback);
+        vec3 baseRgb2 = mix(frostRgb2, uGlassColor.rgb, min(glassAlpha / (frost2 + 0.01), 1.0));
+        vec3 pmRgb2 = baseRgb2 * pmA2;
+      
+        // Min 3% ambient darkening + bottom volumetric gradient shadow
+        float bottomDarken = vertCoord * 0.04;
+        float ambientDarken2 = clamp((uAmbientStrength * 0.25 + 0.03) * (1.0 + densityFactor * 0.5) + bottomDarken, 0.0, 0.8);
+        ambientDarken2 *= mix(1.0, 0.2, isLightFallback); // Reduce grey shadow in light mode
+        pmA2 = pmA2 + ambientDarken2 * (1.0 - pmA2);
+      
+        float outA2 = rimAlphaBase + pmA2 * (1.0 - rimAlphaBase);
+        vec3 outRgb2 = rimColorBase * rimAlphaBase + pmRgb2 * (1.0 - rimAlphaBase);
+        pmRgb2 = outRgb2 + vec3(0.05) * uIndicatorWeight + vec3(fresnel);
+        // Meniscus rim darkening (PATH A fallback — no valid texture)
+        pmRgb2 *= meniscusAbsorption(distFromEdge, edgeZone, surfaceNormal, uLightDirection, uEdgeAbsorption);
+        fragColor = vec4(clamp(pmRgb2, 0.0, 1.0) * mask, outA2 * mask);
+      } else {
+        // Normal PATH A — background texture is valid.
+        //
+        // Edge-zone refraction uses the edgeInfluence already computed above.
+        vec2 edgeOffset = surfaceNormal * edgeInfluence * uThickness * 0.5;
+        vec2 refractedUV = uv + edgeOffset / uBackgroundSize;
+
+        vec3 bgRgb;
+        if (uChromaticAberration < 0.001) {
+          // No chromatic aberration — single bilinear fetch.
+          bgRgb = texture(uBackground, refractedUV).rgb;
+        } else {
+          // [3] EDGE-CONCENTRATED CHROMATIC ABERRATION
+          // RGB channels split along the surface normal, weighted by edgeInfluence
+          // so dispersion is concentrated at the SDF boundary (the curved glass rim)
+          // and zero in the flat interior — matching the prismatic fringe visible on
+          // real glass edges and iOS 26 pills.
+          float abScale = uChromaticAberration * edgeInfluence * 0.006;
+          vec2 abShift = surfaceNormal * abScale;
+          float bgR = texture(uBackground, refractedUV + abShift).r;
+          float bgG = texture(uBackground, refractedUV).g;
+          float bgB = texture(uBackground, refractedUV - abShift).b;
+          bgRgb = vec3(bgR, bgG, bgB);
+        }
+        float bgLuminance = dot(bgRgb, LUMA_WEIGHTS);
+
+        // Apply saturation to the background to match Premium's depth.
+        vec3 saturatedBg = mix(vec3(bgLuminance), bgRgb, uSaturation);
+
+        // Min 8% ambient darkening + bottom volumetric gradient shadow
+        float bottomDarken = vertCoord * 0.04;
+        float ambientDarken = clamp((uAmbientStrength * 0.25 + 0.08) * (1.0 + densityFactor * 0.5) + bottomDarken, 0.0, 0.8);
+        vec3 darkenedBg = saturatedBg * (1.0 - ambientDarken);
+
+        // PATH A body: use luminosity-preserving glass tint (applyGlassColorLW) in adaptive mode.
+        // In clear mode (uBodyMode > 0.5, iOS 26 Glass.clear), bypass luminosity normalization
+        // and directly alpha composite the glass color over the background.
+        vec3 bodyColor;
+        if (uBodyMode > 0.5) {
+          bodyColor = mix(saturatedBg, uGlassColor.rgb, uGlassColor.a);
+        } else {
+          bodyColor = applyGlassColorLW(darkenedBg, uGlassColor);
+        }
+
+        // Adaptive rim color: brighten the background at the edge (Premium's getHighlightColor).
+        vec3 adaptiveRimColor = mix(bgRgb, vec3(1.0), 0.7);
+
+        vec3 finalColor = bodyColor * (1.0 - rimAlphaBase) + adaptiveRimColor * rimAlphaBase;
+        finalColor += vec3(0.05) * uIndicatorWeight;
+
+        // Unified interactive glow: active state feedback on standard interactive widgets
+        float glowMask = step(0.01, uGlowIntensity);
+        finalColor += vec3(uGlowIntensity * 0.3 * glowMask);
+
+        finalColor = clamp(finalColor + vec3(fresnel), 0.0, 1.0);
+
+        // [1] Hemisphere lens profile + [2] light-modulated absorption (PATH A normal)
+        finalColor *= meniscusAbsorption(distFromEdge, edgeZone, surfaceNormal, uLightDirection, uEdgeAbsorption);
+
+        fragColor = vec4(finalColor * mask, mask);
+      }
+
+    } else {
+      // PATH B: All Standard widgets use this path.
+      // Flutter SrcOver composites us over the BackdropFilter(blur+saturation) background.
+      float isLight = step(0.5, uBackdropLuma);
+      float isClear = step(0.5, uBodyMode);
     
-    // 8% frost floor ensures minimum material visibility in adaptive mode.
-    // In clear mode, simulated frost floor is zeroed out for exact color reproduction.
-    float simulatedFrost = mix(0.08 + densityFactor * 0.05 + isLight * 0.04, 0.0, isClear);
-    float pmA = mix(max(glassAlpha, simulatedFrost), glassAlpha, isClear);
+      // 8% frost floor ensures minimum material visibility in adaptive mode.
+      // In clear mode, simulated frost floor is zeroed out for exact color reproduction.
+      float simulatedFrost = mix(0.08 + densityFactor * 0.05 + isLight * 0.04, 0.0, isClear);
+      float pmA = mix(max(glassAlpha, simulatedFrost), glassAlpha, isClear);
     
-    // In light mode, transparent glass becomes white frost. In dark mode, it remains black (ambient darken).
-    vec3 frostRgb = vec3(isLight);
-    vec3 adaptiveBaseRgb = mix(frostRgb, uGlassColor.rgb, min(glassAlpha / (simulatedFrost + 0.01), 1.0));
-    vec3 baseRgb = mix(adaptiveBaseRgb, uGlassColor.rgb, isClear);
-    vec3 pmRgb = baseRgb * pmA;
+      // In light mode, transparent glass becomes white frost. In dark mode, it remains black (ambient darken).
+      vec3 frostRgb = vec3(isLight);
+      vec3 adaptiveBaseRgb = mix(frostRgb, uGlassColor.rgb, min(glassAlpha / (simulatedFrost + 0.01), 1.0));
+      vec3 baseRgb = mix(adaptiveBaseRgb, uGlassColor.rgb, isClear);
+      vec3 pmRgb = baseRgb * pmA;
 
-    // Min 3% ambient darkening + bottom volumetric gradient shadow (adaptive mode only):
-    float bottomDarken = vertCoord * 0.04;
-    float ambientDarken = clamp((uAmbientStrength * 0.25 + 0.03) * (1.0 + densityFactor * 0.5) + bottomDarken, 0.0, 0.8);
-    // Reduce ambient darken in light mode to prevent greyness; zero out in clear mode
-    ambientDarken *= mix(1.0, 0.2, isLight);
-    ambientDarken *= (1.0 - isClear);
+      // Min 3% ambient darkening + bottom volumetric gradient shadow (adaptive mode only):
+      float bottomDarken = vertCoord * 0.04;
+      float ambientDarken = clamp((uAmbientStrength * 0.25 + 0.03) * (1.0 + densityFactor * 0.5) + bottomDarken, 0.0, 0.8);
+      // Reduce ambient darken in light mode to prevent greyness; zero out in clear mode
+      ambientDarken *= mix(1.0, 0.2, isLight);
+      ambientDarken *= (1.0 - isClear);
     
-    pmA = pmA + ambientDarken * (1.0 - pmA);
+      pmA = pmA + ambientDarken * (1.0 - pmA);
 
-    // Rim color: full white in dark mode, no dimming needed in light mode
-    // because rimAlphaBase is already near-zero via rimFade.
-    vec3 pathBRimColor = rimColorBase;
+      // Rim color: full white in dark mode, no dimming needed in light mode
+      // because rimAlphaBase is already near-zero via rimFade.
+      vec3 pathBRimColor = rimColorBase;
 
-    // Minimum border floor: only active in dark mode (rimFade=1.0).
-    // In light mode rimFade≈0.08, so this floor is effectively zero.
-    float minRimAlpha = borderMask * 0.06 * rimFade;
-    float effectiveRimAlpha = max(rimAlphaBase, minRimAlpha);
+      // Minimum border floor: only active in dark mode (rimFade=1.0).
+      // In light mode rimFade≈0.08, so this floor is effectively zero.
+      float minRimAlpha = borderMask * 0.06 * rimFade;
+      float effectiveRimAlpha = max(rimAlphaBase, minRimAlpha);
 
-    // Rim composited over body.
-    float outA = effectiveRimAlpha + pmA * (1.0 - effectiveRimAlpha);
-    vec3 outRgb = pathBRimColor * effectiveRimAlpha + pmRgb * (1.0 - effectiveRimAlpha);
-    pmA = outA;
-    pmRgb = outRgb;
+      // Rim composited over body.
+      float outA = effectiveRimAlpha + pmA * (1.0 - effectiveRimAlpha);
+      vec3 outRgb = pathBRimColor * effectiveRimAlpha + pmRgb * (1.0 - effectiveRimAlpha);
+      pmA = outA;
+      pmRgb = outRgb;
 
-    pmRgb += vec3(0.05) * uIndicatorWeight;
-    pmRgb += vec3(fresnel);
+      pmRgb += vec3(0.05) * uIndicatorWeight;
+      pmRgb += vec3(fresnel);
 
-    // Interactive glow: active state on switches/sliders (restored from main).
-    float glowMask = step(0.01, uGlowIntensity);
-    pmRgb += vec3(uGlowIntensity * 0.3 * glowMask);
-    pmA = max(pmA, uGlowIntensity * 0.3 * glowMask);
+      // Interactive glow: active state on switches/sliders (restored from main).
+      float glowMask = step(0.01, uGlowIntensity);
+      pmRgb += vec3(uGlowIntensity * 0.3 * glowMask);
+      pmA = max(pmA, uGlowIntensity * 0.3 * glowMask);
 
-    // [1] Hemisphere + [2] light-modulated absorption (PATH B — no background texture)
-    pmRgb *= meniscusAbsorption(distFromEdge, edgeZone, surfaceNormal, uLightDirection, uEdgeAbsorption);
+      // [1] Hemisphere + [2] light-modulated absorption (PATH B — no background texture)
+      pmRgb *= meniscusAbsorption(distFromEdge, edgeZone, surfaceNormal, uLightDirection, uEdgeAbsorption);
 
-    fragColor = vec4(clamp(pmRgb, 0.0, 1.0) * mask, pmA * mask);
+      fragColor = vec4(clamp(pmRgb, 0.0, 1.0) * mask, pmA * mask);
+    }
   }
 }
 
