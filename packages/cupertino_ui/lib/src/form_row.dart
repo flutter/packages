@@ -8,10 +8,11 @@ library;
 import 'package:flutter/widgets.dart';
 
 import 'colors.dart';
+import 'form_metrics.dart';
 import 'theme.dart';
 
-// Content padding determined via SwiftUI's `Form` view in the iOS 14.2 SDK.
-const EdgeInsetsGeometry _kDefaultPadding = EdgeInsetsDirectional.fromSTEB(20.0, 6.0, 6.0, 6.0);
+// From SwiftUI's `Form` in the iOS 14.2 SDK.
+const double _kMessageBottomPadding = 6.0;
 
 /// An iOS-style form row.
 ///
@@ -89,8 +90,10 @@ class CupertinoFormRow extends StatelessWidget {
 
   /// Content padding for the row.
   ///
-  /// Defaults to the standard iOS padding for form rows. If no edge insets are
-  /// intended, explicitly pass [EdgeInsets.zero] to [padding].
+  /// Defaults to the standard iOS padding for form rows, with a 44 minimum
+  /// height and space around the [prefix]. Any other padding leaves the height
+  /// to the content. If no edge insets are intended, explicitly pass
+  /// [EdgeInsets.zero] to [padding].
   final EdgeInsetsGeometry? padding;
 
   /// A widget that is displayed underneath the [prefix] and [child] widgets.
@@ -124,18 +127,34 @@ class CupertinoFormRow extends StatelessWidget {
       color: CupertinoDynamicColor.maybeResolve(theme.textTheme.textStyle.color, context),
     );
 
+    final EdgeInsetsGeometry? padding = this.padding;
+    final double minHeight = padding == null ? FormMetrics.rowMinHeight : 0.0;
+    final double textPadding = padding == null ? FormMetrics.rowTextPadding : 0.0;
+
     return Padding(
-      padding: padding ?? _kDefaultPadding,
+      padding:
+          padding ??
+          EdgeInsetsDirectional.symmetric(horizontal: FormMetrics.layoutMargin(context))
+              .copyWith(bottom: helper == null && error == null ? 0.0 : _kMessageBottomPadding),
       child: Column(
         children: <Widget>[
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: <Widget>[
-              if (prefix != null) DefaultTextStyle(style: textStyle, child: prefix!),
-              Flexible(
-                child: Align(alignment: AlignmentDirectional.centerEnd, child: child),
-              ),
-            ],
+          ConstrainedBox(
+            constraints: BoxConstraints(minHeight: minHeight),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: <Widget>[
+                if (prefix != null) ...<Widget>[
+                  Padding(
+                    padding: EdgeInsets.symmetric(vertical: textPadding),
+                    child: DefaultTextStyle(style: textStyle, child: prefix!),
+                  ),
+                  const SizedBox(width: FormMetrics.prefixGap),
+                ],
+                Flexible(
+                  child: Align(alignment: AlignmentDirectional.centerEnd, child: child),
+                ),
+              ],
+            ),
           ),
           if (helper != null)
             Align(

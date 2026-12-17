@@ -58,6 +58,10 @@ const BoxDecoration _kDefaultRoundedBorderDecoration = BoxDecoration(
   borderRadius: BorderRadius.all(Radius.circular(5.0)),
 );
 
+// As on iOS 18.5: a rounded field's text sits 7 in from its sides, a plain field's at them.
+const EdgeInsets _kDefaultPadding = EdgeInsets.all(7.0);
+const EdgeInsets _kPlainPadding = EdgeInsets.symmetric(vertical: 7.0);
+
 const Color _kDisabledBackground = CupertinoDynamicColor.withBrightness(
   color: Color(0xFFFAFAFA),
   darkColor: Color(0xFF050505),
@@ -245,7 +249,7 @@ class CupertinoTextField extends StatefulWidget {
     this.focusNode,
     this.undoController,
     this.decoration = _kDefaultRoundedBorderDecoration,
-    this.padding = const EdgeInsets.all(7.0),
+    this.padding = _kDefaultPadding,
     this.placeholder,
     this.placeholderStyle = const TextStyle(
       fontWeight: FontWeight.w400,
@@ -353,6 +357,9 @@ class CupertinoTextField extends StatefulWidget {
 
   /// Creates a borderless iOS-style text field.
   ///
+  /// Without a [decoration], it leaves its sides to its parent, as an iOS plain text
+  /// field does. See [padding].
+  ///
   /// To provide a prefilled text entry, pass in a [TextEditingController] with
   /// an initial value to the [controller] parameter.
   ///
@@ -388,7 +395,7 @@ class CupertinoTextField extends StatefulWidget {
     this.focusNode,
     this.undoController,
     this.decoration,
-    this.padding = const EdgeInsets.all(7.0),
+    EdgeInsetsGeometry? padding,
     this.placeholder,
     this.placeholderStyle = _kDefaultPlaceholderStyle,
     this.prefix,
@@ -463,7 +470,8 @@ class CupertinoTextField extends StatefulWidget {
     this.contextMenuBuilder = _defaultContextMenuBuilder,
     this.spellCheckConfiguration,
     this.magnifierConfiguration,
-  }) : assert(obscuringCharacter.length == 1),
+  }) : padding = padding ?? (decoration == null ? _kPlainPadding : _kDefaultPadding),
+       assert(obscuringCharacter.length == 1),
        smartDashesType =
            smartDashesType ?? (obscureText ? SmartDashesType.disabled : SmartDashesType.enabled),
        smartQuotesType =
@@ -511,7 +519,8 @@ class CupertinoTextField extends StatefulWidget {
   /// Padding around the text entry area between the [prefix] and [suffix]
   /// or the clear button when [clearButtonMode] is not never.
   ///
-  /// Defaults to a padding of 6 pixels on all sides and can be null.
+  /// Defaults to 7 on all sides, or only above and below for a
+  /// [CupertinoTextField.borderless] without a [decoration].
   final EdgeInsetsGeometry padding;
 
   /// A lighter colored placeholder hint that appears on the first line of the
