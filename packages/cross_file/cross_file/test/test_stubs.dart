@@ -82,7 +82,7 @@ final class TestFileSystemXFile extends PlatformFileSystemXFile {
   Future<Uint8List> Function()? onReadAsBytes;
   Future<String> Function({required Encoding encoding})? onReadAsString;
   Future<TestFileSystemXFile> Function(Uint8List bytes)? onWriteAsBytes;
-  Future<PlatformFileSystemXFile> Function(PlatformWriteAsStringParams params)? onWriteAsString;
+  Future<void> Function(PlatformWriteAsStringParams params)? onWriteAsString;
   StreamSink<Uint8List> Function(PlatformOpenWriteParams params)? onOpenWrite;
   Future<void> Function(PlatformFileDeleteParams params)? onDelete;
 
@@ -133,7 +133,7 @@ final class TestFileSystemXFile extends PlatformFileSystemXFile {
   }
 
   @override
-  Future<PlatformFileSystemXFile> writeAsString(PlatformWriteAsStringParams params) async {
+  Future<void> writeAsString(PlatformWriteAsStringParams params) async {
     if (onWriteAsString != null) {
       return onWriteAsString!(params);
     }
@@ -169,7 +169,7 @@ final class TestFileSystemXDirectory extends PlatformFileSystemXDirectory {
   Future<PlatformXFile> Function(PlatformCreateFileParams params)? onCreateFile;
   Future<PlatformFileSystemXDirectory> Function(PlatformCreateDirectoryParams params)?
   onCreateDirectory;
-  Future<bool> Function(PlatformDirectoryDeleteParams params)? onDelete;
+  Future<void> Function(PlatformDirectoryDeleteParams params)? onDelete;
 
   @override
   Future<bool> exists() async {
@@ -200,8 +200,8 @@ final class TestFileSystemXDirectory extends PlatformFileSystemXDirectory {
   }
 
   @override
-  Future<bool> delete(PlatformDirectoryDeleteParams params) async {
-    return await onDelete?.call(params) ?? false;
+  Future<void> delete(PlatformDirectoryDeleteParams params) async {
+    return await onDelete?.call(params);
   }
 }
 

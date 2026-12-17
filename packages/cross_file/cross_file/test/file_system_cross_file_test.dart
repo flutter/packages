@@ -146,7 +146,6 @@ void main() {
               onWriteAsString: expectAsync1((PlatformWriteAsStringParams writeParams) async {
                 expect(writeParams.contents, testString);
                 expect(writeParams.encoding, utf8);
-                return TestFileSystemXFile(params);
               }),
             ),
       );

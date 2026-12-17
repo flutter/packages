@@ -142,11 +142,10 @@ void main() {
         onCreatePlatformFileSystemXDirectory: (PlatformFileSystemXDirectoryCreationParams params) =>
             TestFileSystemXDirectory(
               params,
-              onDelete: expectAsync1((PlatformDirectoryDeleteParams deleteParams) async {
-                return true;
-              }),
+              onDelete: expectAsync1((PlatformDirectoryDeleteParams deleteParams) async {}),
             ),
       );
+      addTearDown(() => CrossFilePlatform.instance = null);
 
       final directory = XDirectory.fileSystem(path: 'my/dir/');
 
