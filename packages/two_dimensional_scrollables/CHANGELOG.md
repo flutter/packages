@@ -1,3 +1,17 @@
+## 0.5.9
+
+* Deprecates `cacheExtent` in favor of `scrollCacheExtent` on `TableView`, `TreeView`,
+  and their viewports and render objects (with `dart fix` support and `ScrollCacheExtent`
+  re-exported).
+* Fixes missing leading cache extent in `TreeView`.
+* Clamps negative and `NaN` resolved `scrollCacheExtent` values to `0.0` in
+  `RenderTableViewport` and `RenderTreeViewport`.
+
+## 0.5.8
+
+* Migrates examples and tests to `material_ui`.
+* Updates minimum supported SDK version to Flutter 3.47/Dart 3.13.
+
 ## 0.5.7
 
 * Fixes `RenderTableViewport` and `RenderTreeViewport` to resolve viewport-relative `scrollCacheExtent` values against `viewportDimension` instead of treating `cacheExtent` as pixels.

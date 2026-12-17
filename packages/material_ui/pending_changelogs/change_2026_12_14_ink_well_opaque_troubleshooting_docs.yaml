@@ -1,0 +1,3 @@
+changelog: |
+  - Clarifies how to keep `InkWell` and `InkResponse` ink effects visible over an opaque widget using a second, transparent `Material`.
+version: patch
