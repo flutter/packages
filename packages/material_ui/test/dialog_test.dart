@@ -82,6 +82,22 @@ void main() {
   final material3Theme = ThemeData(brightness: Brightness.dark);
   final material2Theme = ThemeData(useMaterial3: false, brightness: Brightness.dark);
 
+  for (final TargetPlatform platform in <TargetPlatform>[
+    TargetPlatform.iOS,
+    TargetPlatform.macOS,
+  ]) {
+    testWidgets('Adaptive AlertDialog works in CupertinoApp on $platform', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        const CupertinoApp(home: AlertDialog.adaptive(title: Text('Adaptive alert'))),
+      );
+
+      expect(find.byType(CupertinoAlertDialog), findsOneWidget);
+      expect(find.text('Adaptive alert'), findsOneWidget);
+    }, variant: TargetPlatformVariant(<TargetPlatform>{platform}));
+  }
+
   testWidgets('Dialog is scrollable', (WidgetTester tester) async {
     var didPressOk = false;
     final dialog = AlertDialog(
@@ -3758,6 +3774,30 @@ void main() {
     expect(routeSemantics.properties.hitTestBehavior, SemanticsHitTestBehavior.opaque);
 
     semantics.dispose();
+  });
+
+  // Regression test for https://github.com/flutter/flutter/issues/177089
+  testWidgets('AlertDialog.adaptive can be found by type on each platform', (
+    WidgetTester tester,
+  ) async {
+    final dialog = AlertDialog.adaptive(
+      title: const Text('title'),
+      content: const Text('content'),
+      actions: <Widget>[TextButton(onPressed: () {}, child: const Text('OK'))],
+    );
+
+    for (final TargetPlatform platform in TargetPlatform.values) {
+      await tester.pumpWidget(_buildAppWithDialog(dialog, theme: ThemeData(platform: platform)));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('X'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsOneWidget, reason: 'platform: $platform');
+
+      await tester.tapAt(const Offset(10.0, 10.0));
+      await tester.pumpAndSettle();
+    }
   });
 }
 
