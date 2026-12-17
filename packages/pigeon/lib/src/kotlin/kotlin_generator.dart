@@ -308,10 +308,7 @@ class KotlinGenerator extends StructuredGenerator<InternalKotlinOptions> {
     if (generatorOptions.useGeneratedAnnotation) {
       indent.writeln('import javax.annotation.Generated');
     }
-    if (generatorOptions.useJni && root.containsHostStream) {
-      indent.writeln('import java.util.concurrent.atomic.AtomicBoolean');
-    }
-    if (hasCallbackStreamHostApiMethods) {
+    if (hasCallbackStreamHostApiMethods || (generatorOptions.useJni && hasFlowHostApiMethods)) {
       indent.writeln('import java.util.concurrent.atomic.AtomicReference');
     }
     final bool hasSuspendHostApiMethods = root.apis.whereType<AstHostApi>().any(
@@ -1447,12 +1444,14 @@ This is called by the generated Dart code and is not intended for direct use.'''
               'private fun <T> pigeonCollectFlow(onData: (T) -> Unit, onError: (String, String?, ByteArray?) -> Unit, onDone: () -> Unit, makeFlow: () -> Flow<T>): ${prefix}PigeonStreamCancelHandle {',
               '}',
               () {
-                indent.writeln('val active = AtomicBoolean(true)');
+                indent.writeln(
+                  'val callbacksRef = AtomicReference<${prefix}PigeonStreamCallbacks<T>?>(${prefix}PigeonStreamCallbacks(onData, onError, onDone))',
+                );
                 indent.writeln('val jobLock = Any()');
                 indent.writeln('var job: Job? = null');
                 indent.writeln('var cancelled = false');
                 indent.writeScoped('val handle = pigeonTrackStream {', '}', () {
-                  indent.writeln('active.set(false)');
+                  indent.writeln('callbacksRef.set(null)');
                   indent.writeScoped('val toCancel = kotlin.synchronized(jobLock) {', '}', () {
                     indent.writeln('cancelled = true');
                     indent.writeln('val current = job');
@@ -1462,15 +1461,17 @@ This is called by the generated Dart code and is not intended for direct use.'''
                   indent.writeln('toCancel?.cancel()');
                 });
                 indent.writeScoped('if (handle.isCancelled) {', '}', () {
+                  indent.writeln('callbacksRef.set(null)');
                   indent.writeln(
                     'throw $errorClassName("unregistered-instance", "${api.name} has not been registered.")',
                   );
                 });
                 indent.writeScoped('fun reportThrowable(e: Throwable) {', '}', () {
-                  indent.writeScoped('if (active.compareAndSet(true, false)) {', '}', () {
+                  indent.writeln('val callbacks = callbacksRef.getAndSet(null)');
+                  indent.writeScoped('if (callbacks != null) {', '}', () {
                     indent.writeln('handle.markFinished()');
                     indent.writeln('pigeonUntrackStream(handle)');
-                    indent.writeScoped('onError(', ')', () {
+                    indent.writeScoped('callbacks.onError(', ')', () {
                       indent.writeln('e.javaClass.simpleName,');
                       indent.writeln('e.toString(),');
                       indent.writeln(
@@ -1483,13 +1484,13 @@ This is called by the generated Dart code and is not intended for direct use.'''
                   indent.writeln('makeFlow()');
                 }, addTrailingNewline: false);
                 indent.addScoped(' catch (e: Throwable) {', '}', () {
-                  indent.writeln('active.set(false)');
+                  indent.writeln('callbacksRef.set(null)');
                   indent.writeln('handle.markFinished()');
                   indent.writeln('pigeonUntrackStream(handle)');
                   indent.writeln('throw e');
                 });
                 indent.writeScoped('if (handle.isCancelled) {', '}', () {
-                  indent.writeln('active.set(false)');
+                  indent.writeln('callbacksRef.set(null)');
                   indent.writeln('pigeonUntrackStream(handle)');
                   indent.writeln(
                     'throw $errorClassName("unregistered-instance", "${api.name} has not been registered.")',
@@ -1503,14 +1504,13 @@ This is called by the generated Dart code and is not intended for direct use.'''
                     indent.writeScoped('try {', '}', () {
                       indent.writeScoped('flow.collect { value ->', '}', () {
                         indent.writeln('ensureActive()');
-                        indent.writeScoped('if (active.get()) {', '}', () {
-                          indent.writeln('onData(value)');
-                        });
+                        indent.writeln('callbacksRef.get()?.onData?.invoke(value)');
                       });
-                      indent.writeScoped('if (active.compareAndSet(true, false)) {', '}', () {
+                      indent.writeln('val callbacks = callbacksRef.getAndSet(null)');
+                      indent.writeScoped('if (callbacks != null) {', '}', () {
                         indent.writeln('handle.markFinished()');
                         indent.writeln('pigeonUntrackStream(handle)');
-                        indent.writeln('onDone()');
+                        indent.writeln('callbacks.onDone()');
                       });
                     }, addTrailingNewline: false);
                     indent.addScoped(' catch (e: CancellationException) {', '}', () {
@@ -1518,17 +1518,18 @@ This is called by the generated Dart code and is not intended for direct use.'''
                       indent.writeln('throw e');
                     }, addTrailingNewline: false);
                     indent.addScoped(' catch (e: $errorClassName) {', '}', () {
-                      indent.writeScoped('if (active.compareAndSet(true, false)) {', '}', () {
+                      indent.writeln('val callbacks = callbacksRef.getAndSet(null)');
+                      indent.writeScoped('if (callbacks != null) {', '}', () {
                         indent.writeln('handle.markFinished()');
                         indent.writeln('pigeonUntrackStream(handle)');
                         indent.writeScoped('try {', '}', () {
                           indent.writeln(
-                            'onError(e.code, e.message, $codec.encodeOrNull(e.details))',
+                            'callbacks.onError(e.code, e.message, $codec.encodeOrNull(e.details))',
                           );
                         }, addTrailingNewline: false);
                         indent.addScoped(' catch (encodeError: Throwable) {', '}', () {
                           indent.writeln(
-                            'onError(encodeError.javaClass.simpleName, encodeError.toString(), null)',
+                            'callbacks.onError(encodeError.javaClass.simpleName, encodeError.toString(), null)',
                           );
                         });
                       });
@@ -1551,12 +1552,14 @@ This is called by the generated Dart code and is not intended for direct use.'''
                   indent.writeln('createdJob.start()');
                 }, addTrailingNewline: false);
                 indent.addScoped(' else {', '}', () {
+                  indent.writeln('callbacksRef.set(null)');
                   indent.writeln('createdJob.cancel()');
                   indent.writeln(
                     'throw $errorClassName("unregistered-instance", "${api.name} has not been registered.")',
                   );
                 });
                 indent.writeScoped('if (handle.isCancelled) {', '}', () {
+                  indent.writeln('callbacksRef.set(null)');
                   indent.writeln(
                     'throw $errorClassName("unregistered-instance", "${api.name} has not been registered.")',
                   );
@@ -2602,18 +2605,26 @@ interface $prefix${kind.jniCallbackInterfaceSuffix} {
     }
     indent.newln();
     indent.format('''
+private class ${prefix}PigeonStreamCallbacks<T>(
+    val onData: (T) -> Unit,
+    val onError: (String, String?, ByteArray?) -> Unit,
+    val onDone: () -> Unit,
+)''');
+    indent.newln();
+    indent.format('''
 /**
  * JNI handle returned to generated Dart code to cancel an active stream.
  * Not intended for direct use.
  */
 @Keep''');
     indent.writeScoped(
-      'class ${prefix}PigeonStreamCancelHandle internal constructor(private val onCancel: () -> Unit) {',
+      'class ${prefix}PigeonStreamCancelHandle internal constructor(onCancel: () -> Unit) {',
       '}',
       () {
         indent.writeln('private val stateLock = Any()');
         indent.writeln('private var finished = false');
         indent.writeln('@Volatile private var cancelled = false');
+        indent.writeln('private var onCancel: (() -> Unit)? = onCancel');
         indent.newln();
         indent.writeln('internal val isCancelled: Boolean');
         indent.nest(2, () {
@@ -2622,28 +2633,30 @@ interface $prefix${kind.jniCallbackInterfaceSuffix} {
         indent.newln();
         indent.writeln('@Keep');
         indent.writeScoped('fun cancel() {', '}', () {
-          indent.writeScoped('val shouldCancel = kotlin.synchronized(stateLock) {', '}', () {
+          indent.writeScoped('val action = kotlin.synchronized(stateLock) {', '}', () {
             indent.writeScoped('if (finished) {', '}', () {
-              indent.writeln('false');
+              indent.writeln('null');
             }, addTrailingNewline: false);
             indent.addScoped(' else {', '}', () {
               indent.writeln('finished = true');
               indent.writeln('cancelled = true');
-              indent.writeln('true');
+              indent.writeln('val current = onCancel');
+              indent.writeln('onCancel = null');
+              indent.writeln('current');
             });
           });
-          indent.writeScoped('if (shouldCancel) {', '}', () {
+          indent.writeScoped('if (action != null) {', '}', () {
             if (hybrid) {
               indent.format('''
 try {
-  onCancel()
+  action()
 } catch (e: $errorClassName) {
   throw $errorClassName(e.code, e.message, $codec.encodeOrNull(e.details)).apply {
     stackTrace = e.stackTrace
   }
 }''');
             } else {
-              indent.writeln('onCancel()');
+              indent.writeln('action()');
             }
           });
         });
@@ -2651,6 +2664,7 @@ try {
         indent.writeScoped('internal fun markFinished() {', '}', () {
           indent.writeScoped('kotlin.synchronized(stateLock) {', '}', () {
             indent.writeln('finished = true');
+            indent.writeln('onCancel = null');
           });
         });
       },
@@ -2673,13 +2687,7 @@ class ${prefix}PigeonEventSink<T> internal constructor(
     onError: (String, String?, ByteArray?) -> Unit,
     onDone: () -> Unit,
 ) {
-  private class Callbacks<T>(
-      val onData: (T) -> Unit,
-      val onError: (String, String?, ByteArray?) -> Unit,
-      val onDone: () -> Unit,
-  )
-
-  private val callbacksRef = AtomicReference<Callbacks<T>?>(Callbacks(onData, onError, onDone))
+  private val callbacksRef = AtomicReference<${prefix}PigeonStreamCallbacks<T>?>(${prefix}PigeonStreamCallbacks(onData, onError, onDone))
   private val cancelLock = Any()
   @Volatile private var terminated = false
   private var onClosed: (() -> Unit)? = null
@@ -2741,8 +2749,8 @@ class ${prefix}PigeonEventSink<T> internal constructor(
     terminate { callbacks -> callbacks.onDone() }
   }
 
-  private inline fun terminate(send: (Callbacks<T>) -> Unit) {
-    var callbacks: Callbacks<T>? = null
+  private inline fun terminate(send: (${prefix}PigeonStreamCallbacks<T>) -> Unit) {
+    var callbacks: ${prefix}PigeonStreamCallbacks<T>? = null
     var closedHook: (() -> Unit)? = null
     var toClose: AutoCloseable? = null
     kotlin.synchronized(cancelLock) {

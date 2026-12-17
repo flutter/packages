@@ -2627,11 +2627,6 @@ class StreamHostTestApiImpl(private val offset: Long = 0) : StreamHostTestApi {
               handlerThread.quitSafely()
               return
             }
-            if (prefix == "error") {
-              sink.error("callback_error", "callback_message", "callback_details")
-              handlerThread.quitSafely()
-              return
-            }
             if (index >= count) {
               sink.endOfStream()
               handlerThread.quitSafely()

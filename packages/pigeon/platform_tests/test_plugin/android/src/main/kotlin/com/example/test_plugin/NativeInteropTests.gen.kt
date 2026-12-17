@@ -15,7 +15,6 @@ import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.StandardMessageCodec
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -285,35 +284,43 @@ interface NativeInteropTestsPigeonBytesStreamCallback {
   fun onDone()
 }
 
+private class NativeInteropTestsPigeonStreamCallbacks<T>(
+    val onData: (T) -> Unit,
+    val onError: (String, String?, ByteArray?) -> Unit,
+    val onDone: () -> Unit,
+)
+
 /**
  * JNI handle returned to generated Dart code to cancel an active stream. Not intended for direct
  * use.
  */
 @Keep
-class NativeInteropTestsPigeonStreamCancelHandle
-internal constructor(private val onCancel: () -> Unit) {
+class NativeInteropTestsPigeonStreamCancelHandle internal constructor(onCancel: () -> Unit) {
   private val stateLock = Any()
   private var finished = false
   @Volatile private var cancelled = false
+  private var onCancel: (() -> Unit)? = onCancel
 
   internal val isCancelled: Boolean
     get() = cancelled
 
   @Keep
   fun cancel() {
-    val shouldCancel =
+    val action =
         kotlin.synchronized(stateLock) {
           if (finished) {
-            false
+            null
           } else {
             finished = true
             cancelled = true
-            true
+            val current = onCancel
+            onCancel = null
+            current
           }
         }
-    if (shouldCancel) {
+    if (action != null) {
       try {
-        onCancel()
+        action()
       } catch (e: NativeInteropTestsError) {
         throw NativeInteropTestsError(
                 e.code, e.message, NativeInteropTestsPigeonInteropCodec.encodeOrNull(e.details))
@@ -323,7 +330,10 @@ internal constructor(private val onCancel: () -> Unit) {
   }
 
   internal fun markFinished() {
-    kotlin.synchronized(stateLock) { finished = true }
+    kotlin.synchronized(stateLock) {
+      finished = true
+      onCancel = null
+    }
   }
 }
 
@@ -337,13 +347,9 @@ internal constructor(
     onError: (String, String?, ByteArray?) -> Unit,
     onDone: () -> Unit,
 ) {
-  private class Callbacks<T>(
-      val onData: (T) -> Unit,
-      val onError: (String, String?, ByteArray?) -> Unit,
-      val onDone: () -> Unit,
-  )
-
-  private val callbacksRef = AtomicReference<Callbacks<T>?>(Callbacks(onData, onError, onDone))
+  private val callbacksRef =
+      AtomicReference<NativeInteropTestsPigeonStreamCallbacks<T>?>(
+          NativeInteropTestsPigeonStreamCallbacks(onData, onError, onDone))
   private val cancelLock = Any()
   @Volatile private var terminated = false
   private var onClosed: (() -> Unit)? = null
@@ -405,8 +411,8 @@ internal constructor(
     terminate { callbacks -> callbacks.onDone() }
   }
 
-  private inline fun terminate(send: (Callbacks<T>) -> Unit) {
-    var callbacks: Callbacks<T>? = null
+  private inline fun terminate(send: (NativeInteropTestsPigeonStreamCallbacks<T>) -> Unit) {
+    var callbacks: NativeInteropTestsPigeonStreamCallbacks<T>? = null
     var closedHook: (() -> Unit)? = null
     var toClose: AutoCloseable? = null
     kotlin.synchronized(cancelLock) {
@@ -9942,12 +9948,14 @@ class NativeInteropStreamHostApiRegistrar private constructor(private val engine
       onDone: () -> Unit,
       makeFlow: () -> Flow<T>
   ): NativeInteropTestsPigeonStreamCancelHandle {
-    val active = AtomicBoolean(true)
+    val callbacksRef =
+        AtomicReference<NativeInteropTestsPigeonStreamCallbacks<T>?>(
+            NativeInteropTestsPigeonStreamCallbacks(onData, onError, onDone))
     val jobLock = Any()
     var job: Job? = null
     var cancelled = false
     val handle = pigeonTrackStream {
-      active.set(false)
+      callbacksRef.set(null)
       val toCancel =
           kotlin.synchronized(jobLock) {
             cancelled = true
@@ -9958,14 +9966,16 @@ class NativeInteropStreamHostApiRegistrar private constructor(private val engine
       toCancel?.cancel()
     }
     if (handle.isCancelled) {
+      callbacksRef.set(null)
       throw NativeInteropTestsError(
           "unregistered-instance", "NativeInteropStreamHostApi has not been registered.")
     }
     fun reportThrowable(e: Throwable) {
-      if (active.compareAndSet(true, false)) {
+      val callbacks = callbacksRef.getAndSet(null)
+      if (callbacks != null) {
         handle.markFinished()
         pigeonUntrackStream(handle)
-        onError(
+        callbacks.onError(
             e.javaClass.simpleName,
             e.toString(),
             NativeInteropTestsPigeonInteropCodec.encodeOrNull(
@@ -9977,13 +9987,13 @@ class NativeInteropStreamHostApiRegistrar private constructor(private val engine
         try {
           makeFlow()
         } catch (e: Throwable) {
-          active.set(false)
+          callbacksRef.set(null)
           handle.markFinished()
           pigeonUntrackStream(handle)
           throw e
         }
     if (handle.isCancelled) {
-      active.set(false)
+      callbacksRef.set(null)
       pigeonUntrackStream(handle)
       throw NativeInteropTestsError(
           "unregistered-instance", "NativeInteropStreamHostApi has not been registered.")
@@ -9993,27 +10003,27 @@ class NativeInteropStreamHostApiRegistrar private constructor(private val engine
           try {
             flow.collect { value ->
               ensureActive()
-              if (active.get()) {
-                onData(value)
-              }
+              callbacksRef.get()?.onData?.invoke(value)
             }
-            if (active.compareAndSet(true, false)) {
+            val callbacks = callbacksRef.getAndSet(null)
+            if (callbacks != null) {
               handle.markFinished()
               pigeonUntrackStream(handle)
-              onDone()
+              callbacks.onDone()
             }
           } catch (e: CancellationException) {
             reportThrowable(e)
             throw e
           } catch (e: NativeInteropTestsError) {
-            if (active.compareAndSet(true, false)) {
+            val callbacks = callbacksRef.getAndSet(null)
+            if (callbacks != null) {
               handle.markFinished()
               pigeonUntrackStream(handle)
               try {
-                onError(
+                callbacks.onError(
                     e.code, e.message, NativeInteropTestsPigeonInteropCodec.encodeOrNull(e.details))
               } catch (encodeError: Throwable) {
-                onError(encodeError.javaClass.simpleName, encodeError.toString(), null)
+                callbacks.onError(encodeError.javaClass.simpleName, encodeError.toString(), null)
               }
             }
           } catch (e: Throwable) {
@@ -10032,11 +10042,13 @@ class NativeInteropStreamHostApiRegistrar private constructor(private val engine
     if (shouldStart) {
       createdJob.start()
     } else {
+      callbacksRef.set(null)
       createdJob.cancel()
       throw NativeInteropTestsError(
           "unregistered-instance", "NativeInteropStreamHostApi has not been registered.")
     }
     if (handle.isCancelled) {
+      callbacksRef.set(null)
       throw NativeInteropTestsError(
           "unregistered-instance", "NativeInteropStreamHostApi has not been registered.")
     }

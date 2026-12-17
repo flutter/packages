@@ -3394,10 +3394,6 @@ class StreamHostTestApiImpl: StreamHostTestApi, @unchecked Sendable {
     prefix: String, count: Int64, sink: EventChannelTestsPigeonEventSink<String>
   ) -> (() -> Void)? {
     let task = Task.detached {
-      if prefix == "error" {
-        sink.error(code: "callback_error", message: "callback_message", details: "callback_details")
-        return
-      }
       for i in 0..<count {
         if Task.isCancelled { return }
         sink.success("\(prefix):\(i)")

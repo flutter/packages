@@ -3034,7 +3034,7 @@ void main() {
       );
     });
 
-    test('JNI Flow-only HostApi omits PigeonEventSink and AtomicReference', () {
+    test('JNI Flow-only HostApi omits PigeonEventSink and AtomicBoolean', () {
       final root = Root(
         apis: <Api>[
           AstHostApi(
@@ -3069,8 +3069,12 @@ void main() {
       expect(code, contains('interface FlowOnlyJniPigeonIntStreamCallback'));
       expect(code, isNot(contains('interface FlowOnlyJniPigeonStreamCallback')));
       expect(code, contains('class FlowOnlyJniPigeonStreamCancelHandle'));
+      expect(code, contains('private var onCancel: (() -> Unit)? = onCancel'));
+      expect(code, contains('onCancel = null'));
+      expect(code, contains('import java.util.concurrent.atomic.AtomicReference'));
+      expect(code, contains('callbacksRef.set(null)'));
       expect(code, isNot(contains('PigeonEventSink')));
-      expect(code, isNot(contains('AtomicReference')));
+      expect(code, isNot(contains('AtomicBoolean')));
     });
 
     test('JNI @asyncCallback-only HostApi omits kotlinx.coroutines imports', () {
@@ -3107,6 +3111,7 @@ void main() {
       final code = sink.toString();
       expect(code, contains('class CallbackOnlyJniPigeonEventSink<T>'));
       expect(code, isNot(contains('kotlinx.coroutines')));
+      expect(code, isNot(contains('AtomicBoolean')));
       expect(code, isNot(contains('pigeonCollectFlow')));
     });
 
