@@ -403,16 +403,16 @@ class ScopeBuilder {
   void end(String? end, {bool addTrailingNewline = true}) {
     var hasScopedBranch = false;
 
+    outerLoop:
     for (final ({String? begin, void Function() func, ScopeMode mode, int nestCount}) branch
         in _branches) {
       switch (branch.mode) {
         case ScopeMode.stopChain:
-          break;
+          break outerLoop;
         case ScopeMode.skip:
-          continue;
+          break;
         case ScopeMode.bodyOnly:
           branch.func();
-          continue;
         case ScopeMode.scoped:
           final bool useLeadingIndent = hasScopedBranch || _addLeadingIndentation;
           final String? begin = branch.begin == null
@@ -420,9 +420,7 @@ class ScopeBuilder {
               : (useLeadingIndent ? _indent.str() + branch.begin! : branch.begin);
           _indent.addScoped(begin, null, branch.func, nestCount: branch.nestCount);
           hasScopedBranch = true;
-          continue;
       }
-      break;
     }
 
     if (hasScopedBranch && end != null && end.isNotEmpty) {
