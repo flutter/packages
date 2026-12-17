@@ -394,6 +394,22 @@ private let hlsAudioTestURI =
       #expect(player.player.allowsExternalPlayback == true)
       #expect(player.player.usesExternalPlaybackWhileExternalScreenIsActive == true)
     }
+
+    @Test func setAllowExternalPlaybackWhileMirroring() {
+      let stubAVFactory = StubAVFactory(player: AVPlayer())
+      let player = VideoPlayer(
+        playerItem: StubPlayerItem(),
+        avFactory: stubAVFactory,
+        viewProvider: StubViewProvider())
+
+      // Opting out keeps the video rendering locally so it stays part of the
+      // mirrored screen.
+      player.setAllowExternalPlaybackWhileMirroring(false)
+      #expect(player.player.usesExternalPlaybackWhileExternalScreenIsActive == false)
+
+      player.setAllowExternalPlaybackWhileMirroring(true)
+      #expect(player.player.usesExternalPlaybackWhileExternalScreenIsActive == true)
+    }
   #endif
 
   /// Sanity checks a video player playing the given URL with the actual AVPlayer. This is essentially
