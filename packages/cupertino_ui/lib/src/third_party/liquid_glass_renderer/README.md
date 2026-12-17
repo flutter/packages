@@ -31,3 +31,7 @@ copyright and license header, which also lists the changes made in `liquid_glass
   ([flutter/flutter#186556](https://github.com/flutter/flutter/pull/186556)), so they never applied.
 - `shaders/sdf.glsl`: defines `LGR_OPENGLES_CAP_SHAPES` itself, under the same condition, instead of
   including `gles_compat.glsl`.
+- `shaders/liquid_glass_render.frag`: `main()` has a single exit. The early returns (for the debug
+  view and for fragments outside the shape) became `#else` and `else` branches, because `impellerc`
+  warns when a fragment shader with texture samplers returns early from `main()`
+  ([flutter/flutter#190809](https://github.com/flutter/flutter/issues/190809)).

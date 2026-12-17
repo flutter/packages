@@ -11,12 +11,9 @@ import 'package:flutter_test/flutter_test.dart';
 // number of float uniforms and samplers each one declares. The renderer sets
 // their uniforms by index, so a change to either count breaks it.
 const Map<String, ({int floats, int samplers})> _shaders = <String, ({int floats, int samplers})>{
-  // The package's own tests see its assets under the bare key.
-  'lib/src/third_party/liquid_glass_renderer/shaders/liquid_glass_geometry_blended.frag': (
-    floats: 121,
-    samplers: 0,
-  ),
-  'lib/src/third_party/liquid_glass_renderer/shaders/liquid_glass_render.frag': (
+  'packages/cupertino_ui/src/third_party/liquid_glass_renderer/shaders/liquid_glass_geometry_blended.frag':
+      (floats: 121, samplers: 0),
+  'packages/cupertino_ui/src/third_party/liquid_glass_renderer/shaders/liquid_glass_render.frag': (
     floats: 46,
     samplers: 2,
   ),
