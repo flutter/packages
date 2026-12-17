@@ -79,6 +79,8 @@ abstract base class XDirectory extends XEntity {
   /// resource.
   Future<XFile> createFile(String name) async {
     assert(debugAssertNotDisposed());
+    _validateCreateEntityName(name);
+
     final PlatformXFile file = await platform.createFile(PlatformCreateFileParams(name));
 
     switch (file) {
@@ -99,6 +101,8 @@ abstract base class XDirectory extends XEntity {
   /// container.
   Future<XDirectory> createDirectory(String name) async {
     assert(debugAssertNotDisposed());
+    _validateCreateEntityName(name);
+
     final PlatformXDirectory directory = await platform.createDirectory(
       PlatformCreateDirectoryParams(name),
     );
@@ -120,5 +124,15 @@ abstract base class XDirectory extends XEntity {
   Future<void> delete() async {
     assert(debugAssertNotDisposed());
     return platform.delete(const PlatformDirectoryDeleteParams());
+  }
+
+  void _validateCreateEntityName(String name) {
+    if (name.isEmpty || name == '.' || name == '..' || name.contains('/') || name.contains(r'\')) {
+      throw ArgumentError.value(
+        name,
+        'name',
+        'Must be a non-empty single path segment without path separators.',
+      );
+    }
   }
 }

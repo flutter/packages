@@ -68,6 +68,30 @@ void main() {
       expect((file as FileSystemXFile).path, fileName);
     });
 
+    test('createFile rejects invalid file names', () async {
+      CrossFilePlatform.instance = TestCrossFilePlatform(
+        onCreatePlatformFileSystemXDirectory: (PlatformFileSystemXDirectoryCreationParams params) =>
+            TestFileSystemXDirectory(
+              params,
+              onCreateFile: (PlatformCreateFileParams createParams) async {
+                return TestFileSystemXFile(PlatformFileSystemXFileCreationParams('file.txt'));
+              },
+            ),
+      );
+      addTearDown(() => CrossFilePlatform.instance = null);
+
+      final directory = XDirectory.fileSystem(path: 'my/dir/');
+      await expectLater(directory.createFile('..'), throwsArgumentError);
+      await expectLater(directory.createFile('.'), throwsArgumentError);
+      await expectLater(directory.createFile('../myFile.txt'), throwsArgumentError);
+      await expectLater(directory.createFile('./myFile.txt'), throwsArgumentError);
+      await expectLater(directory.createFile('/myFile.txt'), throwsArgumentError);
+      await expectLater(directory.createFile(r'..\myFile.txt'), throwsArgumentError);
+      await expectLater(directory.createFile(r'.\myFile.txt'), throwsArgumentError);
+      await expectLater(directory.createFile(r'\myFile.txt'), throwsArgumentError);
+      await expectLater(directory.createFile(r'\\myFile.txt'), throwsArgumentError);
+    });
+
     test('createDirectory', () async {
       const dirName = 'sub_dir';
       CrossFilePlatform.instance = TestCrossFilePlatform(
@@ -105,6 +129,7 @@ void main() {
 
       await expectLater(directory.delete(), completes);
     });
+
     group('calling methods after dispose', () {
       setUp(() async {
         CrossFilePlatform.instance = TestCrossFilePlatform(
