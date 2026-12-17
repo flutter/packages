@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes the visible grid in the `ProgressiveBlur` shader at large blur sizes by capping the tap spacing.
+version: patch
