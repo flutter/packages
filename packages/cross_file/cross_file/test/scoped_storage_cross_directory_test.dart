@@ -139,6 +139,32 @@ void main() {
       expect(file.uri, fileName);
     });
 
+    test('createFile rejects invalid file names', () async {
+      CrossFilePlatform.instance = TestCrossFilePlatform(
+        onCreatePlatformScopedStorageXDirectory:
+            (PlatformScopedStorageXDirectoryCreationParams params) => TestScopedStorageXDirectory(
+              params,
+              onCreateFile: (PlatformCreateFileParams createParams) async {
+                return TestScopedStorageXFile(
+                  const PlatformScopedStorageXFileCreationParams(uri: 'file.txt'),
+                );
+              },
+            ),
+      );
+      addTearDown(() => CrossFilePlatform.instance = null);
+
+      final directory = XDirectory.scopedStorage(uri: 'my/dir/');
+      await expectLater(directory.createFile('..'), throwsArgumentError);
+      await expectLater(directory.createFile('.'), throwsArgumentError);
+      await expectLater(directory.createFile('../myFile.txt'), throwsArgumentError);
+      await expectLater(directory.createFile('./myFile.txt'), throwsArgumentError);
+      await expectLater(directory.createFile('/myFile.txt'), throwsArgumentError);
+      await expectLater(directory.createFile(r'..\myFile.txt'), throwsArgumentError);
+      await expectLater(directory.createFile(r'.\myFile.txt'), throwsArgumentError);
+      await expectLater(directory.createFile(r'\myFile.txt'), throwsArgumentError);
+      await expectLater(directory.createFile(r'\\myFile.txt'), throwsArgumentError);
+    });
+
     test('createDirectory', () async {
       const dirName = 'sub_dir';
       CrossFilePlatform.instance = TestCrossFilePlatform(
@@ -159,6 +185,31 @@ void main() {
 
       expect(subDir, isA<ScopedStorageXDirectory>());
       expect(subDir.uri, dirName);
+    });
+
+    test('createDirectory rejects invalid directory names', () async {
+      CrossFilePlatform.instance = TestCrossFilePlatform(
+        onCreatePlatformScopedStorageXDirectory:
+            (PlatformScopedStorageXDirectoryCreationParams params) => TestScopedStorageXDirectory(
+              params,
+              onCreateDirectory: (PlatformCreateDirectoryParams createParams) async {
+                return TestScopedStorageXDirectory(
+                  const PlatformScopedStorageXDirectoryCreationParams(uri: 'dir/'),
+                );
+              },
+            ),
+      );
+
+      final directory = XDirectory.scopedStorage(uri: 'my/dir/');
+      await expectLater(directory.createFile('..'), throwsArgumentError);
+      await expectLater(directory.createFile('.'), throwsArgumentError);
+      await expectLater(directory.createFile('../myDir'), throwsArgumentError);
+      await expectLater(directory.createFile('./myDir'), throwsArgumentError);
+      await expectLater(directory.createFile('/myDir'), throwsArgumentError);
+      await expectLater(directory.createFile(r'..\myDir'), throwsArgumentError);
+      await expectLater(directory.createFile(r'.\myDir'), throwsArgumentError);
+      await expectLater(directory.createFile(r'\myDir'), throwsArgumentError);
+      await expectLater(directory.createFile(r'\\myDir'), throwsArgumentError);
     });
 
     test('delete', () async {
