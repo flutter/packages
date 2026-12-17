@@ -27,11 +27,22 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Menu Item'), findsNothing);
 
-      // Tap to open completely, then tap to close completely.
+      // Tap to open completely.
       await tester.tap(find.byIcon(Icons.more_vert));
       await tester.pumpAndSettle();
       expect(find.text('Menu Item'), findsOneWidget);
 
+      // Tap to start closing, then tap mid-close to reopen.
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('Menu Item'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pumpAndSettle();
+      expect(find.text('Menu Item'), findsOneWidget);
+
+      // Tap to close completely.
       await tester.tap(find.byIcon(Icons.more_vert));
       await tester.pumpAndSettle();
       expect(find.text('Menu Item'), findsNothing);
