@@ -1039,8 +1039,8 @@ class StatefulShellRoute extends ShellRouteBase {
   ///
   /// The function responsible for building the container for the branch
   /// Navigators. When this function is invoked, access is provided to a List of
-  /// Widgets representing the branch Navigators, where the the index
-  /// corresponds to the index of in [branches].
+  /// Widgets representing the branch Navigators, where the index
+  /// corresponds to the index in [branches].
   ///
   /// The builder function is expected to return a Widget that ensures that the
   /// state of the branch Widgets is maintained, for instance by inducting them
