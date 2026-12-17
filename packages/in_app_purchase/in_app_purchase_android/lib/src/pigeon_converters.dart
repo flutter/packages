@@ -210,6 +210,7 @@ PurchaseWrapper purchaseWrapperFromPlatform(PlatformPurchase purchase) {
     obfuscatedAccountId: purchase.accountIdentifiers?.obfuscatedAccountId,
     obfuscatedProfileId: purchase.accountIdentifiers?.obfuscatedProfileId,
     pendingPurchaseUpdate: pendingPurchaseUpdateFromPlatform(purchase.pendingPurchaseUpdate),
+    quantity: purchase.quantity,
   );
 }
 
