@@ -158,7 +158,7 @@ Future<void> main(List<String> args) async {
 
       var outputPath = '${file.path}.vec';
 
-      // to specfic the output directory when parse multi svg
+      // to specify the output directory when parsing multi svg
       if (results.wasParsed('out-dir')) {
         final outDir = Directory(results['out-dir'] as String);
         //to add the output dirctory if it exist
