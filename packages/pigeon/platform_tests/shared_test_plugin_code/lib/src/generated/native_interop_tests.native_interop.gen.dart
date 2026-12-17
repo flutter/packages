@@ -1453,13 +1453,10 @@ Stream<T> _pigeonJniStream<T, C, W>({
       );
       callbackImpl = impl;
       try {
-        cancelHandle = start(impl);
-      } on JThrowable catch (e) {
-        terminatedFromHost = true;
-        releaseHandles();
-        if (!cancelled && !controller.isClosed) {
-          controller.addError(_wrapJniException(e));
-          unawaited(controller.close());
+        try {
+          cancelHandle = start(impl);
+        } on JThrowable catch (e) {
+          throw _wrapJniException(e);
         }
       } catch (e, st) {
         terminatedFromHost = true;

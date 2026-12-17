@@ -2477,22 +2477,8 @@ return ${generatorOptions.useJni ? 'await ' : ''}$completerVar.future;
         if (generatorOptions.useJni) {
           final jniCallbackInterface =
               '$_jniBridgePrefix.$jniPrefix${payloadKind.jniCallbackInterfaceSuffix}';
-          final String jniCallbackClass = switch (payloadKind) {
-            NativeInteropStreamPayloadKind.int64 => '_PigeonJniIntStreamCallback',
-            NativeInteropStreamPayloadKind.float64 => '_PigeonJniDoubleStreamCallback',
-            NativeInteropStreamPayloadKind.boolean => '_PigeonJniBoolStreamCallback',
-            NativeInteropStreamPayloadKind.string => '_PigeonJniStringStreamCallback',
-            NativeInteropStreamPayloadKind.bytes => '_PigeonJniBytesStreamCallback',
-            NativeInteropStreamPayloadKind.encoded => '_PigeonJniStreamCallback',
-          };
-          final String jniWireType = switch (payloadKind) {
-            NativeInteropStreamPayloadKind.int64 => 'int',
-            NativeInteropStreamPayloadKind.float64 => 'double',
-            NativeInteropStreamPayloadKind.boolean => 'bool',
-            NativeInteropStreamPayloadKind.string => 'JString?',
-            NativeInteropStreamPayloadKind.bytes => 'JByteArray?',
-            NativeInteropStreamPayloadKind.encoded => 'JByteArray',
-          };
+          final String jniCallbackClass = payloadKind.dartCallbackClassName;
+          final String jniWireType = payloadKind.dartJniWireType;
           final String jniDecodeExpr = switch (payloadKind) {
             NativeInteropStreamPayloadKind.int64 ||
             NativeInteropStreamPayloadKind.float64 ||
@@ -4223,22 +4209,8 @@ class _PigeonFfiBuffers {
       final String jniPrefix =
           generatorOptions.jniFileSpecificClassNameComponent ?? _classNamePrefix;
       for (final NativeInteropStreamPayloadKind kind in nativeInteropStreamPayloadKinds(root)) {
-        final String callbackClass = switch (kind) {
-          NativeInteropStreamPayloadKind.int64 => '_PigeonJniIntStreamCallback',
-          NativeInteropStreamPayloadKind.float64 => '_PigeonJniDoubleStreamCallback',
-          NativeInteropStreamPayloadKind.boolean => '_PigeonJniBoolStreamCallback',
-          NativeInteropStreamPayloadKind.string => '_PigeonJniStringStreamCallback',
-          NativeInteropStreamPayloadKind.bytes => '_PigeonJniBytesStreamCallback',
-          NativeInteropStreamPayloadKind.encoded => '_PigeonJniStreamCallback',
-        };
-        final String wireType = switch (kind) {
-          NativeInteropStreamPayloadKind.int64 => 'int',
-          NativeInteropStreamPayloadKind.float64 => 'double',
-          NativeInteropStreamPayloadKind.boolean => 'bool',
-          NativeInteropStreamPayloadKind.string => 'JString?',
-          NativeInteropStreamPayloadKind.bytes => 'JByteArray?',
-          NativeInteropStreamPayloadKind.encoded => 'JByteArray',
-        };
+        final String callbackClass = kind.dartCallbackClassName;
+        final String wireType = kind.dartJniWireType;
         final paramName = kind == NativeInteropStreamPayloadKind.encoded ? 'encodedValue' : 'value';
         indent.newln();
         indent.format('''
@@ -4364,13 +4336,10 @@ Stream<T> _pigeonJniStream<T, C, W>({
       );
       callbackImpl = impl;
       try {
-        cancelHandle = start(impl);
-      } on JThrowable catch (e) {
-        terminatedFromHost = true;
-        releaseHandles();
-        if (!cancelled && !controller.isClosed) {
-          controller.addError(_wrapJniException(e));
-          unawaited(controller.close());
+        try {
+          cancelHandle = start(impl);
+        } on JThrowable catch (e) {
+          throw _wrapJniException(e);
         }
       } catch (e, st) {
         terminatedFromHost = true;
@@ -6001,3 +5970,23 @@ String getNativeInteropDartPath(String dartOutPath) {
 }
 
 String _nativeInteropExtensionName(String typeName) => '$classNamePrefix${typeName}NativeInterop';
+
+extension _DartJniStreamPayloadKind on NativeInteropStreamPayloadKind {
+  String get dartCallbackClassName => switch (this) {
+    NativeInteropStreamPayloadKind.int64 => '_PigeonJniIntStreamCallback',
+    NativeInteropStreamPayloadKind.float64 => '_PigeonJniDoubleStreamCallback',
+    NativeInteropStreamPayloadKind.boolean => '_PigeonJniBoolStreamCallback',
+    NativeInteropStreamPayloadKind.string => '_PigeonJniStringStreamCallback',
+    NativeInteropStreamPayloadKind.bytes => '_PigeonJniBytesStreamCallback',
+    NativeInteropStreamPayloadKind.encoded => '_PigeonJniStreamCallback',
+  };
+
+  String get dartJniWireType => switch (this) {
+    NativeInteropStreamPayloadKind.int64 => 'int',
+    NativeInteropStreamPayloadKind.float64 => 'double',
+    NativeInteropStreamPayloadKind.boolean => 'bool',
+    NativeInteropStreamPayloadKind.string => 'JString?',
+    NativeInteropStreamPayloadKind.bytes => 'JByteArray?',
+    NativeInteropStreamPayloadKind.encoded => 'JByteArray',
+  };
+}

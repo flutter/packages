@@ -2880,8 +2880,8 @@ void main() {
         code,
         contains('func events(sink: FfiStreamsPigeonEventSink<String>) -> (() -> Void)?'),
       );
-      expect(code, contains('setup.pigeonCancelAllStreams()'));
-      expect(code, contains('private func pigeonStartAsyncStream<Element, Payload>('));
+      expect(code, contains('setup.pigeonStreamTracker.cancelAll()'));
+      expect(code, contains('func startAsyncStream<Element, Payload>('));
       expect(code, contains('pigeonOnData: @escaping (Int64) -> Void'));
       expect(code, contains('pigeonOnData: @escaping (String?) -> Void'));
       expect(code, contains('"unregistered-instance"'));
@@ -3039,7 +3039,7 @@ void main() {
         expect(code, isNot(contains('PigeonStreamBox')));
         expect(code, isNot(contains('PigeonStreamTaskHandle')));
         expect(code, isNot(contains('PigeonFfiStreamCallbacks')));
-        expect(code, isNot(contains('pigeonStartAsyncStream')));
+        expect(code, isNot(contains('func startAsyncStream<Element, Payload>(')));
       },
     );
 

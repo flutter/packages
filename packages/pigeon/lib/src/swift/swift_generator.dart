@@ -2551,7 +2551,7 @@ if (wrapped == nil) {
               indent.writeln('displaced.append(existing)');
               indent.writeln('displaced.append(entry)');
               if (apiHasStream) {
-                indent.writeln('entry.pigeonStreamsClosed = true');
+                indent.writeln('entry.pigeonStreamTracker.markClosedLocked()');
                 indent.writeln('removedSetups.append(entry)');
               }
               indent.writeln('entry.api = nil');
@@ -2568,7 +2568,7 @@ if (wrapped == nil) {
         });
         if (apiHasStream) {
           indent.writeScoped('for setup in removedSetups {', '}', () {
-            indent.writeln('setup.pigeonCancelAllStreams()');
+            indent.writeln('setup.pigeonStreamTracker.cancelAll()');
           });
         }
         indent.writeln('withExtendedLifetime(displaced) {}');
@@ -2686,20 +2686,15 @@ if (wrapped == nil) {
       '$_docCommentPrefix Generated setup class from Pigeon to register implemented ${api.name} classes.',
     );
     final bool apiHasStream = api.methods.any((Method m) => m.isStream);
-    final bool apiHasAsyncStream = api.methods.any(
-      (Method m) => m.isStream && !m.isAsynchronousCallback,
-    );
     final String prefix = _classNamePrefix;
     final String errorClassName = _getErrorClassName(generatorOptions);
-    final codec = '${prefix}PigeonInteropCodec';
     indent.writeScoped('@objc class ${api.name}Setup: NSObject {', '}', () {
       if (generatorOptions.useFfi) {
         indent.writeln('private var api: ${api.name}?');
         if (apiHasStream) {
           indent.writeln(
-            'private var pigeonActiveStreams: [ObjectIdentifier: ${prefix}PigeonStreamCancelHandle] = [:]',
+            'fileprivate let pigeonStreamTracker = ${prefix}PigeonStreamTracker(lock: ${api.name}InstanceTracker.lock, apiName: "${api.name}")',
           );
-          indent.writeln('private var pigeonStreamsClosed = false');
         }
         indent.writeln('override init() {}');
         indent.writeScoped('private func resolveApi() throws -> ${api.name} {', '}', () {
@@ -2715,127 +2710,6 @@ if (wrapped == nil) {
           });
           indent.writeln('return currentApi');
         });
-        if (apiHasStream) {
-          indent.writeScoped(
-            'private func pigeonTrackStream(_ handle: ${prefix}PigeonStreamCancelHandle) throws {',
-            '}',
-            () {
-              indent.writeln('${api.name}InstanceTracker.lock.lock()');
-              indent.writeln('defer { ${api.name}InstanceTracker.lock.unlock() }');
-              indent.writeScoped('if pigeonStreamsClosed || api == nil {', '}', () {
-                indent.writeScoped('throw $errorClassName(', ')', () {
-                  indent.writeln('code: "unregistered-instance",');
-                  indent.writeln('message: "${api.name} has not been registered.",');
-                  indent.writeln('details: nil');
-                });
-              });
-              indent.writeln('pigeonActiveStreams[ObjectIdentifier(handle)] = handle');
-            },
-          );
-          indent.writeScoped(
-            'private func pigeonUntrackStream(_ handle: ${prefix}PigeonStreamCancelHandle) {',
-            '}',
-            () {
-              indent.writeln('let displaced: ${prefix}PigeonStreamCancelHandle?');
-              indent.writeScoped('do {', '}', () {
-                indent.writeln('${api.name}InstanceTracker.lock.lock()');
-                indent.writeln('defer { ${api.name}InstanceTracker.lock.unlock() }');
-                indent.writeln(
-                  'displaced = pigeonActiveStreams.removeValue(forKey: ObjectIdentifier(handle))',
-                );
-              });
-              _writeDisplacedLifetimeComment(indent);
-              indent.writeln('withExtendedLifetime(displaced) {}');
-            },
-          );
-          indent.writeScoped('fileprivate func pigeonCancelAllStreams() {', '}', () {
-            indent.writeln('let handles: [${prefix}PigeonStreamCancelHandle]');
-            indent.writeScoped('do {', '}', () {
-              indent.writeln('${api.name}InstanceTracker.lock.lock()');
-              indent.writeln('defer { ${api.name}InstanceTracker.lock.unlock() }');
-              indent.writeln('pigeonStreamsClosed = true');
-              indent.writeln('handles = Array(pigeonActiveStreams.values)');
-              indent.writeln('pigeonActiveStreams.removeAll()');
-            });
-            indent.writeScoped('for handle in handles {', '}', () {
-              indent.writeln('handle.cancel()');
-            });
-          });
-          indent.writeScoped(
-            'private func pigeonThrowIfCancelled(_ handle: ${prefix}PigeonStreamCancelHandle) throws {',
-            '}',
-            () {
-              indent.writeScoped('if handle.isCancelled {', '}', () {
-                indent.writeScoped('throw $errorClassName(', ')', () {
-                  indent.writeln('code: "unregistered-instance",');
-                  indent.writeln('message: "${api.name} has not been registered.",');
-                  indent.writeln('details: nil');
-                });
-              });
-            },
-          );
-          if (apiHasAsyncStream) {
-            indent.writeScoped(
-              'private func pigeonStartAsyncStream<Element, Payload>(_ makeStream: () -> AsyncThrowingStream<Element, Error>, onData: @escaping (Payload) -> Void, onError: @escaping (String, String?, NSData?) -> Void, onDone: @escaping () -> Void, encode: @escaping @Sendable (Element) -> Payload) throws -> ${prefix}PigeonStreamCancelHandle {',
-              '}',
-              () {
-                indent.writeln(
-                  'let callbacks = ${prefix}PigeonFfiStreamCallbacks<Payload>(onData: onData, onError: onError, onDone: onDone)',
-                );
-                indent.writeln('let taskHandle = ${prefix}PigeonStreamTaskHandle()');
-                indent.writeScoped(
-                  'let cancelHandle = ${prefix}PigeonStreamCancelHandle(',
-                  ')',
-                  () {
-                    indent.writeScoped('onCancel: {', '},', () {
-                      indent.writeln('callbacks.clear()');
-                      indent.writeln('taskHandle.cancel()');
-                    });
-                    indent.writeScoped('onFinish: { [weak self] handle in', '}', () {
-                      indent.writeln('self?.pigeonUntrackStream(handle)');
-                    });
-                  },
-                );
-                indent.writeln('try pigeonTrackStream(cancelHandle)');
-                indent.writeln('try pigeonThrowIfCancelled(cancelHandle)');
-                indent.writeln('let streamBox = ${prefix}PigeonStreamBox(makeStream())');
-                indent.writeln('try pigeonThrowIfCancelled(cancelHandle)');
-                indent.writeScoped('let task = Task {', '}', () {
-                  indent.writeScoped('do {', '}', () {
-                    indent.writeScoped('for try await event in streamBox.stream {', '}', () {
-                      indent.writeln('if Task.isCancelled { break }');
-                      indent.writeln('callbacks.sendData(encode(event))');
-                    });
-                    indent.writeln('cancelHandle.markFinished()');
-                    indent.writeScoped('if !Task.isCancelled {', '}', () {
-                      indent.writeln('callbacks.sendDone()');
-                    });
-                  }, addTrailingNewline: false);
-                  indent.addScoped(' catch let error as $errorClassName {', '}', () {
-                    indent.writeln('cancelHandle.markFinished()');
-                    indent.writeScoped('if !Task.isCancelled {', '}', () {
-                      indent.writeln(
-                        'callbacks.sendError(code: error.code ?? "", message: error.message, details: $codec.encodeOrNil(error.details))',
-                      );
-                    });
-                  }, addTrailingNewline: false);
-                  indent.addScoped(' catch {', '}', () {
-                    indent.writeln('cancelHandle.markFinished()');
-                    indent.writeScoped('if !Task.isCancelled {', '}', () {
-                      indent.writeln(
-                        r'callbacks.sendError(code: "\(error)", message: "\(Swift.type(of: error))", details: '
-                        '$codec.encodeOrNil("Stacktrace: \\(Thread.callStackSymbols)"))',
-                      );
-                    });
-                  });
-                });
-                indent.writeln('taskHandle.attach(task)');
-                indent.writeln('try pigeonThrowIfCancelled(cancelHandle)');
-                indent.writeln('return cancelHandle');
-              },
-            );
-          }
-        }
         _writeFfiHostApiRegistration(indent, api);
       }
       for (final Method method in api.methods) {
@@ -3043,29 +2917,15 @@ if (wrapped == nil) {
           };
 
           if (method.isAsynchronousCallback) {
-            indent.writeScoped('let sink = ${prefix}PigeonEventSink<$elementType>(', ')', () {
-              indent.writeln('onData: { event in pigeonOnData($encodeEvent) },');
-              indent.writeln('onError: pigeonOnError,');
-              indent.writeln('onDone: pigeonOnDone');
-            });
-            indent.writeScoped('let cancelHandle = ${prefix}PigeonStreamCancelHandle(', ')', () {
-              indent.writeln('onCancel: { sink.close() },');
-              indent.writeScoped('onFinish: { [weak self] handle in', '}', () {
-                indent.writeln('self?.pigeonUntrackStream(handle)');
-              });
-            });
-            indent.writeln('try pigeonTrackStream(cancelHandle)');
-            indent.writeln('try pigeonThrowIfCancelled(cancelHandle)');
-            indent.writeln(
-              'sink.attachOnClosed { [weak cancelHandle] in cancelHandle?.markFinished() }',
-            );
             final callArgs = arguments.isEmpty ? 'sink: sink' : '$arguments, sink: sink';
-            indent.writeln('let cancelCallback = activeApi.${components.name}($callArgs)');
-            indent.writeln('sink.attachCancel(cancelCallback)');
-            indent.writeln('try pigeonThrowIfCancelled(cancelHandle)');
-            indent.writeln('return cancelHandle');
+            indent.writeScoped('return try pigeonStreamTracker.startCallbackStream(', ')', () {
+              indent.writeln('onData: { (event: $elementType) in pigeonOnData($encodeEvent) },');
+              indent.writeln('onError: pigeonOnError,');
+              indent.writeln('onDone: pigeonOnDone,');
+              indent.writeln('start: { sink in activeApi.${components.name}($callArgs) }');
+            });
           } else {
-            indent.writeScoped('return try pigeonStartAsyncStream(', ')', () {
+            indent.writeScoped('return try pigeonStreamTracker.startAsyncStream(', ')', () {
               indent.writeln('{ activeApi.${components.name}($arguments) },');
               indent.writeln('onData: pigeonOnData,');
               indent.writeln('onError: pigeonOnError,');
@@ -4201,7 +4061,7 @@ enum ${_classNamePrefix}PigeonInternalNumberType: Int {
       _writeChannelStreamUtilities(root, indent);
     }
     if (generatorOptions.useFfi && root.containsHostStream) {
-      _writeFfiStreamUtilities(root, indent);
+      _writeFfiStreamUtilities(generatorOptions, root, indent);
     }
     if (_needsEngineKeys(generatorOptions, root)) {
       _writePigeonEngineKeys(indent);
@@ -4463,7 +4323,7 @@ private final class ${prefix}PigeonStreamTaskHandle: @unchecked Sendable {
 }''');
   }
 
-  void _writeFfiStreamUtilities(Root root, Indent indent) {
+  void _writeFfiStreamUtilities(InternalSwiftOptions generatorOptions, Root root, Indent indent) {
     final String prefix = _classNamePrefix;
     final codec = '${prefix}PigeonInteropCodec';
     final bool hasAsyncStream = root.apis.whereType<AstHostApi>().any(
@@ -4604,11 +4464,10 @@ private final class ${prefix}PigeonFfiStreamCallbacks<Payload>: @unchecked Senda
 }
 ''');
     }
-    if (!hasCallbackStream) {
-      return;
-    }
-    indent.newln();
-    indent.format('''
+    final String errorClassName = _getErrorClassName(generatorOptions);
+    if (hasCallbackStream) {
+      indent.newln();
+      indent.format('''
 /// Sink used by `@asyncCallback` streaming `@HostApi` methods to push values,
 /// errors, or completion back to Dart over FFI.
 final class ${prefix}PigeonEventSink<ReturnType>: @unchecked Sendable {
@@ -4722,6 +4581,174 @@ final class ${prefix}PigeonEventSink<ReturnType>: @unchecked Sendable {
   }
 }
 ''');
+    }
+    indent.newln();
+    indent.writeScoped('private final class ${prefix}PigeonStreamTracker: @unchecked Sendable {', '}', () {
+      indent.writeln('private let lock: NSLock');
+      indent.writeln('private let apiName: String');
+      indent.writeln(
+        'private var activeStreams: [ObjectIdentifier: ${prefix}PigeonStreamCancelHandle] = [:]',
+      );
+      indent.writeln('private var closed = false');
+      indent.newln();
+      indent.writeScoped('init(lock: NSLock, apiName: String) {', '}', () {
+        indent.writeln('self.lock = lock');
+        indent.writeln('self.apiName = apiName');
+      });
+      indent.newln();
+      indent.writeScoped('func markClosedLocked() {', '}', () {
+        indent.writeln('closed = true');
+      });
+      indent.newln();
+      indent.writeScoped(
+        'private func track(_ handle: ${prefix}PigeonStreamCancelHandle) throws {',
+        '}',
+        () {
+          indent.writeln('lock.lock()');
+          indent.writeln('defer { lock.unlock() }');
+          indent.writeScoped('if closed {', '}', () {
+            indent.writeScoped('throw $errorClassName(', ')', () {
+              indent.writeln('code: "unregistered-instance",');
+              indent.writeln(r'message: "\(apiName) has not been registered.",');
+              indent.writeln('details: nil');
+            });
+          });
+          indent.writeln('activeStreams[ObjectIdentifier(handle)] = handle');
+        },
+      );
+      indent.newln();
+      indent.writeScoped(
+        'private func untrack(_ handle: ${prefix}PigeonStreamCancelHandle) {',
+        '}',
+        () {
+          indent.writeln('let displaced: ${prefix}PigeonStreamCancelHandle?');
+          indent.writeScoped('do {', '}', () {
+            indent.writeln('lock.lock()');
+            indent.writeln('defer { lock.unlock() }');
+            indent.writeln(
+              'displaced = activeStreams.removeValue(forKey: ObjectIdentifier(handle))',
+            );
+          });
+          _writeDisplacedLifetimeComment(indent);
+          indent.writeln('withExtendedLifetime(displaced) {}');
+        },
+      );
+      indent.newln();
+      indent.writeScoped('func cancelAll() {', '}', () {
+        indent.writeln('let handles: [${prefix}PigeonStreamCancelHandle]');
+        indent.writeScoped('do {', '}', () {
+          indent.writeln('lock.lock()');
+          indent.writeln('defer { lock.unlock() }');
+          indent.writeln('closed = true');
+          indent.writeln('handles = Array(activeStreams.values)');
+          indent.writeln('activeStreams.removeAll()');
+        });
+        indent.writeScoped('for handle in handles {', '}', () {
+          indent.writeln('handle.cancel()');
+        });
+      });
+      indent.newln();
+      indent.writeScoped(
+        'private func throwIfCancelled(_ handle: ${prefix}PigeonStreamCancelHandle) throws {',
+        '}',
+        () {
+          indent.writeScoped('if handle.isCancelled {', '}', () {
+            indent.writeScoped('throw $errorClassName(', ')', () {
+              indent.writeln('code: "unregistered-instance",');
+              indent.writeln(r'message: "\(apiName) has not been registered.",');
+              indent.writeln('details: nil');
+            });
+          });
+        },
+      );
+      if (hasAsyncStream) {
+        indent.newln();
+        indent.writeScoped(
+          'func startAsyncStream<Element, Payload>(_ makeStream: () -> AsyncThrowingStream<Element, Error>, onData: @escaping (Payload) -> Void, onError: @escaping (String, String?, NSData?) -> Void, onDone: @escaping () -> Void, encode: @escaping @Sendable (Element) -> Payload) throws -> ${prefix}PigeonStreamCancelHandle {',
+          '}',
+          () {
+            indent.writeln(
+              'let callbacks = ${prefix}PigeonFfiStreamCallbacks<Payload>(onData: onData, onError: onError, onDone: onDone)',
+            );
+            indent.writeln('let taskHandle = ${prefix}PigeonStreamTaskHandle()');
+            indent.writeScoped('let cancelHandle = ${prefix}PigeonStreamCancelHandle(', ')', () {
+              indent.writeScoped('onCancel: {', '},', () {
+                indent.writeln('callbacks.clear()');
+                indent.writeln('taskHandle.cancel()');
+              });
+              indent.writeScoped('onFinish: { [weak self] handle in', '}', () {
+                indent.writeln('self?.untrack(handle)');
+              });
+            });
+            indent.writeln('try track(cancelHandle)');
+            indent.writeln('try throwIfCancelled(cancelHandle)');
+            indent.writeln('let streamBox = ${prefix}PigeonStreamBox(makeStream())');
+            indent.writeln('try throwIfCancelled(cancelHandle)');
+            indent.writeScoped('let task = Task {', '}', () {
+              indent.writeScoped('do {', '}', () {
+                indent.writeScoped('for try await event in streamBox.stream {', '}', () {
+                  indent.writeln('if Task.isCancelled { break }');
+                  indent.writeln('callbacks.sendData(encode(event))');
+                });
+                indent.writeln('cancelHandle.markFinished()');
+                indent.writeScoped('if !Task.isCancelled {', '}', () {
+                  indent.writeln('callbacks.sendDone()');
+                });
+              }, addTrailingNewline: false);
+              indent.addScoped(' catch let error as $errorClassName {', '}', () {
+                indent.writeln('cancelHandle.markFinished()');
+                indent.writeScoped('if !Task.isCancelled {', '}', () {
+                  indent.writeln(
+                    'callbacks.sendError(code: error.code ?? "", message: error.message, details: $codec.encodeOrNil(error.details))',
+                  );
+                });
+              }, addTrailingNewline: false);
+              indent.addScoped(' catch {', '}', () {
+                indent.writeln('cancelHandle.markFinished()');
+                indent.writeScoped('if !Task.isCancelled {', '}', () {
+                  indent.writeln(
+                    r'callbacks.sendError(code: "\(error)", message: "\(Swift.type(of: error))", details: '
+                    '$codec.encodeOrNil("Stacktrace: \\(Thread.callStackSymbols)"))',
+                  );
+                });
+              });
+            });
+            indent.writeln('taskHandle.attach(task)');
+            indent.writeln('try throwIfCancelled(cancelHandle)');
+            indent.writeln('return cancelHandle');
+          },
+        );
+      }
+      if (hasCallbackStream) {
+        indent.newln();
+        indent.writeScoped(
+          'func startCallbackStream<ReturnType>(onData: @escaping (ReturnType) -> Void, onError: @escaping (String, String?, NSData?) -> Void, onDone: @escaping () -> Void, start: (${prefix}PigeonEventSink<ReturnType>) -> (() -> Void)?) throws -> ${prefix}PigeonStreamCancelHandle {',
+          '}',
+          () {
+            indent.writeScoped('let sink = ${prefix}PigeonEventSink<ReturnType>(', ')', () {
+              indent.writeln('onData: onData,');
+              indent.writeln('onError: onError,');
+              indent.writeln('onDone: onDone');
+            });
+            indent.writeScoped('let cancelHandle = ${prefix}PigeonStreamCancelHandle(', ')', () {
+              indent.writeln('onCancel: { sink.close() },');
+              indent.writeScoped('onFinish: { [weak self] handle in', '}', () {
+                indent.writeln('self?.untrack(handle)');
+              });
+            });
+            indent.writeln('try track(cancelHandle)');
+            indent.writeln('try throwIfCancelled(cancelHandle)');
+            indent.writeln(
+              'sink.attachOnClosed { [weak cancelHandle] in cancelHandle?.markFinished() }',
+            );
+            indent.writeln('let cancelCallback = start(sink)');
+            indent.writeln('sink.attachCancel(cancelCallback)');
+            indent.writeln('try throwIfCancelled(cancelHandle)');
+            indent.writeln('return cancelHandle');
+          },
+        );
+      }
+    });
   }
 
   void _writeChannelStreamUtilities(Root root, Indent indent) {

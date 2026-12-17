@@ -890,7 +890,10 @@ internal class AsyncHandlersTest {
     completedSink.attachCloseable(AutoCloseable { throw IllegalStateException("close boom") })
     completedSink.endOfStream()
     assertEquals(1, doneCount)
+  }
 
+  @Test
+  fun testJniEventSinkClosePropagatesThrowingAutoCloseable() {
     val explicitCancelSink = NativeInteropTestsPigeonEventSink<String>({}, { _, _, _ -> }, {})
     explicitCancelSink.attachCloseable(AutoCloseable { throw IllegalStateException("close boom") })
     var threw = false
@@ -1061,6 +1064,68 @@ internal class AsyncHandlersTest {
     var lateClosed = false
     capturedSink!!.attachCloseable(AutoCloseable { lateClosed = true })
     assertTrue(lateClosed)
+
+    registrar.unregister(api, engine, name)
+  }
+
+  @Test
+  fun testJniFlowHostThrownCancellationExceptionReportsError() {
+    val api = mockk<NativeInteropStreamHostApi>()
+    every { api.streamError(false) } returns
+        flow {
+          emit(1L)
+          throw CancellationException("host cancelled flow")
+        }
+
+    val engine = mockInteropStreamEngine(9004L)
+    val name = "test-jni-flow-host-cancel-exception"
+    val registrar = NativeInteropStreamHostApiRegistrar()
+    registrar.register(api, engine, name)
+    val resolved =
+        NativeInteropStreamHostApiRegistrar.pigeonResolveInstance(9004L, Long.MIN_VALUE, name)
+    assertNotNull(resolved)
+
+    val errorLatch = CountDownLatch(1)
+    var reportedCode: String? = null
+    val callback =
+        jniIntStreamCallback(
+            onError = { code, _, _ ->
+              reportedCode = code
+              errorLatch.countDown()
+            },
+        )
+
+    resolved!!.streamError(false, callback)
+    assertTrue(errorLatch.await(5, TimeUnit.SECONDS))
+    assertEquals("CancellationException", reportedCode)
+
+    registrar.unregister(api, engine, name)
+  }
+
+  @Test
+  fun testJniFlowSyncThrowUntracksAndReencodesDetails() {
+    val api = mockk<NativeInteropStreamHostApi>()
+    every { api.streamNumbers(1L, 0L) } throws
+        NativeInteropTestsError("sync_flow_err", "sync flow msg", "sync_flow_details")
+
+    val engine = mockInteropStreamEngine(9005L)
+    val name = "test-jni-flow-sync-throw"
+    val registrar = NativeInteropStreamHostApiRegistrar()
+    registrar.register(api, engine, name)
+    val resolved =
+        NativeInteropStreamHostApiRegistrar.pigeonResolveInstance(9005L, Long.MIN_VALUE, name)
+    assertNotNull(resolved)
+
+    var thrown: NativeInteropTestsError? = null
+    try {
+      resolved!!.streamNumbers(1L, 0L, jniIntStreamCallback())
+    } catch (e: NativeInteropTestsError) {
+      thrown = e
+    }
+    assertNotNull(thrown)
+    assertEquals("sync_flow_err", thrown!!.code)
+    assertEquals("sync flow msg", thrown.message)
+    assertTrue(thrown.details is ByteArray)
 
     registrar.unregister(api, engine, name)
   }

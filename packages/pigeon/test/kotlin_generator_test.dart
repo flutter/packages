@@ -2945,8 +2945,8 @@ void main() {
       expect(code, contains('class JniStreamsPigeonEventSink<T>'));
       expect(code, contains('fun numbers(count: Long): Flow<Long>'));
       expect(code, contains('fun events(sink: JniStreamsPigeonEventSink<String>): AutoCloseable?'));
-      expect(code, contains('entry.pigeonCancelAllStreams()'));
-      expect(code, contains('private fun <T> pigeonCollectFlow('));
+      expect(code, contains('entry.pigeonStreamTracker.cancelAll()'));
+      expect(code, contains('fun <T> collectFlow('));
       expect(code, contains('"unregistered-instance"'));
       expect(code, isNot(contains('BasicMessageChannel')));
     });
@@ -3112,7 +3112,7 @@ void main() {
       expect(code, contains('class CallbackOnlyJniPigeonEventSink<T>'));
       expect(code, isNot(contains('kotlinx.coroutines')));
       expect(code, isNot(contains('AtomicBoolean')));
-      expect(code, isNot(contains('pigeonCollectFlow')));
+      expect(code, isNot(contains('fun <T> collectFlow(')));
     });
 
     test(

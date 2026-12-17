@@ -736,6 +736,50 @@ struct AsyncHandlersTest {
   }
 
   @Test
+  func ffiAsyncStreamHostThrownCancellationErrorReportsError() async throws {
+    let api = MockNativeInteropStreamHostApi()
+    api.streamErrorFactory = { _ in
+      AsyncThrowingStream { continuation in
+        continuation.yield(1)
+        continuation.finish(throwing: CancellationError())
+      }
+    }
+    let registrar = MockFfiStreamPluginRegistrar()
+    let instanceName = "test-ffi-async-host-cancel-error"
+    NativeInteropStreamHostApiSetup.register(api: api, registrar: registrar, name: instanceName)
+    defer {
+      NativeInteropStreamHostApiSetup.unregister(
+        api: api, registrar: registrar, name: instanceName)
+    }
+    let setup = try #require(
+      NativeInteropStreamHostApiSetup.pigeonResolveInstance(
+        engineId: Int64.min, affinityKey: Int64.min, name: instanceName))
+
+    let errorSignal = StreamCancelSignal()
+    let lock = NSLock()
+    var reportedMessage: String?
+    let error = NativeInteropTestsError(code: "", message: nil, details: nil)
+    let handle = try #require(
+      setup.streamError(
+        customError: false,
+        pigeonOnData: { _ in },
+        pigeonOnError: { _, message, _ in
+          lock.lock()
+          reportedMessage = message
+          lock.unlock()
+          errorSignal.signal()
+        },
+        pigeonOnDone: {},
+        wrappedError: error))
+    await errorSignal.wait()
+    lock.lock()
+    let finalMessage = reportedMessage
+    lock.unlock()
+    #expect(finalMessage == "CancellationError")
+    handle.cancel()
+  }
+
+  @Test
   func hostStreamCallbackOffMainThreadEmitsAndTeardownSuppressesQueuedFrames() async throws {
     let codec = EventChannelTestsPigeonCodec.shared
     let messenger = StreamRecordingBinaryMessenger(codec: codec)
@@ -1028,6 +1072,7 @@ private final class MockNativeInteropStreamHostApi: NativeInteropStreamHostApi, 
   var capturedSink: NativeInteropTestsPigeonEventSink<String>?
   var onCallbackCancelled: (@Sendable () -> Void)?
   var onCallbackListen: (() -> Void)?
+  var streamErrorFactory: ((Bool) -> AsyncThrowingStream<Int64, Error>)?
 
   func streamNumbers(count: Int64, start: Int64) -> AsyncThrowingStream<Int64, Error> {
     onNumbersStart?()
@@ -1077,7 +1122,10 @@ private final class MockNativeInteropStreamHostApi: NativeInteropStreamHostApi, 
   }
 
   func streamError(customError: Bool) -> AsyncThrowingStream<Int64, Error> {
-    AsyncThrowingStream { $0.finish() }
+    if let factory = streamErrorFactory {
+      return factory(customError)
+    }
+    return AsyncThrowingStream { $0.finish() }
   }
 
   func streamViaCallback(
