@@ -38,6 +38,31 @@ public class WebViewClientTest {
   }
 
   @Test
+  public void onCreateWindow() {
+    final WebViewClientProxyApi mockApi = mock(WebViewClientProxyApi.class);
+    when(mockApi.getPigeonRegistrar()).thenReturn(new TestProxyApiRegistrar());
+
+    final WebViewClientImpl instance = new WebViewClientImpl(mockApi);
+    final String url = "https://www.google.com";
+    instance.notifyCreateWindow(url);
+
+    verify(mockApi).onCreateWindow(eq(instance), eq(url), any());
+  }
+
+  @Test
+  public void setCreateWindowEnabled() {
+    final WebViewClientProxyApi api = new WebViewClientProxyApi(new TestProxyApiRegistrar());
+    final WebViewClientImpl instance = new WebViewClientImpl(api);
+    assertFalse(instance.isCreateWindowEnabled());
+
+    api.setCreateWindowEnabled(instance, true);
+    assertTrue(instance.isCreateWindowEnabled());
+
+    api.setCreateWindowEnabled(instance, false);
+    assertFalse(instance.isCreateWindowEnabled());
+  }
+
+  @Test
   public void onReceivedError() {
     final WebViewClientProxyApi mockApi = mock(WebViewClientProxyApi.class);
     when(mockApi.getPigeonRegistrar()).thenReturn(new TestProxyApiRegistrar());
