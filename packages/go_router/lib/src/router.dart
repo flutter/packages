@@ -211,6 +211,7 @@ class GoRouter implements RouterConfig<RouteMatchList> {
   /// callbacks run again. GoRouter does not dispose it. See also [refresh],
   /// which triggers the same re-evaluation manually.
   /// {@endtemplate}
+  ///
   /// Create the router once, for example in a top-level variable or in a
   /// [State] object (and call [dispose] in [State.dispose]), and reuse it
   /// across rebuilds. Do not create it in a `build` method, because each
