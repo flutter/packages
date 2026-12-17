@@ -7,7 +7,6 @@ import 'package:flutter/foundation.dart';
 import 'package:json_annotation/json_annotation.dart';
 
 import '../messages.g.dart';
-import 'enum_converters.dart';
 
 // WARNING: Changes to `@JsonSerializable` classes need to be reflected in the
 // below generated file. Run `flutter packages pub run build_runner watch` to
@@ -95,6 +94,7 @@ class SkProductResponseWrapper {
 /// Used as a property in the [SKProductSubscriptionPeriodWrapper]. Minimum is a day and maximum is a year.
 // The values of the enum options are matching the [SKProductPeriodUnit]'s values. Should there be an update or addition
 // in the [SKProductPeriodUnit], this need to be updated to match.
+@JsonEnum(alwaysCreate: true)
 enum SKSubscriptionPeriodUnit {
   /// An interval lasting one day.
   @JsonValue(0)
@@ -140,6 +140,29 @@ enum SKSubscriptionPeriodUnit {
         return SKSubscriptionPeriodUnitMessage.year;
     }
   }
+}
+
+/// Serializer for [SKSubscriptionPeriodUnit].
+///
+/// Use these in `@JsonSerializable()` classes by annotating them with
+/// `@SKSubscriptionPeriodUnitConverter()`.
+class SKSubscriptionPeriodUnitConverter implements JsonConverter<SKSubscriptionPeriodUnit, int?> {
+  /// Default const constructor.
+  const SKSubscriptionPeriodUnitConverter();
+
+  @override
+  SKSubscriptionPeriodUnit fromJson(int? json) {
+    if (json == null) {
+      return SKSubscriptionPeriodUnit.day;
+    }
+    return $enumDecode<SKSubscriptionPeriodUnit, dynamic>(
+      _$SKSubscriptionPeriodUnitEnumMap.cast<SKSubscriptionPeriodUnit, dynamic>(),
+      json,
+    );
+  }
+
+  @override
+  int toJson(SKSubscriptionPeriodUnit object) => _$SKSubscriptionPeriodUnitEnumMap[object]!;
 }
 
 /// Dart wrapper around StoreKit's [SKProductSubscriptionPeriod](https://developer.apple.com/documentation/storekit/skproductsubscriptionperiod?language=objc).
@@ -221,6 +244,7 @@ class SKProductSubscriptionPeriodWrapper {
 /// This is used as a property in the [SKProductDiscountWrapper].
 // The values of the enum options are matching the [SKProductDiscountPaymentMode]'s values. Should there be an update or addition
 // in the [SKProductDiscountPaymentMode], this need to be updated to match.
+@JsonEnum(alwaysCreate: true)
 enum SKProductDiscountPaymentMode {
   /// Allows user to pay the discounted price at each payment period.
   @JsonValue(0)
@@ -268,6 +292,30 @@ enum SKProductDiscountPaymentMode {
   }
 }
 
+/// Serializer for [SKProductDiscountPaymentMode].
+///
+/// Use these in `@JsonSerializable()` classes by annotating them with
+/// `@SKProductDiscountPaymentModeConverter()`.
+class SKProductDiscountPaymentModeConverter
+    implements JsonConverter<SKProductDiscountPaymentMode, int?> {
+  /// Default const constructor.
+  const SKProductDiscountPaymentModeConverter();
+
+  @override
+  SKProductDiscountPaymentMode fromJson(int? json) {
+    if (json == null) {
+      return SKProductDiscountPaymentMode.payAsYouGo;
+    }
+    return $enumDecode<SKProductDiscountPaymentMode, dynamic>(
+      _$SKProductDiscountPaymentModeEnumMap.cast<SKProductDiscountPaymentMode, dynamic>(),
+      json,
+    );
+  }
+
+  @override
+  int toJson(SKProductDiscountPaymentMode object) => _$SKProductDiscountPaymentModeEnumMap[object]!;
+}
+
 /// Dart wrapper around StoreKit's [SKProductDiscountType]
 /// (https://developer.apple.com/documentation/storekit/skproductdiscounttype?language=objc)
 ///
@@ -276,6 +324,7 @@ enum SKProductDiscountPaymentMode {
 /// values.
 ///
 /// Values representing the types of discount offers an app can present.
+@JsonEnum(alwaysCreate: true)
 enum SKProductDiscountType {
   /// A constant indicating the discount type is an introductory offer.
   @JsonValue(0)
@@ -305,6 +354,29 @@ enum SKProductDiscountType {
         return SKProductDiscountTypeMessage.subscription;
     }
   }
+}
+
+/// Serializer for [SKProductDiscountType].
+///
+/// Use these in `@JsonSerializable()` classes by annotating them with
+/// `@SKProductDiscountTypeConverter()`.
+class SKProductDiscountTypeConverter implements JsonConverter<SKProductDiscountType, int?> {
+  /// Default const constructor.
+  const SKProductDiscountTypeConverter();
+
+  @override
+  SKProductDiscountType fromJson(int? json) {
+    if (json == null) {
+      return SKProductDiscountType.introductory;
+    }
+    return $enumDecode<SKProductDiscountType, dynamic>(
+      _$SKProductDiscountTypeEnumMap.cast<SKProductDiscountType, dynamic>(),
+      json,
+    );
+  }
+
+  @override
+  int toJson(SKProductDiscountType object) => _$SKProductDiscountTypeEnumMap[object]!;
 }
 
 /// Dart wrapper around StoreKit's [SKProductDiscount](https://developer.apple.com/documentation/storekit/skproductdiscount?language=objc).
