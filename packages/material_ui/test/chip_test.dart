@@ -220,7 +220,9 @@ void main() {
 
     for (final hasIcons in <bool>[false, true]) {
       for (final wraps in <bool>[false, true]) {
-        // At 134 or 108 the label fits before subtracting the icons and padding.
+        // 134 (with icons) and 108 (without) are chosen so the label fits on one
+        // line at the chip's full width, but wraps once the padding and icons
+        // are subtracted. 300 leaves room for a single line.
         final double width = wraps ? (hasIcons ? 134 : 108) : 300;
         double? layoutHeight;
         for (final intrinsic in <bool>[false, true]) {
