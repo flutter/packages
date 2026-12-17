@@ -2,6 +2,8 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -78,14 +80,27 @@ const List<int> _kTransparentImage = <int>[
 ];
 
 class _TestAssetBundle extends CachingAssetBundle {
+  static const Map<String, Object?> _manifest = <String, Object?>{
+    'cat.jpeg': <Object?>[
+      <String, Object?>{'asset': 'cat.jpeg'},
+    ],
+  };
+
   @override
   Future<ByteData> load(String key) async {
     if (key == 'AssetManifest.bin') {
-      return const StandardMessageCodec().encodeMessage(<String, Object?>{
-        'cat.jpeg': <Object?>[
-          <String, Object?>{'asset': 'cat.jpeg'},
-        ],
-      })!;
+      return const StandardMessageCodec().encodeMessage(_manifest)!;
+    }
+    if (key == 'AssetManifest.bin.json') {
+      // On the web, AssetManifest.loadFromAssetBundle reads the binary manifest
+      // wrapped as a JSON-encoded base64 string.
+      final ByteData data = const StandardMessageCodec().encodeMessage(
+        _manifest,
+      )!;
+      final String encoded = json.encode(
+        base64.encode(Uint8List.sublistView(data)),
+      );
+      return ByteData.sublistView(utf8.encode(encoded));
     }
     if (key == 'cat.jpeg') {
       return ByteData.sublistView(Uint8List.fromList(_kTransparentImage));
@@ -98,18 +113,25 @@ void main() {
   testWidgets('Ink.image paints image on Material with InkWell above it', (
     WidgetTester tester,
   ) async {
+    final _TestAssetBundle bundle = _TestAssetBundle();
     await tester.pumpWidget(
       DefaultAssetBundle(
-        bundle: _TestAssetBundle(),
-        child: const example.ExampleApp(),
+        bundle: bundle,
+        child: const MaterialApp(home: SizedBox.shrink()),
       ),
     );
+    // Precache in runAsync before mounting Ink.image so image decoding starts
+    // outside the FakeAsync zone (otherwise the cached pending decode hangs on
+    // web while runAsync waits for it).
     await tester.runAsync(() async {
       await precacheImage(
         const AssetImage('cat.jpeg'),
-        tester.element(find.text('KITTEN')),
+        tester.element(find.byType(SizedBox)),
       );
     });
+    await tester.pumpWidget(
+      DefaultAssetBundle(bundle: bundle, child: const example.ExampleApp()),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('KITTEN'), findsOneWidget);
