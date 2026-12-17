@@ -1082,6 +1082,7 @@ class TabBar extends StatefulWidget implements PreferredSizeWidget {
     this.physics,
     this.splashFactory,
     this.splashBorderRadius,
+    this.clipInkToIndicator = false,
     this.tabAlignment,
     this.textScaler,
     this.indicatorAnimation,
@@ -1143,6 +1144,7 @@ class TabBar extends StatefulWidget implements PreferredSizeWidget {
     this.physics,
     this.splashFactory,
     this.splashBorderRadius,
+    this.clipInkToIndicator = false,
     this.tabAlignment,
     this.textScaler,
     this.indicatorAnimation,
@@ -1514,6 +1516,15 @@ class TabBar extends StatefulWidget implements PreferredSizeWidget {
   /// If this property is null, it is interpreted as [BorderRadius.zero].
   final BorderRadius? splashBorderRadius;
 
+  /// Whether to clip splashes and highlights to each tab's indicator bounds.
+  ///
+  /// The clip uses [indicatorSize], [indicatorPadding], and [splashBorderRadius].
+  /// It stays with the tab while the indicator animates and does not change
+  /// the tap target. It does not follow the shape of a custom [indicator].
+  ///
+  /// Defaults to false, allowing ink to fill the entire tab.
+  final bool clipInkToIndicator;
+
   /// Specifies the horizontal alignment of the tabs within a [TabBar].
   ///
   /// If [TabBar.isScrollable] is false, only [TabAlignment.fill] and
@@ -1606,6 +1617,49 @@ class TabBar extends StatefulWidget implements PreferredSizeWidget {
 
   @override
   State<TabBar> createState() => _TabBarState();
+}
+
+// Resolve the clip at paint time, when the label sizes and tab offsets are known.
+class _TabInkBorder extends ShapeBorder {
+  const _TabInkBorder(this.painter, this.index, this.radius);
+
+  final _IndicatorPainter painter;
+  final int index;
+  final BorderRadius radius;
+
+  @override
+  bool operator ==(Object other) {
+    return other is _TabInkBorder &&
+        identical(other.painter, painter) &&
+        other.index == index &&
+        other.radius == radius;
+  }
+
+  @override
+  int get hashCode => Object.hash(identityHashCode(painter), index, radius);
+
+  @override
+  EdgeInsets get dimensions => EdgeInsets.zero;
+
+  @override
+  Path getOuterPath(Rect rect, {TextDirection? textDirection}) {
+    final Rect indicator = painter.indicatorRect(rect.size, index);
+    final Rect local = indicator.shift(Offset(rect.center.dx - painter.centerOf(index), rect.top));
+    final Rect intersection = local.intersect(rect);
+    if (intersection.isEmpty) {
+      return Path();
+    }
+    return Path()..addRRect(radius.toRRect(intersection));
+  }
+
+  @override
+  Path getInnerPath(Rect rect, {TextDirection? textDirection}) => getOuterPath(rect);
+
+  @override
+  ShapeBorder scale(double t) => _TabInkBorder(painter, index, radius * t);
+
+  @override
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {}
 }
 
 class _TabBarState extends State<TabBar> {
@@ -2162,6 +2216,10 @@ class _TabBarState extends State<TabBar> {
         final Set<WidgetState> effectiveStates = selectedState.toSet()..addAll(states);
         return _defaults.overlayColor?.resolve(effectiveStates);
       });
+      final BorderRadius? splashRadius =
+          widget.splashBorderRadius ??
+          tabBarTheme.splashBorderRadius ??
+          _defaults.splashBorderRadius;
       wrappedTabs[index] = InkWell(
         mouseCursor: effectiveMouseCursor,
         onTap: () {
@@ -2176,10 +2234,10 @@ class _TabBarState extends State<TabBar> {
         enableFeedback: widget.enableFeedback ?? true,
         overlayColor: widget.overlayColor ?? tabBarTheme.overlayColor ?? defaultOverlay,
         splashFactory: widget.splashFactory ?? tabBarTheme.splashFactory ?? _defaults.splashFactory,
-        borderRadius:
-            widget.splashBorderRadius ??
-            tabBarTheme.splashBorderRadius ??
-            _defaults.splashBorderRadius,
+        borderRadius: splashRadius,
+        customBorder: widget.clipInkToIndicator
+            ? _TabInkBorder(_indicatorPainter!, index, splashRadius ?? BorderRadius.zero)
+            : null,
         child: Padding(
           padding: EdgeInsets.only(bottom: widget.indicatorWeight),
           child: Semantics(

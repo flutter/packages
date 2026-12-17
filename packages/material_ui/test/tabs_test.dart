@@ -6781,6 +6781,231 @@ void main() {
     expect(tester.widget<InkWell>(find.byType(InkWell)).overlayColor, overlayColor);
   });
 
+  testWidgets('Tab ink follows the target label without shrinking the tap target', (
+    WidgetTester tester,
+  ) async {
+    for (final TextDirection direction in TextDirection.values) {
+      int? tapped;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Directionality(
+            textDirection: direction,
+            child: DefaultTabController(
+              length: 2,
+              child: Material(
+                child: Center(
+                  child: TabBar(
+                    clipInkToIndicator: true,
+                    indicatorSize: TabBarIndicatorSize.label,
+                    indicatorPadding: const EdgeInsetsDirectional.only(start: 4, bottom: 2),
+                    splashBorderRadius: BorderRadius.circular(8),
+                    onTap: (int index) => tapped = index,
+                    tabs: const <Widget>[
+                      Tab(text: 'A'),
+                      Tab(text: 'Wednesday'),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final Finder target = find.byType(InkWell).last;
+      final Rect tab = tester.getRect(target);
+      final Rect label = tester.getRect(find.byType(Tab).last);
+      final Path clip = tester
+          .widget<InkWell>(target)
+          .customBorder!
+          .getOuterPath(Offset.zero & tab.size);
+      final expected = Rect.fromLTRB(
+        label.left - tab.left + (direction == TextDirection.ltr ? 4 : 0),
+        0,
+        label.right - tab.left - (direction == TextDirection.rtl ? 4 : 0),
+        tab.height - 2,
+      );
+      expect(clip.getBounds(), rectMoreOrLessEquals(expected, epsilon: 0.001));
+      expect(clip.contains(expected.topLeft + const Offset(1, 1)), isFalse);
+      await tester.tapAt(tab.centerLeft + const Offset(2, 0));
+      await tester.pumpAndSettle();
+      expect(tapped, 1);
+    }
+  });
+
+  group('TabBar.clipInkToIndicator', () {
+    const inkColor = Color(0xff336699);
+    const tabs = <Widget>[
+      Tab(child: SizedBox(width: 64, child: Text('A'))),
+      Tab(child: SizedBox(width: 64, child: Text('B'))),
+    ];
+
+    Future<void> pumpTabs(
+      WidgetTester tester, {
+      bool clip = true,
+      bool scrollable = false,
+      int count = 2,
+      TabBarIndicatorSize size = TabBarIndicatorSize.label,
+      EdgeInsets padding = EdgeInsets.zero,
+      Decoration? indicator,
+    }) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: DefaultTabController(
+            length: count,
+            child: Material(
+              child: Center(
+                child: SizedBox(
+                  width: 240,
+                  child: scrollable
+                      ? const TabBar.secondary(
+                          isScrollable: true,
+                          labelPadding: EdgeInsets.symmetric(horizontal: 48),
+                          clipInkToIndicator: true,
+                          indicatorSize: TabBarIndicatorSize.label,
+                          overlayColor: WidgetStatePropertyAll<Color>(inkColor),
+                          tabs: tabs,
+                        )
+                      : TabBar(
+                          clipInkToIndicator: clip,
+                          indicatorSize: size,
+                          indicatorPadding: padding,
+                          indicator: indicator,
+                          splashFactory: InkRipple.splashFactory,
+                          overlayColor: const WidgetStatePropertyAll<Color>(inkColor),
+                          tabs: tabs.take(count).toList(),
+                        ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    MaterialInkController ink(WidgetTester tester) =>
+        Material.of(tester.element(find.byType(Tab).first));
+
+    Matcher indicatorClip(WidgetTester tester, int index, {bool local = false}) {
+      final Rect tab = tester.getRect(find.byType(InkWell).at(index));
+      final Rect label = tester.getRect(find.byType(Tab).at(index));
+      final rect = Rect.fromLTRB(label.left, tab.top, label.right, tab.bottom);
+      // Ripples translate the canvas, while highlights translate the path.
+      final Rect expected = rect.shift(
+        -(local ? tab.topLeft : tester.getTopLeft(find.byType(TabBar))),
+      );
+      return isA<Path>().having((Path path) => path.getBounds(), 'bounds', expected);
+    }
+
+    testWidgets('clips the ripple when pressing outside the label', (WidgetTester tester) async {
+      await pumpTabs(tester);
+      final Rect tab = tester.getRect(find.byType(InkWell).last);
+      final TestGesture press = await tester.startGesture(tab.centerRight - const Offset(2, 0));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(
+        ink(tester),
+        paints
+          ..clipPath(pathMatcher: indicatorClip(tester, 1, local: true))
+          ..circle(color: inkColor),
+      );
+      await press.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('clips the keyboard focus highlight', (WidgetTester tester) async {
+      await pumpTabs(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(
+        ink(tester),
+        paints
+          ..clipPath(pathMatcher: indicatorClip(tester, 0))
+          ..rect(color: inkColor),
+      );
+    });
+
+    testWidgets('clips hover on a secondary tab after scrolling', (WidgetTester tester) async {
+      await pumpTabs(tester, scrollable: true);
+      final Finder target = find.byType(Tab).last;
+      final Offset before = tester.getCenter(target);
+      await tester.drag(find.byType(TabBar), const Offset(-300, 0));
+      await tester.pumpAndSettle();
+      expect(tester.getCenter(target).dx, lessThan(before.dx));
+      final TestGesture mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(
+        location: tester.getRect(find.byType(InkWell).last).centerRight - const Offset(4, 0),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        ink(tester),
+        paints
+          ..clipPath(pathMatcher: indicatorClip(tester, 1))
+          ..rect(color: inkColor),
+      );
+      await mouse.removePointer();
+    });
+
+    testWidgets('updates hover clipping when the indicator changes or clipping is disabled', (
+      WidgetTester tester,
+    ) async {
+      await pumpTabs(tester);
+      final TestGesture mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: tester.getCenter(find.byType(Tab).first));
+      await tester.pumpAndSettle();
+      expect(
+        ink(tester),
+        paints
+          ..clipPath(pathMatcher: indicatorClip(tester, 0))
+          ..rect(color: inkColor),
+      );
+
+      const padding = EdgeInsets.fromLTRB(5, 3, 12, 4);
+      await pumpTabs(
+        tester,
+        indicator: const BoxDecoration(color: Colors.blue),
+        size: TabBarIndicatorSize.tab,
+        padding: padding,
+      );
+      final Rect expected = padding.deflateRect(
+        Offset.zero & tester.getSize(find.byType(InkWell).first),
+      );
+      expect(
+        ink(tester),
+        paints
+          ..clipPath(pathMatcher: isA<Path>().having((Path p) => p.getBounds(), 'bounds', expected))
+          ..rect(color: inkColor),
+      );
+
+      await pumpTabs(tester, clip: false);
+      expect(ink(tester), isNot(paints..clipPath()));
+      expect(ink(tester), paints..rect(color: inkColor));
+      await mouse.removePointer();
+    });
+
+    testWidgets('updates a live ripple when the tab count changes', (WidgetTester tester) async {
+      await pumpTabs(tester);
+      final TestGesture press = await tester.startGesture(tester.getCenter(find.byType(Tab).first));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      for (final count in <int>[2, 1, 2]) {
+        await pumpTabs(tester, count: count);
+        expect(
+          ink(tester),
+          paints
+            ..clipPath(pathMatcher: indicatorClip(tester, 0, local: true))
+            ..circle(color: inkColor),
+        );
+      }
+      await press.up();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(Tab).last);
+      await tester.pump(const Duration(milliseconds: 80));
+      await pumpTabs(tester, count: 1);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   testWidgets('splashBorderRadius is passed to InkWell.borderRadius', (WidgetTester tester) async {
     const hoverColor = Color(0xfff44336);
     const double radius = 20;
@@ -6802,6 +7027,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(tester.widget<InkWell>(find.byType(InkWell)).customBorder, isNull);
     final TestGesture gesture = await tester.createGesture(
       kind: PointerDeviceKind.mouse,
       pointer: 1,
