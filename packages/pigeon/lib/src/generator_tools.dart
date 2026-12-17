@@ -354,14 +354,13 @@ enum ScopeMode {
   stopChain,
 }
 
-typedef _ScopeBranch = ({String? begin, void Function() func, ScopeMode mode, int nestCount});
-
 /// A fluent builder returned by [Indent.scoped] for emitting single or chained
 /// scopes (such as `MainActor.assumeIsolated { ... }`, `#if` / `#else` /
 /// `#endif`, `if` / `} else if` / `} else` / `}`, or `try` / `} catch` /
 /// `} finally` / `}`).
 ///
-/// Call [end] to emit the accumulated scope(s) to the underlying [Indent].
+/// Branches are emitted eagerly as [Indent.scoped] and [chained] are called;
+/// call [end] to emit the closing delimiter.
 class ScopeBuilder {
   ScopeBuilder._(
     this._indent,
@@ -370,14 +369,39 @@ class ScopeBuilder {
     ScopeMode mode,
     this._defaultNestCount,
     this._addLeadingIndentation,
-  ) : _branches = <_ScopeBranch>[
-        (begin: begin, func: func, mode: mode, nestCount: _defaultNestCount),
-      ];
+  ) {
+    _emitBranch(begin, func, mode, _defaultNestCount);
+  }
 
   final Indent _indent;
   final int _defaultNestCount;
   final bool _addLeadingIndentation;
-  final List<_ScopeBranch> _branches;
+  bool _hasEmittedBranch = false;
+  bool _hasScopedBranch = false;
+  bool _stopped = false;
+
+  void _emitBranch(String? begin, void Function() func, ScopeMode mode, int nestCount) {
+    if (_stopped) {
+      return;
+    }
+    switch (mode) {
+      case ScopeMode.stopChain:
+        _stopped = true;
+      case ScopeMode.skip:
+        break;
+      case ScopeMode.bodyOnly:
+        func();
+        _hasEmittedBranch = true;
+      case ScopeMode.scoped:
+        final bool useLeadingIndent = _hasEmittedBranch || _addLeadingIndentation;
+        final String? openingLine = begin == null
+            ? null
+            : (useLeadingIndent && begin.isNotEmpty ? _indent.str() + begin : begin);
+        _indent.addScoped(openingLine, null, func, nestCount: nestCount);
+        _hasEmittedBranch = true;
+        _hasScopedBranch = true;
+    }
+  }
 
   /// Appends a chained branch (such as `#else`, `#elseif ...`,
   /// `} else if (...) {`, `} else {`, or `} catch (e) {`) to this scope.
@@ -396,42 +420,16 @@ class ScopeBuilder {
     ScopeMode mode = ScopeMode.scoped,
     int? nestCount,
   }) {
-    _branches.add((
-      begin: begin,
-      func: func,
-      mode: mode,
-      nestCount: nestCount ?? _defaultNestCount,
-    ));
+    _emitBranch(begin, func, mode, nestCount ?? _defaultNestCount);
     return this;
   }
 
-  /// Emits the accumulated branch(es) to the underlying [Indent].
+  /// Emits the closing [end] delimiter to the underlying [Indent].
   ///
   /// The closing [end] delimiter is emitted if and only if at least one branch
   /// was emitted with [ScopeMode.scoped].
   void end(String? end, {bool addTrailingNewline = true}) {
-    var hasScopedBranch = false;
-
-    outerLoop:
-    for (final _ScopeBranch branch in _branches) {
-      switch (branch.mode) {
-        case ScopeMode.stopChain:
-          break outerLoop;
-        case ScopeMode.skip:
-          break;
-        case ScopeMode.bodyOnly:
-          branch.func();
-        case ScopeMode.scoped:
-          final bool useLeadingIndent = hasScopedBranch || _addLeadingIndentation;
-          final String? begin = branch.begin == null
-              ? null
-              : (useLeadingIndent ? _indent.str() + branch.begin! : branch.begin);
-          _indent.addScoped(begin, null, branch.func, nestCount: branch.nestCount);
-          hasScopedBranch = true;
-      }
-    }
-
-    if (hasScopedBranch && end != null && end.isNotEmpty) {
+    if (_hasScopedBranch && end != null && end.isNotEmpty) {
       _indent.write(end);
       if (addTrailingNewline) {
         _indent.newln();

@@ -777,6 +777,74 @@ func outer() {
 }
 ''');
     });
+
+    test('emits branches eagerly so loop-mutated state is read per iteration', () {
+      final indent = Indent();
+      var nonSerializedCount = 0;
+
+      ScopeBuilder scope = indent.scoped('if (value is int) {', () {
+        indent.writeln('writeInt(value);');
+      });
+      for (final name in <String>['First', 'Sealed', 'Second']) {
+        if (name == 'Sealed') {
+          nonSerializedCount += 1;
+          continue;
+        }
+        scope = scope.chained('} else if (value is $name) {', () {
+          indent.writeln('writeTag($nonSerializedCount);');
+        });
+      }
+      scope.end('}');
+
+      expect(indent.toString(), '''
+if (value is int) {
+  writeInt(value);
+} else if (value is First) {
+  writeTag(0);
+} else if (value is Second) {
+  writeTag(1);
+}
+''');
+    });
+
+    test(
+      'preserves leading indentation on scoped branch after bodyOnly with addLeadingIndentation false',
+      () {
+        final indent = Indent();
+
+        indent.writeScoped('func outer() {', '}', () {
+          indent.write('let x = ');
+          indent
+              .scoped(
+                'unused {',
+                () => indent.addln('1'),
+                mode: .bodyOnly,
+                addLeadingIndentation: false,
+              )
+              .chained('if (a) {', () => indent.writeln('doA()'))
+              .end('}');
+        });
+
+        expect(indent.toString(), '''
+func outer() {
+  let x = 1
+  if (a) {
+    doA()
+  }
+}
+''');
+      },
+    );
+
+    test('emits bare newline without trailing spaces when begin is empty', () {
+      final indent = Indent();
+
+      indent.writeScoped('func outer() {', '}', () {
+        indent.scoped('', () => indent.writeln('doA()')).end('}');
+      });
+
+      expect(indent.toString(), 'func outer() {\n\n    doA()\n  }\n}\n');
+    });
   });
 
   group('compareTypeDeclarationGenericness', () {
