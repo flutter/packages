@@ -78,6 +78,7 @@ Future<void> main(List<String> args) async {
   const ButtonTemplateM3('Outlined Button').generateFile(verbose: verbose);
   const ButtonTemplateM3E('Outlined Button').generateFile(verbose: verbose);
   const ButtonTemplateM3('Text Button').generateFile(verbose: verbose);
+  const ButtonTemplateM3E('Text Button').generateFile(verbose: verbose);
   const CardTemplateM3('Card').generateFile(verbose: verbose);
   const CardTemplateM3('Filled Card').generateFile(verbose: verbose);
   const CardTemplateM3('Outlined Card').generateFile(verbose: verbose);
@@ -92,7 +93,8 @@ Future<void> main(List<String> args) async {
   const ExpansionTileTemplateM3().generateFile(verbose: verbose);
   const FabTemplateM3().generateFile(verbose: verbose);
   const FabTemplateM3E().generateFile(verbose: verbose);
-  const FilterChipTemplateM3().generateFile(verbose: verbose);
+  const FilterChipTemplateM3('Choice Chip').generateFile(verbose: verbose);
+  const FilterChipTemplateM3('Filter Chip').generateFile(verbose: verbose);
   const IconButtonTemplateM3('Icon Button').generateFile(verbose: verbose);
   const IconButtonTemplateM3('Filled Icon Button').generateFile(verbose: verbose);
   const IconButtonTemplateM3('Filled Tonal Icon Button').generateFile(verbose: verbose);

@@ -1,3 +1,11 @@
+## 2.4.0
+
+* Removes `package:intl` dependency. Default messages (`androidSignInHint`,
+  `androidCancelButton`, and `androidSignInTitle`) now return unlocalized
+  English strings. Apps that need localized dialogs should pass their own
+  localized strings via `AndroidAuthMessages`; see
+  [Dialog customization](https://pub.dev/packages/local_auth#dialog-customization).
+
 ## 2.3.2
 
 * Removes unused resources.
