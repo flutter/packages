@@ -1059,6 +1059,7 @@ protocol VideoPlayerInstanceApi {
   func selectVideoTrack(withBitrate bitrate: Int64) throws
   func setPreventsDisplaySleepDuringVideoPlayback(_ preventsDisplaySleepDuringVideoPlayback: Bool)
     throws
+  func setAllowExternalPlaybackWhileMirroring(_ allowExternalPlaybackWhileMirroring: Bool) throws
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -1303,6 +1304,24 @@ class VideoPlayerInstanceApiSetup {
       }
     } else {
       setPreventsDisplaySleepDuringVideoPlaybackChannel.setMessageHandler(nil)
+    }
+    let setAllowExternalPlaybackWhileMirroringChannel = FlutterBasicMessageChannel(
+      name:
+        "dev.flutter.pigeon.video_player_avfoundation.VideoPlayerInstanceApi.setAllowExternalPlaybackWhileMirroring\(channelSuffix)",
+      binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      setAllowExternalPlaybackWhileMirroringChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let allowExternalPlaybackWhileMirroringArg = args[0] as! Bool
+        do {
+          try api.setAllowExternalPlaybackWhileMirroring(allowExternalPlaybackWhileMirroringArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      setAllowExternalPlaybackWhileMirroringChannel.setMessageHandler(nil)
     }
   }
 }

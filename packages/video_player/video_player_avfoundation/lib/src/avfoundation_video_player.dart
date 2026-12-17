@@ -189,6 +189,15 @@ class AVFoundationVideoPlayer extends VideoPlayerPlatform {
   }
 
   @override
+  Future<void> setAllowExternalPlaybackWhileMirroring(
+    int playerId,
+    bool allowExternalPlaybackWhileMirroring,
+  ) {
+    return _playerWith(id: playerId)
+        .setAllowExternalPlaybackWhileMirroring(allowExternalPlaybackWhileMirroring);
+  }
+
+  @override
   Future<List<VideoAudioTrack>> getAudioTracks(int playerId) async {
     final List<MediaSelectionAudioTrackData> nativeData = await _playerWith(id: playerId)
         .getAudioTracks();
@@ -359,6 +368,9 @@ class _PlayerInstance {
   Future<void> setPreventsDisplaySleepDuringVideoPlayback(
     bool preventsDisplaySleepDuringVideoPlayback,
   ) => _api.setPreventsDisplaySleepDuringVideoPlayback(preventsDisplaySleepDuringVideoPlayback);
+
+  Future<void> setAllowExternalPlaybackWhileMirroring(bool allowExternalPlaybackWhileMirroring) =>
+      _api.setAllowExternalPlaybackWhileMirroring(allowExternalPlaybackWhileMirroring);
 
   Future<void> seekTo(Duration position) {
     return _api.seekTo(position.inMilliseconds);

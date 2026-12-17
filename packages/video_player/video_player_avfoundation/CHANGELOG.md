@@ -1,3 +1,8 @@
+## 2.13.0
+
+* Implements `setAllowExternalPlaybackWhileMirroring`, which lets apps keep
+  video rendering in the app while the screen is mirrored over AirPlay.
+
 ## 2.12.6
 
 * Fixes a deprecation warning when building with a macOS 14 or later deployment target.
