@@ -269,8 +269,11 @@ class Indent {
     );
   }
 
-  /// Starts a chainable scope that writes [begin], indents [func], and closes
-  /// with the delimiter passed to [ScopeBuilder.end].
+  /// Starts a chainable scope that writes [begin], indents [func] by
+  /// [nestCount], and closes with the delimiter passed to [ScopeBuilder.end].
+  ///
+  /// Passing `null` for [begin] omits the opening line while still indenting
+  /// [func] and emitting the closing delimiter.
   ///
   /// Use [mode] to control whether this branch is emitted as a normal scope
   /// ([ScopeMode.scoped]), emits only [func] without delimiters or extra
@@ -351,6 +354,8 @@ enum ScopeMode {
   stopChain,
 }
 
+typedef _ScopeBranch = ({String? begin, void Function() func, ScopeMode mode, int nestCount});
+
 /// A fluent builder returned by [Indent.scoped] for emitting single or chained
 /// scopes (such as `MainActor.assumeIsolated { ... }`, `#if` / `#else` /
 /// `#endif`, `if` / `} else if` / `} else` / `}`, or `try` / `} catch` /
@@ -365,17 +370,21 @@ class ScopeBuilder {
     ScopeMode mode,
     this._defaultNestCount,
     this._addLeadingIndentation,
-  ) : _branches = <({String? begin, void Function() func, ScopeMode mode, int nestCount})>[
+  ) : _branches = <_ScopeBranch>[
         (begin: begin, func: func, mode: mode, nestCount: _defaultNestCount),
       ];
 
   final Indent _indent;
   final int _defaultNestCount;
   final bool _addLeadingIndentation;
-  final List<({String? begin, void Function() func, ScopeMode mode, int nestCount})> _branches;
+  final List<_ScopeBranch> _branches;
 
   /// Appends a chained branch (such as `#else`, `#elseif ...`,
   /// `} else if (...) {`, `} else {`, or `} catch (e) {`) to this scope.
+  ///
+  /// Passing `null` for [begin] omits the opening line while still indenting
+  /// [func]. When [nestCount] is omitted (`null`), this branch inherits the
+  /// `nestCount` passed to [Indent.scoped].
   ///
   /// Use [mode] to control whether this branch is emitted as a normal scope
   /// ([ScopeMode.scoped]), emits only [func] unwrapped ([ScopeMode.bodyOnly]),
@@ -404,8 +413,7 @@ class ScopeBuilder {
     var hasScopedBranch = false;
 
     outerLoop:
-    for (final ({String? begin, void Function() func, ScopeMode mode, int nestCount}) branch
-        in _branches) {
+    for (final _ScopeBranch branch in _branches) {
       switch (branch.mode) {
         case ScopeMode.stopChain:
           break outerLoop;

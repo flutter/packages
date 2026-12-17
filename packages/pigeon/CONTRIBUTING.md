@@ -62,14 +62,13 @@ readable and generated output consistently formatted:
   methods so indentation is balanced automatically.
 * **Choose the most specific `Indent` method for each case:**
   * **`indent.scoped(...)`** (with `.chained(...)`, `.end(...)`, and `ScopeMode`
-    — `.scoped`, `.bodyOnly`, `.skip`, `.stopChain`): Use for conditional
-    wrappers (e.g., `MainActor.assumeIsolated { ... }`) and chained multi-branch
-    blocks (e.g., `#if` / `#else` / `#endif`, `if` / `} else if` / `} else`, or
-    `try` / `} catch` / `} finally`). Pass `addLeadingIndentation: false` when
-    opening a block mid-line after `indent.write(...)` / `indent.add(...)`.
-  * **`indent.writeScoped(begin, end, () { ... })`** /
-    **`indent.addScoped(begin, end, () { ... })`**: Use for simple single-branch
-    blocks, switches, or parenthesized argument lists.
+    — `.scoped`, `.bodyOnly`, `.skip`, `.stopChain`): Use for all scoped blocks,
+    including single-branch blocks, switches, parenthesized argument lists,
+    conditional wrappers (e.g., `MainActor.assumeIsolated { ... }`), and chained
+    multi-branch blocks (e.g., `#if` / `#else` / `#endif`, `if` / `} else if` /
+    `} else`, or `try` / `} catch` / `} finally`). Pass
+    `addLeadingIndentation: false` when opening a block mid-line after
+    `indent.write(...)` / `indent.add(...)`.
   * **`indent.format('''...''')`**: Use for multi-line static template blocks
     (use plain spaces, not `\t`; `format` trims common leading indentation while
     respecting the current `Indent` level).
