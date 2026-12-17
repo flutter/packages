@@ -1,6 +1,7 @@
-## NEXT
+## 3.0.1
 
-* Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
+* Updates example code to use `material_ui`.
+* Updates minimum supported SDK version to Flutter 3.47/Dart 3.13.
 
 ## 3.0.0
 
