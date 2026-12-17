@@ -2628,7 +2628,9 @@ final class SecondaryEngineCheckTracker: @unchecked Sendable {
 
   func waitForResult(timeoutNanoseconds: UInt64 = 15_000_000_000) async -> Bool {
     let timeoutTask = Task {
-      try? await Task.sleep(nanoseconds: timeoutNanoseconds)
+      // Cancellation means the check finished in time, so don't report a timeout.
+      do { try await Task.sleep(nanoseconds: timeoutNanoseconds) } catch { return }
+      guard !Task.isCancelled else { return }
       self.timeoutIfPending()
     }
     let outcome = await withCheckedContinuation { (cont: CheckedContinuation<Bool, Never>) in
