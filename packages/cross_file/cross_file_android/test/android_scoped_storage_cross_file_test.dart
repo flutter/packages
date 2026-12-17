@@ -306,25 +306,44 @@ void main() {
     expect(await file.canWrite(), canWrite);
   });
 
-  test('delete', () async {
-    final mockDocumentFile = MockDocumentFile();
-    when(mockDocumentFile.delete()).thenAnswer((_) async => true);
+  group('delete', () {
+    test('delete completes normally', () async {
+      final mockDocumentFile = MockDocumentFile();
+      when(mockDocumentFile.delete()).thenAnswer((_) async => true);
 
-    const uri = 'uri';
-    android.PigeonOverrides.documentFile_fromSingleUri = ({required String singleUri}) {
-      expect(singleUri, uri);
-      return mockDocumentFile;
-    };
+      const uri = 'uri';
+      android.PigeonOverrides.documentFile_fromSingleUri = ({required String singleUri}) {
+        expect(singleUri, uri);
+        return mockDocumentFile;
+      };
 
-    final file = AndroidScopedStorageXFile(
-      const PlatformScopedStorageXFileCreationParams(uri: uri),
-    );
+      final file = AndroidScopedStorageXFile(
+        const PlatformScopedStorageXFileCreationParams(uri: uri),
+      );
 
-    await expectLater(file.delete(const PlatformFileDeleteParams()), completes);
+      await expectLater(file.delete(const PlatformFileDeleteParams()), completes);
+    });
+
+    test('delete throws exception on false', () async {
+      final mockDocumentFile = MockDocumentFile();
+      when(mockDocumentFile.delete()).thenAnswer((_) async => false);
+
+      const uri = 'uri';
+      android.PigeonOverrides.documentFile_fromSingleUri = ({required String singleUri}) {
+        expect(singleUri, uri);
+        return mockDocumentFile;
+      };
+
+      final file = AndroidScopedStorageXFile(
+        const PlatformScopedStorageXFileCreationParams(uri: uri),
+      );
+
+      await expectLater(file.delete(const PlatformFileDeleteParams()), throwsException);
+    });
   });
 
   group('writeAsString', () {
-    test('writeAsString complete normally', () async {
+    test('writeAsString completes normally', () async {
       const testString = 'Hello, World!';
       final Uint8List testBytes = utf8.encode(testString);
 

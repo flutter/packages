@@ -167,20 +167,39 @@ void main() {
     verify(mockDirectory.createDirectory(dirName)).called(1);
   });
 
-  test('delete', () async {
-    final mockDocumentFile = MockDocumentFile();
-    when(mockDocumentFile.delete()).thenAnswer((_) async => true);
+  group('delete', () {
+    test('delete completes normally', () async {
+      final mockDocumentFile = MockDocumentFile();
+      when(mockDocumentFile.delete()).thenAnswer((_) async => true);
 
-    const uri = 'uri';
-    android.PigeonOverrides.documentFile_fromTreeUri = ({required String treeUri}) {
-      expect(treeUri, uri);
-      return mockDocumentFile;
-    };
+      const uri = 'uri';
+      android.PigeonOverrides.documentFile_fromTreeUri = ({required String treeUri}) {
+        expect(treeUri, uri);
+        return mockDocumentFile;
+      };
 
-    final dir = AndroidScopedStorageXDirectory(
-      const PlatformScopedStorageXDirectoryCreationParams(uri: uri),
-    );
+      final dir = AndroidScopedStorageXDirectory(
+        const PlatformScopedStorageXDirectoryCreationParams(uri: uri),
+      );
 
-    await expectLater(dir.delete(const PlatformDirectoryDeleteParams()), completes);
+      await expectLater(dir.delete(const PlatformDirectoryDeleteParams()), completes);
+    });
+
+    test('delete throws exception on false', () async {
+      final mockDocumentFile = MockDocumentFile();
+      when(mockDocumentFile.delete()).thenAnswer((_) async => false);
+
+      const uri = 'uri';
+      android.PigeonOverrides.documentFile_fromTreeUri = ({required String treeUri}) {
+        expect(treeUri, uri);
+        return mockDocumentFile;
+      };
+
+      final dir = AndroidScopedStorageXDirectory(
+        const PlatformScopedStorageXDirectoryCreationParams(uri: uri),
+      );
+
+      await expectLater(dir.delete(const PlatformDirectoryDeleteParams()), throwsException);
+    });
   });
 }
