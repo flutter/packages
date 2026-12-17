@@ -1,0 +1,3 @@
+changelog: |
+  - Adds `keepPreviousStepsExpanded` to `Stepper` so vertical steppers can keep the content of previous steps visible while showing controls only on the current step.
+version: minor
