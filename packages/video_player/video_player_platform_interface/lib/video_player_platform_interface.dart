@@ -517,8 +517,8 @@ class VideoPlayerOptions {
   /// of the mirrored screen. Set this to `false` for apps that show video
   /// inline with other content.
   ///
-  /// When `null` (the default), the platform's default behavior is used. On
-  /// iOS, video is handed off to the external playback device.
+  /// When `null` (the default), the platform implementation's default behavior
+  /// is used.
   ///
   /// This option may not be supported on all platforms.
   final bool? allowExternalPlaybackWhileMirroring;
