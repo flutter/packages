@@ -336,6 +336,33 @@ public class MethodCallHandlerTest {
   }
 
   @Test
+  public void startConnection_repliesIfDisconnectedBeforeSetupFinishes() {
+    ArgumentCaptor<BillingClientStateListener> captor =
+        ArgumentCaptor.forClass(BillingClientStateListener.class);
+    doNothing().when(mockBillingClient).startConnection(captor.capture());
+    final List<PlatformBillingResult> replies = new ArrayList<>();
+
+    methodChannelHandler.startConnection(
+        DEFAULT_HANDLE,
+        PlatformBillingChoiceMode.PLAY_BILLING_ONLY,
+        defaultPendingPurchasesParams,
+        ResultCompat.asCompatCallback(
+            reply -> {
+              replies.add(reply.getOrNull());
+              return Unit.INSTANCE;
+            }));
+    captor.getValue().onBillingServiceDisconnected();
+
+    assertEquals(1, replies.size());
+    assertEquals(PlatformBillingResponse.SERVICE_DISCONNECTED, replies.get(0).getResponseCode());
+    verify(mockCallbackApi, times(1)).onBillingServiceDisconnected(eq(DEFAULT_HANDLE), any());
+
+    // A late setup callback must not reply a second time.
+    captor.getValue().onBillingSetupFinished(buildBillingResult());
+    assertEquals(1, replies.size());
+  }
+
+  @Test
   public void getBillingConfigSuccess() {
     mockStartConnection();
     ArgumentCaptor<GetBillingConfigParams> paramsCaptor =
