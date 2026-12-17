@@ -2,7 +2,7 @@ name: go_router_builder
 description: >-
   A builder that supports generated strongly-typed route helpers for
   package:go_router
-version: 4.5.5
+version: 4.5.6
 repository: https://github.com/flutter/packages/tree/main/packages/go_router_builder
 issue_tracker: https://github.com/flutter/flutter/issues?q=is%3Aissue+is%3Aopen+label%3A%22p%3A+go_router_builder%22
 
@@ -17,7 +17,6 @@ dependencies:
   build_config: ^1.0.0
   collection: ^1.14.0
   meta: ^1.7.0
-  path: ^1.8.0
   source_gen: ">=3.1.0 <5.0.0"
   source_helper: ^1.6.0
 
@@ -31,6 +30,7 @@ dev_dependencies:
   logging: ^1.2.0
   material_ui: ^1.4.0
   package_config: ^2.1.1
+  path: ^1.8.0
   pub_semver: ^2.1.5
   test: ^1.20.0
 

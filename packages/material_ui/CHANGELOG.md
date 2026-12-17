@@ -1,3 +1,22 @@
+## 1.14.0
+
+- Adds an interactive example for `Springs`.
+- Adds `Typography.material2025`, which provides Material 3 Expressive typography, along with the `Typography.englishLike2025`, `Typography.dense2025`, and `Typography.tall2025` geometry text themes.
+- Adds emphasized text styles to `TextTheme` (e.g. `TextTheme.titleMediumEmphasized`). These are only populated by `Typography.material2025`, which apps can opt into by setting `ThemeData.typography`.
+- Adds the `Typography.mountainView`, `Typography.redmond`, `Typography.helsinki`, `Typography.cupertino`, and `Typography.redwoodCity` text themes, which provide each platform's typeface without color or geometry.
+- Hides the Android `TextMagnifier` when a drag moves too far past either end of the current line, matching native Android.
+- Adds an optional `controller` to `TextMagnifier`, so that `MagnifierController.shown` is false while the magnifier is hidden.
+- Adds `LoadingIndicator`, the Material 3 Expressive loading indicator, in default and contained variants that can be indeterminate or determinate.
+- Adds `LoadingIndicatorTheme`, `LoadingIndicatorThemeData` and `ThemeData.loadingIndicatorTheme` to customize loading indicators.
+- Adds examples of the loading indicators, including their use for pull to refresh.
+- Adds a 24 pixel default top padding to the `actions` of a Material 3 `AlertDialog` that has no `icon`, `title`, or `content`, so the actions are no longer flush with the top edge of the dialog.
+- Uses URIs instead of a library name in the `part of` directives of the animated icons.
+- Adds Material 3 Expressive support to `FloatingActionButton`. Opt in with `FloatingActionButtonThemeData.variant`.
+- Adds `FloatingActionButtonTheme.variantOf`, which returns the closest non-null `FloatingActionButtonThemeData.variant`, or `StyleVariant.material3` if none is set.
+- Fixes the default `focusElevation` and `highlightElevation` values in the `FloatingActionButton` documentation.
+- Adds Material 3 Expressive support for TextButton.
+- Adds `TextButtonTheme.variantOf`, which returns the closest non-null `TextButtonThemeData.variant`, or `StyleVariant.material3` if none is set.
+
 ## 1.13.0
 
 - Fixes `DropdownButtonFormField` and `DropdownButton` with `isDense` clipping the selected item's text when the font is taller than its font size, or when the text scaling is nonlinear.

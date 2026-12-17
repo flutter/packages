@@ -7,6 +7,8 @@ metadata:
 
 # Pre-Push Skill Checks to Verify
 
+Run all commands from the `camera_android_camerax` package root.
+
 ## Prerequisites
 
 - `gh` (GitHub CLI) must be installed and authenticated. If not in your PATH, check common locations like `/opt/homebrew/bin/gh` on macOS or `C:\Program Files\GitHub CLI\gh.exe` on Windows.
@@ -83,7 +85,7 @@ All unit tests (both Dart and native Android) must pass before code can be merge
 Command to run:
 
 ```bash
-dart pub global run flutter_plugin_tools \
+dart run ../../../script/tool/bin/flutter_plugin_tools.dart \
   dart-test --packages camera_android_camerax
 ```
 
@@ -91,7 +93,7 @@ dart pub global run flutter_plugin_tools \
 Command to run:
 
 ```bash
-dart pub global run flutter_plugin_tools \
+dart run ../../../script/tool/bin/flutter_plugin_tools.dart \
   native-test --android --packages camera_android_camerax --no-integration
 ```
 
@@ -101,7 +103,35 @@ so prompt the user to review all found errors
 and fix the newly introduced failures before pushing any code.
 Then, move on to the next verification step.
 
-## 5. Publish Check (Version and CHANGELOG updates)
+## 5. Check Integration Tests Pass
+
+First, check whether this branch changes code that the integration tests run:
+
+```bash
+UPSTREAM_PREPUSH=$(git remote -v | grep 'flutter/packages' | head -n 1 | awk '{print $1}')
+UPSTREAM_PREPUSH=${UPSTREAM_PREPUSH:-upstream}
+git diff --name-only $UPSTREAM_PREPUSH/main...HEAD -- lib android/src/main pigeons example
+```
+
+If this command outputs nothing (e.g., only unit tests, docs, or the CHANGELOG
+changed), mark this check as skipped because no code under test changed,
+and move on to the next verification step.
+
+Otherwise, run the full integration test suite in `example/integration_test`
+locally by following the [run-on-emulator](../run-on-emulator/SKILL.md) skill.
+
+- If emulator setup stops on a missing requirement
+  (for example, the Android CLI or an AVD), do not work around it.
+  Mark this check as skipped, warn the user with what is missing,
+  and move on to the next verification step.
+- If the integration tests fail or time out, the code is not ready to push.
+  As with unit tests, the failures might predate these changes,
+  so prompt the user to review the failing tests
+  and fix any newly introduced failures before pushing.
+  The resolution preset tests are expected to fail on an emulator
+  (see the run-on-emulator skill): list them, but don't count them as failures.
+
+## 6. Publish Check (Version and CHANGELOG updates)
 
 Any pull request that changes non-test code
 must increment the package version in `pubspec.yaml`
@@ -109,7 +139,7 @@ and add a corresponding entry describing the change in `CHANGELOG.md`.
 Command to run:
 
 ```bash
-dart pub global run flutter_plugin_tools \
+dart run ../../../script/tool/bin/flutter_plugin_tools.dart \
   publish-check --packages camera_android_camerax
 ```
 
@@ -119,26 +149,26 @@ and committed before code can be pushed.
 
 Additionally, ensure `CHANGELOG.md` formatting follows the [CHANGELOG style guide](https://github.com/flutter/flutter/blob/master/docs/ecosystem/contributing/README.md#changelog-style).
 
-## 6. Check License Headers
+## 7. Check License Headers
 
 All source files in this repository must include
 the standard copyright and license header.
 Command to run:
 
 ```bash
-dart pub global run flutter_plugin_tools license-check --packages camera_android_camerax
+dart run ../../../script/tool/bin/flutter_plugin_tools.dart license-check --packages camera_android_camerax
 ```
 
 If this command fails, the code WAS NOT ready to push.
 Those license errors must be fixed and committed before code is pushed.
 
-## 7. Check for Required Documentation
+## 8. Check for Required Documentation
 
 Check if the modified or newly added public APIs
 include Dart doc comments (`///`). If not, the code IS NOT ready to
 be pushed.
 
-## 8. Check for Added Tests
+## 9. Check for Added Tests
 
 Virtually all changes require a test.
 See [Test Documentation](https://github.com/flutter/flutter/blob/master/docs/ecosystem/testing/Plugin-Tests.md).
@@ -176,6 +206,7 @@ communicate:
 [x] Check for Changed Files
 [x] Check Merge Conflicts
 [x] Check Unit Tests Pass
+[x] Check Integration Tests Pass
 [x] Check Publish Check (Version and CHANGELOG updates)
 [x] Check License Headers
 [x] Check for Required Documentation
@@ -185,11 +216,13 @@ If for some reason you had to skip a check or it partially failed but you still 
 
 # YES, you are ready to push!
 Unit tests failing for <path to failing test> but failure appears unrelated to the work being pushed.
+Integration tests skipped: the Android CLI is not installed (see https://developer.android.com/tools/agents).
 Publish check failed but the PR is exempt.
 [x] Initial Clean Working Tree
 [x] Check for Changed Files
 [x] Check Merge Conflicts
 [ ] Check Unit Tests Pass
+[ ] Check Integration Tests Pass
 [ ] Check Publish Check (Version and CHANGELOG updates)
 [x] Check License Headers
 [x] Check for Required Documentation
