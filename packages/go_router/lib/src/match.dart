@@ -233,12 +233,17 @@ abstract class RouteMatchBase with Diagnosticable {
         ],
       };
     }
+    final int offset = newMatchedLocation.length + (newMatchedLocation == '/' ? 0 : 1);
     assert(uriPathToCompare.startsWith(newMatchedLocationToCompare));
     assert(remainingLocation.isNotEmpty);
-
-    final String childRestLoc = uri.path.substring(
-      newMatchedLocation.length + (newMatchedLocation == '/' ? 0 : 1),
-    );
+    // RouteMatchBase.match is public, so a caller can pass a path that is
+    // empty or has no leading slash. Asserts are compiled out of release
+    // builds, so report no match instead of throwing a RangeError from the
+    // substring below.
+    if (!uriPathToCompare.startsWith(newMatchedLocationToCompare) || offset >= uri.path.length) {
+      return _empty;
+    }
+    final String childRestLoc = uri.path.substring(offset);
 
     Map<GlobalKey<NavigatorState>?, List<RouteMatchBase>>? subRouteMatches;
     for (final RouteBase subRoute in route.routes) {

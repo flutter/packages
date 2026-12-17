@@ -2,8 +2,11 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:go_router/src/match.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'test_helpers.dart';
@@ -242,6 +245,58 @@ void main() {
       expect(parsedRouteMatch.matches.length, 3);
 
       GoRouter.optionURLReflectsImperativeAPIs = false;
+    },
+  );
+
+  testWidgets(
+    'GoRouteInformationParser restores a saved location with an empty path under a ShellRoute',
+    (WidgetTester tester) async {
+      final navKey = GlobalKey<NavigatorState>();
+      final routes = <RouteBase>[
+        ShellRoute(
+          builder: (_, _, Widget child) => child,
+          routes: <RouteBase>[
+            GoRoute(path: '/', builder: (_, _) => const Placeholder()),
+            GoRoute(path: '/settings', builder: (_, _) => const Placeholder()),
+          ],
+        ),
+      ];
+      final GoRouter router = await createRouter(routes, tester, navigatorKey: navKey);
+      final codec = RouteMatchListCodec(router.configuration);
+
+      // A saved state whose locations were stored without normalizing, as
+      // in the crash report: an empty root location and a pushed route with
+      // no leading slash.
+      final RouteMatchList saved = router.configuration
+          .findMatch(Uri.parse('/'))
+          .push(
+            ImperativeRouteMatch(
+              pageKey: const ValueKey<String>('/settings-p0'),
+              matches: router.configuration.findMatch(Uri.parse('/settings')),
+              completer: Completer<Object?>(),
+            ),
+          );
+      final Map<Object?, Object?> encoded = codec.encode(saved);
+      encoded['location'] = '';
+      ((encoded['imperativeMatches']! as List<Object?>).single!
+              as Map<Object?, Object?>)['location'] =
+          'settings';
+
+      final RouteMatchList restored = await router.routeInformationParser
+          .parseRouteInformationWithDependencies(
+            RouteInformation(uri: Uri.parse('/'), state: encoded),
+            navKey.currentContext!,
+          );
+
+      expect(restored.isError, isFalse);
+      expect(restored.uri.path, '/');
+      // The pushed route lands inside the shell, next to the root route.
+      final shellMatch = restored.matches.single as ShellRouteMatch;
+      expect(shellMatch.matches, hasLength(2));
+      expect(shellMatch.matches.first.matchedLocation, '/');
+      final imperativeMatch = shellMatch.matches.last as ImperativeRouteMatch;
+      expect(imperativeMatch.matches.isError, isFalse);
+      expect(imperativeMatch.matches.uri.path, '/settings');
     },
   );
 
