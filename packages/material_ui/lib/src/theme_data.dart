@@ -643,14 +643,12 @@ class ThemeData with Diagnosticable {
 
     // COMPONENT THEMES
     // TODO(huycozy): Clean this up once the type of `appBarTheme` is changed to `appBarThemeData`
-    var effectiveAppBarTheme = appBarTheme;
-    if (effectiveAppBarTheme != null) {
-      if (effectiveAppBarTheme is AppBarTheme) {
-        effectiveAppBarTheme = effectiveAppBarTheme.data;
-      } else if (effectiveAppBarTheme is! AppBarThemeData) {
-        throw ArgumentError('appBarTheme must be either a AppBarThemeData or a AppBarTheme');
-      }
-    }
+    final AppBarThemeData effectiveAppBarTheme = switch (appBarTheme) {
+      null => const AppBarThemeData(),
+      final AppBarTheme theme => theme.data,
+      final AppBarThemeData themeData => themeData,
+      _ => throw ArgumentError('appBarTheme must be either a AppBarThemeData or a AppBarTheme'),
+    };
     badgeTheme ??= const BadgeThemeData();
     bannerTheme ??= const MaterialBannerThemeData();
     bottomAppBarTheme ??= const BottomAppBarThemeData();
@@ -747,7 +745,7 @@ class ThemeData with Diagnosticable {
       // COMPONENT THEMES
       actionIconTheme: actionIconTheme,
       // TODO(huycozy): Remove this type cast when appBarTheme is explicitly set to appBarThemeData
-      appBarTheme: (effectiveAppBarTheme as AppBarThemeData?) ?? const AppBarThemeData(),
+      appBarTheme: effectiveAppBarTheme,
       badgeTheme: badgeTheme,
       bannerTheme: bannerTheme,
       bottomAppBarTheme: bottomAppBarTheme,
