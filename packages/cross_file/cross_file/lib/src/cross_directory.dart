@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import 'package:cross_file_platform_interface/cross_file_platform_interface.dart';
-import 'package:flutter/foundation.dart' show immutable, internal, protected;
+import 'package:flutter/foundation.dart' show internal, protected;
 
 import 'cross_entity.dart';
 import 'cross_file.dart';
@@ -22,12 +22,11 @@ import 'scoped_storage/scoped_storage_cross_file.dart';
 ///   resource on the file system.
 /// * [ScopedStorageXDirectory], the `XDirectory` implementation for a directory
 ///   (or folder) within a device's scoped storage.
-@immutable
 abstract base class XDirectory extends XEntity {
   /// Constructs a [XDirectory] from a specific platform implementation.
   @internal
   @protected
-  const XDirectory(PlatformXDirectory super.platform);
+  XDirectory(PlatformXDirectory super.platform);
 
   /// Instantiates a [FileSystemXDirectory] as a reference to a directory
   /// (or folder) on the file system.
@@ -46,10 +45,17 @@ abstract base class XDirectory extends XEntity {
   @override
   PlatformXDirectory get platform => super.platform as PlatformXDirectory;
 
-  /// Lists the sub-directories and resources of this directory.
-  Stream<XEntity> list() {
+  /// Lists the sub-directories and files of this directory.
+  ///
+  /// The requirement to call [XEntity.dispose] on all returned entities is
+  /// unlikely, but platform dependent. Implementations of
+  /// `PlatformXDirectory.list()` are expected to not require per-child disposal
+  /// and disposing the highest parent [XDirectory] should be sufficient.
+  Stream<XEntity> list() async* {
+    assert(debugAssertNotDisposed());
+
     // Converts PlatformXEntities to XEntities.
-    return platform.list(const PlatformListParams()).map<XEntity>((PlatformXEntity entity) {
+    yield* platform.list(const PlatformListParams()).map<XEntity>((PlatformXEntity entity) {
       switch (entity) {
         case PlatformScopedStorageXFile():
           return ScopedStorageXFile.fromPlatform(entity);
@@ -72,6 +78,7 @@ abstract base class XDirectory extends XEntity {
   /// Platforms may throw an exception if there is an error creating the
   /// resource.
   Future<XFile> createFile(String name) async {
+    assert(debugAssertNotDisposed());
     final PlatformXFile file = await platform.createFile(PlatformCreateFileParams(name));
 
     switch (file) {
@@ -91,6 +98,7 @@ abstract base class XDirectory extends XEntity {
   /// Platforms may throw an exception if there is an error creating the
   /// container.
   Future<XDirectory> createDirectory(String name) async {
+    assert(debugAssertNotDisposed());
     final PlatformXDirectory directory = await platform.createDirectory(
       PlatformCreateDirectoryParams(name),
     );
@@ -109,5 +117,8 @@ abstract base class XDirectory extends XEntity {
   ///
   /// Platforms may throw an exception if there is an error deleting the
   /// container.
-  Future<void> delete() => platform.delete(const PlatformDirectoryDeleteParams());
+  Future<void> delete() async {
+    assert(debugAssertNotDisposed());
+    return platform.delete(const PlatformDirectoryDeleteParams());
+  }
 }

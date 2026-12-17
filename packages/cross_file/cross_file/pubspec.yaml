@@ -28,7 +28,7 @@ dependencies:
   cross_file_android: ^1.0.0
   cross_file_darwin: ^1.0.0
   cross_file_io: ^1.0.0
-  cross_file_platform_interface: ^1.0.0
+  cross_file_platform_interface: ^1.1.0
   cross_file_web: ^1.0.0
   flutter:
     sdk: flutter
