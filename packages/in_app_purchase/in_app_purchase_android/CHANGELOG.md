@@ -1,5 +1,8 @@
-## NEXT
+## 0.5.6
 
+* Adds `offerId`, `purchaseOptionId` and `offerToken` to
+  `OneTimePurchaseOfferDetailsWrapper`, so that a specific offer of a one-time
+  product can be bought by passing its token to `GooglePlayPurchaseParam`.
 * Removes unnecessary Material imports.
 
 ## 0.5.5

@@ -77,7 +77,10 @@ fun fromOneTimePurchaseOfferDetails(
   return PlatformOneTimePurchaseOfferDetails(
       priceAmountMicros = oneTimePurchaseOfferDetails.priceAmountMicros,
       formattedPrice = oneTimePurchaseOfferDetails.formattedPrice,
-      priceCurrencyCode = oneTimePurchaseOfferDetails.priceCurrencyCode)
+      priceCurrencyCode = oneTimePurchaseOfferDetails.priceCurrencyCode,
+      offerId = oneTimePurchaseOfferDetails.offerId,
+      purchaseOptionId = oneTimePurchaseOfferDetails.purchaseOptionId,
+      offerToken = oneTimePurchaseOfferDetails.offerToken)
 }
 
 fun fromOneTimePurchaseOfferDetailsList(

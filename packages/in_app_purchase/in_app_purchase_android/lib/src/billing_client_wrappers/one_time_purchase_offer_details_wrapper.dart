@@ -14,6 +14,9 @@ class OneTimePurchaseOfferDetailsWrapper {
     required this.formattedPrice,
     required this.priceAmountMicros,
     required this.priceCurrencyCode,
+    this.offerId,
+    this.purchaseOptionId,
+    this.offerToken,
   });
 
   /// Formatted price for the payment, including its currency sign.
@@ -34,6 +37,20 @@ class OneTimePurchaseOfferDetailsWrapper {
   /// code is "GBP".
   final String priceCurrencyCode;
 
+  /// The offer id associated with the one-time purchase product, such as
+  /// a discount, or `null` if this is a purchase option without an offer.
+  final String? offerId;
+
+  /// The purchase option id associated with the one-time purchase product, or
+  /// `null` if it has none.
+  final String? purchaseOptionId;
+
+  /// The token used to buy this offer, or `null` if it has none.
+  ///
+  /// Pass it as `GooglePlayPurchaseParam.offerToken` to buy this specific
+  /// offer.
+  final String? offerToken;
+
   @override
   bool operator ==(Object other) {
     if (other.runtimeType != runtimeType) {
@@ -43,7 +60,10 @@ class OneTimePurchaseOfferDetailsWrapper {
     return other is OneTimePurchaseOfferDetailsWrapper &&
         other.formattedPrice == formattedPrice &&
         other.priceAmountMicros == priceAmountMicros &&
-        other.priceCurrencyCode == priceCurrencyCode;
+        other.priceCurrencyCode == priceCurrencyCode &&
+        other.offerId == offerId &&
+        other.purchaseOptionId == purchaseOptionId &&
+        other.offerToken == offerToken;
   }
 
   @override
@@ -52,6 +72,9 @@ class OneTimePurchaseOfferDetailsWrapper {
       formattedPrice.hashCode,
       priceAmountMicros.hashCode,
       priceCurrencyCode.hashCode,
+      offerId,
+      purchaseOptionId,
+      offerToken,
     );
   }
 }

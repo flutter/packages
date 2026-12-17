@@ -415,6 +415,77 @@ void main() {
       expect(result.productID, productDetails.productId);
     });
 
+    test('buyNonConsumable passes the offer token of a one-time product', () async {
+      const productDetails = ProductDetailsWrapper(
+        description: 'description',
+        name: 'name',
+        productId: 'productId',
+        productType: ProductType.inapp,
+        title: 'title',
+        oneTimePurchaseOfferDetails: OneTimePurchaseOfferDetailsWrapper(
+          formattedPrice: r'$100',
+          priceAmountMicros: 100000000,
+          priceCurrencyCode: 'USD',
+          purchaseOptionId: 'buy',
+          offerToken: 'buyToken',
+        ),
+        oneTimePurchaseOfferDetailsList: <OneTimePurchaseOfferDetailsWrapper>[
+          OneTimePurchaseOfferDetailsWrapper(
+            formattedPrice: r'$100',
+            priceAmountMicros: 100000000,
+            priceCurrencyCode: 'USD',
+            purchaseOptionId: 'buy',
+            offerToken: 'buyToken',
+          ),
+          OneTimePurchaseOfferDetailsWrapper(
+            formattedPrice: r'$80',
+            priceAmountMicros: 80000000,
+            priceCurrencyCode: 'USD',
+            purchaseOptionId: 'buy',
+            offerId: 'discount',
+            offerToken: 'discountToken',
+          ),
+        ],
+      );
+      when(mockApi.queryProductDetailsAsync(any)).thenAnswer(
+        (_) async => PlatformProductDetailsResponse(
+          billingResult: PlatformBillingResult(
+            responseCode: PlatformBillingResponse.ok,
+            debugMessage: '',
+          ),
+          productDetails: <PlatformProductDetails>[convertToPigeonProductDetails(productDetails)],
+          unfetchedProductList: <PlatformUnfetchedProduct>[],
+        ),
+      );
+      when(mockApi.launchBillingFlow(any)).thenAnswer(
+        (_) async => convertToPigeonResult(
+          const BillingResultWrapper(responseCode: BillingResponse.ok, debugMessage: ''),
+        ),
+      );
+
+      final ProductDetailsResponse response = await iapAndroidPlatform.queryProductDetails(<String>{
+        'productId',
+      });
+      final product = response.productDetails.first as GooglePlayProductDetails;
+      expect(product.productDetails, productDetails);
+      final OneTimePurchaseOfferDetailsWrapper discount = product
+          .productDetails
+          .oneTimePurchaseOfferDetailsList!
+          .singleWhere((OneTimePurchaseOfferDetailsWrapper offer) => offer.offerId == 'discount');
+
+      await iapAndroidPlatform.buyNonConsumable(
+        purchaseParam: GooglePlayPurchaseParam(
+          productDetails: product,
+          offerToken: discount.offerToken,
+        ),
+      );
+
+      final VerificationResult result = verify(mockApi.launchBillingFlow(captureAny));
+      final params = result.captured.single as PlatformBillingFlowParams;
+      expect(params.product, 'productId');
+      expect(params.offerToken, 'discountToken');
+    });
+
     test('buyNonConsumable passes obfuscatedProfileId', () async {
       const profileId = 'hashedProfileId';
       const accountId = 'hashedAccountId';
