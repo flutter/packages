@@ -692,15 +692,9 @@ void main() {
           debugDefaultTargetPlatformOverride == TargetPlatform.macOS ||
           debugDefaultTargetPlatformOverride == TargetPlatform.windows ||
           debugDefaultTargetPlatformOverride == TargetPlatform.linux;
-      final bool isCupertino =
-          debugDefaultTargetPlatformOverride == TargetPlatform.iOS ||
-          debugDefaultTargetPlatformOverride == TargetPlatform.macOS;
       final textField = kIsWeb
           ? TestSemantics(
-              flags: <SemanticsFlag>[
-                SemanticsFlag.isHeader,
-                if (!isCupertino) SemanticsFlag.namesRoute,
-              ],
+              flags: <SemanticsFlag>[SemanticsFlag.isHeader, SemanticsFlag.namesRoute],
               children: <TestSemantics>[
                 TestSemantics(
                   id: 9,
@@ -737,7 +731,7 @@ void main() {
                 SemanticsFlag.isFocused,
                 SemanticsFlag.isFocusable,
                 SemanticsFlag.isHeader,
-                if (!isCupertino) SemanticsFlag.namesRoute,
+                SemanticsFlag.namesRoute,
               ],
               actions: <SemanticsAction>[
                 if (isDesktop) SemanticsAction.didGainAccessibilityFocus,
@@ -898,15 +892,9 @@ void main() {
           debugDefaultTargetPlatformOverride == TargetPlatform.macOS ||
           debugDefaultTargetPlatformOverride == TargetPlatform.windows ||
           debugDefaultTargetPlatformOverride == TargetPlatform.linux;
-      final bool isCupertino =
-          debugDefaultTargetPlatformOverride == TargetPlatform.iOS ||
-          debugDefaultTargetPlatformOverride == TargetPlatform.macOS;
       final textField = kIsWeb
           ? TestSemantics(
-              flags: <SemanticsFlag>[
-                SemanticsFlag.isHeader,
-                if (!isCupertino) SemanticsFlag.namesRoute,
-              ],
+              flags: <SemanticsFlag>[SemanticsFlag.isHeader, SemanticsFlag.namesRoute],
               children: <TestSemantics>[
                 TestSemantics(
                   id: 11,
@@ -943,7 +931,7 @@ void main() {
                 SemanticsFlag.isFocused,
                 SemanticsFlag.isFocusable,
                 SemanticsFlag.isHeader,
-                if (!isCupertino) SemanticsFlag.namesRoute,
+                SemanticsFlag.namesRoute,
               ],
               actions: <SemanticsAction>[
                 if (isDesktop) SemanticsAction.didGainAccessibilityFocus,
