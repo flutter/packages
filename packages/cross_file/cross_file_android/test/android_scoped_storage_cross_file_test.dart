@@ -4,7 +4,6 @@
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:cross_file_android/src/android_library.g.dart' as android;
 import 'package:cross_file_android/src/android_scoped_storage_cross_file.dart';
