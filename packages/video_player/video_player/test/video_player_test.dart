@@ -1836,7 +1836,7 @@ void main() {
         expect(fakeVideoPlayerPlatform.allowExternalPlaybackWhileMirroring, false);
       });
 
-      test('default allowExternalPlaybackWhileMirroring does not call the platform', () async {
+      test('default allowExternalPlaybackWhileMirroring passes true to the platform', () async {
         final controller = VideoPlayerController.networkUrl(
           _localhostUri,
           videoPlayerOptions: VideoPlayerOptions(),
@@ -1845,10 +1845,18 @@ void main() {
 
         await controller.initialize();
 
-        expect(
-          fakeVideoPlayerPlatform.calls,
-          isNot(contains('setAllowExternalPlaybackWhileMirroring')),
-        );
+        expect(fakeVideoPlayerPlatform.calls, contains('setAllowExternalPlaybackWhileMirroring'));
+        expect(fakeVideoPlayerPlatform.allowExternalPlaybackWhileMirroring, true);
+      });
+
+      test('allowExternalPlaybackWhileMirroring passes true without options', () async {
+        final controller = VideoPlayerController.networkUrl(_localhostUri);
+        addTearDown(controller.dispose);
+
+        await controller.initialize();
+
+        expect(fakeVideoPlayerPlatform.calls, contains('setAllowExternalPlaybackWhileMirroring'));
+        expect(fakeVideoPlayerPlatform.allowExternalPlaybackWhileMirroring, true);
       });
 
       test('true allowBackgroundPlayback continues playback', () async {

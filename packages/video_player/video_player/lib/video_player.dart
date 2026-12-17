@@ -621,11 +621,10 @@ class VideoPlayerController extends ValueNotifier<VideoPlayerValue> {
       value.preventsDisplaySleepDuringVideoPlayback,
     );
 
-    // Only opting out needs a platform call, since external playback is the
-    // platform default.
-    if (videoPlayerOptions?.allowExternalPlaybackWhileMirroring == false) {
-      await _videoPlayerPlatform.setAllowExternalPlaybackWhileMirroring(_playerId, false);
-    }
+    await _videoPlayerPlatform.setAllowExternalPlaybackWhileMirroring(
+      _playerId,
+      videoPlayerOptions?.allowExternalPlaybackWhileMirroring ?? true,
+    );
 
     // Apply the web-specific options
     if (kIsWeb && videoPlayerOptions?.webOptions != null) {
