@@ -26,10 +26,27 @@ class FileSelectorWindows extends FileSelectorPlatform {
     String? initialDirectory,
     String? confirmButtonText,
   }) async {
+    return openFileWithOptions(
+      acceptedTypeGroups: acceptedTypeGroups,
+      options: FileDialogOptions(
+        initialDirectory: initialDirectory,
+        confirmButtonText: confirmButtonText,
+      ),
+    );
+  }
+
+  @override
+  Future<XFile?> openFileWithOptions({
+    List<XTypeGroup>? acceptedTypeGroups,
+    FileDialogOptions options = const FileDialogOptions(),
+  }) async {
     final FileDialogResult result = await _hostApi.showOpenDialog(
-      SelectionOptions(allowedTypes: _typeGroupsFromXTypeGroups(acceptedTypeGroups)),
-      initialDirectory,
-      confirmButtonText,
+      SelectionOptions(
+        allowedTypes: _typeGroupsFromXTypeGroups(acceptedTypeGroups),
+        viewId: options.viewId,
+      ),
+      options.initialDirectory,
+      options.confirmButtonText,
     );
     return result.paths.isEmpty ? null : XFile(result.paths.first);
   }
@@ -40,13 +57,28 @@ class FileSelectorWindows extends FileSelectorPlatform {
     String? initialDirectory,
     String? confirmButtonText,
   }) async {
+    return openFilesWithOptions(
+      acceptedTypeGroups: acceptedTypeGroups,
+      options: FileDialogOptions(
+        initialDirectory: initialDirectory,
+        confirmButtonText: confirmButtonText,
+      ),
+    );
+  }
+
+  @override
+  Future<List<XFile>> openFilesWithOptions({
+    List<XTypeGroup>? acceptedTypeGroups,
+    FileDialogOptions options = const FileDialogOptions(),
+  }) async {
     final FileDialogResult result = await _hostApi.showOpenDialog(
       SelectionOptions(
         allowMultiple: true,
         allowedTypes: _typeGroupsFromXTypeGroups(acceptedTypeGroups),
+        viewId: options.viewId,
       ),
-      initialDirectory,
-      confirmButtonText,
+      options.initialDirectory,
+      options.confirmButtonText,
     );
     return result.paths.map((String? path) => XFile(path!)).toList();
   }
@@ -75,7 +107,10 @@ class FileSelectorWindows extends FileSelectorPlatform {
     SaveDialogOptions options = const SaveDialogOptions(),
   }) async {
     final FileDialogResult result = await _hostApi.showSaveDialog(
-      SelectionOptions(allowedTypes: _typeGroupsFromXTypeGroups(acceptedTypeGroups)),
+      SelectionOptions(
+        allowedTypes: _typeGroupsFromXTypeGroups(acceptedTypeGroups),
+        viewId: options.viewId,
+      ),
       options.initialDirectory,
       options.suggestedName,
       options.confirmButtonText,
@@ -91,10 +126,17 @@ class FileSelectorWindows extends FileSelectorPlatform {
 
   @override
   Future<String?> getDirectoryPath({String? initialDirectory, String? confirmButtonText}) async {
+    return getDirectoryPathWithOptions(
+      FileDialogOptions(initialDirectory: initialDirectory, confirmButtonText: confirmButtonText),
+    );
+  }
+
+  @override
+  Future<String?> getDirectoryPathWithOptions(FileDialogOptions options) async {
     final FileDialogResult result = await _hostApi.showOpenDialog(
-      SelectionOptions(selectFolders: true, allowedTypes: <TypeGroup>[]),
-      initialDirectory,
-      confirmButtonText,
+      SelectionOptions(selectFolders: true, allowedTypes: <TypeGroup>[], viewId: options.viewId),
+      options.initialDirectory,
+      options.confirmButtonText,
     );
     return result.paths.isEmpty ? null : result.paths.first;
   }
@@ -104,10 +146,22 @@ class FileSelectorWindows extends FileSelectorPlatform {
     String? initialDirectory,
     String? confirmButtonText,
   }) async {
+    return getDirectoryPathsWithOptions(
+      FileDialogOptions(initialDirectory: initialDirectory, confirmButtonText: confirmButtonText),
+    );
+  }
+
+  @override
+  Future<List<String>> getDirectoryPathsWithOptions(FileDialogOptions options) async {
     final FileDialogResult result = await _hostApi.showOpenDialog(
-      SelectionOptions(allowMultiple: true, selectFolders: true, allowedTypes: <TypeGroup>[]),
-      initialDirectory,
-      confirmButtonText,
+      SelectionOptions(
+        allowMultiple: true,
+        selectFolders: true,
+        allowedTypes: <TypeGroup>[],
+        viewId: options.viewId,
+      ),
+      options.initialDirectory,
+      options.confirmButtonText,
     );
     return result.paths.isEmpty ? <String>[] : List<String>.from(result.paths);
   }
