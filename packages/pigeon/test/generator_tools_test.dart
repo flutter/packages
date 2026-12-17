@@ -467,6 +467,164 @@ void myMethod() {
 ''');
   });
 
+  group('Indent.scoped', () {
+    test('scopes when mode is scoped (default)', () {
+      final indent = Indent();
+
+      indent
+          .scoped('MainActor.assumeIsolated {', () {
+            indent.writeln('doWork()');
+          })
+          .end('}');
+
+      expect(indent.toString(), '''
+MainActor.assumeIsolated {
+  doWork()
+}
+''');
+    });
+
+    test('executes body directly when mode is bodyOnly', () {
+      final indent = Indent();
+
+      indent
+          .scoped('MainActor.assumeIsolated {', () {
+            indent.writeln('doWork()');
+          }, mode: .bodyOnly)
+          .end('}');
+
+      expect(indent.toString(), 'doWork()\n');
+    });
+
+    test('writes chained #if / #else / #endif branches when scoped', () {
+      final indent = Indent();
+
+      indent.writeScoped('func example() {', '}', () {
+        indent
+            .scoped('#if compiler(>=6.2)', () => indent.writeln('nonisolated class Foo {}'))
+            .chained('#else', () => indent.writeln('class Foo {}'))
+            .end('#endif');
+      });
+
+      expect(indent.toString(), '''
+func example() {
+  #if compiler(>=6.2)
+    nonisolated class Foo {}
+  #else
+    class Foo {}
+  #endif
+}
+''');
+    });
+
+    test('skips first branch and emits fallback bodyOnly when disabled', () {
+      final indent = Indent();
+
+      indent.writeScoped('func example() {', '}', () {
+        indent
+            .scoped(
+              '#if compiler(>=6.2)',
+              () => indent.writeln('nonisolated class Foo {}'),
+              mode: .skip,
+            )
+            .chained('#else', () => indent.writeln('class Foo {}'), mode: .bodyOnly)
+            .end('#endif');
+      });
+
+      expect(indent.toString(), '''
+func example() {
+  class Foo {}
+}
+''');
+    });
+
+    test('supports multiple chained branches and addTrailingNewline: false', () {
+      final indent = Indent();
+
+      indent
+          .scoped('if (a) {', () => indent.writeln('doA()'))
+          .chained('} else if (b) {', () => indent.writeln('doB()'))
+          .chained('} else {', () => indent.writeln('doC()'))
+          .end('}', addTrailingNewline: false);
+
+      expect(
+        indent.toString(),
+        'if (a) {\n'
+        '  doA()\n'
+        '} else if (b) {\n'
+        '  doB()\n'
+        '} else {\n'
+        '  doC()\n'
+        '}',
+      );
+    });
+
+    test('supports mid-line opening with addLeadingIndentation: false', () {
+      final indent = Indent();
+
+      indent.writeScoped('func outer() {', '}', () {
+        indent.write('class Foo ');
+        indent
+            .scoped('{', () => indent.writeln('let x = 1'), addLeadingIndentation: false)
+            .end('}');
+      });
+
+      expect(indent.toString(), '''
+func outer() {
+  class Foo {
+    let x = 1
+  }
+}
+''');
+    });
+
+    test('skips opening line when begin is null', () {
+      final indent = Indent();
+
+      indent.writeScoped('func outer() {', '}', () {
+        indent.scoped(null, () => indent.writeln('body()')).end('}');
+      });
+
+      expect(indent.toString(), '''
+func outer() {
+    body()
+  }
+}
+''');
+    });
+
+    test('supports skip, stopChain, and per-branch nestCount', () {
+      final indent = Indent();
+
+      indent
+          .scoped('try {', () => indent.writeln('work()'))
+          .chained('} catch (e) {', () => indent.writeln('handle(e)'), nestCount: 2)
+          .chained('} catch (other) {', () => indent.writeln('skipped()'), mode: .skip)
+          .chained('} finally {', () => indent.writeln('stopped()'), mode: .stopChain)
+          .chained('} after {', () => indent.writeln('neverReached()'))
+          .end('}');
+
+      expect(indent.toString(), '''
+try {
+  work()
+} catch (e) {
+    handle(e)
+}
+''');
+    });
+
+    test('stopChain on first branch emits nothing', () {
+      final indent = Indent();
+
+      indent
+          .scoped('if (a) {', () => indent.writeln('doA()'), mode: .stopChain)
+          .chained('} else {', () => indent.writeln('doB()'))
+          .end('}');
+
+      expect(indent.toString(), '');
+    });
+  });
+
   group('compareTypeDeclarationGenericness', () {
     const object = TypeDeclaration(baseName: 'Object', isNullable: false);
     const nullableObject = TypeDeclaration(baseName: 'Object', isNullable: true);
