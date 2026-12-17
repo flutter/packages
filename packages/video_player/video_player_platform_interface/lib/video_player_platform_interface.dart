@@ -483,7 +483,7 @@ class VideoPlayerOptions {
     this.mixWithOthers = false,
     this.allowBackgroundPlayback = false,
     this.preventsDisplaySleepDuringVideoPlayback = true,
-    this.allowExternalPlaybackWhileMirroring = true,
+    this.allowExternalPlaybackWhileMirroring,
     this.webOptions,
     this.backBufferDurationMs,
   }) : assert(
@@ -517,10 +517,11 @@ class VideoPlayerOptions {
   /// of the mirrored screen. Set this to `false` for apps that show video
   /// inline with other content.
   ///
-  /// Defaults to `true`.
+  /// When `null` (the default), the platform's default behavior is used. On
+  /// iOS, video is handed off to the external playback device.
   ///
   /// This option may not be supported on all platforms.
-  final bool allowExternalPlaybackWhileMirroring;
+  final bool? allowExternalPlaybackWhileMirroring;
 
   /// Additional web controls
   final VideoPlayerWebOptions? webOptions;

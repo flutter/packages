@@ -1836,10 +1836,10 @@ void main() {
         expect(fakeVideoPlayerPlatform.allowExternalPlaybackWhileMirroring, false);
       });
 
-      test('default allowExternalPlaybackWhileMirroring passes true to the platform', () async {
+      test('true allowExternalPlaybackWhileMirroring is passed to the platform', () async {
         final controller = VideoPlayerController.networkUrl(
           _localhostUri,
-          videoPlayerOptions: VideoPlayerOptions(),
+          videoPlayerOptions: VideoPlayerOptions(allowExternalPlaybackWhileMirroring: true),
         );
         addTearDown(controller.dispose);
 
@@ -1849,15 +1849,35 @@ void main() {
         expect(fakeVideoPlayerPlatform.allowExternalPlaybackWhileMirroring, true);
       });
 
-      test('allowExternalPlaybackWhileMirroring passes true without options', () async {
-        final controller = VideoPlayerController.networkUrl(_localhostUri);
+      test('default allowExternalPlaybackWhileMirroring does not call the platform', () async {
+        final controller = VideoPlayerController.networkUrl(
+          _localhostUri,
+          videoPlayerOptions: VideoPlayerOptions(),
+        );
         addTearDown(controller.dispose);
 
         await controller.initialize();
 
-        expect(fakeVideoPlayerPlatform.calls, contains('setAllowExternalPlaybackWhileMirroring'));
-        expect(fakeVideoPlayerPlatform.allowExternalPlaybackWhileMirroring, true);
+        expect(
+          fakeVideoPlayerPlatform.calls,
+          isNot(contains('setAllowExternalPlaybackWhileMirroring')),
+        );
       });
+
+      test(
+        'allowExternalPlaybackWhileMirroring does not call the platform without options',
+        () async {
+          final controller = VideoPlayerController.networkUrl(_localhostUri);
+          addTearDown(controller.dispose);
+
+          await controller.initialize();
+
+          expect(
+            fakeVideoPlayerPlatform.calls,
+            isNot(contains('setAllowExternalPlaybackWhileMirroring')),
+          );
+        },
+      );
 
       test('true allowBackgroundPlayback continues playback', () async {
         final controller = VideoPlayerController.networkUrl(

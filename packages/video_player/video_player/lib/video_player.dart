@@ -621,10 +621,14 @@ class VideoPlayerController extends ValueNotifier<VideoPlayerValue> {
       value.preventsDisplaySleepDuringVideoPlayback,
     );
 
-    await _videoPlayerPlatform.setAllowExternalPlaybackWhileMirroring(
-      _playerId,
-      videoPlayerOptions?.allowExternalPlaybackWhileMirroring ?? true,
-    );
+    final bool? allowExternalPlaybackWhileMirroring =
+        videoPlayerOptions?.allowExternalPlaybackWhileMirroring;
+    if (allowExternalPlaybackWhileMirroring != null) {
+      await _videoPlayerPlatform.setAllowExternalPlaybackWhileMirroring(
+        _playerId,
+        allowExternalPlaybackWhileMirroring,
+      );
+    }
 
     // Apply the web-specific options
     if (kIsWeb && videoPlayerOptions?.webOptions != null) {

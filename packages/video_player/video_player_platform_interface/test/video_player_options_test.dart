@@ -18,9 +18,9 @@ void main() {
     final options = VideoPlayerOptions();
     expect(options.preventsDisplaySleepDuringVideoPlayback, true);
   });
-  test('VideoPlayerOptions allowExternalPlaybackWhileMirroring defaults to true', () {
+  test('VideoPlayerOptions allowExternalPlaybackWhileMirroring defaults to null', () {
     final options = VideoPlayerOptions();
-    expect(options.allowExternalPlaybackWhileMirroring, true);
+    expect(options.allowExternalPlaybackWhileMirroring, null);
   });
   test('VideoPlayerOptions allowExternalPlaybackWhileMirroring stores configured value', () {
     final options = VideoPlayerOptions(allowExternalPlaybackWhileMirroring: false);
