@@ -1,3 +1,39 @@
+## 1.3.9
+
+* Falls back to `flutter` on `PATH` or `FLUTTER_ROOT` when resolving the Flutter
+  artifact cache if a standalone Dart SDK precedes Flutter on `PATH`.
+* Tightens the Flutter cache directory check so a standalone Dart SDK inside a
+  directory named `cache` (without a `bin` parent or `artifacts/engine`) does
+  not mask the fallback.
+
+## 1.3.8
+
+* Fixes an empty, self-closing `<defs/>` element being reported as unhandled, which threw when `warningsAsErrors` is set.
+
+## 1.3.7
+
+* Fixes the initial `stroke-width` not being scaled by transforms.
+* Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
+
+## 1.3.6
+
+* Adds support for SVG filters (`feGaussianBlur`, `feOffset`, `feMerge`, and `feMergeNode`).
+
+## 1.3.5
+
+* Resolves the Flutter artifact cache using `package:cli_util` when running as a
+  standalone AOT-compiled executable (such as via `dart install` or
+  `dart run vector_graphics_compiler@`).
+
+## 1.3.4
+
+* Fixes `em` units in text `x`, `y`, `dx` and `dy` being treated as pixels.
+
+## 1.3.3
+
+* Throws an `UnimplementedError` instead of a `FormatException` when `text` or
+  `tspan` has a list of `x`, `y`, `dx` or `dy` values, which isn't supported.
+
 ## 1.3.2
 
 * Fixes a `tspan` without its own position being drawn with its parent group

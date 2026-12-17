@@ -1615,12 +1615,41 @@ void main() {
             },
             itemCount: 1000,
             onReorderItem: (_, _) {},
+            // TODO(LouiseHsu): Remove once the minimum Flutter SDK includes the new
+            // default scroll cache extent (https://github.com/flutter/flutter/pull/193540).
+            scrollCacheExtent: const ScrollCacheExtent.viewport(1.0),
           ),
         ),
       );
 
-      // Should have only created the first 18 items.
-      expect(itemsCreated, <int>{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17});
+      // Should have only created the first 25 items.
+      expect(itemsCreated, <int>{
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+      });
     });
 
     group('Padding', () {

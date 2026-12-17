@@ -12714,7 +12714,8 @@ void main() {
       // Cursor move doesn't trigger a toolbar initially.
       _expectNoMaterialToolbar();
 
-      await gesture.moveBy(const Offset(100, 0));
+      // Drag into the middle of 'Bonaventure'.
+      await gesture.moveTo(textOffsetToPosition(tester, 30));
       await tester.pump();
 
       // The selection is now moved with the drag.
@@ -12722,8 +12723,8 @@ void main() {
       // Still no toolbar.
       _expectNoMaterialToolbar();
 
-      // The selection is moved on a backwards drag.
-      await gesture.moveBy(const Offset(-200, 0));
+      // The selection is moved on a backwards drag into the middle of 'Peel'.
+      await gesture.moveTo(textOffsetToPosition(tester, 10));
       await tester.pump();
 
       // The selection is now moved with the drag.
@@ -12731,7 +12732,8 @@ void main() {
       // Still no toolbar.
       _expectNoMaterialToolbar();
 
-      await gesture.moveBy(const Offset(-100, 0));
+      // Drag into the middle of 'Atwater'.
+      await gesture.moveTo(textOffsetToPosition(tester, 3));
       await tester.pump();
 
       // The selection is now moved with the drag.
@@ -12750,7 +12752,7 @@ void main() {
     variant: TargetPlatformVariant.all(
       excluding: <TargetPlatform>{TargetPlatform.iOS, TargetPlatform.macOS},
     ),
-    skip: isContextMenuProvidedByPlatform, // [intended] only applies to platforms where we supply the context menu.
+    tags: 'reduced-web-test-set',
   );
 
   testWidgets(
@@ -17592,6 +17594,72 @@ void main() {
         TargetPlatform.android,
         TargetPlatform.iOS,
       }),
+    );
+
+    // Regression test for https://github.com/flutter/flutter/issues/159230.
+    testWidgets(
+      'Magnifier hides when dragging far past the end of the text and reappears on return',
+      (WidgetTester tester) async {
+        final TextEditingController controller = _textEditingController();
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Material(
+              child: Center(
+                child: TextField(dragStartBehavior: DragStartBehavior.down, controller: controller),
+              ),
+            ),
+          ),
+        );
+
+        const testValue = 'abc def ghi';
+        await tester.enterText(find.byType(TextField), testValue);
+        await skipPastScrollingAnimation(tester);
+
+        // Tap at the end of the text to focus the field and place the cursor.
+        await tester.tapAt(textOffsetToPosition(tester, testValue.length));
+        await tester.pumpAndSettle(kDoubleTapTimeout);
+        expect(controller.selection.isCollapsed, true);
+        expect(controller.selection.baseOffset, testValue.length);
+        expect(find.byType(Magnifier), findsNothing);
+
+        // Drag along the text to show the magnifier.
+        final TestGesture gesture = await tester.startGesture(textOffsetToPosition(tester, 0));
+        await tester.pump();
+        await gesture.moveTo(textOffsetToPosition(tester, 5));
+        await tester.pump();
+        expect(controller.selection.isCollapsed, true);
+        expect(controller.selection.baseOffset, 5);
+        expect(find.byType(Magnifier), findsOneWidget);
+        final EditableTextState state = tester.state(find.byType(EditableText));
+        expect(state.selectionOverlay!.magnifierIsVisible, isTrue);
+
+        // Drag inside the field, but far past the end of the text. The magnifier
+        // should hide.
+        final Offset endOfText = textOffsetToPosition(tester, testValue.length);
+        final Rect fieldRect = tester.getRect(find.byType(EditableText));
+        expect(fieldRect.right - endOfText.dx, greaterThan(200));
+        await gesture.moveTo(Offset(endOfText.dx + 200, endOfText.dy));
+        await tester.pump();
+        expect(controller.selection.isCollapsed, true);
+        expect(controller.selection.baseOffset, testValue.length);
+        expect(find.byType(TextMagnifier), findsOneWidget);
+        expect(find.byType(Magnifier), findsNothing);
+        expect(state.selectionOverlay!.magnifierIsVisible, isFalse);
+        expect(state.selectionOverlay!.magnifierExists, isTrue);
+
+        // Drag back onto the text. The magnifier should reappear.
+        await gesture.moveTo(textOffsetToPosition(tester, 5));
+        await tester.pump();
+        expect(controller.selection.isCollapsed, true);
+        expect(controller.selection.baseOffset, 5);
+        expect(find.byType(Magnifier), findsOneWidget);
+        expect(state.selectionOverlay!.magnifierIsVisible, isTrue);
+
+        await gesture.up();
+        await tester.pump();
+        expect(find.byType(TextMagnifier), findsNothing);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.android),
     );
 
     testWidgets(

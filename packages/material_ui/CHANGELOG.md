@@ -1,3 +1,106 @@
+## 1.14.0
+
+- Adds an interactive example for `Springs`.
+- Adds `Typography.material2025`, which provides Material 3 Expressive typography, along with the `Typography.englishLike2025`, `Typography.dense2025`, and `Typography.tall2025` geometry text themes.
+- Adds emphasized text styles to `TextTheme` (e.g. `TextTheme.titleMediumEmphasized`). These are only populated by `Typography.material2025`, which apps can opt into by setting `ThemeData.typography`.
+- Adds the `Typography.mountainView`, `Typography.redmond`, `Typography.helsinki`, `Typography.cupertino`, and `Typography.redwoodCity` text themes, which provide each platform's typeface without color or geometry.
+- Hides the Android `TextMagnifier` when a drag moves too far past either end of the current line, matching native Android.
+- Adds an optional `controller` to `TextMagnifier`, so that `MagnifierController.shown` is false while the magnifier is hidden.
+- Adds `LoadingIndicator`, the Material 3 Expressive loading indicator, in default and contained variants that can be indeterminate or determinate.
+- Adds `LoadingIndicatorTheme`, `LoadingIndicatorThemeData` and `ThemeData.loadingIndicatorTheme` to customize loading indicators.
+- Adds examples of the loading indicators, including their use for pull to refresh.
+- Adds a 24 pixel default top padding to the `actions` of a Material 3 `AlertDialog` that has no `icon`, `title`, or `content`, so the actions are no longer flush with the top edge of the dialog.
+- Uses URIs instead of a library name in the `part of` directives of the animated icons.
+- Adds Material 3 Expressive support to `FloatingActionButton`. Opt in with `FloatingActionButtonThemeData.variant`.
+- Adds `FloatingActionButtonTheme.variantOf`, which returns the closest non-null `FloatingActionButtonThemeData.variant`, or `StyleVariant.material3` if none is set.
+- Fixes the default `focusElevation` and `highlightElevation` values in the `FloatingActionButton` documentation.
+- Adds Material 3 Expressive support for TextButton.
+- Adds `TextButtonTheme.variantOf`, which returns the closest non-null `TextButtonThemeData.variant`, or `StyleVariant.material3` if none is set.
+
+## 1.13.0
+
+- Fixes `DropdownButtonFormField` and `DropdownButton` with `isDense` clipping the selected item's text when the font is taller than its font size, or when the text scaling is nonlinear.
+- Adds Material 3 Expressive support and selectable states for OutlinedButton.
+- Adds `OutlinedButtonTheme.variantOf`, which returns the closest non-null `OutlinedButtonThemeData.variant`, or `StyleVariant.material3` if none is set.
+- Updates `ModalBottomSheetRoute` and `showModalBottomSheet` so dragging, flinging, or otherwise closing a modal bottom sheet now respects `PopScope` (and `WillPopScope`). When a pop is prevented (`canPop: false`), `onPopInvokedWithResult` is called with `didPop: false` and the sheet animates back to its open position instead of dismissing.
+- Fixes `OutlineInputBorder` appearing straight instead of rounded during the floating label animation by correctly resuming corner arcs when the gap ends inside a radius (ported from flutter/flutter#182910).
+- Fixes `RefreshIndicator` on Android not calling `onRefresh` when the drag is released after `onStatusChange` reports `RefreshIndicatorStatus.armed`. Android now triggers a refresh at the same pull distance as iOS.
+- Fixes `RefreshIndicator` staying armed when the drag moves back above the armed threshold. The status now returns to `RefreshIndicatorStatus.drag`, and releasing cancels the refresh.
+- Fixes `DropdownButton` menu not following the button when the window is resized.
+- Adds Material 3 Expressive support and selectable states for FilledButton and FilledButton.tonal.
+- Adds `FilledButtonTheme.variantOf`, which returns the closest non-null `FilledButtonThemeData.variant`, or `StyleVariant.material3` if none is set.
+- Fixes outdated `MenuAnchor.childFocusNode` documentation that said the arrow keys move focus from the menu back to the anchor.
+- Fixes several errors in the `OutlinedButton` and `TextButton` documentation.
+- Documents why `TableRowInkWell` ink effects are hidden by an opaque `TableRow.decoration` color, and how to keep them visible.
+- Fixes `AppBar` changing to its scrolled-under appearance when content painted in an `Overlay`, such as `Autocomplete` options or a `MenuAnchor` menu, is scrolled.
+
+## 1.12.0
+
+- Exposes a `Drawer` shown by a `DrawerController`, such as `Scaffold.drawer`, with the dialog semantics role, and always applies the default drawer label on the web so the drawer has an accessible name.
+- Fixes `ButtonThemeData` equality, `hashCode` and diagnostics ignoring `layoutBehavior`.
+- Adds the `hoverDuration` parameter to `TableRowInkWell`.
+- Fixes `DataTable` row hover and focus highlights flickering when moving between cells of the same row.
+- Uses `ColorScheme.scrim` as the default fallback for dialog, modal bottom sheet, and drawer barrier/scrim colors. Material 3 uses `ColorScheme.scrim` at 32% opacity (changing the default opacity from 54%), and Material 2 continues to use `Colors.black54`.
+- Fixes the Sinhala (`si`) time format to use `HH.mm` (for example, `09.32`), matching CLDR.
+- Fixes `showModalBottomSheet(useSafeArea: true)` incorrectly applying opposite sub-screen safe area padding on display-feature sub-screens.
+- Moves the localization instructions to script/l10n/README.md and fixes outdated details in them.
+- Fixes several errors in the `ElevatedButton` and `FilledButton` documentation.
+- Adds `Tooltip.showOnFocus` and `TooltipThemeData.showOnFocus` to show tooltips on keyboard focus.
+
+## 1.11.1
+
+- Fixes `SnackBarThemeData.lerp` dropping `showCloseIcon`.
+- Clarifies how to programmatically clear or reset the selection in `DropdownMenu`.
+- Updates `MaterialBanner` documentation and examples to demonstrate safe dismissal across routes.
+
+## 1.11.0
+
+- Keeps the `Material` of a `Dialog.fullscreen` covering the whole screen while the software keyboard is shown, so that a translucent keyboard shows the dialog's surface instead of the modal barrier behind it.
+- Fixes `InputDecorator` hit testing of a floating label, so taps hit the label where it is painted.
+- Makes `SearchAnchor.bar` use `SearchBarThemeData.padding` when `barPadding` is null.
+- Adds Material 3 Expressive support and selectable states for ElevatedButton.
+- Adds `ElevatedButtonTheme.variantOf`, which returns the closest non-null `ElevatedButtonThemeData.variant`, or `StyleVariant.material3` if none is set.
+- Extends the `Material` of a `Scaffold` persistent bottom sheet behind the software keyboard when `resizeToAvoidBottomInset` is true, so that a translucent keyboard shows the sheet's surface instead of the scaffold's background color.
+- Fixes `RoundedRectSliderTrackShape` painting the inactive track segment over the end of the active one in right-to-left layouts.
+- Documents why `RefreshIndicator` does not respond to a mouse on desktop and web, and how to support mouse input.
+- Fixes `Switch` and `Switch.adaptive` throwing a `LateInitializationError` or a null check error when first painted during their press or toggle animation.
+- Adds `IconButtonTheme.variantOf`, which returns the closest non-null `IconButtonThemeData.variant`, or `StyleVariant.material3` if none is set.
+- Makes the default Material 3 primary TabBar indicator at least 24dp wide. Use a custom indicator to keep the previous width.
+- Fixes DropdownMenu text cursor getting lost when disabled and re-enabled.
+- Updates `InkSparkle` to set its shader uniforms by name instead of with `FragmentShader.setFloat`.
+- Fix bottom sheet dismissal when its extent is within floating-point precision of its minimum extent.
+- Fixes discrete `Slider` and `RangeSlider` with a rounded track selecting the neighboring division when tapping ticks near the ends of the track.
+- Fixes `InputDecorator` intrinsic height not matching its laid out height when `isDense` or `isCollapsed` is true.
+- Adds `Springs`, the Material 3 Expressive spring tokens for the standard and expressive motion schemes.
+- Adds `SemanticsRole.tabBar` and `SemanticsRole.tab` semantics to `NavigationRail` and its destinations.
+- Exposes `expanded` state semantics on `DrawerButton`, `EndDrawerButton`, and the `CalendarDatePicker` year-mode toggle button.
+- Fixes a disabled `DropdownButtonFormField` showing its decoration as enabled and reacting to hover.
+- Fixes a listener leak in modal bottom sheets that accumulated animation listeners each time the sheet was dragged.
+
+## 1.10.0
+
+- Updates the `Typography` documentation to describe the 2021 (Material 3) geometry themes and the current `ThemeData.typography` defaults.
+- Deprecates the `black` and `white` parameters of `Typography.material2021`, and documents that their colors are replaced with colors from the `colorScheme`.
+- Fixes `MenuAnchor` and `MenuBar` shortcut labels for unlocalized non-Unicode keys (such as `Tab` and `F1`) on JavaScript web builds.
+- Adds `Checkbox.markInsets` and `CheckboxThemeData.markInsets`, which inset the
+  check mark (and the indeterminate dash) within the checkbox without changing the
+  size of the box itself. The mark and its stroke shrink proportionally.
+- Fixes an issue where pressing Escape does not close a MenuAnchor opened by a tap or click.
+- Fixes `TextTheme.debugFillProperties` to use the default `ThemeData` text theme, instead of `Typography.material2018(...).black`.
+- Fixes `Typography.debugFillProperties` to use the default `ThemeData` typography, instead of `Typography.material2014`.
+- Fixes `GappedSliderTrackShape` painting the secondary track with the wrong position and corners in right-to-left layouts.
+
+## 1.9.0
+
+- Adds a `barFocusNode` parameter to `SearchAnchor.bar` to allow external control over the focus of the underlying `SearchBar`.
+- Fixes showTimePicker input mode failing to parse localized digits (e.g. Farsi, Arabic, Bengali, Myanmar, Thai, Nepali, French, German, Portuguese locales) by parsing hour/minute via MaterialLocalizations and handling localized leading zeros.
+- Corrects the `Divider.color` and `VerticalDivider.color` documentation to describe the Material 3 fallback (`ColorScheme.outlineVariant`).
+- Fixes `MenuAnchor` scrollbars inheriting system safe-area padding.
+- Fixes unlabeled tap target semantics in `SearchBar`.
+- Adds `enableTapHandling` to `SearchAnchor`.
+- Adds `dayBuilder` and `weekdayBuilder` callbacks to `CalendarDatePicker`, `DatePickerDialog`, and `showDatePicker`.
+- Adds `CalendarDatePickerDayDetails` and `CalendarDatePickerWeekdayDetails` to provide metadata and default widgets to the builders.
+
 ## 1.8.0
 
 - Adds `RoundedPolygon` and `CornerRounding` for creating rounded polygonal shapes.
