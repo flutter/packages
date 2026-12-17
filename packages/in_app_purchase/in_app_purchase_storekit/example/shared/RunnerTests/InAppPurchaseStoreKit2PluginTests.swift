@@ -387,33 +387,60 @@ final class InAppPurchase2PluginTests: XCTestCase {
     await fulfillment(of: [expectation], timeout: purchaseTimeout)
   }
 
-  @available(iOS 17.4, macOS 14.4, *)
-  func testPurchaseWithPromotionalOffer() async throws {
-    let expectation = self.expectation(description: "Purchase with promotionalOffer should succeed")
+  func testPurchaseWithInvalidPromotionalOfferFails() async throws {
+    try skipIfFailedPurchasesHang()
+    let productID = "subscription_silver"
+    let offerID = "subscription_silver_big_promo"
+    let product = try await Product.products(for: [productID]).first
+    _ = try XCTUnwrap(product?.subscription?.promotionalOffers.first(where: { $0.id == offerID }))
+
+    let expectation = self.expectation(description: "Invalid promotional offer should fail")
 
     let promotionalOffer = SK2SubscriptionOfferPurchaseMessage(
-      promotionalOfferId: "promo_123",
+      promotionalOfferId: offerID,
       promotionalOfferSignature: SK2SubscriptionOfferSignatureMessage(
         keyID: "key123",
-        nonce: UUID().uuidString,
-        timestamp: Int64(Date().timeIntervalSince1970),
+        nonce: UUID().uuidString.lowercased(),
+        timestamp: Int64(Date().timeIntervalSince1970 * 1_000),
         signature: "dmFsaWRzaWduYXR1cmU="
       )
     )
     let options = SK2ProductPurchaseOptionsMessage(
       appAccountToken: nil, promotionalOffer: promotionalOffer, winBackOfferId: nil)
 
-    plugin.purchase(id: "consumable", options: options) { result in
+    plugin.purchase(id: productID, options: options) { result in
+      defer { expectation.fulfill() }
       switch result {
       case .success:
-        expectation.fulfill()
+        XCTFail("An invalid promotional signature should not allow a full-price purchase.")
+      case .failure(Product.PurchaseError.invalidOfferSignature),
+        .failure(StoreKitError.unknown):
+        // Xcode StoreKit Testing can report this rejection as StoreKitError.unknown.
+        break
       case .failure(let error):
-        XCTFail("Purchase should NOT fail. Failed with \(error)")
-        expectation.fulfill()
+        XCTFail("Unexpected StoreKit error: \(error)")
       }
     }
 
     await fulfillment(of: [expectation], timeout: purchaseTimeout)
+
+    let latestTransaction = await Transaction.latest(for: productID)
+    XCTAssertNil(latestTransaction)
+
+    let purchaseExpectation = self.expectation(
+      description: "Purchase without an offer should succeed")
+    plugin.purchase(id: productID, options: nil) { result in
+      switch result {
+      case .success:
+        purchaseExpectation.fulfill()
+      case .failure(let error):
+        XCTFail("Purchase without an offer failed: \(error)")
+        purchaseExpectation.fulfill()
+      }
+    }
+    await fulfillment(of: [purchaseExpectation], timeout: purchaseTimeout)
+    let purchasedTransaction = await Transaction.latest(for: productID)
+    XCTAssertNotNil(purchasedTransaction)
   }
 
   @available(iOS 18.0, macOS 15.0, *)
@@ -661,6 +688,21 @@ final class InAppPurchase2PluginTests: XCTestCase {
     await fulfillment(of: [purchaseExpectation], timeout: purchaseTimeout)
 
     try session.expireSubscription(productIdentifier: "subscription_silver")
+
+    // storekitd answers subscription status queries from a cache that it fills in the
+    // background after a purchase, and `expireSubscription` does not refresh that cache.
+    // Without a sync, the expiry is only visible if it happens to land before that fetch.
+    let syncExpectation = self.expectation(description: "Sync should succeed")
+    plugin.sync { result in
+      switch result {
+      case .success:
+        syncExpectation.fulfill()
+      case .failure(let error):
+        XCTFail("Sync should NOT fail. Failed with \(error)")
+        syncExpectation.fulfill()
+      }
+    }
+    await fulfillment(of: [syncExpectation], timeout: purchaseTimeout)
 
     let expectation = self.expectation(description: "Eligibility check should return true")
 
