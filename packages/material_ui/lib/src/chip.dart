@@ -235,6 +235,19 @@ abstract interface class ChipAttributes {
   /// the chip is enabled, and [IconThemeData] with a [ColorScheme.onSurface]
   /// color and a size of 18.0 is used when the chip is disabled. Otherwise,
   /// it defaults to null.
+  ///
+  /// If [IconThemeData.color] is a [WidgetStateColor],
+  /// [WidgetStateProperty.resolve] is used for the following [WidgetState]s:
+  ///
+  ///  * [WidgetState.disabled].
+  ///  * [WidgetState.selected].
+  ///  * [WidgetState.hovered].
+  ///  * [WidgetState.focused].
+  ///  * [WidgetState.pressed].
+  ///
+  /// This applies to the [avatar] and, unless a
+  /// [DeletableChipAttributes.deleteIconColor] or
+  /// [ChipThemeData.deleteIconColor] is specified, to the delete icon.
   IconThemeData? get iconTheme;
 
   /// Optional size constraints for the avatar.
@@ -1359,8 +1372,17 @@ class _RawChipState extends State<RawChip> with TickerProviderStateMixin<RawChip
       statesController.value,
     );
     final TextStyle resolvedLabelStyle = effectiveLabelStyle.copyWith(color: resolvedLabelColor);
-    final Widget? avatar = iconTheme != null && hasAvatar
-        ? IconTheme.merge(data: chipDefaults.iconTheme!.merge(iconTheme), child: widget.avatar!)
+    final IconThemeData? mergedAvatarIconTheme = hasAvatar
+        ? chipDefaults.iconTheme?.merge(iconTheme) ?? iconTheme
+        : null;
+    final IconThemeData? effectiveAvatarIconTheme = mergedAvatarIconTheme?.copyWith(
+      color: WidgetStateProperty.resolveAs<Color?>(
+        mergedAvatarIconTheme.color,
+        statesController.value,
+      ),
+    );
+    final Widget? avatar = effectiveAvatarIconTheme != null
+        ? IconTheme.merge(data: effectiveAvatarIconTheme, child: widget.avatar!)
         : widget.avatar;
 
     /// The chip at text scale 1 starts with 8px on each side and as text scaling
