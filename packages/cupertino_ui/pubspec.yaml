@@ -31,6 +31,7 @@ flutter:
   shaders:
     - packages/cupertino_ui/src/liquid_glass/shaders/interactive_indicator.frag
     - packages/cupertino_ui/src/liquid_glass/shaders/lightweight_glass.frag
+    - packages/cupertino_ui/src/liquid_glass/shaders/progressive_blur.frag
     - packages/cupertino_ui/src/third_party/liquid_glass_renderer/shaders/liquid_glass_geometry_blended.frag
     - packages/cupertino_ui/src/third_party/liquid_glass_renderer/shaders/liquid_glass_render.frag
 
