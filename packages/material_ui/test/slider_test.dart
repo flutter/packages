@@ -5720,7 +5720,7 @@ void main() {
     // The gap shrinks while the thumb is pressed, the secondary track must
     // still be hidden.
     final TestGesture gesture = await tester.startGesture(
-      tester.getTopRight(find.byType(Slider)) + const Offset(-trackLeft, 20.0),
+      Offset(trackLeft + trackWidth, tester.getCenter(find.byType(Slider)).dy),
     );
     await tester.pumpAndSettle();
     expect(secondaryTrackPaintCount(), 0);
