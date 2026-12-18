@@ -1,3 +1,7 @@
+## 3.1.8
+
+* Updates example code to use `material_ui`.
+
 ## 3.1.7
 
 * Fixes an issue where in-place unescaping of `file:` URLs retains trailing bytes after the null terminator.

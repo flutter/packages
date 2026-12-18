@@ -8,7 +8,7 @@
 // Run update-excerpts if you modify this file.
 
 // #docregion basic-example
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 final Uri _url = Uri.parse('https://flutter.dev');

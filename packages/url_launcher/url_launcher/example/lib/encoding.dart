@@ -7,7 +7,7 @@
 // This file is used to extract code samples for the README.md file.
 // Run update-excerpts if you modify this file.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Encode [params] so it produces a correct query string.
