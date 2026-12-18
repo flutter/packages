@@ -2292,6 +2292,79 @@ void main() {
       },
     );
 
+    testWidgets(
+      'Pressing a SubmenuButton opens its submenu when a sibling MenuItemButton has focus',
+      (WidgetTester tester) async {
+        // Regression test for https://github.com/flutter/flutter/issues/198729.
+        final siblingFocusNode = FocusNode(debugLabel: 'Sibling');
+        addTearDown(siblingFocusNode.dispose);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Material(
+              child: MenuAnchor(
+                controller: controller,
+                menuChildren: <Widget>[
+                  MenuItemButton(
+                    focusNode: siblingFocusNode,
+                    onPressed: () {},
+                    child: const Text('Sibling'),
+                  ),
+                  SubmenuButton(
+                    menuChildren: <Widget>[
+                      MenuItemButton(onPressed: () {}, child: const Text('Item 0')),
+                    ],
+                    child: const Text('Submenu'),
+                  ),
+                ],
+                child: const Text('Anchor'),
+              ),
+            ),
+          ),
+        );
+
+        controller.open();
+        await tester.pump();
+
+        siblingFocusNode.requestFocus();
+        await tester.pump();
+
+        // A menu item closes the submenus of its menu when it loses focus,
+        // which previously closed the submenu right after it opened.
+        await tester.tap(find.text('Submenu'));
+        await tester.pump();
+        await tester.pump();
+
+        expect(siblingFocusNode.hasFocus, isFalse);
+        expect(find.text('Item 0'), findsOneWidget);
+      },
+    );
+
+    testWidgets('hoverOpenDelay does not delay opening a SubmenuButton when it is pressed', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Material(
+            child: SubmenuButton(
+              hoverOpenDelay: const Duration(milliseconds: 500),
+              menuChildren: <Widget>[MenuItemButton(onPressed: () {}, child: const Text('Item 0'))],
+              child: const Text('Submenu'),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Submenu'));
+      await tester.pump();
+
+      expect(find.text('Item 0'), findsOneWidget);
+
+      await tester.pump(const Duration(milliseconds: 600));
+
+      expect(find.text('Item 0'), findsOneWidget);
+    });
+
     testWidgets('scrolling does not trigger hover traversal', (WidgetTester tester) async {
       // Regression test for https://github.com/flutter/flutter/issues/150911.
       final GlobalKey scrolledMenuItemKey = GlobalKey();
