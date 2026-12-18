@@ -72,7 +72,10 @@ class DocumentFileProxyApi(override val pigeonRegistrar: ProxyApiRegistrar) :
   }
 
   override fun createFile(pigeon_instance: DocumentFile, displayName: String): DocumentFile? {
-    val fileExtension = displayName.substringAfterLast('.', "")
+    var fileExtension = ""
+    if (displayName.lastIndexOf('.') > 0) {
+      fileExtension = displayName.substringAfterLast('.', "")
+    }
 
     if (fileExtension.isNotEmpty()) {
       val mimeType = MimeTypeMap.getSingleton().getMimeTypeFromExtension(fileExtension.lowercase())

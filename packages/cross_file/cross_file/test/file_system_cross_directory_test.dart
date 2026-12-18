@@ -126,15 +126,15 @@ void main() {
       );
 
       final directory = XDirectory.fileSystem(path: 'my/dir/');
-      await expectLater(directory.createFile('..'), throwsArgumentError);
-      await expectLater(directory.createFile('.'), throwsArgumentError);
-      await expectLater(directory.createFile('../myDir'), throwsArgumentError);
-      await expectLater(directory.createFile('./myDir'), throwsArgumentError);
-      await expectLater(directory.createFile('/myDir'), throwsArgumentError);
-      await expectLater(directory.createFile(r'..\myDir'), throwsArgumentError);
-      await expectLater(directory.createFile(r'.\myDir'), throwsArgumentError);
-      await expectLater(directory.createFile(r'\myDir'), throwsArgumentError);
-      await expectLater(directory.createFile(r'\\myDir'), throwsArgumentError);
+      await expectLater(directory.createDirectory('..'), throwsArgumentError);
+      await expectLater(directory.createDirectory('.'), throwsArgumentError);
+      await expectLater(directory.createDirectory('../myDir'), throwsArgumentError);
+      await expectLater(directory.createDirectory('./myDir'), throwsArgumentError);
+      await expectLater(directory.createDirectory('/myDir'), throwsArgumentError);
+      await expectLater(directory.createDirectory(r'..\myDir'), throwsArgumentError);
+      await expectLater(directory.createDirectory(r'.\myDir'), throwsArgumentError);
+      await expectLater(directory.createDirectory(r'\myDir'), throwsArgumentError);
+      await expectLater(directory.createDirectory(r'\\myDir'), throwsArgumentError);
     });
 
     test('delete', () async {

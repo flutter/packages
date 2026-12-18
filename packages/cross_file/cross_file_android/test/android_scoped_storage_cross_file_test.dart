@@ -460,7 +460,7 @@ void main() {
       await sink.close();
 
       verify(mockOutputStream.write(argThat(equals(testBytes)))).called(1);
-      gverify(mockOutputStream.flush()).called(1);
+      verify(mockOutputStream.flush()).called(1);
       verify(mockOutputStream.close()).called(1);
     });
 
