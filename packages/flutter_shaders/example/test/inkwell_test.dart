@@ -6,8 +6,8 @@ import 'dart:io' as io;
 import 'dart:ui' as ui;
 
 import 'package:example/main.dart' as example;
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets('Can apply inkwell shader effects', (WidgetTester tester) async {
