@@ -9,6 +9,8 @@ import static org.mockito.Mockito.*;
 
 import android.content.Context;
 import android.util.LongSparseArray;
+import android.view.Surface;
+import androidx.media3.exoplayer.ExoPlayer;
 import io.flutter.embedding.engine.plugins.FlutterPlugin;
 import io.flutter.plugin.platform.PlatformViewRegistry;
 import io.flutter.plugins.videoplayer.platformview.PlatformVideoViewFactory;
@@ -21,6 +23,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
+import org.mockito.MockedConstruction;
 import org.mockito.MockitoAnnotations;
 import org.robolectric.RobolectricTestRunner;
 
@@ -109,5 +112,70 @@ public class VideoPlayerPluginTest {
 
     final LongSparseArray<VideoPlayer> videoPlayers = getVideoPlayers();
     assertTrue(videoPlayers.get(ids.getPlayerId()) instanceof TextureVideoPlayer);
+  }
+
+  @Test
+  public void createsPlatformViewVideoPlayerWithDefaultFactory() throws Exception {
+    plugin = new VideoPlayerPlugin();
+    plugin.onAttachedToEngine(createMockBinding());
+
+    final CreationOptions options =
+        new CreationOptions(
+            "https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4",
+            null,
+            new HashMap<>(),
+            null,
+            null);
+    final ExoPlayer mockExoPlayer = mock(ExoPlayer.class);
+
+    try (MockedConstruction<ExoPlayer.Builder> mockedBuilder =
+        mockConstruction(
+            ExoPlayer.Builder.class,
+            (mock, context) -> {
+              when(mock.setLoadControl(any())).thenReturn(mock);
+              when(mock.setTrackSelector(any())).thenReturn(mock);
+              when(mock.setMediaSourceFactory(any())).thenReturn(mock);
+              when(mock.build()).thenReturn(mockExoPlayer);
+            })) {
+      final long playerId = plugin.createForPlatformView(options);
+
+      assertEquals(1, mockedBuilder.constructed().size());
+      final LongSparseArray<VideoPlayer> videoPlayers = getVideoPlayers();
+      assertTrue(videoPlayers.get(playerId) instanceof PlatformViewVideoPlayer);
+      plugin.dispose(playerId);
+    }
+  }
+
+  @Test
+  public void createsTextureVideoPlayerWithDefaultFactory() throws Exception {
+    when(mockSurfaceProducer.getSurface()).thenReturn(mock(Surface.class));
+    plugin = new VideoPlayerPlugin();
+    plugin.onAttachedToEngine(createMockBinding());
+
+    final CreationOptions options =
+        new CreationOptions(
+            "https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4",
+            null,
+            new HashMap<>(),
+            null,
+            null);
+    final ExoPlayer mockExoPlayer = mock(ExoPlayer.class);
+
+    try (MockedConstruction<ExoPlayer.Builder> mockedBuilder =
+        mockConstruction(
+            ExoPlayer.Builder.class,
+            (mock, context) -> {
+              when(mock.setLoadControl(any())).thenReturn(mock);
+              when(mock.setTrackSelector(any())).thenReturn(mock);
+              when(mock.setMediaSourceFactory(any())).thenReturn(mock);
+              when(mock.build()).thenReturn(mockExoPlayer);
+            })) {
+      final TexturePlayerIds ids = plugin.createForTextureView(options);
+
+      assertEquals(1, mockedBuilder.constructed().size());
+      final LongSparseArray<VideoPlayer> videoPlayers = getVideoPlayers();
+      assertTrue(videoPlayers.get(ids.getPlayerId()) instanceof TextureVideoPlayer);
+      plugin.dispose(ids.getPlayerId());
+    }
   }
 }
