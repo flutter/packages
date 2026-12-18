@@ -496,7 +496,7 @@ struct SK2SubscriptionInfoMessage: Hashable, CustomStringConvertible {
   /// The duration that this subscription lasts before auto-renewing.
   var subscriptionPeriod: SK2SubscriptionPeriodMessage
   /// Every billing plan available for this subscription in the current
-  /// storefront. `null` below iOS 26.4, where the API does not exist.
+  /// storefront. Returns `null` below iOS 26.4, where the API does not exist.
   var pricingTerms: [SK2PricingTermsMessage]? = nil
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
@@ -791,8 +791,8 @@ struct SK2ProductPurchaseOptionsMessage: Hashable, CustomStringConvertible {
   /// This is passed to StoreKit verbatim; it is never parsed or validated
   /// client-side.
   var introductoryOfferEligibilityCompactJWS: String? = nil
-  /// Which billing plan to purchase. `null` selects the default, up-front plan.
-  var billingPlanType: SK2BillingPlanTypeMessage? = nil
+  /// Which billing plan to purchase. Defaults to the up-front plan.
+  var billingPlanType: SK2BillingPlanTypeMessage
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
   static func fromList(_ pigeonVar_list: [Any?]) -> SK2ProductPurchaseOptionsMessage? {
@@ -801,7 +801,7 @@ struct SK2ProductPurchaseOptionsMessage: Hashable, CustomStringConvertible {
     let promotionalOffer: SK2SubscriptionOfferPurchaseMessage? = nilOrValue(pigeonVar_list[2])
     let winBackOfferId: String? = nilOrValue(pigeonVar_list[3])
     let introductoryOfferEligibilityCompactJWS: String? = nilOrValue(pigeonVar_list[4])
-    let billingPlanType: SK2BillingPlanTypeMessage? = nilOrValue(pigeonVar_list[5])
+    let billingPlanType = pigeonVar_list[5] as! SK2BillingPlanTypeMessage
 
     return SK2ProductPurchaseOptionsMessage(
       appAccountToken: appAccountToken,

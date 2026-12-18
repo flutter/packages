@@ -153,7 +153,7 @@ class SK2SubscriptionInfo {
   /// Every billing plan available for this subscription in the customer's
   /// storefront.
   ///
-  /// `null` on iOS below 26.4, where StoreKit has no such concept. A standard
+  /// Returns `null` on iOS below 26.4, where StoreKit has no such concept. A standard
   /// subscription has a single [SK2BillingPlanType.upFront] entry; a yearly
   /// subscription with a 12-month commitment configured also has an
   /// [SK2BillingPlanType.monthly] one, but only where that plan is available.
@@ -420,7 +420,7 @@ class SK2ProductPurchaseOptions {
     this.promotionalOffer,
     this.winBackOfferId,
     this.introductoryOfferEligibilityCompactJWS,
-    this.billingPlanType,
+    this.billingPlanType = SK2BillingPlanType.upFront,
   });
 
   /// Sets a UUID to associate the purchase with an account in your system.
@@ -444,7 +444,7 @@ class SK2ProductPurchaseOptions {
   /// Selects which billing plan to purchase.
   ///
   /// See [Sk2PurchaseParam.billingPlanType].
-  final SK2BillingPlanType? billingPlanType;
+  final SK2BillingPlanType billingPlanType;
 
   /// Convert to pigeon representation [SK2ProductPurchaseOptionsMessage].
   SK2ProductPurchaseOptionsMessage convertToPigeon() {
@@ -454,7 +454,7 @@ class SK2ProductPurchaseOptions {
       winBackOfferId: winBackOfferId,
       promotionalOffer: promotionalOffer,
       introductoryOfferEligibilityCompactJWS: introductoryOfferEligibilityCompactJWS,
-      billingPlanType: billingPlanType?.convertToPigeon(),
+      billingPlanType: billingPlanType.convertToPigeon(),
     );
   }
 }

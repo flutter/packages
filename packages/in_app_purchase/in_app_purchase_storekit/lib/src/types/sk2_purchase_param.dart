@@ -17,7 +17,7 @@ class Sk2PurchaseParam extends PurchaseParam {
     this.winBackOfferId,
     this.promotionalOffer,
     this.introductoryOfferEligibilityCompactJWS,
-    this.billingPlanType,
+    this.billingPlanType = SK2BillingPlanType.upFront,
   });
 
   /// Creates a [Sk2PurchaseParam] from a [ProductDetails] and a [SK2SubscriptionOffer].
@@ -87,7 +87,7 @@ class Sk2PurchaseParam extends PurchaseParam {
 
   /// Which billing plan to purchase.
   ///
-  /// When null the default, up-front plan is purchased.
+  /// Defaults to [SK2BillingPlanType.upFront], the standard plan.
   /// [SK2BillingPlanType.monthly] buys a yearly subscription as monthly
   /// payments under a 12-month commitment, and is forwarded to StoreKit as
   /// [`Product.PurchaseOption.billingPlanType(_:)`](https://developer.apple.com/documentation/storekit/product/purchaseoption/billingplantype(_:)).
@@ -101,5 +101,5 @@ class Sk2PurchaseParam extends PurchaseParam {
   /// On earlier versions the purchase fails with a
   /// `storekit2_billing_plan_unsupported` error instead of falling back to the
   /// up-front plan.
-  final SK2BillingPlanType? billingPlanType;
+  final SK2BillingPlanType billingPlanType;
 }

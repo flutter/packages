@@ -372,7 +372,8 @@ final class InAppPurchase2PluginTests: XCTestCase {
 
     let appAccountToken = UUID().uuidString
     let options = SK2ProductPurchaseOptionsMessage(
-      appAccountToken: appAccountToken, promotionalOffer: nil, winBackOfferId: nil)
+      appAccountToken: appAccountToken, promotionalOffer: nil, winBackOfferId: nil,
+      billingPlanType: .upFront)
 
     plugin.purchase(id: "consumable", options: options) { result in
       switch result {
@@ -406,7 +407,8 @@ final class InAppPurchase2PluginTests: XCTestCase {
       )
     )
     let options = SK2ProductPurchaseOptionsMessage(
-      appAccountToken: nil, promotionalOffer: promotionalOffer, winBackOfferId: nil)
+      appAccountToken: nil, promotionalOffer: promotionalOffer, winBackOfferId: nil,
+      billingPlanType: .upFront)
 
     plugin.purchase(id: productID, options: options) { result in
       defer { expectation.fulfill() }
@@ -449,7 +451,7 @@ final class InAppPurchase2PluginTests: XCTestCase {
 
     let options = SK2ProductPurchaseOptionsMessage(
       appAccountToken: nil, promotionalOffer: nil,
-      winBackOfferId: "subscription_silver_winback_offer_1month")
+      winBackOfferId: "subscription_silver_winback_offer_1month", billingPlanType: .upFront)
 
     plugin.purchase(id: "subscription_silver", options: options) { result in
       switch result {
@@ -476,7 +478,7 @@ final class InAppPurchase2PluginTests: XCTestCase {
     let compactJWS = "eyJhbGciOiJFUzI1NiJ9.eyJhdWQiOiJ0ZXN0In0.c2ln"
     let options = SK2ProductPurchaseOptionsMessage(
       appAccountToken: nil, promotionalOffer: nil, winBackOfferId: nil,
-      introductoryOfferEligibilityCompactJWS: compactJWS)
+      introductoryOfferEligibilityCompactJWS: compactJWS, billingPlanType: .upFront)
 
     plugin.purchase(id: "subscription_silver", options: options) { _ in
       expectation.fulfill()

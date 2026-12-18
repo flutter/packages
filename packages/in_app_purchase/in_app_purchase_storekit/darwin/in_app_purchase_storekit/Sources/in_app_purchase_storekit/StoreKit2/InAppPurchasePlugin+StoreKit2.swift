@@ -103,7 +103,7 @@ extension InAppPurchasePlugin: InAppPurchase2API {
           purchaseOptions.insert(.introductoryOfferEligibility(compactJWS: compactJWS))
         }
 
-        if let billingPlanType = options?.billingPlanType {
+        if let billingPlanType = options?.billingPlanType, billingPlanType != .upFront {
           if #available(iOS 26.4, macOS 26.4, tvOS 26.4, visionOS 26.4, *) {
             guard let storeKitBillingPlanType = billingPlanType.convertFromPigeon else {
               let error = PigeonError(
@@ -113,7 +113,7 @@ extension InAppPurchasePlugin: InAppPurchase2API {
               return completion(.failure(error))
             }
             purchaseOptions.insert(.billingPlanType(storeKitBillingPlanType))
-          } else if billingPlanType != .upFront {
+          } else {
             let error = PigeonError(
               code: "storekit2_billing_plan_unsupported",
               message:

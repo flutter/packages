@@ -424,7 +424,7 @@ class SK2SubscriptionInfoMessage {
   SK2SubscriptionPeriodMessage subscriptionPeriod;
 
   /// Every billing plan available for this subscription in the current
-  /// storefront. `null` below iOS 26.4, where the API does not exist.
+  /// storefront. Returns `null` below iOS 26.4, where the API does not exist.
   List<SK2PricingTermsMessage>? pricingTerms;
 
   List<Object?> _toList() {
@@ -731,7 +731,7 @@ class SK2ProductPurchaseOptionsMessage {
     this.promotionalOffer,
     this.winBackOfferId,
     this.introductoryOfferEligibilityCompactJWS,
-    this.billingPlanType,
+    this.billingPlanType = SK2BillingPlanTypeMessage.upFront,
   });
 
   String? appAccountToken;
@@ -749,8 +749,8 @@ class SK2ProductPurchaseOptionsMessage {
   /// client-side.
   String? introductoryOfferEligibilityCompactJWS;
 
-  /// Which billing plan to purchase. `null` selects the default, up-front plan.
-  SK2BillingPlanTypeMessage? billingPlanType;
+  /// Which billing plan to purchase. Defaults to the up-front plan.
+  SK2BillingPlanTypeMessage billingPlanType;
 
   List<Object?> _toList() {
     return <Object?>[
@@ -775,7 +775,7 @@ class SK2ProductPurchaseOptionsMessage {
       promotionalOffer: result[2] as SK2SubscriptionOfferPurchaseMessage?,
       winBackOfferId: result[3] as String?,
       introductoryOfferEligibilityCompactJWS: result[4] as String?,
-      billingPlanType: result[5] as SK2BillingPlanTypeMessage?,
+      billingPlanType: result[5]! as SK2BillingPlanTypeMessage,
     );
   }
 

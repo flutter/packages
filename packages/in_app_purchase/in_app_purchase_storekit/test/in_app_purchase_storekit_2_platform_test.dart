@@ -413,7 +413,7 @@ void main() {
       expect(lastPurchaseOptions.introductoryOfferEligibilityCompactJWS, 'jws-value');
     });
 
-    test('should not set a billing plan type when it is null', () async {
+    test('should default to the up-front billing plan type', () async {
       final purchaseParam = Sk2PurchaseParam(
         productDetails: AppStoreProduct2Details.fromSK2Product(dummyProductWrapper),
         applicationUserName: 'testUser',
@@ -421,7 +421,10 @@ void main() {
 
       await iapStoreKitPlatform.buyNonConsumable(purchaseParam: purchaseParam);
 
-      expect(fakeStoreKit2Platform.lastPurchaseOptions!.billingPlanType, isNull);
+      expect(
+        fakeStoreKit2Platform.lastPurchaseOptions!.billingPlanType,
+        SK2BillingPlanTypeMessage.upFront,
+      );
     });
 
     test('should forward the monthly billing plan type', () async {
@@ -444,7 +447,7 @@ void main() {
         applicationUserName: 'testUser',
         quantity: 2,
         winBackOfferId: 'winBack123',
-        billingPlanType: SK2BillingPlanType.upFront,
+        billingPlanType: SK2BillingPlanType.monthly,
       );
 
       await iapStoreKitPlatform.buyNonConsumable(purchaseParam: purchaseParam);
@@ -455,7 +458,7 @@ void main() {
       expect(lastPurchaseOptions.appAccountToken, 'testUser');
       expect(lastPurchaseOptions.quantity, 2);
       expect(lastPurchaseOptions.winBackOfferId, 'winBack123');
-      expect(lastPurchaseOptions.billingPlanType, SK2BillingPlanTypeMessage.upFront);
+      expect(lastPurchaseOptions.billingPlanType, SK2BillingPlanTypeMessage.monthly);
     });
 
     test('should forward the quantity together with a monthly billing plan', () async {
@@ -473,7 +476,7 @@ void main() {
       expect(lastPurchaseOptions.billingPlanType, SK2BillingPlanTypeMessage.monthly);
     });
 
-    test('should not set a billing plan type for a generic PurchaseParam', () async {
+    test('should use the up-front billing plan type for a generic PurchaseParam', () async {
       final purchaseParam = PurchaseParam(
         productDetails: AppStoreProduct2Details.fromSK2Product(dummyProductWrapper),
         applicationUserName: 'testUser',
@@ -481,7 +484,10 @@ void main() {
 
       await iapStoreKitPlatform.buyNonConsumable(purchaseParam: purchaseParam);
 
-      expect(fakeStoreKit2Platform.lastPurchaseOptions!.billingPlanType, isNull);
+      expect(
+        fakeStoreKit2Platform.lastPurchaseOptions!.billingPlanType,
+        SK2BillingPlanTypeMessage.upFront,
+      );
     });
 
     test('should not set introductory offer eligibility JWS for a generic PurchaseParam', () async {
