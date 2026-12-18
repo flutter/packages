@@ -1,3 +1,8 @@
+## 1.3.10
+
+* Ignores a `stroke-dasharray` that contains a negative value and draws the
+  stroke solid, instead of looping until the process runs out of memory.
+
 ## 1.3.9
 
 * Falls back to `flutter` on `PATH` or `FLUTTER_ROOT` when resolving the Flutter
