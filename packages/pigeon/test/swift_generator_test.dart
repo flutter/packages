@@ -2828,5 +2828,288 @@ void main() {
       expect('class MultiStreamsPigeonStreamRegistry'.allMatches(code).length, 1);
       expect('class MultiStreamsPigeonEventSink'.allMatches(code).length, 1);
     });
+
+    test('generates FFI AsyncThrowingStream and @asyncCallback stream entry points', () {
+      final root = Root(
+        apis: <Api>[
+          AstHostApi(
+            name: 'StreamApi',
+            methods: <Method>[
+              Method(
+                name: 'numbers',
+                location: ApiLocation.host,
+                parameters: <Parameter>[
+                  Parameter(
+                    name: 'count',
+                    type: const TypeDeclaration(baseName: 'int', isNullable: false),
+                  ),
+                ],
+                returnType: const TypeDeclaration(baseName: 'int', isNullable: false),
+                isStream: true,
+              ),
+              Method(
+                name: 'events',
+                location: ApiLocation.host,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration(baseName: 'String', isNullable: false),
+                isStream: true,
+                isAsynchronousCallback: true,
+              ),
+            ],
+          ),
+        ],
+        classes: <Class>[],
+        enums: <Enum>[],
+      );
+      final sink = StringBuffer();
+      const SwiftGenerator().generate(
+        const InternalSwiftOptions(
+          swiftOut: 'FfiStreams.g.swift',
+          fileSpecificClassNameComponent: 'FfiStreams',
+          useFfi: true,
+        ),
+        root,
+        sink,
+        dartPackageName: DEFAULT_PACKAGE_NAME,
+      );
+      final code = sink.toString();
+      expect(code, contains('@objc public class FfiStreamsPigeonStreamCancelHandle'));
+      expect(code, contains('class FfiStreamsPigeonEventSink<ReturnType>'));
+      expect(code, contains('func numbers(count: Int64) -> AsyncThrowingStream<Int64, Error>'));
+      expect(
+        code,
+        contains('func events(sink: FfiStreamsPigeonEventSink<String>) -> (() -> Void)?'),
+      );
+      expect(code, contains('setup.pigeonStreamTracker.cancelAll()'));
+      expect(code, contains('func startAsyncStream<Element, Payload>('));
+      expect(code, contains('pigeonOnData: @escaping (Int64) -> Void'));
+      expect(code, contains('pigeonOnData: @escaping (String?) -> Void'));
+      expect(code, contains('"unregistered-instance"'));
+      expect(
+        code,
+        contains('sink.attachOnClosed { [weak cancelHandle] in cancelHandle?.markFinished() }'),
+      );
+      expect(code, isNot(contains('handleRef')));
+      expect(code, isNot(contains('FlutterBasicMessageChannel')));
+    });
+
+    test('generates FFI AsyncThrowingStream entry points for all direct payload kinds', () {
+      final root = Root(
+        apis: <Api>[
+          AstHostApi(
+            name: 'DirectStreamApi',
+            methods: <Method>[
+              Method(
+                name: 'doubles',
+                location: ApiLocation.host,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration(baseName: 'double', isNullable: false),
+                isStream: true,
+              ),
+              Method(
+                name: 'bools',
+                location: ApiLocation.host,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration(baseName: 'bool', isNullable: false),
+                isStream: true,
+              ),
+              Method(
+                name: 'nullableStrings',
+                location: ApiLocation.host,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration(baseName: 'String', isNullable: true),
+                isStream: true,
+              ),
+              Method(
+                name: 'bytes',
+                location: ApiLocation.host,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration(baseName: 'Uint8List', isNullable: false),
+                isStream: true,
+              ),
+              Method(
+                name: 'nullableBytes',
+                location: ApiLocation.host,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration(baseName: 'Uint8List', isNullable: true),
+                isStream: true,
+              ),
+            ],
+          ),
+        ],
+        classes: <Class>[],
+        enums: <Enum>[],
+      );
+      final sink = StringBuffer();
+      const SwiftGenerator().generate(
+        const InternalSwiftOptions(
+          swiftOut: 'DirectStreams.g.swift',
+          fileSpecificClassNameComponent: 'DirectStreams',
+          useFfi: true,
+        ),
+        root,
+        sink,
+        dartPackageName: DEFAULT_PACKAGE_NAME,
+      );
+      final code = sink.toString();
+      expect(code, contains('pigeonOnData: @escaping (Double) -> Void'));
+      expect(code, contains('pigeonOnData: @escaping (Bool) -> Void'));
+      expect(code, contains('pigeonOnData: @escaping (String?) -> Void'));
+      expect(code, contains('pigeonOnData: @escaping (NSData?) -> Void'));
+      expect(code, contains('encode: { event in DirectStreamsPigeonInteropCodec.data(event) }'));
+      expect(
+        code,
+        contains(r'encode: { event in event.map { DirectStreamsPigeonInteropCodec.data($0) } }'),
+      );
+    });
+
+    test('FFI AsyncThrowingStream-only HostApi omits PigeonEventSink', () {
+      final root = Root(
+        apis: <Api>[
+          AstHostApi(
+            name: 'StreamOnlyFfiApi',
+            methods: <Method>[
+              Method(
+                name: 'ticks',
+                location: ApiLocation.host,
+                isStream: true,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration(baseName: 'int', isNullable: false),
+              ),
+            ],
+          ),
+        ],
+        classes: <Class>[],
+        enums: <Enum>[],
+      );
+      final sink = StringBuffer();
+      const SwiftGenerator().generate(
+        const InternalSwiftOptions(
+          swiftOut: 'StreamOnlyFfi.g.swift',
+          fileSpecificClassNameComponent: 'StreamOnlyFfi',
+          useFfi: true,
+        ),
+        root,
+        sink,
+        dartPackageName: DEFAULT_PACKAGE_NAME,
+      );
+      final code = sink.toString();
+      expect(code, contains('@objc public class StreamOnlyFfiPigeonStreamCancelHandle'));
+      expect(code, contains('StreamOnlyFfiPigeonStreamBox'));
+      expect(code, contains('StreamOnlyFfiPigeonStreamTaskHandle'));
+      expect(code, contains('StreamOnlyFfiPigeonFfiStreamCallbacks'));
+      expect(code, isNot(contains('PigeonEventSink')));
+    });
+
+    test(
+      'FFI @asyncCallback-only HostApi omits PigeonStreamBox, TaskHandle, and FfiStreamCallbacks',
+      () {
+        final root = Root(
+          apis: <Api>[
+            AstHostApi(
+              name: 'CallbackOnlyFfiApi',
+              methods: <Method>[
+                Method(
+                  name: 'events',
+                  location: ApiLocation.host,
+                  isStream: true,
+                  isAsynchronousCallback: true,
+                  parameters: <Parameter>[],
+                  returnType: const TypeDeclaration(baseName: 'String', isNullable: false),
+                ),
+              ],
+            ),
+          ],
+          classes: <Class>[],
+          enums: <Enum>[],
+        );
+        final sink = StringBuffer();
+        const SwiftGenerator().generate(
+          const InternalSwiftOptions(
+            swiftOut: 'CallbackOnlyFfi.g.swift',
+            fileSpecificClassNameComponent: 'CallbackOnlyFfi',
+            useFfi: true,
+          ),
+          root,
+          sink,
+          dartPackageName: DEFAULT_PACKAGE_NAME,
+        );
+        final code = sink.toString();
+        expect(code, contains('class CallbackOnlyFfiPigeonEventSink<ReturnType>'));
+        expect(code, isNot(contains('PigeonStreamBox')));
+        expect(code, isNot(contains('PigeonStreamTaskHandle')));
+        expect(code, isNot(contains('PigeonFfiStreamCallbacks')));
+        expect(code, isNot(contains('func startAsyncStream<Element, Payload>(')));
+      },
+    );
+
+    test(
+      'FFI HostApi Stream<T> handles encoded parameters in hybrid mode and objects transport',
+      () {
+        final filterClass = Class(
+          name: 'StreamFilter',
+          fields: <NamedType>[
+            NamedType(
+              name: 'tag',
+              type: const TypeDeclaration(baseName: 'String', isNullable: false),
+            ),
+          ],
+        );
+        final filterType = TypeDeclaration(
+          baseName: 'StreamFilter',
+          isNullable: false,
+          associatedClass: filterClass,
+        );
+        final root = Root(
+          apis: <Api>[
+            AstHostApi(
+              name: 'MixedStreamFfiApi',
+              methods: <Method>[
+                Method(
+                  name: 'watch',
+                  location: ApiLocation.host,
+                  isStream: true,
+                  parameters: <Parameter>[Parameter(name: 'filter', type: filterType)],
+                  returnType: filterType,
+                ),
+              ],
+            ),
+          ],
+          classes: <Class>[filterClass],
+          enums: <Enum>[],
+        );
+
+        final hybridSink = StringBuffer();
+        const SwiftGenerator().generate(
+          const InternalSwiftOptions(
+            swiftOut: 'MixedFfi.g.swift',
+            fileSpecificClassNameComponent: 'MixedFfi',
+            useFfi: true,
+          ),
+          root,
+          hybridSink,
+          dartPackageName: DEFAULT_PACKAGE_NAME,
+        );
+        final hybridCode = hybridSink.toString();
+        expect(hybridCode, contains('MixedFfiPigeonInteropReader(pigeonVar_args)'));
+        expect(hybridCode, contains('reader.read(StreamFilter.self)'));
+
+        final objectsSink = StringBuffer();
+        const SwiftGenerator().generate(
+          const InternalSwiftOptions(
+            swiftOut: 'MixedFfiObj.g.swift',
+            fileSpecificClassNameComponent: 'MixedFfiObj',
+            useFfi: true,
+            nativeInteropTransport: NativeInteropTransport.objects,
+          ),
+          root,
+          objectsSink,
+          dartPackageName: DEFAULT_PACKAGE_NAME,
+        );
+        final objectsCode = objectsSink.toString();
+        expect(objectsCode, contains('enum MixedFfiObjPigeonInteropCodec'));
+        expect(objectsCode, contains('filter: StreamFilter'));
+      },
+    );
   });
 }

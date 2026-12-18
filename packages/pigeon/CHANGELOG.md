@@ -1,3 +1,7 @@
+## 31.1.0
+
+* Adds Native Interop (`useJni` / `useFfi`) support for `@HostApi` `Stream<T>` methods in Dart, Kotlin, and Swift (both `Flow<T>` / `AsyncThrowingStream<T, Error>` and `@asyncCallback` event sinks).
+
 ## 31.0.0
 
 * **BREAKING CHANGE**: Removes `@EventChannelApi`, `KotlinEventChannelOptions`, and `SwiftEventChannelOptions` in favor of `Stream<T>` return types on `@HostApi` methods:

@@ -273,17 +273,15 @@ class KotlinGenerator extends StructuredGenerator<InternalKotlinOptions> {
       indent.writeln('package ${generatorOptions.package}');
     }
     indent.newln();
-    final bool hasCallbackStreamHostApiMethods =
-        !generatorOptions.useJni &&
-        root.apis.whereType<AstHostApi>().any(
-          (AstHostApi api) =>
-              api.methods.any((Method method) => method.isStream && method.isAsynchronousCallback),
-        );
+    final bool hasCallbackStreamHostApiMethods = root.apis.whereType<AstHostApi>().any(
+      (AstHostApi api) =>
+          api.methods.any((Method method) => method.isStream && method.isAsynchronousCallback),
+    );
     final bool hasFlowHostApiMethods = root.apis.whereType<AstHostApi>().any(
       (AstHostApi api) =>
           api.methods.any((Method method) => method.isStream && !method.isAsynchronousCallback),
     );
-    if (hasCallbackStreamHostApiMethods) {
+    if (!generatorOptions.useJni && hasCallbackStreamHostApiMethods) {
       indent.writeln('import android.os.Handler');
       indent.writeln('import android.os.Looper');
     }
@@ -302,7 +300,7 @@ class KotlinGenerator extends StructuredGenerator<InternalKotlinOptions> {
       indent.writeln('import io.flutter.plugin.common.StandardMessageCodec');
       indent.writeln('import java.io.ByteArrayOutputStream');
       indent.writeln('import java.nio.ByteBuffer');
-    } else if (generatorOptions.useJniHybrid) {
+    } else if (generatorOptions.useJniHybrid || root.containsHostStream) {
       indent.writeln('import io.flutter.plugin.common.StandardMessageCodec');
       indent.writeln('import java.io.ByteArrayOutputStream');
       indent.writeln('import java.nio.ByteBuffer');
@@ -310,7 +308,7 @@ class KotlinGenerator extends StructuredGenerator<InternalKotlinOptions> {
     if (generatorOptions.useGeneratedAnnotation) {
       indent.writeln('import javax.annotation.Generated');
     }
-    if (hasCallbackStreamHostApiMethods) {
+    if (hasCallbackStreamHostApiMethods || (generatorOptions.useJni && hasFlowHostApiMethods)) {
       indent.writeln('import java.util.concurrent.atomic.AtomicReference');
     }
     final bool hasSuspendHostApiMethods = root.apis.whereType<AstHostApi>().any(
@@ -327,10 +325,13 @@ class KotlinGenerator extends StructuredGenerator<InternalKotlinOptions> {
         indent.writeln('import kotlinx.coroutines.CancellationException');
       }
       indent.writeln('import kotlinx.coroutines.CoroutineScope');
-      if (hasFlowHostApiMethods && !generatorOptions.useJni) {
+      if (hasFlowHostApiMethods) {
         indent.writeln('import kotlinx.coroutines.CoroutineStart');
       }
       indent.writeln('import kotlinx.coroutines.Dispatchers');
+      if (generatorOptions.useJni && hasFlowHostApiMethods) {
+        indent.writeln('import kotlinx.coroutines.Job');
+      }
       if (hasFlowHostApiMethods) {
         indent.writeln('import kotlinx.coroutines.ensureActive');
         indent.writeln('import kotlinx.coroutines.flow.Flow');
@@ -658,7 +659,10 @@ class KotlinGenerator extends StructuredGenerator<InternalKotlinOptions> {
     Indent indent, {
     required String dartPackageName,
   }) {
-    if (generatorOptions.useJni && !generatorOptions.useJniHybrid && !root.containsProxyApi) {
+    if (generatorOptions.useJni &&
+        !generatorOptions.useJniHybrid &&
+        !root.containsProxyApi &&
+        !root.containsHostStream) {
       return;
     }
     final List<EnumeratedType> enumeratedTypes = getEnumeratedTypes(
@@ -757,7 +761,7 @@ class KotlinGenerator extends StructuredGenerator<InternalKotlinOptions> {
       });
     });
     indent.newln();
-    if (generatorOptions.useJniHybrid) {
+    if (generatorOptions.useJniHybrid || (generatorOptions.useJni && root.containsHostStream)) {
       _writeInteropCodec(generatorOptions, indent);
     }
   }
@@ -1204,21 +1208,31 @@ kotlin.synchronized($registered) {
           returnType: method.returnType,
           parameters: method.parameters,
           isAsynchronous: method.isAsynchronous,
+          isAsynchronousCallback: method.isAsynchronousCallback,
+          isStream: method.isStream,
+          classNamePrefix: generatorOptions.fileSpecificClassNameComponent ?? '',
           useJni: true,
         );
       }
     });
 
     final bool hybrid = generatorOptions.useJniHybrid;
+    final bool apiHasStream = api.methods.any((Method m) => m.isStream);
     final registrarName = '${api.name}Registrar';
     final instances = '${api.name}Instances';
     final String engineKeys = _getEngineKeysClassName(generatorOptions);
+    final String prefix = generatorOptions.fileSpecificClassNameComponent ?? '';
     indent.writeln('@Keep');
     indent.writeScoped(
-      'class $registrarName private constructor(private val engineKey: Long)${hybrid ? '' : ' : ${api.name}'} {',
+      'class $registrarName private constructor(private val engineKey: Long)${hybrid || apiHasStream ? '' : ' : ${api.name}'} {',
       '}',
       () {
         indent.writeln('@Volatile private var api: ${api.name}? = null');
+        if (apiHasStream) {
+          indent.writeln(
+            'private val pigeonStreamTracker = ${prefix}PigeonStreamTracker("${api.name}") { this.api != null }',
+          );
+        }
         indent.newln();
         indent.writeln('constructor() : this($engineKeys.NO_KEY)');
         indent.newln();
@@ -1283,6 +1297,9 @@ kotlin.synchronized($registered) {
           'private fun unregisterWithKey(api: ${api.name}, engineKey: Long, name: String) {',
           '}',
           () {
+            if (apiHasStream) {
+              indent.writeln('val removedEntries = mutableListOf<$registrarName>()');
+            }
             indent.writeScoped('kotlin.synchronized($instances) {', '}', () {
               indent.writeln('val list = $instances[name] ?: return');
               // If no entry matches the key, e.g. because the engine key
@@ -1304,6 +1321,9 @@ kotlin.synchronized($registered) {
                   '}',
                   () {
                     indent.writeln('entry.api = null');
+                    if (apiHasStream) {
+                      indent.writeln('removedEntries.add(entry)');
+                    }
                     indent.writeln('iterator.remove()');
                   },
                 );
@@ -1312,6 +1332,11 @@ kotlin.synchronized($registered) {
                 indent.writeln('$instances.remove(name)');
               });
             });
+            if (apiHasStream) {
+              indent.writeScoped('for (entry in removedEntries) {', '}', () {
+                indent.writeln('entry.pigeonStreamTracker.cancelAll()');
+              });
+            }
           },
         );
         indent.newln();
@@ -1355,6 +1380,10 @@ This is called by the generated Dart code and is not intended for direct use.'''
         indent.newln();
 
         for (final Method method in api.methods) {
+          if (method.isStream) {
+            _writeJniHostStreamEntryPoint(generatorOptions, indent, api, method);
+            continue;
+          }
           if (hybrid) {
             _writeJniHybridHostEntryPoint(generatorOptions, indent, api, method);
             continue;
@@ -1366,7 +1395,7 @@ This is called by the generated Dart code and is not intended for direct use.'''
             returnType: method.returnType,
             parameters: method.parameters,
             isAsynchronous: method.isAsynchronous,
-            isOverride: true,
+            isOverride: !apiHasStream,
             useJni: true,
           );
           final String argNames = method.parameters.map((Parameter arg) => arg.name).join(', ');
@@ -1389,6 +1418,108 @@ This is called by the generated Dart code and is not intended for direct use.'''
     );
   }
 
+  /// Writes the JNI transport entry point for a streaming host API [method].
+  void _writeJniHostStreamEntryPoint(
+    InternalKotlinOptions generatorOptions,
+    Indent indent,
+    AstHostApi api,
+    Method method,
+  ) {
+    final bool hybrid = generatorOptions.useJniHybrid;
+    final String prefix = generatorOptions.fileSpecificClassNameComponent ?? '';
+    final String codec = _interopCodecName(generatorOptions);
+    final String errorClassName = _getErrorClassName(generatorOptions);
+    final NativeInteropStreamPayloadKind payloadKind = nativeInteropStreamPayloadKind(
+      method.returnType,
+    );
+    final callbackType = '$prefix${payloadKind.jniCallbackInterfaceSuffix}';
+    final onDataExpr = payloadKind == NativeInteropStreamPayloadKind.encoded
+        ? '{ pigeonCallback.onData($codec.encode(it)) }'
+        : '{ pigeonCallback.onData(it) }';
+    final handleType = '${prefix}PigeonStreamCancelHandle';
+    final String baseParams = hybrid
+        ? _hybridEntryPointParameters(method.parameters)
+        : method.parameters
+              .map((Parameter p) => '${p.name}: ${_nullSafeKotlinTypeForDartType(p.type)}')
+              .join(', ');
+    final params = baseParams.isEmpty
+        ? 'pigeonCallback: $callbackType'
+        : '$baseParams, pigeonCallback: $callbackType';
+
+    indent.writeln('@Keep');
+    indent.writeScoped('fun ${method.name}($params): $handleType {', '}', () {
+      indent.writeln(
+        'val ${varNamePrefix}api = this.api ?: throw $errorClassName("unregistered-instance", "${api.name} has not been registered.")',
+      );
+      indent.writeScoped('try {', '}', () {
+        final List<String> arguments = hybrid
+            ? _writeJniHybridDecodeArguments(indent, method.parameters, codec)
+            : <String>[for (final Parameter parameter in method.parameters) parameter.name];
+
+        if (method.isAsynchronousCallback) {
+          final String elementType = _nullSafeKotlinTypeForDartType(method.returnType);
+          final callArgs = <String>[...arguments, '${varNamePrefix}sink'];
+          indent.writeScoped(
+            'return pigeonStreamTracker.startCallbackStream<$elementType>($onDataExpr, pigeonCallback::onError, pigeonCallback::onDone) { ${varNamePrefix}sink ->',
+            '}',
+            () {
+              indent.writeln('${varNamePrefix}api.${method.name}(${callArgs.join(', ')})');
+            },
+          );
+        } else {
+          indent.writeln(
+            'return pigeonStreamTracker.collectFlow($onDataExpr, pigeonCallback::onError, pigeonCallback::onDone) { ${varNamePrefix}api.${method.name}(${arguments.join(', ')}) }',
+          );
+        }
+      }, addTrailingNewline: false);
+      indent.addScoped(' catch (e: $errorClassName) {', '}', () {
+        if (hybrid) {
+          indent.writeScoped(
+            'throw $errorClassName(e.code, e.message, $codec.encodeOrNull(e.details)).apply {',
+            '}',
+            () {
+              indent.writeln('stackTrace = e.stackTrace');
+            },
+          );
+        } else {
+          indent.writeln('throw e');
+        }
+      });
+    });
+  }
+
+  /// Decodes hybrid JNI parameters into local variables and returns the Kotlin
+  /// argument expressions for invoking the host API implementation.
+  List<String> _writeJniHybridDecodeArguments(
+    Indent indent,
+    List<Parameter> parameters,
+    String codec,
+  ) {
+    final List<Parameter> encodedParameters = nativeInteropEncodedParameters(parameters);
+    if (encodedParameters.isNotEmpty) {
+      indent.writeln(
+        'val ${varNamePrefix}decodedArgs = $codec.decodeArguments($nativeInteropArgsParameterName)',
+      );
+    }
+    var encodedIndex = 0;
+    final arguments = <String>[];
+    for (final (int index, Parameter parameter) in parameters.indexed) {
+      if (isNativeInteropDirectType(parameter.type)) {
+        arguments.add(_hybridDirectToKotlin(_getArgumentName(index, parameter), parameter.type));
+      } else {
+        // Prefixed so that it can't shadow a directly passed parameter,
+        // such as `itemsArg` alongside an encoded `items`.
+        final argName = '${varNamePrefix}arg_${_getArgumentName(index, parameter)}';
+        indent.writeln(
+          'val $argName = ${_cast(indent, '${varNamePrefix}decodedArgs[$encodedIndex]', type: parameter.type)}',
+        );
+        encodedIndex++;
+        arguments.add(argName);
+      }
+    }
+    return arguments;
+  }
+
   /// Writes the hybrid transport entry point for the host API [method].
   ///
   /// Direct values are passed as their own arguments and return values. All
@@ -1402,7 +1533,6 @@ This is called by the generated Dart code and is not intended for direct use.'''
   ) {
     final String codec = _interopCodecName(generatorOptions);
     final String errorClassName = _getErrorClassName(generatorOptions);
-    final List<Parameter> encodedParameters = nativeInteropEncodedParameters(method.parameters);
     final suspend = method.isAsynchronous ? 'suspend ' : '';
     indent.writeScoped(
       '${suspend}fun ${method.name}(${_hybridEntryPointParameters(method.parameters)})${_hybridEntryPointReturnType(method.returnType)} {',
@@ -1412,29 +1542,11 @@ This is called by the generated Dart code and is not intended for direct use.'''
           'val ${varNamePrefix}api = this.api ?: throw $errorClassName("unregistered-instance", "${api.name} has not been registered.")',
         );
         indent.writeScoped('try {', '}', () {
-          if (encodedParameters.isNotEmpty) {
-            indent.writeln(
-              'val ${varNamePrefix}decodedArgs = $codec.decodeArguments($nativeInteropArgsParameterName)',
-            );
-          }
-          var encodedIndex = 0;
-          final arguments = <String>[];
-          for (final (int index, Parameter parameter) in method.parameters.indexed) {
-            if (isNativeInteropDirectType(parameter.type)) {
-              arguments.add(
-                _hybridDirectToKotlin(_getArgumentName(index, parameter), parameter.type),
-              );
-            } else {
-              // Prefixed so that it can't shadow a directly passed parameter,
-              // such as `itemsArg` alongside an encoded `items`.
-              final argName = '${varNamePrefix}arg_${_getArgumentName(index, parameter)}';
-              indent.writeln(
-                'val $argName = ${_cast(indent, '${varNamePrefix}decodedArgs[$encodedIndex]', type: parameter.type)}',
-              );
-              encodedIndex++;
-              arguments.add(argName);
-            }
-          }
+          final List<String> arguments = _writeJniHybridDecodeArguments(
+            indent,
+            method.parameters,
+            codec,
+          );
           final call = '${varNamePrefix}api.${method.name}(${arguments.join(', ')})';
           if (method.returnType.isVoid) {
             indent.writeln(call);
@@ -2142,6 +2254,9 @@ fun floatHash(f: Float): Int {
     if (!generatorOptions.useJni && root.containsHostStream) {
       _writeChannelStreamUtilities(generatorOptions, root, indent);
     }
+    if (generatorOptions.useJni && root.containsHostStream) {
+      _writeJniStreamUtilities(generatorOptions, root, indent);
+    }
     if (generatorOptions.useJni) {
       indent.writeln('private const val defaultInstanceName = "$defaultNativeInteropInstanceName"');
       if (_needsEngineKeys(generatorOptions, root)) {
@@ -2241,6 +2356,468 @@ private fun keyOfMessenger(messenger: Any): Long {
 \treturn messengerKeys.getOrPut(messenger) { nextSyntheticKey-- }
 }''');
     });
+  }
+
+  void _writeJniStreamUtilities(InternalKotlinOptions generatorOptions, Root root, Indent indent) {
+    final String prefix = generatorOptions.fileSpecificClassNameComponent ?? '';
+    final String codec = _interopCodecName(generatorOptions);
+    final String errorClassName = _getErrorClassName(generatorOptions);
+    final bool hybrid = generatorOptions.useJniHybrid;
+    for (final NativeInteropStreamPayloadKind kind in nativeInteropStreamPayloadKinds(root)) {
+      final String onDataParam = switch (kind) {
+        NativeInteropStreamPayloadKind.int64 => 'value: Long',
+        NativeInteropStreamPayloadKind.float64 => 'value: Double',
+        NativeInteropStreamPayloadKind.boolean => 'value: Boolean',
+        NativeInteropStreamPayloadKind.string => 'value: String?',
+        NativeInteropStreamPayloadKind.bytes => 'value: ByteArray?',
+        NativeInteropStreamPayloadKind.encoded => 'encodedValue: ByteArray',
+      };
+      indent.newln();
+      indent.format('''
+/**
+ * JNI bridge callback used by generated Dart code to receive stream events.
+ * Not intended for direct use.
+ */
+@Keep
+interface $prefix${kind.jniCallbackInterfaceSuffix} {
+  fun onData($onDataParam)
+  fun onError(code: String, message: String?, encodedDetails: ByteArray?)
+  fun onDone()
+}''');
+    }
+    indent.newln();
+    indent.format('''
+private class ${prefix}PigeonStreamCallbacks<T>(
+    val onData: (T) -> Unit,
+    val onError: (String, String?, ByteArray?) -> Unit,
+    val onDone: () -> Unit,
+)''');
+    indent.newln();
+    indent.format('''
+/**
+ * JNI handle returned to generated Dart code to cancel an active stream.
+ * Not intended for direct use.
+ */
+@Keep''');
+    indent.writeScoped(
+      'class ${prefix}PigeonStreamCancelHandle internal constructor(onCancel: () -> Unit) {',
+      '}',
+      () {
+        indent.writeln('private val stateLock = Any()');
+        indent.writeln('private var finished = false');
+        indent.writeln('@Volatile private var cancelled = false');
+        indent.writeln('private var onCancel: (() -> Unit)? = onCancel');
+        indent.newln();
+        indent.writeln('internal val isCancelled: Boolean');
+        indent.nest(2, () {
+          indent.writeln('get() = cancelled');
+        });
+        indent.newln();
+        indent.writeln('@Keep');
+        indent.writeScoped('fun cancel() {', '}', () {
+          indent.writeScoped('val action = kotlin.synchronized(stateLock) {', '}', () {
+            indent.writeScoped('if (finished) {', '}', () {
+              indent.writeln('null');
+            }, addTrailingNewline: false);
+            indent.addScoped(' else {', '}', () {
+              indent.writeln('finished = true');
+              indent.writeln('cancelled = true');
+              indent.writeln('val current = onCancel');
+              indent.writeln('onCancel = null');
+              indent.writeln('current');
+            });
+          });
+          indent.writeScoped('if (action != null) {', '}', () {
+            if (hybrid) {
+              indent.format('''
+try {
+  action()
+} catch (e: $errorClassName) {
+  throw $errorClassName(e.code, e.message, $codec.encodeOrNull(e.details)).apply {
+    stackTrace = e.stackTrace
+  }
+}''');
+            } else {
+              indent.writeln('action()');
+            }
+          });
+        });
+        indent.newln();
+        indent.writeScoped('internal fun markFinished() {', '}', () {
+          indent.writeScoped('kotlin.synchronized(stateLock) {', '}', () {
+            indent.writeln('finished = true');
+            indent.writeln('onCancel = null');
+          });
+        });
+      },
+    );
+    final bool hasFlowStream = root.apis.whereType<AstHostApi>().any(
+      (AstHostApi api) =>
+          api.methods.any((Method method) => method.isStream && !method.isAsynchronousCallback),
+    );
+    final bool hasCallbackStream = root.apis.whereType<AstHostApi>().any(
+      (AstHostApi api) =>
+          api.methods.any((Method method) => method.isStream && method.isAsynchronousCallback),
+    );
+    indent.newln();
+    indent.writeScoped(
+      'private class ${prefix}PigeonStreamTracker(private val apiName: String, private val isRegistered: () -> Boolean) {',
+      '}',
+      () {
+        indent.writeln(
+          'private val activeStreams: MutableSet<${prefix}PigeonStreamCancelHandle> = mutableSetOf()',
+        );
+        indent.writeln('private var closed: Boolean = false');
+        indent.newln();
+        indent.writeScoped(
+          'private fun trackStream(cancelAction: () -> Unit): ${prefix}PigeonStreamCancelHandle {',
+          '}',
+          () {
+            indent.writeln('lateinit var handle: ${prefix}PigeonStreamCancelHandle');
+            indent.writeScoped('handle = ${prefix}PigeonStreamCancelHandle {', '}', () {
+              indent.writeln('untrackStream(handle)');
+              indent.writeln('cancelAction()');
+            });
+            indent.writeScoped('kotlin.synchronized(activeStreams) {', '}', () {
+              indent.writeScoped('if (closed || !isRegistered()) {', '}', () {
+                indent.writeln(
+                  r'throw '
+                  '$errorClassName("unregistered-instance", "\$apiName has not been registered.")',
+                );
+              });
+              indent.writeln('activeStreams.add(handle)');
+            });
+            indent.writeln('return handle');
+          },
+        );
+        indent.newln();
+        indent.writeScoped(
+          'private fun untrackStream(handle: ${prefix}PigeonStreamCancelHandle) {',
+          '}',
+          () {
+            indent.writeScoped('kotlin.synchronized(activeStreams) {', '}', () {
+              indent.writeln('activeStreams.remove(handle)');
+            });
+          },
+        );
+        indent.newln();
+        indent.writeScoped(
+          'private fun throwIfCancelled(handle: ${prefix}PigeonStreamCancelHandle) {',
+          '}',
+          () {
+            indent.writeScoped('if (handle.isCancelled) {', '}', () {
+              indent.writeln(
+                r'throw '
+                '$errorClassName("unregistered-instance", "\$apiName has not been registered.")',
+              );
+            });
+          },
+        );
+        indent.newln();
+        indent.writeScoped('fun cancelAll() {', '}', () {
+          indent.writeScoped('val handles = kotlin.synchronized(activeStreams) {', '}', () {
+            indent.writeln('closed = true');
+            indent.writeln('val copy = activeStreams.toList()');
+            indent.writeln('activeStreams.clear()');
+            indent.writeln('copy');
+          });
+          indent.writeScoped('for (handle in handles) {', '}', () {
+            indent.writeScoped('try {', '}', () {
+              indent.writeln('handle.cancel()');
+            }, addTrailingNewline: false);
+            indent.addScoped(' catch (e: Throwable) {', '}', () {
+              indent.writeScoped('try {', '}', () {
+                indent.writeln('Log.e("PigeonStream", "Error cancelling stream handle", e)');
+              }, addTrailingNewline: false);
+              indent.addScoped(' catch (_: RuntimeException) {', '}', () {
+                indent.writeln('// android.util.Log is unmocked in pure JVM unit tests.');
+              });
+            });
+          });
+        });
+        if (hasFlowStream) {
+          indent.newln();
+          indent.writeScoped(
+            'fun <T> collectFlow(onData: (T) -> Unit, onError: (String, String?, ByteArray?) -> Unit, onDone: () -> Unit, makeFlow: () -> Flow<T>): ${prefix}PigeonStreamCancelHandle {',
+            '}',
+            () {
+              indent.writeln(
+                'val callbacksRef = AtomicReference<${prefix}PigeonStreamCallbacks<T>?>(${prefix}PigeonStreamCallbacks(onData, onError, onDone))',
+              );
+              indent.writeln('val jobLock = Any()');
+              indent.writeln('var job: Job? = null');
+              indent.writeln('var cancelled = false');
+              indent.writeScoped('val handle = trackStream {', '}', () {
+                indent.writeln('callbacksRef.set(null)');
+                indent.writeScoped('val toCancel = kotlin.synchronized(jobLock) {', '}', () {
+                  indent.writeln('cancelled = true');
+                  indent.writeln('val current = job');
+                  indent.writeln('job = null');
+                  indent.writeln('current');
+                });
+                indent.writeln('toCancel?.cancel()');
+              });
+              indent.writeScoped('if (handle.isCancelled) {', '}', () {
+                indent.writeln('callbacksRef.set(null)');
+                indent.writeln('throwIfCancelled(handle)');
+              });
+              indent.writeScoped('fun reportThrowable(e: Throwable) {', '}', () {
+                indent.writeln('val callbacks = callbacksRef.getAndSet(null)');
+                indent.writeScoped('if (callbacks != null) {', '}', () {
+                  indent.writeln('handle.markFinished()');
+                  indent.writeln('untrackStream(handle)');
+                  indent.writeScoped('callbacks.onError(', ')', () {
+                    indent.writeln('e.javaClass.simpleName,');
+                    indent.writeln('e.toString(),');
+                    indent.writeln(
+                      '$codec.encodeOrNull("Cause: \${e.cause}, Stacktrace: \${e.stackTraceToString()}"),',
+                    );
+                  });
+                });
+              });
+              indent.writeScoped('val flow = try {', '}', () {
+                indent.writeln('makeFlow()');
+              }, addTrailingNewline: false);
+              indent.addScoped(' catch (e: Throwable) {', '}', () {
+                indent.writeln('callbacksRef.set(null)');
+                indent.writeln('handle.markFinished()');
+                indent.writeln('untrackStream(handle)');
+                indent.writeln('throw e');
+              });
+              indent.writeScoped('if (handle.isCancelled) {', '}', () {
+                indent.writeln('callbacksRef.set(null)');
+                indent.writeln('untrackStream(handle)');
+                indent.writeln('throwIfCancelled(handle)');
+              });
+              // LAZY ensures `job` is attached (or cancelled if unregister raced) before collecting.
+              indent.writeScoped(
+                'val createdJob = CoroutineScope(Dispatchers.Default).launch(start = CoroutineStart.LAZY) {',
+                '}',
+                () {
+                  indent.writeScoped('try {', '}', () {
+                    indent.writeScoped('flow.collect { value ->', '}', () {
+                      indent.writeln('ensureActive()');
+                      indent.writeln('callbacksRef.get()?.onData?.invoke(value)');
+                    });
+                    indent.writeln('val callbacks = callbacksRef.getAndSet(null)');
+                    indent.writeScoped('if (callbacks != null) {', '}', () {
+                      indent.writeln('handle.markFinished()');
+                      indent.writeln('untrackStream(handle)');
+                      indent.writeln('callbacks.onDone()');
+                    });
+                  }, addTrailingNewline: false);
+                  indent.addScoped(' catch (e: CancellationException) {', '}', () {
+                    indent.writeln('reportThrowable(e)');
+                    indent.writeln('throw e');
+                  }, addTrailingNewline: false);
+                  indent.addScoped(' catch (e: $errorClassName) {', '}', () {
+                    indent.writeln('val callbacks = callbacksRef.getAndSet(null)');
+                    indent.writeScoped('if (callbacks != null) {', '}', () {
+                      indent.writeln('handle.markFinished()');
+                      indent.writeln('untrackStream(handle)');
+                      indent.writeln('var encodeError: Throwable? = null');
+                      indent.writeScoped('val encodedDetails = try {', '}', () {
+                        indent.writeln('$codec.encodeOrNull(e.details)');
+                      }, addTrailingNewline: false);
+                      indent.addScoped(' catch (err: Throwable) {', '}', () {
+                        indent.writeln('encodeError = err');
+                        indent.writeln('null');
+                      });
+                      indent.writeln('val err = encodeError');
+                      indent.writeScoped('if (err != null) {', '}', () {
+                        indent.writeln(
+                          'callbacks.onError(err.javaClass.simpleName, err.toString(), null)',
+                        );
+                      }, addTrailingNewline: false);
+                      indent.addScoped(' else {', '}', () {
+                        indent.writeln('callbacks.onError(e.code, e.message, encodedDetails)');
+                      });
+                    });
+                  }, addTrailingNewline: false);
+                  indent.addScoped(' catch (e: Throwable) {', '}', () {
+                    indent.writeln('reportThrowable(e)');
+                  });
+                },
+              );
+              indent.writeScoped('val shouldStart = kotlin.synchronized(jobLock) {', '}', () {
+                indent.writeScoped('if (cancelled) {', '}', () {
+                  indent.writeln('false');
+                }, addTrailingNewline: false);
+                indent.addScoped(' else {', '}', () {
+                  indent.writeln('job = createdJob');
+                  indent.writeln('true');
+                });
+              });
+              indent.writeScoped('if (shouldStart) {', '}', () {
+                indent.writeln('createdJob.start()');
+              }, addTrailingNewline: false);
+              indent.addScoped(' else {', '}', () {
+                indent.writeln('callbacksRef.set(null)');
+                indent.writeln('createdJob.cancel()');
+                indent.writeln(
+                  r'throw '
+                  '$errorClassName("unregistered-instance", "\$apiName has not been registered.")',
+                );
+              });
+              indent.writeScoped('if (handle.isCancelled) {', '}', () {
+                indent.writeln('callbacksRef.set(null)');
+                indent.writeln('throwIfCancelled(handle)');
+              });
+              indent.writeln('return handle');
+            },
+          );
+        }
+        if (hasCallbackStream) {
+          indent.newln();
+          indent.writeScoped(
+            'fun <T> startCallbackStream(onData: (T) -> Unit, onError: (String, String?, ByteArray?) -> Unit, onDone: () -> Unit, start: (${prefix}PigeonEventSink<T>) -> AutoCloseable?): ${prefix}PigeonStreamCancelHandle {',
+            '}',
+            () {
+              indent.writeln('val sink = ${prefix}PigeonEventSink<T>(onData, onError, onDone)');
+              indent.writeln('val handle = trackStream { sink.close() }');
+              indent.writeln('throwIfCancelled(handle)');
+              indent.writeScoped('sink.attachOnClosed {', '}', () {
+                indent.writeln('handle.markFinished()');
+                indent.writeln('untrackStream(handle)');
+              });
+              indent.writeScoped('try {', '}', () {
+                indent.writeln('val closeable = start(sink)');
+                indent.writeln('sink.attachCloseable(closeable)');
+                indent.writeln('throwIfCancelled(handle)');
+                indent.writeln('return handle');
+              }, addTrailingNewline: false);
+              indent.addScoped(' catch (e: Throwable) {', '}', () {
+                indent.writeln('sink.close()');
+                indent.writeln('handle.markFinished()');
+                indent.writeln('untrackStream(handle)');
+                indent.writeln('throw e');
+              });
+            },
+          );
+        }
+      },
+    );
+    if (!hasCallbackStream) {
+      return;
+    }
+    indent.newln();
+    indent.format('''
+/**
+ * Sink used by `@asyncCallback` streaming `@HostApi` methods to push values,
+ * errors, or completion back to Dart over JNI.
+ */
+class ${prefix}PigeonEventSink<T> internal constructor(
+    onData: (T) -> Unit,
+    onError: (String, String?, ByteArray?) -> Unit,
+    onDone: () -> Unit,
+) {
+  private val callbacksRef = AtomicReference<${prefix}PigeonStreamCallbacks<T>?>(${prefix}PigeonStreamCallbacks(onData, onError, onDone))
+  private val cancelLock = Any()
+  @Volatile private var terminated = false
+  private var onClosed: (() -> Unit)? = null
+  private var closeable: AutoCloseable? = null
+
+  internal fun attachOnClosed(onClosed: () -> Unit) {
+    kotlin.synchronized(cancelLock) {
+      if (!terminated) {
+        this.onClosed = onClosed
+      }
+    }
+  }
+
+  private fun invokeCloseSafely(handle: AutoCloseable?) {
+    if (handle == null) return
+    try {
+      handle.close()
+    } catch (exception: Throwable) {
+      // Guard Log.e against non-Robolectric JVM unit tests where android.util.Log is unmocked.
+      try {
+        Log.e("${prefix}PigeonEventSink", "Failed to close stream sink handle", exception)
+      } catch (_: RuntimeException) {}
+    }
+  }
+
+  internal fun attachCloseable(handle: AutoCloseable?) {
+    if (handle == null) return
+    val shouldClose =
+        kotlin.synchronized(cancelLock) {
+          if (terminated) {
+            true
+          } else {
+            closeable = handle
+            false
+          }
+        }
+    if (shouldClose) {
+      invokeCloseSafely(handle)
+    }
+  }
+
+  fun success(value: T) {
+    if (terminated) return
+    val callbacks = callbacksRef.get() ?: return
+    callbacks.onData(value)
+  }
+
+  fun error(code: String, message: String? = null, details: Any? = null) {
+    terminate { callbacks ->
+      var encodeError: Throwable? = null
+      val encodedDetails =
+          try {
+            $codec.encodeOrNull(details)
+          } catch (err: Throwable) {
+            encodeError = err
+            null
+          }
+      val err = encodeError
+      if (err != null) {
+        callbacks.onError(err.javaClass.simpleName, err.toString(), null)
+      } else {
+        callbacks.onError(code, message, encodedDetails)
+      }
+    }
+  }
+
+  fun endOfStream() {
+    terminate { callbacks -> callbacks.onDone() }
+  }
+
+  private inline fun terminate(send: (${prefix}PigeonStreamCallbacks<T>) -> Unit) {
+    var callbacks: ${prefix}PigeonStreamCallbacks<T>? = null
+    var closedHook: (() -> Unit)? = null
+    var toClose: AutoCloseable? = null
+    kotlin.synchronized(cancelLock) {
+      if (terminated) return
+      terminated = true
+      callbacks = callbacksRef.getAndSet(null)
+      closedHook = onClosed
+      onClosed = null
+      toClose = closeable
+      closeable = null
+    }
+    closedHook?.invoke()
+    try {
+      callbacks?.let(send)
+    } finally {
+      invokeCloseSafely(toClose)
+    }
+  }
+
+  internal fun close() {
+    val toClose =
+        kotlin.synchronized(cancelLock) {
+          if (terminated) return
+          terminated = true
+          callbacksRef.set(null)
+          onClosed = null
+          val current = closeable
+          closeable = null
+          current
+        }
+    toClose?.close()
+  }
+}
+''');
   }
 
   void _writeChannelStreamUtilities(
