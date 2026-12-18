@@ -87,6 +87,15 @@ void main() {
     intersection.dispose();
   });
 
+  test('Path.from keeps the fill type', () {
+    final path = Path(FillType.evenOdd);
+    final copy = Path.from(path);
+
+    expect(copy.fillType, FillType.evenOdd);
+    path.dispose();
+    copy.dispose();
+  });
+
   test('Quad', () {
     final top = Path()
       ..moveTo(87.998, 103.591)
