@@ -50,6 +50,12 @@ void main() {
       expect(Icons.adaptive.arrow_back_outlined, Icons.arrow_back_ios_new_outlined);
       expect(Icons.adaptive.arrow_back_rounded, Icons.arrow_back_ios_new_rounded);
       expect(Icons.adaptive.arrow_back_sharp, Icons.arrow_back_ios_new_sharp);
+
+      // The adaptive back icons are mirrored in right-to-left layouts.
+      expect(Icons.adaptive.arrow_back.matchTextDirection, true);
+      expect(Icons.adaptive.arrow_back_outlined.matchTextDirection, true);
+      expect(Icons.adaptive.arrow_back_rounded.matchTextDirection, true);
+      expect(Icons.adaptive.arrow_back_sharp.matchTextDirection, true);
     },
     variant: const TargetPlatformVariant(<TargetPlatform>{
       TargetPlatform.iOS,
@@ -62,6 +68,8 @@ void main() {
     (WidgetTester tester) async {
       expect(Icons.adaptive.arrow_back, Icons.arrow_back);
       expect(Icons.adaptive.arrow_back_outlined, Icons.arrow_back_outlined);
+      expect(Icons.adaptive.arrow_back_rounded, Icons.arrow_back_rounded);
+      expect(Icons.adaptive.arrow_back_sharp, Icons.arrow_back_sharp);
     },
     variant: const TargetPlatformVariant(<TargetPlatform>{
       TargetPlatform.android,
