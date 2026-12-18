@@ -7,6 +7,7 @@ environment:
   flutter: ">=3.44.0"
 
 dependencies:
+  file_selector: ^1.1.0
   flutter:
     sdk: flutter
   path_provider: ^2.0.6
@@ -21,6 +22,7 @@ dependencies:
 
 dev_dependencies:
   espresso: ^0.4.0
+  file_selector_platform_interface: ^2.6.0
   flutter_test:
     sdk: flutter
   integration_test:
