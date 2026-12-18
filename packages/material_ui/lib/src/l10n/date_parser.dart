@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'package:intl4x/datetime_format.dart' as intl_datetime;
+import 'package:intl4x/datetime_format.dart';
 
 /// A sentinel-based date parser for compact date strings.
 ///
@@ -13,7 +13,7 @@ import 'package:intl4x/datetime_format.dart' as intl_datetime;
 // and non-Gregorian calendars.
 abstract final class DateParser {
   /// Parses a compact date string using a sentinel date to infer field order.
-  static DateTime? parse(String? input, intl_datetime.DateTimeFormatter formatter) {
+  static DateTime? parse(String? input, DateTimeFormatter formatter) {
     if (input == null || input.isEmpty) {
       return null;
     }
@@ -32,7 +32,10 @@ abstract final class DateParser {
       return null;
     }
 
-    final List<String> parts = input.split(RegExp(r'\D+')).where((String s) => s.isNotEmpty).toList();
+    final List<String> parts = input
+        .split(RegExp(r'\D+'))
+        .where((String s) => s.isNotEmpty)
+        .toList();
     if (parts.length != 3) {
       return null;
     }

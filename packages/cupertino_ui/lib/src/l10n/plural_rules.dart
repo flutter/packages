@@ -2,7 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'package:intl4x/locale.dart' as intl_locale;
 import 'package:intl4x/plural_rules.dart';
 
 /// Selects the plural form for [howMany] in [locale].
@@ -31,14 +30,7 @@ T pluralLogic<T extends Object?>(
     return two;
   }
 
-  final intl_locale.Locale intlLocale = intl_locale.Locale.parse(locale.replaceAll('_', '-'));
-  return PluralRules(locale: intlLocale).select(
-    howMany,
-    zero: zero,
-    one: one,
-    two: two,
-    few: few,
-    many: many,
-    other: other,
-  );
+  final Locale intlLocale = Locale.parse(locale.replaceAll('_', '-'));
+  return PluralRules(locale: intlLocale)
+      .select(howMany, zero: zero, one: one, two: two, few: few, many: many, other: other);
 }
