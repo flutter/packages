@@ -123,6 +123,17 @@ class CupertinoTabController extends ChangeNotifier {
 ///
 /// </callout-box>
 ///
+/// <callout-box>
+///
+/// A sample demonstrating how to pop to the root of the active tab or scroll to
+/// the top when the active tab is re-tapped.
+///
+/// {@macro cupertino_ui.dartpad_guide}
+///
+/// {@example /example/lib/tab_scaffold/cupertino_tab_scaffold.1.dart#body}
+///
+/// </callout-box>
+///
 /// To push a route above all tabs instead of inside the currently selected one
 /// (such as when showing a dialog on top of this scaffold), use
 /// `Navigator.of(rootNavigator: true)` from inside the [BuildContext] of a

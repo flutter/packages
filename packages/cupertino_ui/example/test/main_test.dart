@@ -101,6 +101,8 @@ import 'package:cupertino_ui_examples/tab_scaffold/cupertino_tab_controller.0.da
     as cupertino_tab_controller_0;
 import 'package:cupertino_ui_examples/tab_scaffold/cupertino_tab_scaffold.0.dart'
     as cupertino_tab_scaffold_0;
+import 'package:cupertino_ui_examples/tab_scaffold/cupertino_tab_scaffold.1.dart'
+    as cupertino_tab_scaffold_1;
 import 'package:cupertino_ui_examples/text_field/cupertino_text_field.0.dart'
     as cupertino_text_field_0;
 import 'package:cupertino_ui_examples/text_form_field_row/cupertino_text_form_field_row.1.dart'
@@ -173,6 +175,8 @@ const Map<String, Type> examples = <String, Type>{
   'CupertinoSwitch': cupertino_switch_0.CupertinoSwitchApp,
   'CupertinoTabController': cupertino_tab_controller_0.TabControllerApp,
   'CupertinoTabScaffold': cupertino_tab_scaffold_0.TabScaffoldApp,
+  'CupertinoTabScaffold repeat-tap':
+      cupertino_tab_scaffold_1.RepeatTapTabScaffoldApp,
   'CupertinoTextField': cupertino_text_field_0.CupertinoTextFieldApp,
   'CupertinoTextFormFieldRow': cupertino_text_form_field_row_1.FormSectionApp,
 };
