@@ -113,7 +113,7 @@ abstract base class XFile extends XEntity {
   /// Creates a new independent [StreamSink] for the resource.
   ///
   /// This overwrites the contents of the resource.
-  ///g
+  ///
   /// If an error occurs while opening or writing to the resource, the
   /// [Future]s returned by [StreamSink.done] and [StreamSink.close] will
   /// complete with an error.

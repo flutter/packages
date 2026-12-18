@@ -106,65 +106,112 @@ void main() {
     expect(await directory.canWrite(), canWrite);
   });
 
-  test('createFile', () async {
-    const fileName = 'test.txt';
-    const fileUri = 'fileUri';
-    final mockFile = MockDocumentFile();
-    when(mockFile.getUri()).thenAnswer((_) async => fileUri);
+  group('createFile', () {
+    test('createFile completes normally', () async {
+      const fileName = 'test.txt';
+      const fileUri = 'fileUri';
+      final mockFile = MockDocumentFile();
+      when(mockFile.getUri()).thenAnswer((_) async => fileUri);
 
-    final mockDirectory = MockDocumentFile();
-    when(mockDirectory.createFile(fileName)).thenAnswer((_) async => mockFile);
+      final mockDirectory = MockDocumentFile();
+      when(mockDirectory.createFile(fileName)).thenAnswer((_) async => mockFile);
 
-    const uri = 'uri';
-    android.PigeonOverrides.documentFile_fromTreeUri = ({required String treeUri}) {
-      expect(treeUri, uri);
-      return mockDirectory;
-    };
+      const uri = 'uri';
+      android.PigeonOverrides.documentFile_fromTreeUri = ({required String treeUri}) {
+        expect(treeUri, uri);
+        return mockDirectory;
+      };
 
-    android.PigeonOverrides.documentFile_fromSingleUri = ({required String singleUri}) {
-      expect(singleUri, fileUri);
-      return mockFile;
-    };
+      android.PigeonOverrides.documentFile_fromSingleUri = ({required String singleUri}) {
+        expect(singleUri, fileUri);
+        return mockFile;
+      };
 
-    final directory = AndroidScopedStorageXDirectory(
-      const PlatformScopedStorageXDirectoryCreationParams(uri: uri),
-    );
+      final directory = AndroidScopedStorageXDirectory(
+        const PlatformScopedStorageXDirectoryCreationParams(uri: uri),
+      );
 
-    final PlatformXFile file = await directory.createFile(const PlatformCreateFileParams(fileName));
+      final PlatformXFile file = await directory.createFile(
+        const PlatformCreateFileParams(fileName),
+      );
 
-    expect(file.params.uri, fileUri);
-    verify(mockDirectory.createFile(fileName)).called(1);
+      expect(file.params.uri, fileUri);
+      verify(mockDirectory.createFile(fileName)).called(1);
+    });
+
+    test('createFile throws exception on null', () async {
+      const filename = 'newFile';
+      final mockDirectory = MockDocumentFile();
+      when(mockDirectory.createFile(filename)).thenAnswer((_) async => null);
+
+      const uri = 'uri';
+      android.PigeonOverrides.documentFile_fromTreeUri = ({required String treeUri}) {
+        expect(treeUri, uri);
+        return mockDirectory;
+      };
+
+      final directory = AndroidScopedStorageXDirectory(
+        const PlatformScopedStorageXDirectoryCreationParams(uri: uri),
+      );
+
+      await expectLater(
+        directory.createFile(const PlatformCreateFileParams(filename)),
+        throwsException,
+      );
+    });
   });
 
-  test('createDirectory', () async {
-    const dirName = 'subDir';
-    const subDirUri = 'subDirUri';
-    final mockSubDir = MockDocumentFile();
-    when(mockSubDir.getUri()).thenAnswer((_) async => subDirUri);
+  group('createDirectory', () {
+    test('createDirectory completes normally', () async {
+      const dirName = 'subDir';
+      const subDirUri = 'subDirUri';
+      final mockSubDir = MockDocumentFile();
+      when(mockSubDir.getUri()).thenAnswer((_) async => subDirUri);
 
-    final mockDirectory = MockDocumentFile();
-    when(mockDirectory.createDirectory(dirName)).thenAnswer((_) async => mockSubDir);
+      final mockDirectory = MockDocumentFile();
+      when(mockDirectory.createDirectory(dirName)).thenAnswer((_) async => mockSubDir);
 
-    const uri = 'uri';
-    android.PigeonOverrides.documentFile_fromTreeUri = ({required String treeUri}) {
-      if (treeUri == uri) {
+      const uri = 'uri';
+      android.PigeonOverrides.documentFile_fromTreeUri = ({required String treeUri}) {
+        if (treeUri == uri) {
+          return mockDirectory;
+        } else if (treeUri == subDirUri) {
+          return mockSubDir;
+        }
+        throw UnsupportedError('Unexpected treeUri: $treeUri');
+      };
+
+      final directory = AndroidScopedStorageXDirectory(
+        const PlatformScopedStorageXDirectoryCreationParams(uri: uri),
+      );
+
+      final PlatformXDirectory subDir = await directory.createDirectory(
+        const PlatformCreateDirectoryParams(dirName),
+      );
+
+      expect(subDir.params.uri, subDirUri);
+      verify(mockDirectory.createDirectory(dirName)).called(1);
+    });
+
+    test('createDirectory throws exception on null', () async {
+      const directoryName = 'newDir';
+      final mockDirectory = MockDocumentFile();
+      when(mockDirectory.createDirectory(directoryName)).thenAnswer((_) async => null);
+
+      const uri = 'uri';
+      android.PigeonOverrides.documentFile_fromTreeUri = ({required String treeUri}) {
         return mockDirectory;
-      } else if (treeUri == subDirUri) {
-        return mockSubDir;
-      }
-      throw UnsupportedError('Unexpected treeUri: $treeUri');
-    };
+      };
 
-    final directory = AndroidScopedStorageXDirectory(
-      const PlatformScopedStorageXDirectoryCreationParams(uri: uri),
-    );
+      final directory = AndroidScopedStorageXDirectory(
+        const PlatformScopedStorageXDirectoryCreationParams(uri: uri),
+      );
 
-    final PlatformXDirectory subDir = await directory.createDirectory(
-      const PlatformCreateDirectoryParams(dirName),
-    );
-
-    expect(subDir.params.uri, subDirUri);
-    verify(mockDirectory.createDirectory(dirName)).called(1);
+      await expectLater(
+        directory.createDirectory(const PlatformCreateDirectoryParams(directoryName)),
+        throwsException,
+      );
+    });
   });
 
   group('delete', () {
