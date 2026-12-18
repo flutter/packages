@@ -225,7 +225,6 @@ class _AndroidStreamConsumer implements StreamConsumer<List<int>> {
     try {
       await for (final List<int> data in stream) {
         await outputStream.write(data is Uint8List ? data : Uint8List.fromList(data));
-        await outputStream.flush();
       }
     } catch (exception) {
       _isClosed = true;
@@ -237,7 +236,15 @@ class _AndroidStreamConsumer implements StreamConsumer<List<int>> {
   @override
   Future<void> close() async {
     if (!_isClosed) {
+      _isClosed = true;
       final android.OutputStream outputStream = await outputStreamFuture;
+      try {
+        await outputStream.flush();
+      } catch (exception) {
+        await outputStream.close();
+        rethrow;
+      }
+
       await outputStream.close();
     }
   }
