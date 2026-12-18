@@ -2,6 +2,8 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -4012,6 +4014,297 @@ void main() {
       },
     );
 
+    Widget buildPositionedMenuApp({
+      required Rect anchorRect,
+      Size menuSize = const Size(150, 100),
+      Offset alignmentOffset = Offset.zero,
+      EdgeInsets padding = EdgeInsets.zero,
+      EdgeInsets viewInsets = EdgeInsets.zero,
+      List<DisplayFeature> displayFeatures = const <DisplayFeature>[],
+    }) {
+      return MaterialApp(
+        builder: (BuildContext context, Widget? child) {
+          return MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(padding: padding, viewInsets: viewInsets, displayFeatures: displayFeatures),
+            child: child!,
+          );
+        },
+        home: Stack(
+          children: <Widget>[
+            Positioned.fromRect(
+              rect: anchorRect,
+              child: MenuAnchor(
+                controller: controller,
+                alignmentOffset: alignmentOffset,
+                style: const MenuStyle(
+                  padding: WidgetStatePropertyAll<EdgeInsetsGeometry>(EdgeInsets.zero),
+                ),
+                menuChildren: <Widget>[SizedBox.fromSize(size: menuSize)],
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Regression test for https://github.com/flutter/flutter/issues/146086.
+    testWidgets('positioned menus open above the position when there is no room below it', (
+      WidgetTester tester,
+    ) async {
+      await changeSurfaceSize(tester, const Size(800, 600));
+      // The anchor covers the bottom half of the screen.
+      await tester.pumpWidget(
+        buildPositionedMenuApp(anchorRect: const Rect.fromLTRB(0, 300, 800, 600)),
+      );
+
+      // Open the menu at (200, 550), where it doesn't fit below the position.
+      controller.open(position: const Offset(200, 250));
+      await tester.pump();
+
+      // The menu opens just above the position, rather than above the anchor.
+      expect(tester.getRect(findMenuPanels()), const Rect.fromLTRB(200, 450, 350, 550));
+    });
+
+    testWidgets('positioned menus do not apply alignmentOffset', (WidgetTester tester) async {
+      await changeSurfaceSize(tester, const Size(800, 600));
+      await tester.pumpWidget(
+        buildPositionedMenuApp(
+          anchorRect: const Rect.fromLTRB(0, 300, 800, 600),
+          alignmentOffset: const Offset(30, 50),
+        ),
+      );
+
+      // There is room below the position.
+      controller.open(position: const Offset(200, 20));
+      await tester.pump();
+      expect(tester.getRect(findMenuPanels()), const Rect.fromLTRB(200, 320, 350, 420));
+
+      // There is no room below the position, so the menu opens above it.
+      controller.open(position: const Offset(200, 250));
+      await tester.pump();
+      expect(tester.getRect(findMenuPanels()), const Rect.fromLTRB(200, 450, 350, 550));
+    });
+
+    testWidgets(
+      'positioned menus are moved to fit when there is no room above or below the position',
+      (WidgetTester tester) async {
+        await changeSurfaceSize(tester, const Size(800, 600));
+        await tester.pumpWidget(
+          buildPositionedMenuApp(
+            anchorRect: const Rect.fromLTRB(0, 0, 800, 600),
+            menuSize: const Size(150, 400),
+          ),
+        );
+
+        controller.open(position: const Offset(200, 300));
+        await tester.pump();
+
+        // The menu is moved up just enough to fit on the screen.
+        expect(tester.getRect(findMenuPanels()), const Rect.fromLTRB(200, 200, 350, 600));
+      },
+    );
+
+    testWidgets('positioned menus stay in the display area that contains the position', (
+      WidgetTester tester,
+    ) async {
+      await changeSurfaceSize(tester, const Size(800, 600));
+      await tester.pumpWidget(
+        buildPositionedMenuApp(
+          anchorRect: const Rect.fromLTRB(0, 0, 800, 600),
+          // A hinge splits the screen into a left area (x from 0 to 290) and a
+          // right area (x from 310 to 800). The center of the anchor is in the
+          // right area.
+          displayFeatures: const <DisplayFeature>[
+            DisplayFeature(
+              bounds: Rect.fromLTRB(290, 0, 310, 600),
+              type: DisplayFeatureType.hinge,
+              state: DisplayFeatureState.unknown,
+            ),
+          ],
+        ),
+      );
+
+      controller.open(position: const Offset(100, 100));
+      await tester.pump();
+
+      // The menu opens at the position in the left area, rather than being
+      // moved to the right area.
+      expect(tester.getRect(findMenuPanels()), const Rect.fromLTRB(100, 100, 250, 200));
+    });
+
+    testWidgets(
+      'positioned menus inside a menu open left of the position when there is no room on the right',
+      (WidgetTester tester) async {
+        await changeSurfaceSize(tester, const Size(800, 600));
+        final outerController = MenuController();
+        const innerAnchorKey = Key('innerAnchor');
+        const innerMenuKey = Key('innerMenu');
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Stack(
+              children: <Widget>[
+                Positioned.fromRect(
+                  rect: const Rect.fromLTRB(500, 0, 800, 50),
+                  child: MenuAnchor(
+                    controller: outerController,
+                    style: const MenuStyle(
+                      padding: WidgetStatePropertyAll<EdgeInsetsGeometry>(EdgeInsets.zero),
+                    ),
+                    menuChildren: <Widget>[
+                      MenuAnchor(
+                        controller: controller,
+                        style: const MenuStyle(
+                          padding: WidgetStatePropertyAll<EdgeInsetsGeometry>(EdgeInsets.zero),
+                        ),
+                        menuChildren: const <Widget>[
+                          SizedBox(key: innerMenuKey, width: 150, height: 100),
+                        ],
+                        child: const SizedBox(key: innerAnchorKey, width: 300, height: 100),
+                      ),
+                    ],
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+
+        outerController.open();
+        await tester.pump();
+        expect(tester.getRect(find.byKey(innerAnchorKey)), const Rect.fromLTRB(500, 50, 800, 150));
+
+        // Open the inner menu at (750, 100), where it doesn't fit right of the
+        // position.
+        controller.open(position: const Offset(250, 50));
+        await tester.pump();
+
+        // The inner menu opens just left of the position, rather than left of
+        // the inner anchor.
+        expect(tester.getRect(find.byKey(innerMenuKey)), const Rect.fromLTRB(600, 100, 750, 200));
+      },
+    );
+
+    testWidgets('positioned menus stay out of the padding when the position is inside it', (
+      WidgetTester tester,
+    ) async {
+      await changeSurfaceSize(tester, const Size(800, 600));
+      await tester.pumpWidget(
+        buildPositionedMenuApp(
+          anchorRect: const Rect.fromLTRB(0, 0, 800, 600),
+          padding: const EdgeInsets.only(top: 40, bottom: 30),
+        ),
+      );
+
+      // Open the menu inside the top padding.
+      controller.open(position: const Offset(200, 10));
+      await tester.pump();
+      // The menu is moved down, just below the top padding.
+      expect(tester.getRect(findMenuPanels()), const Rect.fromLTRB(200, 40, 350, 140));
+
+      // Open the menu inside the bottom padding.
+      controller.open(position: const Offset(200, 590));
+      await tester.pump();
+      // The menu is moved up, just above the bottom padding.
+      expect(tester.getRect(findMenuPanels()), const Rect.fromLTRB(200, 470, 350, 570));
+    });
+
+    testWidgets('positioned menus stay above the keyboard when the position is behind it', (
+      WidgetTester tester,
+    ) async {
+      await changeSurfaceSize(tester, const Size(800, 600));
+      await tester.pumpWidget(
+        buildPositionedMenuApp(
+          anchorRect: const Rect.fromLTRB(0, 0, 800, 600),
+          // The software keyboard covers the bottom 200 pixels of the screen.
+          viewInsets: const EdgeInsets.only(bottom: 200),
+        ),
+      );
+
+      controller.open(position: const Offset(200, 500));
+      await tester.pump();
+
+      // The menu is moved up, just above the keyboard.
+      expect(tester.getRect(findMenuPanels()), const Rect.fromLTRB(200, 300, 350, 400));
+    });
+
+    // Opens a positioned menu inside another menu, at the given x coordinate
+    // of the screen, with 100 pixels of padding on the left and right of the
+    // screen. Returns the rectangle of the positioned menu.
+    Future<Rect> openPositionedMenuInsideMenu(WidgetTester tester, {required double x}) async {
+      await changeSurfaceSize(tester, const Size(800, 600));
+      final outerController = MenuController();
+      const innerAnchorKey = Key('innerAnchor');
+      const innerMenuKey = Key('innerMenu');
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (BuildContext context, Widget? child) {
+            return MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(padding: const EdgeInsets.symmetric(horizontal: 100)),
+              child: child!,
+            );
+          },
+          home: Stack(
+            children: <Widget>[
+              Positioned.fromRect(
+                rect: const Rect.fromLTRB(300, 0, 500, 50),
+                child: MenuAnchor(
+                  controller: outerController,
+                  style: const MenuStyle(
+                    padding: WidgetStatePropertyAll<EdgeInsetsGeometry>(EdgeInsets.zero),
+                  ),
+                  menuChildren: <Widget>[
+                    MenuAnchor(
+                      controller: controller,
+                      style: const MenuStyle(
+                        padding: WidgetStatePropertyAll<EdgeInsetsGeometry>(EdgeInsets.zero),
+                      ),
+                      menuChildren: const <Widget>[
+                        SizedBox(key: innerMenuKey, width: 150, height: 100),
+                      ],
+                      child: const SizedBox(key: innerAnchorKey, width: 200, height: 100),
+                    ),
+                  ],
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      outerController.open();
+      await tester.pump();
+      final Rect innerAnchorRect = tester.getRect(find.byKey(innerAnchorKey));
+      controller.open(position: Offset(x - innerAnchorRect.left, 50));
+      await tester.pump();
+      return tester.getRect(find.byKey(innerMenuKey));
+    }
+
+    testWidgets(
+      'positioned menus inside a menu stay out of the right padding when the position is inside it',
+      (WidgetTester tester) async {
+        final Rect menuRect = await openPositionedMenuInsideMenu(tester, x: 750);
+
+        // The menu is moved left, just left of the right padding.
+        expect(menuRect, const Rect.fromLTRB(550, 100, 700, 200));
+      },
+    );
+
+    testWidgets(
+      'positioned menus inside a menu stay out of the left padding when the position is inside it',
+      (WidgetTester tester) async {
+        final Rect menuRect = await openPositionedMenuInsideMenu(tester, x: 50);
+
+        // The menu is moved right, just right of the left padding.
+        expect(menuRect, const Rect.fromLTRB(100, 100, 250, 200));
+      },
+    );
+
     Future<void> buildDensityPaddingApp(
       WidgetTester tester, {
       required TextDirection textDirection,
@@ -4275,6 +4568,100 @@ void main() {
         expect(
           tester.getRect(findMenuPanels()).left,
           tester.getRect(find.byKey(contentKey)).left + horizontalOffset,
+        );
+      },
+    );
+
+    testWidgets('Menu stays attached to the anchor when a LayerLink is provided with padding', (
+      WidgetTester tester,
+    ) async {
+      final controller = MenuController();
+      final contentKey = UniqueKey();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (BuildContext context, Widget? child) {
+            return MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(padding: const EdgeInsets.only(left: 40, top: 48)),
+              child: child!,
+            );
+          },
+          home: Material(
+            child: Center(
+              child: MenuAnchor(
+                controller: controller,
+                layerLink: LayerLink(),
+                menuChildren: <Widget>[
+                  MenuItemButton(onPressed: () {}, child: const Text('Button 1')),
+                ],
+                builder: (BuildContext context, MenuController controller, Widget? child) {
+                  return SizedBox(key: contentKey, width: 100, height: 100);
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+
+      controller.open();
+      await tester.pump();
+
+      // The menu is just under the content.
+      expect(
+        tester.getRect(findMenuPanels()).topLeft,
+        tester.getRect(find.byKey(contentKey)).bottomLeft,
+      );
+    });
+
+    testWidgets(
+      'Menu inside another menu stays attached to the anchor when a LayerLink is provided with padding',
+      (WidgetTester tester) async {
+        final outerController = MenuController();
+        final innerController = MenuController();
+        final innerAnchorKey = UniqueKey();
+
+        await tester.pumpWidget(
+          MaterialApp(
+            builder: (BuildContext context, Widget? child) {
+              return MediaQuery(
+                data: MediaQuery.of(context).copyWith(padding: const EdgeInsets.only(left: 40)),
+                child: child!,
+              );
+            },
+            home: Material(
+              child: Center(
+                child: MenuAnchor(
+                  controller: outerController,
+                  menuChildren: <Widget>[
+                    MenuAnchor(
+                      controller: innerController,
+                      layerLink: LayerLink(),
+                      menuChildren: <Widget>[
+                        MenuItemButton(onPressed: () {}, child: const Text('Button 1')),
+                      ],
+                      child: SizedBox(key: innerAnchorKey, width: 100, height: 100),
+                    ),
+                  ],
+                  child: const SizedBox(width: 100, height: 100),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        outerController.open();
+        await tester.pump();
+        innerController.open();
+        await tester.pump();
+
+        // The inner menu is just under the inner anchor.
+        final Finder innerMenuPanel = find
+            .ancestor(of: find.text('Button 1'), matching: findMenuPanels())
+            .first;
+        expect(
+          tester.getRect(innerMenuPanel).topLeft,
+          tester.getRect(find.byKey(innerAnchorKey)).bottomLeft,
         );
       },
     );
@@ -6999,6 +7386,42 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.getTopLeft(panel), targetPosition);
+    });
+
+    testWidgets('Positioned menus that open above the position grow upward from the position', (
+      WidgetTester tester,
+    ) async {
+      final controller = MenuController();
+      const position = Offset(200.0, 550.0);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Material(
+            child: MenuAnchor(
+              style: const MenuStyle(
+                padding: WidgetStatePropertyAll<EdgeInsetsGeometry>(EdgeInsets.zero),
+              ),
+              controller: controller,
+              animated: true,
+              menuChildren: const <Widget>[SizedBox(height: 160)],
+            ),
+          ),
+        ),
+      );
+
+      // There is no room below the position, so the menu opens above it.
+      controller.open(position: position);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      // While the menu animates, its bottom edge stays at the position.
+      expect(tester.getRect(findMenuPanels()).height, lessThan(160.0));
+      expect(tester.getBottomLeft(findMenuPanels()), offsetMoreOrLessEquals(position));
+
+      await tester.pumpAndSettle();
+
+      expect(tester.getRect(findMenuPanels()).height, 160.0);
+      expect(tester.getBottomLeft(findMenuPanels()), position);
     });
   });
 
