@@ -6,6 +6,7 @@ export 'package:cross_file_platform_interface/cross_file_platform_interface.dart
     show
         PlatformFileSystemXDirectoryCreationParams,
         PlatformFileSystemXFileCreationParams,
+        PlatformListParams,
         PlatformXDirectoryCreationParams,
         PlatformXFileCreationParams;
 

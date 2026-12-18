@@ -188,6 +188,7 @@ base class SecurityScopedDarwinScopedStorageXDirectory extends DarwinScopedStora
   @override
   Future<void> delete(PlatformDirectoryDeleteParams params) => _directory.delete();
 
+  @override
   Future<void> dispose() async {
     if (!_isDisposed) {
       _isDisposed = true;

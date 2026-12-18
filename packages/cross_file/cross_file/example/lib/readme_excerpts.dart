@@ -24,9 +24,12 @@ Future<void> instantiateXFile() async {
     if (await file.exists()) {
       final String fileContent = await file.readAsString();
       debugPrint('Content of the file: $fileContent');
+    } else {
+      debugPrint('${file.uri} does not exist ');
     }
-  } finally {
+  } on Exception {
     debugPrint('Failed to read from ${file.uri}');
+  } finally {
     await file.dispose();
   }
   // #enddocregion Instantiate
@@ -54,10 +57,11 @@ Future<void> accessPlatformFeatures() async {
         ?.startAccessingSecurityScopedResource();
 
     debugPrint(await file.readAsString());
-  } finally {
+  } on Exception {
     if (file != null) {
       debugPrint('Failed to read from ${file.uri}');
     }
+  } finally {
     await file?.dispose();
   }
   // #enddocregion platform_features
