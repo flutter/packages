@@ -562,6 +562,26 @@ private let hlsAudioTestURI =
     #expect(item.outputs.count == 1)
   }
 
+  @Test func videoOutputIsNotAddedWhenPlatformViewPlayerIsInitialized() async throws {
+    let realObjectFactory = DefaultAVFactory()
+    let videoPlayerPlugin = try createInitializedPlugin(avFactory: realObjectFactory)
+
+    let playerId = try await videoPlayerPlugin.createPlatformViewPlayer(
+      options: CreationOptions(uri: mp4TestURI, httpHeaders: [:]))
+    let player = try #require(videoPlayerPlugin.playersByIdentifier[playerId])
+
+    let listener = StubEventListener()
+    await withCheckedContinuation { continuation in
+      listener.onInitialized = { continuation.resume() }
+      Task { @MainActor in await player.setEventListener(listener) }
+    }
+
+    let item = try #require(player.player.currentItem)
+    // Platform view players render directly through AVPlayerLayer and must not attach
+    // a BT.709 AVPlayerItemVideoOutput, which breaks rotated HDR playback on AVPlayerLayer.
+    #expect(item.outputs.isEmpty)
+  }
+
   #if os(iOS)
     @Test func videoPlayerShouldNotOverwritePlayAndRecordNorDefaultToSpeaker() throws {
       let stubFactory = StubAVFactory()
@@ -719,8 +739,15 @@ private let hlsAudioTestURI =
     let item = StubPlayerItem()
     let stubAVFactory = StubAVFactory(player: nil, playerItem: item, pixelBufferSource: nil)
     let stubViewProvider = StubViewProvider()
-    let _ = VideoPlayer(
-      playerItem: item, avFactory: stubAVFactory, viewProvider: stubViewProvider)
+    let stubRegistry = TestTextureRegistry()
+    let frameUpdater = FrameUpdater(registry: stubRegistry)
+    let displayLink = StubDisplayLink()
+    let _ = TextureBasedVideoPlayer(
+      playerItem: item,
+      frameUpdater: frameUpdater,
+      displayLink: displayLink,
+      avFactory: stubAVFactory,
+      viewProvider: stubViewProvider)
 
     // BT.709 color properties are required so AVFoundation tone-maps HDR sources
     // into the Flutter texture. Without them HDR samples arrive unconverted and
@@ -735,6 +762,16 @@ private let hlsAudioTestURI =
         == AVVideoTransferFunction_ITU_R_709_2)
     #expect(
       colorProperties[AVVideoYCbCrMatrixKey] as? String == AVVideoYCbCrMatrix_ITU_R_709_2)
+  }
+
+  @Test func platformViewPlayerDoesNotCreateVideoOutput() throws {
+    let item = StubPlayerItem()
+    let stubAVFactory = StubAVFactory(player: nil, playerItem: item, pixelBufferSource: nil)
+    let stubViewProvider = StubViewProvider()
+    let _ = VideoPlayer(
+      playerItem: item, avFactory: stubAVFactory, viewProvider: stubViewProvider)
+
+    #expect(stubAVFactory.lastOutputSettings == nil)
   }
 
   // MARK: - Video Track Tests
