@@ -2,7 +2,8 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'package:flutter/widgets.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/foundation.dart';
 
 /// Page with custom transition functionality.
 ///
@@ -24,6 +25,7 @@ class CustomTransitionPage<T> extends Page<T> {
     this.barrierDismissible = false,
     this.barrierColor,
     this.barrierLabel,
+    this.enableCupertinoBackGesture = false,
     super.key,
     super.name,
     super.arguments,
@@ -82,6 +84,18 @@ class CustomTransitionPage<T> extends Page<T> {
   /// If the barrier is dismissible, this label will be read out if
   /// accessibility tools (like VoiceOver on iOS) focus on the barrier.
   final String? barrierLabel;
+
+  /// Whether a swipe from the leading edge can pop this page interactively.
+  ///
+  /// When enabled, the drag drives the primary animation passed to
+  /// [transitionsBuilder], so the page keeps its custom transition.
+  ///
+  /// This only applies when [defaultTargetPlatform] is [TargetPlatform.iOS].
+  /// The gesture is unavailable for a [fullscreenDialog], the first route in
+  /// a navigator, or when a [PopScope] prevents the route from popping.
+  ///
+  /// Defaults to false.
+  final bool enableCupertinoBackGesture;
 
   /// Override this method to wrap the child with one or more transition
   /// widgets that define how the route arrives on and leaves the screen.
@@ -153,7 +167,28 @@ class _CustomTransitionPageRoute<T> extends PageRoute<T> {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
     Widget child,
-  ) => _page.transitionsBuilder(context, animation, secondaryAnimation, child);
+  ) {
+    final Widget transition = _page.transitionsBuilder(
+      context,
+      animation,
+      secondaryAnimation,
+      child,
+    );
+
+    if (_page.enableCupertinoBackGesture &&
+        defaultTargetPlatform == TargetPlatform.iOS &&
+        !fullscreenDialog) {
+      return CupertinoRouteTransitionMixin.buildPageTransitions<T>(
+        this,
+        context,
+        kAlwaysCompleteAnimation,
+        kAlwaysDismissedAnimation,
+        transition,
+      );
+    }
+
+    return transition;
+  }
 }
 
 /// Custom transition page with no transition.
