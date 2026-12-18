@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes `CupertinoListTile` custom background colors not adapting to the current theme.
+version: patch

@@ -181,6 +181,52 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('resolves custom background colors when brightness changes', (
+    WidgetTester tester,
+  ) async {
+    const backgroundColor = CupertinoDynamicColor.withBrightness(
+      color: Color(0xFFB8DBFF),
+      darkColor: Color(0xFFFFD59A),
+    );
+    const backgroundColorActivated = CupertinoDynamicColor.withBrightness(
+      color: Color(0xFF80BFFF),
+      darkColor: Color(0xFFFFB45C),
+    );
+    final Widget tile = CupertinoListTile(
+      title: const Text('CupertinoListTile'),
+      backgroundColor: backgroundColor,
+      backgroundColorActivated: backgroundColorActivated,
+      onTap: () {},
+    );
+    final Finder tileFinder = find.byType(CupertinoListTile);
+    final Finder background = find.descendant(of: tileFinder, matching: find.byType(ColoredBox));
+
+    Future<(int, int)> backgroundColors(Brightness brightness) async {
+      await tester.pumpWidget(
+        CupertinoApp(
+          theme: CupertinoThemeData(brightness: brightness),
+          home: Center(child: tile),
+        ),
+      );
+      final int normal = tester.widget<ColoredBox>(background).color.toARGB32();
+      final TestGesture gesture = await tester.startGesture(tester.getCenter(tileFinder));
+      await tester.pump(const Duration(milliseconds: 150));
+      final int pressed = tester.widget<ColoredBox>(background).color.toARGB32();
+      await gesture.up();
+      await tester.pumpAndSettle();
+      return (normal, pressed);
+    }
+
+    expect(await backgroundColors(Brightness.light), (
+      backgroundColor.color.toARGB32(),
+      backgroundColorActivated.color.toARGB32(),
+    ));
+    expect(await backgroundColors(Brightness.dark), (
+      backgroundColor.darkColor.toARGB32(),
+      backgroundColorActivated.darkColor.toARGB32(),
+    ));
+  });
+
   testWidgets('does not contain GestureDetector if onTap is not provided', (
     WidgetTester tester,
   ) async {
