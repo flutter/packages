@@ -5,7 +5,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl4x/datetime_format.dart' as intl_datetime;
+import 'package:intl4x/datetime_format.dart' hide Locale;
 import 'package:intl4x/locale.dart' as intl_locale;
 import 'package:material_ui/material_ui.dart';
 
@@ -311,7 +311,7 @@ void main() {
   testWidgets('en_US is initialized correctly by Flutter when DateTimeFormat is used', (
     WidgetTester tester,
   ) async {
-    late intl_datetime.DateTimeFormatter dateFormat;
+    late DateTimeFormatter dateFormat;
 
     await tester.pumpWidget(
       MaterialApp(
@@ -319,7 +319,7 @@ void main() {
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         home: Builder(
           builder: (BuildContext context) {
-            dateFormat = intl_datetime.DateTimeFormat.yearMonthDayWeekdayTime(
+            dateFormat = DateTimeFormat.yearMonthDayWeekdayTime(
               locale: intl_locale.Locale.parse('en-US'),
             );
             return Container();
@@ -334,7 +334,7 @@ void main() {
   testWidgets('cy is initialized correctly by Flutter when DateTimeFormat is used', (
     WidgetTester tester,
   ) async {
-    late intl_datetime.DateTimeFormatter dateFormat;
+    late DateTimeFormatter dateFormat;
 
     await tester.pumpWidget(
       MaterialApp(
@@ -342,9 +342,9 @@ void main() {
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         home: Builder(
           builder: (BuildContext context) {
-            dateFormat = intl_datetime.DateTimeFormat.yearMonthDay(
+            dateFormat = DateTimeFormat.yearMonthDay(
               locale: intl_locale.Locale.parse('cy'),
-              length: intl_datetime.DateTimeLength.medium,
+              length: DateTimeLength.medium,
             );
             return Container();
           },
@@ -358,7 +358,7 @@ void main() {
   testWidgets('ga is initialized correctly by Flutter when DateTimeFormat is used', (
     WidgetTester tester,
   ) async {
-    late intl_datetime.DateTimeFormatter dateFormat;
+    late DateTimeFormatter dateFormat;
 
     await tester.pumpWidget(
       MaterialApp(
@@ -366,9 +366,9 @@ void main() {
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         home: Builder(
           builder: (BuildContext context) {
-            dateFormat = intl_datetime.DateTimeFormat.yearMonthDay(
+            dateFormat = DateTimeFormat.yearMonthDay(
               locale: intl_locale.Locale.parse('ga'),
-              length: intl_datetime.DateTimeLength.medium,
+              length: DateTimeLength.medium,
             );
             return Container();
           },

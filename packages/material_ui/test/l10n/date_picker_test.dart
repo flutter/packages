@@ -4,7 +4,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl4x/locale.dart' as intl_locale;
-import 'package:intl4x/number_format.dart' as intl_number;
+import 'package:intl4x/number_format.dart' hide Locale;
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -19,9 +19,9 @@ void main() {
   });
 
   group(CalendarDatePicker, () {
-    final arabicNumbers = intl_number.NumberFormat(
+    final arabicNumbers = NumberFormat(
       locale: intl_locale.Locale.parse('ar'),
-      useGrouping: intl_number.Grouping.never,
+      useGrouping: Grouping.never,
     );
     final testLocales = <Locale, Map<String, dynamic>>{
       // Tests the default.
