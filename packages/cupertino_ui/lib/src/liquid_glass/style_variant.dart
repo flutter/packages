@@ -23,7 +23,7 @@ final class StyleVariant {
   /// The Cupertino style variant corresponding to iOS 27.
   ///
   /// Liquid Glass support is under active development; visual details may
-  /// change before the public release.
+  /// change as Liquid Glass components are added and refined.
   static const StyleVariant cupertino27 = StyleVariant._('cupertino27');
 
   @override
