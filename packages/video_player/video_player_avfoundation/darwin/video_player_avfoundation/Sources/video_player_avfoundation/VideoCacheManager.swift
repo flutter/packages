@@ -206,16 +206,24 @@ final class VideoCacheManager: NSObject, VideoCacheProviding, @unchecked Sendabl
   private var activeTasks: [String: (token: UUID, task: URLSessionDataTask)] = [:]
 
   #if os(iOS) && !targetEnvironment(simulator)
-    private lazy var hlsDownloadSession: AVAssetDownloadURLSession = {
-      let config = URLSessionConfiguration.background(
-        withIdentifier: "dev.flutter.video_player.hls_precache.\(UUID().uuidString)"
-      )
-      return AVAssetDownloadURLSession(
-        configuration: config,
-        assetDownloadDelegate: self,
-        delegateQueue: OperationQueue()
-      )
-    }()
+    private var _hlsDownloadSession: AVAssetDownloadURLSession?
+    private var hlsDownloadSession: AVAssetDownloadURLSession {
+      return stateQueue.sync {
+        if let session = _hlsDownloadSession {
+          return session
+        }
+        let config = URLSessionConfiguration.background(
+          withIdentifier: "dev.flutter.video_player.hls_precache.\(UUID().uuidString)"
+        )
+        let session = AVAssetDownloadURLSession(
+          configuration: config,
+          assetDownloadDelegate: self,
+          delegateQueue: OperationQueue()
+        )
+        _hlsDownloadSession = session
+        return session
+      }
+    }
     private var activeHLSTasks: [String: AVAssetDownloadTask] = [:]
     private var activeHLSContinuations: [String: CheckedContinuation<Void, Error>] = [:]
     private var hlsTaskToKey: [Int: String] = [:]
@@ -501,7 +509,7 @@ final class VideoCacheManager: NSObject, VideoCacheProviding, @unchecked Sendabl
       ioQueue.async {
         let hlsIndex = self.loadHLSIndexUnlocked()
         for (_, path) in hlsIndex {
-          let bundleURL = URL(fileURLWithPath: path)
+          let bundleURL = self.resolveHLSBundleURL(forStoredPath: path)
           try? self.fileManager.removeItem(at: bundleURL)
         }
 
@@ -525,12 +533,23 @@ final class VideoCacheManager: NSObject, VideoCacheProviding, @unchecked Sendabl
       guard let path = index[hash] else {
         return nil
       }
-      let url = URL(fileURLWithPath: path)
-      guard fileManager.fileExists(atPath: url.path) else {
+      let resolvedURL = resolveHLSBundleURL(forStoredPath: path)
+      guard fileManager.fileExists(atPath: resolvedURL.path) else {
         return nil
       }
-      return url
+      return resolvedURL
     }
+  }
+
+  /// Resolves a stored HLS bundle path (either absolute or relative to `NSHomeDirectory()`),
+  /// handling iOS container UUID changes across app launches.
+  private func resolveHLSBundleURL(forStoredPath path: String) -> URL {
+    let directURL = URL(fileURLWithPath: path)
+    if fileManager.fileExists(atPath: directURL.path) {
+      return directURL
+    }
+    let relative = path.hasPrefix("/") ? String(path.dropFirst()) : path
+    return URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent(relative)
   }
 
   // MARK: - Progressive Pre-Caching (No AVPlayer Allocation)
@@ -1146,7 +1165,10 @@ final class VideoCacheManager: NSObject, VideoCacheProviding, @unchecked Sendabl
       if let hashedKey {
         ioQueue.sync {
           var index = loadHLSIndexUnlocked()
-          index[hashedKey] = location.path
+          let home = NSHomeDirectory()
+          let path = location.path
+          let relativePath = path.hasPrefix(home) ? String(path.dropFirst(home.count)) : path
+          index[hashedKey] = relativePath
           saveHLSIndexUnlocked(index)
         }
       }

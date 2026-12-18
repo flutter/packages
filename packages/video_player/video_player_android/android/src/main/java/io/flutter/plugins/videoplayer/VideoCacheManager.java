@@ -255,7 +255,7 @@ final class VideoCacheManager {
             (contentLength, bytesDownloaded, percentDownloaded) -> {
               if (bytesDownloaded >= targetBytes && reachedBudget.compareAndSet(false, true)) {
                 // Intentional partial stop once the byte budget is met.
-                task.downloader.cancel();
+                downloader.cancel();
               }
             });
       } catch (IOException | InterruptedException | RuntimeException e) {
