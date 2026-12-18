@@ -1,0 +1,1 @@
+Cannot refer to `_PrivateExtra` from `asset:__test__/test_inputs/shared/prefixed_types.dart` in `asset:__test__/test_inputs/private_unresolvable_type.dart`. `_PrivateExtra` is private to its declaring library.

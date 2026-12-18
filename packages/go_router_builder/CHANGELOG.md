@@ -1,3 +1,7 @@
+## 4.5.6
+
+* Qualifies prefixed types and codec functions in generated route code using `package:source_helper` `^1.6.0` (`typeToSource`, `elementToSource`, `staticTargetToSource`, and `constructorTargetToSource`), expands out-of-scope type aliases, and reports an `InvalidGenerationSourceError` when an emitted reference is not in scope.
+
 ## 4.5.5
 
 * Fixes `location` for a child route whose path starts with `/`; it is now nested under its parent, as go_router does at runtime.

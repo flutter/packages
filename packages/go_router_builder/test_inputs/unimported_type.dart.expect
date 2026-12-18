@@ -1,0 +1,1 @@
+Cannot refer to `UnimportedExtra` from `asset:__test__/test_inputs/shared/prefixed_types.dart` in `asset:__test__/test_inputs/unimported_type.dart`. Add an import for `UnimportedExtra`.

@@ -1,0 +1,69 @@
+RouteBase get $rootRoute => GoRouteData.$route(
+  path: '/',
+  hasOverriddenOnExit: false,
+  factory: $RootRoute._fromState,
+  routes: [
+    ShellRouteData.$route(
+      navigatorKey: p.PrefixedShellRoute.$navigatorKey,
+      factory: $PrefixedShellRouteExtension._fromState,
+      routes: [
+        GoRouteData.$route(
+          path: 'child',
+          hasOverriddenOnExit: false,
+          parentNavigatorKey: p.PrefixedChildRoute.$parentNavigatorKey,
+          factory: $PrefixedChildRoute._fromState,
+        ),
+      ],
+    ),
+  ],
+);
+
+mixin $RootRoute on GoRouteData {
+  static RootRoute _fromState(GoRouterState state) => const RootRoute();
+
+  @override
+  String get location => GoRouteData.$location('/');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+extension $PrefixedShellRouteExtension on p.PrefixedShellRoute {
+  static p.PrefixedShellRoute _fromState(GoRouterState state) =>
+      const p.PrefixedShellRoute();
+}
+
+mixin $PrefixedChildRoute on GoRouteData {
+  static p.PrefixedChildRoute _fromState(GoRouterState state) =>
+      p.PrefixedChildRoute($extra: state.extra as p.ExtraPayload);
+
+  p.PrefixedChildRoute get _self => this as p.PrefixedChildRoute;
+
+  @override
+  String get location => GoRouteData.$location('/child');
+
+  @override
+  void go(BuildContext context) => context.go(location, extra: _self.$extra);
+
+  @override
+  Future<T?> push<T>(BuildContext context) =>
+      context.push<T>(location, extra: _self.$extra);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location, extra: _self.$extra);
+
+  @override
+  void replace(BuildContext context) =>
+      context.replace(location, extra: _self.$extra);
+}
