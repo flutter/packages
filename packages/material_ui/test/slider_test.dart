@@ -5651,6 +5651,101 @@ void main() {
     }
   });
 
+  // Regression test for https://github.com/flutter/flutter/issues/169845
+  testWidgets('GappedSliderTrackShape hides the secondary track when it is too short to paint', (
+    WidgetTester tester,
+  ) async {
+    final theme = ThemeData();
+    final Color secondaryActiveTrackColor = theme.colorScheme.primary.withOpacity(0.54);
+    Widget buildApp({
+      required double value,
+      required double secondaryTrackValue,
+      TextDirection textDirection = TextDirection.ltr,
+    }) {
+      return MaterialApp(
+        home: Directionality(
+          textDirection: textDirection,
+          child: Material(
+            child: Center(
+              child: Theme(
+                data: theme,
+                child: Slider(
+                  year2023: false,
+                  value: value,
+                  secondaryTrackValue: secondaryTrackValue,
+                  onChanged: (double value) {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    // The track spans from 24.0 to 776.0, its height is 16.0 and the track gap
+    // is 6.0. The thumb center is clamped to stay half a track height away
+    // from the track ends.
+    const trackLeft = 24.0;
+    const trackWidth = 752.0;
+
+    await tester.pumpWidget(buildApp(value: 0.985, secondaryTrackValue: 1.0));
+    final MaterialInkController material = Material.of(tester.element(find.byType(Slider)));
+    int secondaryTrackPaintCount() {
+      var count = 0;
+      expect(
+        material,
+        paints..everything((Symbol method, List<dynamic> arguments) {
+          if (method == #drawRRect &&
+              (arguments[1] as Paint).color.toARGB32() == secondaryActiveTrackColor.toARGB32()) {
+            count += 1;
+          }
+          return true;
+        }),
+      );
+      return count;
+    }
+
+    // The secondary track is long enough to be painted.
+    expect(secondaryTrackPaintCount(), 1);
+
+    for (final TextDirection textDirection in TextDirection.values) {
+      // The thumb is clamped near the track end, where the inactive track is
+      // hidden, so the secondary track must be hidden too.
+      await tester.pumpWidget(
+        buildApp(value: 1.0, secondaryTrackValue: 1.0, textDirection: textDirection),
+      );
+      expect(secondaryTrackPaintCount(), 0);
+    }
+
+    // The gap shrinks while the thumb is pressed, the secondary track must
+    // still be hidden.
+    final TestGesture gesture = await tester.startGesture(
+      tester.getTopRight(find.byType(Slider)) + const Offset(-trackLeft, 20.0),
+    );
+    await tester.pumpAndSettle();
+    expect(secondaryTrackPaintCount(), 0);
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    // In the middle of the track, the secondary track is painted when it ends
+    // more than half a track height past the thumb center.
+    const double secondaryTrackOffset = trackLeft + trackWidth / 2;
+    await tester.pumpWidget(
+      buildApp(
+        value: (secondaryTrackOffset - 9.0 - trackLeft) / trackWidth,
+        secondaryTrackValue: 0.5,
+      ),
+    );
+    expect(secondaryTrackPaintCount(), 1);
+    await tester.pumpWidget(
+      buildApp(
+        value: (secondaryTrackOffset - 7.0 - trackLeft) / trackWidth,
+        secondaryTrackValue: 0.5,
+      ),
+    );
+    expect(secondaryTrackPaintCount(), 0);
+  });
+
   testWidgets('Slider value indicator text when year2023 is false', (WidgetTester tester) async {
     const double value = 50;
     final log = <InlineSpan>[];
