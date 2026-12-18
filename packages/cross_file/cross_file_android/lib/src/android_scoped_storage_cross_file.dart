@@ -128,7 +128,9 @@ base class AndroidScopedStorageXFile extends PlatformScopedStorageXFile {
 
   @override
   StreamSink<Uint8List> openWrite(PlatformOpenWriteParams params) {
-    return _IOSinkWrapper(IOSink(_AndroidStreamConsumer(_getOutputStream(this.params.uri))));
+    final Future<android.OutputStream> outputStreamFuture = _getOutputStream(this.params.uri)
+      ..ignore();
+    return _IOSinkWrapper(IOSink(_AndroidStreamConsumer(outputStreamFuture)));
   }
 
   @override
@@ -214,6 +216,7 @@ class _AndroidStreamConsumer implements StreamConsumer<List<int>> {
   _AndroidStreamConsumer(this.outputStreamFuture);
 
   final Future<android.OutputStream> outputStreamFuture;
+  bool _isClosed = false;
 
   @override
   Future<void> addStream(Stream<List<int>> stream) async {
@@ -225,6 +228,7 @@ class _AndroidStreamConsumer implements StreamConsumer<List<int>> {
         await outputStream.flush();
       }
     } catch (exception) {
+      _isClosed = true;
       await outputStream.close();
       rethrow;
     }
@@ -232,8 +236,10 @@ class _AndroidStreamConsumer implements StreamConsumer<List<int>> {
 
   @override
   Future<void> close() async {
-    final android.OutputStream outputStream = await outputStreamFuture;
-    await outputStream.close();
+    if (!_isClosed) {
+      final android.OutputStream outputStream = await outputStreamFuture;
+      await outputStream.close();
+    }
   }
 }
 
