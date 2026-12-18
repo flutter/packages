@@ -1,3 +1,10 @@
+## 0.4.18
+
+* Adds support for StoreKit 2 monthly billing plans with a 12-month commitment.
+  `SK2SubscriptionInfo.pricingTerms` reports the billing plans available in the
+  customer's storefront, and `Sk2PurchaseParam.billingPlanType` selects one for
+  a purchase.
+
 ## 0.4.17+1
 
 * Fixes StoreKit 2 promotional offers being ignored before iOS 17.4 and macOS 14.4.

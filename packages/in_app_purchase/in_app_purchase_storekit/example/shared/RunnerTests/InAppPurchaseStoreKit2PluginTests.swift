@@ -372,7 +372,8 @@ final class InAppPurchase2PluginTests: XCTestCase {
 
     let appAccountToken = UUID().uuidString
     let options = SK2ProductPurchaseOptionsMessage(
-      appAccountToken: appAccountToken, promotionalOffer: nil, winBackOfferId: nil)
+      appAccountToken: appAccountToken, promotionalOffer: nil, winBackOfferId: nil,
+      billingPlanType: .upFront)
 
     plugin.purchase(id: "consumable", options: options) { result in
       switch result {
@@ -406,7 +407,8 @@ final class InAppPurchase2PluginTests: XCTestCase {
       )
     )
     let options = SK2ProductPurchaseOptionsMessage(
-      appAccountToken: nil, promotionalOffer: promotionalOffer, winBackOfferId: nil)
+      appAccountToken: nil, promotionalOffer: promotionalOffer, winBackOfferId: nil,
+      billingPlanType: .upFront)
 
     plugin.purchase(id: productID, options: options) { result in
       defer { expectation.fulfill() }
@@ -449,7 +451,7 @@ final class InAppPurchase2PluginTests: XCTestCase {
 
     let options = SK2ProductPurchaseOptionsMessage(
       appAccountToken: nil, promotionalOffer: nil,
-      winBackOfferId: "subscription_silver_winback_offer_1month")
+      winBackOfferId: "subscription_silver_winback_offer_1month", billingPlanType: .upFront)
 
     plugin.purchase(id: "subscription_silver", options: options) { result in
       switch result {
@@ -476,13 +478,34 @@ final class InAppPurchase2PluginTests: XCTestCase {
     let compactJWS = "eyJhbGciOiJFUzI1NiJ9.eyJhdWQiOiJ0ZXN0In0.c2ln"
     let options = SK2ProductPurchaseOptionsMessage(
       appAccountToken: nil, promotionalOffer: nil, winBackOfferId: nil,
-      introductoryOfferEligibilityCompactJWS: compactJWS)
+      introductoryOfferEligibilityCompactJWS: compactJWS, billingPlanType: .upFront)
 
     plugin.purchase(id: "subscription_silver", options: options) { _ in
       expectation.fulfill()
     }
 
     await fulfillment(of: [expectation], timeout: purchaseTimeout)
+  }
+
+  func testPurchaseWithBillingPlanType() async throws {
+    guard #available(iOS 26.4, macOS 26.4, *) else {
+      throw XCTSkip("Billing plans require iOS 26.4 or macOS 26.4.")
+    }
+
+    let expectation = self.expectation(
+      description: "Purchase with a billing plan type should complete")
+
+    // `subscription_silver` has no monthly billing plan configured. The purchase
+    // is driven end to end to exercise the option-building path.
+    let options = SK2ProductPurchaseOptionsMessage(
+      appAccountToken: nil, promotionalOffer: nil, winBackOfferId: nil,
+      introductoryOfferEligibilityCompactJWS: nil, billingPlanType: .monthly)
+
+    plugin.purchase(id: "subscription_silver", options: options) { _ in
+      expectation.fulfill()
+    }
+
+    await fulfillment(of: [expectation], timeout: 5)
   }
 
   func testRestoreProductSuccess() async throws {
