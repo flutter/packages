@@ -1,3 +1,7 @@
+## 0.7.7
+
+* Supports separate `photoResolutionPreset` and `videoResolutionPreset` from `MediaSettings`.
+
 ## 0.7.6+4
 
 * Fixes camera preview rotating 90 degrees when recording video while streaming
