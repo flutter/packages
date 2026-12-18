@@ -261,6 +261,30 @@ void main() {
         await file.dispose();
         await expectLater(() => file.canRead(), throwsAssertionError);
       });
+
+      test('openWrite throws AssertionError', () async {
+        final file = ScopedStorageXFile(uri: 'to/myFile.txt');
+        await file.dispose();
+        expect(() => file.openWrite(), throwsAssertionError);
+      });
+
+      test('writeAsString throws AssertionError', () async {
+        final file = ScopedStorageXFile(uri: 'to/myFile.txt');
+        await file.dispose();
+        await expectLater(file.writeAsString(''), throwsAssertionError);
+      });
+
+      test('delete throws AssertionError', () async {
+        final file = ScopedStorageXFile(uri: 'to/myFile.txt');
+        await file.dispose();
+        await expectLater(file.delete(), throwsAssertionError);
+      });
+
+      test('canWrite throws AssertionError', () async {
+        final file = ScopedStorageXFile(uri: 'to/myFile.txt');
+        await file.dispose();
+        await expectLater(file.canWrite(), throwsAssertionError);
+      });
     });
   });
 }

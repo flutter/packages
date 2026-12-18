@@ -115,6 +115,24 @@ void main() {
         await directory.dispose();
         await expectLater(() => directory.canRead(), throwsAssertionError);
       });
+
+      test('createFile throws AssertionError', () async {
+        final directory = ScopedStorageXDirectory(uri: 'my/dir/');
+        await directory.dispose();
+        await expectLater(directory.createFile('name'), throwsAssertionError);
+      });
+
+      test('createDirectory throws AssertionError', () async {
+        final directory = ScopedStorageXDirectory(uri: 'my/dir/');
+        await directory.dispose();
+        await expectLater(directory.createDirectory('name'), throwsAssertionError);
+      });
+
+      test('canWrite throws AssertionError', () async {
+        final directory = ScopedStorageXDirectory(uri: 'my/dir/');
+        await directory.dispose();
+        await expectLater(directory.canWrite(), throwsAssertionError);
+      });
     });
 
     test('createFile', () async {
@@ -156,6 +174,7 @@ void main() {
       final directory = XDirectory.scopedStorage(uri: 'my/dir/');
       await expectLater(directory.createFile('..'), throwsArgumentError);
       await expectLater(directory.createFile('.'), throwsArgumentError);
+      await expectLater(directory.createFile('a/myFile.txt'), throwsArgumentError);
       await expectLater(directory.createFile('../myFile.txt'), throwsArgumentError);
       await expectLater(directory.createFile('./myFile.txt'), throwsArgumentError);
       await expectLater(directory.createFile('/myFile.txt'), throwsArgumentError);
@@ -203,6 +222,7 @@ void main() {
       final directory = XDirectory.scopedStorage(uri: 'my/dir/');
       await expectLater(directory.createDirectory('..'), throwsArgumentError);
       await expectLater(directory.createDirectory('.'), throwsArgumentError);
+      await expectLater(directory.createDirectory('a/myDir'), throwsArgumentError);
       await expectLater(directory.createDirectory('../myDir'), throwsArgumentError);
       await expectLater(directory.createDirectory('./myDir'), throwsArgumentError);
       await expectLater(directory.createDirectory('/myDir'), throwsArgumentError);

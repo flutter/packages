@@ -243,6 +243,24 @@ void main() {
         await file.dispose();
         await expectLater(file.writeAsBytes(Uint8List(0)), throwsAssertionError);
       });
+
+      test('openWrite throws AssertionError', () async {
+        final file = FileSystemXFile('to/myFile.txt');
+        await file.dispose();
+        expect(() => file.openWrite(), throwsAssertionError);
+      });
+
+      test('writeAsString throws AssertionError', () async {
+        final file = FileSystemXFile('to/myFile.txt');
+        await file.dispose();
+        await expectLater(file.writeAsString(''), throwsAssertionError);
+      });
+
+      test('delete throws AssertionError', () async {
+        final file = FileSystemXFile('to/myFile.txt');
+        await file.dispose();
+        await expectLater(file.delete(), throwsAssertionError);
+      });
     });
   });
 }

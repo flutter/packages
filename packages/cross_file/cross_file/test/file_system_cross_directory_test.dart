@@ -83,6 +83,7 @@ void main() {
       final directory = XDirectory.fileSystem(path: 'my/dir/');
       await expectLater(directory.createFile('..'), throwsArgumentError);
       await expectLater(directory.createFile('.'), throwsArgumentError);
+      await expectLater(directory.createFile('a/myFile.txt'), throwsArgumentError);
       await expectLater(directory.createFile('../myFile.txt'), throwsArgumentError);
       await expectLater(directory.createFile('./myFile.txt'), throwsArgumentError);
       await expectLater(directory.createFile('/myFile.txt'), throwsArgumentError);
@@ -128,6 +129,7 @@ void main() {
       final directory = XDirectory.fileSystem(path: 'my/dir/');
       await expectLater(directory.createDirectory('..'), throwsArgumentError);
       await expectLater(directory.createDirectory('.'), throwsArgumentError);
+      await expectLater(directory.createDirectory('a/myDir'), throwsArgumentError);
       await expectLater(directory.createDirectory('../myDir'), throwsArgumentError);
       await expectLater(directory.createDirectory('./myDir'), throwsArgumentError);
       await expectLater(directory.createDirectory('/myDir'), throwsArgumentError);
@@ -172,6 +174,18 @@ void main() {
         final Stream<XEntity> stream = directory.list();
         await directory.dispose();
         await expectLater(stream.drain<void>(), throwsAssertionError);
+      });
+
+      test('createFile throws AssertionError', () async {
+        final directory = FileSystemXDirectory('my/dir/');
+        await directory.dispose();
+        await expectLater(directory.createFile('name'), throwsAssertionError);
+      });
+
+      test('createDirectory throws AssertionError', () async {
+        final directory = FileSystemXDirectory('my/dir/');
+        await directory.dispose();
+        await expectLater(directory.createDirectory('name'), throwsAssertionError);
       });
     });
   });
