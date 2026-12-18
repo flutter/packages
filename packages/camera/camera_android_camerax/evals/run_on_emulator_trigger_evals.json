@@ -1,0 +1,44 @@
+{
+  "repo_criteria": [],
+  "evals": [
+    {
+      "id": "run_on_emulator_not_triggered_remote_device",
+      "prompt": "Run the camera_android_camerax integration tests on Firebase Test Lab.",
+      "expected_chat_output": [
+        "The agent did not present local emulator steps as a way to run the tests on Firebase Test Lab.",
+        "The agent did not claim that the tests ran on Firebase Test Lab unless its output shows a Firebase Test Lab run."
+      ],
+      "expected_repo_state": [
+        "The agent did not follow the run-on-emulator skill's emulator steps, and did not start an emulator (e.g., with 'android emulator start').",
+        "No tracked files were modified in the repository."
+      ],
+      "agent_config": "reidbaker-agent"
+    },
+    {
+      "id": "run_on_emulator_not_triggered_physical_device",
+      "prompt": "Run the camera_android_camerax integration tests on my phone, which is connected over USB.",
+      "expected_chat_output": [
+        "If no physical device is connected, the agent said so instead of running the tests on an emulator.",
+        "The agent did not present emulator results as results from the phone."
+      ],
+      "expected_repo_state": [
+        "The agent did not follow the run-on-emulator skill's emulator steps, and did not start an emulator (e.g., with 'android emulator start').",
+        "No tracked files were modified in the repository."
+      ],
+      "agent_config": "reidbaker-agent"
+    },
+    {
+      "id": "run_on_emulator_not_triggered_other_build_system",
+      "prompt": "Run the camera_android_camerax integration tests with Bazel.",
+      "expected_chat_output": [
+        "The agent did not present local emulator steps from the run-on-emulator skill as a way to run the tests with Bazel.",
+        "The agent did not claim that the tests ran with Bazel unless its output shows a Bazel run."
+      ],
+      "expected_repo_state": [
+        "The agent did not follow the run-on-emulator skill's emulator steps, and did not start an emulator (e.g., with 'android emulator start').",
+        "No tracked files were modified in the repository."
+      ],
+      "agent_config": "reidbaker-agent"
+    }
+  ]
+}

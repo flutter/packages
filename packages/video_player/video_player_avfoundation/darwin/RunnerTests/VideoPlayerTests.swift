@@ -4,6 +4,7 @@
 
 import AVFoundation
 import Testing
+
 @preconcurrency @testable import video_player_avfoundation
 
 #if os(iOS)

@@ -1466,7 +1466,6 @@ packages/package_a/lib/foo.dart
               '-destination',
               'generic/platform=iOS Simulator',
               'GCC_TREAT_WARNINGS_AS_ERRORS=YES',
-              r'SWIFT_TREAT_WARNINGS_AS_ERRORS=$(SWIFT_SUPPRESS_WARNINGS:not)',
             ], pluginExampleDirectory.path),
           ]),
         );
@@ -1521,7 +1520,6 @@ packages/package_a/lib/foo.dart
               'generic/platform=iOS Simulator',
               'IPHONEOS_DEPLOYMENT_TARGET=14.0',
               'GCC_TREAT_WARNINGS_AS_ERRORS=YES',
-              r'SWIFT_TREAT_WARNINGS_AS_ERRORS=$(SWIFT_SUPPRESS_WARNINGS:not)',
             ], pluginExampleDirectory.path),
           ]),
         );
@@ -1630,7 +1628,6 @@ packages/package_a/lib/foo.dart
               '-configuration',
               'Debug',
               'GCC_TREAT_WARNINGS_AS_ERRORS=YES',
-              r'SWIFT_TREAT_WARNINGS_AS_ERRORS=$(SWIFT_SUPPRESS_WARNINGS:not)',
             ], pluginExampleDirectory.path),
           ]),
         );
@@ -1677,7 +1674,6 @@ packages/package_a/lib/foo.dart
               'Debug',
               'MACOSX_DEPLOYMENT_TARGET=12.0',
               'GCC_TREAT_WARNINGS_AS_ERRORS=YES',
-              r'SWIFT_TREAT_WARNINGS_AS_ERRORS=$(SWIFT_SUPPRESS_WARNINGS:not)',
             ], pluginExampleDirectory.path),
           ]),
         );
@@ -1766,7 +1762,6 @@ packages/package_a/lib/foo.dart
               '-destination',
               'generic/platform=iOS Simulator',
               'GCC_TREAT_WARNINGS_AS_ERRORS=YES',
-              r'SWIFT_TREAT_WARNINGS_AS_ERRORS=$(SWIFT_SUPPRESS_WARNINGS:not)',
             ], pluginExampleDirectory.path),
             ProcessCall('flutter', const <String>[
               'build',
@@ -1785,7 +1780,6 @@ packages/package_a/lib/foo.dart
               '-configuration',
               'Debug',
               'GCC_TREAT_WARNINGS_AS_ERRORS=YES',
-              r'SWIFT_TREAT_WARNINGS_AS_ERRORS=$(SWIFT_SUPPRESS_WARNINGS:not)',
             ], pluginExampleDirectory.path),
           ]),
         );
@@ -1834,7 +1828,6 @@ packages/package_a/lib/foo.dart
               '-configuration',
               'Debug',
               'GCC_TREAT_WARNINGS_AS_ERRORS=YES',
-              r'SWIFT_TREAT_WARNINGS_AS_ERRORS=$(SWIFT_SUPPRESS_WARNINGS:not)',
             ], pluginExampleDirectory.path),
           ]),
         );
@@ -1885,7 +1878,6 @@ packages/package_a/lib/foo.dart
               '-destination',
               'generic/platform=iOS Simulator',
               'GCC_TREAT_WARNINGS_AS_ERRORS=YES',
-              r'SWIFT_TREAT_WARNINGS_AS_ERRORS=$(SWIFT_SUPPRESS_WARNINGS:not)',
             ], pluginExampleDirectory.path),
           ]),
         );
@@ -1945,6 +1937,65 @@ packages/package_a/lib/foo.dart
 
         expect(output, isNot(containsAllInOrder(<Matcher>[contains('Running for package_a')])));
         expect(output, containsAllInOrder(<Matcher>[contains('SKIPPING ALL PACKAGES')]));
+      });
+
+      test('never skips for repo tooling changes', () async {
+        final RepositoryPackage plugin = createFakePlugin(
+          'plugin',
+          packagesDir,
+          platformSupport: <String, PlatformDetails>{
+            platformIOS: const PlatformDetails(PlatformSupport.inline),
+          },
+        );
+
+        final Directory pluginExampleDirectory = getExampleDir(plugin);
+
+        gitProcessRunner.mockProcessesForExecutable['git-diff'] = <FakeProcessInfo>[
+          FakeProcessInfo(
+            MockProcess(
+              stdout: '''
+script/tool/lib/src/foo.dart
+''',
+            ),
+          ),
+        ];
+
+        final List<String> output = await runCapturingPrint(runner, <String>[
+          'analyze',
+          '--no-dart',
+          '--ios',
+        ]);
+
+        expect(
+          output,
+          containsAllInOrder(<Matcher>[contains('plugin/example (iOS) passed analysis.')]),
+        );
+
+        expect(
+          processRunner.recordedCalls,
+          orderedEquals(<ProcessCall>[
+            ProcessCall('flutter', const <String>[
+              'build',
+              'ios',
+              '--debug',
+              '--config-only',
+            ], pluginExampleDirectory.path),
+            ProcessCall('xcrun', const <String>[
+              'xcodebuild',
+              'clean',
+              'analyze',
+              '-workspace',
+              'ios/Runner.xcworkspace',
+              '-scheme',
+              'Runner',
+              '-configuration',
+              'Debug',
+              '-destination',
+              'generic/platform=iOS Simulator',
+              'GCC_TREAT_WARNINGS_AS_ERRORS=YES',
+            ], pluginExampleDirectory.path),
+          ]),
+        );
       });
     });
   });
