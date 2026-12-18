@@ -333,6 +333,30 @@ class Indent {
     );
   }
 
+  /// Starts a chainable scope that writes [begin], indents [func] by
+  /// [nestCount], and closes with the delimiter passed to [ScopeBuilder.end].
+  ///
+  /// Passing `null` for [begin] omits the opening line while still indenting
+  /// [func] and emitting the closing delimiter.
+  ///
+  /// Use [mode] to control whether this branch is emitted as a normal scope
+  /// ([ScopeMode.scoped]), emits only [func] without delimiters or extra
+  /// indentation ([ScopeMode.bodyOnly]), is skipped ([ScopeMode.skip]), or
+  /// stops the entire chain ([ScopeMode.stopChain]).
+  ///
+  /// Set [addLeadingIndentation] to `false` to continue a line already started
+  /// with [write] or [add] (equivalent to [addScoped]).
+  @useResult
+  ScopeBuilder scoped(
+    String? begin,
+    void Function() func, {
+    ScopeMode mode = ScopeMode.scoped,
+    int nestCount = 1,
+    bool addLeadingIndentation = true,
+  }) {
+    return ScopeBuilder._(this, begin, func, mode, nestCount, addLeadingIndentation);
+  }
+
   /// Scoped increase of the indent level.
   ///
   /// For the execution of [func] the indentation will be incremented by the given amount.
@@ -370,6 +394,110 @@ class Indent {
   void newln([int lines = 1]) {
     for (; lines > 0; lines--) {
       _buffer.write(newline);
+    }
+  }
+}
+
+/// Controls how an individual branch in a [ScopeBuilder] is emitted.
+enum ScopeMode {
+  /// Emits the branch's `begin` line, indents its body, and contributes to the
+  /// closing `end` delimiter.
+  scoped,
+
+  /// Executes the branch's body directly at the current indentation level
+  /// without emitting `begin`, extra indentation, or `end`.
+  bodyOnly,
+
+  /// Omits this branch completely and continues evaluating subsequent chained
+  /// branches.
+  skip,
+
+  /// Omits this branch and stops evaluating any subsequent chained branches.
+  /// If an earlier branch was emitted with [scoped], the closing `end`
+  /// delimiter is still emitted.
+  stopChain,
+}
+
+/// A fluent builder returned by [Indent.scoped] for emitting single or chained
+/// scopes (such as `MainActor.assumeIsolated { ... }`, `#if` / `#else` /
+/// `#endif`, `if` / `} else if` / `} else` / `}`, or `try` / `} catch` /
+/// `} finally` / `}`).
+///
+/// Branches are emitted eagerly as [Indent.scoped] and [chained] are called;
+/// call [end] to emit the closing delimiter.
+class ScopeBuilder {
+  ScopeBuilder._(
+    this._indent,
+    String? begin,
+    void Function() func,
+    ScopeMode mode,
+    this._defaultNestCount,
+    this._addLeadingIndentation,
+  ) {
+    _emitBranch(begin, func, mode, _defaultNestCount);
+  }
+
+  final Indent _indent;
+  final int _defaultNestCount;
+  final bool _addLeadingIndentation;
+  bool _hasEmittedBranch = false;
+  bool _hasScopedBranch = false;
+  bool _stopped = false;
+
+  void _emitBranch(String? begin, void Function() func, ScopeMode mode, int nestCount) {
+    if (_stopped) {
+      return;
+    }
+    switch (mode) {
+      case ScopeMode.stopChain:
+        _stopped = true;
+      case ScopeMode.skip:
+        break;
+      case ScopeMode.bodyOnly:
+        func();
+        _hasEmittedBranch = true;
+      case ScopeMode.scoped:
+        final bool useLeadingIndent = _hasEmittedBranch || _addLeadingIndentation;
+        final String? openingLine = begin == null
+            ? null
+            : (useLeadingIndent && begin.isNotEmpty ? _indent.str() + begin : begin);
+        _indent.addScoped(openingLine, null, func, nestCount: nestCount);
+        _hasEmittedBranch = true;
+        _hasScopedBranch = true;
+    }
+  }
+
+  /// Appends a chained branch (such as `#else`, `#elseif ...`,
+  /// `} else if (...) {`, `} else {`, or `} catch (e) {`) to this scope.
+  ///
+  /// Passing `null` for [begin] omits the opening line while still indenting
+  /// [func]. When [nestCount] is omitted (`null`), this branch inherits the
+  /// `nestCount` passed to [Indent.scoped].
+  ///
+  /// Use [mode] to control whether this branch is emitted as a normal scope
+  /// ([ScopeMode.scoped]), emits only [func] unwrapped ([ScopeMode.bodyOnly]),
+  /// is skipped ([ScopeMode.skip]), or stops the chain ([ScopeMode.stopChain]).
+  @useResult
+  ScopeBuilder chained(
+    String? begin,
+    void Function() func, {
+    ScopeMode mode = ScopeMode.scoped,
+    int? nestCount,
+  }) {
+    _emitBranch(begin, func, mode, nestCount ?? _defaultNestCount);
+    return this;
+  }
+
+  /// Emits the closing [end] delimiter to the underlying [Indent].
+  ///
+  /// The closing [end] delimiter is emitted if and only if at least one branch
+  /// was emitted with [ScopeMode.scoped].
+  void end(String? end, {bool addTrailingNewline = true}) {
+    if (_hasScopedBranch && end != null && end.isNotEmpty) {
+      _indent.write(end);
+      if (addTrailingNewline) {
+        _indent.newln();
+      }
     }
   }
 }
