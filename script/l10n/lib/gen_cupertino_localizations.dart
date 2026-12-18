@@ -14,13 +14,11 @@ String generateCupertinoHeader(String regenerateInstructions) {
 // To regenerate the file, use:
 // $regenerateInstructions
 
-/// @docImport 'package:intl/intl.dart';
-library;
-
 import 'dart:collection';
 
 import 'package:flutter/widgets.dart';
-import 'package:intl/intl.dart' as intl;
+import 'package:intl4x/datetime_format.dart' hide Locale;
+import 'package:intl4x/number_format.dart' hide Locale;
 
 import '../global_cupertino_localizations.dart';
 
@@ -62,15 +60,15 @@ const String cupertinoFactoryName = 'getCupertinoTranslation';
 const String cupertinoFactoryDeclaration = '''
 GlobalCupertinoLocalizations? getCupertinoTranslation(
   Locale locale,
-  intl.DateFormat fullYearFormat,
-  intl.DateFormat dayFormat,
-  intl.DateFormat weekdayFormat,
-  intl.DateFormat mediumDateFormat,
-  intl.DateFormat singleDigitHourFormat,
-  intl.DateFormat singleDigitMinuteFormat,
-  intl.DateFormat doubleDigitMinuteFormat,
-  intl.DateFormat singleDigitSecondFormat,
-  intl.NumberFormat decimalFormat,
+  DateTimeFormatterStandalone fullYearFormat,
+  DateTimeFormatter dayFormat,
+  DateTimeFormatter weekdayFormat,
+  DateTimeFormatter mediumDateFormat,
+  NumberFormat singleDigitHourFormat,
+  NumberFormat singleDigitMinuteFormat,
+  NumberFormat doubleDigitMinuteFormat,
+  NumberFormat singleDigitSecondFormat,
+  NumberFormat decimalFormat,
 ) {''';
 
 const String cupertinoFactoryArguments =

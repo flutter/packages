@@ -19,7 +19,8 @@ String generateMaterialHeader(String regenerateInstructions) {
 import 'dart:collection';
 
 import 'package:flutter/widgets.dart';
-import 'package:intl/intl.dart' as intl;
+import 'package:intl4x/datetime_format.dart' hide Locale;
+import 'package:intl4x/number_format.dart' hide Locale;
 
 import '../global_material_localizations.dart';
 import '../time.dart';
@@ -66,15 +67,15 @@ const String materialFactoryName = 'getMaterialTranslation';
 const String materialFactoryDeclaration = '''
 GlobalMaterialLocalizations? getMaterialTranslation(
   Locale locale,
-  intl.DateFormat fullYearFormat,
-  intl.DateFormat compactDateFormat,
-  intl.DateFormat shortDateFormat,
-  intl.DateFormat mediumDateFormat,
-  intl.DateFormat longDateFormat,
-  intl.DateFormat yearMonthFormat,
-  intl.DateFormat shortMonthDayFormat,
-  intl.NumberFormat decimalFormat,
-  intl.NumberFormat twoDigitZeroPaddedFormat,
+  DateTimeFormatterStandalone fullYearFormat,
+  DateTimeFormatter compactDateFormat,
+  DateTimeFormatter shortDateFormat,
+  DateTimeFormatter mediumDateFormat,
+  DateTimeFormatter longDateFormat,
+  DateTimeFormatter yearMonthFormat,
+  DateTimeFormatter shortMonthDayFormat,
+  NumberFormat decimalFormat,
+  NumberFormat twoDigitZeroPaddedFormat,
 ) {''';
 
 /// The arguments that the generated [materialFactoryName] function passes to
