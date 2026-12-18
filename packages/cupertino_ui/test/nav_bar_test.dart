@@ -10,6 +10,7 @@ library;
 import 'dart:async';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1105,10 +1106,12 @@ void main() {
       ),
     );
 
+    final SemanticsNode title = tester.getSemantics(find.text('Large Title'));
     expect(
-      tester.getSemantics(find.text('Large Title')),
+      title,
       isSemantics(label: 'Large Title', isHeader: true, textDirection: TextDirection.ltr),
     );
+    expect(title.headingLevel, kIsWeb ? 0 : 1);
   });
 
   testWidgets('CupertinoNavigationBar has semantics', (WidgetTester tester) async {
@@ -1121,10 +1124,12 @@ void main() {
       ),
     );
 
+    final SemanticsNode title = tester.getSemantics(find.text('Fixed Title'));
     expect(
-      tester.getSemantics(find.text('Fixed Title')),
+      title,
       isSemantics(label: 'Fixed Title', isHeader: true, textDirection: TextDirection.ltr),
     );
+    expect(title.headingLevel, kIsWeb ? 0 : 1);
   });
 
   testWidgets('Large CupertinoNavigationBar has semantics', (WidgetTester tester) async {
@@ -1137,10 +1142,12 @@ void main() {
       ),
     );
 
+    final SemanticsNode title = tester.getSemantics(find.text('Fixed Title'));
     expect(
-      tester.getSemantics(find.text('Fixed Title')),
+      title,
       isSemantics(label: 'Fixed Title', isHeader: true, textDirection: TextDirection.ltr),
     );
+    expect(title.headingLevel, kIsWeb ? 0 : 1);
   });
 
   testWidgets('Border can be overridden in sliver nav bar', (WidgetTester tester) async {
