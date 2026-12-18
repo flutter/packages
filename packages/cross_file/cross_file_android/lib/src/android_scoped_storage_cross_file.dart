@@ -228,7 +228,9 @@ class _AndroidStreamConsumer implements StreamConsumer<List<int>> {
       }
     } catch (exception) {
       _isClosed = true;
-      await outputStream.close();
+      try {
+        await outputStream.close();
+      } catch (_) {}
       rethrow;
     }
   }
@@ -240,17 +242,16 @@ class _AndroidStreamConsumer implements StreamConsumer<List<int>> {
       final android.OutputStream outputStream = await outputStreamFuture;
       try {
         await outputStream.flush();
-      } catch (exception) {
-        await outputStream.close();
-        rethrow;
+      } finally {
+        try {
+          await outputStream.close();
+        } catch (_) {}
       }
-
-      await outputStream.close();
     }
   }
 }
 
-// A wrapper is necessary because the `IOSink` can't be casted to a
+// A wrapper is necessary because the `IOSink` can't be cast to a
 // `StreamSink<Uint8List>`.
 class _IOSinkWrapper implements StreamSink<Uint8List> {
   _IOSinkWrapper(this._ioSink);

@@ -374,7 +374,7 @@ void main() {
     });
 
     test(
-      'writeAsString falls back to openOutputStream when openInputStreamWithMode fails',
+      'writeAsString falls back to openOutputStream when openOutputStreamWithMode fails',
       () async {
         const testString = 'Hello, World!';
         final Uint8List testBytes = utf8.encode(testString);

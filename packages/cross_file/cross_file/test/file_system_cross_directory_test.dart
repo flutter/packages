@@ -81,6 +81,7 @@ void main() {
       addTearDown(() => CrossFilePlatform.instance = null);
 
       final directory = XDirectory.fileSystem(path: 'my/dir/');
+      await expectLater(directory.createFile(''), throwsArgumentError);
       await expectLater(directory.createFile('..'), throwsArgumentError);
       await expectLater(directory.createFile('.'), throwsArgumentError);
       await expectLater(directory.createFile('a/myFile.txt'), throwsArgumentError);
@@ -89,6 +90,7 @@ void main() {
       await expectLater(directory.createFile('/myFile.txt'), throwsArgumentError);
       await expectLater(directory.createFile(r'..\myFile.txt'), throwsArgumentError);
       await expectLater(directory.createFile(r'.\myFile.txt'), throwsArgumentError);
+      await expectLater(directory.createFile(r'a\myFile.txt'), throwsArgumentError);
       await expectLater(directory.createFile(r'\myFile.txt'), throwsArgumentError);
       await expectLater(directory.createFile(r'\\myFile.txt'), throwsArgumentError);
     });
@@ -127,6 +129,7 @@ void main() {
       );
 
       final directory = XDirectory.fileSystem(path: 'my/dir/');
+      await expectLater(directory.createDirectory(''), throwsArgumentError);
       await expectLater(directory.createDirectory('..'), throwsArgumentError);
       await expectLater(directory.createDirectory('.'), throwsArgumentError);
       await expectLater(directory.createDirectory('a/myDir'), throwsArgumentError);
@@ -135,6 +138,7 @@ void main() {
       await expectLater(directory.createDirectory('/myDir'), throwsArgumentError);
       await expectLater(directory.createDirectory(r'..\myDir'), throwsArgumentError);
       await expectLater(directory.createDirectory(r'.\myDir'), throwsArgumentError);
+      await expectLater(directory.createDirectory(r'a\myDir'), throwsArgumentError);
       await expectLater(directory.createDirectory(r'\myDir'), throwsArgumentError);
       await expectLater(directory.createDirectory(r'\\myDir'), throwsArgumentError);
     });
@@ -186,6 +190,12 @@ void main() {
         final directory = FileSystemXDirectory('my/dir/');
         await directory.dispose();
         await expectLater(directory.createDirectory('name'), throwsAssertionError);
+      });
+
+      test('delete throws AssertionError', () async {
+        final directory = FileSystemXDirectory('my/dir/');
+        await directory.dispose();
+        await expectLater(directory.delete(), throwsAssertionError);
       });
     });
   });

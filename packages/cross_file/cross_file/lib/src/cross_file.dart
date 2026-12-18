@@ -124,7 +124,7 @@ abstract base class XFile extends XEntity {
 
   /// Writes a string to a resource.
   ///
-  /// This overwrites the contents of the file.
+  /// This overwrites the contents of the resource.
   ///
   /// Platforms may throw an exception if there is an error opening or writing
   /// to the resource.
