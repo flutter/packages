@@ -1616,13 +1616,13 @@ void main() {
             itemCount: 1000,
             onReorderItem: (_, _) {},
             // TODO(LouiseHsu): Remove once the minimum Flutter SDK includes the new
-            // default scroll cache extent (https://github.com/flutter/flutter/pull/195722).
-            scrollCacheExtent: const ScrollCacheExtent.viewport(0.8),
+            // default scroll cache extent (https://github.com/flutter/flutter/pull/193540).
+            scrollCacheExtent: const ScrollCacheExtent.viewport(1.0),
           ),
         ),
       );
 
-      // Should have only created the first 23 items.
+      // Should have only created the first 25 items.
       expect(itemsCreated, <int>{
         0,
         1,
@@ -1647,6 +1647,8 @@ void main() {
         20,
         21,
         22,
+        23,
+        24,
       });
     });
 
@@ -1832,11 +1834,9 @@ void main() {
                         return ReorderableListView(
                           onReorder: (int oldIndex, int newIndex) {
                             setState(() {
-                              if (newIndex > oldIndex) {
-                                newIndex -= 1;
-                              }
+                              final int targetIndex = newIndex > oldIndex ? newIndex - 1 : newIndex;
                               final String item = items.removeAt(oldIndex);
-                              items.insert(newIndex, item);
+                              items.insert(targetIndex, item);
                             });
                           },
                           children: <Widget>[
@@ -2120,11 +2120,9 @@ void main() {
     void handleReorder(int fromIndex, int toIndex) {
       onReorderCallCount += 1;
 
-      if (fromIndex < toIndex) {
-        toIndex -= 1;
-      }
+      final int targetIndex = fromIndex < toIndex ? toIndex - 1 : toIndex;
 
-      children.insert(toIndex, children.removeAt(fromIndex));
+      children.insert(targetIndex, children.removeAt(fromIndex));
     }
 
     await tester.pumpWidget(
@@ -2258,11 +2256,9 @@ void main() {
     void handleReorder(int fromIndex, int toIndex) {
       onReorderCallCount += 1;
 
-      if (fromIndex < toIndex) {
-        toIndex -= 1;
-      }
+      final int targetIndex = fromIndex < toIndex ? toIndex - 1 : toIndex;
 
-      items.insert(toIndex, items.removeAt(fromIndex));
+      items.insert(targetIndex, items.removeAt(fromIndex));
     }
 
     await tester.pumpWidget(
