@@ -22,6 +22,7 @@ internal class HttpVideoAsset(
     private val userAgent: String?,
     private val cacheKey: String? = null
 ) : VideoAsset(assetUrl) {
+  @OptIn(UnstableApi::class)
   override val mediaItem: MediaItem
     get() {
       val builder = MediaItem.Builder().setUri(assetUrl)

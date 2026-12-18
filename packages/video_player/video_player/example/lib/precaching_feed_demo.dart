@@ -83,6 +83,110 @@ class _PrecachingFeedDemoState extends State<PrecachingFeedDemo> {
       ),
       cacheKey: 'feed_video_bipbop_adv',
     ),
+    _FeedVideoItem(
+      title: 'Big Buck Bunny 360p (MP4)',
+      subtitle: 'Progressive H.264 MP4 · 1 MB',
+      uri: Uri.parse(
+        'https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4',
+      ),
+      cacheKey: 'feed_video_bbb_360p',
+    ),
+    _FeedVideoItem(
+      title: 'Big Buck Bunny 720p (MP4)',
+      subtitle: 'Progressive H.264 MP4 · 2 MB',
+      uri: Uri.parse(
+        'https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_2MB.mp4',
+      ),
+      cacheKey: 'feed_video_bbb_720p',
+    ),
+    _FeedVideoItem(
+      title: 'Big Buck Bunny 1080p (MP4)',
+      subtitle: 'Progressive H.264 MP4 · 5 MB',
+      uri: Uri.parse(
+        'https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/1080/Big_Buck_Bunny_1080_10s_5MB.mp4',
+      ),
+      cacheKey: 'feed_video_bbb_1080p',
+    ),
+    _FeedVideoItem(
+      title: 'Jellyfish 360p (MP4)',
+      subtitle: 'Progressive H.264 MP4 · 1 MB',
+      uri: Uri.parse(
+        'https://test-videos.co.uk/vids/jellyfish/mp4/h264/360/Jellyfish_360_10s_1MB.mp4',
+      ),
+      cacheKey: 'feed_video_jellyfish_360p',
+    ),
+    _FeedVideoItem(
+      title: 'Jellyfish 720p (MP4)',
+      subtitle: 'Progressive H.264 MP4 · 2 MB',
+      uri: Uri.parse(
+        'https://test-videos.co.uk/vids/jellyfish/mp4/h264/720/Jellyfish_720_10s_2MB.mp4',
+      ),
+      cacheKey: 'feed_video_jellyfish_720p',
+    ),
+    _FeedVideoItem(
+      title: 'Jellyfish 1080p (MP4)',
+      subtitle: 'Progressive H.264 MP4 · 5 MB',
+      uri: Uri.parse(
+        'https://test-videos.co.uk/vids/jellyfish/mp4/h264/1080/Jellyfish_1080_10s_5MB.mp4',
+      ),
+      cacheKey: 'feed_video_jellyfish_1080p',
+    ),
+    _FeedVideoItem(
+      title: 'Sintel 360p (MP4)',
+      subtitle: 'Progressive H.264 MP4 · 1 MB',
+      uri: Uri.parse('https://test-videos.co.uk/vids/sintel/mp4/h264/360/Sintel_360_10s_1MB.mp4'),
+      cacheKey: 'feed_video_sintel_360p',
+    ),
+    _FeedVideoItem(
+      title: 'Sintel 720p (MP4)',
+      subtitle: 'Progressive H.264 MP4 · 2 MB',
+      uri: Uri.parse('https://test-videos.co.uk/vids/sintel/mp4/h264/720/Sintel_720_10s_2MB.mp4'),
+      cacheKey: 'feed_video_sintel_720p',
+    ),
+    _FeedVideoItem(
+      title: 'Sintel 1080p (MP4)',
+      subtitle: 'Progressive H.264 MP4 · 5 MB',
+      uri: Uri.parse('https://test-videos.co.uk/vids/sintel/mp4/h264/1080/Sintel_1080_10s_5MB.mp4'),
+      cacheKey: 'feed_video_sintel_1080p',
+    ),
+    _FeedVideoItem(
+      title: 'Sintel Trailer (MP4)',
+      subtitle: 'Blender Foundation · W3C MP4',
+      uri: Uri.parse('https://media.w3.org/2010/05/sintel/trailer.mp4'),
+      cacheKey: 'feed_video_sintel_trailer',
+    ),
+    _FeedVideoItem(
+      title: 'Big Buck Bunny Trailer (MP4)',
+      subtitle: 'Blender Foundation · W3C MP4',
+      uri: Uri.parse('https://media.w3.org/2010/05/bunny/trailer.mp4'),
+      cacheKey: 'feed_video_bbb_trailer',
+    ),
+    _FeedVideoItem(
+      title: 'Big Buck Bunny Clip (MP4)',
+      subtitle: 'Blender Foundation · W3C MP4',
+      uri: Uri.parse('https://media.w3.org/2010/05/bunny/movie.mp4'),
+      cacheKey: 'feed_video_bbb_clip',
+    ),
+    _FeedVideoItem(
+      title: 'W3C Sample Movie (MP4)',
+      subtitle: 'W3C open test MP4',
+      uri: Uri.parse('https://media.w3.org/2010/05/video/movie_300.mp4'),
+      cacheKey: 'feed_video_w3c_movie_300',
+    ),
+    _FeedVideoItem(
+      title: 'Big Buck Bunny (HLS)',
+      subtitle: 'Mux adaptive HLS test stream',
+      uri: Uri.parse('https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8'),
+      cacheKey: 'feed_video_mux_bbb_hls',
+    ),
+    _FeedVideoItem(
+      title: 'Tears of Steel (HLS)',
+      subtitle: 'Blender Foundation · Adaptive HLS',
+      uri: Uri.parse(
+        'https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8',
+      ),
+      cacheKey: 'feed_video_tears_of_steel_hls',
+    ),
   ];
 
   static const int _lookAheadCount = 2;
