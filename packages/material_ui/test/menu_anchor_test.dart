@@ -2327,8 +2327,8 @@ void main() {
         siblingFocusNode.requestFocus();
         await tester.pump();
 
-        // A menu item closes the submenus of its menu when it loses focus,
-        // which previously closed the submenu right after it opened.
+        // The SubmenuButton takes focus after its submenu opens. The sibling
+        // losing focus used to close the submenu right after it opened.
         await tester.tap(find.text('Submenu'));
         await tester.pump();
         await tester.pump();
@@ -2338,30 +2338,142 @@ void main() {
       },
     );
 
-    testWidgets('hoverOpenDelay does not delay opening a SubmenuButton when it is pressed', (
+    testWidgets(
+      'Opening a SubmenuButton with its MenuController keeps the submenu open when a sibling MenuItemButton has focus',
+      (WidgetTester tester) async {
+        final siblingFocusNode = FocusNode(debugLabel: 'Sibling');
+        addTearDown(siblingFocusNode.dispose);
+        final submenuController = MenuController();
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Material(
+              child: MenuAnchor(
+                controller: controller,
+                menuChildren: <Widget>[
+                  MenuItemButton(
+                    focusNode: siblingFocusNode,
+                    onPressed: () {},
+                    child: const Text('Sibling'),
+                  ),
+                  SubmenuButton(
+                    controller: submenuController,
+                    menuChildren: <Widget>[
+                      MenuItemButton(onPressed: () {}, child: const Text('Item 0')),
+                    ],
+                    child: const Text('Submenu'),
+                  ),
+                ],
+                child: const Text('Anchor'),
+              ),
+            ),
+          ),
+        );
+
+        controller.open();
+        await tester.pump();
+
+        siblingFocusNode.requestFocus();
+        await tester.pump();
+
+        submenuController.open();
+        await tester.pump();
+        await tester.pump();
+
+        expect(siblingFocusNode.hasFocus, isFalse);
+        expect(find.text('Item 0'), findsOneWidget);
+      },
+    );
+
+    testWidgets('Hovering from a submenu item to a sibling MenuItemButton closes the submenu', (
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Material(
-            child: SubmenuButton(
-              hoverOpenDelay: const Duration(milliseconds: 500),
-              menuChildren: <Widget>[MenuItemButton(onPressed: () {}, child: const Text('Item 0'))],
-              child: const Text('Submenu'),
+            child: MenuAnchor(
+              controller: controller,
+              menuChildren: <Widget>[
+                SubmenuButton(
+                  menuChildren: <Widget>[
+                    MenuItemButton(onPressed: () {}, child: const Text('Item 0')),
+                  ],
+                  child: const Text('Submenu'),
+                ),
+                MenuItemButton(onPressed: () {}, child: const Text('Sibling')),
+              ],
+              child: const Text('Anchor'),
             ),
           ),
         ),
       );
 
-      await tester.tap(find.text('Submenu'));
+      controller.open();
+      await tester.pump();
+
+      final TestGesture gesture = await hoverOver(tester, find.text('Submenu'));
       await tester.pump();
 
       expect(find.text('Item 0'), findsOneWidget);
 
-      await tester.pump(const Duration(milliseconds: 600));
+      // Move into the submenu, then directly to the sibling in the parent menu
+      // without passing over the SubmenuButton.
+      await gesture.moveTo(tester.getCenter(find.text('Item 0')));
+      await tester.pump();
 
       expect(find.text('Item 0'), findsOneWidget);
+
+      await gesture.moveTo(tester.getCenter(find.text('Sibling')));
+      await tester.pump();
+
+      expect(find.text('Item 0'), findsNothing);
     });
+
+    testWidgets(
+      'A pending hoverOpenDelay timer does not reopen a SubmenuButton that was opened and closed by presses',
+      (WidgetTester tester) async {
+        var openCount = 0;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Material(
+              child: SubmenuButton(
+                hoverOpenDelay: const Duration(milliseconds: 500),
+                onOpen: () => openCount++,
+                menuChildren: <Widget>[
+                  MenuItemButton(onPressed: () {}, child: const Text('Item 0')),
+                ],
+                child: const Text('Submenu'),
+              ),
+            ),
+          ),
+        );
+
+        // Hovering starts the hoverOpenDelay timer.
+        await hoverOver(tester, find.text('Submenu'));
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(find.text('Item 0'), findsNothing);
+
+        // Open and close the submenu by pressing the button before the timer
+        // would fire.
+        await tester.tap(find.text('Submenu'));
+        await tester.pump();
+
+        expect(find.text('Item 0'), findsOneWidget);
+
+        await tester.tap(find.text('Submenu'));
+        await tester.pump();
+
+        expect(find.text('Item 0'), findsNothing);
+
+        // The timer was cancelled when the submenu opened, so it doesn't reopen
+        // the submenu.
+        await tester.pump(const Duration(milliseconds: 600));
+
+        expect(find.text('Item 0'), findsNothing);
+        expect(openCount, 1);
+      },
+    );
 
     testWidgets('scrolling does not trigger hover traversal', (WidgetTester tester) async {
       // Regression test for https://github.com/flutter/flutter/issues/150911.
