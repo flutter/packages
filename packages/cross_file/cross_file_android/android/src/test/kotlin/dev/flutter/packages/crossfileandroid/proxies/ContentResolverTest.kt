@@ -58,8 +58,8 @@ class ContentResolverTest {
     val uri = Uri("myString")
     val mode = "w"
     val value = mock<OutputStream>()
-    whenever(instance.openOutputStreamWithMode(uri, mode)).thenReturn(value)
+    whenever(instance.openOutputStream(uri, mode)).thenReturn(value)
 
-    assertEquals(value, api.openOutputStream(instance, uri.toString(), mode))
+    assertEquals(value, api.openOutputStreamWithMode(instance, uri.toString(), mode))
   }
 }
