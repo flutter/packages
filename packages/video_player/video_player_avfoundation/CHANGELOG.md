@@ -1,3 +1,7 @@
+## 2.12.7
+
+* Fixes overexposed/blown-out HDR video playback in platform view mode on iOS for videos with rotation metadata by attaching the BT.709 `AVPlayerItemVideoOutput` only for texture-based players.
+
 ## 2.12.6
 
 * Fixes a deprecation warning when building with a macOS 14 or later deployment target.
