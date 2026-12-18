@@ -255,7 +255,7 @@ class RepoInfoValidator {
     if (isBatchRelease && (package.parsePubspec().version?.isPreRelease ?? false)) {
       errors.add(
         'Batch release packages must not have a pre-release version.\n'
-        'See https://github.com/flutter/flutter/blob/master/docs/ecosystem/release/README.md#batch-release',
+        'See https://github.com/flutter/packages/blob/main/docs/release/README.md#batch-release',
       );
     }
 
@@ -273,7 +273,7 @@ class RepoInfoValidator {
       if (!batchWorkflowFile.existsSync()) {
         errors.add(
           'Missing batch workflow file: .github/workflows/${packageName}_batch.yml\n'
-          'See https://github.com/flutter/flutter/blob/master/docs/ecosystem/release/README.md#batch-release',
+          'See https://github.com/flutter/packages/blob/main/docs/release/README.md#batch-release',
         );
       } else {
         // Validate content.
@@ -314,7 +314,7 @@ class RepoInfoValidator {
             'Must contain a step using peter-evans/repository-dispatch with:\n'
             '  event-type: batch-release-pr\n'
             '  client-payload: \'{"package": "$packageName"}\'\n'
-            'See https://github.com/flutter/flutter/blob/master/docs/ecosystem/release/README.md#batch-release',
+            'See https://github.com/flutter/packages/blob/main/docs/release/README.md#batch-release',
           );
         }
       }
@@ -338,7 +338,7 @@ class RepoInfoValidator {
       if (isBatchRelease) {
         errors.add(
           'Missing global workflow file: .github/workflows/$workflowName\n'
-          'See https://github.com/flutter/flutter/blob/master/docs/ecosystem/release/README.md#batch-release',
+          'See https://github.com/flutter/packages/blob/main/docs/release/README.md#batch-release',
         );
       }
       return errors;
@@ -370,7 +370,7 @@ class RepoInfoValidator {
     if (isBatchRelease && !hasTrigger) {
       errors.add(
         'Missing trigger for release-$packageName-* in .github/workflows/$workflowName\n'
-        'See https://github.com/flutter/flutter/blob/master/docs/ecosystem/release/README.md#batch-release',
+        'See https://github.com/flutter/packages/blob/main/docs/release/README.md#batch-release',
       );
     } else if (!isBatchRelease && hasTrigger) {
       errors.add(
@@ -412,7 +412,7 @@ class RepoInfoValidator {
       printError(
         '${_indentation}Missing release branch pattern release-$packageName-\\d+\\.\\d+\\.\\d+(?:-[\\w.]+)?(?:\\+[\\w.]+)? '
         'in enabled_branches in .ci.yaml\n'
-        '${_indentation}See https://github.com/flutter/flutter/blob/master/docs/ecosystem/release/README.md#batch-release',
+        '${_indentation}See https://github.com/flutter/packages/blob/main/docs/release/README.md#batch-release',
       );
       errors.add('Unexpected branch handling in .ci.yaml');
     } else if (!isBatchRelease && hasBranchPattern) {

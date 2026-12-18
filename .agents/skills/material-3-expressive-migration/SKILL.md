@@ -8,7 +8,7 @@ description: Use when migrating packages/material_ui components to Material 3 Ex
 Use this skill for Material 3 Expressive component migration work in `packages/material_ui`.
 
 Before planning or implementing a component migration, read the canonical checklist:
-https://github.com/flutter/flutter/blob/master/docs/ecosystem/material_ui/Material-3-Expressive-component-migration-checklist.md
+https://github.com/flutter/packages/blob/main/docs/material_ui/Material-3-Expressive-component-migration-checklist.md
 
 Keep these migration invariants in mind:
 

@@ -265,7 +265,7 @@ Exception _createWin32Exception(int errorCode) {
     // TODO(stuartmorgan): Consider getting the system error message via
     // FormatMessage if it turns out to be necessary for debugging issues.
     // Plugin-client-level usability isn't a major consideration since per
-    // https://github.com/flutter/flutter/blob/master/docs/ecosystem/contributing/README.md#platform-exception-handling
+    // https://github.com/flutter/packages/blob/main/docs/contributing/README.md#platform-exception-handling
     // any case that comes up in practice should be handled and returned
     // via a plugin-specific exception, not this fallback.
     message: 'Error code 0x${errorCode.toRadixString(16)}',
