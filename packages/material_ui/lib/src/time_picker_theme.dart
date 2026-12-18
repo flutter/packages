@@ -337,6 +337,7 @@ class TimePickerThemeData with Diagnosticable {
     ShapeBorder? hourMinuteShape,
     Color? hourMinuteTextColor,
     TextStyle? hourMinuteTextStyle,
+    // TODO(bleroux): Clean this up once `InputDecorationTheme` is fully normalized.
     Object? inputDecorationTheme,
     EdgeInsetsGeometry? padding,
     ShapeBorder? shape,
