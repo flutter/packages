@@ -200,6 +200,7 @@ class _AdExampleWidgetState extends State<AdExampleWidget> with WidgetsBindingOb
     _contentProgressTimer?.cancel();
     _contentVideoController.dispose();
     _adsManager?.destroy();
+    _adsLoader.release();
     // #enddocregion dispose
     WidgetsBinding.instance.removeObserver(this);
     // #docregion dispose

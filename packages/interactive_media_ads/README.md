@@ -315,7 +315,7 @@ Future<void> _pauseContent() {
 
 ### 7. Dispose Resources
 
-Dispose the content player and destroy the [AdsManager][6].
+Dispose the content player, destroy the [AdsManager][6] and release the [AdsLoader][4].
 
 <?code-excerpt "example/lib/readme_example.dart (dispose)"?>
 ```dart
@@ -325,6 +325,7 @@ void dispose() {
   _contentProgressTimer?.cancel();
   _contentVideoController.dispose();
   _adsManager?.destroy();
+  _adsLoader.release();
   // ···
 }
 

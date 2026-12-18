@@ -1,3 +1,7 @@
+## 0.3.1
+
+* Adds `AdsLoader.release` to free the resources used by an `AdsLoader`.
+
 ## 0.3.0+18
 
 * Fixes unit test compilation when the Android build uses AGP's built-in Kotlin support.
