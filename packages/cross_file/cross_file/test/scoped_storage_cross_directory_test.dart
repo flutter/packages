@@ -185,7 +185,6 @@ void main() {
       await expectLater(directory.createFile('../myFile.txt'), throwsArgumentError);
       await expectLater(directory.createFile('./myFile.txt'), throwsArgumentError);
       await expectLater(directory.createFile('/myFile.txt'), throwsArgumentError);
-      await expectLater(directory.createFile('/myFile.txt'), throwsArgumentError);
       await expectLater(directory.createFile(r'..\myFile.txt'), throwsArgumentError);
       await expectLater(directory.createFile(r'.\myFile.txt'), throwsArgumentError);
       await expectLater(directory.createFile('a/myFile.txt'), throwsArgumentError);

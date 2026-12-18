@@ -44,12 +44,12 @@ class ContentResolverTest {
 
     val instance = mock<ContentResolver>()
     val uri = Uri("myString")
-    val mode = "w"
     val value = mock<OutputStream>()
     whenever(instance.openOutputStream(uri)).thenReturn(value)
 
     assertEquals(value, api.openOutputStream(instance, uri.toString()))
   }
+
   @Test
   fun openOutputStreamWithMode() {
     val api = TestProxyApiRegistrar().getPigeonApiContentResolver()

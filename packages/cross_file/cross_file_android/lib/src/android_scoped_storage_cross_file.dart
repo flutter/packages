@@ -242,11 +242,14 @@ class _AndroidStreamConsumer implements StreamConsumer<List<int>> {
       final android.OutputStream outputStream = await outputStreamFuture;
       try {
         await outputStream.flush();
-      } finally {
+      } catch (_) {
         try {
           await outputStream.close();
         } catch (_) {}
+        rethrow;
       }
+
+      await outputStream.close();
     }
   }
 }
