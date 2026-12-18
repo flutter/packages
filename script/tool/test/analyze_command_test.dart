@@ -1938,6 +1938,65 @@ packages/package_a/lib/foo.dart
         expect(output, isNot(containsAllInOrder(<Matcher>[contains('Running for package_a')])));
         expect(output, containsAllInOrder(<Matcher>[contains('SKIPPING ALL PACKAGES')]));
       });
+
+      test('never skips for repo tooling changes', () async {
+        final RepositoryPackage plugin = createFakePlugin(
+          'plugin',
+          packagesDir,
+          platformSupport: <String, PlatformDetails>{
+            platformIOS: const PlatformDetails(PlatformSupport.inline),
+          },
+        );
+
+        final Directory pluginExampleDirectory = getExampleDir(plugin);
+
+        gitProcessRunner.mockProcessesForExecutable['git-diff'] = <FakeProcessInfo>[
+          FakeProcessInfo(
+            MockProcess(
+              stdout: '''
+script/tool/lib/src/foo.dart
+''',
+            ),
+          ),
+        ];
+
+        final List<String> output = await runCapturingPrint(runner, <String>[
+          'analyze',
+          '--no-dart',
+          '--ios',
+        ]);
+
+        expect(
+          output,
+          containsAllInOrder(<Matcher>[contains('plugin/example (iOS) passed analysis.')]),
+        );
+
+        expect(
+          processRunner.recordedCalls,
+          orderedEquals(<ProcessCall>[
+            ProcessCall('flutter', const <String>[
+              'build',
+              'ios',
+              '--debug',
+              '--config-only',
+            ], pluginExampleDirectory.path),
+            ProcessCall('xcrun', const <String>[
+              'xcodebuild',
+              'clean',
+              'analyze',
+              '-workspace',
+              'ios/Runner.xcworkspace',
+              '-scheme',
+              'Runner',
+              '-configuration',
+              'Debug',
+              '-destination',
+              'generic/platform=iOS Simulator',
+              'GCC_TREAT_WARNINGS_AS_ERRORS=YES',
+            ], pluginExampleDirectory.path),
+          ]),
+        );
+      });
     });
   });
 }

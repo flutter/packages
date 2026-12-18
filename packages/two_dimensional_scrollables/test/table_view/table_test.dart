@@ -4,11 +4,11 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:leak_tracker_flutter_testing/leak_tracker_flutter_testing.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart';
 
 const TableSpan span = TableSpan(extent: FixedTableSpanExtent(100));
@@ -222,8 +222,8 @@ void main() {
         int pinnedRowCount = 0,
       }) {
         return TableView.builder(
-          // Pin cacheExtent so assertions do not depend on the framework default.
-          cacheExtent: 250.0,
+          // Pin scrollCacheExtent so assertions do not depend on the framework default.
+          scrollCacheExtent: const ScrollCacheExtent.pixels(250.0),
           verticalDetails: ScrollableDetails.vertical(controller: verticalController),
           horizontalDetails: ScrollableDetails.horizontal(controller: horizontalController),
           columnCount: columnCount,
@@ -2475,8 +2475,8 @@ void main() {
       // Check with gradually accrued paddings
       // Column-wise
       var tableView = TableView.builder(
-        // Pin cacheExtent so assertions do not depend on the framework default.
-        cacheExtent: 250.0,
+        // Pin scrollCacheExtent so assertions do not depend on the framework default.
+        scrollCacheExtent: const ScrollCacheExtent.pixels(250.0),
         rowCount: 50,
         columnCount: 50,
         columnBuilder: (_) => const TableSpan(extent: FixedTableSpanExtent(200)),
@@ -2504,8 +2504,8 @@ void main() {
       expect(find.text('Row: 0 Column: 6'), findsNothing);
 
       tableView = TableView.builder(
-        // Pin cacheExtent so assertions do not depend on the framework default.
-        cacheExtent: 250.0,
+        // Pin scrollCacheExtent so assertions do not depend on the framework default.
+        scrollCacheExtent: const ScrollCacheExtent.pixels(250.0),
         rowCount: 50,
         columnCount: 50,
         columnBuilder: (_) => const TableSpan(
@@ -2537,8 +2537,8 @@ void main() {
 
       // Row-wise
       tableView = TableView.builder(
-        // Pin cacheExtent so assertions do not depend on the framework default.
-        cacheExtent: 250.0,
+        // Pin scrollCacheExtent so assertions do not depend on the framework default.
+        scrollCacheExtent: const ScrollCacheExtent.pixels(250.0),
         rowCount: 50,
         columnCount: 50,
         rowBuilder: (_) => const TableSpan(extent: FixedTableSpanExtent(200)),
@@ -2565,8 +2565,8 @@ void main() {
       expect(find.text('Row: 5 Column: 0'), findsNothing);
 
       tableView = TableView.builder(
-        // Pin cacheExtent so assertions do not depend on the framework default.
-        cacheExtent: 250.0,
+        // Pin scrollCacheExtent so assertions do not depend on the framework default.
+        scrollCacheExtent: const ScrollCacheExtent.pixels(250.0),
         rowCount: 50,
         columnCount: 50,
         rowBuilder: (_) => const TableSpan(
@@ -2608,8 +2608,8 @@ void main() {
         horizontalController.dispose();
       });
       final Widget tableView = TableView.builder(
-        // Pin cacheExtent so assertions do not depend on the framework default.
-        cacheExtent: 250.0,
+        // Pin scrollCacheExtent so assertions do not depend on the framework default.
+        scrollCacheExtent: const ScrollCacheExtent.pixels(250.0),
         rowCount: 50,
         columnCount: 50,
         columnBuilder: (_) => span,
@@ -2689,8 +2689,8 @@ void main() {
         horizontalController.dispose();
       });
       Widget tableView = TableView.builder(
-        // Pin cacheExtent so assertions do not depend on the framework default.
-        cacheExtent: 250.0,
+        // Pin scrollCacheExtent so assertions do not depend on the framework default.
+        scrollCacheExtent: const ScrollCacheExtent.pixels(250.0),
         rowCount: 50,
         pinnedRowCount: 1,
         columnCount: 50,
@@ -2767,8 +2767,8 @@ void main() {
       verticalController.jumpTo(0.0);
       horizontalController.jumpTo(0.0);
       tableView = TableView.builder(
-        // Pin cacheExtent so assertions do not depend on the framework default.
-        cacheExtent: 250.0,
+        // Pin scrollCacheExtent so assertions do not depend on the framework default.
+        scrollCacheExtent: const ScrollCacheExtent.pixels(250.0),
         rowCount: 50,
         pinnedColumnCount: 1,
         columnCount: 50,
@@ -2845,8 +2845,8 @@ void main() {
       verticalController.jumpTo(0.0);
       horizontalController.jumpTo(0.0);
       tableView = TableView.builder(
-        // Pin cacheExtent so assertions do not depend on the framework default.
-        cacheExtent: 250.0,
+        // Pin scrollCacheExtent so assertions do not depend on the framework default.
+        scrollCacheExtent: const ScrollCacheExtent.pixels(250.0),
         rowCount: 50,
         pinnedColumnCount: 1,
         pinnedRowCount: 1,
@@ -2929,8 +2929,8 @@ void main() {
         horizontalController.dispose();
       });
       final Widget tableView = TableView.builder(
-        // Pin cacheExtent so assertions do not depend on the framework default.
-        cacheExtent: 250.0,
+        // Pin scrollCacheExtent so assertions do not depend on the framework default.
+        scrollCacheExtent: const ScrollCacheExtent.pixels(250.0),
         rowCount: 50,
         columnCount: 50,
         columnBuilder: (_) => span,
@@ -3789,7 +3789,7 @@ void main() {
               width: 400,
               height: 400,
               child: TableView.builder(
-                cacheExtent: 0.0,
+                scrollCacheExtent: const ScrollCacheExtent.pixels(0.0),
                 horizontalDetails: ScrollableDetails.horizontal(controller: horizontalController),
                 pinnedColumnCount: 1,
                 columnCount: 10,
@@ -3850,7 +3850,7 @@ void main() {
             width: 400,
             height: 400,
             child: TableView.builder(
-              cacheExtent: 0.0,
+              scrollCacheExtent: const ScrollCacheExtent.pixels(0.0),
               verticalDetails: ScrollableDetails.vertical(controller: verticalController),
               pinnedRowCount: 1,
               columnCount: 10,
@@ -3991,7 +3991,7 @@ void main() {
       int trailingPinnedRowCount = 0,
     }) {
       return TableView.builder(
-        cacheExtent: 0.0,
+        scrollCacheExtent: const ScrollCacheExtent.pixels(0.0),
         columnCount: columnCount,
         rowCount: rowCount,
         pinnedColumnCount: pinnedColumnCount,
@@ -4331,7 +4331,7 @@ void main() {
             height: 400,
             width: 400,
             child: TableView.builder(
-              cacheExtent: 0.0,
+              scrollCacheExtent: const ScrollCacheExtent.pixels(0.0),
               columnCount: 10,
               rowCount: 10,
               trailingPinnedRowCount: 2,
@@ -4398,7 +4398,7 @@ void main() {
               height: 400,
               width: 400,
               child: TableView.builder(
-                cacheExtent: 0.0,
+                scrollCacheExtent: const ScrollCacheExtent.pixels(0.0),
                 columnCount: 10,
                 rowCount: 1,
                 trailingPinnedColumnCount: 1,
@@ -4431,8 +4431,7 @@ void main() {
       expect(
         lastTapped?.column,
         9,
-        reason:
-            'Trailing pinned column 9 must receive the tap; column 8 (scrolled underneath) must not.',
+        reason: 'Trailing pinned column 9 must receive the tap; column 8 (scrolled underneath) must not.',
       );
     });
 
@@ -4450,7 +4449,7 @@ void main() {
               height: 400,
               width: 400,
               child: TableView.builder(
-                cacheExtent: 0.0,
+                scrollCacheExtent: const ScrollCacheExtent.pixels(0.0),
                 columnCount: 1,
                 rowCount: 10,
                 trailingPinnedRowCount: 1,
@@ -4503,7 +4502,7 @@ void main() {
               height: 400,
               width: 400,
               child: TableView.builder(
-                cacheExtent: 0.0,
+                scrollCacheExtent: const ScrollCacheExtent.pixels(0.0),
                 columnCount: 10,
                 rowCount: 10,
                 trailingPinnedColumnCount: 1,
@@ -4540,8 +4539,7 @@ void main() {
       expect(
         lastTapped,
         const TableVicinity(column: 9, row: 9),
-        reason:
-            'Trailing pinned corner cell (row 9, col 9) must receive the tap; the regular cell (row 8, col 8) scrolled underneath must not.',
+        reason: 'Trailing pinned corner cell (row 9, col 9) must receive the tap; the regular cell (row 8, col 8) scrolled underneath must not.',
       );
     });
 
@@ -4559,7 +4557,7 @@ void main() {
               height: 100,
               width: 400,
               child: TableView.builder(
-                cacheExtent: 0.0,
+                scrollCacheExtent: const ScrollCacheExtent.pixels(0.0),
                 columnCount: 10,
                 rowCount: 1,
                 // col 0  → always at x = 0..100
@@ -4628,7 +4626,7 @@ void main() {
                 height: 400,
                 width: 400,
                 child: TableView.builder(
-                  cacheExtent: 0.0,
+                  scrollCacheExtent: const ScrollCacheExtent.pixels(0.0),
                   columnCount: 3,
                   rowCount: 1,
                   pinnedColumnCount: 1,
@@ -4657,8 +4655,7 @@ void main() {
         expect(
           lastTapped,
           TableVicinity.zero,
-          reason:
-              'Tapping at x=100 (inside aligned pinned column 0) should register a tap on column 0.',
+          reason: 'Tapping at x=100 (inside aligned pinned column 0) should register a tap on column 0.',
         );
       },
     );
@@ -4702,8 +4699,7 @@ void main() {
         expect(
           lastTapped?.row,
           0,
-          reason:
-              'Leading pinned row 0 shifted to y = 150..250 by the alignment offset must receive a tap at y = 200.',
+          reason: 'Leading pinned row 0 shifted to y = 150..250 by the alignment offset must receive a tap at y = 200.',
         );
 
         // Row 1 (non-pinned) is at y = 250..350.
@@ -4841,8 +4837,7 @@ void main() {
       expect(
         lastTapped?.column,
         0,
-        reason:
-            'Leading pinned col 0 is at x = 350..450 in a reversed + aligned table; a tap at x = 400 must reach it.',
+        reason: 'Leading pinned col 0 is at x = 350..450 in a reversed + aligned table; a tap at x = 400 must reach it.',
       );
     });
 
@@ -4860,7 +4855,7 @@ void main() {
               height: 400,
               width: 400,
               child: TableView.builder(
-                cacheExtent: 0.0,
+                scrollCacheExtent: const ScrollCacheExtent.pixels(0.0),
                 columnCount: 1,
                 rowCount: 10,
                 trailingPinnedRowCount: 1,
@@ -4916,7 +4911,7 @@ void main() {
               height: 400,
               width: 400,
               child: TableView.builder(
-                cacheExtent: 0.0,
+                scrollCacheExtent: const ScrollCacheExtent.pixels(0.0),
                 columnCount: 10,
                 rowCount: 10,
                 trailingPinnedColumnCount: 1,
@@ -4959,8 +4954,7 @@ void main() {
       expect(
         lastTapped,
         const TableVicinity(column: 9, row: 9),
-        reason:
-            'Trailing pinned corner cell (row 9, col 9) must receive the tap; the regular cell (row 8, col 8) scrolled underneath must not.',
+        reason: 'Trailing pinned corner cell (row 9, col 9) must receive the tap; the regular cell (row 8, col 8) scrolled underneath must not.',
       );
     });
 
@@ -5005,8 +4999,7 @@ void main() {
         expect(
           lastTapped?.row,
           0,
-          reason:
-              'Leading pinned row 0 is at y = 350..450 in a reversed + aligned table; a tap at y = 400 must reach it.',
+          reason: 'Leading pinned row 0 is at y = 350..450 in a reversed + aligned table; a tap at y = 400 must reach it.',
         );
       },
     );
@@ -5054,8 +5047,7 @@ void main() {
         expect(
           lastTapped?.column,
           0,
-          reason:
-              'Leading pinned col 0 is at x = 300..400 in an RTL table aligned to centerStart; a tap at x = 350 must reach it.',
+          reason: 'Leading pinned col 0 is at x = 300..400 in an RTL table aligned to centerStart; a tap at x = 350 must reach it.',
         );
       },
     );
