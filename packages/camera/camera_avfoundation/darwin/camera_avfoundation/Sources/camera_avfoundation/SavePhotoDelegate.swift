@@ -11,7 +11,7 @@ import Foundation
 /// If success, `path` will be present and `error` will be nil. Otherwise, `path` will be nil and
 /// `error` will be present.
 /// path - the path for successfully saved photo file.
-/// error - photo capture error or IO error.
+/// error - photo capture error, missing photo data error, or IO error.
 typealias SavePhotoDelegateCompletionHandler = (String?, Error?) -> Void
 
 /// Delegate object that handles photo capture results.
@@ -64,8 +64,15 @@ class SavePhotoDelegate: NSObject, AVCapturePhotoCaptureDelegate {
       guard let strongSelf = self else { return }
 
       do {
-        let data = photoDataProvider()
-        try data?.writeToPath(strongSelf.path, options: .atomic)
+        guard let data = photoDataProvider() else {
+          throw NSError(
+            domain: NSCocoaErrorDomain,
+            code: URLError.resourceUnavailable.rawValue,
+            userInfo: [
+              NSLocalizedDescriptionKey: "Captured photo has no file data representation."
+            ])
+        }
+        try data.writeToPath(strongSelf.path, options: .atomic)
         strongSelf.completionHandler(strongSelf.path, nil)
       } catch {
         strongSelf.completionHandler(nil, error)

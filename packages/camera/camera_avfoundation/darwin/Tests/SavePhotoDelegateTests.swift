@@ -46,6 +46,21 @@ final class SavePhotoDelegateTests: XCTestCase {
     waitForExpectations(timeout: 30, handler: nil)
   }
 
+  func testHandlePhotoCaptureResult_mustCompleteWithErrorIfPhotoDataIsNil() {
+    let completionExpectation = expectation(
+      description: "Must complete with error if photo data is nil.")
+    let ioQueue = DispatchQueue(label: "test")
+    let delegate = SavePhotoDelegate(path: "test", ioQueue: ioQueue) { path, error in
+      XCTAssertNotNil(error)
+      XCTAssertNil(path)
+      completionExpectation.fulfill()
+    }
+
+    delegate.handlePhotoCaptureResult(error: nil) { nil }
+
+    waitForExpectations(timeout: 30, handler: nil)
+  }
+
   func testHandlePhotoCaptureResult_mustCompleteWithFilePathIfSuccessToWrite() {
     let completionExpectation = expectation(
       description: "Must complete with file path if succeeds to write file.")
