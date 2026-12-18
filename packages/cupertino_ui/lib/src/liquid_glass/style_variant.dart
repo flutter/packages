@@ -14,9 +14,6 @@ import 'package:flutter/widgets.dart';
 /// This type is implemented as a `final class` rather than an `enum` so that
 /// adding new annual iOS style variants in minor releases does not break
 /// exhaustive `switch` statements in downstream code.
-// TODO(dkwingsmt): Export from cupertino_ui.dart and remove @internal once the
-// Liquid Glass API is ready for public release.
-@internal
 @immutable
 final class StyleVariant {
   const StyleVariant._(this._name);
@@ -51,9 +48,6 @@ final class StyleVariant {
 /// See also:
 ///
 ///  * [StyleVariant], the available Cupertino design style variants.
-// TODO(dkwingsmt): Export from cupertino_ui.dart and remove @internal once the
-// Liquid Glass API is ready for public release.
-@internal
 class StyleVariantScope extends InheritedTheme {
   /// Creates a [StyleVariantScope] that provides [variant] to its descendants.
   const StyleVariantScope({super.key, required this.variant, required super.child});
