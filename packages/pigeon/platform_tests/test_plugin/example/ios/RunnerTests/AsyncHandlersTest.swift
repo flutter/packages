@@ -496,7 +496,7 @@ struct AsyncHandlersTest {
   }
 
   @Test
-  func ffiHostStreamUnregisterCancelsActiveAsyncAndCallbackStreams() async throws {
+  nonisolated func ffiHostStreamUnregisterCancelsActiveAsyncAndCallbackStreams() async throws {
     let api = MockNativeInteropStreamHostApi()
     let registrar = MockFfiStreamPluginRegistrar()
     let instanceName = "test-ffi-unregister-cancels"
@@ -540,7 +540,8 @@ struct AsyncHandlersTest {
   }
 
   @Test
-  func ffiHostStreamOnUnregisteredSetupPopulatesUnregisteredInstanceError() async throws {
+  nonisolated func ffiHostStreamOnUnregisteredSetupPopulatesUnregisteredInstanceError() async throws
+  {
     let api = MockNativeInteropStreamHostApi()
     let registrar = MockFfiStreamPluginRegistrar()
     let instanceName = "test-ffi-unregistered-error"
@@ -563,7 +564,7 @@ struct AsyncHandlersTest {
   }
 
   @Test
-  func ffiCallbackSinkErrorIsIdempotent() async throws {
+  nonisolated func ffiCallbackSinkErrorIsIdempotent() async throws {
     let api = MockNativeInteropStreamHostApi()
     let registrar = MockFfiStreamPluginRegistrar()
     let instanceName = "test-ffi-sink-error-idempotency"
@@ -603,7 +604,7 @@ struct AsyncHandlersTest {
   }
 
   @Test
-  func ffiCallbackSinkEndOfStreamIsIdempotent() async throws {
+  nonisolated func ffiCallbackSinkEndOfStreamIsIdempotent() async throws {
     let api = MockNativeInteropStreamHostApi()
     let registrar = MockFfiStreamPluginRegistrar()
     let instanceName = "test-ffi-sink-done-idempotency"
@@ -642,7 +643,7 @@ struct AsyncHandlersTest {
   }
 
   @Test
-  func ffiCancelHandleIsIdempotent() async throws {
+  nonisolated func ffiCancelHandleIsIdempotent() async throws {
     let api = MockNativeInteropStreamHostApi()
     let registrar = MockFfiStreamPluginRegistrar()
     let instanceName = "test-ffi-cancel-handle-idempotency"
@@ -674,7 +675,7 @@ struct AsyncHandlersTest {
   }
 
   @Test
-  func ffiCallbackSinkCancelBeforeAttachInvokesCancelImmediately() async throws {
+  nonisolated func ffiCallbackSinkCancelBeforeAttachInvokesCancelImmediately() async throws {
     let api = MockNativeInteropStreamHostApi()
     let registrar = MockFfiStreamPluginRegistrar()
     let instanceName = "test-ffi-cancel-before-attach"
@@ -703,7 +704,7 @@ struct AsyncHandlersTest {
   }
 
   @Test
-  func ffiAsyncStreamCancelledDuringStartThrowsUnregisteredInstance() async throws {
+  nonisolated func ffiAsyncStreamCancelledDuringStartThrowsUnregisteredInstance() async throws {
     let api = MockNativeInteropStreamHostApi()
     let registrar = MockFfiStreamPluginRegistrar()
     let instanceName = "test-ffi-async-cancel-during-start"
@@ -736,7 +737,7 @@ struct AsyncHandlersTest {
   }
 
   @Test
-  func ffiAsyncStreamHostThrownCancellationErrorReportsError() async throws {
+  nonisolated func ffiAsyncStreamHostThrownCancellationErrorReportsError() async throws {
     let api = MockNativeInteropStreamHostApi()
     api.streamErrorFactory = { _ in
       AsyncThrowingStream { continuation in
