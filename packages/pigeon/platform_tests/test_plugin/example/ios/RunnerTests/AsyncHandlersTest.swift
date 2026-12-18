@@ -764,17 +764,15 @@ struct AsyncHandlersTest {
         customError: false,
         pigeonOnData: { _ in },
         pigeonOnError: { _, message, _ in
-          lock.lock()
-          reportedMessage = message
-          lock.unlock()
+          lock.withLock {
+            reportedMessage = message
+          }
           errorSignal.signal()
         },
         pigeonOnDone: {},
         wrappedError: error))
     await errorSignal.wait()
-    lock.lock()
-    let finalMessage = reportedMessage
-    lock.unlock()
+    let finalMessage = lock.withLock { reportedMessage }
     #expect(finalMessage == "CancellationError")
     handle.cancel()
   }
@@ -857,21 +855,18 @@ private final class StreamRecordingBinaryMessenger: NSObject, FlutterBinaryMesse
   private var waiters: [(Int, CheckedContinuation<Void, Never>)] = []
 
   var sentFrames: [(String, [Any?])] {
-    lock.lock()
-    defer { lock.unlock() }
-    return _sentFrames
+    lock.withLock { _sentFrames }
   }
 
   func waitForFrames(count: Int) async {
     await withCheckedContinuation { continuation in
-      var ready = false
-      lock.lock()
-      if _sentFrames.count >= count {
-        ready = true
-      } else {
+      let ready = lock.withLock { () -> Bool in
+        if _sentFrames.count >= count {
+          return true
+        }
         waiters.append((count, continuation))
+        return false
       }
-      lock.unlock()
       if ready {
         continuation.resume()
       }
