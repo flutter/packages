@@ -8,14 +8,37 @@ import 'package:flutter/widgets.dart';
 /// Defines the Cupertino design style variant used by Cupertino components.
 ///
 /// Applications must declare a [StyleVariant] at their root by wrapping the
-/// widget tree in a [StyleVariantScope].
-enum StyleVariant {
+/// widget tree in a [StyleVariantScope] above `CupertinoApp`, `MaterialApp`,
+/// or `WidgetsApp` (or inside its `builder`).
+///
+/// This type is implemented as a `final class` rather than an `enum` so that
+/// adding new annual iOS style variants in minor releases does not break
+/// exhaustive `switch` statements in downstream code.
+// TODO(dkwingsmt): Export from cupertino_ui.dart and remove @internal once the
+// Liquid Glass API is ready for public release.
+@internal
+@immutable
+final class StyleVariant {
+  const StyleVariant._(this._name);
+
+  final String _name;
+
   /// The Cupertino style variant corresponding to iOS 27.
-  cupertino27,
+  ///
+  /// Liquid Glass support is under active development; visual details may
+  /// change before the public release.
+  static const StyleVariant cupertino27 = StyleVariant._('cupertino27');
+
+  @override
+  String toString() => 'StyleVariant.$_name';
 }
 
 /// Establishes a subtree in which [StyleVariantScope.of] resolves to the given
 /// [StyleVariant].
+///
+/// Place [StyleVariantScope] above `CupertinoApp`, `MaterialApp`, or
+/// `WidgetsApp` (or inside its `builder`) so that all routes, dialogs, and
+/// popups can resolve the ambient variant.
 ///
 /// Cupertino components that support style variants require an enclosing
 /// [StyleVariantScope]. Querying the active variant with [StyleVariantScope.of]
@@ -28,6 +51,9 @@ enum StyleVariant {
 /// See also:
 ///
 ///  * [StyleVariant], the available Cupertino design style variants.
+// TODO(dkwingsmt): Export from cupertino_ui.dart and remove @internal once the
+// Liquid Glass API is ready for public release.
+@internal
 class StyleVariantScope extends InheritedTheme {
   /// Creates a [StyleVariantScope] that provides [variant] to its descendants.
   const StyleVariantScope({super.key, required this.variant, required super.child});
@@ -65,8 +91,9 @@ class StyleVariantScope extends InheritedTheme {
         'No StyleVariantScope ancestor could be found starting from the context '
         'that was passed to StyleVariantScope.of(). This can happen because '
         'your app did not declare a StyleVariant at the root.\n'
-        'To fix this, wrap your widget tree in a StyleVariantScope (for example, '
-        'StyleVariantScope(variant: StyleVariant.cupertino27, child: ...)).',
+        'To fix this, wrap your app in a StyleVariantScope above CupertinoApp, '
+        'MaterialApp, or WidgetsApp (for example, '
+        'StyleVariantScope(variant: ${StyleVariant.cupertino27}, child: ...)).',
       ),
     ]);
   }
@@ -97,54 +124,6 @@ class StyleVariantScope extends InheritedTheme {
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
-    properties.add(EnumProperty<StyleVariant>('variant', variant));
-  }
-}
-
-/// An internal [InheritedTheme] channel used by component themes to propagate a
-/// component-specific [StyleVariant] independently of their style properties.
-///
-/// Component themes should extend [StatelessWidget], insert a
-/// `ComponentStyleVariantScope<MyComponentTheme>` only when their `variant` is
-/// non-null, and resolve the active variant via
-/// `ComponentStyleVariantScope.of<MyComponentTheme>(context)`.
-///
-/// Because each type argument [T] produces a distinct `runtimeType`, each
-/// component family maintains its own lookup and [InheritedTheme.captureAll]
-/// slot without colliding with style-only themes or other components.
-@internal
-class ComponentStyleVariantScope<T extends Widget> extends InheritedTheme {
-  /// Creates a [ComponentStyleVariantScope] for component theme [T].
-  const ComponentStyleVariantScope({super.key, required this.variant, required super.child});
-
-  /// The [StyleVariant] override for component theme [T] in this subtree.
-  final StyleVariant variant;
-
-  /// Returns the closest [StyleVariant] for component theme [T], falling back
-  /// to [StyleVariantScope.of] when no component-specific override is present.
-  static StyleVariant of<T extends Widget>(BuildContext context) {
-    return maybeOf<T>(context) ?? StyleVariantScope.of(context);
-  }
-
-  /// Returns the closest [StyleVariant] for component theme [T], or null if no
-  /// enclosing [ComponentStyleVariantScope] for [T] exists.
-  static StyleVariant? maybeOf<T extends Widget>(BuildContext context) {
-    final ComponentStyleVariantScope<T>? scope = context
-        .dependOnInheritedWidgetOfExactType<ComponentStyleVariantScope<T>>();
-    return scope?.variant;
-  }
-
-  @override
-  Widget wrap(BuildContext context, Widget child) {
-    return ComponentStyleVariantScope<T>(variant: variant, child: child);
-  }
-
-  @override
-  bool updateShouldNotify(ComponentStyleVariantScope<T> oldWidget) => variant != oldWidget.variant;
-
-  @override
-  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
-    super.debugFillProperties(properties);
-    properties.add(EnumProperty<StyleVariant>('variant', variant));
+    properties.add(DiagnosticsProperty<StyleVariant>('variant', variant));
   }
 }
