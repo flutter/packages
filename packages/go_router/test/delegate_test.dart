@@ -343,6 +343,47 @@ void main() {
       ], tester);
       expect(await goRouter.routerDelegate.popRoute(), isFalse);
     });
+
+    testWidgets('popRoute does not throw when a shell navigator is not mounted', (
+      WidgetTester tester,
+    ) async {
+      final shellNavigatorKey = GlobalKey<NavigatorState>();
+      final GoRouter goRouter = await createRouter(<RouteBase>[
+        ShellRoute(
+          navigatorKey: shellNavigatorKey,
+          // Does not build `child`, so the shell navigator is never mounted.
+          builder: (_, _, Widget child) => const Text('Shell'),
+          routes: <RouteBase>[GoRoute(path: '/', builder: (_, _) => const Text('Home'))],
+        ),
+      ], tester);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Shell'), findsOneWidget);
+      expect(shellNavigatorKey.currentState, isNull);
+      expect(await goRouter.routerDelegate.popRoute(), isFalse);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('pop throws GoError when a shell navigator is not mounted', (
+      WidgetTester tester,
+    ) async {
+      final shellNavigatorKey = GlobalKey<NavigatorState>();
+      final GoRouter goRouter = await createRouter(<RouteBase>[
+        ShellRoute(
+          navigatorKey: shellNavigatorKey,
+          builder: (_, _, Widget child) => const Text('Shell'),
+          routes: <RouteBase>[GoRoute(path: '/', builder: (_, _) => const Text('Home'))],
+        ),
+      ], tester);
+      await tester.pumpAndSettle();
+
+      expect(
+        goRouter.pop,
+        throwsA(
+          isA<GoError>().having((GoError e) => e.message, 'message', 'There is nothing to pop'),
+        ),
+      );
+    });
   });
 
   group('push', () {
