@@ -69,3 +69,22 @@ SKPriceLocaleWrapper _$SKPriceLocaleWrapperFromJson(Map json) => SKPriceLocaleWr
   currencyCode: json['currencyCode'] as String? ?? '',
   countryCode: json['countryCode'] as String? ?? '',
 );
+
+const _$SKSubscriptionPeriodUnitEnumMap = {
+  SKSubscriptionPeriodUnit.day: 0,
+  SKSubscriptionPeriodUnit.week: 1,
+  SKSubscriptionPeriodUnit.month: 2,
+  SKSubscriptionPeriodUnit.year: 3,
+};
+
+const _$SKProductDiscountPaymentModeEnumMap = {
+  SKProductDiscountPaymentMode.payAsYouGo: 0,
+  SKProductDiscountPaymentMode.payUpFront: 1,
+  SKProductDiscountPaymentMode.freeTrail: 2,
+  SKProductDiscountPaymentMode.unspecified: -1,
+};
+
+const _$SKProductDiscountTypeEnumMap = {
+  SKProductDiscountType.introductory: 0,
+  SKProductDiscountType.subscription: 1,
+};

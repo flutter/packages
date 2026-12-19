@@ -9,7 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_purchase_platform_interface/in_app_purchase_platform_interface.dart';
 import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
 import 'package:in_app_purchase_storekit/src/in_app_purchase_apis.dart';
-import 'package:in_app_purchase_storekit/src/store_kit_wrappers/enum_converters.dart';
+import 'package:in_app_purchase_storekit/src/store_kit_wrappers/sk_payment_transaction_wrappers.dart'
+    show SKTransactionStatusConverter;
 import 'package:in_app_purchase_storekit/store_kit_wrappers.dart';
 
 import 'fakes/fake_storekit_platform.dart';

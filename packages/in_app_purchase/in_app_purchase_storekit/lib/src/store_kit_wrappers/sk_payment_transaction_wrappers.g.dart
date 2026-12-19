@@ -33,3 +33,12 @@ Map<String, dynamic> _$SKPaymentTransactionWrapperToJson(SKPaymentTransactionWra
       'transactionIdentifier': instance.transactionIdentifier,
       'error': instance.error,
     };
+
+const _$SKPaymentTransactionStateWrapperEnumMap = {
+  SKPaymentTransactionStateWrapper.purchasing: 0,
+  SKPaymentTransactionStateWrapper.purchased: 1,
+  SKPaymentTransactionStateWrapper.failed: 2,
+  SKPaymentTransactionStateWrapper.restored: 3,
+  SKPaymentTransactionStateWrapper.deferred: 4,
+  SKPaymentTransactionStateWrapper.unspecified: -1,
+};
