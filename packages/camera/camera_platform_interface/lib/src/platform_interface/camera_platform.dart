@@ -293,6 +293,7 @@ abstract class CameraPlatform extends PlatformInterface {
       VideoStabilizationMode.level1 => VideoStabilizationMode.off,
       VideoStabilizationMode.level2 => VideoStabilizationMode.level1,
       VideoStabilizationMode.level3 => VideoStabilizationMode.level2,
+      _ => null,
     };
   }
 
