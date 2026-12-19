@@ -1,3 +1,7 @@
+## 1.3.10
+
+* Allows `xml` through 7.2.0.
+
 ## 1.3.9
 
 * Falls back to `flutter` on `PATH` or `FLUTTER_ROOT` when resolving the Flutter
