@@ -1,3 +1,10 @@
+## 1.2.0
+
+* Adds implementation for `PlatformXFile.openWrite`, `PlatformXFile.writeAsString`,
+  `PlatformXFile.delete`, `PlatformXDirectory.createFile`, `PlatformXDirectory.createDirectory`,
+  `PlatformXDirectory.delete`, `PlatformScopedStorageXFile.canWrite`, and
+  `PlatformScopedStorageXDirectory.canWrite`.
+
 ## 1.1.0
 
 * Adds support to disable revoking access to the URL when the entity is garbage collected. See

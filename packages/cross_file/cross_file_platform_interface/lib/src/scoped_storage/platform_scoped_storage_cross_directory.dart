@@ -103,4 +103,10 @@ abstract base class PlatformScopedStorageXDirectory extends PlatformXDirectory {
   /// Whether the files in this directory represented by this reference can be
   /// viewed.
   Future<bool> canRead();
+
+  /// Whether the entities in this directory represented by this reference can
+  /// be modified or written to.
+  Future<bool> canWrite() async {
+    throw UnsupportedError('`canWrite` is not implemented on the current platform.');
+  }
 }
