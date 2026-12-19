@@ -9,7 +9,11 @@ import 'package:pigeon/pigeon.dart';
 @ConfigurePigeon(
   PigeonOptions(
     dartOptions: DartOptions(),
-    kotlinOptions: KotlinOptions(useJni: true, appDirectory: 'platform_tests/test_plugin/example/'),
+    kotlinOptions: KotlinOptions(
+      useJni: true,
+      includeJavaCompatibility: true,
+      appDirectory: 'platform_tests/test_plugin/example/',
+    ),
     swiftOptions: SwiftOptions(
       useFfi: true,
       ffiModuleName: 'test_plugin',
