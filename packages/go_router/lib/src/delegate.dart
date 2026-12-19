@@ -122,7 +122,13 @@ class GoRouterDelegate extends RouterDelegate<RouteMatchList> with ChangeNotifie
 
     RouteMatchBase walker = currentConfiguration.matches.last;
     while (walker is ShellRouteMatch) {
-      final NavigatorState potentialCandidate = walker.navigatorKey.currentState!;
+      final NavigatorState? potentialCandidate = walker.navigatorKey.currentState;
+      if (potentialCandidate == null) {
+        // The shell navigator is not mounted yet, or no longer, for example
+        // while the widget tree rebuilds after a redirect. Its routes can't be
+        // popped, so stop here like canPop does.
+        break;
+      }
 
       final ModalRoute<dynamic>? modalRoute = ModalRoute.of(potentialCandidate.context);
       if (modalRoute == null || !modalRoute.isCurrent) {
