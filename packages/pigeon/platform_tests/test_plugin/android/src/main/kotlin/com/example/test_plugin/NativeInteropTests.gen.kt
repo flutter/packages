@@ -9978,6 +9978,7 @@ class NativeInteropStreamHostApiRegistrar private constructor(private val engine
    * that engine when it is known.
    */
   @Keep
+  @JvmOverloads
   fun register(
       api: NativeInteropStreamHostApi,
       binding: FlutterPlugin.FlutterPluginBinding,
@@ -9995,6 +9996,7 @@ class NativeInteropStreamHostApiRegistrar private constructor(private val engine
    * that engine when it is known.
    */
   @Keep
+  @JvmOverloads
   fun register(
       api: NativeInteropStreamHostApi,
       engine: FlutterEngine,
@@ -10012,6 +10014,7 @@ class NativeInteropStreamHostApiRegistrar private constructor(private val engine
    * registered, or is only registered for several other engines.
    */
   @Keep
+  @JvmOverloads
   fun unregister(
       api: NativeInteropStreamHostApi,
       binding: FlutterPlugin.FlutterPluginBinding,
@@ -10029,6 +10032,7 @@ class NativeInteropStreamHostApiRegistrar private constructor(private val engine
    * registered, or is only registered for several other engines.
    */
   @Keep
+  @JvmOverloads
   fun unregister(
       api: NativeInteropStreamHostApi,
       engine: FlutterEngine,

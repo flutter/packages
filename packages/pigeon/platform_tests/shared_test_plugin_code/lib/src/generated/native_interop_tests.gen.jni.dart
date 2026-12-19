@@ -23468,6 +23468,166 @@ extension NativeInteropStreamHostApiRegistrar$$Methods on NativeInteropStreamHos
     final _$$selfRef = reference;
     _resetCancelledStreamCount(_$$selfRef.pointer, _id_resetCancelledStreamCount.pointer).check();
   }
+
+  static final _id_register$2 = NativeInteropStreamHostApiRegistrar._class.instanceMethodId(
+    r'register',
+    r'(Lcom/example/test_plugin/NativeInteropStreamHostApi;Lio/flutter/embedding/engine/plugins/FlutterPlugin$FlutterPluginBinding;)V',
+  );
+
+  static final _register$2 =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JThrowablePtr Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>, jni$_.Pointer<jni$_.Void>)>,
+              )
+            >
+          >('globalEnv_CallVoidMethod')
+          .asFunction<
+            jni$_.JThrowablePtr Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public final void register(com.example.test_plugin.NativeInteropStreamHostApi nativeInteropStreamHostApi, io.flutter.embedding.engine.plugins.FlutterPlugin$FlutterPluginBinding flutterPluginBinding)`
+  void register$2(
+    NativeInteropStreamHostApi nativeInteropStreamHostApi,
+    FlutterPlugin$$FlutterPluginBinding flutterPluginBinding,
+  ) {
+    final _$$selfRef = reference;
+    final _$nativeInteropStreamHostApi = nativeInteropStreamHostApi.reference;
+    final _$flutterPluginBinding = flutterPluginBinding.reference;
+    _register$2(
+      _$$selfRef.pointer,
+      _id_register$2.pointer,
+      _$nativeInteropStreamHostApi.pointer,
+      _$flutterPluginBinding.pointer,
+    ).check();
+  }
+
+  static final _id_register$3 = NativeInteropStreamHostApiRegistrar._class.instanceMethodId(
+    r'register',
+    r'(Lcom/example/test_plugin/NativeInteropStreamHostApi;Lio/flutter/embedding/engine/FlutterEngine;)V',
+  );
+
+  static final _register$3 =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JThrowablePtr Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>, jni$_.Pointer<jni$_.Void>)>,
+              )
+            >
+          >('globalEnv_CallVoidMethod')
+          .asFunction<
+            jni$_.JThrowablePtr Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public final void register(com.example.test_plugin.NativeInteropStreamHostApi nativeInteropStreamHostApi, io.flutter.embedding.engine.FlutterEngine flutterEngine)`
+  void register$3(
+    NativeInteropStreamHostApi nativeInteropStreamHostApi,
+    FlutterEngine flutterEngine,
+  ) {
+    final _$$selfRef = reference;
+    final _$nativeInteropStreamHostApi = nativeInteropStreamHostApi.reference;
+    final _$flutterEngine = flutterEngine.reference;
+    _register$3(
+      _$$selfRef.pointer,
+      _id_register$3.pointer,
+      _$nativeInteropStreamHostApi.pointer,
+      _$flutterEngine.pointer,
+    ).check();
+  }
+
+  static final _id_unregister$2 = NativeInteropStreamHostApiRegistrar._class.instanceMethodId(
+    r'unregister',
+    r'(Lcom/example/test_plugin/NativeInteropStreamHostApi;Lio/flutter/embedding/engine/plugins/FlutterPlugin$FlutterPluginBinding;)V',
+  );
+
+  static final _unregister$2 =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JThrowablePtr Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>, jni$_.Pointer<jni$_.Void>)>,
+              )
+            >
+          >('globalEnv_CallVoidMethod')
+          .asFunction<
+            jni$_.JThrowablePtr Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public final void unregister(com.example.test_plugin.NativeInteropStreamHostApi nativeInteropStreamHostApi, io.flutter.embedding.engine.plugins.FlutterPlugin$FlutterPluginBinding flutterPluginBinding)`
+  void unregister$2(
+    NativeInteropStreamHostApi nativeInteropStreamHostApi,
+    FlutterPlugin$$FlutterPluginBinding flutterPluginBinding,
+  ) {
+    final _$$selfRef = reference;
+    final _$nativeInteropStreamHostApi = nativeInteropStreamHostApi.reference;
+    final _$flutterPluginBinding = flutterPluginBinding.reference;
+    _unregister$2(
+      _$$selfRef.pointer,
+      _id_unregister$2.pointer,
+      _$nativeInteropStreamHostApi.pointer,
+      _$flutterPluginBinding.pointer,
+    ).check();
+  }
+
+  static final _id_unregister$3 = NativeInteropStreamHostApiRegistrar._class.instanceMethodId(
+    r'unregister',
+    r'(Lcom/example/test_plugin/NativeInteropStreamHostApi;Lio/flutter/embedding/engine/FlutterEngine;)V',
+  );
+
+  static final _unregister$3 =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JThrowablePtr Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>, jni$_.Pointer<jni$_.Void>)>,
+              )
+            >
+          >('globalEnv_CallVoidMethod')
+          .asFunction<
+            jni$_.JThrowablePtr Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public final void unregister(com.example.test_plugin.NativeInteropStreamHostApi nativeInteropStreamHostApi, io.flutter.embedding.engine.FlutterEngine flutterEngine)`
+  void unregister$3(
+    NativeInteropStreamHostApi nativeInteropStreamHostApi,
+    FlutterEngine flutterEngine,
+  ) {
+    final _$$selfRef = reference;
+    final _$nativeInteropStreamHostApi = nativeInteropStreamHostApi.reference;
+    final _$flutterEngine = flutterEngine.reference;
+    _unregister$3(
+      _$$selfRef.pointer,
+      _id_unregister$3.pointer,
+      _$nativeInteropStreamHostApi.pointer,
+      _$flutterEngine.pointer,
+    ).check();
+  }
 }
 
 final class $NativeInteropStreamHostApiRegistrar$Type$
