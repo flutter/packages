@@ -540,6 +540,48 @@ final class CameraSampleBufferTests: XCTestCase {
     waitForExpectations(timeout: 1.0, handler: nil)
   }
 
+  func testStartVideoRecordingReportsErrorWhenTorchLockFails() {
+    let mockDevice = MockCaptureDevice()
+    mockDevice.hasTorch = true
+    mockDevice.isTorchAvailable = true
+    let configuration = CameraTestUtils.createTestCameraConfiguration()
+    configuration.videoCaptureDeviceFactory = { _ in mockDevice }
+    configuration.mediaSettingsWrapper = FakeMediaSettingsAVWrapper(
+      inputMock: MockAssetWriterInput())
+    configuration.assetWriterFactory = { _, _ in MockAssetWriter() }
+    configuration.inputPixelBufferAdaptorFactory = { _, _ in
+      MockAssetWriterInputPixelBufferAdaptor()
+    }
+    let camera = CameraTestUtils.createTestCamera(configuration)
+
+    let flashExpectation = expectation(description: "Flash mode set")
+    camera.setFlashMode(.torch) { _ in flashExpectation.fulfill() }
+    wait(for: [flashExpectation], timeout: 1.0)
+
+    mockDevice.lockForConfigurationStub = {
+      throw NSError(
+        domain: "test", code: 123, userInfo: [NSLocalizedDescriptionKey: "Mock lock error"])
+    }
+    mockDevice.setTorchModeStub = { _ in
+      XCTFail("Torch mode must not be set without a configuration lock")
+    }
+
+    let expectation = expectation(description: "Completion handler called with error")
+    camera.startVideoRecording(
+      completion: { result in
+        switch result {
+        case .failure(let error as PigeonError):
+          XCTAssertEqual(error.code, "IOError")
+          XCTAssertFalse(camera.isRecording)
+        default:
+          XCTFail("Expected PigeonError")
+        }
+        expectation.fulfill()
+      }, messengerForStreaming: nil)
+
+    waitForExpectations(timeout: 1.0, handler: nil)
+  }
+
   func testSetDescriptionWhileRecording_reconnectsBothOutputsAndUpdatesMaxPhotoDimensions()
     throws
   {

@@ -68,8 +68,10 @@ protocol Camera: FlutterTexture, AVCaptureVideoDataOutputSampleBufferDelegate,
   func isZeroShutterLagSupported() -> Bool
   func setZeroShutterLagEnabled(_ enabled: Bool)
 
-  func setExposureMode(_ mode: PlatformExposureMode)
-  func setExposureOffset(_ offset: Double)
+  /// Throws if the capture device cannot be locked for configuration.
+  func setExposureMode(_ mode: PlatformExposureMode) throws
+  /// Throws if the capture device cannot be locked for configuration.
+  func setExposureOffset(_ offset: Double) throws
 
   /// Sets the exposure point, in a (0,1) coordinate system.
   ///
@@ -89,8 +91,10 @@ protocol Camera: FlutterTexture, AVCaptureVideoDataOutputSampleBufferDelegate,
   /// AVCaptureFocusModeAutoFocus. If AVCaptureFocusModeAutoFocus is not supported focus mode will not
   /// be set.
   ///
+  /// Throws if the capture device cannot be locked for configuration.
+  ///
   /// @param mode The focus mode that should be applied.
-  func setFocusMode(_ mode: PlatformFocusMode)
+  func setFocusMode(_ mode: PlatformFocusMode) throws
 
   /// Sets the focus point, in a (0,1) coordinate system.
   ///
