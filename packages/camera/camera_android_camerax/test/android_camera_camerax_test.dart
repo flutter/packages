@@ -1048,7 +1048,7 @@ void main() {
   );
 
   test(
-    'createCamera and initializeCamera binds Preview, ImageCapture, and ImageAnalysis use cases to ProcessCameraProvider instance',
+    'createCamera and initializeCamera binds Preview and ImageCapture, but not ImageAnalysis, use cases to ProcessCameraProvider instance',
     () async {
       final camera = AndroidCameraCameraX();
       const CameraLensDirection testLensDirection = CameraLensDirection.back;
@@ -1194,7 +1194,6 @@ void main() {
         mockProcessCameraProvider.bindToLifecycle(mockBackCameraSelector, <UseCase>[
           mockPreview,
           mockImageCapture,
-          mockImageAnalysis,
         ]),
       ).thenAnswer((_) async => mockCamera);
       when(mockCamera.getCameraInfo()).thenAnswer((_) async => mockCameraInfo);
@@ -1221,8 +1220,12 @@ void main() {
         camera.processCameraProvider!.bindToLifecycle(camera.cameraSelector!, <UseCase>[
           mockPreview,
           mockImageCapture,
-          mockImageAnalysis,
         ]),
+      );
+
+      // ImageAnalysis is only bound once image streaming is requested.
+      verifyNever(
+        mockProcessCameraProvider.bindToLifecycle(any, argThat(contains(mockImageAnalysis))),
       );
 
       // Verify the camera's CameraInfo instance got updated.
@@ -1959,7 +1962,6 @@ void main() {
       mockProcessCameraProvider.bindToLifecycle(mockBackCameraSelector, <UseCase>[
         mockPreview,
         mockImageCapture,
-        mockImageAnalysis,
       ]),
     ).thenAnswer((_) async => mockCamera);
     when(mockCamera.getCameraInfo()).thenAnswer((_) async => mockCameraInfo);
