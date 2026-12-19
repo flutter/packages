@@ -1,3 +1,7 @@
+## 31.1.1
+
+* Reads the fields that a data class's primary constructor declares, instead of generating the class with no fields.
+
 ## 31.1.0
 
 * Adds Native Interop (`useJni` / `useFfi`) support for `@HostApi` `Stream<T>` methods in Dart, Kotlin, and Swift (both `Flow<T>` / `AsyncThrowingStream<T, Error>` and `@asyncCallback` event sinks).

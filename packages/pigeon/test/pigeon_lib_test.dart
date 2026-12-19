@@ -472,6 +472,52 @@ abstract class Api {
     expect(results.errors[0].message, contains('Enum1'));
   });
 
+  test('data class fields declared by a primary constructor', () {
+    const code = '''
+class Primary({required final double latitude, required final double longitude});
+
+class Mixed(final int? first, {var List<String?> tags = const <String?>[], this.last = 2}) {
+  int last;
+}
+
+@HostApi()
+abstract class Api {
+  Primary echo(Mixed value);
+}
+''';
+    final ParseResults results = parseSource(code);
+    expect(results.errors, isEmpty);
+
+    final Class primary = results.root.classes.firstWhere((Class x) => x.name == 'Primary');
+    expect(primary.fields.map((NamedType f) => f.name), <String>['latitude', 'longitude']);
+    expect(primary.fields[0].type.baseName, 'double');
+    expect(primary.fields[0].type.isNullable, isFalse);
+
+    final Class mixed = results.root.classes.firstWhere((Class x) => x.name == 'Mixed');
+    expect(mixed.fields.map((NamedType f) => f.name), <String>['first', 'tags', 'last']);
+    expect(mixed.fields[0].type.baseName, 'int');
+    expect(mixed.fields[0].type.isNullable, isTrue);
+    expect(mixed.fields[1].type.baseName, 'List');
+    expect(mixed.fields[1].type.typeArguments.single.baseName, 'String');
+    expect(mixed.fields[1].defaultValue, 'const <String?>[]');
+    expect(mixed.fields[2].defaultValue, '2');
+  });
+
+  test('primary constructor field without a named type is an error', () {
+    const code = '''
+class Primary(final int Function() callback);
+
+@HostApi()
+abstract class Api {
+  void echo(Primary value);
+}
+''';
+    final ParseResults results = parseSource(code);
+    expect(results.errors, hasLength(1));
+    expect(results.errors[0].message, contains('Expected a named type'));
+    expect(results.errors[0].lineNumber, 1);
+  });
+
   test('enum with a mixin or interface is an error', () {
     const code = '''
 mixin Mixin1 {}
