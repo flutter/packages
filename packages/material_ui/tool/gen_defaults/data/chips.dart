@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-// Version: 38.2.83
+// Version: 42.2.5
 
 // dart format off
 import 'color_role.dart';
@@ -25,6 +25,9 @@ class TokenChips {
 
   /// md.comp.chips.container.elevation
   static const double containerElevation = 0.00;
+
+  /// md.comp.chips.container.height
+  static const double containerHeight = 32.00;
 
   /// md.comp.chips.disabled.avatar.opacity
   static const double disabledAvatarOpacity = 0.38;
@@ -52,6 +55,22 @@ class TokenChips {
   /// md.comp.chips.dragged.container.elevation
   static const double draggedContainerElevation = 8.00;
 
+  /// md.comp.chips.dragged.state-layer.opacity
+  static const double draggedStateLayerOpacity = 0.16;
+
+  /// md.comp.chips.filter.elevated.container.elevation
+  static const double filterElevatedContainerElevation = 1.00;
+
+  /// md.comp.chips.filter.elevated.hovered.container.elevation
+  static const double filterElevatedHoveredContainerElevation = 3.00;
+
+  /// md.comp.chips.filter.elevated.unselected.container.color
+  static const TokenColorRole filterElevatedUnselectedContainerColor =
+      TokenColorRole.surfaceContainerLow;
+
+  /// md.comp.chips.filter.elevated.unselected.outline.width
+  static const double filterElevatedUnselectedOutlineWidth = 0.00;
+
   /// md.comp.chips.filter.padding.leading
   static const double filterPaddingLeading = 16.00;
 
@@ -61,17 +80,23 @@ class TokenChips {
   /// md.comp.chips.focused.indicator.color
   static const TokenColorRole focusedIndicatorColor = TokenColorRole.secondary;
 
-  /// md.comp.chips.focused.indicator.outline.offset
-  static const double focusedIndicatorOutlineOffset = 2.00;
+  /// md.comp.chips.focused.indicator.offset
+  static const double focusedIndicatorOffset = 2.00;
 
   /// md.comp.chips.focused.indicator.thickness
   static const double focusedIndicatorThickness = 3.00;
 
+  /// md.comp.chips.focused.state-layer.opacity
+  static const double focusedStateLayerOpacity = 0.10;
+
   /// md.comp.chips.gap.horizontal
   static const double gapHorizontal = 4.00;
 
-  /// md.comp.chips.height
-  static const double height = 32.00;
+  /// md.comp.chips.hovered.container.elevation
+  static const double hoveredContainerElevation = 1.00;
+
+  /// md.comp.chips.hovered.state-layer.opacity
+  static const double hoveredStateLayerOpacity = 0.08;
 
   /// md.comp.chips.input.padding.leading
   static const double inputPaddingLeading = 12.00;
@@ -79,20 +104,30 @@ class TokenChips {
   /// md.comp.chips.input.padding.trailing
   static const double inputPaddingTrailing = 12.00;
 
-  /// md.comp.chips.label-text
-  static const TypescaleStruct labelText = TokenTypescale.labelLarge;
+  /// md.comp.chips.input.with-avatar.padding.leading
+  static const double inputWithAvatarPaddingLeading = 4.00;
+
+  /// md.comp.chips.input.with-avatar.unselected.container.shape
+  static const ShapeStruct inputWithAvatarUnselectedContainerShape =
+      ShapeStruct(
+        family: 'SHAPE_FAMILY_CIRCULAR',
+        topLeft: 0.00,
+        topRight: 0.00,
+        bottomLeft: 0.00,
+        bottomRight: 0.00,
+      );
+
+  /// md.comp.chips.label-text.type
+  static const TypescaleStruct labelTextType = TokenTypescale.labelLarge;
 
   /// md.comp.chips.leading-icon.size
   static const double leadingIconSize = 18.00;
 
-  /// md.comp.chips.padding.bottom
-  static const double paddingBottom = 6.00;
+  /// md.comp.chips.padding.vertical
+  static const double paddingVertical = 6.00;
 
-  /// md.comp.chips.padding.top
-  static const double paddingTop = 6.00;
-
-  /// md.comp.chips.pressed.shape
-  static const ShapeStruct pressedShape = ShapeStruct(
+  /// md.comp.chips.pressed.container.shape
+  static const ShapeStruct pressedContainerShape = ShapeStruct(
     family: 'SHAPE_FAMILY_ROUNDED_CORNERS',
     topLeft: 8.00,
     topRight: 8.00,
@@ -100,25 +135,28 @@ class TokenChips {
     bottomRight: 8.00,
   );
 
+  /// md.comp.chips.pressed.state-layer.opacity
+  static const double pressedStateLayerOpacity = 0.10;
+
   /// md.comp.chips.selected.container.color
   static const TokenColorRole selectedContainerColor =
       TokenColorRole.secondaryContainer;
+
+  /// md.comp.chips.selected.container.shape
+  static const ShapeStruct selectedContainerShape = ShapeStruct(
+    family: 'SHAPE_FAMILY_CIRCULAR',
+    topLeft: 0.00,
+    topRight: 0.00,
+    bottomLeft: 0.00,
+    bottomRight: 0.00,
+  );
 
   /// md.comp.chips.selected.disabled.container.color
   static const TokenColorRole selectedDisabledContainerColor =
       TokenColorRole.onSurface;
 
   /// md.comp.chips.selected.disabled.container.opacity
-  static const double selectedDisabledContainerOpacity = 0.12;
-
-  /// md.comp.chips.selected.dragged.state-layer.opacity
-  static const double selectedDraggedStateLayerOpacity = 0.16;
-
-  /// md.comp.chips.selected.focused.state-layer.opacity
-  static const double selectedFocusedStateLayerOpacity = 0.10;
-
-  /// md.comp.chips.selected.hovered.state-layer.opacity
-  static const double selectedHoveredStateLayerOpacity = 0.08;
+  static const double selectedDisabledContainerOpacity = 0.10;
 
   /// md.comp.chips.selected.label-text.color
   static const TokenColorRole selectedLabelTextColor =
@@ -130,18 +168,6 @@ class TokenChips {
 
   /// md.comp.chips.selected.outline.width
   static const double selectedOutlineWidth = 0.00;
-
-  /// md.comp.chips.selected.pressed.state-layer.opacity
-  static const double selectedPressedStateLayerOpacity = 0.10;
-
-  /// md.comp.chips.selected.shape
-  static const ShapeStruct selectedShape = ShapeStruct(
-    family: 'SHAPE_FAMILY_CIRCULAR',
-    topLeft: 0.00,
-    topRight: 0.00,
-    bottomLeft: 0.00,
-    bottomRight: 0.00,
-  );
 
   /// md.comp.chips.selected.state-layer.color
   static const TokenColorRole selectedStateLayerColor =
@@ -157,21 +183,21 @@ class TokenChips {
   /// md.comp.chips.trailing-icon.size
   static const double trailingIconSize = 18.00;
 
+  /// md.comp.chips.unselected.container.shape
+  static const ShapeStruct unselectedContainerShape = ShapeStruct(
+    family: 'SHAPE_FAMILY_ROUNDED_CORNERS',
+    topLeft: 12.00,
+    topRight: 12.00,
+    bottomLeft: 12.00,
+    bottomRight: 12.00,
+  );
+
   /// md.comp.chips.unselected.disabled.outline.color
   static const TokenColorRole unselectedDisabledOutlineColor =
       TokenColorRole.onSurface;
 
   /// md.comp.chips.unselected.disabled.outline.opacity
   static const double unselectedDisabledOutlineOpacity = 0.10;
-
-  /// md.comp.chips.unselected.dragged.state-layer.opacity
-  static const double unselectedDraggedStateLayerOpacity = 0.16;
-
-  /// md.comp.chips.unselected.focused.state-layer.opacity
-  static const double unselectedFocusedStateLayerOpacity = 0.10;
-
-  /// md.comp.chips.unselected.hovered.state-layer.opacity
-  static const double unselectedHoveredStateLayerOpacity = 0.08;
 
   /// md.comp.chips.unselected.label-text.color
   static const TokenColorRole unselectedLabelTextColor =
@@ -188,18 +214,6 @@ class TokenChips {
   /// md.comp.chips.unselected.outline.width
   static const double unselectedOutlineWidth = 1.00;
 
-  /// md.comp.chips.unselected.pressed.state-layer.opacity
-  static const double unselectedPressedStateLayerOpacity = 0.10;
-
-  /// md.comp.chips.unselected.shape
-  static const ShapeStruct unselectedShape = ShapeStruct(
-    family: 'SHAPE_FAMILY_ROUNDED_CORNERS',
-    topLeft: 12.00,
-    topRight: 12.00,
-    bottomLeft: 12.00,
-    bottomRight: 12.00,
-  );
-
   /// md.comp.chips.unselected.state-layer.color
   static const TokenColorRole unselectedStateLayerColor =
       TokenColorRole.onSurfaceVariant;
@@ -207,9 +221,6 @@ class TokenChips {
   /// md.comp.chips.unselected.trailing-icon.color
   static const TokenColorRole unselectedTrailingIconColor =
       TokenColorRole.onSurfaceVariant;
-
-  /// md.comp.chips.with-avatar.padding.leading
-  static const double withAvatarPaddingLeading = 4.00;
 
   /// md.comp.chips.with-leading-icon.padding.leading
   static const double withLeadingIconPaddingLeading = 8.00;
