@@ -1,5 +1,6 @@
-## NEXT
+## 0.5.6
 
+* Adds `PurchaseWrapper.quantity`, the number of items bought in a multi-quantity purchase.
 * Removes unnecessary Material imports.
 
 ## 0.5.5
