@@ -44,6 +44,26 @@ func getUIDeviceOrientation(
   }
 }
 
+/// Gets the UIDeviceOrientation that matches an interface orientation.
+/// orientation - the interface orientation.
+func getUIDeviceOrientation(
+  forInterfaceOrientation orientation: UIInterfaceOrientation
+) -> UIDeviceOrientation {
+  // Landscape is reversed: the interface turns the opposite way to the device.
+  switch orientation {
+  case .portrait:
+    return .portrait
+  case .portraitUpsideDown:
+    return .portraitUpsideDown
+  case .landscapeLeft:
+    return .landscapeRight
+  case .landscapeRight:
+    return .landscapeLeft
+  default:
+    return .unknown
+  }
+}
+
 /// Gets a Pigeon representation of UIDeviceOrientation.
 /// orientation - the UIDeviceOrientation.
 func getPigeonDeviceOrientation(
