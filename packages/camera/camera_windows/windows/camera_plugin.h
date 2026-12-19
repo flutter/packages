@@ -74,6 +74,8 @@ class CameraPlugin : public flutter::Plugin,
   void TakePicture(
       int64_t camera_id,
       std::function<void(ErrorOr<std::string> reply)> result) override;
+  std::optional<FlutterError> SetJpegImageQuality(int64_t camera_id,
+                                                  int64_t quality) override;
   std::optional<FlutterError> Dispose(int64_t camera_id) override;
 
  private:

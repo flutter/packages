@@ -1253,5 +1253,82 @@ TEST(CameraPlugin, PausePreviewHandlerErrorOnInvalidCameraId) {
   EXPECT_TRUE(result_called);
 }
 
+TEST(CameraPlugin, SetJpegImageQualityHandlerSuccess) {
+  int64_t mock_camera_id = 1234;
+
+  std::unique_ptr<MockCamera> camera =
+      std::make_unique<MockCamera>(MOCK_DEVICE_ID);
+  std::unique_ptr<MockCaptureController> capture_controller =
+      std::make_unique<MockCaptureController>();
+
+  EXPECT_CALL(*camera, HasCameraId(Eq(mock_camera_id)))
+      .Times(1)
+      .WillOnce([cam = camera.get()](int64_t camera_id) {
+        return cam->camera_id_ == camera_id;
+      });
+
+  EXPECT_CALL(*camera, GetCaptureController)
+      .Times(1)
+      .WillOnce(
+          [cam = camera.get()]() { return cam->capture_controller_.get(); });
+
+  EXPECT_CALL(*capture_controller, SetJpegImageQuality(Eq(80))).Times(1);
+
+  camera->camera_id_ = mock_camera_id;
+  camera->capture_controller_ = std::move(capture_controller);
+
+  MockCameraPlugin plugin(std::make_unique<MockTextureRegistrar>().get(),
+                          std::make_unique<MockBinaryMessenger>().get(),
+                          std::make_unique<MockCameraFactory>());
+  plugin.AddCamera(std::move(camera));
+
+  std::optional<FlutterError> error =
+      plugin.SetJpegImageQuality(mock_camera_id, 80);
+
+  EXPECT_FALSE(error.has_value());
+}
+
+TEST(CameraPlugin, SetJpegImageQualityHandlerErrorOnInvalidCameraId) {
+  int64_t mock_camera_id = 1234;
+  int64_t missing_camera_id = 5678;
+
+  std::unique_ptr<MockCamera> camera =
+      std::make_unique<MockCamera>(MOCK_DEVICE_ID);
+  std::unique_ptr<MockCaptureController> capture_controller =
+      std::make_unique<MockCaptureController>();
+
+  EXPECT_CALL(*camera, HasCameraId(Eq(missing_camera_id)))
+      .Times(1)
+      .WillOnce([cam = camera.get()](int64_t camera_id) {
+        return cam->camera_id_ == camera_id;
+      });
+  EXPECT_CALL(*camera, GetCaptureController).Times(0);
+  EXPECT_CALL(*capture_controller, SetJpegImageQuality).Times(0);
+
+  camera->camera_id_ = mock_camera_id;
+  camera->capture_controller_ = std::move(capture_controller);
+
+  MockCameraPlugin plugin(std::make_unique<MockTextureRegistrar>().get(),
+                          std::make_unique<MockBinaryMessenger>().get(),
+                          std::make_unique<MockCameraFactory>());
+  plugin.AddCamera(std::move(camera));
+
+  std::optional<FlutterError> error =
+      plugin.SetJpegImageQuality(missing_camera_id, 80);
+
+  EXPECT_TRUE(error.has_value());
+}
+
+TEST(CameraPlugin, SetJpegImageQualityHandlerErrorOnOutOfRangeQuality) {
+  int64_t mock_camera_id = 1234;
+
+  MockCameraPlugin plugin(std::make_unique<MockTextureRegistrar>().get(),
+                          std::make_unique<MockBinaryMessenger>().get(),
+                          std::make_unique<MockCameraFactory>());
+
+  EXPECT_TRUE(plugin.SetJpegImageQuality(mock_camera_id, 0).has_value());
+  EXPECT_TRUE(plugin.SetJpegImageQuality(mock_camera_id, 101).has_value());
+}
+
 }  // namespace test
 }  // namespace camera_windows
