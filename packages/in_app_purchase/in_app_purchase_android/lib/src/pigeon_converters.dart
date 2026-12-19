@@ -77,6 +77,9 @@ OneTimePurchaseOfferDetailsWrapper? oneTimePurchaseOfferDetailsWrapperFromPlatfo
     formattedPrice: details.formattedPrice,
     priceAmountMicros: details.priceAmountMicros,
     priceCurrencyCode: details.priceCurrencyCode,
+    offerId: details.offerId,
+    purchaseOptionId: details.purchaseOptionId,
+    offerToken: details.offerToken,
   );
 }
 
