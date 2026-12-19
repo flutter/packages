@@ -742,6 +742,7 @@ class InternalDartOptions extends InternalOptions {
     this.dartOut,
     this.testOut,
     this.fileSpecificClassNameComponent,
+    this.jniFileSpecificClassNameComponent,
     this.useJni = false,
     this.useFfi = false,
     this.ffiErrorClassName,
@@ -761,6 +762,7 @@ class InternalDartOptions extends InternalOptions {
     this.ffiErrorClassName,
     this.jniErrorClassName,
     this.fileSpecificClassNameComponent,
+    this.jniFileSpecificClassNameComponent,
     this.nativeInteropTransport = NativeInteropTransport.hybrid,
   }) : copyrightHeader = copyrightHeader ?? options.copyrightHeader,
        dartOut = (dartOut ?? options.sourceOutPath)!,
@@ -772,6 +774,9 @@ class InternalDartOptions extends InternalOptions {
 
   /// A String to augment class names to avoid cross file collisions.
   final String? fileSpecificClassNameComponent;
+
+  /// A String to augment JNI class names when Kotlin and Swift output names differ.
+  final String? jniFileSpecificClassNameComponent;
 
   /// Path to output generated Dart file.
   final String? dartOut;
@@ -2317,6 +2322,10 @@ $dartApiName? ${classMemberNamePrefix}getInstance_${api.name}({
 
       for (final Method method in api.methods) {
         final _JniMember jniMember = jniApiMembers[method]!;
+        if (method.isStream) {
+          _writeNativeInteropHostStreamMethod(generatorOptions, indent, method, jniMember);
+          continue;
+        }
         indent.writeln('@override');
         indent.writeScoped(
           '${method.isAsynchronous ? 'Future<' : ''}${addGenericTypes(method.returnType)}${method.isAsynchronous ? '>' : ''} ${method.name}(${_getMethodParameterSignature(method.parameters)}) ${method.isAsynchronous ? 'async ' : ''}{',
@@ -2445,21 +2454,222 @@ return ${generatorOptions.useJni ? 'await ' : ''}$completerVar.future;
     });
   }
 
-  /// Writes the body of the JNI branch of a host API [method] for the hybrid
-  /// transport.
-  void _writeJniHybridHostCall(Indent indent, Method method, _JniMember jniMember) {
+  /// Writes the native interop implementation of a streaming host API [method].
+  void _writeNativeInteropHostStreamMethod(
+    InternalDartOptions generatorOptions,
+    Indent indent,
+    Method method,
+    _JniMember jniMember,
+  ) {
+    final String returnTypeString = addGenericTypes(method.returnType);
+    final String eventCast = _castValue('event', method.returnType);
+    final String jniPrefix = generatorOptions.jniFileSpecificClassNameComponent ?? _classNamePrefix;
+    final NativeInteropStreamPayloadKind payloadKind = nativeInteropStreamPayloadKind(
+      method.returnType,
+    );
+    final bool isNullable = method.returnType.isNullable;
+    indent.writeln('@override');
+    indent.writeScoped(
+      'Stream<$returnTypeString> ${method.name}(${_getMethodParameterSignature(method.parameters)}) {',
+      '}',
+      () {
+        var isFirstBranch = true;
+        if (generatorOptions.useJni) {
+          final jniCallbackInterface =
+              '$_jniBridgePrefix.$jniPrefix${payloadKind.jniCallbackInterfaceSuffix}';
+          final String jniCallbackClass = payloadKind.dartCallbackClassName;
+          final String jniWireType = payloadKind.dartJniWireType;
+          final String jniDecodeExpr = switch (payloadKind) {
+            NativeInteropStreamPayloadKind.int64 ||
+            NativeInteropStreamPayloadKind.float64 ||
+            NativeInteropStreamPayloadKind.boolean => '($jniWireType value) => value',
+            NativeInteropStreamPayloadKind.string =>
+              '(JString? value) => value${isNullable ? '?' : '!'}.toDartString(releaseOriginal: true)',
+            NativeInteropStreamPayloadKind.bytes =>
+              '(JByteArray? value) => _jByteArrayToDart(value, release: true)${isNullable ? '' : '!'}',
+            NativeInteropStreamPayloadKind.encoded =>
+              '(JByteArray value) { final Object? event = _PigeonJniBuffers.decode(value); return $eventCast; }',
+          };
+          final String? jniReleaseDropped = switch (payloadKind) {
+            NativeInteropStreamPayloadKind.int64 ||
+            NativeInteropStreamPayloadKind.float64 ||
+            NativeInteropStreamPayloadKind.boolean => null,
+            NativeInteropStreamPayloadKind.string => '(JString? value) => value?.release()',
+            NativeInteropStreamPayloadKind.bytes => '(JByteArray? value) => value?.release()',
+            NativeInteropStreamPayloadKind.encoded => '(JByteArray value) => value.release()',
+          };
+          indent.writeScoped('if (_jniApi != null) {', '}', () {
+            indent.writeScoped(
+              'return _pigeonJniStream<$returnTypeString, $jniCallbackInterface, $jniWireType>(',
+              ');',
+              () {
+                indent.writeScoped('createCallback: (onData, onError, onDone) {', '},', () {
+                  indent.writeScoped('return $jniCallbackInterface.implement(', ');', () {
+                    indent.writeScoped('$jniCallbackClass(', '),', () {
+                      indent.writeln('onDataCallback: onData,');
+                      indent.writeln('onErrorCallback: onError,');
+                      indent.writeln('onDoneCallback: onDone,');
+                    });
+                  });
+                });
+                indent.writeScoped(
+                  'start: ($jniCallbackInterface ${varNamePrefix}callback) {',
+                  '},',
+                  () {
+                    if (generatorOptions.useJniHybrid) {
+                      final (:List<String> callArguments, :List<(String, bool)> temporaries) =
+                          _writeJniHybridHostArguments(indent, method.parameters);
+                      callArguments.add('${varNamePrefix}callback');
+                      final String call = jniMember.access('_jniApi', callArguments.join(', '));
+                      _writeWithJniTemporaries(indent, temporaries, () {
+                        indent.writeln('return $call;');
+                      });
+                    } else {
+                      final String baseArgs = _getJniMethodCallArguments(method.parameters);
+                      final allArgs = baseArgs.isEmpty
+                          ? '${varNamePrefix}callback'
+                          : '$baseArgs, ${varNamePrefix}callback';
+                      indent.writeln('return ${jniMember.access('_jniApi', allArgs)};');
+                    }
+                  },
+                );
+                indent.writeln('decodeEvent: $jniDecodeExpr,');
+                if (jniReleaseDropped != null) {
+                  indent.writeln('releaseDropped: $jniReleaseDropped,');
+                }
+              },
+            );
+          }, addTrailingNewline: false);
+          isFirstBranch = false;
+        }
+        if (generatorOptions.useFfi) {
+          final String ffiNativeFnType = switch (payloadKind) {
+            NativeInteropStreamPayloadKind.int64 => 'Void Function(Int64)',
+            NativeInteropStreamPayloadKind.float64 => 'Void Function(Double)',
+            NativeInteropStreamPayloadKind.boolean => 'Void Function(Bool)',
+            NativeInteropStreamPayloadKind.string => 'Void Function(NSString?)',
+            NativeInteropStreamPayloadKind.bytes ||
+            NativeInteropStreamPayloadKind.encoded => 'Void Function(NSData?)',
+          };
+          final String ffiWireType = switch (payloadKind) {
+            NativeInteropStreamPayloadKind.int64 => 'int',
+            NativeInteropStreamPayloadKind.float64 => 'double',
+            NativeInteropStreamPayloadKind.boolean => 'bool',
+            NativeInteropStreamPayloadKind.string => 'NSString?',
+            NativeInteropStreamPayloadKind.bytes ||
+            NativeInteropStreamPayloadKind.encoded => 'NSData?',
+          };
+          final String ffiBlockClass = switch (payloadKind) {
+            NativeInteropStreamPayloadKind.int64 => 'ObjCBlock_ffiVoid_Int64',
+            NativeInteropStreamPayloadKind.float64 => 'ObjCBlock_ffiVoid_ffiDouble',
+            NativeInteropStreamPayloadKind.boolean => 'ObjCBlock_ffiVoid_bool',
+            NativeInteropStreamPayloadKind.string => 'ObjCBlock_ffiVoid_NSString',
+            NativeInteropStreamPayloadKind.bytes ||
+            NativeInteropStreamPayloadKind.encoded => 'ObjCBlock_ffiVoid_NSData',
+          };
+          final String ffiDecodeExpr = switch (payloadKind) {
+            NativeInteropStreamPayloadKind.int64 ||
+            NativeInteropStreamPayloadKind.float64 ||
+            NativeInteropStreamPayloadKind.boolean => '($ffiWireType value) => value',
+            NativeInteropStreamPayloadKind.string =>
+              '(NSString? value) => value${isNullable ? '?' : '!'}.toDartString()',
+            NativeInteropStreamPayloadKind.bytes =>
+              '(NSData? value) => _PigeonFfiBuffers.toUint8List(value)${isNullable ? '' : '!'}',
+            NativeInteropStreamPayloadKind.encoded =>
+              '(NSData? value) { final Object? event = _PigeonFfiBuffers.decode(value); return $eventCast; }',
+          };
+          void writeFfiBody() {
+            const errorVar = '${varNamePrefix}error';
+            const onDataVar = '${varNamePrefix}onData';
+            const onErrorVar = '${varNamePrefix}onError';
+            const onDoneVar = '${varNamePrefix}onDone';
+            indent.writeScoped(
+              'return _pigeonFfiStream<$returnTypeString, $ffiNativeFnType, $ffiWireType>(',
+              ');',
+              () {
+                indent.writeln('createOnData: $_ffiBridgePrefix.$ffiBlockClass.listener,');
+                indent.writeScoped(
+                  'start: ($onDataVar, $onErrorVar, $onDoneVar, $errorVar) {',
+                  '},',
+                  () {
+                    final List<(String, String)> arguments;
+                    if (generatorOptions.useFfiHybrid) {
+                      arguments = _writeFfiHybridHostArguments(indent, method.parameters);
+                    } else {
+                      arguments = <(String, String)>[];
+                      for (final Parameter parameter in method.parameters) {
+                        final _FfiType ffiType = _FfiType.fromTypeDeclaration(parameter.type);
+                        final paramExpr =
+                            '${parameter.name}${(parameter.type.isEnum && !parameter.type.isNullable) ? '.index' : ''}';
+                        arguments.add((
+                          parameter.name,
+                          ffiType.getToFfiCall(parameter.type, paramExpr, ffiType),
+                        ));
+                      }
+                    }
+                    arguments.addAll(const <(String, String)>[
+                      ('pigeonOnData', onDataVar),
+                      ('pigeonOnError', onErrorVar),
+                      ('pigeonOnDone', onDoneVar),
+                      ('wrappedError', errorVar),
+                    ]);
+                    final String methodCallName = _swiftObjcSelectorFirstPiece(
+                      method.name,
+                      arguments.first.$1,
+                    );
+                    final values = <String>[
+                      for (final (int index, (String label, String value)) in arguments.indexed)
+                        if (index == 0) value else '$label: $value',
+                    ];
+                    indent.writeln('return _ffiApi.$methodCallName(${values.join(', ')});');
+                  },
+                );
+                indent.writeln('decodeEvent: $ffiDecodeExpr,');
+              },
+            );
+          }
+
+          if (isFirstBranch) {
+            indent.writeScoped(
+              'if (_ffiApi != null) {',
+              '}',
+              writeFfiBody,
+              addTrailingNewline: false,
+            );
+          } else {
+            indent.addScoped(
+              ' else if (_ffiApi != null) {',
+              '}',
+              writeFfiBody,
+              addTrailingNewline: false,
+            );
+          }
+          isFirstBranch = false;
+        }
+        indent.addScoped('${isFirstBranch ? '' : ' else '}{', '}', () {
+          indent.writeln("throw UnsupportedError('Platform not supported for Native Interop.');");
+        });
+      },
+    );
+  }
+
+  /// Emits hybrid JNI argument locals for [parameters] and returns the
+  /// argument expressions and JNI temporaries to release after the call.
+  ({List<String> callArguments, List<(String, bool)> temporaries}) _writeJniHybridHostArguments(
+    Indent indent,
+    List<Parameter> parameters,
+  ) {
     const String argsVar = nativeInteropArgsParameterName;
-    const resultVar = '${varNamePrefix}res';
     final temporaries = <(String, bool)>[];
     final callArguments = <String>[];
-    final List<Parameter> encodedParameters = nativeInteropEncodedParameters(method.parameters);
+    final List<Parameter> encodedParameters = nativeInteropEncodedParameters(parameters);
     if (encodedParameters.isNotEmpty) {
       indent.writeln(
         'final JByteArray $argsVar = _PigeonJniBuffers.encode(<Object?>[${encodedParameters.map((Parameter p) => p.name).join(', ')}]);',
       );
       temporaries.add((argsVar, false));
     }
-    for (final Parameter parameter in method.parameters) {
+    for (final parameter in parameters) {
       final TypeDeclaration type = parameter.type;
       if (!isNativeInteropDirectType(type)) {
         continue;
@@ -2485,6 +2695,52 @@ return ${generatorOptions.useJni ? 'await ' : ''}$completerVar.future;
     if (encodedParameters.isNotEmpty) {
       callArguments.add(argsVar);
     }
+    return (callArguments: callArguments, temporaries: temporaries);
+  }
+
+  /// Emits [writeBody], wrapping it in `try`/`finally` to release [temporaries]
+  /// if any were allocated.
+  void _writeWithJniTemporaries(
+    Indent indent,
+    List<(String, bool)> temporaries,
+    void Function() writeBody,
+  ) {
+    if (temporaries.isEmpty) {
+      writeBody();
+      return;
+    }
+    indent.writeScoped('try {', '}', writeBody, addTrailingNewline: false);
+    indent.addScoped(' finally {', '}', () {
+      for (final (String name, bool isNullable) in temporaries) {
+        indent.writeln('$name${isNullable ? '?' : ''}.release();');
+      }
+    });
+  }
+
+  /// Emits hybrid FFI argument encoding for [parameters] and returns the
+  /// `(label, expr)` pairs for the Objective-C call.
+  List<(String, String)> _writeFfiHybridHostArguments(Indent indent, List<Parameter> parameters) {
+    const String argsVar = nativeInteropArgsParameterName;
+    final List<Parameter> encodedParameters = nativeInteropEncodedParameters(parameters);
+    if (encodedParameters.isNotEmpty) {
+      indent.writeln(
+        'final NSData $argsVar = _PigeonFfiBuffers.encode(<Object?>[${encodedParameters.map((Parameter p) => p.name).join(', ')}]);',
+      );
+    }
+    return <(String, String)>[
+      for (final Parameter parameter in parameters)
+        if (isNativeInteropDirectType(parameter.type))
+          (parameter.name, _dartToFfiDirect(parameter.name, parameter.type)),
+      if (encodedParameters.isNotEmpty) (argsVar, argsVar),
+    ];
+  }
+
+  /// Writes the body of the JNI branch of a host API [method] for the hybrid
+  /// transport.
+  void _writeJniHybridHostCall(Indent indent, Method method, _JniMember jniMember) {
+    const resultVar = '${varNamePrefix}res';
+    final (:List<String> callArguments, :List<(String, bool)> temporaries) =
+        _writeJniHybridHostArguments(indent, method.parameters);
     final await = method.isAsynchronous ? 'await ' : '';
     final call = '$await${jniMember.access('_jniApi', callArguments.join(', '))}';
 
@@ -2515,16 +2771,7 @@ return ${generatorOptions.useJni ? 'await ' : ''}$completerVar.future;
       }
     }
 
-    if (temporaries.isEmpty) {
-      writeCallAndReturn();
-      return;
-    }
-    indent.writeScoped('try {', '}', writeCallAndReturn, addTrailingNewline: false);
-    indent.addScoped(' finally {', '}', () {
-      for (final (String name, bool isNullable) in temporaries) {
-        indent.writeln('$name${isNullable ? '?' : ''}.release();');
-      }
-    });
+    _writeWithJniTemporaries(indent, temporaries, writeCallAndReturn);
   }
 
   /// Writes the Dart implementation of the hybrid transport bridge method
@@ -2638,19 +2885,9 @@ return ${generatorOptions.useJni ? 'await ' : ''}$completerVar.future;
     const errorVar = '${varNamePrefix}error';
     const resultVar = '${varNamePrefix}res';
     const completerVar = '${varNamePrefix}completer';
-    const String argsVar = nativeInteropArgsParameterName;
     indent.writeln('final $errorVar = $_ffiBridgePrefix.${generatorOptions.ffiErrorClassName}();');
-    final List<Parameter> encodedParameters = nativeInteropEncodedParameters(method.parameters);
-    if (encodedParameters.isNotEmpty) {
-      indent.writeln(
-        'final NSData $argsVar = _PigeonFfiBuffers.encode(<Object?>[${encodedParameters.map((Parameter p) => p.name).join(', ')}]);',
-      );
-    }
     final arguments = <(String, String)>[
-      for (final Parameter parameter in method.parameters)
-        if (isNativeInteropDirectType(parameter.type))
-          (parameter.name, _dartToFfiDirect(parameter.name, parameter.type)),
-      if (encodedParameters.isNotEmpty) (argsVar, argsVar),
+      ..._writeFfiHybridHostArguments(indent, method.parameters),
       ('wrappedError', errorVar),
     ];
     final String methodCallName = _swiftObjcSelectorFirstPiece(method.name, arguments.first.$1);
@@ -2959,7 +3196,9 @@ $dartApiName? ${classMemberNamePrefix}getInstance_${api.name}({
       );
       for (final Method method in api.methods) {
         indent.newln();
-        final String returnType = method.isAsynchronous
+        final String returnType = method.isStream
+            ? 'Stream<${addGenericTypes(method.returnType)}>'
+            : method.isAsynchronous
             ? 'Future<${addGenericTypes(method.returnType)}>'
             : addGenericTypes(method.returnType);
         indent.writeln(
@@ -3070,6 +3309,7 @@ ${api.name}({
             returnType: func.returnType,
             documentationComments: func.documentationComments,
             channelName: makeChannelName(api, func, dartPackageName),
+            useNativeInterop: usesNativeInterop(generatorOptions),
           );
         } else {
           _writeHostMethod(
@@ -3548,16 +3788,19 @@ ${api.name}({
   ) {
     if (generatorOptions.useJni) {
       _writeJniCodec(indent, root);
-      if (generatorOptions.useJniHybrid) {
+      if (generatorOptions.useJniHybrid || root.containsHostStream) {
         _writeJniBufferHelpers(indent);
       }
     }
     if (generatorOptions.useFfi) {
       _writeFfiCodec(indent, root);
-      if (generatorOptions.useFfiHybrid) {
+      if (generatorOptions.useFfiHybrid || root.containsHostStream) {
         _writeFfiBufferHelpers(indent);
       }
       _writeConvertNumberWrapper(indent, root);
+    }
+    if (root.containsHostStream) {
+      _writeNativeInteropStreamHelpers(generatorOptions, root, indent);
     }
 
     indent.writeln('bool _isType<T>(Type t) => T == t;');
@@ -3953,6 +4196,299 @@ class _PigeonFfiBuffers {
   }
 }
 ''');
+  }
+
+  /// Writes the native interop stream helpers used by JNI and/or FFI host
+  /// `Stream<T>` methods.
+  void _writeNativeInteropStreamHelpers(
+    InternalDartOptions generatorOptions,
+    Root root,
+    Indent indent,
+  ) {
+    if (generatorOptions.useJni) {
+      final String jniPrefix =
+          generatorOptions.jniFileSpecificClassNameComponent ?? _classNamePrefix;
+      for (final NativeInteropStreamPayloadKind kind in nativeInteropStreamPayloadKinds(root)) {
+        final String callbackClass = kind.dartCallbackClassName;
+        final String wireType = kind.dartJniWireType;
+        final paramName = kind == NativeInteropStreamPayloadKind.encoded ? 'encodedValue' : 'value';
+        indent.newln();
+        indent.format('''
+final class $callbackClass with $_jniBridgePrefix.\$$jniPrefix${kind.jniCallbackInterfaceSuffix} {
+  $callbackClass({
+    required this.onDataCallback,
+    required this.onErrorCallback,
+    required this.onDoneCallback,
+  });
+
+  final void Function($wireType $paramName) onDataCallback;
+  final void Function(JString code, JString? message, JByteArray? encodedDetails) onErrorCallback;
+  final void Function() onDoneCallback;
+
+  @override
+  bool get onData\$async => true;
+
+  @override
+  bool get onError\$async => true;
+
+  @override
+  bool get onDone\$async => true;
+
+  @override
+  void onData($wireType $paramName) => onDataCallback($paramName);
+
+  @override
+  void onError(JString code, JString? message, JByteArray? encodedDetails) =>
+      onErrorCallback(code, message, encodedDetails);
+
+  @override
+  void onDone() => onDoneCallback();
+}''');
+      }
+      indent.newln();
+      indent.format('''
+Stream<T> _pigeonJniStream<T, C, W>({
+  required C Function(
+    void Function(W value) onData,
+    void Function(JString code, JString? message, JByteArray? encodedDetails) onError,
+    void Function() onDone,
+  ) createCallback,
+  required $_jniBridgePrefix.${jniPrefix}PigeonStreamCancelHandle Function(C callback) start,
+  required T Function(W value) decodeEvent,
+  void Function(W value)? releaseDropped,
+}) {
+  late final StreamController<T> controller;
+  C? callbackImpl;
+  $_jniBridgePrefix.${jniPrefix}PigeonStreamCancelHandle? cancelHandle;
+  var terminatedFromHost = false;
+  var cancelled = false;
+
+  void releaseHandles() {
+    final $_jniBridgePrefix.${jniPrefix}PigeonStreamCancelHandle? handle = cancelHandle;
+    cancelHandle = null;
+    handle?.release();
+    final C? impl = callbackImpl;
+    callbackImpl = null;
+    (impl as JObject?)?.release();
+  }
+
+  controller = StreamController<T>(
+    onListen: () {
+      final C impl = createCallback(
+        (W rawValue) {
+          if (cancelled || controller.isClosed) {
+            releaseDropped?.call(rawValue);
+            return;
+          }
+          try {
+            final T decoded = decodeEvent(rawValue);
+            if (!cancelled && !controller.isClosed) {
+              controller.add(decoded);
+            }
+          } catch (e, st) {
+            if (!cancelled && !controller.isClosed) {
+              controller.addError(e, st);
+            }
+          }
+        },
+        (JString code, JString? message, JByteArray? encodedDetails) {
+          if (cancelled || controller.isClosed) {
+            code.release();
+            message?.release();
+            encodedDetails?.release();
+            return;
+          }
+          var detailsDecoded = false;
+          try {
+            final String codeStr = code.toDartString();
+            final String? messageStr = message?.toDartString();
+            detailsDecoded = true;
+            final Object? details = _PigeonJniBuffers.decode(encodedDetails);
+            if (!cancelled && !controller.isClosed) {
+              controller.addError(
+                PlatformException(code: codeStr, message: messageStr, details: details),
+              );
+            }
+          } catch (e, st) {
+            if (!cancelled && !controller.isClosed) {
+              controller.addError(e, st);
+            }
+          } finally {
+            code.release();
+            message?.release();
+            if (!detailsDecoded) {
+              encodedDetails?.release();
+            }
+            terminatedFromHost = true;
+            releaseHandles();
+            if (!controller.isClosed) {
+              unawaited(controller.close());
+            }
+          }
+        },
+        () {
+          terminatedFromHost = true;
+          releaseHandles();
+          if (!cancelled && !controller.isClosed) {
+            unawaited(controller.close());
+          }
+        },
+      );
+      callbackImpl = impl;
+      try {
+        try {
+          cancelHandle = start(impl);
+        } on JThrowable catch (e) {
+          throw _wrapJniException(e);
+        }
+      } catch (e, st) {
+        terminatedFromHost = true;
+        releaseHandles();
+        if (!cancelled && !controller.isClosed) {
+          controller.addError(e, st);
+          unawaited(controller.close());
+        }
+      }
+    },
+    onCancel: () {
+      cancelled = true;
+      try {
+        if (!terminatedFromHost) {
+          cancelHandle?.cancel();
+        }
+      } on JThrowable catch (e) {
+        throw _wrapJniException(e);
+      } finally {
+        releaseHandles();
+      }
+    },
+  );
+  return controller.stream;
+}
+''');
+    }
+    if (generatorOptions.useFfi) {
+      indent.newln();
+      indent.format('''
+Stream<T> _pigeonFfiStream<T, F extends Function, W>({
+  required ObjCBlock<F> Function(void Function(W value) onData) createOnData,
+  required $_ffiBridgePrefix.${_classNamePrefix}PigeonStreamCancelHandle? Function(
+    ObjCBlock<F> onData,
+    ObjCBlock<Void Function(NSString, NSString?, NSData?)> onError,
+    ObjCBlock<Void Function()> onDone,
+    $_ffiBridgePrefix.${generatorOptions.ffiErrorClassName} error,
+  ) start,
+  required T Function(W value) decodeEvent,
+}) {
+  late final StreamController<T> controller;
+  $_ffiBridgePrefix.${_classNamePrefix}PigeonStreamCancelHandle? cancelHandle;
+  var terminatedFromHost = false;
+  var cancelled = false;
+
+  void releaseHandle() {
+    final $_ffiBridgePrefix.${_classNamePrefix}PigeonStreamCancelHandle? handle = cancelHandle;
+    cancelHandle = null;
+    handle?.ref.release();
+  }
+
+  controller = StreamController<T>(
+    onListen: () {
+      final error = $_ffiBridgePrefix.${generatorOptions.ffiErrorClassName}();
+      final ObjCBlock<F> onData = createOnData((W rawValue) {
+        if (cancelled || controller.isClosed) {
+          return;
+        }
+        try {
+          final T decoded = decodeEvent(rawValue);
+          if (!cancelled && !controller.isClosed) {
+            controller.add(decoded);
+          }
+        } catch (e, st) {
+          if (!cancelled && !controller.isClosed) {
+            controller.addError(e, st);
+          }
+        }
+      });
+      final ObjCBlock<Void Function(NSString, NSString?, NSData?)> onError =
+          $_ffiBridgePrefix.ObjCBlock_ffiVoid_NSString_NSString_NSData.listener((
+        NSString code,
+        NSString? message,
+        NSData? encodedDetails,
+      ) {
+        if (cancelled || controller.isClosed) {
+          return;
+        }
+        try {
+          final String codeStr = code.toDartString();
+          final String? messageStr = message?.toDartString();
+          final Object? details = _PigeonFfiBuffers.decode(encodedDetails);
+          if (!cancelled && !controller.isClosed) {
+            controller.addError(
+              PlatformException(code: codeStr, message: messageStr, details: details),
+            );
+          }
+        } catch (e, st) {
+          if (!cancelled && !controller.isClosed) {
+            controller.addError(e, st);
+          }
+        } finally {
+          terminatedFromHost = true;
+          releaseHandle();
+          if (!controller.isClosed) {
+            unawaited(controller.close());
+          }
+        }
+      });
+      final ObjCBlock<Void Function()> onDone =
+          $_ffiBridgePrefix.ObjCBlock_ffiVoid.listener(() {
+        terminatedFromHost = true;
+        releaseHandle();
+        if (!cancelled && !controller.isClosed) {
+          unawaited(controller.close());
+        }
+      });
+      try {
+        try {
+          cancelHandle = start(onData, onError, onDone, error);
+        } finally {
+          onData.ref.release();
+          onError.ref.release();
+          onDone.ref.release();
+        }
+        if (error.code != null) {
+          terminatedFromHost = true;
+          releaseHandle();
+          if (!cancelled && !controller.isClosed) {
+            controller.addError(_wrapFfiError(error));
+            unawaited(controller.close());
+          }
+        }
+      } catch (e, st) {
+        terminatedFromHost = true;
+        releaseHandle();
+        if (!cancelled && !controller.isClosed) {
+          controller.addError(e, st);
+          unawaited(controller.close());
+        }
+      } finally {
+        error.ref.release();
+      }
+    },
+    onCancel: () {
+      cancelled = true;
+      try {
+        if (!terminatedFromHost) {
+          cancelHandle?.cancel();
+        }
+      } finally {
+        releaseHandle();
+      }
+    },
+  );
+  return controller.stream;
+}
+''');
+    }
   }
 
   void _writeConvertNumberWrapper(Indent indent, Root root) {
@@ -4420,6 +4956,7 @@ if (wrapped == null) {
     required TypeDeclaration returnType,
     required List<String> documentationComments,
     required String channelName,
+    bool useNativeInterop = false,
   }) {
     addDocumentationComments(indent, documentationComments, docCommentSpec);
     final String argSignature = _getMethodParameterSignature(parameters);
@@ -4428,6 +4965,13 @@ if (wrapped == null) {
     final listArgs = arguments == null ? 'const <Object?>[]' : '<Object?>[$arguments]';
     final String eventCast = _castValue('${varNamePrefix}event', returnType);
     indent.writeScoped('Stream<$returnTypeString> $name($argSignature) {', '}', () {
+      if (useNativeInterop) {
+        indent.writeScoped('if (_nativeInteropApi != null) {', '}', () {
+          indent.writeln(
+            'return _nativeInteropApi.$name(${parameters.map((Parameter e) => '${e.isNamed ? '${e.name}: ' : ''}${e.name}').join(', ')});',
+          );
+        });
+      }
       indent.writeln("final ${varNamePrefix}channelName = '$channelName\$$_suffixVarName';");
       indent.writeScoped('return _pigeonChannelStream<$returnTypeString>(', ');', () {
         indent.writeln('controlChannelName: ${varNamePrefix}channelName,');
@@ -5050,6 +5594,9 @@ class _JniBindingNamer {
         ? method.parameters.where((Parameter p) => isNativeInteropDirectType(p.type)).length +
               (nativeInteropEncodedParameters(method.parameters).isNotEmpty ? 1 : 0)
         : method.parameters.length;
+    if (method.isStream) {
+      return next(method.name, parameterCount: parameterCount + 1);
+    }
     final String propertyType;
     if (hybrid) {
       if (method.returnType.isVoid) {
@@ -5423,3 +5970,23 @@ String getNativeInteropDartPath(String dartOutPath) {
 }
 
 String _nativeInteropExtensionName(String typeName) => '$classNamePrefix${typeName}NativeInterop';
+
+extension _DartJniStreamPayloadKind on NativeInteropStreamPayloadKind {
+  String get dartCallbackClassName => switch (this) {
+    NativeInteropStreamPayloadKind.int64 => '_PigeonJniIntStreamCallback',
+    NativeInteropStreamPayloadKind.float64 => '_PigeonJniDoubleStreamCallback',
+    NativeInteropStreamPayloadKind.boolean => '_PigeonJniBoolStreamCallback',
+    NativeInteropStreamPayloadKind.string => '_PigeonJniStringStreamCallback',
+    NativeInteropStreamPayloadKind.bytes => '_PigeonJniBytesStreamCallback',
+    NativeInteropStreamPayloadKind.encoded => '_PigeonJniStreamCallback',
+  };
+
+  String get dartJniWireType => switch (this) {
+    NativeInteropStreamPayloadKind.int64 => 'int',
+    NativeInteropStreamPayloadKind.float64 => 'double',
+    NativeInteropStreamPayloadKind.boolean => 'bool',
+    NativeInteropStreamPayloadKind.string => 'JString?',
+    NativeInteropStreamPayloadKind.bytes => 'JByteArray?',
+    NativeInteropStreamPayloadKind.encoded => 'JByteArray',
+  };
+}

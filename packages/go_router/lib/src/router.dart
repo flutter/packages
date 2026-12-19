@@ -163,6 +163,16 @@ class RoutingConfig {
 /// implemented), a re-evaluation will be triggered when the [InheritedWidget]
 /// changes.
 ///
+/// To re-run redirects when app state changes without a navigation, such as
+/// when the user signs out, pass a `refreshListenable`. Each time it notifies
+/// its listeners, the current location is processed again: [RoutingConfig.onEnter]
+/// is called, and if it allows the navigation, [RoutingConfig.redirect] and
+/// [RouteBase.redirect] are called again. GoRouter does not dispose the
+/// `refreshListenable`. Calling [refresh] triggers the same re-evaluation
+/// manually. See
+/// [Redirection](https://pub.dev/documentation/go_router/latest/topics/Redirection-topic.html)
+/// for an example.
+///
 /// To handle exceptions, use one of `onException`, `errorBuilder`, or
 /// `errorPageBuilder`. The `onException` is called when an exception is thrown.
 /// If `onException` is not provided, the exception is passed to
@@ -194,6 +204,13 @@ class GoRouter implements RouterConfig<RouteMatchList> {
   /// and an error page builder.
   ///
   /// The `routes` must not be null and must contain an [GoRouter] to match `/`.
+  ///
+  /// {@template go_router.GoRouter.refreshListenable}
+  /// If `refreshListenable` is provided, GoRouter processes the current location
+  /// again each time it notifies its listeners, so `onEnter` and the redirect
+  /// callbacks run again. GoRouter does not dispose it. See also [refresh],
+  /// which triggers the same re-evaluation manually.
+  /// {@endtemplate}
   ///
   /// Create the router once, for example in a top-level variable or in a
   /// [State] object (and call [dispose] in [State.dispose]), and reuse it
@@ -255,6 +272,8 @@ class GoRouter implements RouterConfig<RouteMatchList> {
   /// well as lose the current navigation state.
   ///
   /// See [routing_config.dart](https://github.com/flutter/packages/blob/main/packages/go_router/example/lib/routing_config.dart).
+  ///
+  /// {@macro go_router.GoRouter.refreshListenable}
   GoRouter.routingConfig({
     required this._routingConfig,
     Codec<Object?, Object?>? extraCodec,
@@ -385,7 +404,9 @@ class GoRouter implements RouterConfig<RouteMatchList> {
   /// against setting this value to true, as the URL of the top-most [GoRoute]
   /// is not always deeplink-able.
   ///
-  /// This option only affects web platform.
+  /// This option is not limited to the web. It changes the location GoRouter
+  /// reports on all platforms, which also affects how relative locations such
+  /// as `./details` are resolved.
   static bool optionURLReflectsImperativeAPIs = false;
 
   /// The route configuration used in go_router.
