@@ -5,6 +5,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:cross_file_web/cross_file_web.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,7 +20,7 @@ void main() {
     final XFile file = createXFileWeb();
 
     // Use the excerpt code to get an Image from the XFile path.
-    final Image image = getImageFromPath(file);
+    final Image image = await getImageFromPath(file);
 
     await pumpImage(tester, image);
 
@@ -46,11 +47,8 @@ XFile createXFileWeb() {
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR'
       '42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
   final Uint8List data = base64Decode(pixel);
-  return XFile.fromData(
-    data,
-    name: 'identity.png',
-    mimeType: 'image/png',
-    lastModified: DateTime.now(),
+  return ScopedStorageXFile.fromCreationParams(
+    WebScopedStorageXFileCreationParams.fromBytes(data, fileName: 'identity.png'),
   );
 }
 

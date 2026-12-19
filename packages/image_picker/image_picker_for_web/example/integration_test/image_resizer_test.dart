@@ -7,6 +7,7 @@ import 'dart:js_interop';
 import 'dart:typed_data';
 import 'dart:ui';
 
+import 'package:cross_file_web/cross_file_web.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker_for_web/src/image_resizer.dart';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
@@ -26,15 +27,19 @@ void main() {
   setUp(() {
     imageResizer = ImageResizer();
     final web.Blob pngHtmlFile = _base64ToBlob(pngFileBase64Contents);
-    pngFile = XFile(
-      web.URL.createObjectURL(pngHtmlFile),
-      name: 'pngImage.png',
-      mimeType: 'image/png',
+    pngFile = ScopedStorageXFile.fromCreationParams(
+      WebScopedStorageXFileCreationParams.fromBlob(
+        web.File([pngHtmlFile].toJS, 'pngImage.png', web.FilePropertyBag(type: 'image/png')),
+      ),
     );
   });
 
+  tearDown(() async {
+    await (pngFile as ScopedStorageXFile).dispose();
+  });
+
   testWidgets('image is loaded correctly ', (WidgetTester tester) async {
-    final web.HTMLImageElement imageElement = await imageResizer.loadImage(pngFile.path);
+    final web.HTMLImageElement imageElement = await imageResizer.loadImage(pngFile.uri);
     expect(imageElement.width, 10);
     expect(imageElement.height, 10);
   });
@@ -42,7 +47,7 @@ void main() {
   testWidgets(
     "canvas is loaded with image's width and height when max width and max height are null",
     (WidgetTester widgetTester) async {
-      final web.HTMLImageElement imageElement = await imageResizer.loadImage(pngFile.path);
+      final web.HTMLImageElement imageElement = await imageResizer.loadImage(pngFile.uri);
       final web.HTMLCanvasElement canvas = imageResizer.resizeImageElement(
         imageElement,
         null,
@@ -56,7 +61,7 @@ void main() {
   testWidgets('canvas size is scaled when max width and max height are not null', (
     WidgetTester widgetTester,
   ) async {
-    final web.HTMLImageElement imageElement = await imageResizer.loadImage(pngFile.path);
+    final web.HTMLImageElement imageElement = await imageResizer.loadImage(pngFile.uri);
     final web.HTMLCanvasElement canvas = imageResizer.resizeImageElement(imageElement, 8, 8);
     expect(canvas.width, 8);
     expect(canvas.height, 8);
@@ -65,41 +70,41 @@ void main() {
   testWidgets('resized image is returned after converting canvas to file', (
     WidgetTester widgetTester,
   ) async {
-    final web.HTMLImageElement imageElement = await imageResizer.loadImage(pngFile.path);
+    final web.HTMLImageElement imageElement = await imageResizer.loadImage(pngFile.uri);
     final web.HTMLCanvasElement canvas = imageResizer.resizeImageElement(imageElement, null, null);
     final XFile resizedImage = await imageResizer.writeCanvasToFile(pngFile, canvas, null);
-    expect(resizedImage.name, 'scaled_${pngFile.name}');
+    expect(await resizedImage.name(), 'scaled_${await pngFile.name()}');
   });
 
   testWidgets('image is scaled when maxWidth is set', (WidgetTester tester) async {
     final XFile scaledImage = await imageResizer.resizeImageIfNeeded(pngFile, 5, null, null);
-    expect(scaledImage.name, 'scaled_${pngFile.name}');
+    expect(await scaledImage.name(), 'scaled_${await pngFile.name()}');
     final Size scaledImageSize = await _getImageSize(scaledImage);
     expect(scaledImageSize, const Size(5, 5));
   });
 
   testWidgets('image is scaled when maxHeight is set', (WidgetTester tester) async {
     final XFile scaledImage = await imageResizer.resizeImageIfNeeded(pngFile, null, 6, null);
-    expect(scaledImage.name, 'scaled_${pngFile.name}');
+    expect(await scaledImage.name(), 'scaled_${await pngFile.name()}');
     final Size scaledImageSize = await _getImageSize(scaledImage);
     expect(scaledImageSize, const Size(6, 6));
   });
 
   testWidgets('image is scaled when imageQuality is set', (WidgetTester tester) async {
     final XFile scaledImage = await imageResizer.resizeImageIfNeeded(pngFile, null, null, 89);
-    expect(scaledImage.name, 'scaled_${pngFile.name}');
+    expect(await scaledImage.name(), 'scaled_${await pngFile.name()}');
   });
 
   testWidgets('image is scaled when maxWidth,maxHeight,imageQuality are set', (
     WidgetTester tester,
   ) async {
     final XFile scaledImage = await imageResizer.resizeImageIfNeeded(pngFile, 3, 4, 89);
-    expect(scaledImage.name, 'scaled_${pngFile.name}');
+    expect(await scaledImage.name(), 'scaled_${await pngFile.name()}');
   });
 
   testWidgets('image is not scaled when maxWidth,maxHeight, is set', (WidgetTester tester) async {
     final XFile scaledImage = await imageResizer.resizeImageIfNeeded(pngFile, null, null, null);
-    expect(scaledImage.name, pngFile.name);
+    expect(await scaledImage.name(), await pngFile.name());
   });
 }
 
@@ -113,7 +118,7 @@ Future<Size> _getImageSize(XFile file) async {
     ..onError.listen((web.Event event) {
       completer.complete(Size.zero);
     })
-    ..src = file.path;
+    ..src = file.uri;
   return completer.future;
 }
 

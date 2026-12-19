@@ -128,6 +128,25 @@ class ImagePickerCache {
     prefs.edit().clear().apply();
   }
 
+  Map<String, Object> getSavedDimensionsMap() {
+    Map<String, Object> resultMap = new HashMap<>();
+
+    final SharedPreferences prefs =
+        context.getSharedPreferences(SHARED_PREFERENCES_NAME, Context.MODE_PRIVATE);
+    if (prefs.contains(SHARED_PREFERENCE_MAX_WIDTH_KEY)) {
+      final long maxWidthValue = prefs.getLong(SHARED_PREFERENCE_MAX_WIDTH_KEY, 0);
+      resultMap.put(MAP_KEY_MAX_WIDTH, Double.longBitsToDouble(maxWidthValue));
+    }
+    if (prefs.contains(SHARED_PREFERENCE_MAX_HEIGHT_KEY)) {
+      final long maxHeightValue = prefs.getLong(SHARED_PREFERENCE_MAX_HEIGHT_KEY, 0);
+      resultMap.put(MAP_KEY_MAX_HEIGHT, Double.longBitsToDouble(maxHeightValue));
+    }
+    final int imageQuality = prefs.getInt(SHARED_PREFERENCE_IMAGE_QUALITY_KEY, 100);
+    resultMap.put(MAP_KEY_IMAGE_QUALITY, imageQuality);
+
+    return resultMap;
+  }
+
   Map<String, Object> getCacheMap() {
     Map<String, Object> resultMap = new HashMap<>();
     boolean hasData = false;
@@ -163,16 +182,7 @@ class ImagePickerCache {
                 ? CacheRetrievalType.VIDEO
                 : CacheRetrievalType.IMAGE);
       }
-      if (prefs.contains(SHARED_PREFERENCE_MAX_WIDTH_KEY)) {
-        final long maxWidthValue = prefs.getLong(SHARED_PREFERENCE_MAX_WIDTH_KEY, 0);
-        resultMap.put(MAP_KEY_MAX_WIDTH, Double.longBitsToDouble(maxWidthValue));
-      }
-      if (prefs.contains(SHARED_PREFERENCE_MAX_HEIGHT_KEY)) {
-        final long maxHeightValue = prefs.getLong(SHARED_PREFERENCE_MAX_HEIGHT_KEY, 0);
-        resultMap.put(MAP_KEY_MAX_HEIGHT, Double.longBitsToDouble(maxHeightValue));
-      }
-      final int imageQuality = prefs.getInt(SHARED_PREFERENCE_IMAGE_QUALITY_KEY, 100);
-      resultMap.put(MAP_KEY_IMAGE_QUALITY, imageQuality);
+      resultMap.putAll(getSavedDimensionsMap());
     }
     return resultMap;
   }

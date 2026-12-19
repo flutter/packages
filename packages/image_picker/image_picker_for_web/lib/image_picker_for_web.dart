@@ -5,13 +5,14 @@
 import 'dart:async';
 import 'dart:js_interop';
 
+import 'package:cross_file_web/cross_file_web.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_web_plugins/flutter_web_plugins.dart';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
-import 'package:mime/mime.dart' as mime;
 import 'package:web/web.dart' as web;
 
 import 'src/image_resizer.dart';
+import 'src/image_resizer_utils.dart';
 import 'src/pkg_web_tweaks.dart';
 
 const String _kImagePickerInputsDomId = '__image_picker_web-file-input';
@@ -21,7 +22,7 @@ const String _kAcceptVideoMimeType = 'video/3gpp,video/x-m4v,video/mp4,video/*';
 /// The web implementation of [ImagePickerPlatform].
 ///
 /// This class implements the `package:image_picker` functionality for the web.
-class ImagePickerPlugin extends ImagePickerPlatform {
+base class ImagePickerPlugin extends ImagePickerPlatform {
   /// A constructor that allows tests to override the function that creates file inputs.
   ImagePickerPlugin({
     @visibleForTesting this._overrides,
@@ -46,7 +47,7 @@ class ImagePickerPlugin extends ImagePickerPlatform {
 
   /// Returns an [XFile] with the image that was picked, or `null` if no images were picked.
   @override
-  Future<XFile?> getImageFromSource({
+  Future<XFile?> pickImage({
     required ImageSource source,
     ImagePickerOptions options = const ImagePickerOptions(),
   }) async {
@@ -56,15 +57,15 @@ class ImagePickerPlugin extends ImagePickerPlatform {
         ? null
         : _imageResizer.resizeImageIfNeeded(
             files.first,
-            options.maxWidth,
-            options.maxHeight,
-            options.imageQuality,
+            options.imageOptions.maxWidth,
+            options.imageOptions.maxHeight,
+            options.imageOptions.imageQuality,
           );
   }
 
   /// Returns a [List<XFile>] with the images that were picked, if any.
   @override
-  Future<List<XFile>> getMultiImageWithOptions({
+  Future<List<XFile>> pickMultiImage({
     MultiImagePickerOptions options = const MultiImagePickerOptions(),
   }) async {
     final List<XFile> images = await getFiles(accept: _kAcceptImageMimeType, multiple: true);
@@ -93,18 +94,17 @@ class ImagePickerPlugin extends ImagePickerPlatform {
   ///
   /// If no images were picked, the return value is null.
   @override
-  Future<XFile?> getVideo({
+  Future<XFile?> pickVideo({
     required ImageSource source,
-    CameraDevice preferredCameraDevice = CameraDevice.rear,
-    Duration? maxDuration,
+    VideoPickerOptions options = const VideoPickerOptions(),
   }) async {
-    final String? capture = computeCaptureAttribute(source, preferredCameraDevice);
+    final String? capture = computeCaptureAttribute(source, options.preferredCameraDevice);
     final List<XFile> files = await getFiles(accept: _kAcceptVideoMimeType, capture: capture);
     return files.isEmpty ? null : files.first;
   }
 
   @override
-  Future<List<XFile>> getMultiVideoWithOptions({
+  Future<List<XFile>> pickMultiVideo({
     MultiVideoPickerOptions options = const MultiVideoPickerOptions(),
   }) async {
     final List<XFile> files = await getFiles(accept: _kAcceptVideoMimeType, multiple: true);
@@ -113,13 +113,14 @@ class ImagePickerPlugin extends ImagePickerPlatform {
 
   /// Injects a file input, and returns a list of XFile media that the user selected locally.
   @override
-  Future<List<XFile>> getMedia({required MediaOptions options}) async {
+  Future<List<XFile>> pickMedia({required MediaPickerOptions options}) async {
     final List<XFile> images = await getFiles(
       accept: '$_kAcceptImageMimeType,$_kAcceptVideoMimeType',
       multiple: options.allowMultiple,
     );
-    final Iterable<Future<XFile>> resized = images.map((XFile media) {
-      if (mime.lookupMimeType(media.path)?.startsWith('image/') ?? false) {
+    final Iterable<Future<XFile>> resized = images.map((XFile media) async {
+      final String? mimeType = await tryGetMimeType(media);
+      if (mimeType?.startsWith('image/') ?? false) {
         return _imageResizer.resizeImageIfNeeded(
           media,
           options.imageOptions.maxWidth,
@@ -150,59 +151,6 @@ class ImagePickerPlugin extends ImagePickerPlatform {
     return _getSelectedXFiles(input).whenComplete(() {
       input.remove();
     });
-  }
-
-  // Deprecated methods follow...
-
-  /// Returns an [XFile] with the image that was picked.
-  ///
-  /// The `source` argument controls where the image comes from. This can
-  /// be either [ImageSource.camera] or [ImageSource.gallery].
-  ///
-  /// Note that the `maxWidth`, `maxHeight` and `imageQuality` arguments are not supported on the web. If any of these arguments is supplied, it'll be silently ignored by the web version of the plugin.
-  ///
-  /// Use `preferredCameraDevice` to specify the camera to use when the `source` is [ImageSource.camera].
-  /// The `preferredCameraDevice` is ignored when `source` is [ImageSource.gallery]. It is also ignored if the chosen camera is not supported on the device.
-  /// Defaults to [CameraDevice.rear].
-  ///
-  /// If no images were picked, the return value is null.
-  @override
-  @Deprecated('Use getImageFromSource instead.')
-  Future<XFile?> getImage({
-    required ImageSource source,
-    double? maxWidth,
-    double? maxHeight,
-    int? imageQuality,
-    CameraDevice preferredCameraDevice = CameraDevice.rear,
-  }) async {
-    return getImageFromSource(
-      source: source,
-      options: ImagePickerOptions(
-        maxWidth: maxWidth,
-        maxHeight: maxHeight,
-        imageQuality: imageQuality,
-        preferredCameraDevice: preferredCameraDevice,
-      ),
-    );
-  }
-
-  /// Injects a file input, and returns a list of XFile images that the user selected locally.
-  @override
-  @Deprecated('Use getMultiImageWithOptions instead.')
-  Future<List<XFile>> getMultiImage({
-    double? maxWidth,
-    double? maxHeight,
-    int? imageQuality,
-  }) async {
-    return getMultiImageWithOptions(
-      options: MultiImagePickerOptions(
-        imageOptions: ImageOptions(
-          maxWidth: maxWidth,
-          maxHeight: maxHeight,
-          imageQuality: imageQuality,
-        ),
-      ),
-    );
   }
 
   // DOM methods
@@ -243,12 +191,8 @@ class ImagePickerPlugin extends ImagePickerPlatform {
       if (!completer.isCompleted && files != null) {
         completer.complete(
           files.map((web.File file) {
-            return XFile(
-              web.URL.createObjectURL(file),
-              name: file.name,
-              length: file.size,
-              lastModified: DateTime.fromMillisecondsSinceEpoch(file.lastModified),
-              mimeType: file.type,
+            return ScopedStorageXFile.fromCreationParams(
+              WebScopedStorageXFileCreationParams.fromBlob(file, autoRevokeObjectUrl: false),
             );
           }).toList(),
         );
