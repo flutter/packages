@@ -47,7 +47,7 @@ android {
 
     dependencies {
         implementation("androidx.documentfile:documentfile:1.1.0")
-        implementation("androidx.annotation:annotation:1.9.1")
+        implementation("androidx.annotation:annotation:1.11.0")
         implementation("androidx.core:core-ktx:1.13.0")
         testImplementation("org.jetbrains.kotlin:kotlin-test-junit5:2.3.0")
         testImplementation("org.mockito.kotlin:mockito-kotlin:6.4.0")
