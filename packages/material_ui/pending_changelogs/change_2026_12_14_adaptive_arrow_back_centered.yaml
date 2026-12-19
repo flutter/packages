@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes `Icons.adaptive.arrow_back` not being horizontally centered on iOS and macOS. It, and its `_outlined`, `_rounded`, and `_sharp` variants, now use the centered `Icons.arrow_back_ios_new` glyphs instead of `Icons.arrow_back_ios`.
+version: patch
