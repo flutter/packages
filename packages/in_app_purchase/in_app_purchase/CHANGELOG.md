@@ -1,3 +1,7 @@
+## 3.3.3
+
+* Fixed typos in documentation comments.
+
 ## 3.3.2
 
 * Adds a README section on Android subscriptions that return one `ProductDetails` for each base
