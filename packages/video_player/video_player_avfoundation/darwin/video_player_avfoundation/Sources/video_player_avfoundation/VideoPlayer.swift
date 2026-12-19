@@ -371,6 +371,8 @@ class VideoPlayer: NSObject {
     }
     keyValueObservations.removeAll()
 
+    // Detaching the player item alone can leave asset loads running.
+    player.currentItem?.asset.cancelLoading()
     player.replaceCurrentItem(with: nil)
 
     onDisposed?()
