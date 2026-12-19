@@ -467,6 +467,386 @@ void myMethod() {
 ''');
   });
 
+  group('Indent.scoped', () {
+    test('scopes when mode is scoped (default)', () {
+      final indent = Indent();
+
+      indent
+          .scoped('MainActor.assumeIsolated {', () {
+            indent.writeln('doWork()');
+          })
+          .end('}');
+
+      expect(indent.toString(), '''
+MainActor.assumeIsolated {
+  doWork()
+}
+''');
+    });
+
+    test('executes body directly when mode is bodyOnly', () {
+      final indent = Indent();
+
+      indent
+          .scoped('MainActor.assumeIsolated {', () {
+            indent.writeln('doWork()');
+          }, mode: .bodyOnly)
+          .end('}');
+
+      expect(indent.toString(), 'doWork()\n');
+    });
+
+    test('writes chained #if / #else / #endif branches when scoped', () {
+      final indent = Indent();
+
+      indent.writeScoped('func example() {', '}', () {
+        indent
+            .scoped('#if compiler(>=6.2)', () => indent.writeln('nonisolated class Foo {}'))
+            .chained('#else', () => indent.writeln('class Foo {}'))
+            .end('#endif');
+      });
+
+      expect(indent.toString(), '''
+func example() {
+  #if compiler(>=6.2)
+    nonisolated class Foo {}
+  #else
+    class Foo {}
+  #endif
+}
+''');
+    });
+
+    test('skips first branch and emits fallback bodyOnly when disabled', () {
+      final indent = Indent();
+
+      indent.writeScoped('func example() {', '}', () {
+        indent
+            .scoped(
+              '#if compiler(>=6.2)',
+              () => indent.writeln('nonisolated class Foo {}'),
+              mode: .skip,
+            )
+            .chained('#else', () => indent.writeln('class Foo {}'), mode: .bodyOnly)
+            .end('#endif');
+      });
+
+      expect(indent.toString(), '''
+func example() {
+  class Foo {}
+}
+''');
+    });
+
+    test('supports multiple chained branches', () {
+      final indent = Indent();
+
+      indent
+          .scoped('if (a) {', () => indent.writeln('doA()'))
+          .chained('} else if (b) {', () => indent.writeln('doB()'))
+          .chained('} else {', () => indent.writeln('doC()'))
+          .end('}');
+
+      expect(indent.toString(), '''
+if (a) {
+  doA()
+} else if (b) {
+  doB()
+} else {
+  doC()
+}
+''');
+    });
+
+    test('omits trailing newline when addTrailingNewline is false', () {
+      final indent = Indent();
+
+      indent.scoped('if (a) {', () => indent.writeln('doA()')).end('}', addTrailingNewline: false);
+
+      expect(indent.toString(), 'if (a) {\n  doA()\n}');
+    });
+
+    test('supports mid-line opening with addLeadingIndentation: false', () {
+      final indent = Indent();
+
+      indent.writeScoped('func outer() {', '}', () {
+        indent.write('class Foo ');
+        indent
+            .scoped('{', () => indent.writeln('let x = 1'), addLeadingIndentation: false)
+            .end('}');
+      });
+
+      expect(indent.toString(), '''
+func outer() {
+  class Foo {
+    let x = 1
+  }
+}
+''');
+    });
+
+    test('indents subsequent chained branches when addLeadingIndentation is false', () {
+      final indent = Indent();
+
+      indent.writeScoped('func outer() {', '}', () {
+        indent.write('if (a) ');
+        indent
+            .scoped('{', () => indent.writeln('doA()'), addLeadingIndentation: false)
+            .chained('} else {', () => indent.writeln('doB()'))
+            .end('}');
+      });
+
+      expect(indent.toString(), '''
+func outer() {
+  if (a) {
+    doA()
+  } else {
+    doB()
+  }
+}
+''');
+    });
+
+    test(
+      'omits leading indentation on first emitted branch after skip when addLeadingIndentation is false',
+      () {
+        final indent = Indent();
+
+        indent.writeScoped('func outer() {', '}', () {
+          indent.write('if (b) ');
+          indent
+              .scoped(
+                'unused {',
+                () => indent.writeln('skipped()'),
+                mode: .skip,
+                addLeadingIndentation: false,
+              )
+              .chained('{', () => indent.writeln('doB()'))
+              .end('}');
+        });
+
+        expect(indent.toString(), '''
+func outer() {
+  if (b) {
+    doB()
+  }
+}
+''');
+      },
+    );
+
+    test('skips opening line when begin is null', () {
+      final indent = Indent();
+
+      indent.writeScoped('func outer() {', '}', () {
+        indent.scoped(null, () => indent.writeln('body()')).end('}');
+      });
+
+      expect(indent.toString(), '''
+func outer() {
+    body()
+  }
+}
+''');
+    });
+
+    test('skips middle branch when mode is skip', () {
+      final indent = Indent();
+
+      indent
+          .scoped('if (a) {', () => indent.writeln('doA()'))
+          .chained('} else if (b) {', () => indent.writeln('skipped()'), mode: .skip)
+          .chained('} else {', () => indent.writeln('doC()'))
+          .end('}');
+
+      expect(indent.toString(), '''
+if (a) {
+  doA()
+} else {
+  doC()
+}
+''');
+    });
+
+    test('stops chain mid-way and preserves closing delimiter on stopChain', () {
+      final indent = Indent();
+
+      indent
+          .scoped('try {', () => indent.writeln('work()'))
+          .chained('} catch (e) {', () => indent.writeln('handle(e)'))
+          .chained('} finally {', () => indent.writeln('stopped()'), mode: .stopChain)
+          .chained('} after {', () => indent.writeln('neverReached()'))
+          .end('}');
+
+      expect(indent.toString(), '''
+try {
+  work()
+} catch (e) {
+  handle(e)
+}
+''');
+    });
+
+    test('inherits nestCount from Indent.scoped and allows per-branch override', () {
+      final indent = Indent();
+
+      indent
+          .scoped('switch (x) {', () => indent.writeln('case 1:'), nestCount: 2)
+          .chained('case 2:', () => indent.writeln('break'))
+          .chained('default:', () => indent.writeln('return'), nestCount: 1)
+          .end('}');
+
+      expect(indent.toString(), '''
+switch (x) {
+    case 1:
+case 2:
+    break
+default:
+  return
+}
+''');
+    });
+
+    test('stopChain on first branch emits nothing', () {
+      final indent = Indent();
+
+      indent
+          .scoped('if (a) {', () => indent.writeln('doA()'), mode: .stopChain)
+          .chained('} else {', () => indent.writeln('doB()'))
+          .end('}');
+
+      expect(indent.toString(), '');
+    });
+
+    test('omits closing delimiter when end is empty or null', () {
+      final indentEmpty = Indent();
+      indentEmpty.writeScoped('func outer() {', '}', () {
+        indentEmpty.scoped('#if DEBUG', () => indentEmpty.writeln('log()')).end('');
+      });
+      expect(indentEmpty.toString(), '''
+func outer() {
+  #if DEBUG
+    log()
+}
+''');
+
+      final indentNull = Indent();
+      indentNull.writeScoped('func outer() {', '}', () {
+        indentNull.scoped('#if DEBUG', () => indentNull.writeln('log()')).end(null);
+      });
+      expect(indentNull.toString(), '''
+func outer() {
+  #if DEBUG
+    log()
+}
+''');
+    });
+
+    test('emits closing delimiter when mixing bodyOnly and scoped branches', () {
+      final indent = Indent();
+
+      indent
+          .scoped('prelude', () => indent.writeln('setup()'), mode: .bodyOnly)
+          .chained('if (a) {', () => indent.writeln('doA()'))
+          .chained('cleanup', () => indent.writeln('teardown()'), mode: .bodyOnly)
+          .end('}');
+
+      expect(indent.toString(), '''
+setup()
+if (a) {
+  doA()
+teardown()
+}
+''');
+    });
+
+    test('supports nested Indent.scoped calls', () {
+      final indent = Indent();
+
+      indent
+          .scoped('func outer() {', () {
+            indent.scoped('if (a) {', () => indent.writeln('doA()')).end('}');
+          })
+          .end('}');
+
+      expect(indent.toString(), '''
+func outer() {
+  if (a) {
+    doA()
+  }
+}
+''');
+    });
+
+    test('emits branches eagerly so loop-mutated state is read per iteration', () {
+      final indent = Indent();
+      var nonSerializedCount = 0;
+
+      ScopeBuilder scope = indent.scoped('if (value is int) {', () {
+        indent.writeln('writeInt(value);');
+      });
+      for (final name in <String>['First', 'Sealed', 'Second']) {
+        if (name == 'Sealed') {
+          nonSerializedCount += 1;
+          continue;
+        }
+        scope = scope.chained('} else if (value is $name) {', () {
+          indent.writeln('writeTag($nonSerializedCount);');
+        });
+      }
+      scope.end('}');
+
+      expect(indent.toString(), '''
+if (value is int) {
+  writeInt(value);
+} else if (value is First) {
+  writeTag(0);
+} else if (value is Second) {
+  writeTag(1);
+}
+''');
+    });
+
+    test(
+      'preserves leading indentation on scoped branch after bodyOnly with addLeadingIndentation false',
+      () {
+        final indent = Indent();
+
+        indent.writeScoped('func outer() {', '}', () {
+          indent.write('let x = ');
+          indent
+              .scoped(
+                'unused {',
+                () => indent.addln('1'),
+                mode: .bodyOnly,
+                addLeadingIndentation: false,
+              )
+              .chained('if (a) {', () => indent.writeln('doA()'))
+              .end('}');
+        });
+
+        expect(indent.toString(), '''
+func outer() {
+  let x = 1
+  if (a) {
+    doA()
+  }
+}
+''');
+      },
+    );
+
+    test('emits bare newline without trailing spaces when begin is empty', () {
+      final indent = Indent();
+
+      indent.writeScoped('func outer() {', '}', () {
+        indent.scoped('', () => indent.writeln('doA()')).end('}');
+      });
+
+      expect(indent.toString(), 'func outer() {\n\n    doA()\n  }\n}\n');
+    });
+  });
+
   group('compareTypeDeclarationGenericness', () {
     const object = TypeDeclaration(baseName: 'Object', isNullable: false);
     const nullableObject = TypeDeclaration(baseName: 'Object', isNullable: true);

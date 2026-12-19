@@ -57,9 +57,9 @@ If asynchronous methods are needed, two annotations are available:
 
 ### Streaming Data (`Stream<T>`)
 
-`@HostApi()` methods can return `Stream<T>` (supported on the platform-channel Dart, Kotlin, and
-Swift generators; not yet supported with Native Interop `useFfi`/`useJni`) to stream sequences of
-values from the host platform to Flutter, with full support for typed method arguments and
+`@HostApi()` methods can return `Stream<T>` (supported on the Dart, Kotlin, and Swift generators,
+for both platform channels and Native Interop `useFfi`/`useJni`) to stream sequences of values
+from the host platform to Flutter, with full support for typed method arguments and
 per-subscription cancellation:
 
 * **Default (Structured Concurrency)**: Generates `Flow<T>` in Kotlin and
@@ -194,13 +194,6 @@ const bool aBoolConstant = true;
 ```
 
 These constants will be translated into static constants or final variables in the target languages (e.g., `public static final` in Java, `let` in Swift, `const` in Dart, etc.). Only `String`, `int`, `double`, and `bool` constant types are supported.
-
-### Java compatibility for Kotlin native interop
-
-Set `KotlinOptions(includeJavaCompatibility: true)` or pass
-`--kotlin_include_java_compatibility` to generate Java-callable overloads
-for native interop `register`, `unregister`, and `getInstance` methods.
-The option defaults to `false`.
 
 ## Usage
 
