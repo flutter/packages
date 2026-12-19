@@ -71,8 +71,16 @@ const String dartdocCommentExample = r'''
 ''';
 
 /// A README code snippet for Material localization delegates.
-const String localizationsDelegatesExample = r'''
-// #docregion LocalizationsDelegates
-localizationsDelegates: GlobalMaterialLocalizations.delegates,
-// #enddocregion LocalizationsDelegates
-''';
+class LocalizationsDelegatesExample extends StatelessWidget {
+  const LocalizationsDelegatesExample({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      // #docregion LocalizationsDelegates
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      // #enddocregion LocalizationsDelegates
+      home: const Scaffold(body: SizedBox.shrink()),
+    );
+  }
+}
