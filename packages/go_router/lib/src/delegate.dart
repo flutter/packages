@@ -150,7 +150,7 @@ class GoRouterDelegate extends RouterDelegate<RouteMatchList> with ChangeNotifie
     final RouteBase routeBase = leafMatch.route;
     if (routeBase is! GoRoute || routeBase.onExit == null) {
       route.didPop(result);
-      _completeRouteMatch(result, match);
+      _completeRouteMatch(route, result, match);
       return true;
     }
 
@@ -167,7 +167,7 @@ class GoRouterDelegate extends RouterDelegate<RouteMatchList> with ChangeNotifie
         ),
       );
       if (onExitResult) {
-        _completeRouteMatch(result, match);
+        _completeRouteMatch(route, result, match);
       }
     });
     return false;
@@ -181,13 +181,14 @@ class GoRouterDelegate extends RouterDelegate<RouteMatchList> with ChangeNotifie
     );
   }
 
-  void _completeRouteMatch(Object? result, RouteMatchBase match) {
+  void _completeRouteMatch(Route<Object?> route, Object? result, RouteMatchBase match) {
     var walker = match;
     while (walker is ShellRouteMatch) {
       walker = walker.matches.last;
     }
     if (walker is ImperativeRouteMatch) {
-      walker.complete(result);
+      // Match Route.didComplete when a back gesture pops without a result.
+      walker.complete(result ?? route.currentResult);
     }
 
     // Unconditionally remove the match from the current configuration
