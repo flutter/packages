@@ -1,0 +1,3 @@
+changelog: |
+  - Corrects the sign-in condition in the named redirection example.
+version: patch
