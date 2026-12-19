@@ -250,6 +250,9 @@ class NavigationBar extends StatelessWidget {
 
   /// The highlight color that's typically used to indicate that
   /// the [NavigationDestination] is focused, hovered, or pressed.
+  ///
+  /// The selected destination resolves this with [WidgetState.selected], so
+  /// it can use a different color than the unselected destinations.
   final WidgetStateProperty<Color?>? overlayColor;
 
   /// The text style of the label.
@@ -610,6 +613,13 @@ class _NavigationDestinationBuilderState extends State<_NavigationDestinationBui
   final WidgetStatesController _statesController = WidgetStatesController();
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final _NavigationDestinationInfo info = _NavigationDestinationInfo.of(context);
+    _statesController.update(WidgetState.selected, info.index == info.selectedIndex);
+  }
+
+  @override
   void dispose() {
     _statesController.dispose();
     super.dispose();
@@ -620,7 +630,6 @@ class _NavigationDestinationBuilderState extends State<_NavigationDestinationBui
     final _NavigationDestinationInfo info = _NavigationDestinationInfo.of(context);
     final NavigationBarThemeData navigationBarTheme = NavigationBarTheme.of(context);
     final NavigationBarThemeData defaults = _defaultsFor(context);
-    _statesController.update(WidgetState.selected, info.index == info.selectedIndex);
 
     return _NavigationBarDestinationSemantics(
       enabled: widget.enabled,
@@ -731,7 +740,8 @@ class _NavigationDestinationInfo extends InheritedWidget {
   /// This is the index of the currently selected destination.
   ///
   /// This is required for `_IndicatorInkWell` to apply label padding to ripple animations
-  /// when label behavior is [NavigationDestinationLabelBehavior.onlyShowSelected].
+  /// when label behavior is [NavigationDestinationLabelBehavior.onlyShowSelected],
+  /// and to resolve [WidgetState.selected] for the destination's ink response.
   final int selectedIndex;
 
   /// How many total destinations are in this navigation bar.
@@ -801,6 +811,7 @@ class _NavigationDestinationInfo extends InheritedWidget {
   @override
   bool updateShouldNotify(_NavigationDestinationInfo oldWidget) {
     return index != oldWidget.index ||
+        selectedIndex != oldWidget.selectedIndex ||
         totalNumberOfDestinations != oldWidget.totalNumberOfDestinations ||
         selectedAnimation != oldWidget.selectedAnimation ||
         labelBehavior != oldWidget.labelBehavior ||

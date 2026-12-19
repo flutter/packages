@@ -1256,17 +1256,6 @@ void main() {
       ),
     );
 
-    Color? highlightColor(String label) {
-      final InkResponse inkResponse = tester.widget<InkResponse>(
-        find.ancestor(of: find.text(label), matching: find.bySubtype<InkResponse>()),
-      );
-      final Set<WidgetState> states = inkResponse.statesController?.value ?? <WidgetState>{};
-      return inkResponse.overlayColor!.resolve(<WidgetState>{...states, WidgetState.hovered});
-    }
-
-    expect(highlightColor('AC'), selectedHoverColor);
-    expect(highlightColor('Alarm'), unselectedHoverColor);
-
     final TestGesture gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await gesture.addPointer();
     await gesture.moveTo(tester.getCenter(find.byType(NavigationIndicator).first));
@@ -1277,11 +1266,13 @@ void main() {
     );
     expect(inkFeatures, paints..circle(color: selectedHoverColor));
 
-    await tester.tap(find.text('Alarm'));
+    await gesture.moveTo(tester.getCenter(find.byType(NavigationIndicator).last));
     await tester.pumpAndSettle();
+    expect(inkFeatures, paints..circle(color: unselectedHoverColor));
 
-    expect(highlightColor('AC'), unselectedHoverColor);
-    expect(highlightColor('Alarm'), selectedHoverColor);
+    await tester.tap(find.byIcon(Icons.access_alarm));
+    await tester.pumpAndSettle();
+    expect(inkFeatures, paints..circle(color: selectedHoverColor));
   });
 
   testWidgets('NavigationBar.labelPadding overrides NavigationDestination.label padding', (
