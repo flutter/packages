@@ -1,4 +1,4 @@
-## 1.2.0
+## 1.3.0
 
 * Adds support to modify files and directories. See `PlatformXFile.openWrite`,
   `PlatformXFile.writeAsString`, `PlatformXFile.delete`, `PlatformXDirectory.createFile`,
@@ -6,6 +6,11 @@
   `PlatformScopedStorageXFile.canWrite`, and `PlatformScopedStorageXDirectory.canWrite`.
 * Fixes `UnsupportedError`s in default implementations not sending error to returned `Future`.
 * Updates documentation to more consistently use `resource` and `container`.
+
+## 1.2.0
+
+* Adds `PlatformXEntity.toFilePath` to provide a file path when supported by a platform
+  implementation.
 
 ## 1.1.0
 

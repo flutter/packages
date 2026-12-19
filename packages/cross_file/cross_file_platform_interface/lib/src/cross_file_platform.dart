@@ -102,6 +102,9 @@ final class _DefaultFileSystemXFile extends PlatformFileSystemXFile {
   Future<void> delete(PlatformFileDeleteParams params) async {
     throw UnsupportedError('This instance does not represent any resource.');
   }
+
+  @override
+  String? toFilePath() => null;
 }
 
 /// Implementation of [PlatformFileSystemXDirectory] that represents a directory
@@ -131,6 +134,9 @@ final class _DefaultFileSystemXDirectory extends PlatformFileSystemXDirectory {
   Future<void> delete(PlatformDirectoryDeleteParams params) async {
     throw UnsupportedError('This instance does not represent any directory.');
   }
+
+  @override
+  String? toFilePath() => null;
 }
 
 /// Implementation of [PlatformScopedStorageXFile] that represents a resource
