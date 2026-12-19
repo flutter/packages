@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
 import 'audio_tracks_demo.dart';
+import 'precaching_feed_demo.dart';
 import 'video_tracks_demo.dart';
 
 void main() {
@@ -62,6 +63,19 @@ class _App extends StatelessWidget {
                   context,
                   MaterialPageRoute<AudioTracksDemo>(
                     builder: (BuildContext context) => const AudioTracksDemo(),
+                  ),
+                );
+              },
+            ),
+            IconButton(
+              key: const ValueKey<String>('precaching_feed_demo'),
+              icon: const Icon(Icons.bolt),
+              tooltip: 'Precaching Feed Demo',
+              onPressed: () {
+                Navigator.push<PrecachingFeedDemo>(
+                  context,
+                  MaterialPageRoute<PrecachingFeedDemo>(
+                    builder: (BuildContext context) => const PrecachingFeedDemo(),
                   ),
                 );
               },

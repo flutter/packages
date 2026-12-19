@@ -4,6 +4,8 @@
 package io.flutter.plugins.videoplayer
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.util.LongSparseArray
 import androidx.annotation.VisibleForTesting
 import androidx.core.util.forEach
@@ -44,6 +46,7 @@ class VideoPlayerPlugin
   private var flutterState: FlutterState? = null
   private val sharedOptions = VideoPlayerOptions()
   private var nextPlayerIdentifier: Long = 1
+  private var cacheManagerForTesting: VideoCacheManager? = null
 
   private val createPlatformViewPlayer: PlatformViewPlayerConstructor
   private val createTexturePlayer: TexturePlayerConstructor
@@ -160,14 +163,18 @@ class VideoPlayerPlugin
     } else if (uri.startsWith("rtsp:")) {
       return VideoAsset.fromRtspUrl(uri)
     } else {
-      val streamingFormat =
-          when (options.formatHint) {
-            PlatformVideoFormat.SS -> VideoAsset.StreamingFormat.SMOOTH
-            PlatformVideoFormat.DASH -> VideoAsset.StreamingFormat.DYNAMIC_ADAPTIVE
-            PlatformVideoFormat.HLS -> VideoAsset.StreamingFormat.HTTP_LIVE
-            null -> VideoAsset.StreamingFormat.UNKNOWN
-          }
-      return VideoAsset.fromRemoteUrl(uri, streamingFormat, options.httpHeaders, options.userAgent)
+      val streamingFormat = streamingFormatFor(options.formatHint)
+      return VideoAsset.fromRemoteUrl(
+          uri, streamingFormat, options.httpHeaders, options.userAgent, options.cacheKey)
+    }
+  }
+
+  private fun streamingFormatFor(formatHint: PlatformVideoFormat?): VideoAsset.StreamingFormat {
+    return when (formatHint) {
+      PlatformVideoFormat.SS -> VideoAsset.StreamingFormat.SMOOTH
+      PlatformVideoFormat.DASH -> VideoAsset.StreamingFormat.DYNAMIC_ADAPTIVE
+      PlatformVideoFormat.HLS -> VideoAsset.StreamingFormat.HTTP_LIVE
+      null -> VideoAsset.StreamingFormat.UNKNOWN
     }
   }
 
@@ -213,6 +220,58 @@ class VideoPlayerPlugin
     }
     Log.wtf(TAG, "Called lookupKeyForAsset without an engine attached.")
     return ""
+  }
+
+  override fun precache(options: PrecacheOptions, callback: (Result<Unit>) -> Unit) {
+    getCacheManager()
+        .precache(
+            options.uri,
+            options.httpHeaders,
+            options.userAgent,
+            streamingFormatFor(options.formatHint),
+            options.cacheKey,
+            options.maxCacheBytes,
+            completing(callback))
+  }
+
+  override fun cancelPrecache(uri: String, cacheKey: String?) {
+    getCacheManager().cancelPrecache(uri, cacheKey)
+  }
+
+  override fun clearCache(callback: (Result<Unit>) -> Unit) {
+    getCacheManager().clearCache(completing(callback))
+  }
+
+  private fun getCacheManager(): VideoCacheManager {
+    cacheManagerForTesting?.let {
+      return it
+    }
+    val state =
+        flutterState
+            ?: throw IllegalStateException(
+                "Cannot access video cache when no engine is attached")
+    return VideoCacheManager.getInstance(state.applicationContext)
+  }
+
+  /** Replaces the cache manager. Visible for testing. */
+  @VisibleForTesting
+  @JvmName("setCacheManagerForTesting")
+  internal fun setCacheManagerForTesting(cacheManager: VideoCacheManager?) {
+    this.cacheManagerForTesting = cacheManager
+  }
+
+  /** Returns a callback that completes [callback] on the platform thread. */
+  private fun completing(callback: (Result<Unit>) -> Unit): VideoCacheManager.Callback {
+    val mainHandler = Handler(Looper.getMainLooper())
+    return object : VideoCacheManager.Callback {
+      override fun onSuccess() {
+        mainHandler.post { callback(Result.success(Unit)) }
+      }
+
+      override fun onError(error: Throwable) {
+        mainHandler.post { callback(Result.failure(error)) }
+      }
+    }
   }
 
   private class FlutterState(

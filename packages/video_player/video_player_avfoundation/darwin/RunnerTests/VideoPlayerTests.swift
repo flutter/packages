@@ -966,7 +966,405 @@ private let hlsAudioTestURI =
     #expect(try apiBridge?.getPosition() == 0)
   }
 
+  // MARK: - Pre-Caching & Sparse Span Cache Tests
+
+  @Test func byteRangeMergeAndMissingSubranges() {
+    let merged = ByteRange.mergeAdjacentOrOverlapping([
+      ByteRange(offset: 100, length: 50),
+      ByteRange(offset: 0, length: 40),
+      ByteRange(offset: 40, length: 20),
+      ByteRange(offset: 50, length: 20),
+    ])
+    #expect(
+      merged == [
+        ByteRange(offset: 0, length: 70),
+        ByteRange(offset: 100, length: 50),
+      ])
+
+    let missing = ByteRange.missingSubranges(
+      within: ByteRange(offset: 0, length: 200),
+      cached: merged
+    )
+    #expect(
+      missing == [
+        ByteRange(offset: 70, length: 30),
+        ByteRange(offset: 150, length: 50),
+      ])
+
+    let slices = ByteRange.orderedSlices(
+      for: ByteRange(offset: 0, length: 200),
+      cached: merged
+    )
+    #expect(
+      slices == [
+        .cached(ByteRange(offset: 0, length: 70)),
+        .uncached(ByteRange(offset: 70, length: 30)),
+        .cached(ByteRange(offset: 100, length: 50)),
+        .uncached(ByteRange(offset: 150, length: 50)),
+      ])
+  }
+
+  @Test func sparseSpanDiskCachePreservesDisjointPrefixAndTailMoov() async throws {
+    let tempDir = try makeTemporaryCacheDirectory()
+    defer { try? FileManager.default.removeItem(at: tempDir) }
+
+    let cache = VideoCacheManager(cacheDirectory: tempDir)
+    let key = VideoCacheManager.hashedKey(for: cache.resolveKey(uri: mp4TestURI, cacheKey: "vid-1"))
+
+    let prefix = Data(repeating: 0xAA, count: 1024)
+    let tailMoov = Data(repeating: 0xBB, count: 512)
+    let metadata = VideoCacheMetadata(
+      contentLength: 10_000,
+      contentType: "public.mpeg-4",
+      byteRangeSupported: true,
+      lastAccessEpochMs: 1_000
+    )
+
+    cache.saveMetadata(metadata, forHashedKey: key)
+    cache.writeSpan(data: prefix, atOffset: 0, forHashedKey: key)
+    cache.writeSpan(data: tailMoov, atOffset: 9_488, forHashedKey: key)
+
+    // Both disjoint spans must remain intact without overwriting each other.
+    #expect(
+      cache.cachedSpans(forHashedKey: key) == [
+        ByteRange(offset: 0, length: 1024),
+        ByteRange(offset: 9_488, length: 512),
+      ])
+    #expect(cache.readSpan(range: ByteRange(offset: 0, length: 1024), forHashedKey: key) == prefix)
+    #expect(
+      cache.readSpan(range: ByteRange(offset: 9_488, length: 512), forHashedKey: key) == tailMoov)
+    #expect(cache.metadata(forHashedKey: key) == metadata)
+  }
+
+  @Test func mp4NeedsTailMoovProbeDetectsFaststartVsNonFaststart() {
+    func makeBox(type: String, payloadSize: Int) -> Data {
+      let totalSize = UInt32(8 + payloadSize).bigEndian
+      var data = Data()
+      withUnsafeBytes(of: totalSize) { data.append(contentsOf: $0) }
+      data.append(contentsOf: type.utf8)
+      data.append(Data(count: payloadSize))
+      return data
+    }
+
+    // Faststart MP4: ftyp -> moov -> mdat
+    var faststart = Data()
+    faststart.append(makeBox(type: "ftyp", payloadSize: 16))
+    faststart.append(makeBox(type: "moov", payloadSize: 32))
+    faststart.append(makeBox(type: "mdat", payloadSize: 64))
+    #expect(!VideoCacheManager.mp4NeedsTailMoovProbe(in: faststart))
+
+    // Non-faststart MP4: ftyp -> mdat (moov is at the tail, outside prefetched prefix)
+    var nonFaststart = Data()
+    nonFaststart.append(makeBox(type: "ftyp", payloadSize: 16))
+    nonFaststart.append(makeBox(type: "mdat", payloadSize: 128))
+    #expect(VideoCacheManager.mp4NeedsTailMoovProbe(in: nonFaststart))
+  }
+
+  @Test func lruEvictionRemovesOldestEntriesWhenExceedingLimit() throws {
+    let tempDir = try makeTemporaryCacheDirectory()
+    defer { try? FileManager.default.removeItem(at: tempDir) }
+
+    // Cap cache size to 2 KB.
+    let cache = VideoCacheManager(cacheDirectory: tempDir, maxCacheSizeBytes: 2_048)
+
+    let oldKey = VideoCacheManager.hashedKey(for: "old-video")
+    let newKey = VideoCacheManager.hashedKey(for: "new-video")
+
+    cache.saveMetadata(
+      VideoCacheMetadata(
+        contentLength: 1_500, contentType: "public.mpeg-4", byteRangeSupported: true,
+        lastAccessEpochMs: 1_000),
+      forHashedKey: oldKey
+    )
+    cache.writeSpan(data: Data(repeating: 0x11, count: 1_500), atOffset: 0, forHashedKey: oldKey)
+
+    cache.saveMetadata(
+      VideoCacheMetadata(
+        contentLength: 1_500, contentType: "public.mpeg-4", byteRangeSupported: true,
+        lastAccessEpochMs: 2_000),
+      forHashedKey: newKey
+    )
+    cache.writeSpan(data: Data(repeating: 0x22, count: 1_500), atOffset: 0, forHashedKey: newKey)
+
+    cache.evictIfNeeded()
+
+    #expect(cache.metadata(forHashedKey: oldKey) == nil)
+    #expect(cache.metadata(forHashedKey: newKey) != nil)
+    #expect(cache.totalCacheSizeBytes() <= 2_048)
+  }
+
+  @Test func precacheProgressiveFetchesRangeAndTailMoovWithoutAllocatingPlayer() async throws {
+    let tempDir = try makeTemporaryCacheDirectory()
+    defer { try? FileManager.default.removeItem(at: tempDir) }
+
+    let host = "precache-test-\(UUID().uuidString.lowercased()).example.com"
+    defer { MockURLProtocol.unregisterHandler(forHost: host) }
+
+    // Build a synthetic 100 KB non-faststart MP4 (ftyp + huge mdat + tail moov).
+    let totalSize = 100 * 1024
+    var fullFile = Data(count: totalSize)
+    // ftyp box (24 bytes)
+    let ftypSize = UInt32(24).bigEndian
+    withUnsafeBytes(of: ftypSize) { fullFile.replaceSubrange(0..<4, with: $0) }
+    fullFile.replaceSubrange(4..<8, with: Data("ftyp".utf8))
+    // mdat box covering bytes 24..<(totalSize - 1024)
+    let mdatSize = UInt32(totalSize - 1024 - 24).bigEndian
+    withUnsafeBytes(of: mdatSize) { fullFile.replaceSubrange(24..<28, with: $0) }
+    fullFile.replaceSubrange(28..<32, with: Data("mdat".utf8))
+    // moov box at the tail
+    let moovOffset = totalSize - 1024
+    let moovSize = UInt32(1024).bigEndian
+    withUnsafeBytes(of: moovSize) {
+      fullFile.replaceSubrange(moovOffset..<(moovOffset + 4), with: $0)
+    }
+    fullFile.replaceSubrange((moovOffset + 4)..<(moovOffset + 8), with: Data("moov".utf8))
+    let immutableFullFile = fullFile
+
+    MockURLProtocol.registerHandler(forHost: host) { request in
+      let rangeHeader = request.value(forHTTPHeaderField: "Range") ?? "bytes=0-1023"
+      let rangePart = rangeHeader.replacingOccurrences(of: "bytes=", with: "")
+      let bounds = rangePart.split(separator: "-")
+      let start = Int(bounds[0]) ?? 0
+      let end = min(totalSize - 1, Int(bounds[1]) ?? (totalSize - 1))
+      let slice = immutableFullFile.subdata(in: start..<(end + 1))
+      let response = HTTPURLResponse(
+        url: request.url!,
+        statusCode: 206,
+        httpVersion: "HTTP/1.1",
+        headerFields: [
+          "Content-Type": "video/mp4",
+          "Content-Range": "bytes \(start)-\(end)/\(totalSize)",
+          "Accept-Ranges": "bytes",
+        ]
+      )!
+      return (response, slice)
+    }
+
+    let session = makeMockURLSession()
+    let cache = VideoCacheManager(cacheDirectory: tempDir, urlSession: session)
+    let stubFactory = StubAVFactory()
+    let plugin = try createInitializedPlugin(avFactory: stubFactory, cacheManager: cache)
+
+    let uri = "https://\(host)/video.mp4?token=expiring"
+    let options = PrecacheOptions(
+      uri: uri,
+      httpHeaders: ["Authorization": "Bearer secret"],
+      cacheKey: "stable-feed-key",
+      maxCacheBytes: 4096
+    )
+
+    try await plugin.precache(options: options)
+
+    // Verify no AVPlayer or AVPlayerItemVideoOutput was allocated during precache.
+    #expect(stubFactory.playerCreatedCount == 0)
+    #expect(stubFactory.videoOutputCreatedCount == 0)
+
+    // Verify prefix fetch + tail moov probe occurred and attached custom HTTP headers.
+    let requests = MockURLProtocol.recordedRequests(forHost: host)
+    #expect(requests.count == 2)
+    #expect(requests[0].value(forHTTPHeaderField: "Range") == "bytes=0-4095")
+    #expect(requests[0].value(forHTTPHeaderField: "Authorization") == "Bearer secret")
+    #expect(requests[1].value(forHTTPHeaderField: "Range") == "bytes=36864-102399")
+    #expect(requests[1].value(forHTTPHeaderField: "Authorization") == "Bearer secret")
+
+    // Second precache for the same cacheKey must complete with zero additional network requests.
+    try await plugin.precache(options: options)
+    #expect(MockURLProtocol.recordedRequests(forHost: host).count == 2)
+
+    // Clear cache removes all disk entries.
+    try await plugin.clearCache()
+    let hash = VideoCacheManager.hashedKey(for: "stable-feed-key")
+    #expect(cache.metadata(forHashedKey: hash) == nil)
+    #expect(cache.cachedSpans(forHashedKey: hash).isEmpty)
+  }
+
+  @Test func resourceLoaderSchemeRoundTrip() throws {
+    let httpsURL = try #require(URL(string: "https://cdn.example.com:8443/path/video.mp4?sig=abc"))
+    let rewrittenHTTPS = try #require(VideoCacheResourceLoaderDelegate.cacheURL(from: httpsURL))
+    #expect(rewrittenHTTPS.scheme == VideoCacheResourceLoaderDelegate.customScheme)
+    #expect(
+      rewrittenHTTPS.absoluteString
+        == "flutter-video-cache://https/cdn.example.com:8443/path/video.mp4?sig=abc")
+    #expect(VideoCacheResourceLoaderDelegate.originalURL(from: rewrittenHTTPS) == httpsURL)
+
+    let httpURL = try #require(URL(string: "http://127.0.0.1:8080/clip.mov"))
+    let rewrittenHTTP = try #require(VideoCacheResourceLoaderDelegate.cacheURL(from: httpURL))
+    #expect(VideoCacheResourceLoaderDelegate.originalURL(from: rewrittenHTTP) == httpURL)
+
+    let fileURL = URL(fileURLWithPath: "/tmp/local.mp4")
+    #expect(VideoCacheResourceLoaderDelegate.cacheURL(from: fileURL) == nil)
+  }
+
+  @Test func resourceLoaderServesCachedSpansWithoutNetworkCalls() async throws {
+    let tempDir = try makeTemporaryCacheDirectory()
+    defer { try? FileManager.default.removeItem(at: tempDir) }
+
+    let host = "disk-hit-\(UUID().uuidString.lowercased()).example.com"
+    defer { MockURLProtocol.unregisterHandler(forHost: host) }
+    MockURLProtocol.registerHandler(forHost: host) { _ in
+      Issue.record("Network should not be hit for pre-cached byte range")
+      throw NSError(domain: NSURLErrorDomain, code: NSURLErrorNotConnectedToInternet)
+    }
+
+    let session = makeMockURLSession()
+    let cache = VideoCacheManager(cacheDirectory: tempDir, urlSession: session)
+    let originalURL = try #require(URL(string: "https://\(host)/movie.mp4?sig=1"))
+    let hash = VideoCacheManager.hashedKey(for: "custom-cache-key")
+
+    let payload = Data((0..<2048).map { UInt8($0 % 251) })
+    cache.saveMetadata(
+      VideoCacheMetadata(
+        contentLength: 2048,
+        contentType: "public.mpeg-4",
+        byteRangeSupported: true,
+        lastAccessEpochMs: 1_000
+      ),
+      forHashedKey: hash
+    )
+    cache.writeSpan(data: payload, atOffset: 0, forHashedKey: hash)
+
+    let delegate = cache.makeResourceLoaderDelegate(
+      originalURL: originalURL,
+      cacheKey: "custom-cache-key",
+      httpHeaders: [:]
+    )
+
+    let contentInfo = MockContentInformationRequest()
+    let dataRequest = MockDataRequest(requestedOffset: 0, requestedLength: 2048)
+    let loadingRequest = MockResourceLoadingRequest(
+      contentInfo: contentInfo, dataRequest: dataRequest)
+
+    await withCheckedContinuation { continuation in
+      loadingRequest.onFinish = { continuation.resume() }
+      delegate.handleLoadingRequest(loadingRequest)
+    }
+
+    #expect(loadingRequest.didFinishLoading)
+    #expect(loadingRequest.finishError == nil)
+    #expect(contentInfo.contentType == "public.mpeg-4")
+    #expect(contentInfo.contentLength == 2048)
+    #expect(contentInfo.isByteRangeAccessSupported)
+    #expect(dataRequest.receivedData == payload)
+    #expect(MockURLProtocol.recordedRequests(forHost: host).isEmpty)
+  }
+
+  @Test func resourceLoaderSplicesCachedPrefixAndUncachedNetworkGap() async throws {
+    let tempDir = try makeTemporaryCacheDirectory()
+    defer { try? FileManager.default.removeItem(at: tempDir) }
+
+    let host = "splice-\(UUID().uuidString.lowercased()).example.com"
+    defer { MockURLProtocol.unregisterHandler(forHost: host) }
+
+    let fullPayload = Data((0..<4096).map { UInt8($0 % 256) })
+    let cachedPrefix = fullPayload.subdata(in: 0..<1024)
+
+    MockURLProtocol.registerHandler(forHost: host) { request in
+      let rangeHeader = request.value(forHTTPHeaderField: "Range") ?? "bytes=0-4095"
+      let bounds = rangeHeader.replacingOccurrences(of: "bytes=", with: "").split(separator: "-")
+      let start = Int(bounds[0]) ?? 0
+      let end = min(fullPayload.count - 1, Int(bounds[1]) ?? (fullPayload.count - 1))
+      let slice = fullPayload.subdata(in: start..<(end + 1))
+      let response = HTTPURLResponse(
+        url: request.url!,
+        statusCode: 206,
+        httpVersion: "HTTP/1.1",
+        headerFields: [
+          "Content-Type": "video/mp4",
+          "Content-Range": "bytes \(start)-\(end)/\(fullPayload.count)",
+          "Accept-Ranges": "bytes",
+        ]
+      )!
+      return (response, slice)
+    }
+
+    let session = makeMockURLSession()
+    let cache = VideoCacheManager(cacheDirectory: tempDir, urlSession: session)
+    let originalURL = try #require(URL(string: "https://\(host)/spliced.mp4"))
+    let hash = VideoCacheManager.hashedKey(for: originalURL.absoluteString)
+
+    cache.saveMetadata(
+      VideoCacheMetadata(
+        contentLength: Int64(fullPayload.count),
+        contentType: "public.mpeg-4",
+        byteRangeSupported: true,
+        lastAccessEpochMs: 1_000
+      ),
+      forHashedKey: hash
+    )
+    cache.writeSpan(data: cachedPrefix, atOffset: 0, forHashedKey: hash)
+
+    let delegate = cache.makeResourceLoaderDelegate(
+      originalURL: originalURL,
+      cacheKey: nil,
+      httpHeaders: ["X-Test": "1"]
+    )
+
+    let dataRequest = MockDataRequest(requestedOffset: 0, requestedLength: 4096)
+    let loadingRequest = MockResourceLoadingRequest(dataRequest: dataRequest)
+
+    await withCheckedContinuation { continuation in
+      loadingRequest.onFinish = { continuation.resume() }
+      delegate.handleLoadingRequest(loadingRequest)
+    }
+
+    #expect(loadingRequest.didFinishLoading)
+    #expect(loadingRequest.finishError == nil)
+    #expect(dataRequest.receivedData == fullPayload)
+
+    // Only the uncached gap [1024..4095] should have been fetched over the network.
+    let requests = MockURLProtocol.recordedRequests(forHost: host)
+    #expect(requests.count == 1)
+    #expect(requests[0].value(forHTTPHeaderField: "Range") == "bytes=1024-4095")
+    #expect(requests[0].value(forHTTPHeaderField: "X-Test") == "1")
+
+    // The newly fetched gap should now be persisted on disk and merged with the prefix.
+    #expect(cache.isRangeCached(ByteRange(offset: 0, length: 4096), forHashedKey: hash))
+  }
+
+  @Test func pluginRewritesProgressiveURLAndBypassesHLS() async throws {
+    let tempDir = try makeTemporaryCacheDirectory()
+    defer { try? FileManager.default.removeItem(at: tempDir) }
+
+    let cache = VideoCacheManager(cacheDirectory: tempDir)
+    let stubFactory = StubAVFactory()
+    let plugin = try createInitializedPlugin(avFactory: stubFactory, cacheManager: cache)
+
+    // 1. Progressive MP4 should be rewritten to flutter-video-cache://
+    _ = try await plugin.createPlatformViewPlayer(
+      options: CreationOptions(uri: mp4TestURI, httpHeaders: [:], cacheKey: "mp4-key"))
+    #expect(stubFactory.lastAssetURL?.scheme == VideoCacheResourceLoaderDelegate.customScheme)
+
+    // 2. Uncached HLS .m3u8 should NOT be rewritten.
+    _ = try await plugin.createPlatformViewPlayer(
+      options: CreationOptions(uri: hlsTestURI, httpHeaders: [:]))
+    #expect(stubFactory.lastAssetURL?.absoluteString == hlsTestURI)
+
+    // 3. Cached HLS .movpkg should be loaded from local file URL.
+    let fakeMovpkg = tempDir.appendingPathComponent("cached.movpkg", isDirectory: true)
+    try FileManager.default.createDirectory(at: fakeMovpkg, withIntermediateDirectories: true)
+    cache.registerCachedHLSAsset(at: fakeMovpkg, forURI: hlsTestURI, cacheKey: "hls-key")
+
+    _ = try await plugin.createPlatformViewPlayer(
+      options: CreationOptions(uri: hlsTestURI, httpHeaders: [:], cacheKey: "hls-key"))
+    #expect(stubFactory.lastAssetURL == fakeMovpkg)
+  }
+
   // MARK: - Helper Methods
+
+  private func makeTemporaryCacheDirectory() throws -> URL {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent(
+      "flutter_video_cache_tests_\(UUID().uuidString)",
+      isDirectory: true
+    )
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    return dir
+  }
+
+  private func makeMockURLSession() -> URLSession {
+    let config = URLSessionConfiguration.ephemeral
+    config.protocolClasses = [MockURLProtocol.self]
+    return URLSession(configuration: config)
+  }
 
   /// Creates a plugin with the given dependencies, and default stubs for any that aren't provided,
   /// then initializes it.
@@ -976,7 +1374,8 @@ private let hlsAudioTestURI =
     binaryMessenger: FlutterBinaryMessenger = StubBinaryMessenger(),
     textureRegistry: FlutterTextureRegistry = TestTextureRegistry(),
     viewProvider: ViewProvider = StubViewProvider(),
-    assetProvider: AssetProvider = StubAssetProvider()
+    assetProvider: AssetProvider = StubAssetProvider(),
+    cacheManager: VideoCacheProviding = VideoCacheManager.shared
   ) throws -> VideoPlayerPlugin {
     let plugin = VideoPlayerPlugin(
       avFactory: avFactory,
@@ -984,7 +1383,8 @@ private let hlsAudioTestURI =
       binaryMessenger: binaryMessenger,
       textureRegistry: textureRegistry,
       viewProvider: viewProvider,
-      assetProvider: assetProvider)
+      assetProvider: assetProvider,
+      cacheManager: cacheManager)
     try plugin.initialize()
     return plugin
   }
