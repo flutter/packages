@@ -250,6 +250,9 @@ class NavigationBar extends StatelessWidget {
 
   /// The highlight color that's typically used to indicate that
   /// the [NavigationDestination] is focused, hovered, or pressed.
+  ///
+  /// The selected destination resolves this with [WidgetState.selected], so
+  /// it can use a different color than the unselected destinations.
   final WidgetStateProperty<Color?>? overlayColor;
 
   /// The text style of the label.
@@ -607,6 +610,20 @@ class _NavigationDestinationBuilder extends StatefulWidget {
 
 class _NavigationDestinationBuilderState extends State<_NavigationDestinationBuilder> {
   final GlobalKey iconKey = GlobalKey();
+  final WidgetStatesController _statesController = WidgetStatesController();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final _NavigationDestinationInfo info = _NavigationDestinationInfo.of(context);
+    _statesController.update(WidgetState.selected, info.index == info.selectedIndex);
+  }
+
+  @override
+  void dispose() {
+    _statesController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -624,6 +641,7 @@ class _NavigationDestinationBuilderState extends State<_NavigationDestinationBui
           customBorder:
               info.indicatorShape ?? navigationBarTheme.indicatorShape ?? defaults.indicatorShape,
           overlayColor: info.overlayColor ?? navigationBarTheme.overlayColor,
+          statesController: _statesController,
           onTap: widget.enabled ? info.onTap : null,
           child: Row(
             children: <Widget>[
@@ -647,6 +665,7 @@ class _IndicatorInkWell extends InkResponse {
     required this.iconKey,
     required this.labelBehavior,
     super.overlayColor,
+    super.statesController,
     super.customBorder,
     super.onTap,
     super.child,
@@ -721,7 +740,8 @@ class _NavigationDestinationInfo extends InheritedWidget {
   /// This is the index of the currently selected destination.
   ///
   /// This is required for `_IndicatorInkWell` to apply label padding to ripple animations
-  /// when label behavior is [NavigationDestinationLabelBehavior.onlyShowSelected].
+  /// when label behavior is [NavigationDestinationLabelBehavior.onlyShowSelected],
+  /// and to resolve [WidgetState.selected] for the destination's ink response.
   final int selectedIndex;
 
   /// How many total destinations are in this navigation bar.
@@ -791,6 +811,7 @@ class _NavigationDestinationInfo extends InheritedWidget {
   @override
   bool updateShouldNotify(_NavigationDestinationInfo oldWidget) {
     return index != oldWidget.index ||
+        selectedIndex != oldWidget.selectedIndex ||
         totalNumberOfDestinations != oldWidget.totalNumberOfDestinations ||
         selectedAnimation != oldWidget.selectedAnimation ||
         labelBehavior != oldWidget.labelBehavior ||

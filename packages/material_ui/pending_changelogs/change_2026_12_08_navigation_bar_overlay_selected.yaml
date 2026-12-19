@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes `NavigationBar` resolving `overlayColor` without `WidgetState.selected` for the selected destination.
+version: patch

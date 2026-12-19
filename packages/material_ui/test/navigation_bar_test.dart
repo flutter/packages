@@ -1217,6 +1217,64 @@ void main() {
     );
   }, tags: 'reduced-web-test-set');
 
+  testWidgets('NavigationBar resolves overlayColor with the selected state of each destination', (
+    WidgetTester tester,
+  ) async {
+    const selectedHoverColor = Color(0xff0000ff);
+    const unselectedHoverColor = Color(0xffff0000);
+    final WidgetStateProperty<Color?> overlayColor = WidgetStateProperty.resolveWith<Color>((
+      Set<WidgetState> states,
+    ) {
+      if (states.contains(WidgetState.hovered)) {
+        return states.contains(WidgetState.selected) ? selectedHoverColor : unselectedHoverColor;
+      }
+      return Colors.transparent;
+    });
+    var selectedIndex = 0;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (BuildContext context, StateSetter setState) {
+            return Scaffold(
+              bottomNavigationBar: NavigationBar(
+                selectedIndex: selectedIndex,
+                overlayColor: overlayColor,
+                destinations: const <Widget>[
+                  NavigationDestination(icon: Icon(Icons.ac_unit), label: 'AC'),
+                  NavigationDestination(icon: Icon(Icons.access_alarm), label: 'Alarm'),
+                ],
+                onDestinationSelected: (int index) {
+                  setState(() {
+                    selectedIndex = index;
+                  });
+                },
+              ),
+            );
+          },
+        ),
+      ),
+    );
+
+    final TestGesture gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await gesture.addPointer();
+    await gesture.moveTo(tester.getCenter(find.byType(NavigationIndicator).first));
+    await tester.pumpAndSettle();
+
+    final RenderObject inkFeatures = tester.allRenderObjects.firstWhere(
+      (RenderObject object) => object.runtimeType.toString() == '_RenderInkFeatures',
+    );
+    expect(inkFeatures, paints..circle(color: selectedHoverColor));
+
+    await gesture.moveTo(tester.getCenter(find.byType(NavigationIndicator).last));
+    await tester.pumpAndSettle();
+    expect(inkFeatures, paints..circle(color: unselectedHoverColor));
+
+    await tester.tap(find.byIcon(Icons.access_alarm));
+    await tester.pumpAndSettle();
+    expect(inkFeatures, paints..circle(color: selectedHoverColor));
+  });
+
   testWidgets('NavigationBar.labelPadding overrides NavigationDestination.label padding', (
     WidgetTester tester,
   ) async {
