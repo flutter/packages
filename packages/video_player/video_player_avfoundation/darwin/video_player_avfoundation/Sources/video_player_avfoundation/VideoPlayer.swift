@@ -99,6 +99,12 @@ class VideoPlayerInstanceBridge: VideoPlayerInstanceApi {
     }
   }
 
+  func setAllowExternalPlaybackWhileMirroring(_ allowExternalPlaybackWhileMirroring: Bool) throws {
+    MainActor.assumeIsolated {
+      player?.setAllowExternalPlaybackWhileMirroring(allowExternalPlaybackWhileMirroring)
+    }
+  }
+
 }
 
 /// VideoPlayer manages video playback using AVPlayer.
@@ -495,6 +501,14 @@ class VideoPlayer: NSObject {
 
   func setPreventsDisplaySleepDuringVideoPlayback(_ preventsDisplaySleepDuringVideoPlayback: Bool) {
     player.preventsDisplaySleepDuringVideoPlayback = preventsDisplaySleepDuringVideoPlayback
+  }
+
+  func setAllowExternalPlaybackWhileMirroring(_ allowExternalPlaybackWhileMirroring: Bool) {
+    #if os(iOS)
+      // When false, the video keeps rendering locally so that it is part of the
+      // mirrored screen, which matches AVPlayer's default behavior.
+      player.usesExternalPlaybackWhileExternalScreenIsActive = allowExternalPlaybackWhileMirroring
+    #endif
   }
 
   // MARK: Accessible for subclass
