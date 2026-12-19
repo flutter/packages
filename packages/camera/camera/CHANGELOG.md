@@ -1,3 +1,7 @@
+## 0.12.2+1
+
+* Explains how to keep and clean up captured files on Android and iOS.
+
 ## 0.12.2
 
 * Adds `CameraController.isZeroShutterLagSupported` and
