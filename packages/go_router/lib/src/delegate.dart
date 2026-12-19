@@ -126,7 +126,7 @@ class GoRouterDelegate extends RouterDelegate<RouteMatchList> with ChangeNotifie
       if (potentialCandidate == null) {
         // The shell navigator is not mounted yet, or no longer, for example
         // while the widget tree rebuilds after a redirect. Its routes can't be
-        // popped, so stop here like canPop does.
+        // popped, so stop here.
         break;
       }
 
