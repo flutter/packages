@@ -1,0 +1,3 @@
+changelog: |
+  - Keeps a `Tooltip` with a `message` visible while the mouse pointer moves from its child onto the tooltip and rests over it, or pauses between them, to satisfy WCAG 2.2 Success Criterion 1.4.13 (Content on Hover or Focus). The tooltip remains invisible to hit testing, so clicks, hovers, and scrolls still reach the widgets beneath it. Set `Tooltip.ignorePointer` or `TooltipThemeData.ignorePointer` to `true` to restore the previous behavior of dismissing the tooltip once the pointer leaves its child.
+version: minor
