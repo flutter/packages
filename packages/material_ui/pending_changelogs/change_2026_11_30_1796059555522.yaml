@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes the Material text magnifier size to match Android's default dimensions.
+version: patch
