@@ -187,6 +187,19 @@ void main() {
         );
       });
 
+      test('_DefaultScopedStorageXFile.canWrite() returns false', () async {
+        final platform = TestCrossFilePlatform();
+
+        expect(
+          await platform
+              .createPlatformScopedStorageXFile(
+                const PlatformScopedStorageXFileCreationParams(uri: 'test'),
+              )
+              .canWrite(),
+          false,
+        );
+      });
+
       test(
         '_DefaultScopedStorageXFile.openRead should throw error by adding it to stream',
         () async {
@@ -220,6 +233,19 @@ void main() {
                 const PlatformScopedStorageXDirectoryCreationParams(uri: 'test'),
               )
               .exists(),
+          false,
+        );
+      });
+
+      test('_DefaultScopedStorageXDirectory.canWrite() returns false', () async {
+        final platform = TestCrossFilePlatform();
+
+        expect(
+          await platform
+              .createPlatformScopedStorageXDirectory(
+                const PlatformScopedStorageXDirectoryCreationParams(uri: 'test'),
+              )
+              .canWrite(),
           false,
         );
       });
