@@ -910,6 +910,15 @@ class MockDeviceOrientationManager extends _i1.Mock implements _i2.DeviceOrienta
           as _i5.Future<int>);
 
   @override
+  _i5.Future<int> getDeviceRotation() =>
+      (super.noSuchMethod(
+            Invocation.method(#getDeviceRotation, []),
+            returnValue: _i5.Future<int>.value(0),
+            returnValueForMissingStub: _i5.Future<int>.value(0),
+          )
+          as _i5.Future<int>);
+
+  @override
   _i5.Future<String> getUiOrientation() =>
       (super.noSuchMethod(
             Invocation.method(#getUiOrientation, []),

@@ -28,9 +28,13 @@ public class DeviceOrientationManager {
   private static final IntentFilter orientationIntentFilter =
       new IntentFilter(Intent.ACTION_CONFIGURATION_CHANGED);
 
+  /** Marks that the orientation sensor has not reported a usable orientation yet. */
+  private static final int ROTATION_UNKNOWN = -1;
+
   private final DeviceOrientationManagerProxyApi api;
   private PlatformChannel.DeviceOrientation lastOrientation;
   private BroadcastReceiver broadcastReceiver;
+  private int lastDeviceRotation = ROTATION_UNKNOWN;
 
   @VisibleForTesting @Nullable protected OrientationEventListener orientationEventListener;
 
@@ -72,6 +76,7 @@ public class DeviceOrientationManager {
     return new OrientationEventListener(getContext()) {
       @Override
       public void onOrientationChanged(int orientation) {
+        handleDeviceRotationChange(orientation);
         handleUiOrientationChange();
       }
     };
@@ -83,6 +88,7 @@ public class DeviceOrientationManager {
       return;
     }
     lastOrientation = null;
+    lastDeviceRotation = ROTATION_UNKNOWN;
 
     orientationEventListener.disable();
     orientationEventListener = null;
@@ -99,6 +105,57 @@ public class DeviceOrientationManager {
     PlatformChannel.DeviceOrientation orientation = getUiOrientation();
     handleOrientationChange(this, orientation, lastOrientation, api);
     lastOrientation = orientation;
+  }
+
+  /**
+   * Records the rotation of the physical device for a sensor reading in degrees, as reported by
+   * {@link OrientationEventListener#onOrientationChanged(int)}.
+   *
+   * <p>Readings of {@link OrientationEventListener#ORIENTATION_UNKNOWN}, such as when the device
+   * lies flat, keep the last known rotation.
+   *
+   * <p>This method is visible for testing purposes only and should never be used outside this
+   * class.
+   */
+  @VisibleForTesting
+  void handleDeviceRotationChange(int orientationDegrees) {
+    if (orientationDegrees == OrientationEventListener.ORIENTATION_UNKNOWN) {
+      return;
+    }
+    lastDeviceRotation = getRotationFromDegrees(orientationDegrees);
+  }
+
+  /**
+   * Converts a sensor reading in degrees to the {@code Surface} rotation that keeps captured media
+   * upright, as described in
+   * https://developer.android.com/media/camera/camerax/orientation-rotation#orientation-event-listener.
+   */
+  private static int getRotationFromDegrees(int orientationDegrees) {
+    if (orientationDegrees >= 45 && orientationDegrees < 135) {
+      return Surface.ROTATION_270;
+    } else if (orientationDegrees >= 135 && orientationDegrees < 225) {
+      return Surface.ROTATION_180;
+    } else if (orientationDegrees >= 225 && orientationDegrees < 315) {
+      return Surface.ROTATION_90;
+    }
+    return Surface.ROTATION_0;
+  }
+
+  /**
+   * Gets the rotation of the physical device from its natural orientation, based on the orientation
+   * sensor.
+   *
+   * <p>Unlike {@link #getDefaultRotation()}, this follows the device even when the UI orientation
+   * is locked. Falls back to {@link #getDefaultRotation()} until the sensor reports an orientation.
+   *
+   * @return One of {@code Surface.ROTATION_0}, {@code Surface.ROTATION_90}, {@code
+   *     Surface.ROTATION_180}, {@code Surface.ROTATION_270}
+   */
+  int getDeviceRotation() {
+    if (lastDeviceRotation == ROTATION_UNKNOWN) {
+      return getDefaultRotation();
+    }
+    return lastDeviceRotation;
   }
 
   /**

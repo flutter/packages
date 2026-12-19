@@ -3261,6 +3261,16 @@ abstract class PigeonApiDeviceOrientationManager(
 
   abstract fun getDefaultDisplayRotation(pigeon_instance: DeviceOrientationManager): Long
 
+  /**
+   * The rotation of the physical device from its natural orientation, as one of the
+   * `Surface.ROTATION_*` values, based on the orientation sensor.
+   *
+   * Unlike [getDefaultDisplayRotation], this follows the device even when the UI orientation is
+   * locked. Falls back to the default display rotation when the sensor has not reported an
+   * orientation yet.
+   */
+  abstract fun getDeviceRotation(pigeon_instance: DeviceOrientationManager): Long
+
   abstract fun getUiOrientation(pigeon_instance: DeviceOrientationManager): String
 
   companion object {
@@ -3353,6 +3363,28 @@ abstract class PigeonApiDeviceOrientationManager(
             val wrapped: List<Any?> =
                 try {
                   listOf(api.getDefaultDisplayRotation(pigeon_instanceArg))
+                } catch (exception: Throwable) {
+                  CameraXLibraryPigeonUtils.wrapError(exception)
+                }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel =
+            BasicMessageChannel<Any?>(
+                binaryMessenger,
+                "dev.flutter.pigeon.camera_android_camerax.DeviceOrientationManager.getDeviceRotation",
+                codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val pigeon_instanceArg = args[0] as DeviceOrientationManager
+            val wrapped: List<Any?> =
+                try {
+                  listOf(api.getDeviceRotation(pigeon_instanceArg))
                 } catch (exception: Throwable) {
                   CameraXLibraryPigeonUtils.wrapError(exception)
                 }
