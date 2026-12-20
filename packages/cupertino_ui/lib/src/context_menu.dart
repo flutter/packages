@@ -551,7 +551,7 @@ class _CupertinoContextMenuState extends State<CupertinoContextMenu> with Ticker
         _removeContextMenuDecoy();
       case AnimationStatus.forward:
       case AnimationStatus.reverse:
-        if (!ModalRoute.of(context)!.isCurrent) {
+        if (ModalRoute.of(context)?.isCurrent == false) {
           _removeContextMenuDecoy();
         }
         return;
@@ -654,6 +654,10 @@ class _CupertinoContextMenuState extends State<CupertinoContextMenu> with Ticker
   @override
   void dispose() {
     _closeContextMenu();
+    // Disposing the recognizer cancels a press that is still in progress,
+    // which reverses _openController. Remove the status listener first so that
+    // it doesn't run against this state while it is being unmounted.
+    _openController.removeStatusListener(_onDecoyAnimationStatusChange);
     _tapGestureRecognizer.dispose();
     _openController.dispose();
     super.dispose();
