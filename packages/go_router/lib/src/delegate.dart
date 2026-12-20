@@ -125,9 +125,10 @@ class GoRouterDelegate extends RouterDelegate<RouteMatchList> with ChangeNotifie
       final NavigatorState? potentialCandidate = walker.navigatorKey.currentState;
       if (potentialCandidate == null) {
         // The shell navigator is not mounted yet, or no longer, for example
-        // while the widget tree rebuilds after a redirect. Its routes can't be
-        // popped, so stop here.
-        break;
+        // right after go() and before the next build. Don't fall back to the
+        // parent navigators: they may still show pages from the previous
+        // configuration, or would pop the whole shell route.
+        return const <NavigatorState>[];
       }
 
       final ModalRoute<dynamic>? modalRoute = ModalRoute.of(potentialCandidate.context);
