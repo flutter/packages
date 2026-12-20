@@ -255,11 +255,13 @@ final class TestScopedStorageXDirectory extends PlatformScopedStorageXDirectory 
 }
 
 final class TestXEntity extends PlatformXEntity {
-  TestXEntity(super.params, {this.onExists, this.onToFilePath});
+  TestXEntity(super.params, {this.onExists, this.onToFilePath, this.onDispose});
 
   Future<bool> Function()? onExists;
 
   String? Function()? onToFilePath;
+
+  Future<void> Function()? onDispose;
 
   @override
   String? toFilePath() => onToFilePath?.call();
@@ -268,4 +270,7 @@ final class TestXEntity extends PlatformXEntity {
   Future<bool> exists() async {
     return await onExists?.call() ?? false;
   }
+
+  @override
+  Future<void> dispose() async => onDispose?.call();
 }

@@ -328,6 +328,426 @@ private func nilOrValue<T>(_ value: Any?) -> T? {
   return value as! T?
 }
 
+/// FFI handle returned to generated Dart code to cancel an active stream.
+/// Not intended for direct use.
+@objc public class NativeInteropTestsPigeonStreamCancelHandle: NSObject, @unchecked Sendable {
+  private let lock = NSLock()
+  private var finished = false
+  private var cancelled = false
+  private var onCancel: (() -> Void)?
+  private var onFinish: ((NativeInteropTestsPigeonStreamCancelHandle) -> Void)?
+
+  internal init(
+    onCancel: @escaping () -> Void,
+    onFinish: @escaping (NativeInteropTestsPigeonStreamCancelHandle) -> Void
+  ) {
+    self.onCancel = onCancel
+    self.onFinish = onFinish
+  }
+
+  fileprivate var isCancelled: Bool {
+    lock.lock()
+    defer { lock.unlock() }
+    return cancelled
+  }
+
+  /// Cancels the stream associated with this handle. Safe to call more than once.
+  @objc public func cancel() {
+    guard let actions = finishLocked(markCancelled: true) else { return }
+    actions.onFinish?(self)
+    actions.onCancel?()
+  }
+
+  fileprivate func markFinished() {
+    guard let actions = finishLocked(markCancelled: false) else { return }
+    actions.onFinish?(self)
+    // Keep displaced onCancel alive past lock.unlock() so deallocation cannot re-enter lock.
+    withExtendedLifetime(actions.onCancel) {}
+  }
+
+  private func finishLocked(
+    markCancelled: Bool
+  ) -> (onCancel: (() -> Void)?, onFinish: ((NativeInteropTestsPigeonStreamCancelHandle) -> Void)?)?
+  {
+    lock.lock()
+    defer { lock.unlock() }
+    guard !finished else { return nil }
+    finished = true
+    if markCancelled {
+      cancelled = true
+    }
+    let cancelAction = onCancel
+    let finishAction = onFinish
+    onCancel = nil
+    onFinish = nil
+    return (cancelAction, finishAction)
+  }
+}
+
+private final class NativeInteropTestsPigeonStreamBox<Element>: @unchecked Sendable {
+  let stream: AsyncThrowingStream<Element, Error>
+  init(_ stream: AsyncThrowingStream<Element, Error>) {
+    self.stream = stream
+  }
+}
+
+private final class NativeInteropTestsPigeonStreamTaskHandle: @unchecked Sendable {
+  private let lock = NSLock()
+  private var task: Task<Void, Never>?
+  private var cancelled = false
+
+  func attach(_ task: Task<Void, Never>) {
+    let shouldCancel = lock.withLock { () -> Bool in
+      if cancelled {
+        return true
+      }
+      self.task = task
+      return false
+    }
+    if shouldCancel {
+      task.cancel()
+    }
+  }
+
+  func cancel() {
+    let currentTask = lock.withLock { () -> Task<Void, Never>? in
+      cancelled = true
+      let existing = task
+      task = nil
+      return existing
+    }
+    currentTask?.cancel()
+    // Keep currentTask alive past lock.unlock() so deallocation never runs while holding lock.
+    withExtendedLifetime(currentTask) {}
+  }
+}
+
+private final class NativeInteropTestsPigeonFfiStreamCallbacks<Payload>: @unchecked Sendable {
+  private let lock = NSLock()
+  private var terminated = false
+  private var onData: ((Payload) -> Void)?
+  private var onError: ((String, String?, NSData?) -> Void)?
+  private var onDone: (() -> Void)?
+
+  init(
+    onData: @escaping (Payload) -> Void,
+    onError: @escaping (String, String?, NSData?) -> Void,
+    onDone: @escaping () -> Void
+  ) {
+    self.onData = onData
+    self.onError = onError
+    self.onDone = onDone
+  }
+
+  func sendData(_ data: Payload) {
+    let callback: ((Payload) -> Void)?
+    do {
+      lock.lock()
+      defer { lock.unlock() }
+      guard !terminated else { return }
+      callback = onData
+    }
+    callback?(data)
+  }
+
+  func sendError(code: String, message: String?, details: NSData?) {
+    terminate { _, onError, _ in onError?(code, message, details) }
+  }
+
+  func sendDone() {
+    terminate { _, _, onDone in onDone?() }
+  }
+
+  func clear() {
+    terminate { _, _, _ in }
+  }
+
+  private func terminate(
+    _ deliver: (
+      ((Payload) -> Void)?,
+      ((String, String?, NSData?) -> Void)?,
+      (() -> Void)?
+    ) -> Void
+  ) {
+    let capturedData: ((Payload) -> Void)?
+    let capturedError: ((String, String?, NSData?) -> Void)?
+    let capturedDone: (() -> Void)?
+    do {
+      lock.lock()
+      defer { lock.unlock() }
+      guard !terminated else { return }
+      terminated = true
+      capturedData = onData
+      capturedError = onError
+      capturedDone = onDone
+      onData = nil
+      onError = nil
+      onDone = nil
+    }
+    deliver(capturedData, capturedError, capturedDone)
+    // Keep cleared closures alive past lock.unlock() so deallocation cannot re-enter lock.
+    withExtendedLifetime((capturedData, capturedError, capturedDone)) {}
+  }
+}
+
+/// Sink used by `@asyncCallback` streaming `@HostApi` methods to push values,
+/// errors, or completion back to Dart over FFI.
+final class NativeInteropTestsPigeonEventSink<ReturnType>: @unchecked Sendable {
+  private let lock = NSLock()
+  private var onData: ((ReturnType) -> Void)?
+  private var onError: ((String, String?, NSData?) -> Void)?
+  private var onDone: (() -> Void)?
+  private var onClosed: (() -> Void)?
+  private var cancelCallback: (() -> Void)?
+  private var terminated = false
+
+  fileprivate init(
+    onData: @escaping (ReturnType) -> Void,
+    onError: @escaping (String, String?, NSData?) -> Void,
+    onDone: @escaping () -> Void
+  ) {
+    self.onData = onData
+    self.onError = onError
+    self.onDone = onDone
+  }
+
+  fileprivate func attachOnClosed(_ onClosed: @escaping () -> Void) {
+    lock.lock()
+    defer { lock.unlock() }
+    if !terminated {
+      self.onClosed = onClosed
+    }
+  }
+
+  fileprivate func attachCancel(_ cancel: (() -> Void)?) {
+    guard let cancel = cancel else { return }
+    let shouldCancel: Bool
+    do {
+      lock.lock()
+      defer { lock.unlock() }
+      if terminated {
+        shouldCancel = true
+      } else {
+        cancelCallback = cancel
+        shouldCancel = false
+      }
+    }
+    if shouldCancel {
+      cancel()
+    }
+  }
+
+  func success(_ value: ReturnType) {
+    let callback: ((ReturnType) -> Void)?
+    do {
+      lock.lock()
+      defer { lock.unlock() }
+      guard !terminated else { return }
+      callback = onData
+    }
+    callback?(value)
+  }
+
+  func error(code: String, message: String? = nil, details: Any? = nil) {
+    terminate { onError, _ in
+      onError?(code, message, NativeInteropTestsPigeonInteropCodec.encodeOrNil(details))
+    }
+  }
+
+  func endOfStream() {
+    terminate { _, onDone in onDone?() }
+  }
+
+  private struct ClearedState {
+    let onData: ((ReturnType) -> Void)?
+    let onError: ((String, String?, NSData?) -> Void)?
+    let onDone: (() -> Void)?
+    let onClosed: (() -> Void)?
+    let cancelCallback: (() -> Void)?
+  }
+
+  private func clearState() -> ClearedState? {
+    lock.lock()
+    defer { lock.unlock() }
+    guard !terminated else { return nil }
+    terminated = true
+    let state = ClearedState(
+      onData: onData,
+      onError: onError,
+      onDone: onDone,
+      onClosed: onClosed,
+      cancelCallback: cancelCallback
+    )
+    onData = nil
+    onError = nil
+    onDone = nil
+    onClosed = nil
+    cancelCallback = nil
+    return state
+  }
+
+  private func terminate(
+    _ deliver: (((String, String?, NSData?) -> Void)?, (() -> Void)?) -> Void
+  ) {
+    guard let state = clearState() else { return }
+    state.onClosed?()
+    deliver(state.onError, state.onDone)
+    state.cancelCallback?()
+    // Keep cleared closures alive past lock.unlock() so deallocation cannot re-enter lock.
+    withExtendedLifetime(state.onData) {}
+  }
+
+  fileprivate func close() {
+    guard let state = clearState() else { return }
+    state.cancelCallback?()
+    // Keep cleared closures alive past lock.unlock() so deallocation cannot re-enter lock.
+    withExtendedLifetime(state) {}
+  }
+}
+
+private final class NativeInteropTestsPigeonStreamTracker: @unchecked Sendable {
+  private let lock: NSLock
+  private let apiName: String
+  private var activeStreams: [ObjectIdentifier: NativeInteropTestsPigeonStreamCancelHandle] = [:]
+  private var closed = false
+
+  init(lock: NSLock, apiName: String) {
+    self.lock = lock
+    self.apiName = apiName
+  }
+
+  func markClosedLocked() {
+    closed = true
+  }
+
+  private func track(_ handle: NativeInteropTestsPigeonStreamCancelHandle) throws {
+    lock.lock()
+    defer { lock.unlock() }
+    if closed {
+      throw NativeInteropTestsError(
+        code: "unregistered-instance",
+        message: "\(apiName) has not been registered.",
+        details: nil
+      )
+    }
+    activeStreams[ObjectIdentifier(handle)] = handle
+  }
+
+  private func untrack(_ handle: NativeInteropTestsPigeonStreamCancelHandle) {
+    let displaced: NativeInteropTestsPigeonStreamCancelHandle?
+    do {
+      lock.lock()
+      defer { lock.unlock() }
+      displaced = activeStreams.removeValue(forKey: ObjectIdentifier(handle))
+    }
+    // Removed entries are kept alive until after unlocking so their deinit cannot run while the
+    // non-recursive lock is held.
+    withExtendedLifetime(displaced) {}
+  }
+
+  func cancelAll() {
+    let handles: [NativeInteropTestsPigeonStreamCancelHandle]
+    do {
+      lock.lock()
+      defer { lock.unlock() }
+      closed = true
+      handles = Array(activeStreams.values)
+      activeStreams.removeAll()
+    }
+    for handle in handles {
+      handle.cancel()
+    }
+  }
+
+  private func throwIfCancelled(_ handle: NativeInteropTestsPigeonStreamCancelHandle) throws {
+    if handle.isCancelled {
+      throw NativeInteropTestsError(
+        code: "unregistered-instance",
+        message: "\(apiName) has not been registered.",
+        details: nil
+      )
+    }
+  }
+
+  func startAsyncStream<Element, Payload>(
+    _ makeStream: () -> AsyncThrowingStream<Element, Error>, onData: @escaping (Payload) -> Void,
+    onError: @escaping (String, String?, NSData?) -> Void, onDone: @escaping () -> Void,
+    encode: @escaping @Sendable (Element) -> Payload
+  ) throws -> NativeInteropTestsPigeonStreamCancelHandle {
+    let callbacks = NativeInteropTestsPigeonFfiStreamCallbacks<Payload>(
+      onData: onData, onError: onError, onDone: onDone)
+    let taskHandle = NativeInteropTestsPigeonStreamTaskHandle()
+    let cancelHandle = NativeInteropTestsPigeonStreamCancelHandle(
+      onCancel: {
+        callbacks.clear()
+        taskHandle.cancel()
+      },
+      onFinish: { [weak self] handle in
+        self?.untrack(handle)
+      }
+    )
+    try track(cancelHandle)
+    try throwIfCancelled(cancelHandle)
+    let streamBox = NativeInteropTestsPigeonStreamBox(makeStream())
+    try throwIfCancelled(cancelHandle)
+    let task = Task {
+      do {
+        for try await event in streamBox.stream {
+          if Task.isCancelled { break }
+          callbacks.sendData(encode(event))
+        }
+        cancelHandle.markFinished()
+        if !Task.isCancelled {
+          callbacks.sendDone()
+        }
+      } catch let error as NativeInteropTestsError {
+        cancelHandle.markFinished()
+        if !Task.isCancelled {
+          callbacks.sendError(
+            code: error.code ?? "", message: error.message,
+            details: NativeInteropTestsPigeonInteropCodec.encodeOrNil(error.details))
+        }
+      } catch {
+        cancelHandle.markFinished()
+        if !Task.isCancelled {
+          callbacks.sendError(
+            code: "\(error)", message: "\(Swift.type(of: error))",
+            details: NativeInteropTestsPigeonInteropCodec.encodeOrNil(
+              "Stacktrace: \(Thread.callStackSymbols)"))
+        }
+      }
+    }
+    taskHandle.attach(task)
+    try throwIfCancelled(cancelHandle)
+    return cancelHandle
+  }
+
+  func startCallbackStream<ReturnType>(
+    onData: @escaping (ReturnType) -> Void, onError: @escaping (String, String?, NSData?) -> Void,
+    onDone: @escaping () -> Void,
+    start: (NativeInteropTestsPigeonEventSink<ReturnType>) -> (() -> Void)?
+  ) throws -> NativeInteropTestsPigeonStreamCancelHandle {
+    let sink = NativeInteropTestsPigeonEventSink<ReturnType>(
+      onData: onData,
+      onError: onError,
+      onDone: onDone
+    )
+    let cancelHandle = NativeInteropTestsPigeonStreamCancelHandle(
+      onCancel: { sink.close() },
+      onFinish: { [weak self] handle in
+        self?.untrack(handle)
+      }
+    )
+    try track(cancelHandle)
+    try throwIfCancelled(cancelHandle)
+    sink.attachOnClosed { [weak cancelHandle] in cancelHandle?.markFinished() }
+    let cancelCallback = start(sink)
+    sink.attachCancel(cancelCallback)
+    try throwIfCancelled(cancelHandle)
+    return cancelHandle
+  }
+}
+
 /// Computes the keys that associate Native Interop registrations with a Flutter engine.
 ///
 /// `Int64.min` means "no key". Exact keys match Dart's `PlatformDispatcher.instance.engineId`.
@@ -12946,5 +13366,500 @@ class NativeInteropSealedClassFlutterApi {
     }
     var reader = NativeInteropTestsPigeonInteropReader(res!)
     return reader.read(NativeInteropShape.self)
+  }
+}
+class NativeInteropStreamHostApiInstanceTracker {
+  static var instancesOfNativeInteropStreamHostApi = [String: [NativeInteropStreamHostApiSetup]]()
+  /// Guards the registrations, which Native Interop calls can read from any thread.
+  static let lock = NSLock()
+}
+/// Host API with streaming methods for native interop integration tests.
+///
+/// Generated protocol from Pigeon that represents a handler of messages from Flutter.
+protocol NativeInteropStreamHostApi: AnyObject {
+  func streamNumbers(count: Int64, start: Int64) -> AsyncThrowingStream<Int64, Error>
+  func streamNullableInts() -> AsyncThrowingStream<Int64?, Error>
+  func streamDoubles() -> AsyncThrowingStream<Double, Error>
+  func streamBools() -> AsyncThrowingStream<Bool, Error>
+  func streamNullableStrings() -> AsyncThrowingStream<String?, Error>
+  func streamBytes() -> AsyncThrowingStream<[UInt8], Error>
+  func streamNullableBytes() -> AsyncThrowingStream<[UInt8]?, Error>
+  func streamShapes() -> AsyncThrowingStream<NativeInteropShape, Error>
+  func streamShapesWithFilter(filter: NativeInteropShape) -> AsyncThrowingStream<
+    NativeInteropShape, Error
+  >
+  func streamError(customError: Bool) -> AsyncThrowingStream<Int64, Error>
+  func streamViaCallback(
+    prefix: String, count: Int64, sink: NativeInteropTestsPigeonEventSink<String>
+  ) -> (() -> Void)?
+  func getCancelledStreamCount() throws -> Int64
+  func resetCancelledStreamCount() throws
+}
+
+/// Generated setup class from Pigeon to register implemented NativeInteropStreamHostApi classes.
+@objc class NativeInteropStreamHostApiSetup: NSObject {
+  private var api: NativeInteropStreamHostApi?
+  fileprivate let pigeonStreamTracker = NativeInteropTestsPigeonStreamTracker(
+    lock: NativeInteropStreamHostApiInstanceTracker.lock, apiName: "NativeInteropStreamHostApi")
+  override init() {}
+  private func resolveApi() throws -> NativeInteropStreamHostApi {
+    NativeInteropStreamHostApiInstanceTracker.lock.lock()
+    let registeredApi = api
+    NativeInteropStreamHostApiInstanceTracker.lock.unlock()
+    guard let currentApi = registeredApi else {
+      throw NativeInteropTestsError(
+        code: "unregistered-instance",
+        message: "NativeInteropStreamHostApi has not been registered.",
+        details: nil
+      )
+    }
+    return currentApi
+  }
+  /// The engine key this wrapper was registered with. Set before the wrapper is published.
+  private var engineKey: Int64 = Int64.min
+
+  #if canImport(Flutter) || canImport(FlutterMacOS)
+    /// Registers `api` under `name` (or the default instance when `name` is omitted).
+    ///
+    /// The registration is tied to its engine: unregistering it for one engine leaves
+    /// other engines' registrations in place, and Dart code running on an engine uses
+    /// the instance registered for that engine when it is known.
+    ///
+    /// The registration is associated with the engine that owns `registrar`. The same
+    /// `api` registered from different engines is tracked as separate registrations.
+    static func register(
+      api: NativeInteropStreamHostApi, registrar: FlutterPluginRegistrar,
+      name: String = NativeInteropTestsPigeonInternal.defaultInstanceName
+    ) {
+      register(api: api, engineKey: PigeonEngineKeys.key(for: registrar), name: name)
+    }
+
+    /// Removes `api` from the registrations under `name` (or the default instance
+    /// when `name` is omitted), leaving other registrations in place.
+    ///
+    /// Instances are matched by identity. Does nothing if `api` is not registered.
+    ///
+    /// Prefers the registration made from the engine that owns `registrar`, and
+    /// otherwise removes the registration of `api` under `name` if exactly one engine
+    /// holds it.
+    static func unregister(
+      api: NativeInteropStreamHostApi, registrar: FlutterPluginRegistrar,
+      name: String = NativeInteropTestsPigeonInternal.defaultInstanceName
+    ) {
+      unregister(api: api, engineKey: PigeonEngineKeys.key(for: registrar), name: name)
+    }
+  #endif
+
+  fileprivate static func register(api: NativeInteropStreamHostApi, engineKey: Int64, name: String)
+  {
+    NativeInteropStreamHostApiInstanceTracker.lock.lock()
+    defer { NativeInteropStreamHostApiInstanceTracker.lock.unlock() }
+    var list =
+      NativeInteropStreamHostApiInstanceTracker.instancesOfNativeInteropStreamHostApi[name] ?? []
+    if let index = list.firstIndex(where: { $0.api === api && $0.engineKey == engineKey }) {
+      list.append(list.remove(at: index))
+    } else {
+      let wrapper = NativeInteropStreamHostApiSetup()
+      wrapper.engineKey = engineKey
+      wrapper.api = api
+      list.append(wrapper)
+    }
+    NativeInteropStreamHostApiInstanceTracker.instancesOfNativeInteropStreamHostApi[name] = list
+  }
+
+  fileprivate static func unregister(
+    api: NativeInteropStreamHostApi, engineKey: Int64, name: String
+  ) {
+    // Removed entries are kept alive until after unlocking so their deinit cannot run while the
+    // non-recursive lock is held.
+    var displaced: [Any] = []
+    var removedSetups: [NativeInteropStreamHostApiSetup] = []
+    do {
+      NativeInteropStreamHostApiInstanceTracker.lock.lock()
+      defer { NativeInteropStreamHostApiInstanceTracker.lock.unlock() }
+      guard
+        var list = NativeInteropStreamHostApiInstanceTracker.instancesOfNativeInteropStreamHostApi[
+          name]
+      else {
+        return
+      }
+      let removeKey: Int64
+      if list.contains(where: { $0.api === api && $0.engineKey == engineKey }) {
+        removeKey = engineKey
+      } else {
+        let keys = Set(list.filter { $0.api === api }.map { $0.engineKey })
+        guard keys.count == 1, let onlyKey = keys.first else {
+          return
+        }
+        removeKey = onlyKey
+      }
+      list.removeAll { entry in
+        guard let existing = entry.api else {
+          return false
+        }
+        if existing === api && entry.engineKey == removeKey {
+          displaced.append(existing)
+          displaced.append(entry)
+          entry.pigeonStreamTracker.markClosedLocked()
+          removedSetups.append(entry)
+          entry.api = nil
+          return true
+        }
+        return false
+      }
+      if list.isEmpty {
+        NativeInteropStreamHostApiInstanceTracker.instancesOfNativeInteropStreamHostApi.removeValue(
+          forKey: name)
+      } else {
+        NativeInteropStreamHostApiInstanceTracker.instancesOfNativeInteropStreamHostApi[name] = list
+      }
+    }
+    for setup in removedSetups {
+      setup.pigeonStreamTracker.cancelAll()
+    }
+    withExtendedLifetime(displaced) {}
+  }
+
+  /// Returns the instance generated Dart code should use for `name` (or the default
+  /// instance).
+  ///
+  /// Prefers the most recent registration whose engine key is `engineId`, then
+  /// `affinityKey`, then the most recent registration. `Int64.min` means unknown.
+  @objc static func pigeonResolveInstance(
+    engineId: Int64, affinityKey: Int64,
+    name: String = NativeInteropTestsPigeonInternal.defaultInstanceName
+  ) -> NativeInteropStreamHostApiSetup? {
+    NativeInteropStreamHostApiInstanceTracker.lock.lock()
+    defer { NativeInteropStreamHostApiInstanceTracker.lock.unlock() }
+    guard
+      let list = NativeInteropStreamHostApiInstanceTracker.instancesOfNativeInteropStreamHostApi[
+        name]
+    else {
+      return nil
+    }
+    if engineId != Int64.min, let match = list.last(where: { $0.engineKey == engineId }) {
+      return match
+    }
+    if affinityKey != Int64.min, let match = list.last(where: { $0.engineKey == affinityKey }) {
+      return match
+    }
+    return list.last
+  }
+
+  /// Returns the engine key `instance` was registered with, or `Int64.min` if unknown.
+  @objc static func pigeonEngineKey(of instance: NativeInteropStreamHostApiSetup) -> Int64 {
+    return instance.engineKey
+  }
+  @objc func streamNumbers(
+    count countArg: Int64, start startArg: Int64, pigeonOnData: @escaping (Int64) -> Void,
+    pigeonOnError: @escaping (String, String?, NSData?) -> Void, pigeonOnDone: @escaping () -> Void,
+    wrappedError: NativeInteropTestsError
+  ) -> NativeInteropTestsPigeonStreamCancelHandle? {
+    do {
+      let activeApi = try resolveApi()
+      return try pigeonStreamTracker.startAsyncStream(
+        { activeApi.streamNumbers(count: countArg, start: startArg) },
+        onData: pigeonOnData,
+        onError: pigeonOnError,
+        onDone: pigeonOnDone,
+        encode: { event in event }
+      )
+    } catch let error as NativeInteropTestsError {
+      wrappedError.code = error.code
+      wrappedError.message = error.message
+      wrappedError.details = error.details
+    } catch let error {
+      wrappedError.code = "\(error)"
+      wrappedError.message = "\(Swift.type(of: error))"
+      wrappedError.details = "Stacktrace: \(Thread.callStackSymbols)"
+    }
+    return nil
+  }
+  @objc func streamNullableInts(
+    pigeonOnData: @escaping (NSData?) -> Void,
+    pigeonOnError: @escaping (String, String?, NSData?) -> Void, pigeonOnDone: @escaping () -> Void,
+    wrappedError: NativeInteropTestsError
+  ) -> NativeInteropTestsPigeonStreamCancelHandle? {
+    do {
+      let activeApi = try resolveApi()
+      return try pigeonStreamTracker.startAsyncStream(
+        { activeApi.streamNullableInts() },
+        onData: pigeonOnData,
+        onError: pigeonOnError,
+        onDone: pigeonOnDone,
+        encode: { event in NativeInteropTestsPigeonInteropCodec.encodeOrNil(event) }
+      )
+    } catch let error as NativeInteropTestsError {
+      wrappedError.code = error.code
+      wrappedError.message = error.message
+      wrappedError.details = error.details
+    } catch let error {
+      wrappedError.code = "\(error)"
+      wrappedError.message = "\(Swift.type(of: error))"
+      wrappedError.details = "Stacktrace: \(Thread.callStackSymbols)"
+    }
+    return nil
+  }
+  @objc func streamDoubles(
+    pigeonOnData: @escaping (Double) -> Void,
+    pigeonOnError: @escaping (String, String?, NSData?) -> Void, pigeonOnDone: @escaping () -> Void,
+    wrappedError: NativeInteropTestsError
+  ) -> NativeInteropTestsPigeonStreamCancelHandle? {
+    do {
+      let activeApi = try resolveApi()
+      return try pigeonStreamTracker.startAsyncStream(
+        { activeApi.streamDoubles() },
+        onData: pigeonOnData,
+        onError: pigeonOnError,
+        onDone: pigeonOnDone,
+        encode: { event in event }
+      )
+    } catch let error as NativeInteropTestsError {
+      wrappedError.code = error.code
+      wrappedError.message = error.message
+      wrappedError.details = error.details
+    } catch let error {
+      wrappedError.code = "\(error)"
+      wrappedError.message = "\(Swift.type(of: error))"
+      wrappedError.details = "Stacktrace: \(Thread.callStackSymbols)"
+    }
+    return nil
+  }
+  @objc func streamBools(
+    pigeonOnData: @escaping (Bool) -> Void,
+    pigeonOnError: @escaping (String, String?, NSData?) -> Void, pigeonOnDone: @escaping () -> Void,
+    wrappedError: NativeInteropTestsError
+  ) -> NativeInteropTestsPigeonStreamCancelHandle? {
+    do {
+      let activeApi = try resolveApi()
+      return try pigeonStreamTracker.startAsyncStream(
+        { activeApi.streamBools() },
+        onData: pigeonOnData,
+        onError: pigeonOnError,
+        onDone: pigeonOnDone,
+        encode: { event in event }
+      )
+    } catch let error as NativeInteropTestsError {
+      wrappedError.code = error.code
+      wrappedError.message = error.message
+      wrappedError.details = error.details
+    } catch let error {
+      wrappedError.code = "\(error)"
+      wrappedError.message = "\(Swift.type(of: error))"
+      wrappedError.details = "Stacktrace: \(Thread.callStackSymbols)"
+    }
+    return nil
+  }
+  @objc func streamNullableStrings(
+    pigeonOnData: @escaping (String?) -> Void,
+    pigeonOnError: @escaping (String, String?, NSData?) -> Void, pigeonOnDone: @escaping () -> Void,
+    wrappedError: NativeInteropTestsError
+  ) -> NativeInteropTestsPigeonStreamCancelHandle? {
+    do {
+      let activeApi = try resolveApi()
+      return try pigeonStreamTracker.startAsyncStream(
+        { activeApi.streamNullableStrings() },
+        onData: pigeonOnData,
+        onError: pigeonOnError,
+        onDone: pigeonOnDone,
+        encode: { event in event }
+      )
+    } catch let error as NativeInteropTestsError {
+      wrappedError.code = error.code
+      wrappedError.message = error.message
+      wrappedError.details = error.details
+    } catch let error {
+      wrappedError.code = "\(error)"
+      wrappedError.message = "\(Swift.type(of: error))"
+      wrappedError.details = "Stacktrace: \(Thread.callStackSymbols)"
+    }
+    return nil
+  }
+  @objc func streamBytes(
+    pigeonOnData: @escaping (NSData?) -> Void,
+    pigeonOnError: @escaping (String, String?, NSData?) -> Void, pigeonOnDone: @escaping () -> Void,
+    wrappedError: NativeInteropTestsError
+  ) -> NativeInteropTestsPigeonStreamCancelHandle? {
+    do {
+      let activeApi = try resolveApi()
+      return try pigeonStreamTracker.startAsyncStream(
+        { activeApi.streamBytes() },
+        onData: pigeonOnData,
+        onError: pigeonOnError,
+        onDone: pigeonOnDone,
+        encode: { event in NativeInteropTestsPigeonInteropCodec.data(event) }
+      )
+    } catch let error as NativeInteropTestsError {
+      wrappedError.code = error.code
+      wrappedError.message = error.message
+      wrappedError.details = error.details
+    } catch let error {
+      wrappedError.code = "\(error)"
+      wrappedError.message = "\(Swift.type(of: error))"
+      wrappedError.details = "Stacktrace: \(Thread.callStackSymbols)"
+    }
+    return nil
+  }
+  @objc func streamNullableBytes(
+    pigeonOnData: @escaping (NSData?) -> Void,
+    pigeonOnError: @escaping (String, String?, NSData?) -> Void, pigeonOnDone: @escaping () -> Void,
+    wrappedError: NativeInteropTestsError
+  ) -> NativeInteropTestsPigeonStreamCancelHandle? {
+    do {
+      let activeApi = try resolveApi()
+      return try pigeonStreamTracker.startAsyncStream(
+        { activeApi.streamNullableBytes() },
+        onData: pigeonOnData,
+        onError: pigeonOnError,
+        onDone: pigeonOnDone,
+        encode: { event in event.map { NativeInteropTestsPigeonInteropCodec.data($0) } }
+      )
+    } catch let error as NativeInteropTestsError {
+      wrappedError.code = error.code
+      wrappedError.message = error.message
+      wrappedError.details = error.details
+    } catch let error {
+      wrappedError.code = "\(error)"
+      wrappedError.message = "\(Swift.type(of: error))"
+      wrappedError.details = "Stacktrace: \(Thread.callStackSymbols)"
+    }
+    return nil
+  }
+  @objc func streamShapes(
+    pigeonOnData: @escaping (NSData?) -> Void,
+    pigeonOnError: @escaping (String, String?, NSData?) -> Void, pigeonOnDone: @escaping () -> Void,
+    wrappedError: NativeInteropTestsError
+  ) -> NativeInteropTestsPigeonStreamCancelHandle? {
+    do {
+      let activeApi = try resolveApi()
+      return try pigeonStreamTracker.startAsyncStream(
+        { activeApi.streamShapes() },
+        onData: pigeonOnData,
+        onError: pigeonOnError,
+        onDone: pigeonOnDone,
+        encode: { event in NativeInteropTestsPigeonInteropCodec.encodeOrNil(event) }
+      )
+    } catch let error as NativeInteropTestsError {
+      wrappedError.code = error.code
+      wrappedError.message = error.message
+      wrappedError.details = error.details
+    } catch let error {
+      wrappedError.code = "\(error)"
+      wrappedError.message = "\(Swift.type(of: error))"
+      wrappedError.details = "Stacktrace: \(Thread.callStackSymbols)"
+    }
+    return nil
+  }
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  @objc func streamShapesWithFilter(
+    pigeonVar_args: NSData, pigeonOnData: @escaping (NSData?) -> Void,
+    pigeonOnError: @escaping (String, String?, NSData?) -> Void, pigeonOnDone: @escaping () -> Void,
+    wrappedError: NativeInteropTestsError
+  ) -> NativeInteropTestsPigeonStreamCancelHandle? {
+    do {
+      let activeApi = try resolveApi()
+      var reader = NativeInteropTestsPigeonInteropReader(pigeonVar_args)
+      reader.readListHeader()
+      let filterArg = reader.read(NativeInteropShape.self)
+      return try pigeonStreamTracker.startAsyncStream(
+        { activeApi.streamShapesWithFilter(filter: filterArg) },
+        onData: pigeonOnData,
+        onError: pigeonOnError,
+        onDone: pigeonOnDone,
+        encode: { event in NativeInteropTestsPigeonInteropCodec.encodeOrNil(event) }
+      )
+    } catch let error as NativeInteropTestsError {
+      wrappedError.code = error.code
+      wrappedError.message = error.message
+      wrappedError.details = error.details
+    } catch let error {
+      wrappedError.code = "\(error)"
+      wrappedError.message = "\(Swift.type(of: error))"
+      wrappedError.details = "Stacktrace: \(Thread.callStackSymbols)"
+    }
+    return nil
+  }
+  @objc func streamError(
+    customError customErrorArg: Bool, pigeonOnData: @escaping (Int64) -> Void,
+    pigeonOnError: @escaping (String, String?, NSData?) -> Void, pigeonOnDone: @escaping () -> Void,
+    wrappedError: NativeInteropTestsError
+  ) -> NativeInteropTestsPigeonStreamCancelHandle? {
+    do {
+      let activeApi = try resolveApi()
+      return try pigeonStreamTracker.startAsyncStream(
+        { activeApi.streamError(customError: customErrorArg) },
+        onData: pigeonOnData,
+        onError: pigeonOnError,
+        onDone: pigeonOnDone,
+        encode: { event in event }
+      )
+    } catch let error as NativeInteropTestsError {
+      wrappedError.code = error.code
+      wrappedError.message = error.message
+      wrappedError.details = error.details
+    } catch let error {
+      wrappedError.code = "\(error)"
+      wrappedError.message = "\(Swift.type(of: error))"
+      wrappedError.details = "Stacktrace: \(Thread.callStackSymbols)"
+    }
+    return nil
+  }
+  @objc func streamViaCallback(
+    prefix prefixArg: NSString, count countArg: Int64, pigeonOnData: @escaping (String?) -> Void,
+    pigeonOnError: @escaping (String, String?, NSData?) -> Void, pigeonOnDone: @escaping () -> Void,
+    wrappedError: NativeInteropTestsError
+  ) -> NativeInteropTestsPigeonStreamCancelHandle? {
+    do {
+      let activeApi = try resolveApi()
+      return try pigeonStreamTracker.startCallbackStream(
+        onData: { (event: String) in pigeonOnData(event) },
+        onError: pigeonOnError,
+        onDone: pigeonOnDone,
+        start: { sink in
+          activeApi.streamViaCallback(prefix: prefixArg as String, count: countArg, sink: sink)
+        }
+      )
+    } catch let error as NativeInteropTestsError {
+      wrappedError.code = error.code
+      wrappedError.message = error.message
+      wrappedError.details = error.details
+    } catch let error {
+      wrappedError.code = "\(error)"
+      wrappedError.message = "\(Swift.type(of: error))"
+      wrappedError.details = "Stacktrace: \(Thread.callStackSymbols)"
+    }
+    return nil
+  }
+  @objc func getCancelledStreamCount(wrappedError: NativeInteropTestsError) -> NSNumber? {
+    do {
+      let activeApi = try resolveApi()
+      let res: Int64 = try activeApi.getCancelledStreamCount()
+      return NSNumber(value: res)
+    } catch let error as NativeInteropTestsError {
+      wrappedError.code = error.code
+      wrappedError.message = error.message
+      wrappedError.details = error.details
+    } catch let error {
+      wrappedError.code = "\(error)"
+      wrappedError.message = "\(Swift.type(of: error))"
+      wrappedError.details = "Stacktrace: \(Thread.callStackSymbols)"
+    }
+    return nil
+  }
+  @objc func resetCancelledStreamCount(wrappedError: NativeInteropTestsError) {
+    do {
+      let activeApi = try resolveApi()
+      try activeApi.resetCancelledStreamCount()
+      return
+    } catch let error as NativeInteropTestsError {
+      wrappedError.code = error.code
+      wrappedError.message = error.message
+      wrappedError.details = error.details
+    } catch let error {
+      wrappedError.code = "\(error)"
+      wrappedError.message = "\(Swift.type(of: error))"
+      wrappedError.details = "Stacktrace: \(Thread.callStackSymbols)"
+    }
+    return
   }
 }

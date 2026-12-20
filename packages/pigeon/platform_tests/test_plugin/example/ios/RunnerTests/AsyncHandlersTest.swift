@@ -496,6 +496,289 @@ struct AsyncHandlersTest {
   }
 
   @Test
+  nonisolated func ffiHostStreamUnregisterCancelsActiveAsyncAndCallbackStreams() async throws {
+    let api = MockNativeInteropStreamHostApi()
+    let registrar = MockFfiStreamPluginRegistrar()
+    let instanceName = "test-ffi-unregister-cancels"
+    NativeInteropStreamHostApiSetup.register(api: api, registrar: registrar, name: instanceName)
+    let setup = try #require(
+      NativeInteropStreamHostApiSetup.pigeonResolveInstance(
+        engineId: Int64.min, affinityKey: Int64.min, name: instanceName))
+
+    let asyncCancelled = StreamCancelSignal()
+    let callbackCancelled = StreamCancelSignal()
+    let firstValueReceived = StreamCancelSignal()
+    api.onNumbersCancelled = { asyncCancelled.signal() }
+    api.onCallbackCancelled = { callbackCancelled.signal() }
+
+    let asyncError = NativeInteropTestsError(code: "", message: nil, details: nil)
+    let asyncHandle = setup.streamNumbers(
+      count: 99,
+      start: 1,
+      pigeonOnData: { _ in firstValueReceived.signal() },
+      pigeonOnError: { _, _, _ in },
+      pigeonOnDone: {},
+      wrappedError: asyncError)
+    #expect(asyncHandle != nil)
+    await firstValueReceived.wait()
+
+    let cbError = NativeInteropTestsError(code: "", message: nil, details: nil)
+    let cbHandle = setup.streamViaCallback(
+      prefix: "cb",
+      count: 1,
+      pigeonOnData: { _ in },
+      pigeonOnError: { _, _, _ in },
+      pigeonOnDone: {},
+      wrappedError: cbError)
+    #expect(cbHandle != nil)
+
+    NativeInteropStreamHostApiSetup.unregister(api: api, registrar: registrar, name: instanceName)
+    await asyncCancelled.wait()
+    await callbackCancelled.wait()
+    #expect(asyncCancelled.isSignaled)
+    #expect(callbackCancelled.isSignaled)
+  }
+
+  @Test
+  nonisolated func ffiHostStreamOnUnregisteredSetupPopulatesUnregisteredInstanceError() async throws
+  {
+    let api = MockNativeInteropStreamHostApi()
+    let registrar = MockFfiStreamPluginRegistrar()
+    let instanceName = "test-ffi-unregistered-error"
+    NativeInteropStreamHostApiSetup.register(api: api, registrar: registrar, name: instanceName)
+    let setup = try #require(
+      NativeInteropStreamHostApiSetup.pigeonResolveInstance(
+        engineId: Int64.min, affinityKey: Int64.min, name: instanceName))
+    NativeInteropStreamHostApiSetup.unregister(api: api, registrar: registrar, name: instanceName)
+
+    let error = NativeInteropTestsError(code: "", message: nil, details: nil)
+    let handle = setup.streamNumbers(
+      count: 1,
+      start: 0,
+      pigeonOnData: { _ in },
+      pigeonOnError: { _, _, _ in },
+      pigeonOnDone: {},
+      wrappedError: error)
+    #expect(handle == nil)
+    #expect(error.code == "unregistered-instance")
+  }
+
+  @Test
+  nonisolated func ffiCallbackSinkErrorIsIdempotent() async throws {
+    let api = MockNativeInteropStreamHostApi()
+    let registrar = MockFfiStreamPluginRegistrar()
+    let instanceName = "test-ffi-sink-error-idempotency"
+    NativeInteropStreamHostApiSetup.register(api: api, registrar: registrar, name: instanceName)
+    defer {
+      NativeInteropStreamHostApiSetup.unregister(api: api, registrar: registrar, name: instanceName)
+    }
+    let setup = try #require(
+      NativeInteropStreamHostApiSetup.pigeonResolveInstance(
+        engineId: Int64.min, affinityKey: Int64.min, name: instanceName))
+
+    var errorCodes: [String] = []
+    var dataCount = 0
+    var doneCount = 0
+    let cleanupSignal = StreamCancelSignal()
+    api.onCallbackCancelled = { cleanupSignal.signal() }
+    let error = NativeInteropTestsError(code: "", message: nil, details: nil)
+    let handle = setup.streamViaCallback(
+      prefix: "cb",
+      count: 1,
+      pigeonOnData: { _ in dataCount += 1 },
+      pigeonOnError: { code, _, _ in errorCodes.append(code) },
+      pigeonOnDone: { doneCount += 1 },
+      wrappedError: error)
+    #expect(handle != nil)
+    let sink = try #require(api.capturedSink)
+    sink.success("first")
+    sink.error(code: "err_code", message: "err_msg", details: "err_details")
+    sink.success("ignored")
+    sink.error(code: "ignored_err")
+    sink.endOfStream()
+    handle?.cancel()
+    #expect(dataCount == 1)
+    #expect(errorCodes == ["err_code"])
+    #expect(doneCount == 0)
+    #expect(cleanupSignal.signalCount == 1)
+  }
+
+  @Test
+  nonisolated func ffiCallbackSinkEndOfStreamIsIdempotent() async throws {
+    let api = MockNativeInteropStreamHostApi()
+    let registrar = MockFfiStreamPluginRegistrar()
+    let instanceName = "test-ffi-sink-done-idempotency"
+    NativeInteropStreamHostApiSetup.register(api: api, registrar: registrar, name: instanceName)
+    defer {
+      NativeInteropStreamHostApiSetup.unregister(api: api, registrar: registrar, name: instanceName)
+    }
+    let setup = try #require(
+      NativeInteropStreamHostApiSetup.pigeonResolveInstance(
+        engineId: Int64.min, affinityKey: Int64.min, name: instanceName))
+
+    var dataCount = 0
+    var errorCount = 0
+    var doneCount = 0
+    let cleanupSignal = StreamCancelSignal()
+    api.onCallbackCancelled = { cleanupSignal.signal() }
+    let error = NativeInteropTestsError(code: "", message: nil, details: nil)
+    let handle = setup.streamViaCallback(
+      prefix: "cb",
+      count: 1,
+      pigeonOnData: { _ in dataCount += 1 },
+      pigeonOnError: { _, _, _ in errorCount += 1 },
+      pigeonOnDone: { doneCount += 1 },
+      wrappedError: error)
+    #expect(handle != nil)
+    let sink = try #require(api.capturedSink)
+    sink.endOfStream()
+    sink.success("ignored-after-done")
+    sink.error(code: "ignored")
+    sink.endOfStream()
+    handle?.cancel()
+    #expect(dataCount == 0)
+    #expect(errorCount == 0)
+    #expect(doneCount == 1)
+    #expect(cleanupSignal.signalCount == 1)
+  }
+
+  @Test
+  nonisolated func ffiCancelHandleIsIdempotent() async throws {
+    let api = MockNativeInteropStreamHostApi()
+    let registrar = MockFfiStreamPluginRegistrar()
+    let instanceName = "test-ffi-cancel-handle-idempotency"
+    NativeInteropStreamHostApiSetup.register(api: api, registrar: registrar, name: instanceName)
+    defer {
+      NativeInteropStreamHostApiSetup.unregister(api: api, registrar: registrar, name: instanceName)
+    }
+    let setup = try #require(
+      NativeInteropStreamHostApiSetup.pigeonResolveInstance(
+        engineId: Int64.min, affinityKey: Int64.min, name: instanceName))
+
+    final class CounterBox: @unchecked Sendable {
+      var count = 0
+    }
+    let cancelCounter = CounterBox()
+    api.onCallbackCancelled = { cancelCounter.count += 1 }
+    let error = NativeInteropTestsError(code: "", message: nil, details: nil)
+    let cancelHandle = try #require(
+      setup.streamViaCallback(
+        prefix: "cb",
+        count: 1,
+        pigeonOnData: { _ in },
+        pigeonOnError: { _, _, _ in },
+        pigeonOnDone: {},
+        wrappedError: error))
+    cancelHandle.cancel()
+    cancelHandle.cancel()
+    #expect(cancelCounter.count == 1)
+  }
+
+  @Test
+  nonisolated func ffiCallbackSinkCancelBeforeAttachInvokesCancelImmediately() async throws {
+    let api = MockNativeInteropStreamHostApi()
+    let registrar = MockFfiStreamPluginRegistrar()
+    let instanceName = "test-ffi-cancel-before-attach"
+    NativeInteropStreamHostApiSetup.register(api: api, registrar: registrar, name: instanceName)
+    let setup = try #require(
+      NativeInteropStreamHostApiSetup.pigeonResolveInstance(
+        engineId: Int64.min, affinityKey: Int64.min, name: instanceName))
+
+    let cancelled = StreamCancelSignal()
+    api.onCallbackCancelled = { cancelled.signal() }
+    api.onCallbackListen = {
+      NativeInteropStreamHostApiSetup.unregister(
+        api: api, registrar: registrar, name: instanceName)
+    }
+    let error = NativeInteropTestsError(code: "", message: nil, details: nil)
+    let handle = setup.streamViaCallback(
+      prefix: "cb",
+      count: 1,
+      pigeonOnData: { _ in },
+      pigeonOnError: { _, _, _ in },
+      pigeonOnDone: {},
+      wrappedError: error)
+    #expect(handle == nil)
+    #expect(error.code == "unregistered-instance")
+    #expect(cancelled.isSignaled)
+  }
+
+  @Test
+  nonisolated func ffiAsyncStreamCancelledDuringStartThrowsUnregisteredInstance() async throws {
+    let api = MockNativeInteropStreamHostApi()
+    let registrar = MockFfiStreamPluginRegistrar()
+    let instanceName = "test-ffi-async-cancel-during-start"
+    NativeInteropStreamHostApiSetup.register(api: api, registrar: registrar, name: instanceName)
+    let setup = try #require(
+      NativeInteropStreamHostApiSetup.pigeonResolveInstance(
+        engineId: Int64.min, affinityKey: Int64.min, name: instanceName))
+
+    let cancelled = StreamCancelSignal()
+    api.onNumbersCancelled = { cancelled.signal() }
+    api.onNumbersStart = {
+      NativeInteropStreamHostApiSetup.unregister(
+        api: api, registrar: registrar, name: instanceName)
+    }
+    var doneCount = 0
+    var errorCount = 0
+    let error = NativeInteropTestsError(code: "", message: nil, details: nil)
+    let handle = setup.streamNumbers(
+      count: 1,
+      start: 0,
+      pigeonOnData: { _ in },
+      pigeonOnError: { _, _, _ in errorCount += 1 },
+      pigeonOnDone: { doneCount += 1 },
+      wrappedError: error)
+    #expect(handle == nil)
+    #expect(error.code == "unregistered-instance")
+    #expect(doneCount == 0)
+    #expect(errorCount == 0)
+    #expect(cancelled.isSignaled)
+  }
+
+  @Test
+  nonisolated func ffiAsyncStreamHostThrownCancellationErrorReportsError() async throws {
+    let api = MockNativeInteropStreamHostApi()
+    api.streamErrorFactory = { _ in
+      AsyncThrowingStream { continuation in
+        continuation.yield(1)
+        continuation.finish(throwing: CancellationError())
+      }
+    }
+    let registrar = MockFfiStreamPluginRegistrar()
+    let instanceName = "test-ffi-async-host-cancel-error"
+    NativeInteropStreamHostApiSetup.register(api: api, registrar: registrar, name: instanceName)
+    defer {
+      NativeInteropStreamHostApiSetup.unregister(
+        api: api, registrar: registrar, name: instanceName)
+    }
+    let setup = try #require(
+      NativeInteropStreamHostApiSetup.pigeonResolveInstance(
+        engineId: Int64.min, affinityKey: Int64.min, name: instanceName))
+
+    let errorSignal = StreamCancelSignal()
+    let lock = NSLock()
+    var reportedMessage: String?
+    let error = NativeInteropTestsError(code: "", message: nil, details: nil)
+    let handle = try #require(
+      setup.streamError(
+        customError: false,
+        pigeonOnData: { _ in },
+        pigeonOnError: { _, message, _ in
+          lock.withLock {
+            reportedMessage = message
+          }
+          errorSignal.signal()
+        },
+        pigeonOnDone: {},
+        wrappedError: error))
+    await errorSignal.wait()
+    let finalMessage = lock.withLock { reportedMessage }
+    #expect(finalMessage == "CancellationError")
+    handle.cancel()
+  }
+
+  @Test
   func hostStreamCallbackOffMainThreadEmitsAndTeardownSuppressesQueuedFrames() async throws {
     let codec = EventChannelTestsPigeonCodec.shared
     let messenger = StreamRecordingBinaryMessenger(codec: codec)
@@ -573,21 +856,18 @@ private final class StreamRecordingBinaryMessenger: NSObject, FlutterBinaryMesse
   private var waiters: [(Int, CheckedContinuation<Void, Never>)] = []
 
   var sentFrames: [(String, [Any?])] {
-    lock.lock()
-    defer { lock.unlock() }
-    return _sentFrames
+    lock.withLock { _sentFrames }
   }
 
   func waitForFrames(count: Int) async {
     await withCheckedContinuation { continuation in
-      var ready = false
-      lock.lock()
-      if _sentFrames.count >= count {
-        ready = true
-      } else {
+      let ready = lock.withLock { () -> Bool in
+        if _sentFrames.count >= count {
+          return true
+        }
         waiters.append((count, continuation))
+        return false
       }
-      lock.unlock()
       if ready {
         continuation.resume()
       }
@@ -752,6 +1032,103 @@ private final class MockStreamHostTestApi: StreamHostTestApi, @unchecked Sendabl
     if prefix == "sync-done" {
       sink.endOfStream()
     }
+    let cancelHook = onCallbackCancelled
+    return { cancelHook?() }
+  }
+
+  func getCancelledStreamCount() throws -> Int64 { 0 }
+  func resetCancelledStreamCount() throws {}
+}
+
+private final class MockFfiStreamPluginRegistrar: NSObject, FlutterPluginRegistrar {
+  private let dummyMessenger = EchoBinaryMessenger(
+    codec: FlutterStandardMessageCodec.sharedInstance())
+  func messenger() -> FlutterBinaryMessenger { dummyMessenger }
+  func textures() -> FlutterTextureRegistry { fatalError("unused") }
+  func register(_ factory: FlutterPlatformViewFactory, withId factoryId: String) {}
+  func register(
+    _ factory: FlutterPlatformViewFactory, withId factoryId: String,
+    gestureRecognizersBlockingPolicy: FlutterPlatformViewGestureRecognizersBlockingPolicy
+  ) {}
+  func publish(_ value: NSObject) {}
+  func addMethodCallDelegate(_ delegate: FlutterPlugin, channel: FlutterMethodChannel) {}
+  func addApplicationDelegate(_ delegate: FlutterPlugin) {}
+  func addSceneDelegate(_ delegate: FlutterSceneLifeCycleDelegate) {}
+  func lookupKey(forAsset asset: String) -> String { "" }
+  func lookupKey(forAsset asset: String, fromPackage package: String) -> String { "" }
+  var viewController: UIViewController? { nil }
+  var engineIdentifier: Int64 { 1 }
+  func valuePublished(byPlugin pluginKey: String) -> NSObject? { nil }
+}
+
+private final class MockNativeInteropStreamHostApi: NativeInteropStreamHostApi, @unchecked Sendable
+{
+  var onNumbersCancelled: (@Sendable () -> Void)?
+  var onNumbersStart: (() -> Void)?
+  var capturedSink: NativeInteropTestsPigeonEventSink<String>?
+  var onCallbackCancelled: (@Sendable () -> Void)?
+  var onCallbackListen: (() -> Void)?
+  var streamErrorFactory: ((Bool) -> AsyncThrowingStream<Int64, Error>)?
+
+  func streamNumbers(count: Int64, start: Int64) -> AsyncThrowingStream<Int64, Error> {
+    onNumbersStart?()
+    let cancelHook = onNumbersCancelled
+    return AsyncThrowingStream { continuation in
+      continuation.yield(start)
+      continuation.onTermination = { termination in
+        if case .cancelled = termination {
+          cancelHook?()
+        }
+      }
+    }
+  }
+
+  func streamNullableInts() -> AsyncThrowingStream<Int64?, Error> {
+    AsyncThrowingStream { $0.finish() }
+  }
+
+  func streamDoubles() -> AsyncThrowingStream<Double, Error> {
+    AsyncThrowingStream { $0.finish() }
+  }
+
+  func streamBools() -> AsyncThrowingStream<Bool, Error> {
+    AsyncThrowingStream { $0.finish() }
+  }
+
+  func streamNullableStrings() -> AsyncThrowingStream<String?, Error> {
+    AsyncThrowingStream { $0.finish() }
+  }
+
+  func streamBytes() -> AsyncThrowingStream<[UInt8], Error> {
+    AsyncThrowingStream { $0.finish() }
+  }
+
+  func streamNullableBytes() -> AsyncThrowingStream<[UInt8]?, Error> {
+    AsyncThrowingStream { $0.finish() }
+  }
+
+  func streamShapes() -> AsyncThrowingStream<NativeInteropShape, Error> {
+    AsyncThrowingStream { $0.finish() }
+  }
+
+  func streamShapesWithFilter(filter: NativeInteropShape) -> AsyncThrowingStream<
+    NativeInteropShape, Error
+  > {
+    AsyncThrowingStream { $0.finish() }
+  }
+
+  func streamError(customError: Bool) -> AsyncThrowingStream<Int64, Error> {
+    if let factory = streamErrorFactory {
+      return factory(customError)
+    }
+    return AsyncThrowingStream { $0.finish() }
+  }
+
+  func streamViaCallback(
+    prefix: String, count: Int64, sink: NativeInteropTestsPigeonEventSink<String>
+  ) -> (() -> Void)? {
+    capturedSink = sink
+    onCallbackListen?()
     let cancelHook = onCallbackCancelled
     return { cancelHook?() }
   }

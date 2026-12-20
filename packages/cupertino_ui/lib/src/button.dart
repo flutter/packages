@@ -49,10 +49,11 @@ enum _CupertinoButtonStyle {
 /// Takes in a text or an icon that fades out and in on touch. May optionally have a
 /// background.
 ///
-/// The [padding] defaults to 16.0 pixels. When using a [CupertinoButton] within
-/// a fixed height parent, like a [CupertinoNavigationBar], a smaller, or even
-/// [EdgeInsets.zero], should be used to prevent clipping larger [child]
-/// widgets.
+/// The default [padding] depends on [sizeStyle]; see [kCupertinoButtonPadding].
+/// When using a [CupertinoButton] within a fixed height parent, like a
+/// [CupertinoNavigationBar], a smaller [padding], or even [EdgeInsets.zero],
+/// should be used to prevent clipping larger [child] widgets. See [padding] for
+/// an example.
 ///
 /// Preserves any parent [IconThemeData] but overwrites its [IconThemeData.color]
 /// with the [CupertinoThemeData.primaryColor] (or
@@ -185,7 +186,25 @@ class CupertinoButton extends StatefulWidget {
 
   /// The amount of space to surround the child inside the bounds of the button.
   ///
-  /// Defaults to 16.0 pixels.
+  /// If null, the padding is determined by [sizeStyle]; see
+  /// [kCupertinoButtonPadding].
+  ///
+  /// When the button is placed in a fixed height parent, such as a
+  /// [CupertinoNavigationBar], the default padding can leave too little room
+  /// for the [child], which is then clipped or not vertically centered. In that
+  /// case, use a smaller padding, or even [EdgeInsets.zero]. The navigation bar
+  /// already insets its [CupertinoNavigationBar.leading] and
+  /// [CupertinoNavigationBar.trailing] widgets from its edges; see
+  /// [CupertinoNavigationBar.padding].
+  ///
+  /// <callout-box>
+  ///
+  /// This example shows [CupertinoButton]s with [EdgeInsets.zero] padding as
+  /// the leading and trailing widgets of a [CupertinoNavigationBar].
+  ///
+  /// {@example /example/lib/button/cupertino_button.snippet.0.dart#body indent=strip}
+  ///
+  /// </callout-box>
   final EdgeInsetsGeometry? padding;
 
   /// The color of the button's background.

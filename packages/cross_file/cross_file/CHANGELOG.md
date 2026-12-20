@@ -1,6 +1,11 @@
-## 0.4.1
+## 0.4.2
 
 * Adds `XEntity.toFilePath` to provide a file path when supported by a platform implementation.
+
+## 0.4.1
+
+* Adds support to call `dispose` from base `XEntity` class.
+* Updates example excerpts to use try/finally and `dispose`.
 * Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
 
 ## 0.4.0

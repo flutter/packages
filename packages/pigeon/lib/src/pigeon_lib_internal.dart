@@ -138,6 +138,7 @@ class InternalPigeonOptions {
               ffiErrorClassName: options.swiftOptions?.errorClassName ?? 'PigeonError',
               jniErrorClassName: options.kotlinOptions?.errorClassName ?? 'FlutterError',
               fileSpecificClassNameComponent: _dartNativeInteropClassNameComponent(options),
+              jniFileSpecificClassNameComponent: _dartJniClassNameComponent(options),
               nativeInteropTransport:
                   // ignore: invalid_use_of_visible_for_testing_member
                   options.nativeInteropTransport ?? NativeInteropTransport.hybrid,
@@ -238,6 +239,17 @@ String? _dartNativeInteropClassNameComponent(PigeonOptions options) {
   return component == null ? null : toUpperCamelCase(component);
 }
 
+String? _dartJniClassNameComponent(PigeonOptions options) {
+  if (!(options.kotlinOptions?.useJni ?? false)) {
+    return null;
+  }
+  final String component =
+      options.kotlinOptions?.fileSpecificClassNameComponent ??
+      options.fileSpecificClassNameComponent ??
+      deduceClassNameComponent(options.kotlinOut);
+  return toUpperCamelCase(component);
+}
+
 File _getFile(String output, {String basePath = ''}) {
   final file = File(path.posix.join(basePath, output));
   file.createSync(recursive: true);
@@ -331,6 +343,7 @@ void _errorOnJniPropertyCollisions(List<Error> errors, Root root) {
     for (final Method method in api.methods) {
       final bool isGetter =
           !method.isAsynchronous &&
+          !method.isStream &&
           method.parameters.isEmpty &&
           !method.returnType.isVoid &&
           RegExp(r'^get[A-Z]').hasMatch(method.name);
@@ -435,14 +448,6 @@ void _errorOnSwiftFfiUnsupportedFeatures(
       );
     } else if (api is AstHostApi) {
       for (final Method method in api.methods) {
-        if (method.isStream) {
-          errors.add(
-            Error(
-              message:
-                  'Swift FFI does not support Stream return types yet (in method "${method.name}" in API "${api.name}"). $_moveToNonFfiFileSuggestion',
-            ),
-          );
-        }
         if (method.parameters.any((Parameter parameter) => parameter.name == 'wrappedError')) {
           errors.add(
             Error(
@@ -459,6 +464,18 @@ void _errorOnSwiftFfiUnsupportedFeatures(
                   'Parameter "completionHandler" in asynchronous method "${method.name}" in API "${api.name}" conflicts with the completion handler parameter that Swift FFI adds to asynchronous host API methods. Rename the parameter.',
             ),
           );
+        }
+        if (method.isStream) {
+          for (final reserved in const <String>['pigeonOnData', 'pigeonOnError', 'pigeonOnDone']) {
+            if (method.parameters.any((Parameter parameter) => parameter.name == reserved)) {
+              errors.add(
+                Error(
+                  message:
+                      'Parameter "$reserved" in streaming method "${method.name}" in API "${api.name}" conflicts with a callback parameter that Swift FFI adds to streaming host API methods. Rename the parameter.',
+                ),
+              );
+            }
+          }
         }
       }
     }
@@ -500,11 +517,12 @@ void _errorOnKotlinJniUnsupportedFeatures(List<Error> errors, Root root) {
       );
     } else if (api is AstHostApi) {
       for (final Method method in api.methods) {
-        if (method.isStream) {
+        if (method.isStream &&
+            method.parameters.any((Parameter parameter) => parameter.name == 'pigeonCallback')) {
           errors.add(
             Error(
               message:
-                  'Kotlin JNI does not support Stream return types yet (in method "${method.name}" in API "${api.name}"). $_moveToNonJniFileSuggestion',
+                  'Parameter "pigeonCallback" in streaming method "${method.name}" in API "${api.name}" conflicts with the callback parameter that Kotlin JNI adds to streaming host API methods. Rename the parameter.',
             ),
           );
         }
@@ -591,7 +609,6 @@ class DartGeneratorAdapter implements GeneratorAdapter {
         ),
       );
     }
-    _errorOnStreamMethod(errors, 'Dart native interop', root);
     errors.addAll(_errorOnNativeInteropReservedMethodNames(root));
     return errors;
   }
