@@ -1,3 +1,8 @@
+## 1.3.10
+
+* Fixes `stroke-opacity` being ignored when it is set on an element without
+  other stroke attributes, such as a `<g>` whose children are stroked.
+
 ## 1.3.9
 
 * Falls back to `flutter` on `PATH` or `FLUTTER_ROOT` when resolving the Flutter

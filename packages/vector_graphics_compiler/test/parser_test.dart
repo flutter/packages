@@ -745,6 +745,37 @@ ${[for (var i = 2; i <= 30; i++) '    <pattern id="lvl$i" width="10" height="10"
     expect(instructions.paints.single, const Paint(stroke: Stroke(color: Color(0x7fff0000))));
   });
 
+  test('stroke-opacity is inherited from a group', () {
+    const strokeOpacitySvg = '''
+<svg viewBox="0 0 100 60">
+  <g stroke-opacity=".5">
+    <path d="M10 30H90" fill="none" stroke="#00ff00" stroke-width="12" />
+  </g>
+</svg>
+''';
+
+    final VectorInstructions instructions = parseWithoutOptimizers(strokeOpacitySvg);
+
+    expect(
+      instructions.paints.single,
+      const Paint(stroke: Stroke(color: Color(0x7f00ff00), width: 12)),
+    );
+  });
+
+  test('stroke-opacity applies to a stroke inherited from a group', () {
+    const strokeOpacitySvg = '''
+<svg viewBox="0 0 10 10" fill="none">
+  <g stroke="red">
+    <rect x="0" y="0" width="5" height="5" stroke-opacity=".5" />
+  </g>
+</svg>
+''';
+
+    final VectorInstructions instructions = parseWithoutOptimizers(strokeOpacitySvg);
+
+    expect(instructions.paints.single, const Paint(stroke: Stroke(color: Color(0x7fff0000))));
+  });
+
   test('preserve opacity from color mapper for strokes', () {
     const strokeOpacitySvg = '''
 <svg viewBox="0 0 10 10" fill="none">
