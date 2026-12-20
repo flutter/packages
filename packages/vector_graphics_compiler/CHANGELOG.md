@@ -1,3 +1,8 @@
+## 1.3.10
+
+* Fixes `<rect>` corner radii larger than half of the rect's width or height
+  not being clamped, which drew the shape outside of its bounds.
+
 ## 1.3.9
 
 * Falls back to `flutter` on `PATH` or `FLUTTER_ROOT` when resolving the Flutter
