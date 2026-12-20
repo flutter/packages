@@ -811,7 +811,15 @@ abstract class RouteBaseConfig {
               return false;
             }
             final DartType typeArgument = typeArguments.single;
-            if (typeArgument.toStringNonNullable() != expectedTypeArgument) {
+            // Allow subclasses, e.g. List<MyObserver> $observers.
+            final bool matchesExpected =
+                typeArgument is InterfaceType &&
+                (typeArgument.element.name == expectedTypeArgument ||
+                    typeArgument.allSupertypes.any(
+                      (InterfaceType supertype) =>
+                          supertype.element.name == expectedTypeArgument,
+                    ));
+            if (!matchesExpected) {
               return false;
             }
           }
