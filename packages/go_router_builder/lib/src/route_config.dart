@@ -792,7 +792,16 @@ abstract class RouteBaseConfig {
           if (!element.isStatic || element.displayName != parameterName) {
             return false;
           }
-          if (parameterName.toLowerCase().contains(RegExp('navigatorKey | observers'))) {
+// $navigatorKey/$parentNavigatorKey are GlobalKey<NavigatorState>
+          // and $observers is List<NavigatorObserver>; only accept the field
+          // when its type argument matches, so a mistyped field is ignored
+          // instead of generating invalid code.
+          final String? expectedTypeArgument = switch (parameterName) {
+            r'$navigatorKey' || r'$parentNavigatorKey' => 'NavigatorState',
+            r'$observers' => 'NavigatorObserver',
+            _ => null,
+          };
+          if (expectedTypeArgument != null) {
             final DartType type = element.type;
             if (type is! ParameterizedType) {
               return false;
@@ -802,7 +811,7 @@ abstract class RouteBaseConfig {
               return false;
             }
             final DartType typeArgument = typeArguments.single;
-            if (typeArgument.toStringNonNullable() != 'NavigatorState') {
+            if (typeArgument.toStringNonNullable() != expectedTypeArgument) {
               return false;
             }
           }
