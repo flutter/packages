@@ -718,7 +718,6 @@ cb.Method setUpMessageHandlerMethod({
                 methodName: methodName,
                 dartPackageName: dartPackageName,
               ),
-              isMockHandler: false,
               isAsynchronous: false,
               nullHandlerExpression: '${classMemberNamePrefix}clearHandlers',
               onCreateApiCall:
@@ -774,7 +773,6 @@ cb.Method setUpMessageHandlerMethod({
                 methodName: method.name,
                 dartPackageName: dartPackageName,
               ),
-              isMockHandler: false,
               isAsynchronous: method.isAsynchronous,
               nullHandlerExpression: '${classMemberNamePrefix}clearHandlers',
               onCreateApiCall:

@@ -131,7 +131,6 @@ class InternalPigeonOptions {
           : InternalDartOptions.fromDartOptions(
               options.dartOptions ?? DartOptions(ignoreLints: options.ignoreLints),
               dartOut: options.dartOut,
-              testOut: options.dartTestOut,
               copyrightHeader: copyrightHeader,
               useJni: options.kotlinOptions?.useJni ?? false,
               useFfi: options.swiftOptions?.useFfi ?? false,
@@ -642,45 +641,6 @@ List<Error> _errorOnNativeInteropReservedMethodNames(Root root) {
     }
   }
   return errors;
-}
-
-/// A [GeneratorAdapter] that generates Dart test source code.
-class DartTestGeneratorAdapter implements GeneratorAdapter {
-  /// Constructor for [DartTestGeneratorAdapter].
-  const DartTestGeneratorAdapter();
-
-  @override
-  List<FileType> get fileTypeList => const <FileType>[FileType.na];
-
-  @override
-  void generate(StringSink sink, InternalPigeonOptions options, Root root, FileType fileType) {
-    if (options.dartOptions == null) {
-      return;
-    }
-    const testGenerator = DartGenerator();
-    // The test code needs the actual package name of the Dart output, even if
-    // the package name has been overridden for other uses.
-    final String outputPackageName =
-        deducePackageName(options.dartOptions?.dartOut ?? '') ?? options.dartPackageName;
-    testGenerator.generateTest(
-      options.dartOptions!,
-      root,
-      sink,
-      dartPackageName: options.dartPackageName,
-      dartOutputPackageName: outputPackageName,
-    );
-  }
-
-  @override
-  IOSink? shouldGenerate(InternalPigeonOptions options, FileType _) {
-    if (options.dartOptions?.testOut != null) {
-      return _openSink(options.dartOptions?.testOut, basePath: options.basePath ?? '');
-    }
-    return null;
-  }
-
-  @override
-  List<Error> validate(InternalPigeonOptions options, Root root) => <Error>[];
 }
 
 /// A [GeneratorAdapter] that generates Objective-C code.
@@ -2149,29 +2109,9 @@ class RootBuilder extends dart_ast_visitor.RecursiveAstVisitor<Object?> {
         );
       }
       if (_hasMetadata(node.metadata, 'HostApi')) {
-        final dart_ast.Annotation hostApi = node.metadata.firstWhere(
-          (dart_ast.Annotation element) => element.name.name == 'HostApi',
-        );
-        String? dartHostTestHandler;
-        final dart_ast.ArgumentList? arguments = hostApi.arguments;
-        if (arguments != null) {
-          for (final dart_ast.Argument argument in arguments.arguments) {
-            if (argument is dart_ast.NamedArgument) {
-              if (argument.name.lexeme == 'dartHostTestHandler') {
-                final dart_ast.Expression dartHostTestHandlerExpression =
-                    argument.argumentExpression;
-                if (dartHostTestHandlerExpression is dart_ast.SimpleStringLiteral) {
-                  dartHostTestHandler = dartHostTestHandlerExpression.value;
-                }
-              }
-            }
-          }
-        }
-
         _currentApi = AstHostApi(
           name: node.namePart.typeName.lexeme,
           methods: <Method>[],
-          dartHostTestHandler: dartHostTestHandler,
           documentationComments: _documentationCommentsParser(node.documentationComment?.tokens),
         );
       } else if (_hasMetadata(node.metadata, 'FlutterApi')) {

@@ -675,26 +675,6 @@ abstract class VoidArgApi {
     expect(results.root.apis[0].methods[0].parameters.isEmpty, isTrue);
   });
 
-  test('mockDartClass', () {
-    const code = '''
-class Output1 {
-  String? output;
-}
-
-@HostApi(dartHostTestHandler: 'ApiWithMockDartClassMock')
-abstract class ApiWithMockDartClass {
-  Output1 doit();
-}
-''';
-    final ParseResults results = parseSource(code);
-    expect(results.errors, isEmpty);
-    expect(results.root.apis, hasLength(1));
-    expect(
-      (results.root.apis[0] as AstHostApi).dartHostTestHandler,
-      equals('ApiWithMockDartClassMock'),
-    );
-  });
-
   test('only visible from nesting', () {
     const code = '''
 class OnlyVisibleFromNesting {
@@ -1346,24 +1326,6 @@ abstract class Api {
     expect(results.root.apis, hasLength(1));
     expect(results.root.apis[0].methods, hasLength(1));
     expect(results.root.apis[0].methods[0].swiftFunction, equals('foobar()'));
-  });
-
-  test('dart test has copyright', () {
-    final root = Root(apis: <Api>[], classes: <Class>[], enums: <Enum>[]);
-    const options = PigeonOptions(
-      copyrightHeader: './copyright_header.txt',
-      dartTestOut: 'stdout',
-      dartOut: 'stdout',
-    );
-    const dartTestGeneratorAdapter = DartTestGeneratorAdapter();
-    final buffer = StringBuffer();
-    dartTestGeneratorAdapter.generate(
-      buffer,
-      InternalPigeonOptions.fromPigeonOptions(options),
-      root,
-      FileType.source,
-    );
-    expect(buffer.toString(), startsWith('// Copyright 2013'));
   });
 
   test('only class reference is type argument for return value', () {

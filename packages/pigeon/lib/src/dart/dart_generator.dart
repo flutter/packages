@@ -51,7 +51,6 @@ class DartOptions {
   const DartOptions({
     this.copyrightHeader,
     this.sourceOutPath,
-    this.testOutPath,
     this.dartOut,
     this._ignoreLints = true,
   });
@@ -61,9 +60,6 @@ class DartOptions {
 
   /// Path to output generated Dart file.
   final String? sourceOutPath;
-
-  /// Path to output generated Test file for tests.
-  final String? testOutPath;
 
   /// Path to output generated Dart file.
   final String? dartOut;
@@ -78,7 +74,6 @@ class DartOptions {
     return DartOptions(
       copyrightHeader: copyrightHeader?.cast<String>(),
       sourceOutPath: map['sourceOutPath'] as String?,
-      testOutPath: map['testOutPath'] as String?,
       dartOut: map['dartOut'] as String?,
       ignoreLints: (map['ignoreLints'] as bool?) ?? true,
     );
@@ -90,7 +85,6 @@ class DartOptions {
     final result = <String, Object>{
       if (copyrightHeader != null) 'copyrightHeader': copyrightHeader!,
       if (sourceOutPath != null) 'sourceOutPath': sourceOutPath!,
-      if (testOutPath != null) 'testOutPath': testOutPath!,
       if (dartOut != null) 'dartOut': dartOut!,
       'ignoreLints': _ignoreLints,
     };
@@ -740,7 +734,6 @@ class InternalDartOptions extends InternalOptions {
   const InternalDartOptions({
     this.copyrightHeader,
     this.dartOut,
-    this.testOut,
     this.fileSpecificClassNameComponent,
     this.jniFileSpecificClassNameComponent,
     this.useJni = false,
@@ -756,7 +749,6 @@ class InternalDartOptions extends InternalOptions {
     DartOptions options, {
     Iterable<String>? copyrightHeader,
     String? dartOut,
-    String? testOut,
     required this.useJni,
     required this.useFfi,
     this.ffiErrorClassName,
@@ -766,7 +758,6 @@ class InternalDartOptions extends InternalOptions {
     this.nativeInteropTransport = NativeInteropTransport.hybrid,
   }) : copyrightHeader = copyrightHeader ?? options.copyrightHeader,
        dartOut = (dartOut ?? options.sourceOutPath)!,
-       testOut = testOut ?? options.testOutPath,
        _ignoreLints = options._ignoreLints;
 
   /// A copyright header that will get prepended to generated code.
@@ -780,9 +771,6 @@ class InternalDartOptions extends InternalOptions {
 
   /// Path to output generated Dart file.
   final String? dartOut;
-
-  /// Path to output generated Test file for tests.
-  final String? testOut;
 
   /// Whether to use JNI for generating Kotlin interop code.
   final bool useJni;
@@ -1978,8 +1966,6 @@ void ${classMemberNamePrefix}set_up_${api.name}(
     Root root,
     Indent indent,
     AstFlutterApi api, {
-    String Function(Method)? channelNameFunc,
-    bool isMockHandler = false,
     required String dartPackageName,
   }) {
     indent.newln();
@@ -2050,11 +2036,6 @@ final class ${api.name}Registrar {
 
     indent.write('abstract class ${api.name} ');
     indent.addScoped('{', '}', () {
-      if (isMockHandler && api.methods.isNotEmpty) {
-        indent.writeln(
-          'static TestDefaultBinaryMessengerBinding? get _testBinaryMessengerBinding => TestDefaultBinaryMessengerBinding.instance;',
-        );
-      }
       indent.writeln(
         'static const MessageCodec<Object?> $pigeonChannelCodec = $_pigeonMessageCodec();',
       );
@@ -2102,10 +2083,7 @@ static void setUp(${api.name}? api, {
             parameters: func.parameters,
             returnType: func.returnType,
             addSuffixVariable: true,
-            channelName: channelNameFunc == null
-                ? makeChannelName(api, func, dartPackageName)
-                : channelNameFunc(func),
-            isMockHandler: isMockHandler,
+            channelName: makeChannelName(api, func, dartPackageName),
             isAsynchronous: func.isAsynchronous,
           );
         }
@@ -3428,7 +3406,6 @@ ${api.name}({
                     ],
                     returnType: const TypeDeclaration.voidDeclaration(),
                     channelName: makeRemoveStrongReferenceChannelName(dartPackageName),
-                    isMockHandler: false,
                     isAsynchronous: false,
                     nullHandlerExpression: '${classMemberNamePrefix}clearHandlers',
                     onCreateApiCall:
@@ -3668,90 +3645,6 @@ ${api.name}({
     sink.write(indent.toString());
   }
 
-  /// Generates Dart source code for test support libraries based on the given AST
-  /// represented by [root], outputting the code to [sink]. [sourceOutPath] is the
-  /// path of the generated Dart code to be tested. [testOutPath] is where the
-  /// test code will be generated.
-  void generateTest(
-    InternalDartOptions generatorOptions,
-    Root root,
-    StringSink sink, {
-    required String dartPackageName,
-    required String dartOutputPackageName,
-  }) {
-    // Mock handlers intercept method channel messages, so the test file has no
-    // use for the native interop code, which also references bindings and
-    // private codecs that only the main file can see.
-    final methodChannelOptions = InternalDartOptions(
-      copyrightHeader: generatorOptions.copyrightHeader,
-      dartOut: generatorOptions.dartOut,
-      testOut: generatorOptions.testOut,
-      fileSpecificClassNameComponent: generatorOptions.fileSpecificClassNameComponent,
-      ignoreLints: generatorOptions._ignoreLints,
-    );
-    final indent = Indent();
-    final String sourceOutPath = methodChannelOptions.dartOut ?? '';
-    final String testOutPath = methodChannelOptions.testOut ?? '';
-    _writeTestPrologue(methodChannelOptions, root, indent);
-    _writeTestImports(methodChannelOptions, root, indent);
-    final String relativeDartPath = path.Context(
-      style: path.Style.posix,
-    ).relative(_posixify(sourceOutPath), from: _posixify(path.dirname(testOutPath)));
-    if (!relativeDartPath.contains('/lib/')) {
-      // If we can't figure out the package name or the relative path doesn't
-      // include a 'lib' directory, try relative path import which only works in
-      // certain (older) versions of Dart.
-      // TODO(gaaclarke): We should add a command-line parameter to override this import.
-      indent.writeln("import '${_escapeForDartSingleQuotedString(relativeDartPath)}';");
-    } else {
-      final String path = relativeDartPath.replaceFirst(RegExp(r'^.*/lib/'), '');
-      indent.writeln("import 'package:$dartOutputPackageName/$path';");
-    }
-    writeGeneralCodec(methodChannelOptions, root, indent, dartPackageName: dartPackageName);
-    for (final AstHostApi api in root.apis.whereType<AstHostApi>()) {
-      if (api.dartHostTestHandler != null) {
-        final mockApi = AstFlutterApi(
-          name: api.dartHostTestHandler!,
-          methods: api.methods.where((Method m) => !m.isStream).toList(),
-          documentationComments: api.documentationComments,
-        );
-        writeFlutterApi(
-          methodChannelOptions,
-          root,
-          indent,
-          mockApi,
-          channelNameFunc: (Method func) => makeChannelName(api, func, dartPackageName),
-          isMockHandler: true,
-          dartPackageName: dartPackageName,
-        );
-      }
-    }
-    sink.write('${indent.toString().trimRight()}\n');
-  }
-
-  /// Writes file header to sink.
-  void _writeTestPrologue(InternalDartOptions opt, Root root, Indent indent) {
-    if (opt.copyrightHeader != null) {
-      addLines(indent, opt.copyrightHeader!, linePrefix: '// ');
-    }
-    indent.writeln('// ${getGeneratedCodeWarning()}');
-    indent.writeln('// $seeAlsoWarning');
-    indent.writeln(
-      '// ignore_for_file: public_member_api_docs, non_constant_identifier_names, avoid_as, unused_import, unnecessary_parenthesis, unnecessary_import, no_leading_underscores_for_local_identifiers, omit_obvious_local_variable_types',
-    );
-    indent.writeln('// ignore_for_file: avoid_relative_lib_imports');
-  }
-
-  /// Writes file imports to sink.
-  void _writeTestImports(InternalDartOptions opt, Root root, Indent indent) {
-    indent.writeln("import 'dart:async';");
-    indent.writeln("import 'dart:typed_data' show Float64List, Int32List, Int64List, Uint8List;");
-    indent.writeln("import 'package:flutter/foundation.dart' show ReadBuffer, WriteBuffer;");
-    indent.writeln("import 'package:flutter/services.dart';");
-    indent.writeln("import 'package:flutter_test/flutter_test.dart';");
-    indent.newln();
-  }
-
   @override
   void writeGeneralUtilities(
     InternalDartOptions generatorOptions,
@@ -3765,7 +3658,7 @@ ${api.name}({
     if (root.containsHostStream) {
       _writeChannelStreamHelpers(indent);
     }
-    if (root.containsFlutterApi || root.containsProxyApi || generatorOptions.testOut != null) {
+    if (root.containsFlutterApi || root.containsProxyApi) {
       _writeWrapResponse(generatorOptions, root, indent);
     }
     if (root.classes.isNotEmpty) {
@@ -5285,7 +5178,6 @@ _extractReplyValueOrThrow(
     required Iterable<Parameter> parameters,
     required TypeDeclaration returnType,
     required String channelName,
-    required bool isMockHandler,
     required bool isAsynchronous,
     bool addSuffixVariable = false,
     String nullHandlerExpression = 'api == null',
@@ -5305,16 +5197,13 @@ _extractReplyValueOrThrow(
         indent.writeln("'$channelName$channelSuffix', $pigeonChannelCodec,");
         indent.writeln('binaryMessenger: binaryMessenger);');
       });
-      final messageHandlerSetterWithOpeningParentheses = isMockHandler
-          ? '_testBinaryMessengerBinding!.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(${varNamePrefix}channel, '
-          : '${varNamePrefix}channel.setMessageHandler(';
       indent.write('if ($nullHandlerExpression) ');
       indent.addScoped('{', '}', () {
-        indent.writeln('${messageHandlerSetterWithOpeningParentheses}null);');
+        indent.writeln('${varNamePrefix}channel.setMessageHandler(null);');
       }, addTrailingNewline: false);
       indent.add(' else ');
       indent.addScoped('{', '}', () {
-        indent.write('$messageHandlerSetterWithOpeningParentheses(Object? message) async ');
+        indent.write('${varNamePrefix}channel.setMessageHandler((Object? message) async ');
         indent.addScoped('{', '});', () {
           final String returnTypeString = addGenericTypes(returnType);
           const emptyReturnStatement = 'return wrapResponse(empty: true);';
@@ -5352,10 +5241,7 @@ _extractReplyValueOrThrow(
               }
 
               const returnExpression = 'output';
-              final returnStatement = isMockHandler
-                  ? 'return <Object?>[$returnExpression];'
-                  : 'return wrapResponse(result: $returnExpression);';
-              indent.writeln(returnStatement);
+              indent.writeln('return wrapResponse(result: $returnExpression);');
             }
           }, addTrailingNewline: false);
           indent.addScoped('on PlatformException catch (e) {', '}', () {
@@ -5385,10 +5271,6 @@ _extractReplyValueOrThrow(
 cb.Reference refer(TypeDeclaration type, {bool asFuture = false}) {
   final String symbol = addGenericTypes(type);
   return cb.refer(asFuture ? 'Future<$symbol>' : symbol);
-}
-
-String _escapeForDartSingleQuotedString(String raw) {
-  return raw.replaceAll(r'\', r'\\').replaceAll(r'$', r'\$').replaceAll(r"'", r"\'");
 }
 
 /// Creates a Dart type where all type arguments are [Object]s.
@@ -5931,12 +5813,6 @@ String addGenericTypes(TypeDeclaration type, {bool useJni = false, bool useFfi =
           : type.baseName,
   };
   return type.isNullable ? '$genericType?' : genericType;
-}
-
-/// Converts [inputPath] to a posix absolute path.
-String _posixify(String inputPath) {
-  final context = path.Context(style: path.Style.posix);
-  return context.fromUri(path.toUri(path.absolute(inputPath)));
 }
 
 String? _getArgumentsForMethodCall(Iterable<Parameter> parameters) {
