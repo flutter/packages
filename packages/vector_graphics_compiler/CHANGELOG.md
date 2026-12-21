@@ -1,3 +1,7 @@
+## 1.3.10
+
+* Updates allowed version range of `xml` to include up to 7.2.0.
+
 ## 1.3.9
 
 * Falls back to `flutter` on `PATH` or `FLUTTER_ROOT` when resolving the Flutter
