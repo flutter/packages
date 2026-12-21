@@ -2491,6 +2491,180 @@ void main() {
         ),
       );
     });
+
+    Root nestedTypedDataRoot() {
+      const listOfBytes = TypeDeclaration(
+        baseName: 'List',
+        isNullable: false,
+        typeArguments: <TypeDeclaration>[TypeDeclaration(baseName: 'Uint8List', isNullable: false)],
+      );
+      const listOfNullableBytes = TypeDeclaration(
+        baseName: 'List',
+        isNullable: false,
+        typeArguments: <TypeDeclaration>[TypeDeclaration(baseName: 'Uint8List', isNullable: true)],
+      );
+      const nullableListOfBytes = TypeDeclaration(
+        baseName: 'List',
+        isNullable: true,
+        typeArguments: <TypeDeclaration>[TypeDeclaration(baseName: 'Uint8List', isNullable: false)],
+      );
+      const listOfInt32 = TypeDeclaration(
+        baseName: 'List',
+        isNullable: false,
+        typeArguments: <TypeDeclaration>[TypeDeclaration(baseName: 'Int32List', isNullable: false)],
+      );
+      const listOfInt64 = TypeDeclaration(
+        baseName: 'List',
+        isNullable: false,
+        typeArguments: <TypeDeclaration>[TypeDeclaration(baseName: 'Int64List', isNullable: false)],
+      );
+      const listOfFloat32 = TypeDeclaration(
+        baseName: 'List',
+        isNullable: false,
+        typeArguments: <TypeDeclaration>[
+          TypeDeclaration(baseName: 'Float32List', isNullable: false),
+        ],
+      );
+      const listOfFloat64 = TypeDeclaration(
+        baseName: 'List',
+        isNullable: false,
+        typeArguments: <TypeDeclaration>[
+          TypeDeclaration(baseName: 'Float64List', isNullable: false),
+        ],
+      );
+      const mapOfNullableBytes = TypeDeclaration(
+        baseName: 'Map',
+        isNullable: false,
+        typeArguments: <TypeDeclaration>[
+          TypeDeclaration(baseName: 'String', isNullable: false),
+          TypeDeclaration(baseName: 'Uint8List', isNullable: true),
+        ],
+      );
+      const nestedListOfBytes = TypeDeclaration(
+        baseName: 'List',
+        isNullable: false,
+        typeArguments: <TypeDeclaration>[listOfBytes],
+      );
+      final payload = Class(
+        name: 'Payload',
+        fields: <NamedType>[
+          NamedType(name: 'bytes', type: listOfBytes),
+          NamedType(name: 'nullableBytes', type: listOfNullableBytes),
+          NamedType(name: 'nullableList', type: nullableListOfBytes),
+          NamedType(name: 'int32s', type: listOfInt32),
+          NamedType(name: 'int64s', type: listOfInt64),
+          NamedType(name: 'float32s', type: listOfFloat32),
+          NamedType(name: 'float64s', type: listOfFloat64),
+          NamedType(name: 'byteMap', type: mapOfNullableBytes),
+          NamedType(name: 'nestedBytes', type: nestedListOfBytes),
+        ],
+      );
+      final payloadType = TypeDeclaration(
+        baseName: 'Payload',
+        isNullable: false,
+        associatedClass: payload,
+      );
+      return Root(
+        apis: <Api>[
+          AstHostApi(
+            name: 'HostApi',
+            methods: <Method>[
+              Method(
+                name: 'echoPayload',
+                location: ApiLocation.host,
+                parameters: <Parameter>[Parameter(name: 'payload', type: payloadType)],
+                returnType: payloadType,
+              ),
+              Method(
+                name: 'echoMap',
+                location: ApiLocation.host,
+                parameters: <Parameter>[Parameter(name: 'values', type: mapOfNullableBytes)],
+                returnType: listOfBytes,
+              ),
+            ],
+          ),
+          AstFlutterApi(
+            name: 'FlutterApi',
+            methods: <Method>[
+              Method(
+                name: 'sendBytes',
+                location: ApiLocation.flutter,
+                parameters: <Parameter>[Parameter(name: 'values', type: listOfBytes)],
+                returnType: mapOfNullableBytes,
+              ),
+            ],
+          ),
+        ],
+        classes: <Class>[payload],
+        enums: <Enum>[],
+      );
+    }
+
+    for (final NativeInteropTransport transport in NativeInteropTransport.values) {
+      test('useFfi $transport forwards ffiTypedData through List and Map types', () {
+        final sink = StringBuffer();
+        const SwiftGenerator().generate(
+          InternalSwiftOptions(swiftOut: '', useFfi: true, nativeInteropTransport: transport),
+          nestedTypedDataRoot(),
+          sink,
+          dartPackageName: DEFAULT_PACKAGE_NAME,
+        );
+        final code = sink.toString();
+        expect(code, isNot(contains('FlutterStandardTypedData')));
+        expect(code, contains('var bytes: [[UInt8]]'));
+        expect(code, contains('var nullableBytes: [[UInt8]?]'));
+        expect(code, contains('var nullableList: [[UInt8]]?'));
+        expect(code, contains('var int32s: [[Int32]]'));
+        expect(code, contains('var int64s: [[Int64]]'));
+        expect(code, contains('var float32s: [[Float32]]'));
+        expect(code, contains('var float64s: [[Float64]]'));
+        expect(code, contains('var byteMap: [String: [UInt8]?]'));
+        expect(code, contains('var nestedBytes: [[[UInt8]]]'));
+        expect(code, contains('func echoMap(values: [String: [UInt8]?]) throws -> [[UInt8]]'));
+        expect(
+          code,
+          contains('func sendBytes(values valuesArg: [[UInt8]]) throws -> [String: [UInt8]?]'),
+        );
+        if (transport == NativeInteropTransport.hybrid) {
+          expect(code, contains('bytes: read([[UInt8]].self)'));
+          expect(code, contains('nullableList: read([[UInt8]]?.self)'));
+          expect(code, contains('float32s: read([[Float32]].self)'));
+          expect(code, contains('byteMap: read([String: [UInt8]?].self)'));
+        } else {
+          expect(code, contains('as! [[UInt8]]'));
+          expect(code, contains('as? [[UInt8]]'));
+          expect(code, contains('as! [[Float32]]'));
+          expect(code, contains('as! [String: [UInt8]?]'));
+        }
+      });
+    }
+
+    test('useFfi false keeps FlutterStandardTypedData for List and Map typed data', () {
+      final sink = StringBuffer();
+      const SwiftGenerator().generate(
+        const InternalSwiftOptions(swiftOut: ''),
+        nestedTypedDataRoot(),
+        sink,
+        dartPackageName: DEFAULT_PACKAGE_NAME,
+      );
+      final code = sink.toString();
+      expect(code, contains('var bytes: [FlutterStandardTypedData]'));
+      expect(code, contains('var nullableBytes: [FlutterStandardTypedData?]'));
+      expect(code, contains('var nullableList: [FlutterStandardTypedData]?'));
+      expect(code, contains('var int32s: [FlutterStandardTypedData]'));
+      expect(code, contains('var int64s: [FlutterStandardTypedData]'));
+      expect(code, contains('var float32s: [FlutterStandardTypedData]'));
+      expect(code, contains('var float64s: [FlutterStandardTypedData]'));
+      expect(code, contains('var byteMap: [String: FlutterStandardTypedData?]'));
+      expect(code, contains('var nestedBytes: [[FlutterStandardTypedData]]'));
+      expect(
+        code,
+        contains(
+          'func echoMap(values: [String: FlutterStandardTypedData?]) throws -> [FlutterStandardTypedData]',
+        ),
+      );
+      expect(code, isNot(contains('[[UInt8]]')));
+    });
   });
 
   group('HostApi Stream<T>', () {

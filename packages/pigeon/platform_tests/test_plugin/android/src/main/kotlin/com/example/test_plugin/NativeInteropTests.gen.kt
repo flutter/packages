@@ -822,13 +822,15 @@ data class NativeInteropAllTypes(
     val objectList: List<Any>,
     val listList: List<List<Any?>>,
     val mapList: List<Map<Any?, Any?>>,
+    val byteArrayList: List<ByteArray>,
     val map: Map<Any, Any?>,
     val stringMap: Map<String, String>,
     val intMap: Map<Long, Long>,
     val enumMap: Map<NativeInteropAnEnum, NativeInteropAnEnum>,
     val objectMap: Map<Any, Any>,
     val listMap: Map<Long, List<Any?>>,
-    val mapMap: Map<Long, Map<Any?, Any?>>
+    val mapMap: Map<Long, Map<Any?, Any?>>,
+    val byteArrayMap: Map<String, ByteArray>
 ) {
   companion object {
     fun fromList(pigeonVar_list: List<Any?>): NativeInteropAllTypes {
@@ -853,13 +855,15 @@ data class NativeInteropAllTypes(
       val objectList = pigeonVar_list[18] as List<Any>
       val listList = pigeonVar_list[19] as List<List<Any?>>
       val mapList = pigeonVar_list[20] as List<Map<Any?, Any?>>
-      val map = pigeonVar_list[21] as Map<Any, Any?>
-      val stringMap = pigeonVar_list[22] as Map<String, String>
-      val intMap = pigeonVar_list[23] as Map<Long, Long>
-      val enumMap = pigeonVar_list[24] as Map<NativeInteropAnEnum, NativeInteropAnEnum>
-      val objectMap = pigeonVar_list[25] as Map<Any, Any>
-      val listMap = pigeonVar_list[26] as Map<Long, List<Any?>>
-      val mapMap = pigeonVar_list[27] as Map<Long, Map<Any?, Any?>>
+      val byteArrayList = pigeonVar_list[21] as List<ByteArray>
+      val map = pigeonVar_list[22] as Map<Any, Any?>
+      val stringMap = pigeonVar_list[23] as Map<String, String>
+      val intMap = pigeonVar_list[24] as Map<Long, Long>
+      val enumMap = pigeonVar_list[25] as Map<NativeInteropAnEnum, NativeInteropAnEnum>
+      val objectMap = pigeonVar_list[26] as Map<Any, Any>
+      val listMap = pigeonVar_list[27] as Map<Long, List<Any?>>
+      val mapMap = pigeonVar_list[28] as Map<Long, Map<Any?, Any?>>
+      val byteArrayMap = pigeonVar_list[29] as Map<String, ByteArray>
       return NativeInteropAllTypes(
           aBool,
           anInt,
@@ -882,13 +886,15 @@ data class NativeInteropAllTypes(
           objectList,
           listList,
           mapList,
+          byteArrayList,
           map,
           stringMap,
           intMap,
           enumMap,
           objectMap,
           listMap,
-          mapMap)
+          mapMap,
+          byteArrayMap)
     }
   }
 
@@ -915,6 +921,7 @@ data class NativeInteropAllTypes(
         objectList,
         listList,
         mapList,
+        byteArrayList,
         map,
         stringMap,
         intMap,
@@ -922,6 +929,7 @@ data class NativeInteropAllTypes(
         objectMap,
         listMap,
         mapMap,
+        byteArrayMap,
     )
   }
 
@@ -954,13 +962,15 @@ data class NativeInteropAllTypes(
         NativeInteropTestsPigeonUtils.deepEquals(this.objectList, other.objectList) &&
         NativeInteropTestsPigeonUtils.deepEquals(this.listList, other.listList) &&
         NativeInteropTestsPigeonUtils.deepEquals(this.mapList, other.mapList) &&
+        NativeInteropTestsPigeonUtils.deepEquals(this.byteArrayList, other.byteArrayList) &&
         NativeInteropTestsPigeonUtils.deepEquals(this.map, other.map) &&
         NativeInteropTestsPigeonUtils.deepEquals(this.stringMap, other.stringMap) &&
         NativeInteropTestsPigeonUtils.deepEquals(this.intMap, other.intMap) &&
         NativeInteropTestsPigeonUtils.deepEquals(this.enumMap, other.enumMap) &&
         NativeInteropTestsPigeonUtils.deepEquals(this.objectMap, other.objectMap) &&
         NativeInteropTestsPigeonUtils.deepEquals(this.listMap, other.listMap) &&
-        NativeInteropTestsPigeonUtils.deepEquals(this.mapMap, other.mapMap)
+        NativeInteropTestsPigeonUtils.deepEquals(this.mapMap, other.mapMap) &&
+        NativeInteropTestsPigeonUtils.deepEquals(this.byteArrayMap, other.byteArrayMap)
   }
 
   override fun hashCode(): Int {
@@ -986,6 +996,7 @@ data class NativeInteropAllTypes(
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.objectList)
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.listList)
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.mapList)
+    result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.byteArrayList)
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.map)
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.stringMap)
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.intMap)
@@ -993,11 +1004,12 @@ data class NativeInteropAllTypes(
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.objectMap)
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.listMap)
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.mapMap)
+    result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.byteArrayMap)
     return result
   }
 
   override fun toString(): String {
-    return "NativeInteropAllTypes(aBool=$aBool, anInt=$anInt, anInt64=$anInt64, aDouble=$aDouble, aByteArray=${aByteArray.contentToString()}, a4ByteArray=${a4ByteArray.contentToString()}, a8ByteArray=${a8ByteArray.contentToString()}, aFloatArray=${aFloatArray.contentToString()}, anEnum=$anEnum, anotherEnum=$anotherEnum, aString=$aString, anObject=$anObject, list=$list, stringList=$stringList, intList=$intList, doubleList=$doubleList, boolList=$boolList, enumList=$enumList, objectList=$objectList, listList=$listList, mapList=$mapList, map=$map, stringMap=$stringMap, intMap=$intMap, enumMap=$enumMap, objectMap=$objectMap, listMap=$listMap, mapMap=$mapMap)"
+    return "NativeInteropAllTypes(aBool=$aBool, anInt=$anInt, anInt64=$anInt64, aDouble=$aDouble, aByteArray=${aByteArray.contentToString()}, a4ByteArray=${a4ByteArray.contentToString()}, a8ByteArray=${a8ByteArray.contentToString()}, aFloatArray=${aFloatArray.contentToString()}, anEnum=$anEnum, anotherEnum=$anotherEnum, aString=$aString, anObject=$anObject, list=$list, stringList=$stringList, intList=$intList, doubleList=$doubleList, boolList=$boolList, enumList=$enumList, objectList=$objectList, listList=$listList, mapList=$mapList, byteArrayList=$byteArrayList, map=$map, stringMap=$stringMap, intMap=$intMap, enumMap=$enumMap, objectMap=$objectMap, listMap=$listMap, mapMap=$mapMap, byteArrayMap=$byteArrayMap)"
   }
 }
 
@@ -1030,6 +1042,7 @@ data class NativeInteropAllNullableTypes(
     val objectList: List<Any?>? = null,
     val listList: List<List<Any?>?>? = null,
     val mapList: List<Map<Any?, Any?>?>? = null,
+    val byteArrayList: List<ByteArray?>? = null,
     val recursiveClassList: List<NativeInteropAllNullableTypes?>? = null,
     val map: Map<Any, Any?>? = null,
     val stringMap: Map<String?, String?>? = null,
@@ -1038,6 +1051,7 @@ data class NativeInteropAllNullableTypes(
     val objectMap: Map<Any?, Any?>? = null,
     val listMap: Map<Long?, List<Any?>?>? = null,
     val mapMap: Map<Long?, Map<Any?, Any?>?>? = null,
+    val byteArrayMap: Map<String?, ByteArray?>? = null,
     val recursiveClassMap: Map<Long?, NativeInteropAllNullableTypes?>? = null
 ) {
   companion object {
@@ -1064,15 +1078,17 @@ data class NativeInteropAllNullableTypes(
       val objectList = pigeonVar_list[19] as List<Any?>?
       val listList = pigeonVar_list[20] as List<List<Any?>?>?
       val mapList = pigeonVar_list[21] as List<Map<Any?, Any?>?>?
-      val recursiveClassList = pigeonVar_list[22] as List<NativeInteropAllNullableTypes?>?
-      val map = pigeonVar_list[23] as Map<Any, Any?>?
-      val stringMap = pigeonVar_list[24] as Map<String?, String?>?
-      val intMap = pigeonVar_list[25] as Map<Long?, Long?>?
-      val enumMap = pigeonVar_list[26] as Map<NativeInteropAnEnum?, NativeInteropAnEnum?>?
-      val objectMap = pigeonVar_list[27] as Map<Any?, Any?>?
-      val listMap = pigeonVar_list[28] as Map<Long?, List<Any?>?>?
-      val mapMap = pigeonVar_list[29] as Map<Long?, Map<Any?, Any?>?>?
-      val recursiveClassMap = pigeonVar_list[30] as Map<Long?, NativeInteropAllNullableTypes?>?
+      val byteArrayList = pigeonVar_list[22] as List<ByteArray?>?
+      val recursiveClassList = pigeonVar_list[23] as List<NativeInteropAllNullableTypes?>?
+      val map = pigeonVar_list[24] as Map<Any, Any?>?
+      val stringMap = pigeonVar_list[25] as Map<String?, String?>?
+      val intMap = pigeonVar_list[26] as Map<Long?, Long?>?
+      val enumMap = pigeonVar_list[27] as Map<NativeInteropAnEnum?, NativeInteropAnEnum?>?
+      val objectMap = pigeonVar_list[28] as Map<Any?, Any?>?
+      val listMap = pigeonVar_list[29] as Map<Long?, List<Any?>?>?
+      val mapMap = pigeonVar_list[30] as Map<Long?, Map<Any?, Any?>?>?
+      val byteArrayMap = pigeonVar_list[31] as Map<String?, ByteArray?>?
+      val recursiveClassMap = pigeonVar_list[32] as Map<Long?, NativeInteropAllNullableTypes?>?
       return NativeInteropAllNullableTypes(
           aNullableBool,
           aNullableInt,
@@ -1096,6 +1112,7 @@ data class NativeInteropAllNullableTypes(
           objectList,
           listList,
           mapList,
+          byteArrayList,
           recursiveClassList,
           map,
           stringMap,
@@ -1104,6 +1121,7 @@ data class NativeInteropAllNullableTypes(
           objectMap,
           listMap,
           mapMap,
+          byteArrayMap,
           recursiveClassMap)
     }
   }
@@ -1132,6 +1150,7 @@ data class NativeInteropAllNullableTypes(
         objectList,
         listList,
         mapList,
+        byteArrayList,
         recursiveClassList,
         map,
         stringMap,
@@ -1140,6 +1159,7 @@ data class NativeInteropAllNullableTypes(
         objectMap,
         listMap,
         mapMap,
+        byteArrayMap,
         recursiveClassMap,
     )
   }
@@ -1179,6 +1199,7 @@ data class NativeInteropAllNullableTypes(
         NativeInteropTestsPigeonUtils.deepEquals(this.objectList, other.objectList) &&
         NativeInteropTestsPigeonUtils.deepEquals(this.listList, other.listList) &&
         NativeInteropTestsPigeonUtils.deepEquals(this.mapList, other.mapList) &&
+        NativeInteropTestsPigeonUtils.deepEquals(this.byteArrayList, other.byteArrayList) &&
         NativeInteropTestsPigeonUtils.deepEquals(
             this.recursiveClassList, other.recursiveClassList) &&
         NativeInteropTestsPigeonUtils.deepEquals(this.map, other.map) &&
@@ -1188,6 +1209,7 @@ data class NativeInteropAllNullableTypes(
         NativeInteropTestsPigeonUtils.deepEquals(this.objectMap, other.objectMap) &&
         NativeInteropTestsPigeonUtils.deepEquals(this.listMap, other.listMap) &&
         NativeInteropTestsPigeonUtils.deepEquals(this.mapMap, other.mapMap) &&
+        NativeInteropTestsPigeonUtils.deepEquals(this.byteArrayMap, other.byteArrayMap) &&
         NativeInteropTestsPigeonUtils.deepEquals(this.recursiveClassMap, other.recursiveClassMap)
   }
 
@@ -1215,6 +1237,7 @@ data class NativeInteropAllNullableTypes(
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.objectList)
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.listList)
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.mapList)
+    result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.byteArrayList)
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.recursiveClassList)
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.map)
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.stringMap)
@@ -1223,12 +1246,13 @@ data class NativeInteropAllNullableTypes(
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.objectMap)
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.listMap)
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.mapMap)
+    result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.byteArrayMap)
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.recursiveClassMap)
     return result
   }
 
   override fun toString(): String {
-    return "NativeInteropAllNullableTypes(aNullableBool=$aNullableBool, aNullableInt=$aNullableInt, aNullableInt64=$aNullableInt64, aNullableDouble=$aNullableDouble, aNullableByteArray=${aNullableByteArray?.contentToString()}, aNullable4ByteArray=${aNullable4ByteArray?.contentToString()}, aNullable8ByteArray=${aNullable8ByteArray?.contentToString()}, aNullableFloatArray=${aNullableFloatArray?.contentToString()}, aNullableEnum=$aNullableEnum, anotherNullableEnum=$anotherNullableEnum, aNullableString=$aNullableString, aNullableObject=$aNullableObject, allNullableTypes=$allNullableTypes, list=$list, stringList=$stringList, intList=$intList, doubleList=$doubleList, boolList=$boolList, enumList=$enumList, objectList=$objectList, listList=$listList, mapList=$mapList, recursiveClassList=$recursiveClassList, map=$map, stringMap=$stringMap, intMap=$intMap, enumMap=$enumMap, objectMap=$objectMap, listMap=$listMap, mapMap=$mapMap, recursiveClassMap=$recursiveClassMap)"
+    return "NativeInteropAllNullableTypes(aNullableBool=$aNullableBool, aNullableInt=$aNullableInt, aNullableInt64=$aNullableInt64, aNullableDouble=$aNullableDouble, aNullableByteArray=${aNullableByteArray?.contentToString()}, aNullable4ByteArray=${aNullable4ByteArray?.contentToString()}, aNullable8ByteArray=${aNullable8ByteArray?.contentToString()}, aNullableFloatArray=${aNullableFloatArray?.contentToString()}, aNullableEnum=$aNullableEnum, anotherNullableEnum=$anotherNullableEnum, aNullableString=$aNullableString, aNullableObject=$aNullableObject, allNullableTypes=$allNullableTypes, list=$list, stringList=$stringList, intList=$intList, doubleList=$doubleList, boolList=$boolList, enumList=$enumList, objectList=$objectList, listList=$listList, mapList=$mapList, byteArrayList=$byteArrayList, recursiveClassList=$recursiveClassList, map=$map, stringMap=$stringMap, intMap=$intMap, enumMap=$enumMap, objectMap=$objectMap, listMap=$listMap, mapMap=$mapMap, byteArrayMap=$byteArrayMap, recursiveClassMap=$recursiveClassMap)"
   }
 }
 
