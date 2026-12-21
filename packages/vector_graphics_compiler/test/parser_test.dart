@@ -1200,6 +1200,20 @@ ${[for (var i = 2; i <= 30; i++) '    <pattern id="lvl$i" width="10" height="10"
     ]);
   });
 
+  test('stroke-dasharray with a negative value is ignored', () {
+    for (final dashArray in <String>['2 -3', '2 -2']) {
+      final VectorInstructions instructions = parseWithoutOptimizers('''
+<svg viewBox="0 0 100 20" xmlns="http://www.w3.org/2000/svg">
+  <path d="M10 10H90" fill="none" stroke="black" stroke-width="2" stroke-dasharray="$dashArray"/>
+</svg>
+''');
+
+      expect(instructions.paths, <Path>[
+        Path(commands: const <PathCommand>[MoveToCommand(10.0, 10.0), LineToCommand(90.0, 10.0)]),
+      ], reason: 'stroke-dasharray="$dashArray"');
+    }
+  });
+
   test('stroke-width with invalid value', () {
     const svg =
         '<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><path d="M100 10 H180 V90 H100 Z" fill="#ff0000" stroke="#0000ff" stroke-width="invalid"/></svg>';

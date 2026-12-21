@@ -1430,6 +1430,10 @@ class SvgParser {
     var atLeastOneNonZeroDash = false;
     for (final part in parts) {
       final double dashOffset = parseDoubleWithUnits(part)!;
+      // A negative value makes the dash array invalid, so the stroke is solid.
+      if (dashOffset < 0) {
+        return null;
+      }
       if (dashOffset != 0) {
         atLeastOneNonZeroDash = true;
       }
