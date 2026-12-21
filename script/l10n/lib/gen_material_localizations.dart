@@ -81,7 +81,7 @@ GlobalMaterialLocalizations? getMaterialTranslation(
 /// The arguments that the generated [materialFactoryName] function passes to
 /// the constructor of each generated localization class.
 const String materialFactoryArguments =
-    'fullYearFormat: fullYearFormat, compactDateFormat: compactDateFormat, shortDateFormat: shortDateFormat, mediumDateFormat: mediumDateFormat, longDateFormat: longDateFormat, yearMonthFormat: yearMonthFormat, shortMonthDayFormat: shortMonthDayFormat, decimalFormat: decimalFormat, twoDigitZeroPaddedFormat: twoDigitZeroPaddedFormat';
+    'localeName: locale.toString(), fullYearFormat: fullYearFormat, compactDateFormat: compactDateFormat, shortDateFormat: shortDateFormat, mediumDateFormat: mediumDateFormat, longDateFormat: longDateFormat, yearMonthFormat: yearMonthFormat, shortMonthDayFormat: shortMonthDayFormat, decimalFormat: decimalFormat, twoDigitZeroPaddedFormat: twoDigitZeroPaddedFormat';
 
 /// The name of the generated constant that lists the supported language codes.
 const String materialSupportedLanguagesConstant = 'kMaterialSupportedLanguages';

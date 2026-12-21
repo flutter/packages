@@ -3,8 +3,6 @@
 // found in the LICENSE file.
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl4x/locale.dart' as intl_locale;
-import 'package:intl4x/number_format.dart' hide Locale;
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -19,10 +17,6 @@ void main() {
   });
 
   group(CalendarDatePicker, () {
-    final arabicNumbers = NumberFormat(
-      locale: intl_locale.Locale.parse('ar'),
-      useGrouping: Grouping.never,
-    );
     final testLocales = <Locale, Map<String, dynamic>>{
       // Tests the default.
       const Locale('en', 'US'): <String, dynamic>{
@@ -48,7 +42,9 @@ void main() {
       const Locale('ar', 'AR'): <String, dynamic>{
         'textDirection': TextDirection.rtl,
         'expectedDaysOfWeek': <String>['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'],
-        'expectedDaysOfMonth': List<String>.generate(30, (int i) => arabicNumbers.format(i + 1)),
+        // Bare `ar` defaults to Latin digits in CLDR 48 / ICU4X 2.3.1, matching
+        // `expectedMonthYearHeader`.
+        'expectedDaysOfMonth': List<String>.generate(30, (int i) => '${i + 1}'),
         'expectedMonthYearHeader': <String>['سبتمبر ٢٠١٧', 'سبتمبر 2017'],
       },
     };

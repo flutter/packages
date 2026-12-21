@@ -1042,12 +1042,12 @@ class DefaultMaterialLocalizations implements MaterialLocalizations {
 
   @override
   String formatTimeOfDay(TimeOfDay timeOfDay, {bool alwaysUse24HourFormat = false}) {
-    // Not using intl.DateFormat for two reasons:
+    // Not using DateTimeFormat for two reasons:
     //
-    // - DateFormat supports more formats than our material time picker does,
+    // - DateTimeFormat supports more formats than our material time picker does,
     //   and we want to be consistent across time picker format and the string
     //   formatting of the time of day.
-    // - DateFormat operates on DateTime, which is sensitive to time eras and
+    // - DateTimeFormat operates on DateTime, which is sensitive to time eras and
     //   time zones, while here we want to format hour and minute within one day
     //   no matter what date the day falls on.
     final buffer = StringBuffer();

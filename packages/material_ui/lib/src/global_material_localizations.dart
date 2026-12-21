@@ -13,6 +13,7 @@ import 'package:intl4x/number_format.dart' hide Locale;
 
 import 'l10n/date_parser.dart';
 import 'l10n/generated_material_localizations.dart';
+import 'l10n/locale_utils.dart';
 import 'l10n/plural_rules.dart' as plural_rules;
 import 'material_localizations.dart';
 import 'time.dart';
@@ -23,7 +24,7 @@ import 'typography.dart';
 // import 'package:material_ui/material_ui.dart';
 
 /// Implementation of localized strings for the material widgets using the
-/// `intl` package for date and time formatting.
+/// `intl4x` package for date and time formatting.
 ///
 /// ## Supported languages
 ///
@@ -81,22 +82,23 @@ abstract class GlobalMaterialLocalizations implements MaterialLocalizations {
   /// specifically for selecting plurals, date and time formatting, and number
   /// formatting. They correspond to the following values:
   ///
-  ///  1. The string that would be returned by [Intl.canonicalizedLocale] for
-  ///     the locale.
-  ///  2. The [DateFormat] for [formatYear].
-  ///  3. The [DateFormat] for [formatShortDate].
-  ///  4. The [DateFormat] for [formatMediumDate].
-  ///  5. The [DateFormat] for [formatFullDate].
-  ///  6. The [DateFormat] for [formatMonthYear].
-  ///  7. The [DateFormat] for [formatShortMonthDay].
-  ///  8. The [NumberFormat] for [formatDecimal] (also used by [formatHour] and
+  ///  1. The `localeName` string identifying the locale.
+  ///  2. The [DateTimeFormatterStandalone] for [formatYear].
+  ///  3. The [DateTimeFormatter] for [formatCompactDate] and [parseCompactDate].
+  ///  4. The [DateTimeFormatter] for [formatShortDate].
+  ///  5. The [DateTimeFormatter] for [formatMediumDate].
+  ///  6. The [DateTimeFormatter] for [formatFullDate].
+  ///  7. The [DateTimeFormatter] for [formatMonthYear].
+  ///  8. The [DateTimeFormatter] for [formatShortMonthDay].
+  ///  9. The [NumberFormat] for [formatDecimal] (also used by [formatHour] and
   ///     [formatTimeOfDay] when [timeOfDayFormat] doesn't use [HourFormat.HH]).
-  ///  9. The [NumberFormat] for [formatHour] and the hour part of
-  ///     [formatTimeOfDay] when [timeOfDayFormat] uses [HourFormat.HH], and for
-  ///     [formatMinute] and the minute part of [formatTimeOfDay].
+  ///  10. The [NumberFormat] for [formatHour] and the hour part of
+  ///      [formatTimeOfDay] when [timeOfDayFormat] uses [HourFormat.HH], and for
+  ///      [formatMinute] and the minute part of [formatTimeOfDay].
   ///
-  /// The [narrowWeekdays] and [firstDayOfWeekIndex] properties use the values
-  /// from the [intl.DateFormat] used by [formatFullDate].
+  /// The [narrowWeekdays] and [firstDayOfWeekIndex] properties derive their
+  /// locale from `localeName` because `package:intl4x` formatters do not
+  /// currently expose their configured locale.
   const GlobalMaterialLocalizations({
     required this._localeName,
     required this._fullYearFormat,
@@ -183,32 +185,49 @@ abstract class GlobalMaterialLocalizations implements MaterialLocalizations {
 
   @override
   List<String> get narrowWeekdays {
-    // TODO(intl4x): Replace with Style.narrow weekday formatting once supported
-    // in intl4x and icu4x.
-    return _narrowWeekdaysCache.putIfAbsent(_localeName, () {
-      final intl_locale.Locale intlLocale = intl_locale.Locale.parse(
-        _localeName.replaceAll('_', '-'),
-      );
-      final DateTimeFormatter formatter = DateTimeFormat.weekday(
-        locale: intlLocale,
-        length: DateTimeLength.short,
-      );
-      return List<String>.unmodifiable(
-        List<String>.generate(7, (int index) {
-          // 2026-07-12 is a Sunday.
-          final String formatted = formatter.format(DateTime.utc(2026, 7, 12 + index));
-          return formatted.isEmpty ? formatted : String.fromCharCode(formatted.runes.first);
-        }),
-      );
-    });
+    // TODO(mosuem): Replace with Style.narrow weekday formatting once supported
+    // in intl4x and icu4x (slicing short weekdays collapses or breaks many
+    // locales such as ar, zh, ca, he, vi, th, lo, and Indic scripts, beyond
+    // ru_RU/ro_RO casing), https://github.com/flutter/flutter/pull/198125.
+    final bool stubbed = isFormattingStubbed;
+    if (!stubbed) {
+      final List<String>? cached = _narrowWeekdaysCache[_localeName];
+      if (cached != null) {
+        return cached;
+      }
+    }
+    final intl_locale.Locale intlLocale = parseIntlLocale(_localeName, gregorian: true);
+    final DateTimeFormatter formatter = DateTimeFormat.weekday(
+      locale: intlLocale,
+      length: DateTimeLength.short,
+    );
+    final weekdays = List<String>.unmodifiable(
+      List<String>.generate(7, (int index) {
+        // 2026-07-12 is a Sunday.
+        final String formatted = formatter.format(DateTime.utc(2026, 7, 12 + index));
+        return formatted.isEmpty ? formatted : String.fromCharCode(formatted.runes.first);
+      }),
+    );
+    if (!stubbed && _narrowWeekdaysCache.length < maxLocaleCacheEntries) {
+      _narrowWeekdaysCache[_localeName] = weekdays;
+    }
+    return weekdays;
   }
+
+  static final Map<String, int> _firstDayOfWeekCache = <String, int>{};
 
   @override
   int get firstDayOfWeekIndex {
-    final intl_locale.Locale intlLocale = intl_locale.Locale.parse(
-      _localeName.replaceAll('_', '-'),
-    );
-    return Weekday.firstDayOfWeek(intlLocale).isoIndex % 7;
+    final int? cached = _firstDayOfWeekCache[_localeName];
+    if (cached != null) {
+      return cached;
+    }
+    final intl_locale.Locale intlLocale = parseIntlLocale(_localeName, gregorian: true);
+    final int index = Weekday.firstDayOfWeek(intlLocale).isoIndex % 7;
+    if (_firstDayOfWeekCache.length < maxLocaleCacheEntries) {
+      _firstDayOfWeekCache[_localeName] = index;
+    }
+    return index;
   }
 
   @override
@@ -218,12 +237,12 @@ abstract class GlobalMaterialLocalizations implements MaterialLocalizations {
 
   @override
   String formatTimeOfDay(TimeOfDay timeOfDay, {bool alwaysUse24HourFormat = false}) {
-    // Not using intl.DateFormat for two reasons:
+    // Not using DateTimeFormat for two reasons:
     //
-    // - DateFormat supports more formats than our material time picker does,
+    // - DateTimeFormat supports more formats than our material time picker does,
     //   and we want to be consistent across time picker format and the string
     //   formatting of the time of day.
-    // - DateFormat operates on DateTime, which is sensitive to time eras and
+    // - DateTimeFormat operates on DateTime, which is sensitive to time eras and
     //   time zones, while here we want to format hour and minute within one day
     //   no matter what date the day falls on.
     final String hour = formatHour(timeOfDay, alwaysUse24HourFormat: alwaysUse24HourFormat);
@@ -737,7 +756,10 @@ class _MaterialLocalizationsDelegate extends LocalizationsDelegate<MaterialLocal
   Future<MaterialLocalizations> load(Locale locale) {
     assert(isSupported(locale));
     return _loadedTranslations.putIfAbsent(locale, () {
-      final intl_locale.Locale intlLocale = intl_locale.Locale.parse(locale.toLanguageTag());
+      final intl_locale.Locale intlLocale = parseIntlLocale(
+        locale.toLanguageTag(),
+        gregorian: true,
+      );
 
       final DateTimeFormatterStandalone fullYearFormat = DateTimeFormat.year(
         locale: intlLocale,
@@ -746,6 +768,7 @@ class _MaterialLocalizationsDelegate extends LocalizationsDelegate<MaterialLocal
       final DateTimeFormatter compactDateFormat = DateTimeFormat.yearMonthDay(
         locale: intlLocale,
         length: DateTimeLength.short,
+        yearStyle: YearStyle.full,
       );
       final DateTimeFormatter shortDateFormat = DateTimeFormat.yearMonthDay(
         locale: intlLocale,

@@ -311,7 +311,7 @@ void main() {
   testWidgets('en_US is initialized correctly by Flutter when DateTimeFormat is used', (
     WidgetTester tester,
   ) async {
-    late DateTimeFormatter dateFormat;
+    late MaterialLocalizations localizations;
 
     await tester.pumpWidget(
       MaterialApp(
@@ -319,29 +319,30 @@ void main() {
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         home: Builder(
           builder: (BuildContext context) {
-            dateFormat = DateTimeFormat.yearMonthDayWeekdayTime(
-              locale: intl_locale.Locale.parse('en-US'),
-            );
+            localizations = MaterialLocalizations.of(context);
             return Container();
           },
         ),
       ),
     );
 
-    expect(dateFormat.format(DateTime(2023, 4, 10, 2, 32)), isNotEmpty);
+    expect(localizations.formatFullDate(DateTime(2023, 4, 10)), equals('Monday, April 10, 2023'));
   });
 
   testWidgets('cy is initialized correctly by Flutter when DateTimeFormat is used', (
     WidgetTester tester,
   ) async {
+    late MaterialLocalizations localizations;
     late DateTimeFormatter dateFormat;
 
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('cy'),
+        supportedLocales: const <Locale>[Locale('cy')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         home: Builder(
           builder: (BuildContext context) {
+            localizations = MaterialLocalizations.of(context);
             dateFormat = DateTimeFormat.yearMonthDay(
               locale: intl_locale.Locale.parse('cy'),
               length: DateTimeLength.medium,
@@ -352,20 +353,24 @@ void main() {
       ),
     );
 
+    expect(localizations.formatShortDate(DateTime(2023, 4, 10)), equals('10 Ebr 2023'));
     expect(dateFormat.format(DateTime(2023, 4, 10, 2, 32)), equals('10 Ebr 2023'));
   });
 
   testWidgets('ga is initialized correctly by Flutter when DateTimeFormat is used', (
     WidgetTester tester,
   ) async {
+    late MaterialLocalizations localizations;
     late DateTimeFormatter dateFormat;
 
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('ga'),
+        supportedLocales: const <Locale>[Locale('ga')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         home: Builder(
           builder: (BuildContext context) {
+            localizations = MaterialLocalizations.of(context);
             dateFormat = DateTimeFormat.yearMonthDay(
               locale: intl_locale.Locale.parse('ga'),
               length: DateTimeLength.medium,
@@ -376,6 +381,7 @@ void main() {
       ),
     );
 
+    expect(localizations.formatShortDate(DateTime(2023, 4, 10)), equals('10 Aib 2023'));
     expect(dateFormat.format(DateTime(2023, 4, 10, 2, 32)), equals('10 Aib 2023'));
   });
 }

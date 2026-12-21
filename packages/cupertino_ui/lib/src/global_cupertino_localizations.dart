@@ -11,6 +11,7 @@ import 'package:intl4x/locale.dart' as intl_locale;
 import 'package:intl4x/number_format.dart' hide Locale;
 
 import 'l10n/generated_cupertino_localizations.dart';
+import 'l10n/locale_utils.dart';
 import 'l10n/plural_rules.dart' as plural_rules;
 import 'localizations.dart';
 
@@ -18,7 +19,7 @@ import 'localizations.dart';
 // import 'package:flutter_localizations/flutter_localizations.dart';
 // import 'package:cupertino_ui/cupertino_ui.dart';
 
-/// Implementation of localized strings for Cupertino widgets using the `intl`
+/// Implementation of localized strings for Cupertino widgets using the `intl4x`
 /// package for date and time formatting.
 ///
 /// Further localization of strings beyond date time formatting are provided
@@ -59,8 +60,12 @@ abstract class GlobalCupertinoLocalizations implements CupertinoLocalizations {
   /// Initializes an object that defines the Cupertino widgets' localized
   /// strings for the given `localeName`.
   ///
-  /// The remaining '*Format' arguments uses the intl package to provide
-  /// [DateFormat] configurations for the `localeName`.
+  /// The remaining `*Format` arguments use `package:intl4x` to provide
+  /// [DateTimeFormatterStandalone], [DateTimeFormatter], and [NumberFormat]
+  /// configurations for the `localeName`. [datePickerMonth] and
+  /// [datePickerStandaloneMonth] derive their locale from `localeName` because
+  /// `package:intl4x` formatters do not currently expose their configured
+  /// locale.
   const GlobalCupertinoLocalizations({
     required this._localeName,
     required this._fullYearFormat,
@@ -92,51 +97,86 @@ abstract class GlobalCupertinoLocalizations implements CupertinoLocalizations {
 
   static final Map<String, List<String>> _monthsCache = <String, List<String>>{};
   static final Map<String, List<String>> _standaloneMonthsCache = <String, List<String>>{};
+  static final RegExp _monthTrimPattern = RegExp(
+    r'^[\s,.\-\u200f\u200e\u202f\u200b\u200c\u200d]+|[\s,.\-\u200f\u200e\u202f\u200b\u200c\u200d]+$',
+  );
+  static final RegExp _monthPrefixPattern = RegExp(r"^(?:de\s+|d[’'])");
 
   List<String> _getMonths() {
-    // TODO(intl4x): Replace with in-context month symbols or formatToParts()
-    // once available in intl4x/icu4x.
-    return _monthsCache.putIfAbsent(_localeName, () {
-      final intl_locale.Locale intlLocale = intl_locale.Locale.parse(
-        _localeName.replaceAll('_', '-'),
-      );
-      final DateTimeFormatter mdFormatter = DateTimeFormat.monthDay(
-        locale: intlLocale,
-        length: DateTimeLength.long,
-      );
-      final DateTimeFormatter dFormatter = DateTimeFormat.day(locale: intlLocale);
-      return List<String>.unmodifiable(
-        List<String>.generate(12, (int index) {
-          final date = DateTime.utc(2026, index + 1, 15);
-          final String mdStr = mdFormatter.format(date);
-          final String dStr = dFormatter.format(date);
-          return mdStr
-              .replaceAll(dStr, '')
-              .replaceAll(
-                RegExp(
-                  r'^[\s,.\u200f\u200e\u202f\u200b\u200c\u200d]+|[\s,.\u200f\u200e\u202f\u200b\u200c\u200d]+$',
-                ),
-                '',
-              )
-              .replaceFirst(RegExp(r'^de\s+'), '');
-        }),
-      );
-    });
+    // TODO(mosuem): Replace with in-context month symbols or formatToParts()
+    // once available in intl4x/icu4x; regex stripping still has known
+    // limitations for eu, lt, he, mn, and zh,
+    // https://github.com/flutter/flutter/pull/198125.
+    final bool stubbed = isFormattingStubbed;
+    if (!stubbed) {
+      final List<String>? cached = _monthsCache[_localeName];
+      if (cached != null) {
+        return cached;
+      }
+    }
+    final intl_locale.Locale intlLocale = parseIntlLocale(_localeName, gregorian: true);
+    final DateTimeFormatter mdFormatter = DateTimeFormat.monthDay(
+      locale: intlLocale,
+      length: DateTimeLength.long,
+    );
+    final DateTimeFormatter dFormatter = DateTimeFormat.day(locale: intlLocale);
+    final months = List<String>.unmodifiable(
+      List<String>.generate(12, (int index) {
+        final date = DateTime.utc(2026, index + 1, 15);
+        final String mdStr = mdFormatter.format(date);
+        final String dStr = dFormatter.format(date);
+        if (mdStr == dStr) {
+          return mdStr;
+        }
+        final String stripped = mdStr
+            .replaceAll(dStr, '')
+            .replaceAll(_monthTrimPattern, '')
+            .replaceFirst(_monthPrefixPattern, '');
+        return stripped.isEmpty ? mdStr : stripped;
+      }),
+    );
+    if (!stubbed && _monthsCache.length < maxLocaleCacheEntries) {
+      _monthsCache[_localeName] = months;
+    }
+    return months;
   }
 
   List<String> _getStandaloneMonths() {
-    return _standaloneMonthsCache.putIfAbsent(_localeName, () {
-      final intl_locale.Locale intlLocale = intl_locale.Locale.parse(
-        _localeName.replaceAll('_', '-'),
-      );
-      final DateTimeFormatterStandalone formatter = DateTimeFormat.month(
-        locale: intlLocale,
-        length: DateTimeLength.long,
-      );
-      return List<String>.unmodifiable(
-        List<String>.generate(12, (int index) => formatter.format(DateTime.utc(2026, index + 1))),
-      );
-    });
+    // TODO(mosuem): Replace with TitlecaseMapper / toBeginningOfSentenceCase
+    // once exposed in intl4x, and track upstream Greek (el) genitive standalone
+    // months, https://github.com/flutter/flutter/pull/198125.
+    final bool stubbed = isFormattingStubbed;
+    if (!stubbed) {
+      final List<String>? cached = _standaloneMonthsCache[_localeName];
+      if (cached != null) {
+        return cached;
+      }
+    }
+    final intl_locale.Locale intlLocale = parseIntlLocale(_localeName, gregorian: true);
+    final DateTimeFormatterStandalone formatter = DateTimeFormat.month(
+      locale: intlLocale,
+      length: DateTimeLength.long,
+    );
+    final months = List<String>.unmodifiable(
+      List<String>.generate(12, (int index) {
+        final String month = formatter.format(DateTime.utc(2026, index + 1));
+        if (month.isEmpty) {
+          return month;
+        }
+        final int firstRune = month.runes.first;
+        // Georgian Mkhedruli (U+10D0..U+10FA) has no titlecase; uppercasing
+        // yields all-caps Mtavruli instead of preserving Mkhedruli.
+        if (firstRune >= 0x10D0 && firstRune <= 0x10FA) {
+          return month;
+        }
+        final firstChar = String.fromCharCode(firstRune);
+        return firstChar.toLocaleUpperCase(intlLocale) + month.substring(firstChar.length);
+      }),
+    );
+    if (!stubbed && _standaloneMonthsCache.length < maxLocaleCacheEntries) {
+      _standaloneMonthsCache[_localeName] = months;
+    }
+    return months;
   }
 
   @override
@@ -146,26 +186,16 @@ abstract class GlobalCupertinoLocalizations implements CupertinoLocalizations {
 
   @override
   String datePickerStandaloneMonth(int monthIndex) {
-    // TODO(intl4x): Replace with TitlecaseMapper / toBeginningOfSentenceCase
-    // once exposed in intl4x.
-    final String month = _getStandaloneMonths()[monthIndex - 1];
-    if (month.isEmpty) {
-      return month;
-    }
-    final intl_locale.Locale intlLocale = intl_locale.Locale.parse(
-      _localeName.replaceAll('_', '-'),
-    );
-    final int firstRune = month.runes.first;
-    final firstChar = String.fromCharCode(firstRune);
-    return firstChar.toLocaleUpperCase(intlLocale) + month.substring(firstChar.length);
+    return _getStandaloneMonths()[monthIndex - 1];
   }
 
   @override
   String datePickerDayOfMonth(int dayIndex, [int? weekDay]) {
+    // January 2024 starts on a Monday and has 31 days; using a four-digit year
+    // avoids ECMA-262 mapping years 0..99 to 1900..1999 on web.
     return weekDay != null
-        ? '${_weekdayFormat.format(DateTime.utc(1, 1, weekDay))} ${_dayFormat.format(DateTime.utc(1, 1, dayIndex))}'
-        // Year and month doesn't matter since we just want to day formatted.
-        : _dayFormat.format(DateTime.utc(0, 0, dayIndex));
+        ? '${_weekdayFormat.format(DateTime.utc(2024, 1, weekDay))} ${_dayFormat.format(DateTime.utc(2024, 1, dayIndex))}'
+        : _dayFormat.format(DateTime.utc(2024, 1, dayIndex));
   }
 
   @override
@@ -559,7 +589,10 @@ class _GlobalCupertinoLocalizationsDelegate extends LocalizationsDelegate<Cupert
   Future<CupertinoLocalizations> load(Locale locale) {
     assert(isSupported(locale));
     return _loadedTranslations.putIfAbsent(locale, () {
-      final intl_locale.Locale intlLocale = intl_locale.Locale.parse(locale.toLanguageTag());
+      final intl_locale.Locale intlLocale = parseIntlLocale(
+        locale.toLanguageTag(),
+        gregorian: true,
+      );
 
       final DateTimeFormatterStandalone fullYearFormat = DateTimeFormat.year(
         locale: intlLocale,
@@ -574,6 +607,8 @@ class _GlobalCupertinoLocalizationsDelegate extends LocalizationsDelegate<Cupert
         locale: intlLocale,
         length: DateTimeLength.medium,
       );
+      // TODO(mosuem): Consider standalone hour/minute/second DateTimeFormat if
+      // added, https://github.com/flutter/flutter/pull/198125.
       // We don't want any additional decoration here. The am/pm is handled in
       // the date picker. We just want an hour/minute/second number localized.
       final singleDigitHourFormat = NumberFormat(

@@ -369,7 +369,7 @@ ordinary Flutter app.
 covers the `.arb` file format used to store localized translations
 of messages, format strings, and other values.
 
-The Dart [intl](https://pub.dev/packages/intl)
+The Dart [intl4x](https://pub.dev/packages/intl4x)
 package supports internationalization.
 
 The [flutter_localizations

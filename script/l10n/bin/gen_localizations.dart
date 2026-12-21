@@ -282,10 +282,9 @@ ${languageCodes.map<String>((String value) => "  '$value', // ${describeLocale(v
 
 /// Creates a [$baseClass] instance for the given `locale`.
 ///
-/// All of the function's arguments except `locale` will be passed to the [
-/// $baseClass] constructor. (The `localeName` argument of that
-/// constructor is specified by the actual subclass constructor by this
-/// function.)
+/// All of the function's arguments will be passed to the [
+/// $baseClass] constructor (with `localeName` forwarded from
+/// `locale.toString()`).
 ///
 /// The following locales are supported by this package:
 ///
