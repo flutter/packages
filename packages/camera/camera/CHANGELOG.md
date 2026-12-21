@@ -1,3 +1,8 @@
+## 0.12.3
+
+* Adds `CameraController.isTorchLevelSupported`, `getTorchLevel`, and
+  `setTorchLevel` for adjusting the torch (flashlight) strength.
+
 ## 0.12.2
 
 * Adds `CameraController.isZeroShutterLagSupported` and
