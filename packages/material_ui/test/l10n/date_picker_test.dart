@@ -42,7 +42,7 @@ void main() {
       const Locale('ar', 'AR'): <String, dynamic>{
         'textDirection': TextDirection.rtl,
         'expectedDaysOfWeek': <String>['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'],
-        // Bare `ar` defaults to Latin digits in CLDR 48 / ICU4X 2.3.1, matching
+        // Bare `ar` defaults to Latin digits in CLDR 48+ / ICU4X, matching
         // `expectedMonthYearHeader`.
         'expectedDaysOfMonth': List<String>.generate(30, (int i) => '${i + 1}'),
         'expectedMonthYearHeader': <String>['سبتمبر ٢٠١٧', 'سبتمبر 2017'],

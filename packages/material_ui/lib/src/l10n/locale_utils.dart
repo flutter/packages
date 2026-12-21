@@ -4,11 +4,12 @@
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:intl4x/datetime_format.dart' show Calendar;
 import 'package:intl4x/locale.dart' show Locale;
 
 const bool _allowBrittleI18nTesting = bool.fromEnvironment('intl4x.brittle_i18n_testing');
+
+final RegExp _subtagSeparator = RegExp(r'[-_]');
 
 /// Maximum number of entries retained in each per-locale static cache.
 const int maxLocaleCacheEntries = 256;
@@ -26,58 +27,19 @@ bool get isFormattingStubbed =>
     Zone.current[#test.declarer] != null &&
     !(Zone.current[#test.allowFormatting] as bool? ?? false);
 
-/// Parses [localeTag] (with either `_` or `-` separators) into an `intl4x`
-/// [Locale], falling back to its language subtag and finally `en` if parsing
-/// fails.
+/// Parses [localeTag] (with either `_` or `-` separators) into a canonicalized
+/// `intl4x` [Locale], falling back to its language subtag and finally `en` if
+/// parsing fails.
 ///
-/// Also canonicalizes legacy language subtags (`tl` -> `fil`, `iw` -> `he`,
-/// `in` -> `id`, `ji` -> `yi`) because `intl4x` 1.0.1 / ICU4X does not
-/// canonicalize them on native (causing fallback to `und`), and optionally
-/// pins [Calendar.gregorian].
-// TODO(mosuem): Replace with Locale.tryParse and upstream subtag
-// canonicalization once available in package:intl4x,
-// https://github.com/dart-lang/i18n/issues/900.
+/// Optionally pins [Calendar.gregorian].
 Locale parseIntlLocale(String localeTag, {bool gregorian = false}) {
-  final String normalized = localeTag.replaceAll('_', '-');
-  Locale? parsed = _tryParseLocale(normalized);
+  Locale? parsed = Locale.tryParse(localeTag);
   if (parsed == null) {
-    final int separator = normalized.indexOf('-');
+    final int separator = localeTag.indexOf(_subtagSeparator);
     if (separator > 0) {
-      parsed = _tryParseLocale(normalized.substring(0, separator));
+      parsed = Locale.tryParse(localeTag.substring(0, separator));
     }
   }
-  parsed ??= Locale.parse('en');
-
-  final String? canonicalLanguage = switch (parsed.language) {
-    'tl' => 'fil',
-    'iw' => 'he',
-    'in' => 'id',
-    'ji' => 'yi',
-    _ => null,
-  };
-  if (canonicalLanguage != null) {
-    final String rest = parsed.toLanguageTag().substring(parsed.language.length);
-    parsed = _tryParseLocale('$canonicalLanguage$rest') ?? Locale.parse(canonicalLanguage);
-  }
-
-  return gregorian ? parsed.withCalendar(Calendar.gregorian) : parsed;
-}
-
-Locale? _tryParseLocale(String tag) {
-  if (tag.isEmpty) {
-    return null;
-  }
-  try {
-    return Locale.parse(tag);
-  } on Exception {
-    return null;
-  } on Object {
-    // On web, `new Intl.Locale(tag)` throws a JS RangeError rather than a Dart
-    // Exception. Rethrow non-Exception errors on native so FFI or asset-loading
-    // failures are not masked as invalid locales.
-    if (kIsWeb) {
-      return null;
-    }
-    rethrow;
-  }
+  final Locale canonical = (parsed ?? Locale.parse('en')).canonicalized;
+  return gregorian ? canonical.withCalendar(Calendar.gregorian) : canonical;
 }

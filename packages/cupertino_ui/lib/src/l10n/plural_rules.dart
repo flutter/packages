@@ -12,13 +12,14 @@ final Map<String, PluralRules> _pluralRulesCache = <String, PluralRules>{};
 
 /// Selects the plural form for [howMany] in [locale].
 ///
-/// Mirrors `package:intl`'s `Intl.pluralLogic`, checking exact numeric matches
-/// (`=0`, `=1`, `=2`) before falling back to CLDR plural categories via
-/// `package:intl4x` (including `two` -> `few` -> `other` fallback and truncating
-/// integer-valued `double`s). Unlike `Intl.pluralLogic`, [other] may be nullable
-/// to match generated Cupertino getters, and negative values follow CLDR `|n|`.
-// TODO(mosuem): Replace with built-in exact-match plural logic once available,
-// https://github.com/flutter/flutter/pull/198125.
+/// Mirrors `package:intl`'s `Intl.pluralLogic`, delegating exact numeric
+/// matches (`=0`, `=1`, `=2`) to [PluralRules.select]'s `exact` parameter,
+/// preserving `two` -> `few` -> `other` fallback, and truncating integer-valued
+/// `double`s. Unlike `Intl.pluralLogic`, [other] may be nullable to match
+/// generated Cupertino getters, and negative values follow CLDR `|n|`.
+// TODO(mosuem): Inline into callers once sr-Latn plural rules
+// (https://github.com/dart-lang/i18n/issues/1187) and integer-valued double
+// handling (https://github.com/dart-lang/i18n/pull/1170) are released.
 T pluralLogic<T extends Object?>(
   num howMany, {
   T? zero,
@@ -29,15 +30,6 @@ T pluralLogic<T extends Object?>(
   required T other,
   required String locale,
 }) {
-  if (howMany == 0 && zero != null) {
-    return zero;
-  }
-  if (howMany == 1 && one != null) {
-    return one;
-  }
-  if (howMany == 2 && two != null) {
-    return two;
-  }
   if (!howMany.isFinite) {
     return other;
   }
@@ -55,9 +47,9 @@ T pluralLogic<T extends Object?>(
   PluralRules? rules = _pluralRulesCache[locale];
   if (rules == null) {
     Locale intlLocale = parseIntlLocale(locale);
-    // TODO(mosuem): Remove once ICU4X / package:intl4x returns Serbian plural
-    // categories for sr-Latn instead of always returning other,
-    // https://github.com/flutter/flutter/pull/198125.
+    // TODO(mosuem): Remove once package:icu4x includes
+    // https://github.com/unicode-org/icu4x/pull/8899 for sr-Latn plural rules,
+    // https://github.com/dart-lang/i18n/issues/1187.
     if (intlLocale.language == 'sr' && intlLocale.script == 'Latn') {
       intlLocale = Locale.parse('sr');
     }
@@ -76,5 +68,6 @@ T pluralLogic<T extends Object?>(
     few: few,
     many: many,
     other: other,
+    exact: zero != null || one != null || two != null ? <num, T>{0: ?zero, 1: ?one, 2: ?two} : null,
   );
 }

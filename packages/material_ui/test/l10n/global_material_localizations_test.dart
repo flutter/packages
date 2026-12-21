@@ -32,13 +32,15 @@ class _CustomMaterialLocalizationEn extends MaterialLocalizationEn {
 void main() {
   group(GlobalMaterialLocalizations, () {
     test('formatCompactDate uses 4-digit years and round-trips via parseCompactDate', () async {
-      final expected = <Locale, String>{
+      final expected = <Locale, Object>{
         const Locale('en', 'US'): '12/17/2026',
         const Locale('de', 'DE'): '17.12.2026',
-        const Locale('ko'): '2026. 12. 17.',
+        // ICU4X 2.4.0 (CLDR 49) formats `ko` as '2026/12/17'; older browser ICU
+        // (CLDR 48) uses '2026. 12. 17.'.
+        const Locale('ko'): anyOf(<String>['2026/12/17', '2026. 12. 17.']),
         const Locale('th'): '17/12/2026',
       };
-      for (final MapEntry<Locale, String> entry in expected.entries) {
+      for (final MapEntry<Locale, Object> entry in expected.entries) {
         final MaterialLocalizations localizations = await GlobalMaterialLocalizations.delegate.load(
           entry.key,
         );
