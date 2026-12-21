@@ -2,8 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'dart:async';
-
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl4x/datetime_format.dart' hide Locale;
@@ -169,19 +167,6 @@ void main() {
       expect(localizations.formatYear(DateTime(2018)), '2018');
       expect(localizations.narrowWeekdays, hasLength(7));
     });
-
-    test('narrowWeekdays in stub-mode zone does not poison cache', () async {
-      final MaterialLocalizations localizations = await GlobalMaterialLocalizations.delegate.load(
-        const Locale('fi'),
-      );
-      runZoned<void>(() {
-        expect(localizations.narrowWeekdays, everyElement('2'));
-      }, zoneValues: const <Object, Object>{#test.allowFormatting: false});
-
-      runZoned<void>(() {
-        expect(localizations.narrowWeekdays, <String>['s', 'm', 't', 'k', 't', 'p', 'l']);
-      }, zoneValues: const <Object, Object>{#test.allowFormatting: true});
-    }, skip: const bool.fromEnvironment('intl4x.brittle_i18n_testing'));
 
     test('supports subclassing MaterialLocalizationEn with intl4x formatters', () {
       final intl_locale.Locale locale = intl_locale.Locale.parse('en-US');

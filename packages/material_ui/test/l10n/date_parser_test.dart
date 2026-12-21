@@ -2,8 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'dart:async';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl4x/datetime_format.dart' hide Locale;
 import 'package:intl4x/locale.dart' as intl_locale;
@@ -107,21 +105,5 @@ void main() {
         );
       }
     });
-
-    test('does not match normal dates or poison cache in stub-mode zone', () {
-      final DateTimeFormatter formatter = _compactFormatter('en-US');
-      runZoned<void>(() {
-        expect(DateParser.parse('01/02/03', formatter), isNull);
-        expect(DateParser.parse('10/05/2023', formatter), isNull);
-      }, zoneValues: const <Object, Object>{#test.allowFormatting: false});
-
-      runZoned<void>(() {
-        expect(DateParser.parse('10/05/2023', formatter), DateTime(2023, 10, 5));
-      }, zoneValues: const <Object, Object>{#test.allowFormatting: true});
-
-      runZoned<void>(() {
-        expect(DateParser.parse('10/05/2023', formatter), isNull);
-      }, zoneValues: const <Object, Object>{#test.allowFormatting: false});
-    }, skip: const bool.fromEnvironment('intl4x.brittle_i18n_testing'));
   });
 }

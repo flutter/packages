@@ -1,0 +1,14 @@
+# Maps packages to test paths (relative POSIX paths inside `test/`) that require
+# real intl4x formatting instead of default test stubbing. CI excludes these
+# paths from the default `dart-test` pass and runs them separately with
+# `--dart-define=intl4x.brittle_i18n_testing=true`.
+#
+# Packages are identified by their exact path relative to the packages directory
+# (e.g., `foo` or `foo/example`); entries do not apply to nested subpackages.
+cupertino_ui:
+  - test/l10n
+material_ui:
+  - test/l10n
+  # mediaQueryBoilerplate and locale/golden tests use
+  # GlobalMaterialLocalizations.delegates and assert formatted digits.
+  - test/time_picker_test.dart
