@@ -45,10 +45,23 @@ out vec4 fragColor;
 const int kMaxTaps = 128;
 const float kMaxStride = 2.0;
 
+// The vertical pass does not read the backdrop but the result of the
+// horizontal pass, and Impeller hands that over with this many transparent
+// pixels around it (the default `coverage_expansion` of
+// `Contents::RenderToSnapshot`). So in the vertical pass the texture is two
+// pixels larger than the backdrop, and everything in it sits one pixel further
+// right and down than the uniforms say.
+const float kPassPadPx = 1.0;
+
 void main() {
+  // Backdrop pixels, as the uniforms count them, and the backdrop's size.
+  float pad = uAxis < 0.5 ? 0.0 : kPassPadPx;
+  vec2 fragPx = FlutterFragCoord().xy - vec2(pad);
+  vec2 passSize = uSize - vec2(2.0 * pad);
+
   // Gradient sigma from the fragment's position within the region.
   vec2 rn = clamp(
-      (FlutterFragCoord().xy - uRegionOriginPx) / max(uRegionSizePx, vec2(1.0)), 0.0, 1.0);
+      (fragPx - uRegionOriginPx) / max(uRegionSizePx, vec2(1.0)), 0.0, 1.0);
   float g;
   if (uDirection < 0.5)      g = rn.y;        // strong TOP
   else if (uDirection < 1.5) g = 1.0 - rn.y;  // strong BOTTOM
@@ -56,7 +69,7 @@ void main() {
   else                       g = 1.0 - rn.x;  // strong RIGHT
   float sigma = uMaxSigma * pow(1.0 - g, uFalloff);
 
-  // Screen-normalised sampling UV.
+  // Sampling UV of this fragment.
   vec2 uv = FlutterFragCoord().xy / uSize;
 
   // Single exit from main(): early returns next to texture samplers can break
@@ -104,9 +117,12 @@ void main() {
       vec2 off = axis * d;            // uv offset
       vec2 sp = uv + off;
       vec2 sm = uv - off;
-      // Discard out-of-bounds taps (clamping would smear the edge pixel).
-      float ip = step(0.0, sp.x) * step(sp.x, 1.0) * step(0.0, sp.y) * step(sp.y, 1.0);
-      float im = step(0.0, sm.x) * step(sm.x, 1.0) * step(0.0, sm.y) * step(sm.y, 1.0);
+      // Discard taps outside the backdrop (clamping would smear the edge
+      // pixel). In the vertical pass that includes the transparent border.
+      vec2 pp = fragPx + off * uSize;
+      vec2 pm = fragPx - off * uSize;
+      float ip = step(0.0, pp.x) * step(pp.x, passSize.x) * step(0.0, pp.y) * step(pp.y, passSize.y);
+      float im = step(0.0, pm.x) * step(pm.x, passSize.x) * step(0.0, pm.y) * step(pm.y, passSize.y);
       acc += texture(uTexture, clamp(sp, 0.0, 1.0)) * (w * ip);
       acc += texture(uTexture, clamp(sm, 0.0, 1.0)) * (w * im);
       wsum += w * ip + w * im;
