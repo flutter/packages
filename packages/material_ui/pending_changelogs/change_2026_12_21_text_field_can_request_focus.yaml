@@ -1,0 +1,3 @@
+changelog: |
+  - Disables interactive text selection and context menus on `TextField` when `canRequestFocus` is `false`.
+version: patch

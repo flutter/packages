@@ -374,7 +374,8 @@ class TextField extends StatefulWidget {
        ),
        keyboardType =
            keyboardType ?? (maxLines == 1 ? TextInputType.text : TextInputType.multiline),
-       enableInteractiveSelection = enableInteractiveSelection ?? (!readOnly || !obscureText);
+       enableInteractiveSelection =
+           (enableInteractiveSelection ?? (!readOnly || !obscureText)) && canRequestFocus;
 
   /// The configuration for the magnifier of this text field.
   ///
