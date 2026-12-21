@@ -3,8 +3,8 @@
 // found in the LICENSE file.
 
 import 'dart:async' show unawaited;
-import 'dart:ui';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -540,6 +540,164 @@ void main() {
     },
     variant: TargetPlatformVariant.desktop(),
   );
+
+  testWidgets(
+    'TextField with canRequestFocus: false does not show context menu or select on right click',
+    (WidgetTester tester) async {
+      for (final readOnly in <bool>[false, true]) {
+        final focusNode = FocusNode();
+        addTearDown(focusNode.dispose);
+        final controller = TextEditingController(text: 'hello world');
+        addTearDown(controller.dispose);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Material(
+              child: TextField(
+                controller: controller,
+                focusNode: focusNode,
+                canRequestFocus: false,
+                readOnly: readOnly,
+              ),
+            ),
+          ),
+        );
+
+        await tester.tapAt(tester.getCenter(find.byType(TextField)), buttons: kSecondaryButton);
+        await tester.pumpAndSettle();
+
+        expect(focusNode.hasFocus, isFalse);
+        expect(controller.selection, const TextSelection.collapsed(offset: -1));
+        expect(find.byType(AdaptiveTextSelectionToolbar), findsNothing);
+      }
+    },
+    variant: TargetPlatformVariant.desktop(),
+  );
+
+  testWidgets(
+    'TextField with canRequestFocus: false does not select text or show handles or toolbar',
+    (WidgetTester tester) async {
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+      final controller = TextEditingController(text: 'hello world');
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Material(
+            child: TextField(controller: controller, focusNode: focusNode, canRequestFocus: false),
+          ),
+        ),
+      );
+
+      final Offset center = tester.getCenter(find.byType(TextField));
+
+      // Tap.
+      await tester.tapAt(center);
+      await tester.pumpAndSettle();
+      expect(focusNode.hasFocus, isFalse);
+      expect(controller.selection, const TextSelection.collapsed(offset: -1));
+      expect(tester.widget<EditableText>(find.byType(EditableText)).showSelectionHandles, isFalse);
+      expect(find.byType(AdaptiveTextSelectionToolbar), findsNothing);
+
+      // Double tap.
+      await tester.tapAt(center);
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tapAt(center);
+      await tester.pumpAndSettle();
+      expect(focusNode.hasFocus, isFalse);
+      expect(controller.selection, const TextSelection.collapsed(offset: -1));
+      expect(tester.widget<EditableText>(find.byType(EditableText)).showSelectionHandles, isFalse);
+      expect(find.byType(AdaptiveTextSelectionToolbar), findsNothing);
+
+      // Long press.
+      await tester.longPressAt(center);
+      await tester.pumpAndSettle();
+      expect(focusNode.hasFocus, isFalse);
+      expect(controller.selection, const TextSelection.collapsed(offset: -1));
+      expect(tester.widget<EditableText>(find.byType(EditableText)).showSelectionHandles, isFalse);
+      expect(find.byType(AdaptiveTextSelectionToolbar), findsNothing);
+    },
+    variant: TargetPlatformVariant.all(),
+  );
+
+  testWidgets('TextField with canRequestFocus: false can still scroll and fire onTap', (
+    WidgetTester tester,
+  ) async {
+    final focusNode = FocusNode();
+    addTearDown(focusNode.dispose);
+    final controller = TextEditingController(
+      text: List<String>.generate(20, (int i) => 'Line $i').join('\n'),
+    );
+    addTearDown(controller.dispose);
+    final scrollController = ScrollController();
+    addTearDown(scrollController.dispose);
+    var tapCount = 0;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Material(
+          child: Center(
+            child: SizedBox(
+              height: 100,
+              child: TextField(
+                controller: controller,
+                focusNode: focusNode,
+                scrollController: scrollController,
+                maxLines: 3,
+                canRequestFocus: false,
+                onTap: () => tapCount++,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byType(TextField));
+    await tester.pump(const Duration(seconds: 1));
+    expect(tapCount, 1);
+    expect(focusNode.hasFocus, isFalse);
+
+    expect(scrollController.offset, 0.0);
+    await tester.drag(find.byType(TextField), const Offset(0.0, -100.0));
+    await tester.pumpAndSettle();
+    expect(scrollController.offset, greaterThan(0.0));
+  });
+
+  testWidgets('Changing canRequestFocus from true to false hides selection handles and toolbar', (
+    WidgetTester tester,
+  ) async {
+    final focusNode = FocusNode();
+    addTearDown(focusNode.dispose);
+    final controller = TextEditingController(text: 'hello world');
+    addTearDown(controller.dispose);
+
+    Widget buildField({required bool canRequestFocus}) {
+      return MaterialApp(
+        home: Material(
+          child: TextField(
+            controller: controller,
+            focusNode: focusNode,
+            canRequestFocus: canRequestFocus,
+          ),
+        ),
+      );
+    }
+
+    await tester.pumpWidget(buildField(canRequestFocus: true));
+    await tester.longPress(find.byType(TextField));
+    await tester.pumpAndSettle();
+
+    expect(focusNode.hasFocus, isTrue);
+    expect(find.byType(AdaptiveTextSelectionToolbar), findsOneWidget);
+
+    await tester.pumpWidget(buildField(canRequestFocus: false));
+    await tester.pumpAndSettle();
+
+    expect(focusNode.hasFocus, isFalse);
+    expect(find.byType(AdaptiveTextSelectionToolbar), findsNothing);
+  }, variant: const TargetPlatformVariant({.android, .iOS}));
 }
 
 class _APage extends Page<void> {
