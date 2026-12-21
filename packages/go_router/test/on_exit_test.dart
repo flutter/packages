@@ -798,6 +798,74 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  for (final (String redirectName, GoRouterRedirect? redirect) in <(String, GoRouterRedirect?)>[
+    ('no redirect', null),
+    ('a sync redirect', (_, _) => null),
+    ('an async redirect', (_, _) async => null),
+  ]) {
+    for (final (String order, void Function(GoRouter, ValueNotifier<int>) popAndRefresh)
+        in <(String, void Function(GoRouter, ValueNotifier<int>))>[
+          (
+            'pop before refresh',
+            (GoRouter router, _) {
+              router.pop();
+              router.refresh();
+            },
+          ),
+          (
+            'pop after refresh',
+            (GoRouter router, _) {
+              router.refresh();
+              router.pop();
+            },
+          ),
+          (
+            'pop after refreshListenable notifies',
+            (GoRouter router, ValueNotifier<int> notifier) {
+              notifier.value++;
+              router.pop();
+            },
+          ),
+          (
+            'Navigator.pop after refresh',
+            (GoRouter router, _) {
+              router.refresh();
+              router.routerDelegate.navigatorKey.currentState!.pop();
+            },
+          ),
+        ]) {
+      testWidgets('$order in the same frame closes the route with $redirectName', (
+        WidgetTester tester,
+      ) async {
+        final notifier = ValueNotifier<int>(0);
+        addTearDown(notifier.dispose);
+        final router = GoRouter(
+          refreshListenable: notifier,
+          redirect: redirect,
+          routes: <RouteBase>[
+            GoRoute(path: '/', builder: (_, _) => const Text('Home')),
+            GoRoute(path: '/form', builder: (_, _) => const Text('Form')),
+          ],
+        );
+        addTearDown(router.dispose);
+        await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+        await tester.pumpAndSettle();
+        var pushCompleted = false;
+        unawaited(router.push('/form').then((_) => pushCompleted = true));
+        await tester.pumpAndSettle();
+        expect(find.text('Form'), findsOneWidget);
+
+        popAndRefresh(router, notifier);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Form'), findsNothing);
+        expect(find.text('Home'), findsOneWidget);
+        expect(pushCompleted, isTrue);
+        expect(router.state.uri.toString(), '/');
+      });
+    }
+  }
+
   testWidgets('browser back restores the prior extra after a same-location replace', (
     WidgetTester tester,
   ) async {
