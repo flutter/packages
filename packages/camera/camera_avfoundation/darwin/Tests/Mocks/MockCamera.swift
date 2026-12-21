@@ -3,9 +3,14 @@
 // found in the LICENSE file.
 
 import AVFoundation
-import Flutter
 
 @testable import camera_avfoundation
+
+#if os(iOS)
+  import Flutter
+#elseif os(macOS)
+  import FlutterMacOS
+#endif
 
 final class MockCamera: NSObject, Camera {
   var setDartApiStub: ((CameraEventApi?) -> Void)?

@@ -3,7 +3,12 @@
 // found in the LICENSE file.
 
 import AVFoundation
-import Flutter
+
+#if os(iOS)
+  import Flutter
+#elseif os(macOS)
+  import FlutterMacOS
+#endif
 
 public final class CameraPlugin: NSObject, FlutterPlugin {
   private let registry: FlutterTextureRegistry
