@@ -835,6 +835,52 @@ class CameraController extends ValueNotifier<CameraValue> {
     }
   }
 
+  /// Returns whether the torch (flashlight) strength of the selected camera
+  /// can be adjusted with [setTorchLevel].
+  Future<bool> isTorchLevelSupported() async {
+    _throwIfNotInitialized('isTorchLevelSupported');
+    try {
+      return await CameraPlatform.instance.isTorchLevelSupported(_cameraId);
+    } on PlatformException catch (e) {
+      throw CameraException(e.code, e.message);
+    }
+  }
+
+  /// Gets the torch strength level of the selected camera, as a fraction of
+  /// the maximum strength the camera supports.
+  ///
+  /// [isTorchLevelSupported] must be called first; only call this method
+  /// when it returns `true`.
+  Future<double> getTorchLevel() async {
+    _throwIfNotInitialized('getTorchLevel');
+    try {
+      return await CameraPlatform.instance.getTorchLevel(_cameraId);
+    } on PlatformException catch (e) {
+      throw CameraException(e.code, e.message);
+    }
+  }
+
+  /// Sets the torch strength level of the selected camera.
+  ///
+  /// The [level] is a fraction of the maximum strength the camera supports,
+  /// and must be greater than `0.0` and at most `1.0`. It is used whenever
+  /// [FlashMode.torch] is the active flash mode, including when that mode is
+  /// set later.
+  ///
+  /// [isTorchLevelSupported] must be called first; only call this method
+  /// when it returns `true`.
+  Future<void> setTorchLevel(double level) async {
+    _throwIfNotInitialized('setTorchLevel');
+    if (level <= 0.0 || level > 1.0) {
+      throw ArgumentError.value(level, 'level', 'Must be greater than 0.0 and at most 1.0.');
+    }
+    try {
+      await CameraPlatform.instance.setTorchLevel(_cameraId, level);
+    } on PlatformException catch (e) {
+      throw CameraException(e.code, e.message);
+    }
+  }
+
   /// Sets the exposure mode for taking pictures.
   Future<void> setExposureMode(ExposureMode mode) async {
     try {

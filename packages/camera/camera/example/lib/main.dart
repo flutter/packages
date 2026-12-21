@@ -60,6 +60,8 @@ class _CameraExampleHomeState extends State<CameraExampleHome>
   late final CurvedAnimation _exposureModeControlRowAnimation;
   late final AnimationController _focusModeControlRowAnimationController;
   late final CurvedAnimation _focusModeControlRowAnimation;
+  bool _isTorchLevelSupported = false;
+  double _currentTorchLevel = 1.0;
   double _minAvailableZoom = 1.0;
   double _maxAvailableZoom = 1.0;
   double _currentScale = 1.0;
@@ -295,40 +297,68 @@ class _CameraExampleHomeState extends State<CameraExampleHome>
     return SizeTransition(
       sizeFactor: _flashModeControlRowAnimation,
       child: ClipRect(
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        child: Column(
           children: <Widget>[
-            IconButton(
-              icon: const Icon(Icons.flash_off),
-              color: controller?.value.flashMode == FlashMode.off ? Colors.orange : Colors.blue,
-              onPressed: controller != null
-                  ? () => onSetFlashModeButtonPressed(FlashMode.off)
-                  : null,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: <Widget>[
+                IconButton(
+                  icon: const Icon(Icons.flash_off),
+                  color: controller?.value.flashMode == FlashMode.off ? Colors.orange : Colors.blue,
+                  onPressed: controller != null
+                      ? () => onSetFlashModeButtonPressed(FlashMode.off)
+                      : null,
+                ),
+                IconButton(
+                  icon: const Icon(Icons.flash_auto),
+                  color: controller?.value.flashMode == FlashMode.auto
+                      ? Colors.orange
+                      : Colors.blue,
+                  onPressed: controller != null
+                      ? () => onSetFlashModeButtonPressed(FlashMode.auto)
+                      : null,
+                ),
+                IconButton(
+                  icon: const Icon(Icons.flash_on),
+                  color: controller?.value.flashMode == FlashMode.always
+                      ? Colors.orange
+                      : Colors.blue,
+                  onPressed: controller != null
+                      ? () => onSetFlashModeButtonPressed(FlashMode.always)
+                      : null,
+                ),
+                IconButton(
+                  icon: const Icon(Icons.highlight),
+                  color: controller?.value.flashMode == FlashMode.torch
+                      ? Colors.orange
+                      : Colors.blue,
+                  onPressed: controller != null
+                      ? () => onSetFlashModeButtonPressed(FlashMode.torch)
+                      : null,
+                ),
+              ],
             ),
-            IconButton(
-              icon: const Icon(Icons.flash_auto),
-              color: controller?.value.flashMode == FlashMode.auto ? Colors.orange : Colors.blue,
-              onPressed: controller != null
-                  ? () => onSetFlashModeButtonPressed(FlashMode.auto)
-                  : null,
-            ),
-            IconButton(
-              icon: const Icon(Icons.flash_on),
-              color: controller?.value.flashMode == FlashMode.always ? Colors.orange : Colors.blue,
-              onPressed: controller != null
-                  ? () => onSetFlashModeButtonPressed(FlashMode.always)
-                  : null,
-            ),
-            IconButton(
-              icon: const Icon(Icons.highlight),
-              color: controller?.value.flashMode == FlashMode.torch ? Colors.orange : Colors.blue,
-              onPressed: controller != null
-                  ? () => onSetFlashModeButtonPressed(FlashMode.torch)
-                  : null,
-            ),
+            if (_isTorchLevelSupported) _torchLevelSliderWidget(),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _torchLevelSliderWidget() {
+    return Row(
+      children: <Widget>[
+        const Padding(padding: EdgeInsets.only(left: 16), child: Text('Torch')),
+        Expanded(
+          child: Slider(
+            value: _currentTorchLevel.clamp(0.05, 1.0),
+            min: 0.05,
+            divisions: 19,
+            label: '${(_currentTorchLevel * 100).round()}%',
+            onChanged: controller != null ? setTorchLevel : null,
+          ),
+        ),
+      ],
     );
   }
 
@@ -626,7 +656,13 @@ class _CameraExampleHomeState extends State<CameraExampleHome>
             : <Future<Object?>>[],
         cameraController.getMaxZoomLevel().then((double value) => _maxAvailableZoom = value),
         cameraController.getMinZoomLevel().then((double value) => _minAvailableZoom = value),
+        cameraController.isTorchLevelSupported().then(
+          (bool value) => _isTorchLevelSupported = value,
+        ),
       ]);
+      if (_isTorchLevelSupported) {
+        _currentTorchLevel = await cameraController.getTorchLevel();
+      }
     } on CameraException catch (e) {
       switch (e.code) {
         case 'CameraAccessDenied':
@@ -887,6 +923,21 @@ class _CameraExampleHomeState extends State<CameraExampleHome>
     } on CameraException catch (e) {
       _showCameraException(e);
       rethrow;
+    }
+  }
+
+  Future<void> setTorchLevel(double level) async {
+    if (controller == null) {
+      return;
+    }
+
+    setState(() {
+      _currentTorchLevel = level;
+    });
+    try {
+      await controller!.setTorchLevel(level);
+    } on CameraException catch (e) {
+      _showCameraException(e);
     }
   }
 
