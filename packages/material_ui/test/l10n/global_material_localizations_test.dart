@@ -4,6 +4,7 @@
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl4x/datetime_format.dart' hide Locale;
 import 'package:intl4x/locale.dart' as intl_locale;
@@ -111,10 +112,14 @@ void main() {
       );
       expect(fa.formatYear(DateTime(2018)), '۲۰۱۸');
 
-      final MaterialLocalizations ps = await GlobalMaterialLocalizations.delegate.load(
-        const Locale('ps'),
-      );
-      expect(ps.formatYear(DateTime(2018)), '۲۰۱۸');
+      if (!kIsWeb) {
+        // Headless Chrome's Intl.DateTimeFormat omits Pashto (`ps`) and falls
+        // back to Latin digits ('2018').
+        final MaterialLocalizations ps = await GlobalMaterialLocalizations.delegate.load(
+          const Locale('ps'),
+        );
+        expect(ps.formatYear(DateTime(2018)), '۲۰۱۸');
+      }
 
       final MaterialLocalizations th = await GlobalMaterialLocalizations.delegate.load(
         const Locale('th'),

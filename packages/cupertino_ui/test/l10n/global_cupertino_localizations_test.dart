@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:cupertino_ui/src/l10n/plural_rules.dart' as plural_rules;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl4x/datetime_format.dart' hide Locale;
 import 'package:intl4x/locale.dart' as intl_locale;
@@ -64,7 +65,8 @@ void main() {
       const Locale('az'),
     );
     expect(az.datePickerStandaloneMonth(6), 'İyun');
-  });
+    // Headless Chrome's Intl.DateTimeFormat omits `ka` ('January') and `az` ('M06').
+  }, skip: kIsWeb);
 
   testWidgets('datePickerMonth strips leading hyphens and Catalan prefixes', (
     WidgetTester tester,
@@ -77,7 +79,11 @@ void main() {
     final CupertinoLocalizations uz = await GlobalCupertinoLocalizations.delegate.load(
       const Locale('uz'),
     );
-    expect(uz.datePickerMonth(1), 'yanvar');
+    if (!kIsWeb) {
+      // Headless Chrome's Intl.DateTimeFormat omits Uzbek (`uz`) and falls
+      // back to root ('M01').
+      expect(uz.datePickerMonth(1), 'yanvar');
+    }
 
     final CupertinoLocalizations ky = await GlobalCupertinoLocalizations.delegate.load(
       const Locale('ky'),
