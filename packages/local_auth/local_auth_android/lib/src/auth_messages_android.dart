@@ -3,12 +3,12 @@
 // found in the LICENSE file.
 
 import 'package:flutter/foundation.dart';
-import 'package:intl/intl.dart';
 import 'package:local_auth_platform_interface/types/auth_messages.dart';
 
 /// Android side authentication messages.
 ///
-/// Provides default values for all messages.
+/// Provides unlocalized English default values for all messages. Applications
+/// that support multiple languages should pass their own localized strings.
 @immutable
 class AndroidAuthMessages extends AuthMessages {
   /// Constructs a new instance.
@@ -51,31 +51,24 @@ class AndroidAuthMessages extends AuthMessages {
   int get hashCode => Object.hash(super.hashCode, signInHint, cancelButton, signInTitle);
 }
 
-// Default strings for AndroidAuthMessages. Currently supports English.
-// Intl.message must be string literals.
+// Default unlocalized English strings for AndroidAuthMessages.
 
-/// Hint message advising the user how to authenticate .
-String get androidSignInHint => Intl.message(
-  'Verify identity',
-  desc:
-      'Hint message advising the user how to authenticate. '
-      'Maximum 60 characters.',
-);
+/// Default hint message advising the user how to authenticate.
+///
+/// This string is unlocalized English. Pass [AndroidAuthMessages.signInHint]
+/// to localize it.
+String get androidSignInHint => 'Verify identity';
 
-/// Message shown on a button that the user can click to leave the
+/// Default message shown on a button that the user can click to leave the
 /// current dialog.
-String get androidCancelButton => Intl.message(
-  'Cancel',
-  desc:
-      'Message shown on a button that the user can click to leave the '
-      'current dialog. Maximum 30 characters.',
-);
+///
+/// This string is unlocalized English. Pass [AndroidAuthMessages.cancelButton]
+/// to localize it.
+String get androidCancelButton => 'Cancel';
 
-/// Message shown as a title in a dialog which indicates the user
+/// Default message shown as a title in a dialog which indicates the user
 /// that they need to scan biometric to continue.
-String get androidSignInTitle => Intl.message(
-  'Authentication required',
-  desc:
-      'Message shown as a title in a dialog which indicates the user '
-      'that they need to scan biometric to continue. Maximum 60 characters.',
-);
+///
+/// This string is unlocalized English. Pass [AndroidAuthMessages.signInTitle]
+/// to localize it.
+String get androidSignInTitle => 'Authentication required';

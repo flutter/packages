@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 // TODO(goderbauer): Clean up the part-of hack currently used for testing the private implementation.
-part of material_animated_icons; // ignore: use_string_in_part_of_directives
+part of '../animated_icons.dart';
 
 // The code for drawing animated icons is kept in a private API, as we are not
 // yet ready for exposing a public API for (partial) vector graphics support.
