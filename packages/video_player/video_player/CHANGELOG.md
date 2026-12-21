@@ -1,5 +1,7 @@
-## NEXT
+## 2.14.2
 
+* Fixes `isCompleted` being set for videos with an unknown duration.
+* Fixes position updates for videos with an unknown duration being clamped to zero.
 * Updates README to reflect currently supported OS versions for the latest
   versions of the endorsed iOS and macOS platform implementations.
   * Applications built with older versions of Flutter will continue to
