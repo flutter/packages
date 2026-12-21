@@ -1,0 +1,3 @@
+changelog: |
+  - **BREAKING CHANGE**: Fixes `CupertinoTextField.onTapUpOutside` to receive pointer-up events. Changes its type from `TapRegionCallback` to `TapRegionUpCallback`. Update handlers to accept `PointerUpEvent` instead of `PointerDownEvent`, or use `onTapOutside` for pointer-down events.
+version: major
