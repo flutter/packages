@@ -166,6 +166,17 @@ class AndroidCameraCameraX extends CameraPlatform {
   @visibleForTesting
   bool torchEnabled = false;
 
+  /// The torch strength set with [setTorchLevel], as a fraction of the
+  /// maximum strength, or null if it has not been set for the [camera] in use.
+  double? _torchLevel;
+
+  /// The flash strength levels of the [camera] in use, or null if the torch
+  /// strength cannot be adjusted.
+  ///
+  /// Only valid once [_flashStrengthLevelsLoaded] is true.
+  _FlashStrengthLevels? _flashStrengthLevels;
+  bool _flashStrengthLevelsLoaded = false;
+
   /// The [ImageAnalysis] instance that can be configured to analyze individual
   /// frames.
   ImageAnalysis? imageAnalysis;
@@ -1167,6 +1178,13 @@ class AndroidCameraCameraX extends CameraPlatform {
     if (mode != FlashMode.torch && torchEnabled) {
       await _enableTorchMode(false);
       torchEnabled = false;
+
+      // FLASH_STRENGTH_LEVEL also sets the strength of the single flash, so
+      // restore its default once the torch is off.
+      final int? singleDefaultLevel = _flashStrengthLevels?.singleDefault;
+      if (_torchLevel != null && singleDefaultLevel != null) {
+        await _setFlashStrengthLevel(singleDefaultLevel);
+      }
     }
 
     switch (mode) {
@@ -1185,6 +1203,104 @@ class AndroidCameraCameraX extends CameraPlatform {
 
         await _enableTorchMode(true);
         torchEnabled = true;
+
+        final double? torchLevel = _torchLevel;
+        final _FlashStrengthLevels? levels = _flashStrengthLevels;
+        if (torchLevel != null && levels != null) {
+          await _setFlashStrengthLevel(levels.torchLevelFor(torchLevel));
+        }
+    }
+  }
+
+  /// Returns whether the torch strength of the [camera] in use can be
+  /// adjusted.
+  ///
+  /// This requires API level 35 or above, and a camera whose
+  /// `FLASH_TORCH_STRENGTH_MAX_LEVEL` is greater than 1.
+  ///
+  /// [cameraId] is not used.
+  @override
+  Future<bool> isTorchLevelSupported(int cameraId) async {
+    return (await _getFlashStrengthLevels()) != null;
+  }
+
+  /// Gets the torch strength of the [camera] in use, as a fraction of the
+  /// maximum strength.
+  ///
+  /// [cameraId] is not used.
+  @override
+  Future<double> getTorchLevel(int cameraId) async {
+    final _FlashStrengthLevels? levels = await _getFlashStrengthLevels();
+    if (levels == null) {
+      return 1.0;
+    }
+    return _torchLevel ?? levels.torchDefault / levels.max;
+  }
+
+  /// Sets the torch strength of the [camera] in use, as a fraction of the
+  /// maximum strength.
+  ///
+  /// The level is sent as `CaptureRequest.FLASH_STRENGTH_LEVEL` with Camera2
+  /// interop while [FlashMode.torch] is the active flash mode.
+  ///
+  /// [cameraId] is not used.
+  @override
+  Future<void> setTorchLevel(int cameraId, double level) async {
+    final _FlashStrengthLevels? levels = await _getFlashStrengthLevels();
+    if (levels == null) {
+      throw CameraException(
+        'setTorchLevelFailed',
+        'The torch strength of this camera cannot be adjusted.',
+      );
+    }
+
+    _torchLevel = level.clamp(0.0, 1.0);
+    if (torchEnabled) {
+      await _setFlashStrengthLevel(levels.torchLevelFor(_torchLevel!));
+    }
+  }
+
+  /// Reads the flash strength levels of the [camera] in use once, and returns
+  /// null if its torch strength cannot be adjusted.
+  Future<_FlashStrengthLevels?> _getFlashStrengthLevels() async {
+    if (_flashStrengthLevelsLoaded) {
+      return _flashStrengthLevels;
+    }
+
+    final camera2CameraInfo = Camera2CameraInfo.from(cameraInfo: cameraInfo!);
+    final int? max = await camera2CameraInfo.getTorchStrengthMaxLevel();
+    if (max != null && max > 1) {
+      final int? torchDefault = await camera2CameraInfo.getTorchStrengthDefaultLevel();
+      _flashStrengthLevels = _FlashStrengthLevels(
+        max: max,
+        torchDefault: (torchDefault ?? max).clamp(1, max),
+        singleDefault: await camera2CameraInfo.getSingleStrengthDefaultLevel(),
+      );
+    } else {
+      _flashStrengthLevels = null;
+    }
+    _flashStrengthLevelsLoaded = true;
+    return _flashStrengthLevels;
+  }
+
+  /// Sends [level] as `CaptureRequest.FLASH_STRENGTH_LEVEL` with Camera2
+  /// interop.
+  ///
+  /// Only call this for a camera with [_flashStrengthLevels], which requires
+  /// API level 35 or above.
+  Future<void> _setFlashStrengthLevel(int level) async {
+    final camera2Control = Camera2CameraControl.from(cameraControl: cameraControl);
+    final captureRequestOptions = CaptureRequestOptions(
+      options: <CaptureRequestKey, Object?>{CaptureRequest.flashStrengthLevel: level},
+    );
+
+    try {
+      await camera2Control.addCaptureRequestOptions(captureRequestOptions);
+    } on PlatformException catch (e) {
+      cameraErrorStreamController.add(
+        e.message ??
+            'The camera was unable to set the torch strength level due to new options being unavailable or the camera being closed.',
+      );
     }
   }
 
@@ -1642,6 +1758,9 @@ class AndroidCameraCameraX extends CameraPlatform {
   Future<void> _updateCameraInfoAndLiveCameraState(int cameraId) async {
     cameraInfo = (await camera!.getCameraInfo()) as CameraInfo;
     cameraControl = camera!.cameraControl;
+    _torchLevel = null;
+    _flashStrengthLevels = null;
+    _flashStrengthLevelsLoaded = false;
     await liveCameraState?.removeObservers();
     liveCameraState = await cameraInfo!.getCameraState();
     await liveCameraState!.observe(_createCameraClosingObserver(cameraId));
@@ -2017,4 +2136,27 @@ class AndroidCameraCameraX extends CameraPlatform {
         throw ArgumentError('"$orientation" is not a valid DeviceOrientation value');
     }
   }
+}
+
+/// The flash strength levels of a camera that supports adjusting the torch
+/// strength.
+class _FlashStrengthLevels {
+  const _FlashStrengthLevels({
+    required this.max,
+    required this.torchDefault,
+    required this.singleDefault,
+  });
+
+  /// `FLASH_TORCH_STRENGTH_MAX_LEVEL`, greater than 1.
+  final int max;
+
+  /// `FLASH_TORCH_STRENGTH_DEFAULT_LEVEL`, between 1 and [max].
+  final int torchDefault;
+
+  /// `FLASH_SINGLE_STRENGTH_DEFAULT_LEVEL`, if the camera reports it.
+  final int? singleDefault;
+
+  /// The `FLASH_STRENGTH_LEVEL` for a torch strength given as a fraction of
+  /// the maximum strength.
+  int torchLevelFor(double fraction) => (fraction * max).round().clamp(1, max);
 }

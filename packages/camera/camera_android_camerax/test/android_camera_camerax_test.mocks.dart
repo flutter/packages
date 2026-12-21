@@ -726,6 +726,33 @@ class MockCamera2CameraInfo extends _i1.Mock implements _i2.Camera2CameraInfo {
           as _i5.Future<Object?>);
 
   @override
+  _i5.Future<int?> getTorchStrengthMaxLevel() =>
+      (super.noSuchMethod(
+            Invocation.method(#getTorchStrengthMaxLevel, []),
+            returnValue: _i5.Future<int?>.value(),
+            returnValueForMissingStub: _i5.Future<int?>.value(),
+          )
+          as _i5.Future<int?>);
+
+  @override
+  _i5.Future<int?> getTorchStrengthDefaultLevel() =>
+      (super.noSuchMethod(
+            Invocation.method(#getTorchStrengthDefaultLevel, []),
+            returnValue: _i5.Future<int?>.value(),
+            returnValueForMissingStub: _i5.Future<int?>.value(),
+          )
+          as _i5.Future<int?>);
+
+  @override
+  _i5.Future<int?> getSingleStrengthDefaultLevel() =>
+      (super.noSuchMethod(
+            Invocation.method(#getSingleStrengthDefaultLevel, []),
+            returnValue: _i5.Future<int?>.value(),
+            returnValueForMissingStub: _i5.Future<int?>.value(),
+          )
+          as _i5.Future<int?>);
+
+  @override
   _i2.Camera2CameraInfo pigeon_copy() =>
       (super.noSuchMethod(
             Invocation.method(#pigeon_copy, []),

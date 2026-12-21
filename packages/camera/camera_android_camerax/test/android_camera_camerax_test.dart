@@ -4514,7 +4514,8 @@ void main() {
     VerificationResult verificationResult = verify(
       mockCamera2CameraControl.addCaptureRequestOptions(captureAny),
     );
-    var capturedCaptureRequestOptions = verificationResult.captured.single as CaptureRequestOptions;
+    CaptureRequestOptions capturedCaptureRequestOptions =
+        verificationResult.captured.single as CaptureRequestOptions;
     expect(
       await capturedCaptureRequestOptions.getCaptureRequestOption(controlVideoStabilizationModeKey),
       equals(0),
@@ -5114,7 +5115,8 @@ void main() {
     VerificationResult verificationResult = verify(
       mockCamera2CameraControl.addCaptureRequestOptions(captureAny),
     );
-    var capturedCaptureRequestOptions = verificationResult.captured.single as CaptureRequestOptions;
+    CaptureRequestOptions capturedCaptureRequestOptions =
+        verificationResult.captured.single as CaptureRequestOptions;
     expect(await capturedCaptureRequestOptions.getCaptureRequestOption(controlAELockKey), isFalse);
 
     // Test locked mode.
@@ -5124,6 +5126,194 @@ void main() {
     verificationResult = verify(mockCamera2CameraControl.addCaptureRequestOptions(captureAny));
     capturedCaptureRequestOptions = verificationResult.captured.single as CaptureRequestOptions;
     expect(await capturedCaptureRequestOptions.getCaptureRequestOption(controlAELockKey), isTrue);
+  });
+
+  group('torch level', () {
+    late AndroidCameraCameraX camera;
+    late MockCameraControl mockCameraControl;
+    late MockCamera2CameraControl mockCamera2CameraControl;
+    late MockCamera2CameraInfo mockCamera2CameraInfo;
+    late CaptureRequestKey flashStrengthLevelKey;
+    const cameraId = 78;
+
+    setUp(() {
+      camera = AndroidCameraCameraX();
+      mockCameraControl = MockCameraControl();
+      mockCamera2CameraControl = MockCamera2CameraControl();
+      mockCamera2CameraInfo = MockCamera2CameraInfo();
+      flashStrengthLevelKey = CaptureRequestKey.pigeon_detached();
+      final mockCameraInfo = MockCameraInfo();
+
+      // Set directly for test versus calling createCamera.
+      camera.camera = MockCamera();
+      camera.cameraControl = mockCameraControl;
+      camera.cameraInfo = mockCameraInfo;
+
+      PigeonOverrides.camera2CameraInfo_from = ({required dynamic cameraInfo}) =>
+          cameraInfo == mockCameraInfo
+          ? mockCamera2CameraInfo
+          : Camera2CameraInfo.pigeon_detached();
+      PigeonOverrides.camera2CameraControl_from = ({required CameraControl cameraControl}) =>
+          cameraControl == mockCameraControl
+          ? mockCamera2CameraControl
+          : Camera2CameraControl.pigeon_detached();
+      PigeonOverrides.captureRequestOptions_new =
+          ({required Map<CaptureRequestKey, Object?> options}) {
+            final mockCaptureRequestOptions = MockCaptureRequestOptions();
+            options.forEach((CaptureRequestKey key, Object? value) {
+              when(
+                mockCaptureRequestOptions.getCaptureRequestOption(key),
+              ).thenAnswer((_) async => value);
+            });
+            return mockCaptureRequestOptions;
+          };
+      PigeonOverrides.captureRequest_flashStrengthLevel = flashStrengthLevelKey;
+    });
+
+    void stubLevels({int? max, int? torchDefault, int? singleDefault}) {
+      when(mockCamera2CameraInfo.getTorchStrengthMaxLevel()).thenAnswer((_) async => max);
+      when(
+        mockCamera2CameraInfo.getTorchStrengthDefaultLevel(),
+      ).thenAnswer((_) async => torchDefault);
+      when(
+        mockCamera2CameraInfo.getSingleStrengthDefaultLevel(),
+      ).thenAnswer((_) async => singleDefault);
+    }
+
+    Future<List<Object?>> sentFlashStrengthLevels() async {
+      final List<dynamic> captured = verify(
+        mockCamera2CameraControl.addCaptureRequestOptions(captureAny),
+      ).captured;
+      return <Object?>[
+        for (final options in captured.cast<CaptureRequestOptions>())
+          await options.getCaptureRequestOption(flashStrengthLevelKey),
+      ];
+    }
+
+    test('isTorchLevelSupported is true when the max level is greater than 1', () async {
+      stubLevels(max: 4, torchDefault: 2);
+
+      expect(await camera.isTorchLevelSupported(cameraId), isTrue);
+    });
+
+    test('isTorchLevelSupported is false when the max level is missing or 1', () async {
+      stubLevels();
+      expect(await camera.isTorchLevelSupported(cameraId), isFalse);
+
+      camera = AndroidCameraCameraX()
+        ..cameraInfo = camera.cameraInfo
+        ..cameraControl = mockCameraControl;
+      stubLevels(max: 1, torchDefault: 1);
+      expect(await camera.isTorchLevelSupported(cameraId), isFalse);
+    });
+
+    test('reads the levels only once for the camera in use', () async {
+      stubLevels(max: 4, torchDefault: 2);
+
+      await camera.isTorchLevelSupported(cameraId);
+      await camera.getTorchLevel(cameraId);
+
+      verify(mockCamera2CameraInfo.getTorchStrengthMaxLevel()).called(1);
+    });
+
+    test('getTorchLevel defaults to the default level as a fraction of the max level', () async {
+      stubLevels(max: 4, torchDefault: 2);
+
+      expect(await camera.getTorchLevel(cameraId), 0.5);
+    });
+
+    test('getTorchLevel returns the level that was set', () async {
+      stubLevels(max: 4, torchDefault: 2);
+
+      await camera.setTorchLevel(cameraId, 0.75);
+
+      expect(await camera.getTorchLevel(cameraId), 0.75);
+    });
+
+    test('setTorchLevel sends the matching level while torch is enabled', () async {
+      stubLevels(max: 10, torchDefault: 5);
+      camera.torchEnabled = true;
+
+      await camera.setTorchLevel(cameraId, 0.34);
+
+      expect(await sentFlashStrengthLevels(), <Object?>[3]);
+    });
+
+    test('setTorchLevel never sends a level below 1', () async {
+      stubLevels(max: 10, torchDefault: 5);
+      camera.torchEnabled = true;
+
+      await camera.setTorchLevel(cameraId, 0.01);
+
+      expect(await sentFlashStrengthLevels(), <Object?>[1]);
+    });
+
+    test('setTorchLevel only stores the level while torch is disabled', () async {
+      stubLevels(max: 4, torchDefault: 2);
+
+      await camera.setTorchLevel(cameraId, 0.75);
+
+      verifyNever(mockCamera2CameraControl.addCaptureRequestOptions(any));
+    });
+
+    test('setFlashMode torch sends the level that was set', () async {
+      stubLevels(max: 4, torchDefault: 2);
+      await camera.setTorchLevel(cameraId, 0.75);
+
+      await camera.setFlashMode(cameraId, FlashMode.torch);
+
+      verify(mockCameraControl.enableTorch(true));
+      expect(await sentFlashStrengthLevels(), <Object?>[3]);
+    });
+
+    test('setFlashMode torch sends nothing when no level was set', () async {
+      stubLevels(max: 4, torchDefault: 2);
+      await camera.isTorchLevelSupported(cameraId);
+
+      await camera.setFlashMode(cameraId, FlashMode.torch);
+
+      verifyNever(mockCamera2CameraControl.addCaptureRequestOptions(any));
+    });
+
+    test('turning the torch off restores the default single flash level', () async {
+      stubLevels(max: 4, torchDefault: 2, singleDefault: 7);
+      await camera.setTorchLevel(cameraId, 0.75);
+      await camera.setFlashMode(cameraId, FlashMode.torch);
+      clearInteractions(mockCamera2CameraControl);
+
+      await camera.setFlashMode(cameraId, FlashMode.always);
+
+      expect(await sentFlashStrengthLevels(), <Object?>[7]);
+    });
+
+    test('setTorchLevel throws CameraException when not supported', () async {
+      stubLevels();
+
+      expect(
+        () => camera.setTorchLevel(cameraId, 0.5),
+        throwsA(
+          isA<CameraException>().having(
+            (CameraException e) => e.code,
+            'code',
+            'setTorchLevelFailed',
+          ),
+        ),
+      );
+      verifyNever(mockCamera2CameraControl.addCaptureRequestOptions(any));
+    });
+
+    test('setTorchLevel reports an error when the level cannot be sent', () async {
+      stubLevels(max: 4, torchDefault: 2);
+      camera.torchEnabled = true;
+      when(
+        mockCamera2CameraControl.addCaptureRequestOptions(any),
+      ).thenThrow(PlatformException(code: 'error', message: 'Camera closed'));
+
+      final Future<CameraErrorEvent> error = camera.onCameraError(cameraId).first;
+      await camera.setTorchLevel(cameraId, 0.5);
+
+      expect((await error).description, 'Camera closed');
+    });
   });
 
   test('setExposurePoint clears current auto-exposure metering point as expected', () async {

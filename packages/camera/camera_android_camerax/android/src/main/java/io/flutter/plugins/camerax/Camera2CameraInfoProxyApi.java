@@ -6,6 +6,7 @@ package io.flutter.plugins.camerax;
 
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraMetadata;
+import android.os.Build;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
@@ -22,6 +23,12 @@ import androidx.camera.core.CameraInfo;
 class Camera2CameraInfoProxyApi extends PigeonApiCamera2CameraInfo {
   Camera2CameraInfoProxyApi(@NonNull ProxyApiRegistrar pigeonRegistrar) {
     super(pigeonRegistrar);
+  }
+
+  @NonNull
+  @Override
+  public ProxyApiRegistrar getPigeonRegistrar() {
+    return (ProxyApiRegistrar) super.getPigeonRegistrar();
   }
 
   @NonNull
@@ -63,5 +70,43 @@ class Camera2CameraInfoProxyApi extends PigeonApiCamera2CameraInfo {
       }
     }
     return result;
+  }
+
+  @Nullable
+  @Override
+  public Long getTorchStrengthMaxLevel(Camera2CameraInfo pigeonInstance) {
+    if (!getPigeonRegistrar().sdkIsAtLeast(Build.VERSION_CODES.VANILLA_ICE_CREAM)) {
+      return null;
+    }
+    return toLong(
+        pigeonInstance.getCameraCharacteristic(
+            CameraCharacteristics.FLASH_TORCH_STRENGTH_MAX_LEVEL));
+  }
+
+  @Nullable
+  @Override
+  public Long getTorchStrengthDefaultLevel(Camera2CameraInfo pigeonInstance) {
+    if (!getPigeonRegistrar().sdkIsAtLeast(Build.VERSION_CODES.VANILLA_ICE_CREAM)) {
+      return null;
+    }
+    return toLong(
+        pigeonInstance.getCameraCharacteristic(
+            CameraCharacteristics.FLASH_TORCH_STRENGTH_DEFAULT_LEVEL));
+  }
+
+  @Nullable
+  @Override
+  public Long getSingleStrengthDefaultLevel(Camera2CameraInfo pigeonInstance) {
+    if (!getPigeonRegistrar().sdkIsAtLeast(Build.VERSION_CODES.VANILLA_ICE_CREAM)) {
+      return null;
+    }
+    return toLong(
+        pigeonInstance.getCameraCharacteristic(
+            CameraCharacteristics.FLASH_SINGLE_STRENGTH_DEFAULT_LEVEL));
+  }
+
+  @Nullable
+  private static Long toLong(@Nullable Integer value) {
+    return value == null ? null : value.longValue();
   }
 }
