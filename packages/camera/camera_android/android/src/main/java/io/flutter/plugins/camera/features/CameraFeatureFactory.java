@@ -20,6 +20,7 @@ import io.flutter.plugins.camera.features.noisereduction.NoiseReductionFeature;
 import io.flutter.plugins.camera.features.resolution.ResolutionFeature;
 import io.flutter.plugins.camera.features.resolution.ResolutionPreset;
 import io.flutter.plugins.camera.features.sensororientation.SensorOrientationFeature;
+import io.flutter.plugins.camera.features.torchlevel.TorchStrengthFeature;
 import io.flutter.plugins.camera.features.zoomlevel.ZoomLevelFeature;
 
 /**
@@ -168,4 +169,17 @@ public interface CameraFeatureFactory {
    */
   @NonNull
   JpegQualityFeature createJpegQualityFeature(@NonNull CameraProperties cameraProperties);
+
+  /**
+   * Creates a new instance of the torch strength feature.
+   *
+   * @param cameraProperties instance of the CameraProperties class containing information about the
+   *     cameras features.
+   * @param flashFeature instance of the FlashFeature class of the same camera, used to only apply
+   *     the torch strength while torch mode is active.
+   * @return newly created instance of the TorchStrengthFeature class.
+   */
+  @NonNull
+  TorchStrengthFeature createTorchStrengthFeature(
+      @NonNull CameraProperties cameraProperties, @NonNull FlashFeature flashFeature);
 }

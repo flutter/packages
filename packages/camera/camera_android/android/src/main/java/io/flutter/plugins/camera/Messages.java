@@ -1302,6 +1302,21 @@ public class Messages {
     /** Sets the zoom level of the camera with the given ID. */
     void setZoomLevel(@NonNull Double zoom, @NonNull VoidResult result);
 
+    /** Returns whether the torch strength of the camera can be adjusted. */
+    @NonNull
+    Boolean isTorchLevelSupported();
+
+    /** Returns the torch strength, as a fraction of the maximum strength. */
+    @NonNull
+    Double getTorchLevel();
+
+    /**
+     * Sets the torch strength, as a fraction of the maximum strength.
+     *
+     * <p>The level is used while the flash mode is torch.
+     */
+    void setTorchLevel(@NonNull Double level, @NonNull VoidResult result);
+
     /** Pauses streaming of preview frames. */
     void pausePreview();
 
@@ -1975,6 +1990,82 @@ public class Messages {
                     };
 
                 api.setZoomLevel(zoomArg, resultCallback);
+              });
+        } else {
+          channel.setMessageHandler(null);
+        }
+      }
+      {
+        BasicMessageChannel<Object> channel =
+            new BasicMessageChannel<>(
+                binaryMessenger,
+                "dev.flutter.pigeon.camera_android.CameraApi.isTorchLevelSupported"
+                    + messageChannelSuffix,
+                getCodec());
+        if (api != null) {
+          channel.setMessageHandler(
+              (message, reply) -> {
+                ArrayList<Object> wrapped = new ArrayList<>();
+                try {
+                  Boolean output = api.isTorchLevelSupported();
+                  wrapped.add(0, output);
+                } catch (Throwable exception) {
+                  wrapped = wrapError(exception);
+                }
+                reply.reply(wrapped);
+              });
+        } else {
+          channel.setMessageHandler(null);
+        }
+      }
+      {
+        BasicMessageChannel<Object> channel =
+            new BasicMessageChannel<>(
+                binaryMessenger,
+                "dev.flutter.pigeon.camera_android.CameraApi.getTorchLevel" + messageChannelSuffix,
+                getCodec());
+        if (api != null) {
+          channel.setMessageHandler(
+              (message, reply) -> {
+                ArrayList<Object> wrapped = new ArrayList<>();
+                try {
+                  Double output = api.getTorchLevel();
+                  wrapped.add(0, output);
+                } catch (Throwable exception) {
+                  wrapped = wrapError(exception);
+                }
+                reply.reply(wrapped);
+              });
+        } else {
+          channel.setMessageHandler(null);
+        }
+      }
+      {
+        BasicMessageChannel<Object> channel =
+            new BasicMessageChannel<>(
+                binaryMessenger,
+                "dev.flutter.pigeon.camera_android.CameraApi.setTorchLevel" + messageChannelSuffix,
+                getCodec());
+        if (api != null) {
+          channel.setMessageHandler(
+              (message, reply) -> {
+                ArrayList<Object> wrapped = new ArrayList<>();
+                ArrayList<Object> args = (ArrayList<Object>) message;
+                Double levelArg = (Double) args.get(0);
+                VoidResult resultCallback =
+                    new VoidResult() {
+                      public void success() {
+                        wrapped.add(0, null);
+                        reply.reply(wrapped);
+                      }
+
+                      public void error(Throwable error) {
+                        ArrayList<Object> wrappedError = wrapError(error);
+                        reply.reply(wrappedError);
+                      }
+                    };
+
+                api.setTorchLevel(levelArg, resultCallback);
               });
         } else {
           channel.setMessageHandler(null);

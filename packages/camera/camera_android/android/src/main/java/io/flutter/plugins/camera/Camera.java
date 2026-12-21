@@ -58,6 +58,7 @@ import io.flutter.plugins.camera.features.jpegquality.JpegQualityFeature;
 import io.flutter.plugins.camera.features.resolution.ResolutionFeature;
 import io.flutter.plugins.camera.features.resolution.ResolutionPreset;
 import io.flutter.plugins.camera.features.sensororientation.DeviceOrientationManager;
+import io.flutter.plugins.camera.features.torchlevel.TorchStrengthFeature;
 import io.flutter.plugins.camera.features.zoomlevel.ZoomLevelFeature;
 import io.flutter.plugins.camera.media.ImageStreamReader;
 import io.flutter.plugins.camera.media.MediaRecorderBuilder;
@@ -974,6 +975,8 @@ class Camera
     final FlashFeature flashFeature = cameraFeatures.getFlash();
     flashFeature.setValue(newMode);
     flashFeature.updateBuilder(previewRequestBuilder);
+    // The torch strength level is only sent while torch mode is active.
+    cameraFeatures.getTorchStrength().updateBuilder(previewRequestBuilder);
 
     refreshPreviewCaptureSession(
         result::success,
@@ -1175,6 +1178,36 @@ class Camera
             result.error(
                 new Messages.FlutterError(
                     "setZoomLevelFailed", "Could not set zoom level.", null)));
+  }
+
+  /** Return to dart whether the torch strength of the camera can be adjusted. */
+  public boolean isTorchLevelSupported() {
+    return cameraFeatures.getTorchStrength().checkIsSupported();
+  }
+
+  /** Return the torch strength, as a fraction of the maximum strength, to dart. */
+  public double getTorchLevel() {
+    return cameraFeatures.getTorchStrength().getValue();
+  }
+
+  /**
+   * Sets the torch strength from dart. The level is used while the flash mode is {@link
+   * FlashMode#torch}.
+   *
+   * @param result Flutter result.
+   * @param level new torch strength, as a fraction of the maximum strength.
+   */
+  public void setTorchLevel(@NonNull final Messages.VoidResult result, double level) {
+    final TorchStrengthFeature torchStrength = cameraFeatures.getTorchStrength();
+    torchStrength.setValue(level);
+    torchStrength.updateBuilder(previewRequestBuilder);
+
+    refreshPreviewCaptureSession(
+        result::success,
+        (code, message) ->
+            result.error(
+                new Messages.FlutterError(
+                    "setTorchLevelFailed", "Could not set torch level.", null)));
   }
 
   /**
