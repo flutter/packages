@@ -1856,7 +1856,7 @@ void main() {
           testInitialDeviceOrientation = DeviceOrientation.landscapeRight;
           testSensorOrientation = 90;
 
-          // Create mock for seting initial default display rotation to 180 degrees.
+          // Create mock for setting initial default display rotation to 180 degrees.
           proxyGetDefaultDisplayRotation = () => Future<int>.value(Surface.rotation90);
 
           // Media settings to create camera; irrelevant for test.
