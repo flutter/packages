@@ -4,11 +4,8 @@
 
 import 'dart:io';
 
-import 'package:cross_file_platform_interface/cross_file_platform_interface.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
-
 import 'package:cross_file_darwin/src/darwin_scoped_storage_cross_file.dart';
+import 'package:cross_file_platform_interface/cross_file_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:leak_tracker/leak_tracker.dart';
@@ -20,7 +17,10 @@ void main() {
     final testFile = File('/my/file.txt');
 
     final file = PlatformScopedStorageXFile(
-      PlatformScopedStorageXFileCreationParams(uri: testFile.uri.toString()),
+      SecurityScopedDarwinScopedStorageXFileCreationParams(
+        uri: testFile.uri.toString(),
+        autoRevokeAccessToResource: false,
+      ),
     );
 
     expect(file.toFilePath(), testFile.path);
@@ -28,7 +28,10 @@ void main() {
 
   testWidgets('toFilePath with a path with spaces', (_) async {
     final file = PlatformScopedStorageXFile(
-      const PlatformScopedStorageXFileCreationParams(uri: 'dir/my file.txt'),
+      SecurityScopedDarwinScopedStorageXFileCreationParams(
+        uri: 'dir/my file.txt',
+        autoRevokeAccessToResource: false,
+      ),
     );
 
     expect(file.toFilePath(), 'dir/my file.txt');
@@ -36,7 +39,10 @@ void main() {
 
   testWidgets('toFilePath with a path uri encoded spaces', (_) async {
     final file = PlatformScopedStorageXFile(
-      const PlatformScopedStorageXFileCreationParams(uri: 'file:///dir/my%20file.txt'),
+      SecurityScopedDarwinScopedStorageXFileCreationParams(
+        uri: 'file:///dir/my%20file.txt',
+        autoRevokeAccessToResource: false,
+      ),
     );
 
     expect(file.toFilePath(), '/dir/my file.txt');
@@ -46,7 +52,10 @@ void main() {
     final testFile = File('/my/file.txt');
 
     final file = PlatformScopedStorageXFile(
-      PlatformScopedStorageXFileCreationParams(uri: testFile.uri.toString()),
+      SecurityScopedDarwinScopedStorageXFileCreationParams(
+        uri: testFile.uri.toString(),
+        autoRevokeAccessToResource: false,
+      ),
     );
 
     expect(testFile.uri.toString(), startsWith('file:'));
