@@ -4,6 +4,7 @@
 
 import 'dart:ui' as ui show BoxHeightStyle, BoxWidthStyle;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -109,16 +110,32 @@ class CupertinoTextFormFieldRow extends FormField<String> {
   /// padding (which is the standard form row padding in iOS.) If no edge
   /// insets are intended, explicitly pass [EdgeInsets.zero] to [padding].
   ///
+  /// The [CupertinoTextField.suffix] and clear button share the trailing
+  /// space inside the text field. A visible suffix takes precedence over
+  /// the clear button. The [prefix] stays at the start of the form row.
+  ///
+  /// If [errorBuilder] is provided, it builds the row's error widget from
+  /// [forceErrorText] or the error returned by [validator]. Otherwise, the
+  /// error is displayed as a [Text] widget.
+  ///
   /// For documentation about the various parameters, see the
   /// [CupertinoTextField] class and [CupertinoTextField.borderless],
   /// the constructor.
   CupertinoTextFormFieldRow({
     super.key,
+    this.groupId = EditableText,
     this.prefix,
     this.padding,
+    Widget? suffix,
+    OverlayVisibilityMode suffixMode = OverlayVisibilityMode.always,
+    CrossAxisAlignment crossAxisAlignment = CrossAxisAlignment.center,
+    OverlayVisibilityMode clearButtonMode = OverlayVisibilityMode.never,
+    String? clearButtonSemanticLabel,
     this.controller,
     String? initialValue,
     FocusNode? focusNode,
+    UndoHistoryController? undoController,
+    super.forceErrorText,
     BoxDecoration? decoration,
     TextInputType? keyboardType,
     TextCapitalization textCapitalization = TextCapitalization.none,
@@ -146,21 +163,29 @@ class CupertinoTextFormFieldRow extends FormField<String> {
     int? minLines,
     bool expands = false,
     int? maxLength,
+    MaxLengthEnforcement? maxLengthEnforcement,
     this.onChanged,
     GestureTapCallback? onTap,
+    TapRegionCallback? onTapOutside,
     VoidCallback? onEditingComplete,
     ValueChanged<String>? onFieldSubmitted,
     super.onSaved,
     super.validator,
+    super.errorBuilder,
     List<TextInputFormatter>? inputFormatters,
     bool? enabled,
     double cursorWidth = 2.0,
     double? cursorHeight,
+    Radius cursorRadius = const Radius.circular(2.0),
+    bool cursorOpacityAnimates = true,
     Color? cursorColor,
     Brightness? keyboardAppearance,
     EdgeInsets scrollPadding = const EdgeInsets.all(20.0),
+    DragStartBehavior dragStartBehavior = DragStartBehavior.start,
     bool enableInteractiveSelection = true,
+    bool? selectAllOnFocus,
     TextSelectionControls? selectionControls,
+    ScrollController? scrollController,
     ScrollPhysics? scrollPhysics,
     Iterable<String>? autofillHints,
     AutovalidateMode super.autovalidateMode = AutovalidateMode.disabled,
@@ -169,8 +194,14 @@ class CupertinoTextFormFieldRow extends FormField<String> {
       fontWeight: FontWeight.w400,
       color: CupertinoColors.placeholderText,
     ),
+    ContentInsertionConfiguration? contentInsertionConfiguration,
+    Clip clipBehavior = Clip.hardEdge,
+    bool stylusHandwritingEnabled = true,
+    bool enableIMEPersonalizedLearning = true,
+    bool? enableInlinePrediction,
     EditableTextContextMenuBuilder? contextMenuBuilder = _defaultContextMenuBuilder,
     SpellCheckConfiguration? spellCheckConfiguration,
+    TextMagnifierConfiguration? magnifierConfiguration,
     ui.BoxHeightStyle? selectionHeightStyle,
     ui.BoxWidthStyle? selectionWidthStyle,
     super.restorationId,
@@ -199,18 +230,28 @@ class CupertinoTextFormFieldRow extends FormField<String> {
              onChanged?.call(value);
            }
 
+           final String? errorText = field.errorText;
            return CupertinoFormRow(
              prefix: prefix,
              padding: padding,
-             error: (field.errorText == null) ? null : Text(field.errorText!),
+             error: errorText == null
+                 ? null
+                 : errorBuilder?.call(field.context, errorText) ?? Text(errorText),
              child: UnmanagedRestorationScope(
                bucket: field.bucket,
                child: CupertinoTextField.borderless(
+                 groupId: groupId,
                  restorationId: restorationId,
                  controller: state._effectiveController,
                  focusNode: focusNode,
+                 undoController: undoController,
                  keyboardType: keyboardType,
                  decoration: decoration,
+                 suffix: suffix,
+                 suffixMode: suffixMode,
+                 crossAxisAlignment: crossAxisAlignment,
+                 clearButtonMode: clearButtonMode,
+                 clearButtonSemanticLabel: clearButtonSemanticLabel,
                  textInputAction: textInputAction,
                  style: style,
                  strutStyle: strutStyle,
@@ -232,25 +273,38 @@ class CupertinoTextFormFieldRow extends FormField<String> {
                  minLines: minLines,
                  expands: expands,
                  maxLength: maxLength,
+                 maxLengthEnforcement: maxLengthEnforcement,
                  onChanged: onChangedHandler,
                  onTap: onTap,
+                 onTapOutside: onTapOutside,
                  onEditingComplete: onEditingComplete,
                  onSubmitted: onFieldSubmitted,
                  inputFormatters: inputFormatters,
                  enabled: enabled ?? true,
                  cursorWidth: cursorWidth,
                  cursorHeight: cursorHeight,
+                 cursorRadius: cursorRadius,
+                 cursorOpacityAnimates: cursorOpacityAnimates,
                  cursorColor: cursorColor,
                  scrollPadding: scrollPadding,
+                 dragStartBehavior: dragStartBehavior,
+                 scrollController: scrollController,
                  scrollPhysics: scrollPhysics,
                  keyboardAppearance: keyboardAppearance,
                  enableInteractiveSelection: enableInteractiveSelection,
+                 selectAllOnFocus: selectAllOnFocus,
                  selectionControls: selectionControls,
                  autofillHints: autofillHints,
                  placeholder: placeholder,
                  placeholderStyle: placeholderStyle,
+                 contentInsertionConfiguration: contentInsertionConfiguration,
+                 clipBehavior: clipBehavior,
+                 stylusHandwritingEnabled: stylusHandwritingEnabled,
+                 enableIMEPersonalizedLearning: enableIMEPersonalizedLearning,
+                 enableInlinePrediction: enableInlinePrediction,
                  contextMenuBuilder: contextMenuBuilder,
                  spellCheckConfiguration: spellCheckConfiguration,
+                 magnifierConfiguration: magnifierConfiguration,
                  selectionHeightStyle:
                      selectionHeightStyle ?? EditableText.defaultSelectionHeightStyle,
                  selectionWidthStyle:
@@ -283,6 +337,9 @@ class CupertinoTextFormFieldRow extends FormField<String> {
   /// If null, this widget will create its own [TextEditingController] and
   /// initialize its [TextEditingController.text] with [initialValue].
   final TextEditingController? controller;
+
+  /// {@macro flutter.widgets.editableText.groupId}
+  final Object groupId;
 
   /// {@template cupertino_ui.TextFormField.onChanged}
   /// Called when the user initiates a change to the TextField's
