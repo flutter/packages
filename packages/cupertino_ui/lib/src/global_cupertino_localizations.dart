@@ -601,7 +601,7 @@ class _GlobalCupertinoLocalizationsDelegate extends LocalizationsDelegate<Cupert
       final DateTimeFormatter dayFormat = DateTimeFormat.day(locale: intlLocale);
       final DateTimeFormatter weekdayFormat = DateTimeFormat.weekday(
         locale: intlLocale,
-        length: DateTimeLength.short,
+        length: DateTimeLength.medium,
       );
       final DateTimeFormatter mediumDateFormat = DateTimeFormat.monthDayWeekday(
         locale: intlLocale,

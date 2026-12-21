@@ -260,7 +260,7 @@ void main() {
     final custom = _CustomCupertinoLocalizationEn(
       fullYearFormat: DateTimeFormat.year(locale: intlLocale, yearStyle: YearStyle.full),
       dayFormat: DateTimeFormat.day(locale: intlLocale),
-      weekdayFormat: DateTimeFormat.weekday(locale: intlLocale, length: DateTimeLength.short),
+      weekdayFormat: DateTimeFormat.weekday(locale: intlLocale, length: DateTimeLength.medium),
       mediumDateFormat: DateTimeFormat.monthDayWeekday(
         locale: intlLocale,
         length: DateTimeLength.medium,
