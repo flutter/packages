@@ -387,6 +387,7 @@ void main() {
       // the shell navigator. The root navigator still holds / and /second.
       goRouter.go('/dashboard');
 
+      expect(goRouter.canPop(), isFalse);
       expect(await goRouter.routerDelegate.popRoute(), isFalse);
       await tester.pumpAndSettle();
       expect(find.text('Dashboard'), findsOneWidget);
@@ -433,10 +434,42 @@ void main() {
       expect(find.text('Loading'), findsOneWidget);
 
       // The whole shell route must not be popped from the root navigator.
+      expect(goRouter.canPop(), isFalse);
       expect(await goRouter.routerDelegate.popRoute(), isFalse);
       await tester.pumpAndSettle();
       expect(find.text('Loading'), findsOneWidget);
       expect(goRouter.state.uri.path, '/dashboard/details');
+    });
+
+    testWidgets('popRoute does not call onExit while a shell navigator is not mounted', (
+      WidgetTester tester,
+    ) async {
+      var onExitCalled = false;
+      final GoRouter goRouter = await createRouter(<RouteBase>[
+        GoRoute(path: '/', builder: (_, _) => const Text('Home')),
+        GoRoute(path: '/second', builder: (_, _) => const Text('Second')),
+        ShellRoute(
+          builder: (_, _, Widget child) => child,
+          routes: <RouteBase>[
+            GoRoute(
+              path: '/dashboard',
+              builder: (_, _) => const Text('Dashboard'),
+              onExit: (_, _) {
+                onExitCalled = true;
+                return true;
+              },
+            ),
+          ],
+        ),
+      ], tester);
+
+      unawaited(goRouter.push<void>('/second'));
+      await tester.pumpAndSettle();
+
+      goRouter.go('/dashboard');
+
+      expect(await goRouter.routerDelegate.popRoute(), isFalse);
+      expect(onExitCalled, isFalse);
     });
 
     testWidgets('pop throws GoError when a shell navigator is not mounted', (
