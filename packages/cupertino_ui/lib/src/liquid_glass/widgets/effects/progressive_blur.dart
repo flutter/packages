@@ -198,6 +198,8 @@ class _ProgressiveBlurState extends State<ProgressiveBlur> {
     if (h == null || v == null || !ui.ImageFilter.isShaderFilterSupported) {
       return ClipRect(
         child: BackdropFilter(
+          // Replace, as on the shader path; see _RenderProgressiveBlur.paint.
+          blendMode: BlendMode.src,
           filter: ui.ImageFilter.blur(sigmaX: widget.maxSigma * 0.6, sigmaY: widget.maxSigma * 0.6),
           child: const SizedBox.expand(),
         ),
@@ -384,10 +386,17 @@ class _RenderProgressiveBlur extends RenderProxyBox {
 
     // Separable 2-pass: horizontal (inner) then vertical (outer) = a clean
     // 2-D gaussian.
-    (layer ??= BackdropFilterLayer()).filter = ui.ImageFilter.compose(
-      outer: ui.ImageFilter.shader(_vShader),
-      inner: ui.ImageFilter.shader(_hShader),
-    );
+    //
+    // The blurred copy replaces what is under it. In a layer that starts out
+    // transparent (a clip with Clip.antiAliasWithSaveLayer, as some modal
+    // sheets use), the blur of sparse content such as text is translucent, and
+    // drawn over that content it left the sharp glyphs visible.
+    (layer ??= BackdropFilterLayer())
+      ..blendMode = BlendMode.src
+      ..filter = ui.ImageFilter.compose(
+        outer: ui.ImageFilter.shader(_vShader),
+        inner: ui.ImageFilter.shader(_hShader),
+      );
     context.pushLayer(layer!, super.paint, offset);
   }
 
