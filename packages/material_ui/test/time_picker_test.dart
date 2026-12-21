@@ -1869,6 +1869,71 @@ void main() {
         expect(find.text(errorInvalidText), findsOneWidget);
       });
 
+      testWidgets('Invalid error text is a live region when announce is not supported - Input', (
+        WidgetTester tester,
+      ) async {
+        final SemanticsHandle semantics = tester.ensureSemantics();
+        const errorInvalidText = 'Custom validation error';
+        await mediaQueryBoilerplate(
+          tester,
+          alwaysUse24HourFormat: true,
+          entryMode: TimePickerEntryMode.input,
+          errorInvalidText: errorInvalidText,
+          materialType: materialType,
+        );
+        await tester.enterText(find.byType(TextField).first, '88');
+        final MaterialLocalizations materialLocalizations = MaterialLocalizations.of(
+          tester.element(find.byType(TextButton).first),
+        );
+        await tester.tap(find.text(materialLocalizations.okButtonLabel));
+        await tester.pumpAndSettle(const Duration(seconds: 1));
+
+        expect(
+          tester.getSemantics(find.text(errorInvalidText)),
+          matchesSemantics(label: errorInvalidText, isLiveRegion: true),
+        );
+        expect(tester.takeAnnouncements(), isEmpty);
+        semantics.dispose();
+      });
+
+      testWidgets('Invalid error text is announced when announce is supported - Input', (
+        WidgetTester tester,
+      ) async {
+        final SemanticsHandle semantics = tester.ensureSemantics();
+        const errorInvalidText = 'Custom validation error';
+        await mediaQueryBoilerplate(
+          tester,
+          alwaysUse24HourFormat: true,
+          entryMode: TimePickerEntryMode.input,
+          errorInvalidText: errorInvalidText,
+          supportsAnnounce: true,
+          materialType: materialType,
+        );
+        tester.takeAnnouncements();
+        // Both fields are invalid, but the error is announced only once.
+        await tester.enterText(find.byType(TextField).first, '88');
+        await tester.enterText(find.byType(TextField).last, '88');
+        final MaterialLocalizations materialLocalizations = MaterialLocalizations.of(
+          tester.element(find.byType(TextButton).first),
+        );
+        await tester.tap(find.text(materialLocalizations.okButtonLabel));
+        await tester.pumpAndSettle(const Duration(seconds: 1));
+
+        expect(tester.takeAnnouncements(), <Matcher>[
+          isAccessibilityAnnouncement(errorInvalidText, textDirection: TextDirection.ltr),
+        ]);
+        expect(
+          tester.getSemantics(find.text(errorInvalidText)),
+          isNot(matchesSemantics(label: errorInvalidText, isLiveRegion: true)),
+        );
+
+        // Tapping OK again while the error is still shown doesn't repeat it.
+        await tester.tap(find.text(materialLocalizations.okButtonLabel));
+        await tester.pumpAndSettle(const Duration(seconds: 1));
+        expect(tester.takeAnnouncements(), isEmpty);
+        semantics.dispose();
+      });
+
       testWidgets('TimePicker default entry icons', (WidgetTester tester) async {
         await tester.pumpWidget(MaterialApp(home: TimePickerDialog(initialTime: TimeOfDay.now())));
 
@@ -2812,6 +2877,7 @@ Future<void> mediaQueryBoilerplate(
   String? minuteLabelText,
   String? errorInvalidText,
   bool accessibleNavigation = false,
+  bool supportsAnnounce = false,
   EntryModeChangeCallback? onEntryModeChange,
   bool tapButton = true,
   required MaterialType materialType,
@@ -2830,6 +2896,7 @@ Future<void> mediaQueryBoilerplate(
             alwaysUse24HourFormat: alwaysUse24HourFormat,
             textScaler: textScaler,
             accessibleNavigation: accessibleNavigation,
+            supportsAnnounce: supportsAnnounce,
             size: tester.view.physicalSize / tester.view.devicePixelRatio,
           ),
           child: child!,
