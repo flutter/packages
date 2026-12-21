@@ -1,3 +1,5 @@
 changelog: |
   - Fixes the visible grid in the `ProgressiveBlur` shader at large blur sizes by capping the tap spacing.
+  - Fixes sharp content showing through `ProgressiveBlur` in transparent layers, such as a modal sheet that clips with `Clip.antiAliasWithSaveLayer`.
+  - Fixes lines of sharp content at the edge of `ProgressiveBlur` where it meets the edge of the backdrop.
 version: patch

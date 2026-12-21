@@ -34,15 +34,18 @@ class _BarPainter extends CustomPainter {
 /// With `--enable-impeller` this runs the shader path; on the default test
 /// backend the same expectations hold for the uniform-blur fallback.
 void main() {
-  for (final direction in <ProgressiveBlurDirection>[
-    ProgressiveBlurDirection.topToBottom,
-    ProgressiveBlurDirection.bottomToTop,
-  ]) {
+  for (final (ProgressiveBlurDirection direction, double dpr)
+      in <(ProgressiveBlurDirection, double)>[
+        (ProgressiveBlurDirection.topToBottom, 2),
+        (ProgressiveBlurDirection.bottomToTop, 2),
+        (ProgressiveBlurDirection.topToBottom, 2.75),
+        (ProgressiveBlurDirection.bottomToTop, 2.75),
+      ]) {
     testWidgets(
-      'replaces the content of a transparent layer, ${direction.name}',
+      'replaces the content of a transparent layer, ${direction.name} at ${dpr}x',
       (tester) async {
-        tester.view.devicePixelRatio = 2;
-        tester.view.physicalSize = const Size(800, 600);
+        tester.view.devicePixelRatio = dpr;
+        tester.view.physicalSize = const Size(400, 300) * dpr;
         addTearDown(tester.view.reset);
         await tester.runAsync(ProgressiveBlur.preload);
 
@@ -76,7 +79,7 @@ void main() {
         await tester.pumpAndSettle();
 
         final boundary = root.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-        final ui.Image image = (await tester.runAsync(() => boundary.toImage(pixelRatio: 2)))!;
+        final ui.Image image = (await tester.runAsync(() => boundary.toImage(pixelRatio: dpr)))!;
         addTearDown(image.dispose);
         final ByteData bytes = (await tester.runAsync<ByteData?>(() => image.toByteData()))!;
 
@@ -84,8 +87,8 @@ void main() {
         (int, int) row(double y) {
           var lo = 255;
           var hi = 0;
-          for (var x = 200; x < 600; x++) {
-            final int v = bytes.getUint8(((y * 2).round() * 800 + x) * 4);
+          for (int x = image.width ~/ 4; x < image.width * 3 ~/ 4; x++) {
+            final int v = bytes.getUint8(((y * dpr).round() * image.width + x) * 4);
             if (v < lo) {
               lo = v;
             }

@@ -14,11 +14,15 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Black and white bands, two device pixels each.
 class _RowPainter extends CustomPainter {
+  _RowPainter(this.devicePixelRatio);
+
+  final double devicePixelRatio;
+
   @override
   void paint(Canvas canvas, Size size) {
     final black = Paint()..color = const Color(0xFF000000);
-    for (double y = 0; y < size.height; y += 4) {
-      canvas.drawRect(Rect.fromLTWH(0, y, size.width, 2), black);
+    for (double y = 0; y < size.height; y += 4 / devicePixelRatio) {
+      canvas.drawRect(Rect.fromLTWH(0, y, size.width, 2 / devicePixelRatio), black);
     }
   }
 
@@ -35,14 +39,22 @@ class _RowPainter extends CustomPainter {
 void main() {
   final bool shaderFilters = ui.ImageFilter.isShaderFilterSupported;
 
-  for (final ProgressiveBlurDirection direction in ProgressiveBlurDirection.values) {
+  // 2.75 is the density of many Android phones, and not a power of two or a
+  // whole number, so transforms that are scaled by it and back are not exact.
+  for (final (ProgressiveBlurDirection direction, double dpr)
+      in <(ProgressiveBlurDirection, double)>[
+        for (final direction in ProgressiveBlurDirection.values) ...[
+          (direction, 1),
+          (direction, 2.75),
+        ],
+      ]) {
     testWidgets(
-      'rows are blurred away up to the edge of the backdrop, ${direction.name}',
+      'rows are blurred away up to the edge of the backdrop, ${direction.name} at ${dpr}x',
       // TODO(pjkammer): Ensure this runs in CI once --enable-impeller is enabled.
       // See https://github.com/flutter/flutter/issues/197718.
       skip: !shaderFilters, // [intended] Needs shader image filters: run with --enable-impeller.
       (tester) async {
-        tester.view.devicePixelRatio = 1;
+        tester.view.devicePixelRatio = dpr;
         tester.view.physicalSize = const Size(300, 300);
         addTearDown(tester.view.reset);
         await tester.runAsync(ProgressiveBlur.preload);
@@ -60,7 +72,7 @@ void main() {
                 color: const Color(0xFFFFFFFF),
                 child: Stack(
                   children: [
-                    Positioned.fill(child: CustomPaint(painter: _RowPainter())),
+                    Positioned.fill(child: CustomPaint(painter: _RowPainter(dpr))),
                     Align(
                       alignment: switch (direction) {
                         ProgressiveBlurDirection.topToBottom => Alignment.topCenter,
@@ -69,8 +81,8 @@ void main() {
                         ProgressiveBlurDirection.rightToLeft => Alignment.centerRight,
                       },
                       child: SizedBox(
-                        width: vertical ? 300 : 100,
-                        height: vertical ? 100 : 300,
+                        width: vertical ? 300 / dpr : 100 / dpr,
+                        height: vertical ? 100 / dpr : 300 / dpr,
                         child: ProgressiveBlur(direction: direction),
                       ),
                     ),
@@ -83,7 +95,7 @@ void main() {
         await tester.pumpAndSettle();
 
         final boundary = root.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-        final ui.Image image = (await tester.runAsync(() => boundary.toImage(pixelRatio: 1)))!;
+        final ui.Image image = (await tester.runAsync(() => boundary.toImage(pixelRatio: dpr)))!;
         addTearDown(image.dispose);
         final ByteData bytes = (await tester.runAsync<ByteData?>(() => image.toByteData()))!;
         int red(int x, int y) => bytes.getUint8((y * 300 + x) * 4);
