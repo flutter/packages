@@ -264,6 +264,8 @@ final class StubDisplayLinkFactory: DisplayLinkFactory {
   var onInitialized: (() -> Void)?
   private(set) var initializationDuration: Int64 = 0
   private(set) var initializationSize: CGSize = .zero
+  private(set) var playingStates: [Bool] = []
+  var onSetPlaying: ((Bool) -> Void)?
 
   init(onInitialized: (() -> Void)? = nil) {
     self.onInitialized = onInitialized
@@ -277,7 +279,10 @@ final class StubDisplayLinkFactory: DisplayLinkFactory {
     initializationDuration = duration
     initializationSize = size
   }
-  func videoPlayerDidSetPlaying(_ playing: Bool) {}
+  func videoPlayerDidSetPlaying(_ playing: Bool) {
+    playingStates.append(playing)
+    onSetPlaying?(playing)
+  }
   func videoPlayerDidStartBuffering() {}
   func videoPlayerDidUpdateBufferRegions(_ regions: [PlatformDurationRange]) {}
   func videoPlayerWasDisposed() {}
