@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes an exception thrown when the device orientation changes while a `DropdownButton` menu is open inside a dialog.
+version: patch

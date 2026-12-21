@@ -15,6 +15,7 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -1648,8 +1649,24 @@ class _DropdownButtonState<T> extends State<DropdownButton<T>> {
     final Orientation newOrientation = _getOrientation(context);
     _lastOrientation ??= newOrientation;
     if (newOrientation != _lastOrientation) {
-      _removeDropdownRoute();
       _lastOrientation = newOrientation;
+      if (_dropdownRoute != null) {
+        // Removing the route notifies the route below it, which can mark
+        // ancestors of this widget as dirty (for example, a DialogRoute's
+        // transition rebuilds when its secondary animation changes). That is
+        // not allowed while building, so defer the removal until the end of
+        // the frame.
+        // See https://github.com/flutter/flutter/issues/171011.
+        if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+          SchedulerBinding.instance.addPostFrameCallback((Duration timeStamp) {
+            if (mounted) {
+              _removeDropdownRoute();
+            }
+          }, debugLabel: 'DropdownButton.dismissOnOrientationChange');
+        } else {
+          _removeDropdownRoute();
+        }
+      }
     }
 
     // The width of the button and the menu are defined by the widest
