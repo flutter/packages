@@ -122,10 +122,13 @@ class VideoPlayerPlugin
 
     val callbacks = VideoPlayerEventCallbacks.bindTo(flutterState.binaryMessenger, streamInstance)
     val videoPlayer: VideoPlayer =
-        createPlatformViewPlayer?.invoke(
-            flutterState.applicationContext, callbacks, videoAsset, playerOptions)
-            ?: PlatformViewVideoPlayer.create(
-                flutterState.applicationContext, callbacks, videoAsset, playerOptions)
+        if (createPlatformViewPlayer != null) {
+          createPlatformViewPlayer(
+              flutterState.applicationContext, callbacks, videoAsset, playerOptions)
+        } else {
+          PlatformViewVideoPlayer.create(
+              flutterState.applicationContext, callbacks, videoAsset, playerOptions)
+        }
 
     registerPlayerInstance(videoPlayer, id, flutterState.binaryMessenger)
     return id
@@ -145,10 +148,13 @@ class VideoPlayerPlugin
 
     val callbacks = VideoPlayerEventCallbacks.bindTo(flutterState.binaryMessenger, streamInstance)
     val videoPlayer: VideoPlayer =
-        createTexturePlayer?.invoke(
-            flutterState.applicationContext, callbacks, handle, videoAsset, playerOptions)
-            ?: TextureVideoPlayer.create(
-                flutterState.applicationContext, callbacks, handle, videoAsset, playerOptions)
+        if (createTexturePlayer != null) {
+          createTexturePlayer(
+              flutterState.applicationContext, callbacks, handle, videoAsset, playerOptions)
+        } else {
+          TextureVideoPlayer.create(
+              flutterState.applicationContext, callbacks, handle, videoAsset, playerOptions)
+        }
 
     registerPlayerInstance(videoPlayer, id, flutterState.binaryMessenger)
     return TexturePlayerIds(id, handle.id())

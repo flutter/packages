@@ -64,6 +64,21 @@ public class VideoPlayerPluginTest {
   }
 
   @Test
+  public void defaultConstructorDoesNotBindPlayerFactories() throws Exception {
+    final VideoPlayerPlugin plugin = new VideoPlayerPlugin();
+
+    final Field platformViewFactoryField =
+        VideoPlayerPlugin.class.getDeclaredField("createPlatformViewPlayer");
+    platformViewFactoryField.setAccessible(true);
+    assertNull(platformViewFactoryField.get(plugin));
+
+    final Field textureFactoryField =
+        VideoPlayerPlugin.class.getDeclaredField("createTexturePlayer");
+    textureFactoryField.setAccessible(true);
+    assertNull(textureFactoryField.get(plugin));
+  }
+
+  @Test
   public void registersPlatformVideoViewFactory() {
     plugin = new VideoPlayerPlugin();
     plugin.onAttachedToEngine(createMockBinding());
@@ -132,7 +147,6 @@ public class VideoPlayerPluginTest {
         mockConstruction(
             ExoPlayer.Builder.class,
             (mock, context) -> {
-              when(mock.setLoadControl(any())).thenReturn(mock);
               when(mock.setTrackSelector(any())).thenReturn(mock);
               when(mock.setMediaSourceFactory(any())).thenReturn(mock);
               when(mock.build()).thenReturn(mockExoPlayer);
@@ -165,7 +179,6 @@ public class VideoPlayerPluginTest {
         mockConstruction(
             ExoPlayer.Builder.class,
             (mock, context) -> {
-              when(mock.setLoadControl(any())).thenReturn(mock);
               when(mock.setTrackSelector(any())).thenReturn(mock);
               when(mock.setMediaSourceFactory(any())).thenReturn(mock);
               when(mock.build()).thenReturn(mockExoPlayer);
