@@ -2,6 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -130,6 +131,18 @@ void main() {
       expect(await file.canRead(), canRead);
     });
 
+    test('canWrite', () async {
+      const canWrite = false;
+      CrossFilePlatform.instance = TestCrossFilePlatform(
+        onCreatePlatformScopedStorageXFile: (PlatformScopedStorageXFileCreationParams params) =>
+            TestScopedStorageXFile(params, onCanWrite: () async => canWrite),
+      );
+
+      final file = ScopedStorageXFile(uri: 'uri');
+
+      expect(await file.canWrite(), canWrite);
+    });
+
     test('dispose', () async {
       CrossFilePlatform.instance = TestCrossFilePlatform(
         onCreatePlatformScopedStorageXFile: (PlatformScopedStorageXFileCreationParams params) =>
@@ -139,6 +152,57 @@ void main() {
       final file = ScopedStorageXFile(uri: 'uri');
 
       await file.dispose();
+    });
+
+    test('writeAsString', () async {
+      const testString = 'Hello, World!';
+
+      CrossFilePlatform.instance = TestCrossFilePlatform(
+        onCreatePlatformScopedStorageXFile: (PlatformScopedStorageXFileCreationParams params) =>
+            TestScopedStorageXFile(
+              params,
+              onWriteAsString: expectAsync1((PlatformWriteAsStringParams writeParams) async {
+                expect(writeParams.contents, testString);
+                expect(writeParams.encoding, utf8);
+              }),
+            ),
+      );
+
+      final file = ScopedStorageXFile(uri: 'uri');
+
+      await expectLater(file.writeAsString(testString), completes);
+    });
+
+    test('openWrite', () async {
+      final StreamSink<Uint8List> mockSink = StreamController<Uint8List>().sink;
+
+      CrossFilePlatform.instance = TestCrossFilePlatform(
+        onCreatePlatformScopedStorageXFile: (PlatformScopedStorageXFileCreationParams params) =>
+            TestScopedStorageXFile(
+              params,
+              onOpenWrite: expectAsync1((PlatformOpenWriteParams params) {
+                return mockSink;
+              }),
+            ),
+      );
+
+      final file = ScopedStorageXFile(uri: 'uri');
+
+      expect(file.openWrite(), mockSink);
+    });
+
+    test('delete', () async {
+      CrossFilePlatform.instance = TestCrossFilePlatform(
+        onCreatePlatformScopedStorageXFile: (PlatformScopedStorageXFileCreationParams params) =>
+            TestScopedStorageXFile(
+              params,
+              onDelete: expectAsync1((PlatformFileDeleteParams params) async {}),
+            ),
+      );
+
+      final file = ScopedStorageXFile(uri: 'uri');
+
+      await expectLater(file.delete(), completes);
     });
 
     group('calling methods after dispose', () {
@@ -196,6 +260,30 @@ void main() {
         final file = ScopedStorageXFile(uri: 'uri');
         await file.dispose();
         await expectLater(() => file.canRead(), throwsAssertionError);
+      });
+
+      test('openWrite throws AssertionError', () async {
+        final file = ScopedStorageXFile(uri: 'to/myFile.txt');
+        await file.dispose();
+        expect(() => file.openWrite(), throwsAssertionError);
+      });
+
+      test('writeAsString throws AssertionError', () async {
+        final file = ScopedStorageXFile(uri: 'to/myFile.txt');
+        await file.dispose();
+        await expectLater(file.writeAsString(''), throwsAssertionError);
+      });
+
+      test('delete throws AssertionError', () async {
+        final file = ScopedStorageXFile(uri: 'to/myFile.txt');
+        await file.dispose();
+        await expectLater(file.delete(), throwsAssertionError);
+      });
+
+      test('canWrite throws AssertionError', () async {
+        final file = ScopedStorageXFile(uri: 'to/myFile.txt');
+        await file.dispose();
+        await expectLater(file.canWrite(), throwsAssertionError);
       });
     });
   });
