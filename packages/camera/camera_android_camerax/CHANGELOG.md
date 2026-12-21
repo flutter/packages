@@ -1,3 +1,9 @@
+## 0.7.7
+
+* Adds `isTorchLevelSupported`, `getTorchLevel`, and `setTorchLevel` for
+  adjusting the torch (flashlight) strength on devices running API level 35
+  or above.
+
 ## 0.7.6+4
 
 * Fixes camera preview rotating 90 degrees when recording video while streaming

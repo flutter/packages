@@ -4,6 +4,7 @@
 
 package io.flutter.plugins.camerax;
 
+import android.annotation.SuppressLint;
 import android.hardware.camera2.CaptureRequest;
 import androidx.annotation.NonNull;
 
@@ -27,5 +28,14 @@ class CaptureRequestProxyApi extends PigeonApiCaptureRequest {
   @Override
   public CaptureRequest.Key<?> controlVideoStabilizationMode() {
     return CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE;
+  }
+
+  // This method should only be called on devices running API level 35 or above;
+  // callers must guard the call accordingly.
+  @SuppressLint("NewApi")
+  @NonNull
+  @Override
+  public CaptureRequest.Key<?> flashStrengthLevel() {
+    return CaptureRequest.FLASH_STRENGTH_LEVEL;
   }
 }

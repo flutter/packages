@@ -7224,6 +7224,15 @@ abstract class PigeonApiCaptureRequest(
    */
   abstract fun controlVideoStabilizationMode(): android.hardware.camera2.CaptureRequest.Key<*>
 
+  /**
+   * The flash strength level to use for the torch or the single flash.
+   *
+   * Value is int.
+   *
+   * This key is only available on devices running API level 35 and above.
+   */
+  abstract fun flashStrengthLevel(): android.hardware.camera2.CaptureRequest.Key<*>
+
   companion object {
     @Suppress("LocalVariableName")
     fun setUpMessageHandlers(binaryMessenger: BinaryMessenger, api: PigeonApiCaptureRequest?) {
@@ -7266,6 +7275,30 @@ abstract class PigeonApiCaptureRequest(
                 try {
                   api.pigeonRegistrar.instanceManager.addDartCreatedInstance(
                       api.controlVideoStabilizationMode(), pigeon_identifierArg)
+                  listOf(null)
+                } catch (exception: Throwable) {
+                  CameraXLibraryPigeonUtils.wrapError(exception)
+                }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel =
+            BasicMessageChannel<Any?>(
+                binaryMessenger,
+                "dev.flutter.pigeon.camera_android_camerax.CaptureRequest.flashStrengthLevel",
+                codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val pigeon_identifierArg = args[0] as Long
+            val wrapped: List<Any?> =
+                try {
+                  api.pigeonRegistrar.instanceManager.addDartCreatedInstance(
+                      api.flashStrengthLevel(), pigeon_identifierArg)
                   listOf(null)
                 } catch (exception: Throwable) {
                   CameraXLibraryPigeonUtils.wrapError(exception)
@@ -7900,6 +7933,33 @@ abstract class PigeonApiCamera2CameraInfo(
       key: android.hardware.camera2.CameraCharacteristics.Key<*>
   ): Any?
 
+  /**
+   * Gets the `FLASH_TORCH_STRENGTH_MAX_LEVEL` camera characteristic.
+   *
+   * Returns null on devices running an API level below 35.
+   */
+  abstract fun getTorchStrengthMaxLevel(
+      pigeon_instance: androidx.camera.camera2.interop.Camera2CameraInfo
+  ): Long?
+
+  /**
+   * Gets the `FLASH_TORCH_STRENGTH_DEFAULT_LEVEL` camera characteristic.
+   *
+   * Returns null on devices running an API level below 35.
+   */
+  abstract fun getTorchStrengthDefaultLevel(
+      pigeon_instance: androidx.camera.camera2.interop.Camera2CameraInfo
+  ): Long?
+
+  /**
+   * Gets the `FLASH_SINGLE_STRENGTH_DEFAULT_LEVEL` camera characteristic.
+   *
+   * Returns null on devices running an API level below 35.
+   */
+  abstract fun getSingleStrengthDefaultLevel(
+      pigeon_instance: androidx.camera.camera2.interop.Camera2CameraInfo
+  ): Long?
+
   companion object {
     @Suppress("LocalVariableName")
     fun setUpMessageHandlers(binaryMessenger: BinaryMessenger, api: PigeonApiCamera2CameraInfo?) {
@@ -7965,6 +8025,72 @@ abstract class PigeonApiCamera2CameraInfo(
             val wrapped: List<Any?> =
                 try {
                   listOf(api.getCameraCharacteristic(pigeon_instanceArg, keyArg))
+                } catch (exception: Throwable) {
+                  CameraXLibraryPigeonUtils.wrapError(exception)
+                }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel =
+            BasicMessageChannel<Any?>(
+                binaryMessenger,
+                "dev.flutter.pigeon.camera_android_camerax.Camera2CameraInfo.getTorchStrengthMaxLevel",
+                codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val pigeon_instanceArg = args[0] as androidx.camera.camera2.interop.Camera2CameraInfo
+            val wrapped: List<Any?> =
+                try {
+                  listOf(api.getTorchStrengthMaxLevel(pigeon_instanceArg))
+                } catch (exception: Throwable) {
+                  CameraXLibraryPigeonUtils.wrapError(exception)
+                }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel =
+            BasicMessageChannel<Any?>(
+                binaryMessenger,
+                "dev.flutter.pigeon.camera_android_camerax.Camera2CameraInfo.getTorchStrengthDefaultLevel",
+                codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val pigeon_instanceArg = args[0] as androidx.camera.camera2.interop.Camera2CameraInfo
+            val wrapped: List<Any?> =
+                try {
+                  listOf(api.getTorchStrengthDefaultLevel(pigeon_instanceArg))
+                } catch (exception: Throwable) {
+                  CameraXLibraryPigeonUtils.wrapError(exception)
+                }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel =
+            BasicMessageChannel<Any?>(
+                binaryMessenger,
+                "dev.flutter.pigeon.camera_android_camerax.Camera2CameraInfo.getSingleStrengthDefaultLevel",
+                codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val pigeon_instanceArg = args[0] as androidx.camera.camera2.interop.Camera2CameraInfo
+            val wrapped: List<Any?> =
+                try {
+                  listOf(api.getSingleStrengthDefaultLevel(pigeon_instanceArg))
                 } catch (exception: Throwable) {
                   CameraXLibraryPigeonUtils.wrapError(exception)
                 }

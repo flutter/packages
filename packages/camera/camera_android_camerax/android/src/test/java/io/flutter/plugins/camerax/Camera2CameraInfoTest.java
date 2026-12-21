@@ -5,8 +5,10 @@
 package io.flutter.plugins.camerax;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import android.hardware.camera2.CameraCharacteristics;
@@ -103,5 +105,53 @@ public class Camera2CameraInfoTest {
     int testUnknownValue = -1;
     when(instance.getCameraCharacteristic(key)).thenReturn(testUnknownValue);
     assertEquals(testUnknownValue, api.getCameraCharacteristic(instance, key));
+  }
+
+  @Config(minSdk = 35)
+  @Test
+  public void getFlashStrengthLevels_returnCameraCharacteristics() {
+    final PigeonApiCamera2CameraInfo api =
+        new TestProxyApiRegistrar().getPigeonApiCamera2CameraInfo();
+    final Camera2CameraInfo instance = mock(Camera2CameraInfo.class);
+    when(instance.getCameraCharacteristic(CameraCharacteristics.FLASH_TORCH_STRENGTH_MAX_LEVEL))
+        .thenReturn(10);
+    when(instance.getCameraCharacteristic(CameraCharacteristics.FLASH_TORCH_STRENGTH_DEFAULT_LEVEL))
+        .thenReturn(5);
+    when(instance.getCameraCharacteristic(
+            CameraCharacteristics.FLASH_SINGLE_STRENGTH_DEFAULT_LEVEL))
+        .thenReturn(7);
+
+    assertEquals(Long.valueOf(10), api.getTorchStrengthMaxLevel(instance));
+    assertEquals(Long.valueOf(5), api.getTorchStrengthDefaultLevel(instance));
+    assertEquals(Long.valueOf(7), api.getSingleStrengthDefaultLevel(instance));
+  }
+
+  @Config(minSdk = 35)
+  @Test
+  public void getFlashStrengthLevels_returnNullWhenCharacteristicsAreMissing() {
+    final PigeonApiCamera2CameraInfo api =
+        new TestProxyApiRegistrar().getPigeonApiCamera2CameraInfo();
+    final Camera2CameraInfo instance = mock(Camera2CameraInfo.class);
+
+    assertNull(api.getTorchStrengthMaxLevel(instance));
+    assertNull(api.getTorchStrengthDefaultLevel(instance));
+    assertNull(api.getSingleStrengthDefaultLevel(instance));
+  }
+
+  @Test
+  public void getFlashStrengthLevels_returnNullBelowApi35_withoutReadingCharacteristics() {
+    final PigeonApiCamera2CameraInfo api =
+        new TestProxyApiRegistrar() {
+          @Override
+          boolean sdkIsAtLeast(int version) {
+            return false;
+          }
+        }.getPigeonApiCamera2CameraInfo();
+    final Camera2CameraInfo instance = mock(Camera2CameraInfo.class);
+
+    assertNull(api.getTorchStrengthMaxLevel(instance));
+    assertNull(api.getTorchStrengthDefaultLevel(instance));
+    assertNull(api.getSingleStrengthDefaultLevel(instance));
+    verifyNoInteractions(instance);
   }
 }

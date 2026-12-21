@@ -1135,6 +1135,14 @@ abstract class CaptureRequest {
   /// This key is available on all devices.
   @static
   late CaptureRequestKey controlVideoStabilizationMode;
+
+  /// The flash strength level to use for the torch or the single flash.
+  ///
+  /// Value is int.
+  ///
+  /// This key is only available on devices running API level 35 and above.
+  @static
+  late CaptureRequestKey flashStrengthLevel;
 }
 
 /// A Key is used to do capture request field lookups with CaptureRequest.get or
@@ -1260,6 +1268,21 @@ abstract class Camera2CameraInfo {
 
   /// Gets a camera characteristic value.
   Object? getCameraCharacteristic(CameraCharacteristicsKey key);
+
+  /// Gets the `FLASH_TORCH_STRENGTH_MAX_LEVEL` camera characteristic.
+  ///
+  /// Returns null on devices running an API level below 35.
+  int? getTorchStrengthMaxLevel();
+
+  /// Gets the `FLASH_TORCH_STRENGTH_DEFAULT_LEVEL` camera characteristic.
+  ///
+  /// Returns null on devices running an API level below 35.
+  int? getTorchStrengthDefaultLevel();
+
+  /// Gets the `FLASH_SINGLE_STRENGTH_DEFAULT_LEVEL` camera characteristic.
+  ///
+  /// Returns null on devices running an API level below 35.
+  int? getSingleStrengthDefaultLevel();
 }
 
 /// A factory to create a MeteringPoint.

@@ -5,6 +5,7 @@
 package io.flutter.plugins.camerax;
 
 import android.hardware.camera2.CaptureRequest;
+import android.os.Build;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.camera.camera2.interop.CaptureRequestOptions;
@@ -19,6 +20,12 @@ import java.util.Map;
 class CaptureRequestOptionsProxyApi extends PigeonApiCaptureRequestOptions {
   CaptureRequestOptionsProxyApi(@NonNull ProxyApiRegistrar pigeonRegistrar) {
     super(pigeonRegistrar);
+  }
+
+  @NonNull
+  @Override
+  public ProxyApiRegistrar getPigeonRegistrar() {
+    return (ProxyApiRegistrar) super.getPigeonRegistrar();
   }
 
   @ExperimentalCamera2Interop
@@ -47,6 +54,9 @@ class CaptureRequestOptionsProxyApi extends PigeonApiCaptureRequestOptions {
       var key = option.getKey();
       var value = option.getValue();
       if (CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE == key) {
+        value = ((Long) value).intValue();
+      } else if (getPigeonRegistrar().sdkIsAtLeast(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+          && CaptureRequest.FLASH_STRENGTH_LEVEL == key) {
         value = ((Long) value).intValue();
       }
 

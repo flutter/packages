@@ -262,6 +262,9 @@ class PigeonOverrides {
   /// Overrides [CaptureRequest.controlVideoStabilizationMode].
   static CaptureRequestKey? captureRequest_controlVideoStabilizationMode;
 
+  /// Overrides [CaptureRequest.flashStrengthLevel].
+  static CaptureRequestKey? captureRequest_flashStrengthLevel;
+
   /// Overrides [CameraCharacteristics.infoSupportedHardwareLevel].
   static CameraCharacteristicsKey? cameraCharacteristics_infoSupportedHardwareLevel;
 
@@ -317,6 +320,7 @@ class PigeonOverrides {
     focusMeteringActionBuilder_withMode = null;
     captureRequest_controlAELock = null;
     captureRequest_controlVideoStabilizationMode = null;
+    captureRequest_flashStrengthLevel = null;
     captureRequestOptions_new = null;
     camera2CameraControl_from = null;
     resolutionFilter_createWithOnePreferredSize = null;
@@ -7574,6 +7578,13 @@ class CaptureRequest extends PigeonInternalProxyApiBaseClass {
   static final CaptureRequestKey _controlVideoStabilizationMode =
       pigeonVar_controlVideoStabilizationMode();
 
+  /// The flash strength level to use for the torch or the single flash.
+  ///
+  /// Value is int.
+  ///
+  /// This key is only available on devices running API level 35 and above.
+  static final CaptureRequestKey _flashStrengthLevel = pigeonVar_flashStrengthLevel();
+
   /// Whether auto-exposure (AE) is currently locked to its latest calculated
   /// values.
   ///
@@ -7591,6 +7602,14 @@ class CaptureRequest extends PigeonInternalProxyApiBaseClass {
   static CaptureRequestKey get controlVideoStabilizationMode =>
       PigeonOverrides.captureRequest_controlVideoStabilizationMode ??
       _controlVideoStabilizationMode;
+
+  /// The flash strength level to use for the torch or the single flash.
+  ///
+  /// Value is int.
+  ///
+  /// This key is only available on devices running API level 35 and above.
+  static CaptureRequestKey get flashStrengthLevel =>
+      PigeonOverrides.captureRequest_flashStrengthLevel ?? _flashStrengthLevel;
 
   static void pigeon_setUpMessageHandlers({
     bool pigeon_clearHandlers = false,
@@ -7677,6 +7696,34 @@ class CaptureRequest extends PigeonInternalProxyApiBaseClass {
     () async {
       const pigeonVar_channelName =
           'dev.flutter.pigeon.camera_android_camerax.CaptureRequest.controlVideoStabilizationMode';
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
+        pigeonVar_channelName,
+        pigeonChannelCodec,
+        binaryMessenger: pigeonVar_binaryMessenger,
+      );
+      final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[
+        pigeonVar_instanceIdentifier,
+      ]);
+      final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+      _extractReplyValueOrThrow(pigeonVar_replyList, pigeonVar_channelName, isNullValid: true);
+    }();
+    return pigeonVar_instance;
+  }
+
+  static CaptureRequestKey pigeonVar_flashStrengthLevel() {
+    final CaptureRequestKey pigeonVar_instance = CaptureRequestKey.pigeon_detached();
+    final _PigeonInternalProxyApiBaseCodec pigeonChannelCodec = _PigeonInternalProxyApiBaseCodec(
+      PigeonInstanceManager.instance,
+    );
+    final BinaryMessenger pigeonVar_binaryMessenger =
+        ServicesBinding.instance.defaultBinaryMessenger;
+    final int pigeonVar_instanceIdentifier = PigeonInstanceManager.instance.addDartCreatedInstance(
+      pigeonVar_instance,
+    );
+    () async {
+      const pigeonVar_channelName =
+          'dev.flutter.pigeon.camera_android_camerax.CaptureRequest.flashStrengthLevel';
       final pigeonVar_channel = BasicMessageChannel<Object?>(
         pigeonVar_channelName,
         pigeonChannelCodec,
@@ -8566,6 +8613,78 @@ class Camera2CameraInfo extends PigeonInternalProxyApiBaseClass {
       isNullValid: true,
     );
     return pigeonVar_replyValue;
+  }
+
+  /// Gets the `FLASH_TORCH_STRENGTH_MAX_LEVEL` camera characteristic.
+  ///
+  /// Returns null on devices running an API level below 35.
+  Future<int?> getTorchStrengthMaxLevel() async {
+    final _PigeonInternalProxyApiBaseCodec pigeonChannelCodec = _pigeonVar_codecCamera2CameraInfo;
+    final BinaryMessenger? pigeonVar_binaryMessenger = pigeon_binaryMessenger;
+    const pigeonVar_channelName =
+        'dev.flutter.pigeon.camera_android_camerax.Camera2CameraInfo.getTorchStrengthMaxLevel';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[this]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+    return pigeonVar_replyValue as int?;
+  }
+
+  /// Gets the `FLASH_TORCH_STRENGTH_DEFAULT_LEVEL` camera characteristic.
+  ///
+  /// Returns null on devices running an API level below 35.
+  Future<int?> getTorchStrengthDefaultLevel() async {
+    final _PigeonInternalProxyApiBaseCodec pigeonChannelCodec = _pigeonVar_codecCamera2CameraInfo;
+    final BinaryMessenger? pigeonVar_binaryMessenger = pigeon_binaryMessenger;
+    const pigeonVar_channelName =
+        'dev.flutter.pigeon.camera_android_camerax.Camera2CameraInfo.getTorchStrengthDefaultLevel';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[this]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+    return pigeonVar_replyValue as int?;
+  }
+
+  /// Gets the `FLASH_SINGLE_STRENGTH_DEFAULT_LEVEL` camera characteristic.
+  ///
+  /// Returns null on devices running an API level below 35.
+  Future<int?> getSingleStrengthDefaultLevel() async {
+    final _PigeonInternalProxyApiBaseCodec pigeonChannelCodec = _pigeonVar_codecCamera2CameraInfo;
+    final BinaryMessenger? pigeonVar_binaryMessenger = pigeon_binaryMessenger;
+    const pigeonVar_channelName =
+        'dev.flutter.pigeon.camera_android_camerax.Camera2CameraInfo.getSingleStrengthDefaultLevel';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[this]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+    return pigeonVar_replyValue as int?;
   }
 
   @override
