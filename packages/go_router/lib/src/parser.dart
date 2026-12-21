@@ -64,6 +64,9 @@ class GoRouteInformationParser extends RouteInformationParser<RouteMatchList> {
   /// Stores the last successful match list to enable "stay" on the same route.
   RouteMatchList? _lastMatchList;
 
+  /// The state that [restoreRouteInformation] last encoded.
+  Object? _lastEncodedState;
+
   /// Instance of [_OnEnterHandler] to process top-level onEnter logic.
   final _OnEnterHandler _onEnterHandler;
 
@@ -83,20 +86,23 @@ class GoRouteInformationParser extends RouteInformationParser<RouteMatchList> {
     late final RouteInfoState infoState;
     late final Uri incomingUri;
     late final RouteInformation effectiveRoute;
+    RouteMatchList? refreshedConfiguration;
+    var isBlocked = false;
 
     if (raw == null) {
       // Framework/browser provided no state — synthesize a standard "go" nav.
       // This happens on initial app load and some framework calls.
       infoState = RouteInformationState.go();
       incomingUri = routeInformation.uri;
+    } else if (_isRefresh(routeInformation)) {
+      // Use the configuration on screen instead of its encoded state, because
+      // decoding cannot preserve push completers or the identity of an extra.
+      refreshedConfiguration = router.routerDelegate.currentConfiguration;
+      infoState = RouteInformationState.restore(base: refreshedConfiguration);
+      incomingUri = refreshedConfiguration.uri;
     } else if (raw is! RouteInformationState) {
       // Restoration/back-forward: decode the stored match list and treat as restore.
-      // Decoding cannot preserve imperative match completers or extra identity;
-      // carry over the live matches so re-parsing the current configuration is
-      // a no-op instead of exiting a route or losing its in-memory state.
-      final RouteMatchList decoded = _routeMatchListCodec
-          .decode(raw as Map<Object?, Object?>)
-          .reconcileImperativeMatches(router.routerDelegate.currentConfiguration);
+      final RouteMatchList decoded = _routeMatchListCodec.decode(raw as Map<Object?, Object?>);
       infoState = RouteInformationState.restore(base: decoded);
       incomingUri = decoded.uri;
     } else {
@@ -112,7 +118,7 @@ class GoRouteInformationParser extends RouteInformationParser<RouteMatchList> {
 
     // ALL navigation types now go through onEnter, and if allowed,
     // redirect() handles both top-level and route-level redirects.
-    return _onEnterHandler.handleTopOnEnter(
+    final Future<RouteMatchList> parsed = _onEnterHandler.handleTopOnEnter(
       context: context,
       routeInformation: effectiveRoute,
       infoState: infoState,
@@ -124,6 +130,7 @@ class GoRouteInformationParser extends RouteInformationParser<RouteMatchList> {
         return _navigate(effectiveRoute, context, infoState, startingMatches: initialMatches);
       },
       onCanNotEnter: () {
+        isBlocked = true;
         // If blocked, stay on the current route by restoring the last known good configuration.
         if (router.routerDelegate.currentConfiguration.isNotEmpty) {
           return SynchronousFuture<RouteMatchList>(router.routerDelegate.currentConfiguration);
@@ -148,6 +155,40 @@ class GoRouteInformationParser extends RouteInformationParser<RouteMatchList> {
         return SynchronousFuture<RouteMatchList>(resolved);
       },
     );
+    if (refreshedConfiguration == null) {
+      return parsed;
+    }
+
+    // A route can close while onEnter or a redirect of the refresh is in
+    // progress. If the refresh does not change the location, use the
+    // configuration that is on screen now.
+    return parsed.then<RouteMatchList>((RouteMatchList matchList) {
+      final RouteMatchList current = router.routerDelegate.currentConfiguration;
+      if (isBlocked) {
+        return current;
+      }
+      return identical(matchList, refreshedConfiguration)
+          ? configuration.reparse(current)
+          : matchList;
+    });
+  }
+
+  /// Whether `routeInformation` asks to parse the configuration on screen again.
+  ///
+  /// This is the case for a refresh through the route information provider, and
+  /// for the [Router] when a dependency of its context changes. The [Router]
+  /// then parses the last result of [restoreRouteInformation] again, possibly
+  /// before it reports that result to the provider.
+  ///
+  /// An equal state is not enough, because the browser can report a history
+  /// entry with the same state.
+  bool _isRefresh(RouteInformation routeInformation) {
+    if (router.routerDelegate.currentConfiguration.isEmpty) {
+      return false;
+    }
+    final GoRouteInformationProvider provider = router.routeInformationProvider;
+    return (provider.valueIsReported && identical(routeInformation, provider.value)) ||
+        identical(routeInformation.state, _lastEncodedState);
   }
 
   /// Finds matching routes, processes redirects, and updates the route match
@@ -251,10 +292,9 @@ class GoRouteInformationParser extends RouteInformationParser<RouteMatchList> {
         location = safeRoute.matches.uri.toString();
       }
     }
-    return RouteInformation(
-      uri: Uri.parse(location ?? configuration.uri.toString()),
-      state: _routeMatchListCodec.encode(configuration),
-    );
+    final Map<Object?, Object?> state = _routeMatchListCodec.encode(configuration);
+    _lastEncodedState = state;
+    return RouteInformation(uri: Uri.parse(location ?? configuration.uri.toString()), state: state);
   }
 
   /// Updates the route match list based on the navigation type (push, replace, etc.).

@@ -342,12 +342,17 @@ class RouteConfiguration {
 
     matchList.visitRouteMatches((RouteMatchBase match) {
       if (match is ImperativeRouteMatch) {
+        final RouteMatchList matches = findMatch(match.matches.uri, extra: match.matches.extra);
         result = result.push(
-          ImperativeRouteMatch(
-            pageKey: match.pageKey,
-            matches: findMatch(match.matches.uri, extra: match.matches.extra),
-            completer: match.completer,
-          ),
+          // Each error match has its own placeholder route, so a new match would
+          // replace a page that still shows the same error.
+          matches.isError && matches.error!.message == match.matches.error?.message
+              ? match
+              : ImperativeRouteMatch(
+                  pageKey: match.pageKey,
+                  matches: matches,
+                  completer: match.completer,
+                ),
         );
       }
       return true;
