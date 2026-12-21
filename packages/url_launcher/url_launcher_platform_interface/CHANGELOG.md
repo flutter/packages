@@ -1,5 +1,8 @@
-## NEXT
+## 2.4.0
 
+* Adds `ExternalAppConfiguration` parameter to `LaunchOptions`, to configure
+  external application launches.
+* Adds `launchInNewTask` parameter to `ExternalAppConfiguration`.
 * Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
 
 ## 2.3.2
