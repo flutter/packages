@@ -19,18 +19,50 @@ enum CameraLensDirection {
 /// Represents various built-in camera lens types available on a device.
 ///
 /// Each lens type offers different focal lengths and capabilities for capturing images.
-enum CameraLensType {
+@immutable
+final class CameraLensType {
+  const CameraLensType._(this.name);
+
+  /// Creates a [CameraLensType] from an arbitrary string value.
+  ///
+  /// Used by platform implementations and application code to instantiate
+  /// custom or platform-specific camera lens types.
+  const CameraLensType.fromString(this.name);
+
+  /// The underlying string identifier of this camera lens type.
+  final String name;
+
   /// A built-in wide-angle camera device type.
-  wide,
+  static const CameraLensType wide = CameraLensType._('wide');
 
   /// A built-in camera device type with a longer focal length than a wide-angle camera.
-  telephoto,
+  static const CameraLensType telephoto = CameraLensType._('telephoto');
 
   /// A built-in camera device type with a shorter focal length than a wide-angle camera.
-  ultraWide,
+  static const CameraLensType ultraWide = CameraLensType._('ultraWide');
 
   /// Unknown camera device type.
-  unknown,
+  static const CameraLensType unknown = CameraLensType._('unknown');
+
+  /// Predefined constants known at compile time to this package.
+  ///
+  /// Does not include custom or third-party platform constants.
+  static const List<CameraLensType> knownValues = <CameraLensType>[
+    wide,
+    telephoto,
+    ultraWide,
+    unknown,
+  ];
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || other is CameraLensType && other.name == name;
+
+  @override
+  int get hashCode => name.hashCode;
+
+  @override
+  String toString() => 'CameraLensType.$name';
 }
 
 /// Properties of a camera device.

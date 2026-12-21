@@ -1,3 +1,20 @@
+## 3.0.0
+
+* **BREAKING CHANGE**: The following types:
+    * `ImageFormatGroup`
+    * `CameraLensType`
+    * `ImageFileFormat`
+    * `VideoStabilizationMode`
+
+  are now extensible `final class` constants instead of `enum`s.
+
+  To migrate:
+  * Replace `.values` with `.knownValues`.
+  * Add a wildcard fallback (`_ =>` / `default:`) to any `switch`
+    statements or expressions over these types.
+  * Replace `ImageFormatGroupName.name()` with the `name` field on
+    `ImageFormatGroup`.
+
 ## 2.15.1
 
 * Fixes `VideoRecordedEvent` equality and `hashCode` to compare the recorded file's path,
