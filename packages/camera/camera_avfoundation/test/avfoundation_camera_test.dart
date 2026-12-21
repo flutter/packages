@@ -460,6 +460,32 @@ void main() {
       verify(mockApi.setFlashMode(PlatformFlashMode.off));
     });
 
+    test('Should get whether the torch level is supported', () async {
+      when(mockApi.isTorchLevelSupported()).thenAnswer((_) async => true);
+
+      expect(await camera.isTorchLevelSupported(cameraId), isTrue);
+      verify(mockApi.isTorchLevelSupported());
+    });
+
+    test('Should get the torch level', () async {
+      when(mockApi.getTorchLevel()).thenAnswer((_) async => 0.5);
+
+      expect(await camera.getTorchLevel(cameraId), 0.5);
+      verify(mockApi.getTorchLevel());
+    });
+
+    test('Should set the torch level', () async {
+      await camera.setTorchLevel(cameraId, 0.5);
+
+      verify(mockApi.setTorchLevel(0.5));
+    });
+
+    test('Should throw CameraException when setting the torch level fails', () async {
+      when(mockApi.setTorchLevel(any)).thenThrow(PlatformException(code: 'setTorchLevelFailed'));
+
+      expect(() async => camera.setTorchLevel(cameraId, 0.5), throwsA(isA<CameraException>()));
+    });
+
     test('Should set the exposure mode to auto', () async {
       await camera.setExposureMode(cameraId, ExposureMode.auto);
 

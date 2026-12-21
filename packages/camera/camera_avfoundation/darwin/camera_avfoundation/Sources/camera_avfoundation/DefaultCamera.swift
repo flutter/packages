@@ -24,6 +24,8 @@ final class DefaultCamera: NSObject, Camera {
   var maximumExposureOffset: CGFloat { CGFloat(captureDevice.maxExposureTargetBias) }
   var minimumAvailableZoomFactor: CGFloat { captureDevice.minAvailableVideoZoomFactor }
   var maximumAvailableZoomFactor: CGFloat { captureDevice.maxAvailableVideoZoomFactor }
+  var isTorchLevelSupported: Bool { captureDevice.hasTorch }
+  var currentTorchLevel: CGFloat { CGFloat(torchLevel) }
 
   /// The queue on which `latestPixelBuffer` property is accessed.
   /// To avoid unnecessary contention, do not access `latestPixelBuffer` on the `captureSessionQueue`.
@@ -132,6 +134,10 @@ final class DefaultCamera: NSObject, Camera {
   private var exposureMode = PlatformExposureMode.auto
   private var focusMode = PlatformFocusMode.auto
   private var flashMode: PlatformFlashMode
+
+  /// The torch strength used whenever torch mode is turned on, as a fraction of
+  /// the maximum strength.
+  private var torchLevel: Float = 1.0
 
   private static func pigeonErrorFromNSError(_ error: NSError) -> PigeonError {
     return PigeonError(
@@ -713,9 +719,7 @@ final class DefaultCamera: NSObject, Camera {
     }
 
     if flashMode == .torch {
-      try? captureDevice.lockForConfiguration()
-      captureDevice.torchMode = .on
-      captureDevice.unlockForConfiguration()
+      applyTorchMode()
     }
 
     mediaSettingsAVWrapper.addInput(videoWriterInput, to: videoWriter)
@@ -1199,9 +1203,7 @@ final class DefaultCamera: NSObject, Camera {
         return
       }
       if captureDevice.torchMode != .on {
-        try? captureDevice.lockForConfiguration()
-        captureDevice.torchMode = .on
-        captureDevice.unlockForConfiguration()
+        applyTorchMode()
       }
     case .off, .auto, .always:
       guard captureDevice.hasFlash else {
@@ -1234,6 +1236,89 @@ final class DefaultCamera: NSObject, Camera {
     }
 
     flashMode = mode
+    completion(.success(()))
+  }
+
+  /// Turns torch mode on at the configured `torchLevel`.
+  ///
+  /// Falls back to the default torch strength when the level is unavailable,
+  /// for example when the device is too hot.
+  private func applyTorchMode() {
+    // Changing the torch without holding the configuration lock raises an
+    // exception.
+    guard (try? captureDevice.lockForConfiguration()) != nil else {
+      return
+    }
+    defer {
+      captureDevice.unlockForConfiguration()
+    }
+    if torchLevel < 1.0, (try? captureDevice.setTorchModeOn(level: torchLevel)) != nil {
+      return
+    }
+    captureDevice.torchMode = .on
+  }
+
+  func setTorchLevel(
+    _ level: CGFloat,
+    withCompletion completion: @escaping (Result<Void, any Error>) -> Void
+  ) {
+    guard captureDevice.hasTorch else {
+      completion(
+        .failure(
+          PigeonError(
+            code: "setTorchLevelFailed",
+            message: "Device does not support torch mode",
+            details: nil))
+      )
+      return
+    }
+    // AVCaptureDevice raises an exception for levels outside of (0, 1].
+    guard level > 0, level <= 1 else {
+      completion(
+        .failure(
+          PigeonError(
+            code: "setTorchLevelFailed",
+            message: "Torch level must be greater than 0.0 and at most 1.0",
+            details: nil))
+      )
+      return
+    }
+
+    torchLevel = Float(level)
+
+    // The new level only takes effect while torch mode is active; otherwise it
+    // is used the next time torch mode is turned on.
+    guard flashMode == .torch, captureDevice.torchMode == .on else {
+      completion(.success(()))
+      return
+    }
+
+    guard captureDevice.isTorchAvailable else {
+      completion(
+        .failure(
+          PigeonError(
+            code: "setTorchLevelFailed",
+            message: "Torch mode is currently not available",
+            details: nil)))
+      return
+    }
+
+    do {
+      try captureDevice.lockForConfiguration()
+    } catch let error as NSError {
+      completion(.failure(DefaultCamera.pigeonErrorFromNSError(error)))
+      return
+    }
+    defer {
+      captureDevice.unlockForConfiguration()
+    }
+
+    do {
+      try captureDevice.setTorchModeOn(level: torchLevel)
+    } catch let error as NSError {
+      completion(.failure(DefaultCamera.pigeonErrorFromNSError(error)))
+      return
+    }
     completion(.success(()))
   }
 

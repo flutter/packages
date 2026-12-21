@@ -851,6 +851,14 @@ protocol CameraApi {
   func resumeVideoRecording(completion: @escaping (Result<Void, Error>) -> Void)
   /// Switches the camera to the given flash mode.
   func setFlashMode(mode: PlatformFlashMode, completion: @escaping (Result<Void, Error>) -> Void)
+  /// Returns whether the torch strength of the camera can be adjusted.
+  func isTorchLevelSupported(completion: @escaping (Result<Bool, Error>) -> Void)
+  /// Returns the torch strength, as a fraction of the maximum strength.
+  func getTorchLevel(completion: @escaping (Result<Double, Error>) -> Void)
+  /// Sets the torch strength, as a fraction of the maximum strength.
+  ///
+  /// The level is used while the flash mode is torch.
+  func setTorchLevel(level: Double, completion: @escaping (Result<Void, Error>) -> Void)
   /// Switches the camera to the given exposure mode.
   func setExposureMode(
     mode: PlatformExposureMode, completion: @escaping (Result<Void, Error>) -> Void)
@@ -1225,6 +1233,65 @@ class CameraApiSetup {
       }
     } else {
       setFlashModeChannel.setMessageHandler(nil)
+    }
+    /// Returns whether the torch strength of the camera can be adjusted.
+    let isTorchLevelSupportedChannel = FlutterBasicMessageChannel(
+      name:
+        "dev.flutter.pigeon.camera_avfoundation.CameraApi.isTorchLevelSupported\(channelSuffix)",
+      binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      isTorchLevelSupportedChannel.setMessageHandler { _, reply in
+        api.isTorchLevelSupported { result in
+          switch result {
+          case .success(let res):
+            reply(wrapResult(res))
+          case .failure(let error):
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      isTorchLevelSupportedChannel.setMessageHandler(nil)
+    }
+    /// Returns the torch strength, as a fraction of the maximum strength.
+    let getTorchLevelChannel = FlutterBasicMessageChannel(
+      name: "dev.flutter.pigeon.camera_avfoundation.CameraApi.getTorchLevel\(channelSuffix)",
+      binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      getTorchLevelChannel.setMessageHandler { _, reply in
+        api.getTorchLevel { result in
+          switch result {
+          case .success(let res):
+            reply(wrapResult(res))
+          case .failure(let error):
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      getTorchLevelChannel.setMessageHandler(nil)
+    }
+    /// Sets the torch strength, as a fraction of the maximum strength.
+    ///
+    /// The level is used while the flash mode is torch.
+    let setTorchLevelChannel = FlutterBasicMessageChannel(
+      name: "dev.flutter.pigeon.camera_avfoundation.CameraApi.setTorchLevel\(channelSuffix)",
+      binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      setTorchLevelChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let levelArg = args[0] as! Double
+        api.setTorchLevel(level: levelArg) { result in
+          switch result {
+          case .success:
+            reply(wrapResult(nil))
+          case .failure(let error):
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      setTorchLevelChannel.setMessageHandler(nil)
     }
     /// Switches the camera to the given exposure mode.
     let setExposureModeChannel = FlutterBasicMessageChannel(

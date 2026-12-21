@@ -256,6 +256,23 @@ abstract class CameraApi {
   @ObjCSelector('setFlashMode:')
   void setFlashMode(PlatformFlashMode mode);
 
+  /// Returns whether the torch strength of the camera can be adjusted.
+  @async
+  @ObjCSelector('isTorchLevelSupported')
+  bool isTorchLevelSupported();
+
+  /// Returns the torch strength, as a fraction of the maximum strength.
+  @async
+  @ObjCSelector('getTorchLevel')
+  double getTorchLevel();
+
+  /// Sets the torch strength, as a fraction of the maximum strength.
+  ///
+  /// The level is used while the flash mode is torch.
+  @async
+  @ObjCSelector('setTorchLevel:')
+  void setTorchLevel(double level);
+
   /// Switches the camera to the given exposure mode.
   @async
   @ObjCSelector('setExposureMode:')
