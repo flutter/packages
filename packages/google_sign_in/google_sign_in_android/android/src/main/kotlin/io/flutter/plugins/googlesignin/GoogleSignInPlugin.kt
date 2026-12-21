@@ -42,6 +42,7 @@ import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.PluginRegistry.ActivityResultListener
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** Google sign-in plugin for Flutter. */
 class GoogleSignInPlugin : FlutterPlugin, ActivityAware {
@@ -200,7 +201,13 @@ class GoogleSignInPlugin : FlutterPlugin, ActivityAware {
             null,
             Executors.newSingleThreadExecutor(),
             object : CredentialManagerCallback<GetCredentialResponse, GetCredentialException> {
+              // Ignore duplicate deliveries since Pigeon only allows one reply per request.
+              private val completed = AtomicBoolean(false)
+
               override fun onResult(result: GetCredentialResponse) {
+                if (completed.getAndSet(true)) {
+                  return
+                }
                 val credential = result.credential
                 if (credential is CustomCredential &&
                     (credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL)) {
@@ -228,6 +235,9 @@ class GoogleSignInPlugin : FlutterPlugin, ActivityAware {
               }
 
               override fun onError(e: GetCredentialException) {
+                if (completed.getAndSet(true)) {
+                  return
+                }
                 val type =
                     when (e) {
                       is GetCredentialCancellationException -> GetCredentialFailureType.CANCELED

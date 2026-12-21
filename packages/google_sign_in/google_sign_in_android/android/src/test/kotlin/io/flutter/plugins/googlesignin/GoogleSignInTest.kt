@@ -48,6 +48,7 @@ import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.doNothing
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
@@ -426,6 +427,48 @@ class GoogleSignInTest {
     // that it's not a CustomCredential of type TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.
     callbackCaptor.firstValue.onResult(GetCredentialResponse(PasswordCredential("wrong", "type")))
     assertTrue(callbackCalled)
+  }
+
+  @Test
+  fun getCredential_repliesOnlyOncePerRequest() {
+    val params =
+        GetCredentialRequestParams(
+            false,
+            GetCredentialRequestGoogleIdOptionParams(
+                filterToAuthorized = false, autoSelectEnabled = false),
+            serverClientId = "serverClientId")
+    plugin.activity = mockActivity
+    whenever(mockGoogleCredential.uniqueId).thenReturn("someAccountId")
+    whenever(mockGoogleCredential.idToken).thenReturn("idToken")
+    val response = GetCredentialResponse(mockGenericCredential)
+
+    val callbacks =
+        argumentCaptor<CredentialManagerCallback<GetCredentialResponse, GetCredentialException>>()
+    doNothing()
+        .whenever(mockCredentialManager)
+        .getCredentialAsync(
+            eq(mockActivity), any<GetCredentialRequest>(), anyOrNull(), any(), callbacks.capture())
+
+    val firstReplies = mutableListOf<GetCredentialResult>()
+    plugin.getCredential(params) { firstReplies.add(it.getOrThrow()) }
+    callbacks.firstValue.onError(GetCredentialCancellationException())
+
+    val secondReplies = mutableListOf<GetCredentialResult>()
+    plugin.getCredential(params) { secondReplies.add(it.getOrThrow()) }
+    // Late deliveries for the first request must not affect the next one.
+    callbacks.firstValue.onError(GetCredentialInterruptedException())
+    callbacks.firstValue.onResult(response)
+    assertTrue(secondReplies.isEmpty())
+
+    callbacks.secondValue.onResult(response)
+    callbacks.secondValue.onResult(response)
+    callbacks.secondValue.onError(GetCredentialCancellationException())
+
+    assertEquals(1, firstReplies.size)
+    assertEquals(
+        GetCredentialFailureType.CANCELED, (firstReplies.first() as GetCredentialFailure).type)
+    assertEquals(1, secondReplies.size)
+    assertTrue(secondReplies.first() is GetCredentialSuccess)
   }
 
   @Test
