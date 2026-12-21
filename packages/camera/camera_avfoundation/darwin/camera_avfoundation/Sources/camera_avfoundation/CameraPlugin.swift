@@ -32,10 +32,18 @@ public final class CameraPlugin: NSObject, FlutterPlugin {
   private var zeroShutterLagRequested: Bool?
 
   public static func register(with registrar: FlutterPluginRegistrar) {
+    #if os(iOS)
+      let textures = registrar.textures()
+      let messenger = registrar.messenger()
+    #elseif os(macOS)
+      let textures = registrar.textures
+      let messenger = registrar.messenger
+    #endif
+
     let instance = CameraPlugin(
-      registry: registrar.textures(),
-      messenger: registrar.messenger(),
-      globalAPI: CameraGlobalEventApi(binaryMessenger: registrar.messenger()),
+      registry: textures,
+      messenger: messenger,
+      globalAPI: CameraGlobalEventApi(binaryMessenger: messenger),
       deviceDiscoverer: DefaultCameraDeviceDiscoverer(),
       permissionManager: CameraPermissionManager(
         permissionService: DefaultPermissionService()),
@@ -48,7 +56,7 @@ public final class CameraPlugin: NSObject, FlutterPlugin {
       captureSessionQueue: DispatchQueue(label: "io.flutter.camera.captureSessionQueue")
     )
 
-    CameraApiSetup.setUp(binaryMessenger: registrar.messenger(), api: instance)
+    CameraApiSetup.setUp(binaryMessenger: messenger, api: instance)
   }
 
   init(
@@ -143,11 +151,26 @@ extension CameraPlugin: CameraApi {
     captureSessionQueue.async { [weak self] in
       guard let strongSelf = self else { return }
 
-      let discoveryDevices: [AVCaptureDevice.DeviceType] = [
-        .builtInWideAngleCamera,
-        .builtInTelephotoCamera,
-        .builtInUltraWideCamera,
-      ]
+      let discoveryDevices: [AVCaptureDevice.DeviceType]
+      #if os(iOS)
+        discoveryDevices = [
+          .builtInWideAngleCamera,
+          .builtInTelephotoCamera,
+          .builtInUltraWideCamera,
+        ]
+      #elseif os(macOS)
+        if #available(macOS 14.0, *) {
+          discoveryDevices = [
+            .builtInWideAngleCamera,
+            .external,
+          ]
+        } else {
+          discoveryDevices = [
+            .builtInWideAngleCamera,
+            .externalUnknown,
+          ]
+        }
+      #endif
 
       let devices = strongSelf.deviceDiscoverer.discoverySession(
         withDeviceTypes: discoveryDevices,
@@ -188,12 +211,14 @@ extension CameraPlugin: CameraApi {
     switch device.deviceType {
     case .builtInWideAngleCamera:
       return .wide
-    case .builtInTelephotoCamera:
-      return .telephoto
-    case .builtInUltraWideCamera:
-      return .ultraWide
-    case .builtInDualWideCamera:
-      return .wide
+    #if os(iOS)
+      case .builtInTelephotoCamera:
+        return .telephoto
+      case .builtInUltraWideCamera:
+        return .ultraWide
+      case .builtInDualWideCamera:
+        return .wide
+    #endif
     default:
       return .unknown
     }
