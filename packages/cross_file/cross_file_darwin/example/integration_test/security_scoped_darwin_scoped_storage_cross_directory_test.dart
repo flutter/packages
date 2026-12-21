@@ -17,7 +17,23 @@ void main() {
     final testDirectory = Directory('my/dir/');
 
     final directory = PlatformScopedStorageXDirectory(
-      PlatformScopedStorageXDirectoryCreationParams(uri: testDirectory.uri.toString()),
+      SecurityScopedDarwinScopedStorageXDirectoryCreationParams(
+        uri: testDirectory.uri.toString(),
+        autoRevokeAccessToResource: false,
+      ),
+    );
+
+    expect(directory.toFilePath(), testDirectory.path);
+  });
+
+  testWidgets('toFilePath with absolute path', (_) async {
+    final testDirectory = Directory('/my/dir/');
+
+    final directory = PlatformScopedStorageXDirectory(
+      SecurityScopedDarwinScopedStorageXDirectoryCreationParams(
+        uri: testDirectory.uri.toString(),
+        autoRevokeAccessToResource: false,
+      ),
     );
 
     expect(directory.toFilePath(), testDirectory.path);
@@ -25,7 +41,10 @@ void main() {
 
   testWidgets('toFilePath with a path with spaces', (_) async {
     final directory = PlatformScopedStorageXDirectory(
-      const PlatformScopedStorageXDirectoryCreationParams(uri: 'my/dir name/'),
+      SecurityScopedDarwinScopedStorageXDirectoryCreationParams(
+        uri: 'my/dir name/',
+        autoRevokeAccessToResource: false,
+      ),
     );
 
     expect(directory.toFilePath(), 'my/dir name/');
@@ -33,7 +52,10 @@ void main() {
 
   testWidgets('toFilePath with a path with uri encoded spaces', (_) async {
     final directory = PlatformScopedStorageXDirectory(
-      const PlatformScopedStorageXDirectoryCreationParams(uri: 'file:///my/dir%20name/'),
+      SecurityScopedDarwinScopedStorageXDirectoryCreationParams(
+        uri: 'file:///my/dir%20name/',
+        autoRevokeAccessToResource: false,
+      ),
     );
 
     expect(directory.toFilePath(), '/my/dir name/');
@@ -43,7 +65,10 @@ void main() {
     final testDirectory = Directory('/my/dir/');
 
     final directory = PlatformScopedStorageXDirectory(
-      PlatformScopedStorageXDirectoryCreationParams(uri: testDirectory.uri.toString()),
+      SecurityScopedDarwinScopedStorageXDirectoryCreationParams(
+        uri: testDirectory.uri.toString(),
+        autoRevokeAccessToResource: false,
+      ),
     );
 
     expect(testDirectory.uri.toString(), startsWith('file:'));

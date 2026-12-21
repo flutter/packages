@@ -14,6 +14,19 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('toFilePath', (_) async {
+    final testFile = File('my/file.txt');
+
+    final file = PlatformScopedStorageXFile(
+      SecurityScopedDarwinScopedStorageXFileCreationParams(
+        uri: testFile.uri.toString(),
+        autoRevokeAccessToResource: false,
+      ),
+    );
+
+    expect(file.toFilePath(), testFile.path);
+  });
+
+  testWidgets('toFilePath with absolute path', (_) async {
     final testFile = File('/my/file.txt');
 
     final file = PlatformScopedStorageXFile(
@@ -37,7 +50,7 @@ void main() {
     expect(file.toFilePath(), 'dir/my file.txt');
   });
 
-  testWidgets('toFilePath with a path uri encoded spaces', (_) async {
+  testWidgets('toFilePath with a path with uri encoded spaces', (_) async {
     final file = PlatformScopedStorageXFile(
       SecurityScopedDarwinScopedStorageXFileCreationParams(
         uri: 'file:///dir/my%20file.txt',
