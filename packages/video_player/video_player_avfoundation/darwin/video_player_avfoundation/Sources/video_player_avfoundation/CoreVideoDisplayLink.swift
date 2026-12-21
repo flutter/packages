@@ -13,10 +13,13 @@
   class CoreVideoDisplayLink: DisplayLink {
     // The underlying display link implementation.
     private let displayLink: CVDisplayLink?
-    // A dispatch source to move display link callbacks to the main thread.
-    private let displayLinkSource: DispatchSourceUserDataAdd
+    // A dispatch source to move display link callbacks to the main thread. Its data is the host time
+    // at which the frame being prepared will be shown.
+    private let displayLinkSource: DispatchSourceUserDataReplace
     // The view provider, to get screen information.
     private let viewProvider: ViewProvider
+    // The output host time of the latest display link callback, or 0 before the first one.
+    private var outputHostTime: UInt64 = 0
 
     /// Initializes a display link that calls the given callback when fired.
     ///
@@ -24,15 +27,9 @@
     /// callback will fire.
     init(viewProvider: ViewProvider, callback: @escaping () -> Void) {
       self.viewProvider = viewProvider
-      // Create and start the main-thread dispatch queue to drive frameUpdater.
-      let source = DispatchSource.makeUserDataAddSource(queue: .main)
-      source.setEventHandler {
-        autoreleasepool {
-          callback()
-        }
-      }
+      // Create the main-thread dispatch queue to drive frameUpdater.
+      let source = DispatchSource.makeUserDataReplaceSource(queue: .main)
       displayLinkSource = source
-      displayLinkSource.resume()
       let sourcePointer = UnsafeMutableRawPointer(Unmanaged.passUnretained(source).toOpaque())
       // `let` variables can't be used as out parameters, so pass through a local.
       var outDisplayLink: CVDisplayLink?
@@ -41,17 +38,27 @@
       {
         CVDisplayLinkSetOutputCallback(
           link,
-          { (_, _, _, _, _, displayLinkContext) -> CVReturn in
+          { (_, _, outputTime, _, _, displayLinkContext) -> CVReturn in
             guard let context = displayLinkContext else { return kCVReturnSuccess }
-            let source = Unmanaged<DispatchSourceUserDataAdd>.fromOpaque(context)
+            let source = Unmanaged<DispatchSourceUserDataReplace>.fromOpaque(context)
               .takeUnretainedValue()
-            // Trigger the main-thread dispatch queue, to drive the callback there.
-            source.add(data: 1)
+            // Trigger the main-thread dispatch queue, to drive the callback there. The host time is
+            // never 0, which would not trigger it.
+            source.replace(data: UInt(outputTime.pointee.hostTime))
             return kCVReturnSuccess
           },
           sourcePointer)
       }
       displayLink = outDisplayLink
+      source.setEventHandler { [weak self] in
+        autoreleasepool {
+          if let self {
+            self.outputHostTime = UInt64(self.displayLinkSource.data)
+          }
+          callback()
+        }
+      }
+      source.resume()
     }
 
     deinit {
@@ -103,8 +110,11 @@
     }
 
     var targetTimestamp: CFTimeInterval {
-      // CVDisplayLink only reports the output time to its callback, so this is an estimate.
-      return CACurrentMediaTime() + duration
+      guard outputHostTime != 0 else {
+        return CACurrentMediaTime() + duration
+      }
+      // Host time is in the time base of CACurrentMediaTime().
+      return CFTimeInterval(outputHostTime) / CVGetHostClockFrequency()
     }
   }
 #endif

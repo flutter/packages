@@ -2,6 +2,8 @@
 
 * Requests a new frame from the engine only when the video has a new frame, instead of on every
   screen refresh, which greatly reduces CPU and GPU use on high refresh rate displays.
+* On macOS versions earlier than 14, takes video frames for the display time reported by the display
+  link instead of an estimate.
 
 ## 2.12.6
 
