@@ -3,8 +3,13 @@
 // found in the LICENSE file.
 
 import AVFoundation
-import CoreMotion
-import Flutter
+
+#if os(iOS)
+  import CoreMotion
+  import Flutter
+#elseif os(macOS)
+  import FlutterMacOS
+#endif
 
 final class DefaultCamera: NSObject, Camera {
   var dartAPI: CameraEventApi?
@@ -58,7 +63,9 @@ final class DefaultCamera: NSObject, Camera {
   #if os(iOS)
     private let deviceOrientationProvider: DeviceOrientationProvider
   #endif
-  private let motionManager = CMMotionManager()
+  #if os(iOS)
+    private let motionManager = CMMotionManager()
+  #endif
 
   private(set) var captureDevice: CaptureDevice
   // Setter exposed for tests.
@@ -211,7 +218,9 @@ final class DefaultCamera: NSObject, Camera {
 
     videoCaptureSession.addOutput(capturePhotoOutput.avOutput)
 
-    motionManager.startAccelerometerUpdates()
+    #if os(iOS)
+      motionManager.startAccelerometerUpdates()
+    #endif
 
     if configuration.mediaSettings.framesPerSecond != nil {
       // The frame rate can be changed only on a locked for configuration device.
@@ -405,20 +414,22 @@ final class DefaultCamera: NSObject, Camera {
       // Setup the audio output.
       let audioOutput = AVCaptureAudioDataOutput()
 
-      let block = {
-        // Set up options implicit to AVAudioSessionCategoryPlayback to avoid conflicts with other
-        // plugins like video_player.
-        DefaultCamera.upgradeAudioSessionCategory(
-          requestedCategory: .playAndRecord,
-          options: [.defaultToSpeaker, .allowBluetoothA2DP, .allowAirPlay]
-        )
-      }
+      #if os(iOS)
+        let block = {
+          // Set up options implicit to AVAudioSessionCategoryPlayback to avoid conflicts with other
+          // plugins like video_player.
+          DefaultCamera.upgradeAudioSessionCategory(
+            requestedCategory: .playAndRecord,
+            options: [.defaultToSpeaker, .allowBluetoothA2DP, .allowAirPlay]
+          )
+        }
 
-      if !Thread.isMainThread {
-        DispatchQueue.main.sync(execute: block)
-      } else {
-        block()
-      }
+        if !Thread.isMainThread {
+          DispatchQueue.main.sync(execute: block)
+        } else {
+          block()
+        }
+      #endif
 
       if audioCaptureSession.canAddInput(audioInput) {
         audioCaptureSession.addInput(audioInput)
@@ -437,46 +448,48 @@ final class DefaultCamera: NSObject, Camera {
     }
   }
 
-  // This function, although slightly modified, is also in video_player_avfoundation (in ObjC).
-  // Both need to do the same thing and run on the same thread (for example main thread).
-  // Configure application wide audio session manually to prevent overwriting flag
-  // MixWithOthers by capture session.
-  // Only change category if it is considered an upgrade which means it can only enable
-  // ability to play in silent mode or ability to record audio but never disables it,
-  // that could affect other plugins which depend on this global state. Only change
-  // category or options if there is change to prevent unnecessary lags and silence.
-  private static func upgradeAudioSessionCategory(
-    requestedCategory: AVAudioSession.Category,
-    options: AVAudioSession.CategoryOptions
-  ) {
-    let playCategories: Set<AVAudioSession.Category> = [.playback, .playAndRecord]
-    let recordCategories: Set<AVAudioSession.Category> = [.record, .playAndRecord]
-    let requiredCategories: Set<AVAudioSession.Category> = [
-      requestedCategory, AVAudioSession.sharedInstance().category,
-    ]
+  #if os(iOS)
+    // This function, although slightly modified, is also in video_player_avfoundation (in ObjC).
+    // Both need to do the same thing and run on the same thread (for example main thread).
+    // Configure application wide audio session manually to prevent overwriting flag
+    // MixWithOthers by capture session.
+    // Only change category if it is considered an upgrade which means it can only enable
+    // ability to play in silent mode or ability to record audio but never disables it,
+    // that could affect other plugins which depend on this global state. Only change
+    // category or options if there is change to prevent unnecessary lags and silence.
+    private static func upgradeAudioSessionCategory(
+      requestedCategory: AVAudioSession.Category,
+      options: AVAudioSession.CategoryOptions
+    ) {
+      let playCategories: Set<AVAudioSession.Category> = [.playback, .playAndRecord]
+      let recordCategories: Set<AVAudioSession.Category> = [.record, .playAndRecord]
+      let requiredCategories: Set<AVAudioSession.Category> = [
+        requestedCategory, AVAudioSession.sharedInstance().category,
+      ]
 
-    let requiresPlay = !requiredCategories.isDisjoint(with: playCategories)
-    let requiresRecord = !requiredCategories.isDisjoint(with: recordCategories)
+      let requiresPlay = !requiredCategories.isDisjoint(with: playCategories)
+      let requiresRecord = !requiredCategories.isDisjoint(with: recordCategories)
 
-    var finalCategory = requestedCategory
-    if requiresPlay && requiresRecord {
-      finalCategory = .playAndRecord
-    } else if requiresPlay {
-      finalCategory = .playback
-    } else if requiresRecord {
-      finalCategory = .record
+      var finalCategory = requestedCategory
+      if requiresPlay && requiresRecord {
+        finalCategory = .playAndRecord
+      } else if requiresPlay {
+        finalCategory = .playback
+      } else if requiresRecord {
+        finalCategory = .record
+      }
+
+      let finalOptions = AVAudioSession.sharedInstance().categoryOptions.union(options)
+
+      if finalCategory == AVAudioSession.sharedInstance().category
+        && finalOptions == AVAudioSession.sharedInstance().categoryOptions
+      {
+        return
+      }
+
+      try? AVAudioSession.sharedInstance().setCategory(finalCategory, options: finalOptions)
     }
-
-    let finalOptions = AVAudioSession.sharedInstance().categoryOptions.union(options)
-
-    if finalCategory == AVAudioSession.sharedInstance().category
-      && finalOptions == AVAudioSession.sharedInstance().categoryOptions
-    {
-      return
-    }
-
-    try? AVAudioSession.sharedInstance().setCategory(finalCategory, options: finalOptions)
-  }
+  #endif
 
   func reportInitializationState() {
     // Get all the state on the current thread, not the main thread.
@@ -1677,6 +1690,8 @@ final class DefaultCamera: NSObject, Camera {
   }
 
   deinit {
-    motionManager.stopAccelerometerUpdates()
+    #if os(iOS)
+      motionManager.stopAccelerometerUpdates()
+    #endif
   }
 }
