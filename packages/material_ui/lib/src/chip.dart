@@ -235,6 +235,19 @@ abstract interface class ChipAttributes {
   /// the chip is enabled, and [IconThemeData] with a [ColorScheme.onSurface]
   /// color and a size of 18.0 is used when the chip is disabled. Otherwise,
   /// it defaults to null.
+  ///
+  /// If [IconThemeData.color] is a [WidgetStateColor],
+  /// [WidgetStateProperty.resolve] is used for the following [WidgetState]s:
+  ///
+  ///  * [WidgetState.disabled].
+  ///  * [WidgetState.selected].
+  ///  * [WidgetState.hovered].
+  ///  * [WidgetState.focused].
+  ///  * [WidgetState.pressed].
+  ///
+  /// This applies to the [avatar] and, unless a
+  /// [DeletableChipAttributes.deleteIconColor] or
+  /// [ChipThemeData.deleteIconColor] is specified, to the delete icon.
   IconThemeData? get iconTheme;
 
   /// Optional size constraints for the avatar.
@@ -476,36 +489,9 @@ abstract interface class SelectableChipAttributes {
   ///
   /// <callout-box>
   ///
-  // TODO(framework): Add unit tests to this code snippet.
-  // https://github.com/flutter/flutter/issues/188530
-  ///
   /// A [StatefulWidget] that illustrates use of onSelected in an [InputChip].
   ///
-  /// ```dart
-  /// class Wood extends StatefulWidget {
-  ///   const Wood({super.key});
-  ///
-  ///   @override
-  ///   State<StatefulWidget> createState() => WoodState();
-  /// }
-  ///
-  /// class WoodState extends State<Wood> {
-  ///   bool _useChisel = false;
-  ///
-  ///   @override
-  ///   Widget build(BuildContext context) {
-  ///     return InputChip(
-  ///       label: const Text('Use Chisel'),
-  ///       selected: _useChisel,
-  ///       onSelected: (bool newValue) {
-  ///         setState(() {
-  ///           _useChisel = newValue;
-  ///         });
-  ///       },
-  ///     );
-  ///   }
-  /// }
-  /// ```
+  /// {@example /example/lib/chip/selectable_chip_attributes.on_selected.snippet.0.dart#body indent=strip}
   ///
   /// </callout-box>
   ValueChanged<bool>? get onSelected;
@@ -611,26 +597,7 @@ abstract interface class TappableChipAttributes {
   ///
   /// <callout-box>
   ///
-  // TODO(framework): Add unit tests to this code snippet.
-  // https://github.com/flutter/flutter/issues/188530
-  ///
-  /// ```dart
-  /// class Blacksmith extends StatelessWidget {
-  ///   const Blacksmith({super.key});
-  ///
-  ///   void startHammering() {
-  ///     print('bang bang bang');
-  ///   }
-  ///
-  ///   @override
-  ///   Widget build(BuildContext context) {
-  ///     return InputChip(
-  ///       label: const Text('Apply Hammer'),
-  ///       onPressed: startHammering,
-  ///     );
-  ///   }
-  /// }
-  /// ```
+  /// {@example /example/lib/chip/tappable_chip_attributes.on_pressed.snippet.0.dart#body indent=strip}
   ///
   /// </callout-box>
   VoidCallback? get onPressed;
@@ -694,18 +661,7 @@ class ChipAnimationStyle {
 ///
 /// <callout-box>
 ///
-// TODO(framework): Add unit tests to this code snippet.
-// https://github.com/flutter/flutter/issues/188530
-///
-/// ```dart
-/// Chip(
-///   avatar: CircleAvatar(
-///     backgroundColor: Colors.grey.shade800,
-///     child: const Text('AB'),
-///   ),
-///   label: const Text('Aaron Burr'),
-/// )
-/// ```
+/// {@example /example/lib/chip/chip.snippet.0.dart#body indent=strip}
 ///
 /// </callout-box>
 ///
@@ -1416,8 +1372,17 @@ class _RawChipState extends State<RawChip> with TickerProviderStateMixin<RawChip
       statesController.value,
     );
     final TextStyle resolvedLabelStyle = effectiveLabelStyle.copyWith(color: resolvedLabelColor);
-    final Widget? avatar = iconTheme != null && hasAvatar
-        ? IconTheme.merge(data: chipDefaults.iconTheme!.merge(iconTheme), child: widget.avatar!)
+    final IconThemeData? mergedAvatarIconTheme = hasAvatar
+        ? chipDefaults.iconTheme?.merge(iconTheme) ?? iconTheme
+        : null;
+    final IconThemeData? effectiveAvatarIconTheme = mergedAvatarIconTheme?.copyWith(
+      color: WidgetStateProperty.resolveAs<Color?>(
+        mergedAvatarIconTheme.color,
+        statesController.value,
+      ),
+    );
+    final Widget? avatar = effectiveAvatarIconTheme != null
+        ? IconTheme.merge(data: effectiveAvatarIconTheme, child: widget.avatar!)
         : widget.avatar;
 
     /// The chip at text scale 1 starts with 8px on each side and as text scaling
@@ -2035,13 +2000,14 @@ class _RenderChip extends RenderBox with SlottedContainerRenderObjectMixin<_Chip
 
     Offset centerLayout(Size boxSize, double x) {
       assert(sizes.content >= boxSize.height);
-      switch (textDirection) {
-        case TextDirection.rtl:
-          x -= boxSize.width;
-        case TextDirection.ltr:
-          break;
-      }
-      return Offset(x, (sizes.content - boxSize.height + sizes.densityAdjustment.dy) / 2.0);
+      final double effectiveX = switch (textDirection) {
+        TextDirection.rtl => x - boxSize.width,
+        TextDirection.ltr => x,
+      };
+      return Offset(
+        effectiveX,
+        (sizes.content - boxSize.height + sizes.densityAdjustment.dy) / 2.0,
+      );
     }
 
     // These are the offsets to the upper left corners of the boxes (including

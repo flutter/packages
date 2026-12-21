@@ -6,11 +6,11 @@ set -e
 
 # For pre-submit, check for missing or breaking changes that don't have a
 # corresponding override label.
-# For post-submit, ignore platform interface breaking version changes and
-# missing version/CHANGELOG detection since PR-level overrides aren't available
-# in post-submit.
+# For post-submit, ignore breaking version changes and missing
+# version/CHANGELOG detection since PR-level overrides aren't available in
+# post-submit.
 if [[ $LUCI_PR == "" ]]; then
-  .ci/scripts/tool_runner.sh validate --ignore-platform-interface-breaks
+  .ci/scripts/tool_runner.sh validate --ignore-breaking-changes
 else
   .ci/scripts/tool_runner.sh validate --check-for-missing-changes --pr-labels="$PR_OVERRIDE_LABELS"
 fi
