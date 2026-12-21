@@ -543,6 +543,72 @@ private let hlsAudioTestURI =
     #expect(textureRegistry.textureFrameAvailableCount == 2)
   }
 
+  @Test func playerOnlyRequestsAFrameWhenThereIsANewOne() async throws {
+    let textureRegistry = TestTextureRegistry()
+    let stubDisplayLinkFactory = StubDisplayLinkFactory()
+    let mockVideoOutput = TestPixelBufferSource()
+    let videoPlayerPlugin = try createInitializedPlugin(
+      avFactory: StubAVFactory(pixelBufferSource: mockVideoOutput),
+      displayLinkFactory: stubDisplayLinkFactory,
+      textureRegistry: textureRegistry)
+
+    let identifiers = try await videoPlayerPlugin.createTexturePlayer(
+      options: CreationOptions(uri: mp4TestURI, httpHeaders: [:]))
+    let player =
+      videoPlayerPlugin.playersByIdentifier[identifiers.playerId] as! TextureBasedVideoPlayer
+    player.play()
+
+    // Display link ticks without a new buffer should not make the engine draw.
+    stubDisplayLinkFactory.fireDisplayLink?()
+    stubDisplayLinkFactory.fireDisplayLink?()
+    #expect(textureRegistry.textureFrameAvailableCount == 0)
+
+    addFrame(to: mockVideoOutput)
+    stubDisplayLinkFactory.fireDisplayLink?()
+    #expect(textureRegistry.textureFrameAvailableCount == 1)
+
+    // Copying the frame should not request another one.
+    _ = player.copyPixelBuffer()
+    await drainMainQueue()
+    stubDisplayLinkFactory.fireDisplayLink?()
+    #expect(textureRegistry.textureFrameAvailableCount == 1)
+  }
+
+  @Test func frameDueWhileAnotherIsInFlightIsRequestedAfterTheCopy() async throws {
+    let textureRegistry = TestTextureRegistry()
+    let stubDisplayLinkFactory = StubDisplayLinkFactory()
+    let mockVideoOutput = TestPixelBufferSource()
+    let videoPlayerPlugin = try createInitializedPlugin(
+      avFactory: StubAVFactory(pixelBufferSource: mockVideoOutput),
+      displayLinkFactory: stubDisplayLinkFactory,
+      textureRegistry: textureRegistry)
+
+    let identifiers = try await videoPlayerPlugin.createTexturePlayer(
+      options: CreationOptions(uri: mp4TestURI, httpHeaders: [:]))
+    let player =
+      videoPlayerPlugin.playersByIdentifier[identifiers.playerId] as! TextureBasedVideoPlayer
+    player.play()
+
+    let firstFrame = addFrame(to: mockVideoOutput)
+    stubDisplayLinkFactory.fireDisplayLink?()
+    #expect(textureRegistry.textureFrameAvailableCount == 1)
+
+    // The engine merges a request made before it copies the first frame into the same draw, so
+    // the second frame must neither replace the first one nor be requested yet.
+    let secondFrame = addFrame(to: mockVideoOutput)
+    stubDisplayLinkFactory.fireDisplayLink?()
+    #expect(textureRegistry.textureFrameAvailableCount == 1)
+
+    let firstCopy = try #require(player.copyPixelBuffer()).takeRetainedValue()
+    #expect(firstCopy === firstFrame)
+
+    // Once the first frame has been copied, the second one is requested.
+    await drainMainQueue()
+    #expect(textureRegistry.textureFrameAvailableCount == 2)
+    let secondCopy = try #require(player.copyPixelBuffer()).takeRetainedValue()
+    #expect(secondCopy === secondFrame)
+  }
+
   @Test func videoOutputIsAddedWhenAVPlayerIsInitialized() async throws {
     let realObjectFactory = DefaultAVFactory()
     let videoPlayerPlugin = try createInitializedPlugin(avFactory: realObjectFactory)
@@ -987,6 +1053,22 @@ private let hlsAudioTestURI =
       assetProvider: assetProvider)
     try plugin.initialize()
     return plugin
+  }
+
+  /// Makes a new buffer available from the given source, and returns it.
+  @discardableResult
+  private func addFrame(to source: TestPixelBufferSource) -> CVPixelBuffer? {
+    var bufferRef: CVPixelBuffer?
+    CVPixelBufferCreate(nil, 1, 1, kCVPixelFormatType_32BGRA, nil, &bufferRef)
+    source.pixelBuffer = bufferRef
+    return bufferRef
+  }
+
+  /// Waits until blocks already dispatched to the main queue have run.
+  private func drainMainQueue() async {
+    await withCheckedContinuation { continuation in
+      DispatchQueue.main.async { continuation.resume() }
+    }
   }
 
   private func playerItem(with url: URL, factory: WrappedAVObjectFactory) -> WrappedAVPlayerItem {

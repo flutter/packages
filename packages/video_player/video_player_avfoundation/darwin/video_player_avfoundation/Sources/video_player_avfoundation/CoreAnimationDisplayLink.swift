@@ -25,6 +25,10 @@ class CoreAnimationDisplayLink: DisplayLink {
     let selector = #selector(CoreAnimationDisplayLinkTarget.onDisplayLink(sender:))
     #if os(iOS)
       displayLink = CADisplayLink(target: target, selector: selector)
+      // Ask for the screen's full rate. Once the engine only draws when the video has a new frame,
+      // frames could otherwise be shown on a 60 Hz grid, up to 17 ms early or late.
+      displayLink?.preferredFrameRateRange = CAFrameRateRange(
+        minimum: 60, maximum: 120, preferred: 120)
     #else
       // Use the view if one is wired up, otherwise fall back to the main screen.
       // TODO(stuartmorgan): Consider an API to inform plugins about attached view changes.
@@ -53,6 +57,10 @@ class CoreAnimationDisplayLink: DisplayLink {
 
   var duration: CFTimeInterval {
     return displayLink?.duration ?? .zero
+  }
+
+  var targetTimestamp: CFTimeInterval {
+    return displayLink?.targetTimestamp ?? (CACurrentMediaTime() + duration)
   }
 }
 

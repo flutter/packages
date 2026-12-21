@@ -1,3 +1,8 @@
+## 2.12.7
+
+* Requests a new frame from the engine only when the video has a new frame, instead of on every
+  screen refresh, which greatly reduces CPU and GPU use on high refresh rate displays.
+
 ## 2.12.6
 
 * Fixes a deprecation warning when building with a macOS 14 or later deployment target.

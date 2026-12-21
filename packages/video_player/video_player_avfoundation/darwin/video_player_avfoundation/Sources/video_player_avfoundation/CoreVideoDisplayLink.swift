@@ -101,5 +101,10 @@
       return timeScale == 0
         ? .zero : CFTimeInterval(timestamp.videoRefreshPeriod) / CFTimeInterval(timeScale)
     }
+
+    var targetTimestamp: CFTimeInterval {
+      // CVDisplayLink only reports the output time to its callback, so this is an estimate.
+      return CACurrentMediaTime() + duration
+    }
   }
 #endif

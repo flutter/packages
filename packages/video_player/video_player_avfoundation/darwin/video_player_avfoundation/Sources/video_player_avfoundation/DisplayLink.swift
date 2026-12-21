@@ -17,4 +17,8 @@ protocol DisplayLink: AnyObject {
   /// The time interval between screen refresh updates.
   var duration: CFTimeInterval { get }
 
+  /// The time at which the frame being prepared will be displayed, in the time base of
+  /// CACurrentMediaTime().
+  var targetTimestamp: CFTimeInterval { get }
+
 }

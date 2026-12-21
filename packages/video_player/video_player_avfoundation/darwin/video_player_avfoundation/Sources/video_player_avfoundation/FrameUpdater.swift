@@ -25,6 +25,10 @@ class FrameUpdater {
   private var frameDurationInternal: CFTimeInterval = .zero
   /// Controls access to frameDurationInternal
   private let frameDurationLock = NSLock()
+  /// Takes the video frame for the next screen refresh if a new one is due, and returns whether it
+  /// did. When set, the registry is only told about a frame when this returns true, since each
+  /// notification makes the engine draw a whole frame.
+  var takeNewFrame: (() -> Bool)?
 
   init(registry: FlutterTextureRegistry) {
     self.registry = registry
@@ -51,6 +55,15 @@ class FrameUpdater {
     // the only place where it is changed.
     if duration != frameDurationInternal {
       frameDuration = duration
+    }
+    notifyIfNewFrame()
+  }
+
+  /// Notifies the texture registry that a frame is available, unless takeNewFrame reports that
+  /// there is no new one.
+  func notifyIfNewFrame() {
+    if let takeNewFrame, !takeNewFrame() {
+      return
     }
     registry?.textureFrameAvailable(textureIdentifier)
   }

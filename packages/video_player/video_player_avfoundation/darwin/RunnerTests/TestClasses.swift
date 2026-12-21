@@ -245,6 +245,9 @@ final class StubDisplayLink: DisplayLink {
   var duration: CFTimeInterval {
     return 1.0 / 60.0
   }
+  var targetTimestamp: CFTimeInterval {
+    return CACurrentMediaTime() + duration
+  }
 }
 
 final class StubDisplayLinkFactory: DisplayLinkFactory {

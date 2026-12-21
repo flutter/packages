@@ -26,16 +26,16 @@ class TextureBasedVideoPlayer: VideoPlayer, FlutterTexture {
   // copyPixelBuffer again if nothing new is available, since the engine has undefined behavior when
   // returning NULL.
   private var latestPixelBuffer: CVPixelBuffer?
-  // The time that represents when the next frame displays.
-  private var targetTime: CFTimeInterval = 0
-  // Whether to enqueue textureFrameAvailable from copyPixelBuffer.
-  private var selfRefresh = true
-  // The time that represents the start of average frame duration measurement.
-  private var startTime: CFTimeInterval = 0
-  // The number of frames since the start of average frame duration measurement.
-  private var framesCount: Int = 0
-  // The latest frame duration since there was significant change.
-  private var latestDuration: CFTimeInterval = 0
+  // Whether the engine has been told about latestPixelBuffer and has not copied it yet. The engine
+  // merges a textureFrameAvailable call made before that copy into the frame it has pending, so
+  // taking another buffer at that point would drop latestPixelBuffer without it being shown.
+  private var frameInFlight = false
+  // Whether a new frame came due while frameInFlight was set. It is taken as soon as the frame in
+  // flight has been copied.
+  private var frameDueAfterCopy = false
+  // Guards latestPixelBuffer, frameInFlight and frameDueAfterCopy, which are written on the main
+  // thread and read in copyPixelBuffer on the raster thread.
+  private let frameLock = NSLock()
   // Whether a new frame needs to be provided to the engine regardless of the current play/pause state
   // (e.g., after a seek while paused). If true, the display link should continue to run until the next
   // frame is successfully provided.
@@ -62,6 +62,7 @@ class TextureBasedVideoPlayer: VideoPlayer, FlutterTexture {
     self.displayLink = displayLink
     self.frameUpdater.displayLink = displayLink
     super.init(playerItem: playerItem, avFactory: avFactory, viewProvider: viewProvider)
+    frameUpdater.takeNewFrame = { [weak self] in self?.takeNewFrame() ?? false }
 
     // This is to fix 2 bugs: 1. blank video for encrypted video streams on iOS 16
     // (https://github.com/flutter/flutter/issues/111457) and 2. swapped width and height for some
@@ -126,39 +127,38 @@ class TextureBasedVideoPlayer: VideoPlayer, FlutterTexture {
     displayLink = nil
   }
 
-  // MARK: FlutterTexture
-
-  func copyPixelBuffer() -> Unmanaged<CVPixelBuffer>? {
-    // If the difference between target time and current time is longer than this fraction of frame
-    // duration then reset target time.
-    let resetThreshold = 0.5
-
-    // Ensure video sampling at regular intervals. This function is not called at exact time intervals
-    // so CACurrentMediaTime returns irregular timestamps which causes missed video frames. The range
-    // outside of which targetTime is reset should be narrow enough to make possible lag as small as
-    // possible and at the same time wide enough to avoid too frequent resets which would lead to
-    // irregular sampling.
-    // TODO: Ideally there would be a targetTimestamp of display link used by the flutter engine.
+  /// Takes the video frame for the next screen refresh, if there is a new one and the engine has
+  /// copied the previous one. Returns whether a frame was taken.
+  ///
+  /// The engine is only asked to draw when this returns true, so a 30 fps video makes the engine
+  /// draw 30 frames a second rather than one per screen refresh.
+  private func takeNewFrame() -> Bool {
+    // The display link's target time is when the frame being prepared will be shown.
+    // TODO: Ideally the engine would provide the time at which the texture will be displayed.
     // https://github.com/flutter/flutter/issues/159087
-    let currentTime = CACurrentMediaTime()
-    let duration = frameUpdater.frameDuration
-    if abs(targetTime - currentTime) > duration * resetThreshold {
-      targetTime = currentTime
+    let hostTime =
+      displayLink?.targetTimestamp ?? (CACurrentMediaTime() + frameUpdater.frameDuration)
+    let itemTime = pixelBufferSource.itemTime(forHostTime: hostTime)
+    guard pixelBufferSource.hasNewPixelBuffer(forItemTime: itemTime) else {
+      return false
     }
-    targetTime += duration
-
-    var buffer: CVPixelBuffer?
-    let outputItemTime = pixelBufferSource.itemTime(forHostTime: targetTime)
-    if pixelBufferSource.hasNewPixelBuffer(forItemTime: outputItemTime) {
-      buffer = pixelBufferSource.copyPixelBuffer(
-        forItemTime: outputItemTime,
-        itemTimeForDisplay: nil)
-      if let buffer {
-        latestPixelBuffer = buffer
+    let previousFrameInFlight = frameLock.withLock {
+      if frameInFlight {
+        frameDueAfterCopy = true
       }
+      return frameInFlight
+    }
+    guard !previousFrameInFlight,
+      let buffer = pixelBufferSource.copyPixelBuffer(forItemTime: itemTime, itemTimeForDisplay: nil)
+    else {
+      return false
+    }
+    frameLock.withLock {
+      latestPixelBuffer = buffer
+      frameInFlight = true
     }
 
-    if waitingForFrame && buffer != nil {
+    if waitingForFrame {
       waitingForFrame = false
       // If the display link was only running temporarily to pick up a new frame while the video was
       // paused, stop it again.
@@ -166,53 +166,30 @@ class TextureBasedVideoPlayer: VideoPlayer, FlutterTexture {
         displayLink?.running = false
       }
     }
+    return true
+  }
 
-    // Calling textureFrameAvailable only from within displayLinkFired would require a non-trivial
-    // solution to minimize missed video frames due to race between displayLinkFired, copyPixelBuffer
-    // and place where is _textureFrameAvailable reset to false in the flutter engine.
-    // TODO: Ideally FlutterTexture would support mode of operation where the copyPixelBuffer is
-    // called always or some other alternative, instead of on demand by calling textureFrameAvailable.
-    // https://github.com/flutter/flutter/issues/159162
-    if displayLink?.running ?? false && selfRefresh {
-      // The number of frames over which to measure average frame duration.
-      let windowSize = 10
-      // If measured average frame duration is shorter than this fraction of frame duration obtained
-      // from display link then rely solely on refreshes from display link.
-      let durationThreshold = 0.5
-      // If duration changes by this fraction or more then reset average frame duration measurement.
-      let resetFraction = 0.01
+  // MARK: FlutterTexture
 
-      if abs(duration - latestDuration) >= latestDuration * resetFraction {
-        startTime = currentTime
-        framesCount = 0
-        latestDuration = duration
-      }
-      if framesCount == windowSize {
-        let averageDuration = (currentTime - startTime) / Double(windowSize)
-        if averageDuration < duration * durationThreshold {
-          NSLog(
-            "Warning: measured average duration between frames is unexpectedly short (%f/%f), "
-              + "please report this to https://github.com/flutter/flutter/issues.",
-            averageDuration, duration)
-          selfRefresh = false
-        }
-        startTime = currentTime
-        framesCount = 0
-      }
-      framesCount += 1
-
+  func copyPixelBuffer() -> Unmanaged<CVPixelBuffer>? {
+    let (buffer, frameDue) = frameLock.withLock {
+      let frameDue = frameDueAfterCopy
+      frameInFlight = false
+      frameDueAfterCopy = false
+      return (latestPixelBuffer, frameDue)
+    }
+    if frameDue {
+      // A frame that came due while the previous one was in flight can be announced now that the
+      // engine has copied the previous one.
       DispatchQueue.main.async { [weak self] in
-        guard let self = self else { return }
-        frameUpdater.registry?.textureFrameAvailable(
-          frameUpdater.textureIdentifier)
+        self?.frameUpdater.notifyIfNewFrame()
       }
     }
-
-    if let buffer = latestPixelBuffer {
-      // Add a retain for the engine, since the engine expects an owning reference.
-      return Unmanaged.passRetained(buffer)
+    guard let buffer else {
+      return nil
     }
-    return nil
+    // Add a retain for the engine, since the engine expects an owning reference.
+    return Unmanaged.passRetained(buffer)
   }
 
   /// Called when the texture is unregistered.
