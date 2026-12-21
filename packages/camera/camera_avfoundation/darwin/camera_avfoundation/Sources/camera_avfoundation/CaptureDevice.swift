@@ -30,6 +30,7 @@ protocol CaptureDevice: NSObjectProtocol {
   var hasTorch: Bool { get }
   var isTorchAvailable: Bool { get }
   var torchMode: AVCaptureDevice.TorchMode { get set }
+  func setTorchModeOn(level torchLevel: Float) throws
   func isFlashModeSupported(_ mode: AVCaptureDevice.FlashMode) -> Bool
 
   // Focus

@@ -1,5 +1,7 @@
-## NEXT
+## 0.11.2
 
+* Adds `isTorchLevelSupported`, `getTorchLevel`, and `setTorchLevel` for
+  adjusting the torch (flashlight) strength.
 * Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
 
 ## 0.11.1

@@ -429,6 +429,24 @@ extension CameraPlugin: CameraApi {
     }
   }
 
+  func isTorchLevelSupported(completion: @escaping (Result<Bool, any Error>) -> Void) {
+    captureSessionQueue.async { [weak self] in
+      completion(.success(self?.camera?.isTorchLevelSupported ?? false))
+    }
+  }
+
+  func getTorchLevel(completion: @escaping (Result<Double, any Error>) -> Void) {
+    captureSessionQueue.async { [weak self] in
+      completion(.success(Double(self?.camera?.currentTorchLevel ?? 1.0)))
+    }
+  }
+
+  func setTorchLevel(level: Double, completion: @escaping (Result<Void, any Error>) -> Void) {
+    captureSessionQueue.async { [weak self] in
+      self?.camera?.setTorchLevel(CGFloat(level), withCompletion: completion)
+    }
+  }
+
   func setExposureMode(
     mode: PlatformExposureMode, completion: @escaping (Result<Void, any Error>) -> Void
   ) {

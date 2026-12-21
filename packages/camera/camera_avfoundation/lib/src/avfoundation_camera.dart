@@ -403,6 +403,25 @@ class AVFoundationCamera extends CameraPlatform {
   }
 
   @override
+  Future<bool> isTorchLevelSupported(int cameraId) async {
+    return _hostApi.isTorchLevelSupported();
+  }
+
+  @override
+  Future<double> getTorchLevel(int cameraId) async {
+    return _hostApi.getTorchLevel();
+  }
+
+  @override
+  Future<void> setTorchLevel(int cameraId, double level) async {
+    try {
+      await _hostApi.setTorchLevel(level);
+    } on PlatformException catch (e) {
+      throw CameraException(e.code, e.message);
+    }
+  }
+
+  @override
   Future<void> pausePreview(int cameraId) async {
     await _hostApi.pausePreview();
   }
