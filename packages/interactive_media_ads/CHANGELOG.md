@@ -1,3 +1,7 @@
+## 0.3.0+19
+
+* Bumps com.google.ads.interactivemedia.v3:interactivemedia from 3.39.0 to 3.40.0.
+
 ## 0.3.0+18
 
 * Fixes unit test compilation when the Android build uses AGP's built-in Kotlin support.
