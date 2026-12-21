@@ -365,4 +365,34 @@ abstract class CameraPlatform extends PlatformInterface {
   Future<void> setZeroShutterLagEnabled(int cameraId, bool enabled) {
     throw UnimplementedError('setZeroShutterLagEnabled() is not implemented.');
   }
+
+  /// Returns whether the torch strength of the selected camera can be
+  /// adjusted with [setTorchLevel].
+  ///
+  /// The default implementation returns `false`.
+  Future<bool> isTorchLevelSupported(int cameraId) async => false;
+
+  /// Gets the torch strength level of the selected camera.
+  ///
+  /// The level is a fraction of the maximum torch strength the camera
+  /// supports, greater than `0.0` and at most `1.0`.
+  ///
+  /// [isTorchLevelSupported] must be called first; only call this method on a
+  /// camera that reports support for adjusting the torch strength.
+  Future<double> getTorchLevel(int cameraId) {
+    throw UnimplementedError('getTorchLevel() is not implemented.');
+  }
+
+  /// Sets the torch strength level of the selected camera.
+  ///
+  /// The [level] is a fraction of the maximum torch strength the camera
+  /// supports, and must be greater than `0.0` and at most `1.0`. The level is
+  /// used whenever [FlashMode.torch] is the active flash mode, including when
+  /// it is set later.
+  ///
+  /// [isTorchLevelSupported] must be called first; only call this method on a
+  /// camera that reports support for adjusting the torch strength.
+  Future<void> setTorchLevel(int cameraId, double level) {
+    throw UnimplementedError('setTorchLevel() is not implemented.');
+  }
 }

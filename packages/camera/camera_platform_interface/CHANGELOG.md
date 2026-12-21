@@ -1,3 +1,8 @@
+## 2.16.0
+
+* Adds `isTorchLevelSupported`, `getTorchLevel`, and `setTorchLevel` for
+  adjusting the torch (flashlight) strength on platforms that support it.
+
 ## 2.15.1
 
 * Fixes `VideoRecordedEvent` equality and `hashCode` to compare the recorded file's path,
