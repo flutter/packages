@@ -1,0 +1,4 @@
+changelog: |
+  - Fixes fine lines showing through `ProgressiveBlur`, and reduces its GPU cost, by staggering the taps of the blur shader.
+  - Updates minimum supported SDK version to Flutter 3.50/Dart 3.14.
+version: patch

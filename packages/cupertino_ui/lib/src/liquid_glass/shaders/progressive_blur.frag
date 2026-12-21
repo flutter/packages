@@ -2,14 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-// Originally: Separable Gaussian blur with 97 taps and per-tap exp() calls.
-// Modifications (2026):
-//   - Reduced taps from 97 to 49 (kHalf = 24), halving texture fetch bandwidth.
-//   - Replaced transcendental exp() with incremental IIR Gaussian multiply recurrence.
-//   - Taps at most 2 device px apart (never further apart than before), with
-//     as many taps as 3σ needs (up to kMaxTaps per side), so large blurs no
-//     longer show a grid.
-//
 // One axis of a SEPARABLE gaussian, used twice (horizontal then vertical) via
 // ImageFilter.compose to build a full, clean 2-D gaussian in O(σ) work per pass
 // instead of the O(σ²) a single-pass disk needs (a disk either streaks with too
@@ -32,18 +24,31 @@ uniform sampler2D uTexture;  //      input (backdrop for pass 1, pass-1 out for 
 
 out vec4 fragColor;
 
-// Taps cover ±3σ on each side. The input is sampled nearest-neighbor, so a
-// stride of several pixels skips texels, and fine detail such as text and
-// 1 px rules shows through as faint repeated copies near the strong edge
-// (https://github.com/flutter/flutter/issues/197664). The stride starts from
-// 3σ / 24 (24 taps per side) and is capped at kMaxStride device px, with as
-// many taps as 3σ then needs, up to kMaxTaps. Small sigmas near the sharp
-// edge keep their stride below kMaxStride, so text that comes back into focus
-// there isn't sampled any coarser. Only sigmas above
-// kMaxTaps * kMaxStride / 3 device px (85 px, for example maxSigma 28 on a 3x
-// screen) widen the stride past kMaxStride again.
-const int kMaxTaps = 128;
-const float kMaxStride = 2.0;
+// Most taps to either side of the fragment. They cover three sigma.
+const float kTaps = 32.0;
+
+// Up to this reach every pixel gets a tap of its own. Past it a tap sits between
+// two pixels, where linear filtering reads both, so none is skipped.
+const float kSingleReachPx = 16.0;
+
+// Past a reach of two pixels per tap, the taps are too far apart to read every
+// pixel. On a straight line they would skip whole rows and columns of the input.
+// Both passes would skip the same ones for every tap, and text, rules and
+// borders run along just those rows and columns, so they would show through as a
+// faint grid (https://github.com/flutter/flutter/issues/197664).
+//
+// Instead, every tap is moved across the blur axis, each by a different part of
+// the distance between two taps. What one pass skips along its axis, the other
+// then reads across its own, and no row or column is left out.
+//
+// The taps go through those parts in steps of the golden ratio's fraction, which
+// stays furthest from repeating itself.
+const float kStagger = 0.381966;
+
+// The sigma changes along the strip, so the taps of one pass are not as far
+// apart as those of the other where they meet. Taps are staggered as far as it
+// takes this many sigmas closer to the strong edge.
+const float kStaggerLookahead = 1.5;
 
 // The vertical pass does not read the backdrop but the result of the
 // horizontal pass, and Impeller hands that over with this many transparent
@@ -53,79 +58,120 @@ const float kMaxStride = 2.0;
 // right and down than the uniforms say.
 const float kPassPadPx = 1.0;
 
+// The sigma at the distance `g` from the strong edge, 0 to 1 within the region.
+float sigmaAt(float g) {
+  return uMaxSigma * pow(1.0 - clamp(g, 0.0, 1.0), uFalloff);
+}
+
+// Limits a tap to the backdrop, which goes from 0 to `end`. The tap stands for
+// `size` pixels of the blur axis, x, and the part of them that is inside is
+// returned. What is outside does not count (clamping would smear the edge
+// pixel). Across the blur axis the tap is mirrored at the end. In the vertical
+// pass the backdrop ends where the transparent border begins.
+float limitTap(inout vec2 px, float size, vec2 end) {
+  float from = max(px.x - 0.5 * size, 0.0);
+  float to = min(px.x + 0.5 * size, end.x);
+  px.x = 0.5 * (from + to);
+  px.y = end.y - abs(end.y - abs(px.y));
+  // Within half a pixel of the end, linear filtering would blend in what is
+  // beyond it.
+  px = clamp(px, vec2(0.5), end - vec2(0.5));
+  return max(to - from, 0.0) / size;
+}
+
 void main() {
   // Backdrop pixels, as the uniforms count them, and the backdrop's size.
   float pad = uAxis < 0.5 ? 0.0 : kPassPadPx;
   vec2 fragPx = FlutterFragCoord().xy - vec2(pad);
   vec2 passSize = uSize - vec2(2.0 * pad);
 
-  // Gradient sigma from the fragment's position within the region.
-  vec2 rn = clamp(
-      (fragPx - uRegionOriginPx) / max(uRegionSizePx, vec2(1.0)), 0.0, 1.0);
+  // Distance of the fragment from the strong edge.
+  vec2 regionSize = max(uRegionSizePx, vec2(1.0));
+  vec2 rn = (fragPx - uRegionOriginPx) / regionSize;
   float g;
   if (uDirection < 0.5)      g = rn.y;        // strong TOP
   else if (uDirection < 1.5) g = 1.0 - rn.y;  // strong BOTTOM
   else if (uDirection < 2.5) g = rn.x;        // strong LEFT
   else                       g = 1.0 - rn.x;  // strong RIGHT
-  float sigma = uMaxSigma * pow(1.0 - g, uFalloff);
+  float sigma = sigmaAt(g);
 
-  // Sampling UV of this fragment.
-  vec2 uv = FlutterFragCoord().xy / uSize;
+  // The centre tap is all there is where nothing is blurred. main() has a single
+  // exit: early returns next to texture samplers can break shader compilation on
+  // Windows (https://github.com/flutter/flutter/issues/190809).
+  fragColor = texture(uTexture, FlutterFragCoord().xy / uSize);
 
-  // Single exit from main(): early returns next to texture samplers can break
-  // shader compilation on Windows (https://github.com/flutter/flutter/issues/190809).
-  if (sigma < 0.5) {
-    fragColor = texture(uTexture, uv);
-  } else {
-    // 1px step in uv along the blur axis.
-    vec2 axis = (uAxis < 0.5) ? vec2(1.0 / uSize.x, 0.0) : vec2(0.0, 1.0 / uSize.y);
+  if (sigma >= 0.5) {
+    // From here on, x is the blur axis.
+    bool horizontal = uAxis < 0.5;
+    vec2 at = horizontal ? fragPx : fragPx.yx;
+    vec2 end = horizontal ? passSize : passSize.yx;
+
+    // Every tap stands for `stride` pixels of the blur axis, and the centre tap
+    // for `middle` pixels.
     float reach = 3.0 * sigma;
-    float stride = clamp(reach / 24.0, 1.0, kMaxStride);
-    float taps = min(ceil(reach / stride), float(kMaxTaps));
-    stride = max(stride, reach / taps); // device px between taps
+    float stride = reach > kSingleReachPx ? 2.0 : 1.0;
+    float middle = 1.0;
+    if (reach > 2.0 * kTaps) {
+      stride = reach / kTaps;
+      middle = stride;
+    }
 
-    // Phase 3A (perf): Replace per-tap exp(-d²/2σ²) with a multiply recurrence.
-    //
-    // The IIR Gaussian trick: given w(i) = exp(-(i*stride)² * inv2s2),
-    //   g1 = exp(-stride² * inv2s2)   [ratio w(1)/w(0)]
-    //   g2 = g1 * g1                  [g2 = exp(-2*stride²*inv2s2)]
-    //
-    // Recurrence (per iteration):
-    //   w ← w * g1
-    //   g1 ← g1 * g2
-    //
-    // Proof: after k steps, g1 = exp(-(2k+1)*stride²*inv2s2), so
-    //   w = exp(-1*inv) * exp(-3*inv) * … * exp(-(2k-1)*inv)
-    //     = exp(-(1+3+…+(2k-1))*inv) = exp(-k²*stride²*inv2s2) = w(k). ✓
-    //
-    // Two multiplies per tap vs one exp() per tap. On Mali/Adreno/Apple GPU,
-    // exp() costs ~4–8× a multiply — this saves one transcendental call per tap.
+    // How far the taps are staggered to either side. The two passes go in
+    // opposite directions, so that together they sample a lattice that is turned
+    // against the pixel grid, the way a rotated MSAA pattern is.
+    float extent = uDirection < 1.5 ? regionSize.y : regionSize.x;
+    float spread = 3.0 / kTaps * sigmaAt(g - kStaggerLookahead * sigma / extent);
+    if (spread <= 2.0) {
+      spread = 0.0;
+    }
+    if (!horizontal) {
+      spread = -spread;
+    }
+
+    // The weight of a tap d pixels away is exp(-d² / 2σ²). From one tap to the
+    // next, d grows by the stride, so the weight changes by a ratio that itself
+    // changes by a constant ratio. That takes two multiplies per tap instead of
+    // one exp(), which costs several times as much on mobile GPUs.
     float inv2s2 = 1.0 / (2.0 * sigma * sigma);
-    float g1 = exp(-stride * stride * inv2s2);
-    float g2 = g1 * g1;
+    float d = 0.5 * (middle + stride);
+    float w = exp(-d * d * inv2s2);
+    float ratio = exp(-(2.0 * d + stride) * stride * inv2s2);
+    float ratioStep = exp(-2.0 * stride * stride * inv2s2);
 
-    vec4 acc = texture(uTexture, uv); // centre tap, weight 1
-    float wsum = 1.0;
-    float w = 1.0; // will be multiplied by g1 at top of first iteration
-    for (int i = 1; i <= kMaxTaps; i++) {
-      if (float(i) > taps) {
+    // Away from the ends of the backdrop, no tap has to be limited to it.
+    vec2 margin = vec2(reach + 0.5 * stride, abs(spread) + 0.5);
+    bool limited = any(lessThan(at, margin)) || any(greaterThan(at, end - margin));
+
+    float wsum = middle / stride;
+    vec4 acc = fragColor * wsum;
+    float stagger = 0.5;
+    for (int i = 1; i <= int(kTaps); i++) {
+      if (d - 0.5 * stride > reach) {
         break;
       }
-      float d = float(i) * stride;    // device px offset (needed for UV)
-      w *= g1;                        // w = exp(-(i*stride)² * inv2s2) ✓
-      g1 *= g2;                       // advance g1 for next iteration
-      vec2 off = axis * d;            // uv offset
-      vec2 sp = uv + off;
-      vec2 sm = uv - off;
-      // Discard taps outside the backdrop (clamping would smear the edge
-      // pixel). In the vertical pass that includes the transparent border.
-      vec2 pp = fragPx + off * uSize;
-      vec2 pm = fragPx - off * uSize;
-      float ip = step(0.0, pp.x) * step(pp.x, passSize.x) * step(0.0, pp.y) * step(pp.y, passSize.y);
-      float im = step(0.0, pm.x) * step(pm.x, passSize.x) * step(0.0, pm.y) * step(pm.y, passSize.y);
-      acc += texture(uTexture, clamp(sp, 0.0, 1.0)) * (w * ip);
-      acc += texture(uTexture, clamp(sm, 0.0, 1.0)) * (w * im);
-      wsum += w * ip + w * im;
+      // From -1 to 1, and more often near the middle than near the ends, as in a
+      // tent filter.
+      stagger = fract(stagger + kStagger);
+      float across = stagger < 0.5 ? sqrt(2.0 * stagger) - 1.0 : 1.0 - sqrt(2.0 - 2.0 * stagger);
+
+      // The tap on the other side is moved the opposite way, which keeps the
+      // blur centred on the fragment.
+      vec2 off = vec2(d, across * spread);
+      vec2 plus = at + off;
+      vec2 minus = at - off;
+      float wPlus = w;
+      float wMinus = w;
+      if (limited) {
+        wPlus *= limitTap(plus, stride, end);
+        wMinus *= limitTap(minus, stride, end);
+      }
+      acc += texture(uTexture, ((horizontal ? plus : plus.yx) + pad) / uSize) * wPlus;
+      acc += texture(uTexture, ((horizontal ? minus : minus.yx) + pad) / uSize) * wMinus;
+      wsum += wPlus + wMinus;
+
+      d += stride;
+      w *= ratio;
+      ratio *= ratioStep;
     }
 
     fragColor = acc / wsum;
