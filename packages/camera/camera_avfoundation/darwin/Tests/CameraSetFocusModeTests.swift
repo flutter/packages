@@ -8,17 +8,29 @@ import XCTest
 @testable import camera_avfoundation
 
 final class CameraSetFocusModeTests: XCTestCase {
-  private func createCamera() -> (Camera, MockCaptureDevice, MockDeviceOrientationProvider) {
-    let mockDevice = MockCaptureDevice()
-    let mockDeviceOrientationProvider = MockDeviceOrientationProvider()
+  #if os(iOS)
+    private func createCamera() -> (Camera, MockCaptureDevice, MockDeviceOrientationProvider) {
+      let mockDevice = MockCaptureDevice()
+      let mockDeviceOrientationProvider = MockDeviceOrientationProvider()
 
-    let configuration = CameraTestUtils.createTestCameraConfiguration()
-    configuration.videoCaptureDeviceFactory = { _ in mockDevice }
-    configuration.deviceOrientationProvider = mockDeviceOrientationProvider
-    let camera = CameraTestUtils.createTestCamera(configuration)
+      let configuration = CameraTestUtils.createTestCameraConfiguration()
+      configuration.videoCaptureDeviceFactory = { _ in mockDevice }
+      configuration.deviceOrientationProvider = mockDeviceOrientationProvider
+      let camera = CameraTestUtils.createTestCamera(configuration)
 
-    return (camera, mockDevice, mockDeviceOrientationProvider)
-  }
+      return (camera, mockDevice, mockDeviceOrientationProvider)
+    }
+  #else
+    private func createCamera() -> (Camera, MockCaptureDevice, Any?) {
+      let mockDevice = MockCaptureDevice()
+
+      let configuration = CameraTestUtils.createTestCameraConfiguration()
+      configuration.videoCaptureDeviceFactory = { _ in mockDevice }
+      let camera = CameraTestUtils.createTestCamera(configuration)
+
+      return (camera, mockDevice, nil)
+    }
+  #endif
 
   func testAutoFocusWithContinuousModeSupported_ShouldSetContinuousAutoFocus() {
     let (camera, mockDevice, _) = createCamera()
@@ -121,8 +133,10 @@ final class CameraSetFocusModeTests: XCTestCase {
 
   func testSetFocusPointWithResult_SetsFocusPointOfInterest() {
     let (camera, mockDevice, mockDeviceOrientationProvider) = createCamera()
-    // UI is currently in landscape left orientation.
-    mockDeviceOrientationProvider.orientationStub = { .landscapeLeft }
+    #if os(iOS)
+      // UI is currently in landscape left orientation.
+      mockDeviceOrientationProvider.orientationStub = { .landscapeLeft }
+    #endif
     // Focus point of interest is supported.
     mockDevice.isFocusPointOfInterestSupported = true
 
@@ -143,8 +157,10 @@ final class CameraSetFocusModeTests: XCTestCase {
 
   func testSetFocusPoint_WhenNotSupported_ReturnsError() {
     let (camera, mockDevice, mockDeviceOrientationProvider) = createCamera()
-    // UI is currently in landscape left orientation.
-    mockDeviceOrientationProvider.orientationStub = { .landscapeLeft }
+    #if os(iOS)
+      // UI is currently in landscape left orientation.
+      mockDeviceOrientationProvider.orientationStub = { .landscapeLeft }
+    #endif
     // Focus point of interest is not supported.
     mockDevice.isFocusPointOfInterestSupported = false
 
