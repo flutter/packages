@@ -69,7 +69,7 @@ void main() {
     float reach = 3.0 * sigma;
     float stride = clamp(reach / 24.0, 1.0, kMaxStride);
     float taps = min(ceil(reach / stride), float(kMaxTaps));
-    stride = max(1.0, reach / taps); // device px between taps
+    stride = max(stride, reach / taps); // device px between taps
 
     // Phase 3A (perf): Replace per-tap exp(-d²/2σ²) with a multiply recurrence.
     //
