@@ -249,12 +249,12 @@ void main() {
       return;
     }
 
+    // Audio stays disabled (the default) so that the recorded duration
+    // reflects video frames only. An audio track would keep the duration
+    // growing even if video frames stopped arriving after switching cameras.
     final controller = CameraController(
       cameras[0],
-      mediaSettings: const MediaSettings(
-        resolutionPreset: ResolutionPreset.medium,
-        enableAudio: true,
-      ),
+      mediaSettings: const MediaSettings(resolutionPreset: ResolutionPreset.medium),
     );
     await controller.initialize();
     await controller.prepareForVideoRecording();

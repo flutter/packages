@@ -23,8 +23,10 @@
 - **Verification**: Prefer automated tests over manual checks: a Dart unit test
   for logic that can be faked, otherwise an integration test in
   `example/integration_test` run on an emulator with
-  [run-on-emulator](.agents/skills/run-on-emulator/SKILL.md). For each
-  behavior to verify:
+  [run-on-emulator](.agents/skills/run-on-emulator/SKILL.md). To decide which
+  type of test each behavior needs, and what that test must assert, follow
+  [Choosing a Test Type](TESTING.md#choosing-a-test-type) in TESTING.md. For
+  each behavior to verify:
   - If it needs physical hardware (e.g., flash/torch, real lens
     characteristics, OEM quirks) or is a subtle visual property that neither a
     test nor a screenshot can show (e.g., mirroring), assign it to the user and
@@ -52,10 +54,8 @@
   CLI, SDK packages, or system images, and before creating or editing AVDs,
   whichever skill suggests it. These change the user's machine and can
   download gigabytes.
-- **Testing Guidelines**: You MUST read and follow all rules in [TESTING.md](TESTING.md) BEFORE writing or modifying any tests. This is CRITICAL for preventing CI flakiness.
-- **Native Unit Tests**: When modifying `.java` or `.kt` files in `android/src/main/` (excluding Pigeon generated files like `.g.java` or `.g.kt`) with logic changes, you MUST add or update corresponding native unit test files in `android/src/test/`.
+- **Testing Guidelines**: You MUST read and follow all rules in [TESTING.md](TESTING.md) BEFORE writing or modifying any tests, including choosing which type of test to write. This is CRITICAL for catching regressions, ensuring that a fix is correct, and preventing CI flakiness.
 - **CRITICAL**: When spawning subagents, NEVER provide absolute file paths in prompts. ALWAYS use relative paths. Passing absolute paths breaks `Workspace: branch` isolation and causes state bleed into the active workspace.
 - **Repository Guidelines**: Adhere to all repository-wide principles in the root [AGENTS.md](../../../AGENTS.md).
 - **Validation**: Never run `.ci/scripts/*` or `script/tool_runner.sh` globally to validate local changes. They are slow and modify the entire repository. Always use targeted skills (like `dart-run-static-analysis` or `pre-push-skill`) to run the repo tool scoped to this package.
 - **Presubmit Sweep Fixes**: When monitoring PR presubmit checks on Cocoon/LUCI, wait until all builder targets have finished running before pushing. Reproduce and fix all failures locally, then push in one consolidated commit.
-- **Cross-Platform Paths in Tests**: When asserting on local file system paths or CLI arguments representing them in tests, always construct them using `package:path` (`p.join` / `p.joinAll`) rather than hardcoded `/` to avoid false failures on Windows CI bots. Note that Flutter asset paths, package URIs, and URLs must still use hardcoded `/` on all platforms.

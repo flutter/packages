@@ -143,10 +143,9 @@ Continue with the subsection that matches your task:
    streaming have expected resolution from preset") are expected on an
    emulator (see section 1).
 
-When a test checks that video recording kept going, note that a recorded
-file's duration includes its audio track, so it does not prove video frames
-kept arriving. Record with audio disabled when asserting on duration, and check
-for CameraX errors: run `adb -s <serial> logcat -c` before the test and search
+When a test checks that video recording kept going, follow the video duration
+rule in [TESTING.md](../../../TESTING.md#integration-tests), and check for
+CameraX errors: run `adb -s <serial> logcat -c` before the test and search
 `adb -s <serial> logcat -d` afterwards (e.g., for
 `Downstream node failed to provide Surface`).
 
