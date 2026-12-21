@@ -125,8 +125,15 @@ class GoRouterDelegate extends RouterDelegate<RouteMatchList> with ChangeNotifie
     }
     RouteMatchBase walker = currentConfiguration.matches.last;
     while (walker is ShellRouteMatch) {
-      if (walker.navigatorKey.currentState == null) {
+      final NavigatorState? state = walker.navigatorKey.currentState;
+      if (state == null) {
         return true;
+      }
+      final ModalRoute<dynamic>? modalRoute = ModalRoute.of(state.context);
+      if (modalRoute == null || !modalRoute.isCurrent) {
+        // A pageless route, such as a dialog, is on top of this shell route,
+        // so it gets popped first, as in _findCurrentNavigators.
+        return false;
       }
       walker = walker.matches.last;
     }

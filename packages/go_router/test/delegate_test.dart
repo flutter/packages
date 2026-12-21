@@ -472,6 +472,41 @@ void main() {
       expect(onExitCalled, isFalse);
     });
 
+    testWidgets(
+      'popRoute dismisses a dialog above an outer shell when an inner shell is not mounted',
+      (WidgetTester tester) async {
+        final outerNavigatorKey = GlobalKey<NavigatorState>();
+        final GoRouter goRouter = await createRouter(<RouteBase>[
+          ShellRoute(
+            navigatorKey: outerNavigatorKey,
+            builder: (_, _, Widget child) => child,
+            routes: <RouteBase>[
+              ShellRoute(
+                // Never builds `child`, so the inner shell navigator isn't mounted.
+                builder: (_, _, Widget child) => const Text('Loading'),
+                routes: <RouteBase>[GoRoute(path: '/', builder: (_, _) => const Text('Home'))],
+              ),
+            ],
+          ),
+        ], tester);
+        await tester.pumpAndSettle();
+
+        unawaited(
+          showDialog<void>(
+            context: outerNavigatorKey.currentContext!,
+            builder: (_) => const Text('Dialog'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Dialog'), findsOneWidget);
+
+        expect(goRouter.canPop(), isTrue);
+        expect(await goRouter.routerDelegate.popRoute(), isTrue);
+        await tester.pumpAndSettle();
+        expect(find.text('Dialog'), findsNothing);
+      },
+    );
+
     testWidgets('pop throws GoError when a shell navigator is not mounted', (
       WidgetTester tester,
     ) async {
