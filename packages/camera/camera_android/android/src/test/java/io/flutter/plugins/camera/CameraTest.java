@@ -52,6 +52,7 @@ import io.flutter.plugins.camera.features.resolution.ResolutionFeature;
 import io.flutter.plugins.camera.features.resolution.ResolutionPreset;
 import io.flutter.plugins.camera.features.sensororientation.DeviceOrientationManager;
 import io.flutter.plugins.camera.features.sensororientation.SensorOrientationFeature;
+import io.flutter.plugins.camera.features.torchlevel.TorchStrengthFeature;
 import io.flutter.plugins.camera.features.zoomlevel.ZoomLevelFeature;
 import io.flutter.plugins.camera.media.ImageStreamReader;
 import io.flutter.plugins.camera.media.MediaRecorderBuilder;
@@ -674,6 +675,72 @@ public class CameraTest {
         .error(
             argThat(
                 new FlutterErrorMatcher("setZoomLevelFailed", "Could not set zoom level.", null)));
+  }
+
+  @Test
+  public void isTorchLevelSupported_shouldReturnTorchStrengthSupport() {
+    TorchStrengthFeature mockTorchStrengthFeature =
+        mockCameraFeatureFactory.createTorchStrengthFeature(mockCameraProperties, null);
+    when(mockTorchStrengthFeature.checkIsSupported()).thenReturn(true);
+
+    assertTrue(camera.isTorchLevelSupported());
+    verify(mockTorchStrengthFeature, times(1)).checkIsSupported();
+  }
+
+  @Test
+  public void getTorchLevel_shouldReturnCurrentTorchLevel() {
+    TorchStrengthFeature mockTorchStrengthFeature =
+        mockCameraFeatureFactory.createTorchStrengthFeature(mockCameraProperties, null);
+    double expectedTorchLevel = 0.5;
+    when(mockTorchStrengthFeature.getValue()).thenReturn(expectedTorchLevel);
+
+    double actualTorchLevel = camera.getTorchLevel();
+
+    verify(mockTorchStrengthFeature, times(1)).getValue();
+    assertEquals(expectedTorchLevel, actualTorchLevel, 0);
+  }
+
+  @Test
+  public void setTorchLevel_shouldUpdateTorchStrengthFeatureAndBuilder() {
+    TorchStrengthFeature mockTorchStrengthFeature =
+        mockCameraFeatureFactory.createTorchStrengthFeature(mockCameraProperties, null);
+    Messages.VoidResult mockResult = mock(Messages.VoidResult.class);
+
+    camera.setTorchLevel(mockResult, 0.5);
+
+    verify(mockTorchStrengthFeature, times(1)).setValue(0.5);
+    verify(mockTorchStrengthFeature, times(1)).updateBuilder(any());
+    verify(mockResult, never()).error(any());
+    verify(mockResult, times(1)).success();
+  }
+
+  @Test
+  public void setTorchLevel_shouldCallErrorOnResultOnCameraAccessException()
+      throws CameraAccessException {
+    mockCameraFeatureFactory.createTorchStrengthFeature(mockCameraProperties, null);
+    Messages.VoidResult mockResult = mock(Messages.VoidResult.class);
+    when(mockCaptureSession.setRepeatingRequest(any(), any(), any()))
+        .thenThrow(new CameraAccessException(0, ""));
+
+    camera.setTorchLevel(mockResult, 0.5);
+
+    verify(mockResult, never()).success();
+    verify(mockResult, times(1))
+        .error(
+            argThat(
+                new FlutterErrorMatcher(
+                    "setTorchLevelFailed", "Could not set torch level.", null)));
+  }
+
+  @Test
+  public void setFlashMode_shouldUpdateTorchStrengthBuilder() {
+    TorchStrengthFeature mockTorchStrengthFeature =
+        mockCameraFeatureFactory.createTorchStrengthFeature(mockCameraProperties, null);
+    Messages.VoidResult mockResult = mock(Messages.VoidResult.class);
+
+    camera.setFlashMode(mockResult, FlashMode.torch);
+
+    verify(mockTorchStrengthFeature, times(1)).updateBuilder(any());
   }
 
   @Test
@@ -1627,6 +1694,7 @@ public class CameraTest {
     private final NoiseReductionFeature mockNoiseReductionFeature;
     private final ResolutionFeature mockResolutionFeature;
     private final SensorOrientationFeature mockSensorOrientationFeature;
+    private final TorchStrengthFeature mockTorchStrengthFeature;
     private final ZoomLevelFeature mockZoomLevelFeature;
 
     public TestCameraFeatureFactory(FpsRangeFeature fpsRangeFeature) {
@@ -1640,6 +1708,7 @@ public class CameraTest {
       this.mockNoiseReductionFeature = mock(NoiseReductionFeature.class);
       this.mockResolutionFeature = mock(ResolutionFeature.class);
       this.mockSensorOrientationFeature = mock(SensorOrientationFeature.class);
+      this.mockTorchStrengthFeature = mock(TorchStrengthFeature.class);
       this.mockZoomLevelFeature = mock(ZoomLevelFeature.class);
     }
 
@@ -1715,6 +1784,12 @@ public class CameraTest {
     @Override
     public JpegQualityFeature createJpegQualityFeature(@NonNull CameraProperties cameraProperties) {
       return new JpegQualityFeature(cameraProperties);
+    }
+
+    @Override
+    public TorchStrengthFeature createTorchStrengthFeature(
+        @NonNull CameraProperties cameraProperties, @NonNull FlashFeature flashFeature) {
+      return mockTorchStrengthFeature;
     }
   }
 }
