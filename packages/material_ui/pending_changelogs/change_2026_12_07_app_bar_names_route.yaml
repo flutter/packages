@@ -1,0 +1,3 @@
+changelog: |
+  - Sets `namesRoute` to `true` on `AppBar.title` semantics across all platforms, including iOS and macOS (ported from flutter/flutter#187621).
+version: patch
