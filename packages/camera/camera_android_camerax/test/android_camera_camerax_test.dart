@@ -2568,6 +2568,16 @@ void main() {
         camera.videoCapture = mockVideoCapture;
         camera.imageAnalysis = mockImageAnalysis;
         camera.enableRecordingAudio = false;
+        PigeonOverrides.deviceOrientationManager_new =
+            ({
+              required void Function(DeviceOrientationManager, String) onDeviceOrientationChanged,
+            }) {
+              final mockDeviceOrientationManager = MockDeviceOrientationManager();
+              when(
+                mockDeviceOrientationManager.getDeviceRotation(),
+              ).thenAnswer((_) async => Surface.rotation0);
+              return mockDeviceOrientationManager;
+            };
 
         PigeonOverrides.camera2CameraInfo_from = ({required dynamic cameraInfo}) =>
             mockCamera2CameraInfo;
@@ -2637,6 +2647,16 @@ void main() {
         camera.videoCapture = mockVideoCapture;
         camera.imageAnalysis = mockImageAnalysis;
         camera.enableRecordingAudio = false;
+        PigeonOverrides.deviceOrientationManager_new =
+            ({
+              required void Function(DeviceOrientationManager, String) onDeviceOrientationChanged,
+            }) {
+              final mockDeviceOrientationManager = MockDeviceOrientationManager();
+              when(
+                mockDeviceOrientationManager.getDeviceRotation(),
+              ).thenAnswer((_) async => Surface.rotation0);
+              return mockDeviceOrientationManager;
+            };
 
         PigeonOverrides.camera2CameraInfo_from = ({required dynamic cameraInfo}) =>
             mockCamera2CameraInfo;
@@ -2716,6 +2736,16 @@ void main() {
         camera.videoCapture = mockVideoCapture;
         camera.imageAnalysis = mockImageAnalysis;
         camera.enableRecordingAudio = false;
+        PigeonOverrides.deviceOrientationManager_new =
+            ({
+              required void Function(DeviceOrientationManager, String) onDeviceOrientationChanged,
+            }) {
+              final mockDeviceOrientationManager = MockDeviceOrientationManager();
+              when(
+                mockDeviceOrientationManager.getDeviceRotation(),
+              ).thenAnswer((_) async => Surface.rotation0);
+              return mockDeviceOrientationManager;
+            };
 
         PigeonOverrides.camera2CameraInfo_from = ({required dynamic cameraInfo}) =>
             mockCamera2CameraInfo;
@@ -2908,7 +2938,7 @@ void main() {
     });
 
     test(
-      'startVideoCapturing sets VideoCapture target rotation to current video orientation if orientation unlocked',
+      'startVideoCapturing sets VideoCapture target rotation to the device rotation if orientation unlocked',
       () async {
         // Set up mocks and constants.
         final camera = AndroidCameraCameraX();
@@ -2917,7 +2947,7 @@ void main() {
         final mockVideoCapture = MockVideoCapture();
         final initialCameraInfo = MockCameraInfo();
         final mockCamera2CameraInfo = MockCamera2CameraInfo();
-        const int defaultTargetRotation = Surface.rotation270;
+        const int deviceRotation = Surface.rotation270;
 
         // Set directly for test versus calling createCamera.
         camera.processCameraProvider = MockProcessCameraProvider();
@@ -2951,8 +2981,8 @@ void main() {
             }) {
               final mockDeviceOrientationManager = MockDeviceOrientationManager();
               when(
-                mockDeviceOrientationManager.getDefaultDisplayRotation(),
-              ).thenAnswer((_) async => defaultTargetRotation);
+                mockDeviceOrientationManager.getDeviceRotation(),
+              ).thenAnswer((_) async => deviceRotation);
               return mockDeviceOrientationManager;
             };
         PigeonOverrides.videoRecordEventListener_new =
@@ -2988,43 +3018,20 @@ void main() {
         // Simulate video recording being started so startVideoRecording completes.
         emitRecordingStarted();
 
-        // Orientation is unlocked and plugin does not need to set default target
-        // rotation manually.
+        // Orientation is unlocked, so the recording follows how the device is
+        // held even if the UI orientation is locked.
         camera.recording = null;
         await camera.startVideoCapturing(const VideoCaptureOptions(cameraId));
-        verifyNever(mockVideoCapture.setTargetRotation(any));
+        verify(mockVideoCapture.setTargetRotation(deviceRotation)).called(1);
 
         // Simulate video recording being started so startVideoRecording completes.
         emitRecordingStarted();
 
-        // Orientation is locked and plugin does not need to set default target
-        // rotation manually.
+        // Orientation is locked, so the locked target rotation is kept.
         camera.recording = null;
         camera.captureOrientationLocked = true;
         await camera.startVideoCapturing(const VideoCaptureOptions(cameraId));
         verifyNever(mockVideoCapture.setTargetRotation(any));
-
-        // Simulate video recording being started so startVideoRecording completes.
-        emitRecordingStarted();
-
-        // Orientation is locked and plugin does need to set default target
-        // rotation manually.
-        camera.recording = null;
-        camera.captureOrientationLocked = true;
-        camera.shouldSetDefaultRotation = true;
-        await camera.startVideoCapturing(const VideoCaptureOptions(cameraId));
-        verifyNever(mockVideoCapture.setTargetRotation(any));
-
-        // Simulate video recording being started so startVideoRecording completes.
-        emitRecordingStarted();
-
-        // Orientation is unlocked and plugin does need to set default target
-        // rotation manually.
-        camera.recording = null;
-        camera.captureOrientationLocked = false;
-        camera.shouldSetDefaultRotation = true;
-        await camera.startVideoCapturing(const VideoCaptureOptions(cameraId));
-        verify(mockVideoCapture.setTargetRotation(defaultTargetRotation));
       },
     );
 
@@ -3667,14 +3674,14 @@ void main() {
   });
 
   test(
-    'takePicture sets ImageCapture target rotation as expected when orientation locked or unlocked',
+    'takePicture sets ImageCapture target rotation to the device rotation only when orientation unlocked',
     () async {
       final camera = AndroidCameraCameraX();
       final mockImageCapture = MockImageCapture();
       final mockProcessCameraProvider = MockProcessCameraProvider();
 
       const cameraId = 3;
-      const int defaultTargetRotation = Surface.rotation180;
+      const int deviceRotation = Surface.rotation180;
 
       // Set directly for test versus calling createCamera.
       camera.imageCapture = mockImageCapture;
@@ -3685,8 +3692,8 @@ void main() {
           ({required void Function(DeviceOrientationManager, String) onDeviceOrientationChanged}) {
             final mockDeviceOrientationManager = MockDeviceOrientationManager();
             when(
-              mockDeviceOrientationManager.getDefaultDisplayRotation(),
-            ).thenAnswer((_) async => defaultTargetRotation);
+              mockDeviceOrientationManager.getDeviceRotation(),
+            ).thenAnswer((_) async => deviceRotation);
             return mockDeviceOrientationManager;
           };
       PigeonOverrides.systemServicesManager_new =
@@ -3699,30 +3706,15 @@ void main() {
         mockImageCapture.takePicture(argThat(isA<SystemServicesManager>())),
       ).thenAnswer((_) async => 'test/absolute/path/to/picture');
 
-      // Orientation is unlocked and plugin does not need to set default target
-      // rotation manually.
+      // Orientation is unlocked, so the picture follows how the device is held
+      // even if the UI orientation is locked.
       await camera.takePicture(cameraId);
-      verify(mockImageCapture.setTargetRotation(defaultTargetRotation));
+      verify(mockImageCapture.setTargetRotation(deviceRotation)).called(1);
 
-      // Orientation is locked and plugin does not need to set default target
-      // rotation manually.
+      // Orientation is locked, so the locked target rotation is kept.
       camera.captureOrientationLocked = true;
       await camera.takePicture(cameraId);
       verifyNever(mockImageCapture.setTargetRotation(any));
-
-      // Orientation is locked and plugin does need to set default target
-      // rotation manually.
-      camera.captureOrientationLocked = true;
-      camera.shouldSetDefaultRotation = true;
-      await camera.takePicture(cameraId);
-      verifyNever(mockImageCapture.setTargetRotation(any));
-
-      // Orientation is unlocked and plugin does need to set default target
-      // rotation manually.
-      camera.captureOrientationLocked = false;
-      camera.shouldSetDefaultRotation = true;
-      await camera.takePicture(cameraId);
-      verify(mockImageCapture.setTargetRotation(defaultTargetRotation));
     },
   );
 

@@ -1137,12 +1137,10 @@ class AndroidCameraCameraX extends CameraPlatform {
       _appliedFlashMode = flashMode;
     }
 
-    // Set target rotation to the current default CameraX rotation if
-    // the capture orientation is not locked.
+    // Rotate the picture to match how the device is held if the capture
+    // orientation is not locked, even when the UI orientation is locked.
     if (!captureOrientationLocked) {
-      await imageCapture!.setTargetRotation(
-        await deviceOrientationManager.getDefaultDisplayRotation(),
-      );
+      await imageCapture!.setTargetRotation(await deviceOrientationManager.getDeviceRotation());
     }
 
     final String picturePath = await imageCapture!.takePicture(systemServicesManager);
@@ -1319,12 +1317,10 @@ class AndroidCameraCameraX extends CameraPlatform {
 
     await _bindUseCaseToLifecycle(videoCapture!, options.cameraId);
 
-    // Set target rotation to default CameraX rotation only if capture
-    // orientation not locked.
-    if (!captureOrientationLocked && shouldSetDefaultRotation) {
-      await videoCapture!.setTargetRotation(
-        await deviceOrientationManager.getDefaultDisplayRotation(),
-      );
+    // Rotate the video to match how the device is held if the capture
+    // orientation is not locked, even when the UI orientation is locked.
+    if (!captureOrientationLocked) {
+      await videoCapture!.setTargetRotation(await deviceOrientationManager.getDeviceRotation());
     }
 
     videoOutputPath =
