@@ -134,7 +134,7 @@ base class SecurityScopedDarwinScopedStorageXDirectory extends DarwinScopedStora
 
   @override
   Future<bool> canRead() async {
-    return NSFileManager.getDefaultManager().isReadableFileAtPath(toFilePath()!.toNSString());
+    return NSFileManager.getDefaultManager().isReadableFileAtPath(_directory.path.toNSString());
   }
 
   @override
