@@ -478,7 +478,7 @@ class PubspecValidator {
         '''
 The following unexpected non-local dependencies were found:
 ${badDependencies.map((String name) => '  $name').join('\n')}
-Please see https://github.com/flutter/flutter/blob/master/docs/ecosystem/contributing/README.md#Dependencies
+Please see https://github.com/flutter/packages/blob/main/docs/contributing/README.md#dependencies
 for more information and next steps.
 ''',
       if (misplacedDevDependencies.isNotEmpty)
