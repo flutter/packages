@@ -776,7 +776,7 @@ public class ImagePickerDelegate
       if (path == null) {
         return null;
       }
-      paths.add(new MediaPath(path, null));
+      paths.add(new MediaPath(path, mimeType));
     }
     return paths;
   }
