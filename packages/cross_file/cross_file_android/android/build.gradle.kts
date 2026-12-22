@@ -49,8 +49,7 @@ android {
         implementation("androidx.documentfile:documentfile:1.1.0")
         implementation("androidx.annotation:annotation:1.9.1")
         implementation("androidx.core:core-ktx:1.13.0")
-        testImplementation("junit:junit:4.13.2")
-        testImplementation("org.jetbrains.kotlin:kotlin-test")
+        testImplementation("org.jetbrains.kotlin:kotlin-test-junit5:2.3.0")
         testImplementation("org.mockito.kotlin:mockito-kotlin:6.4.0")
         testImplementation("org.mockito:mockito-inline:5.2.0")
         testImplementation("androidx.test:core:1.7.0")
@@ -68,6 +67,7 @@ android {
             isIncludeAndroidResources = true
             isReturnDefaultValues = true
             all {
+                it.useJUnitPlatform()
                 it.outputs.upToDateWhen { false }
                 it.testLogging {
                     events("passed", "skipped", "failed", "standardOut", "standardError")
