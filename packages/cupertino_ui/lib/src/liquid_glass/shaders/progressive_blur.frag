@@ -2,13 +2,19 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-// One axis of a SEPARABLE gaussian, used twice (horizontal then vertical) via
-// ImageFilter.compose to build a full, clean 2-D gaussian in O(σ) work per pass
-// instead of the O(σ²) a single-pass disk needs (a disk either streaks with too
-// few taps or turns to noise with importance sampling — this avoids both).
+// One axis of a SEPARABLE gaussian, used twice via ImageFilter.compose to build a
+// full, exact 2-D gaussian in O(σ) work per pass instead of the O(σ²) a
+// single-pass disk needs (a disk either streaks with too few taps or turns to
+// noise with importance sampling — this avoids both).
 //
 // The blur radius follows a gradient (strong at one edge, easing to sharp at the
-// other). The bound texture is the whole backdrop (screen), so the gradient is
+// other). The first pass runs along the gradient and the second one across it.
+// Along a line across the gradient the radius stays the same, so everything the
+// second pass reads was blurred with the radius of the pixel it computes, and
+// that pixel gets a round gaussian. The other way around, it would mix lines that
+// were blurred with different radii.
+//
+// The bound texture is the whole backdrop (screen), so the gradient is
 // normalised over the widget's own device-pixel rectangle passed from Dart.
 
 #include <flutter/runtime_effect.glsl>
@@ -31,12 +37,11 @@ out vec4 fragColor;
 // (https://github.com/flutter/flutter/issues/197664).
 const int kMaxTaps = 128;
 
-// The vertical pass does not read the backdrop but the result of the
-// horizontal pass, and Impeller hands that over with this many transparent
-// pixels around it (the default `coverage_expansion` of
-// `Contents::RenderToSnapshot`). So in the vertical pass the texture is two
-// pixels larger than the backdrop, and everything in it sits one pixel further
-// right and down than the uniforms say.
+// The second pass does not read the backdrop but the result of the first pass,
+// and Impeller hands that over with this many transparent pixels around it (the
+// default `coverage_expansion` of `Contents::RenderToSnapshot`). So in the second
+// pass the texture is two pixels larger than the backdrop, and everything in it
+// sits one pixel further right and down than the uniforms say.
 const float kPassPadPx = 1.0;
 
 // Not every driver places a tap exactly. SwiftShader, which renders Flutter's
@@ -69,8 +74,8 @@ vec4 blur(vec2 uv, vec4 centre, vec2 stepUv, float sigma, float at, float end) {
       break;
     }
     // The weights of the two pixels of this tap, which are n and n + 1 pixels
-    // away. One beyond the end of the backdrop doesn't count. In the vertical
-    // pass, that is where the transparent border begins.
+    // away. One beyond the end of the backdrop doesn't count. In the second pass,
+    // that is where the transparent border begins.
     float n = 2.0 * float(i) - 1.0;
     vec2 pair;
     weight *= ratio;
@@ -97,9 +102,10 @@ vec4 blur(vec2 uv, vec4 centre, vec2 stepUv, float sigma, float at, float end) {
 
 void main() {
   bool horizontal = uAxis < 0.5;
+  bool acrossGradient = horizontal == (uDirection < 1.5);
 
   // Backdrop pixels, as the uniforms count them, and the backdrop's size.
-  float pad = horizontal ? 0.0 : kPassPadPx;
+  float pad = acrossGradient ? kPassPadPx : 0.0;
   vec2 fragPx = FlutterFragCoord().xy - vec2(pad);
   vec2 passSize = uSize - vec2(2.0 * pad);
 

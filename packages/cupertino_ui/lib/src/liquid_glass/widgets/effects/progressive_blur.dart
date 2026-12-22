@@ -50,8 +50,8 @@ enum ProgressiveBlurDirection {
 /// backend that supports shader image filters. The `progressive_blur.frag`
 /// shader blurs that backdrop with a gaussian whose sigma follows the gradient,
 /// normalized over the widget's own device-pixel rectangle because the bound
-/// texture is the whole backdrop. It runs twice, horizontally then vertically,
-/// composed into one image filter.
+/// texture is the whole backdrop. It runs twice, along the gradient and then
+/// across it, composed into one image filter.
 ///
 /// Drive [maxSigma] from a scroll offset to fade the blur in/out (0 → sharp).
 ///
@@ -382,12 +382,23 @@ class _RenderProgressiveBlur extends RenderProxyBox {
     _configure(_hShader, 0, origin);
     _configure(_vShader, 1, origin);
 
-    // Separable 2-pass: horizontal (inner) then vertical (outer) = a clean
-    // 2-D gaussian.
+    // Separable 2-pass: along the gradient (inner) then across it (outer) = a
+    // clean 2-D gaussian. See the shader for why it has to be in this order.
+    final bool vertical = switch (_direction) {
+      ProgressiveBlurDirection.topToBottom || ProgressiveBlurDirection.bottomToTop => true,
+      ProgressiveBlurDirection.leftToRight || ProgressiveBlurDirection.rightToLeft => false,
+    };
+
     (layer ??= BackdropFilterLayer()).filter = ui.ImageFilter.compose(
       // The taps sit between pixels, so they need linear filtering.
-      outer: ui.ImageFilter.shader(_vShader, filterQuality: ui.FilterQuality.low),
-      inner: ui.ImageFilter.shader(_hShader, filterQuality: ui.FilterQuality.low),
+      outer: ui.ImageFilter.shader(
+        vertical ? _hShader : _vShader,
+        filterQuality: ui.FilterQuality.low,
+      ),
+      inner: ui.ImageFilter.shader(
+        vertical ? _vShader : _hShader,
+        filterQuality: ui.FilterQuality.low,
+      ),
     );
     context.pushLayer(layer!, super.paint, offset);
   }

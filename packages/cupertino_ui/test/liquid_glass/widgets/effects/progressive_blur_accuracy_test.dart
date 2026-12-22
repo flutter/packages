@@ -19,6 +19,9 @@ enum _Content {
 
   /// Bands of two pixels across the fade. Nothing gets denser than this.
   bands,
+
+  /// Rows of dashes, like text on a page, which has detail in both directions.
+  dashes,
 }
 
 class _ContentPainter extends CustomPainter {
@@ -52,6 +55,15 @@ class _ContentPainter extends CustomPainter {
       case _Content.bands:
         for (var at = 0; at < length; at += 4) {
           draw(at, 2);
+        }
+      case _Content.dashes:
+        final random = math.Random(7);
+        for (var at = 6; at < length; at += 34) {
+          for (int from = random.nextInt(60); from < length;) {
+            final int to = from + 12 + random.nextInt(90);
+            draw(at, 16, from, to);
+            from = to + 12 + random.nextInt(40);
+          }
         }
     }
   }
@@ -207,6 +219,8 @@ void main() {
   const cases = <(_Content, double, double, double)>[
     (_Content.hairlines, 100, 0.5, 1.5),
     (_Content.bands, 100, 0.75, 3),
+    // The shorter the strip, the faster the sigma changes.
+    (_Content.dashes, 56, 0.5, 2),
   ];
 
   for (final (_Content content, double strip, double average, double most) in cases) {
