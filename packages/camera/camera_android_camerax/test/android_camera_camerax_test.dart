@@ -160,9 +160,20 @@ void main() {
       CameraIntegerRange? targetFpsRange,
     })?
     newImageAnalysis,
-    Analyzer Function({required void Function(Analyzer, ImageProxy) analyze})? newAnalyzer,
-    Future<Uint8List> Function(int imageWidth, int imageHeight, List<PlaneProxy> planes)?
-    getNv21BufferImageProxyUtils,
+    ImageStreamAnalyzer Function({
+      required bool convertToNv21,
+      required void Function(
+        ImageStreamAnalyzer,
+        int,
+        int,
+        int,
+        List<Uint8List>,
+        List<int>,
+        List<int>,
+      )
+      onFrame,
+    })?
+    newImageStreamAnalyzer,
   }) {
     final AspectRatioStrategy ratio_4_3FallbackAutoStrategyAspectRatioStrategy =
         MockAspectRatioStrategy();
@@ -313,15 +324,22 @@ void main() {
     PigeonOverrides.fallbackStrategy_lowerQualityThan = ({required VideoQuality quality}) {
       return MockFallbackStrategy();
     };
-    PigeonOverrides.analyzer_new =
-        newAnalyzer ??
-        ({required void Function(Analyzer, ImageProxy) analyze}) {
-          return MockAnalyzer();
-        };
-    PigeonOverrides.imageProxyUtils_getNv21Buffer =
-        getNv21BufferImageProxyUtils ??
-        (int imageWidth, int imageHeight, List<PlaneProxy> planes) {
-          return Future<Uint8List>.value(Uint8List(0));
+    PigeonOverrides.imageStreamAnalyzer_new =
+        newImageStreamAnalyzer ??
+        ({
+          required bool convertToNv21,
+          required void Function(
+            ImageStreamAnalyzer,
+            int,
+            int,
+            int,
+            List<Uint8List>,
+            List<int>,
+            List<int>,
+          )
+          onFrame,
+        }) {
+          return ImageStreamAnalyzer.pigeon_detached(onFrame: onFrame);
         };
   }
 
@@ -2816,9 +2834,22 @@ void main() {
             };
         PigeonOverrides.cameraCharacteristics_infoSupportedHardwareLevel =
             MockCameraCharacteristicsKey();
-        PigeonOverrides.analyzer_new = ({required void Function(Analyzer, ImageProxy) analyze}) {
-          return MockAnalyzer();
-        };
+        PigeonOverrides.imageStreamAnalyzer_new =
+            ({
+              required bool convertToNv21,
+              required void Function(
+                ImageStreamAnalyzer,
+                int,
+                int,
+                int,
+                List<Uint8List>,
+                List<int>,
+                List<int>,
+              )
+              onFrame,
+            }) {
+              return ImageStreamAnalyzer.pigeon_detached(onFrame: onFrame);
+            };
 
         const cameraId = 17;
         final videoCaptureOptions = VideoCaptureOptions(
@@ -4695,10 +4726,23 @@ void main() {
       final mockCameraInfo = MockCameraInfo();
       const cameraId = 22;
 
-      // Tell plugin to create detached Analyzer for testing.
-      PigeonOverrides.analyzer_new = ({required void Function(Analyzer, ImageProxy) analyze}) {
-        return Analyzer.pigeon_detached(analyze: analyze);
-      };
+      // Tell plugin to create detached ImageStreamAnalyzer for testing.
+      PigeonOverrides.imageStreamAnalyzer_new =
+          ({
+            required bool convertToNv21,
+            required void Function(
+              ImageStreamAnalyzer,
+              int,
+              int,
+              int,
+              List<Uint8List>,
+              List<int>,
+              List<int>,
+            )
+            onFrame,
+          }) {
+            return ImageStreamAnalyzer.pigeon_detached(onFrame: onFrame);
+          };
 
       // Set directly for test versus calling createCamera.
       camera.processCameraProvider = mockProcessCameraProvider;
@@ -4733,10 +4777,23 @@ void main() {
       final mockProcessCameraProvider = MockProcessCameraProvider();
       const cameraId = 22;
 
-      // Tell plugin to create detached Analyzer for testing.
-      PigeonOverrides.analyzer_new = ({required void Function(Analyzer, ImageProxy) analyze}) {
-        return Analyzer.pigeon_detached(analyze: analyze);
-      };
+      // Tell plugin to create detached ImageStreamAnalyzer for testing.
+      PigeonOverrides.imageStreamAnalyzer_new =
+          ({
+            required bool convertToNv21,
+            required void Function(
+              ImageStreamAnalyzer,
+              int,
+              int,
+              int,
+              List<Uint8List>,
+              List<int>,
+              List<int>,
+            )
+            onFrame,
+          }) {
+            return ImageStreamAnalyzer.pigeon_detached(onFrame: onFrame);
+          };
 
       // Set directly for test versus calling createCamera.
       camera.processCameraProvider = mockProcessCameraProvider;
@@ -4779,9 +4836,6 @@ void main() {
       final mockImageAnalysis = MockImageAnalysis();
       final Camera mockCamera = MockCamera();
       final CameraInfo mockCameraInfo = MockCameraInfo();
-      final mockImageProxy = MockImageProxy();
-      final mockPlane = MockPlaneProxy();
-      final mockPlanes = <MockPlaneProxy>[mockPlane];
       final buffer = Uint8List(0);
       const pixelStride = 27;
       const rowStride = 58;
@@ -4789,10 +4843,25 @@ void main() {
       const imageHeight = 100;
       const imageWidth = 200;
 
-      // Tell plugin to create detached Analyzer for testing.
-      PigeonOverrides.analyzer_new = ({required void Function(Analyzer, ImageProxy) analyze}) {
-        return Analyzer.pigeon_detached(analyze: analyze);
-      };
+      bool? capturedConvertToNv21;
+      // Tell plugin to create detached ImageStreamAnalyzer for testing.
+      PigeonOverrides.imageStreamAnalyzer_new =
+          ({
+            required bool convertToNv21,
+            required void Function(
+              ImageStreamAnalyzer,
+              int,
+              int,
+              int,
+              List<Uint8List>,
+              List<int>,
+              List<int>,
+            )
+            onFrame,
+          }) {
+            capturedConvertToNv21 = convertToNv21;
+            return ImageStreamAnalyzer.pigeon_detached(onFrame: onFrame);
+          };
       GenericsPigeonOverrides.observerNew =
           <T>({required void Function(Observer<T>, T) onChanged}) {
             return Observer<T>.detached(onChanged: onChanged);
@@ -4812,15 +4881,6 @@ void main() {
       ).thenAnswer((_) async => mockCamera);
       when(mockCamera.getCameraInfo()).thenAnswer((_) async => mockCameraInfo);
       when(mockCameraInfo.getCameraState()).thenAnswer((_) async => MockLiveCameraState());
-      when(
-        mockImageProxy.getPlanes(),
-      ).thenAnswer((_) async => Future<List<PlaneProxy>>.value(mockPlanes));
-      when(mockPlane.buffer).thenReturn(buffer);
-      when(mockPlane.rowStride).thenReturn(rowStride);
-      when(mockPlane.pixelStride).thenReturn(pixelStride);
-      when(mockImageProxy.format).thenReturn(imageFormat);
-      when(mockImageProxy.height).thenReturn(imageHeight);
-      when(mockImageProxy.width).thenReturn(imageWidth);
 
       final imageDataCompleter = Completer<CameraImageData>();
       final StreamSubscription<CameraImageData> onStreamedFrameAvailableSubscription = camera
@@ -4830,11 +4890,21 @@ void main() {
           });
 
       // Test ImageAnalysis use case is bound to ProcessCameraProvider.
-      await untilCalled(mockImageAnalysis.setAnalyzer(any));
+      await untilCalled(mockImageAnalysis.setImageStreamAnalyzer(any));
       final capturedAnalyzer =
-          verify(mockImageAnalysis.setAnalyzer(captureAny)).captured.single as Analyzer;
+          verify(mockImageAnalysis.setImageStreamAnalyzer(captureAny)).captured.single
+              as ImageStreamAnalyzer;
 
-      capturedAnalyzer.analyze(MockAnalyzer(), mockImageProxy);
+      expect(capturedConvertToNv21, isFalse);
+      capturedAnalyzer.onFrame(
+        capturedAnalyzer,
+        imageWidth,
+        imageHeight,
+        imageFormat,
+        <Uint8List>[buffer],
+        <int>[rowStride],
+        <int>[pixelStride],
+      );
 
       final CameraImageData imageData = await imageDataCompleter.future;
 
@@ -4859,9 +4929,6 @@ void main() {
       final mockImageAnalysis = MockImageAnalysis();
       final mockCamera = MockCamera();
       final mockCameraInfo = MockCameraInfo();
-      final mockImageProxy = MockImageProxy();
-      final mockPlane = MockPlaneProxy();
-      final mockPlanes = <MockPlaneProxy>[mockPlane, mockPlane, mockPlane];
       final testNv21Buffer = Uint8List(10);
 
       // Mock use case bindings and related Camera objects.
@@ -4869,12 +4936,27 @@ void main() {
       when(mockCamera.getCameraInfo()).thenAnswer((_) async => mockCameraInfo);
       when(mockCameraInfo.getCameraState()).thenAnswer((_) async => MockLiveCameraState());
 
+      bool? capturedConvertToNv21;
       // Set up CameraXProxy with ImageAnalysis specifics needed for testing its Analyzer.
       setUpOverridesForTestingUseCaseConfiguration(
         mockProcessCameraProvider,
-        newAnalyzer: ({required void Function(Analyzer, ImageProxy) analyze}) {
-          return Analyzer.pigeon_detached(analyze: analyze);
-        },
+        newImageStreamAnalyzer:
+            ({
+              required bool convertToNv21,
+              required void Function(
+                ImageStreamAnalyzer,
+                int,
+                int,
+                int,
+                List<Uint8List>,
+                List<int>,
+                List<int>,
+              )
+              onFrame,
+            }) {
+              capturedConvertToNv21 = convertToNv21;
+              return ImageStreamAnalyzer.pigeon_detached(onFrame: onFrame);
+            },
         newImageAnalysis:
             ({
               int? outputImageFormat,
@@ -4882,8 +4964,6 @@ void main() {
               int? targetRotation,
               CameraIntegerRange? targetFpsRange,
             }) => mockImageAnalysis,
-        getNv21BufferImageProxyUtils: (int imageWidth, int imageHeight, List<PlaneProxy> planes) =>
-            Future<Uint8List>.value(testNv21Buffer),
       );
 
       // Create and initialize camera with NV21.
@@ -4897,11 +4977,7 @@ void main() {
       );
       await camera.initializeCamera(cameraId, imageFormatGroup: ImageFormatGroup.nv21);
 
-      // Create mock ImageProxy with theoretical underlying NV21 format but with three
-      // planes still in YUV_420_888 format that should get transformed to testNv21Buffer.
-      when(mockImageProxy.getPlanes()).thenAnswer((_) async => mockPlanes);
-
-      // Set up listener to receive mock ImageProxy.
+      // Set up listener to receive frame.
       final imageDataCompleter = Completer<CameraImageData>();
       final StreamSubscription<CameraImageData> subscription = camera
           .onStreamedFrameAvailable(cameraId)
@@ -4909,10 +4985,20 @@ void main() {
             imageDataCompleter.complete(imageData);
           });
 
-      await untilCalled(mockImageAnalysis.setAnalyzer(any));
+      await untilCalled(mockImageAnalysis.setImageStreamAnalyzer(any));
       final capturedAnalyzer =
-          verify(mockImageAnalysis.setAnalyzer(captureAny)).captured.single as Analyzer;
-      capturedAnalyzer.analyze(MockAnalyzer(), mockImageProxy);
+          verify(mockImageAnalysis.setImageStreamAnalyzer(captureAny)).captured.single
+              as ImageStreamAnalyzer;
+      expect(capturedConvertToNv21, isTrue);
+      capturedAnalyzer.onFrame(
+        capturedAnalyzer,
+        4,
+        2,
+        AndroidCameraCameraX.imageProxyFormatNv21,
+        <Uint8List>[testNv21Buffer],
+        <int>[4],
+        <int>[1],
+      );
 
       final CameraImageData imageData = await imageDataCompleter.future;
 
@@ -4941,8 +5027,20 @@ void main() {
       camera.captureOrientationLocked = true;
 
       // Tell plugin to create a detached analyzer for testing purposes.
-      PigeonOverrides.analyzer_new = ({required void Function(Analyzer, ImageProxy) analyze}) =>
-          MockAnalyzer();
+      PigeonOverrides.imageStreamAnalyzer_new =
+          ({
+            required bool convertToNv21,
+            required void Function(
+              ImageStreamAnalyzer,
+              int,
+              int,
+              int,
+              List<Uint8List>,
+              List<int>,
+              List<int>,
+            )
+            onFrame,
+          }) => ImageStreamAnalyzer.pigeon_detached(onFrame: onFrame);
 
       when(mockProcessCameraProvider.isBound(mockImageAnalysis)).thenAnswer((_) async => true);
 
@@ -4953,6 +5051,87 @@ void main() {
       await imageStreamSubscription.cancel();
 
       verify(mockImageAnalysis.clearAnalyzer());
+      verifyNever(mockImageAnalysis.setImageStreamAnalyzer(any));
+    },
+  );
+
+  test(
+    'onStreamedFrameAvailable ignores stale frames from a previously canceled analyzer',
+    () async {
+      final camera = AndroidCameraCameraX();
+      const cameraId = 33;
+      final mockImageAnalysis = MockImageAnalysis();
+      final mockProcessCameraProvider = MockProcessCameraProvider();
+
+      camera.imageAnalysis = mockImageAnalysis;
+      camera.processCameraProvider = mockProcessCameraProvider;
+      camera.captureOrientationLocked = true;
+
+      PigeonOverrides.imageStreamAnalyzer_new =
+          ({
+            required bool convertToNv21,
+            required void Function(
+              ImageStreamAnalyzer,
+              int,
+              int,
+              int,
+              List<Uint8List>,
+              List<int>,
+              List<int>,
+            )
+            onFrame,
+          }) => ImageStreamAnalyzer.pigeon_detached(onFrame: onFrame);
+
+      when(mockProcessCameraProvider.isBound(mockImageAnalysis)).thenAnswer((_) async => true);
+
+      // Start and cancel first stream subscription.
+      final StreamSubscription<CameraImageData> firstSubscription = camera
+          .onStreamedFrameAvailable(cameraId)
+          .listen((CameraImageData data) {});
+      await untilCalled(mockImageAnalysis.setImageStreamAnalyzer(any));
+      final firstAnalyzer =
+          verify(mockImageAnalysis.setImageStreamAnalyzer(captureAny)).captured.single
+              as ImageStreamAnalyzer;
+      await firstSubscription.cancel();
+
+      // Start second stream subscription.
+      final receivedFrames = <CameraImageData>[];
+      final StreamSubscription<CameraImageData> secondSubscription = camera
+          .onStreamedFrameAvailable(cameraId)
+          .listen(receivedFrames.add);
+      await untilCalled(mockImageAnalysis.setImageStreamAnalyzer(any));
+      final secondAnalyzer =
+          verify(mockImageAnalysis.setImageStreamAnalyzer(captureAny)).captured.single
+              as ImageStreamAnalyzer;
+
+      // Stale callback from firstAnalyzer must not leak into secondSubscription.
+      firstAnalyzer.onFrame(
+        firstAnalyzer,
+        100,
+        50,
+        AndroidCameraCameraX.imageProxyFormatYuv420_888,
+        <Uint8List>[Uint8List(0)],
+        <int>[100],
+        <int>[1],
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(receivedFrames, isEmpty);
+
+      // Callback from active secondAnalyzer is delivered normally.
+      secondAnalyzer.onFrame(
+        secondAnalyzer,
+        200,
+        100,
+        AndroidCameraCameraX.imageProxyFormatYuv420_888,
+        <Uint8List>[Uint8List(0)],
+        <int>[200],
+        <int>[1],
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(receivedFrames, hasLength(1));
+      expect(receivedFrames.single.width, 200);
+
+      await secondSubscription.cancel();
     },
   );
 
@@ -4971,8 +5150,20 @@ void main() {
 
       // Tell plugin to create a detached analyzer for testing purposes and mock
       // call to get current photo orientation.
-      PigeonOverrides.analyzer_new = ({required void Function(Analyzer, ImageProxy) analyze}) =>
-          MockAnalyzer();
+      PigeonOverrides.imageStreamAnalyzer_new =
+          ({
+            required bool convertToNv21,
+            required void Function(
+              ImageStreamAnalyzer,
+              int,
+              int,
+              int,
+              List<Uint8List>,
+              List<int>,
+              List<int>,
+            )
+            onFrame,
+          }) => ImageStreamAnalyzer.pigeon_detached(onFrame: onFrame);
       PigeonOverrides.deviceOrientationManager_new =
           ({required void Function(DeviceOrientationManager, String) onDeviceOrientationChanged}) {
             final manager = MockDeviceOrientationManager();
@@ -4989,7 +5180,7 @@ void main() {
       StreamSubscription<CameraImageData> imageStreamSubscription = camera
           .onStreamedFrameAvailable(cameraId)
           .listen((CameraImageData data) {});
-      await untilCalled(mockImageAnalysis.setAnalyzer(any));
+      await untilCalled(mockImageAnalysis.setImageStreamAnalyzer(any));
       verifyNever(mockImageAnalysis.setTargetRotation(any));
       await imageStreamSubscription.cancel();
 
@@ -4999,7 +5190,7 @@ void main() {
       imageStreamSubscription = camera
           .onStreamedFrameAvailable(cameraId)
           .listen((CameraImageData data) {});
-      await untilCalled(mockImageAnalysis.setAnalyzer(any));
+      await untilCalled(mockImageAnalysis.setImageStreamAnalyzer(any));
       verifyNever(mockImageAnalysis.setTargetRotation(any));
       await imageStreamSubscription.cancel();
 
@@ -5010,7 +5201,7 @@ void main() {
       imageStreamSubscription = camera
           .onStreamedFrameAvailable(cameraId)
           .listen((CameraImageData data) {});
-      await untilCalled(mockImageAnalysis.setAnalyzer(any));
+      await untilCalled(mockImageAnalysis.setImageStreamAnalyzer(any));
       verifyNever(mockImageAnalysis.setTargetRotation(any));
       await imageStreamSubscription.cancel();
 
@@ -6455,8 +6646,20 @@ void main() {
     camera.captureOrientationLocked = true;
 
     // Tell plugin to create a detached analyzer for testing purposes.
-    PigeonOverrides.analyzer_new = ({required void Function(Analyzer, ImageProxy) analyze}) =>
-        MockAnalyzer();
+    PigeonOverrides.imageStreamAnalyzer_new =
+        ({
+          required bool convertToNv21,
+          required void Function(
+            ImageStreamAnalyzer,
+            int,
+            int,
+            int,
+            List<Uint8List>,
+            List<int>,
+            List<int>,
+          )
+          onFrame,
+        }) => ImageStreamAnalyzer.pigeon_detached(onFrame: onFrame);
     GenericsPigeonOverrides.observerNew = <T>({required void Function(Observer<T>, T) onChanged}) {
       return Observer<T>.detached(onChanged: onChanged);
     };
@@ -6472,7 +6675,7 @@ void main() {
         .onStreamedFrameAvailable(cameraId)
         .listen((CameraImageData data) {});
 
-    await untilCalled(mockImageAnalysis.setAnalyzer(any));
+    await untilCalled(mockImageAnalysis.setImageStreamAnalyzer(any));
     verify(
       mockProcessCameraProvider.bindToLifecycle(camera.cameraSelector, <UseCase>[
         mockImageAnalysis,
