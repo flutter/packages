@@ -15,7 +15,7 @@ dependencies:
     # the parent directory to use the current plugin's version.
     path: ../
   cross_file_android: ^1.0.0
-  cross_file_darwin: ^1.0.0
+  cross_file_darwin: ^1.2.0
   cross_file_io: ^1.0.0
   cross_file_web: ^1.0.0
   flutter:
