@@ -474,7 +474,7 @@ void main() {
       );
     });
 
-    test('getMaxZoomLevel() throws $CameraException when a platform exception occured.', () async {
+    test('getMaxZoomLevel() throws $CameraException when a platform exception occurred.', () async {
       final cameraController = CameraController(
         const CameraDescription(
           name: 'cam',
@@ -577,7 +577,7 @@ void main() {
       );
     });
 
-    test('getMinZoomLevel() throws $CameraException when a platform exception occured.', () async {
+    test('getMinZoomLevel() throws $CameraException when a platform exception occurred.', () async {
       final cameraController = CameraController(
         const CameraDescription(
           name: 'cam',
@@ -680,7 +680,7 @@ void main() {
       );
     });
 
-    test('setZoomLevel() throws $CameraException when a platform exception occured.', () async {
+    test('setZoomLevel() throws $CameraException when a platform exception occurred.', () async {
       final cameraController = CameraController(
         const CameraDescription(
           name: 'cam',
@@ -798,7 +798,7 @@ void main() {
     );
 
     test(
-      'setZeroShutterLagEnabled() throws $CameraException when a platform exception occured.',
+      'setZeroShutterLagEnabled() throws $CameraException when a platform exception occurred.',
       () async {
         final cameraController = CameraController(
           const CameraDescription(

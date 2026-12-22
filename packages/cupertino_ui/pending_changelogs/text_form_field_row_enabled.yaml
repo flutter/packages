@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes `CupertinoTextFormFieldRow` validating itself when `enabled` is false.
+version: patch
