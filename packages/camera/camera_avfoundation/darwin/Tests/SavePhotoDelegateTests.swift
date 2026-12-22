@@ -51,7 +51,9 @@ final class SavePhotoDelegateTests: XCTestCase {
       description: "Must complete with error if photo data is nil.")
     let ioQueue = DispatchQueue(label: "test")
     let delegate = SavePhotoDelegate(path: "test", ioQueue: ioQueue) { path, error in
-      XCTAssertNotNil(error)
+      let error = error as NSError?
+      XCTAssertEqual(error?.domain, NSURLErrorDomain)
+      XCTAssertEqual(error?.code, URLError.resourceUnavailable.rawValue)
       XCTAssertNil(path)
       completionExpectation.fulfill()
     }

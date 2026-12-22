@@ -66,7 +66,7 @@ class SavePhotoDelegate: NSObject, AVCapturePhotoCaptureDelegate {
       do {
         guard let data = photoDataProvider() else {
           throw NSError(
-            domain: NSCocoaErrorDomain,
+            domain: NSURLErrorDomain,
             code: URLError.resourceUnavailable.rawValue,
             userInfo: [
               NSLocalizedDescriptionKey: "Captured photo has no file data representation."
