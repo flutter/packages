@@ -1,3 +1,7 @@
+## 0.5.10
+
+* Fixes `RenderTreeViewport` to account for the paint offset when painting `TreeRowDecoration`s.
+
 ## 0.5.9
 
 * Deprecates `cacheExtent` in favor of `scrollCacheExtent` on `TableView`, `TreeView`,
