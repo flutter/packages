@@ -1,3 +1,34 @@
+## 31.1.0
+
+* Adds Native Interop (`useJni` / `useFfi`) support for `@HostApi` `Stream<T>` methods in Dart, Kotlin, and Swift (both `Flow<T>` / `AsyncThrowingStream<T, Error>` and `@asyncCallback` event sinks).
+
+## 31.0.0
+
+* **BREAKING CHANGE**: Removes `@EventChannelApi`, `KotlinEventChannelOptions`, and `SwiftEventChannelOptions` in favor of `Stream<T>` return types on `@HostApi` methods:
+  * Generated Dart streams are now single-subscription `@HostApi` methods (use `.asBroadcastStream()` to share a subscription; replaces top-level broadcast stream functions).
+  * Generated native `*StreamHandler`, `*EventChannel`, and unprefixed `PigeonEventSink` classes are replaced by `Flow<T>` (Kotlin) / `AsyncThrowingStream<T, Error>` (Swift) by default, or `@asyncCallback` with `<FilePrefix>PigeonEventSink<T>` (Kotlin `error(code, message, details)`) and optional cleanup handles (`AutoCloseable?` / `(() -> Void)?`).
+  * See the [Event Channel example](./example/README.md#event-channel-example) and the [migration skill](./skills/pigeon-event-channel-to-stream-migration/SKILL.md) for updated usage and step-by-step migration guidance.
+* Fixes Swift code generation to avoid force-unwrapping nullable `Map` parameters and return values with enum keys or values in `@HostApi` and `@FlutterApi`.
+
+## 30.0.5
+
+* Renames the `native-interop-migration` agent skill to
+  `pigeon-native-interop-migration`, adds the required YAML frontmatter, and
+  replaces the relative Native Interop Guide link with a GitHub URL.
+
+## 30.0.4
+
+* Stops silently skipping `jnigen` when `ANDROID_HOME` / `ANDROID_SDK_ROOT` or `JAVA_HOME` are unset, and surfaces `jnigen` errors and troubleshooting hints on `stderr` without aborting remaining generation steps.
+
+## 30.0.3
+
+* Removes remaining unused `dart:mirrors` usage.
+* Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
+
+## 30.0.2
+
+* Fixes `basePath` resolution when an output or directory path shares a string prefix with `basePath`.
+
 ## 30.0.1
 
 * [swift] Adds support for Native Interop FFI codec serialization of `Data`, `NSData`, `NSArray`, and `NSDictionary` values.

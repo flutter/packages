@@ -20,8 +20,8 @@ people who would like to contribute to the project.
 * [generator_tools.dart](./lib/src/generator_tools.dart) - Shared code between generators.
 * [pigeon_cl.dart](./lib/src/pigeon_cl.dart) - The top-level function executed by
   the command line tool in [bin/][./bin].
-* [pigeon_lib.dart](./lib/src/pigeon_lib.dart) - The top-level function for the
-  PigeonIsolate and the AST generation code.
+* [pigeon_lib.dart](./lib/src/pigeon_lib.dart) - The top-level entrypoints and
+  the AST generation code.
 * [pigeon.dart](./lib/pigeon.dart) - A file of exported modules, the intended
   import for users of Pigeon.
 
@@ -47,19 +47,42 @@ For local testing, always use `test.dart` rather than `run_tests.dart`, as
 generator, you will likely want to use the `-t` flag to specific only the
 relevant tests. Pass `-l` to get a list of available tests for the `-t` flag.
 
-## Generated Source Code Example
+## Generator Style Guide
 
-This is what the temporary generated code that the _PigeonIsolate_ executes
-looks like (see [State Diagram](#state-diagram)):
+When writing or editing code in `lib/src/**/*_generator.dart` and
+`lib/src/generator_tools.dart`, follow these conventions to keep generator code
+readable and generated output consistently formatted:
 
-```dart
-import 'path/to/supplied/pigeon/file.dart';
-import 'dart:io';
-import 'dart:isolate';
-import 'package:pigeon/pigeon_lib.dart';
-void main(List<String> args, SendPort sendPort) async {
-  sendPort.send(await Pigeon.run(args));
-}
-```
+### Using `Indent`
 
-This is how `dart:mirrors` gets access to the supplied Pigeon file.
+* **Never use manual leading whitespace** in `indent.writeln`, `indent.write`,
+  raw `StringBuffer`s, or strings interpolated into `indent.format(...)` (for
+  example, avoid `indent.writeln('  foo();')` or `'$annotation\n        '`).
+* **Avoid manual `indent.inc()` / `indent.dec()` calls.** Always prefer scoped
+  methods so indentation is balanced automatically.
+* **Choose the most specific `Indent` method for each case:**
+  * **`indent.scoped(...)`** (with `.chained(...)`, `.end(...)`, and `ScopeMode`
+    — `.scoped`, `.bodyOnly`, `.skip`, `.stopChain`): Use for all scoped blocks,
+    including single-branch blocks, switches, parenthesized argument lists,
+    conditional wrappers (e.g., `MainActor.assumeIsolated { ... }`), and chained
+    multi-branch blocks (e.g., `#if` / `#else` / `#endif`, `if` / `} else if` /
+    `} else`, or `try` / `} catch` / `} finally`). Pass
+    `addLeadingIndentation: false` when opening a block mid-line after
+    `indent.write(...)` / `indent.add(...)`.
+  * **`indent.format('''...''')`**: Use for multi-line static template blocks
+    (use plain spaces, not `\t`; `format` trims common leading indentation while
+    respecting the current `Indent` level).
+  * **`indent.nest(count, () { ... })`**: Use when a scoped indentation increase
+    is needed without `begin`/`end` delimiters.
+  * **`indent.write` + `indent.add` + `indent.addln`**: Use when assembling a
+    single line across multiple pieces, and **`indent.newln()`** for blank lines
+    rather than `indent.writeln('')`.
+
+### Regenerating Outputs & Tests
+
+* Whenever a change affects generated output, run `dart run tool/generate.dart`
+  from `packages/pigeon` **with no arguments** so all `platform_tests/` and
+  `example/` outputs across every language are regenerated and formatted.
+* Add focused unit tests in `test/*_generator_test.dart` covering new generator
+  branches (including opt-out or conditional code paths that may not be
+  exercised by default in `platform_tests/`).

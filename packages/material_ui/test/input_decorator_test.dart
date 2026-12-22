@@ -8,6 +8,7 @@
 library;
 
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
@@ -1788,6 +1789,46 @@ void main() {
       );
     });
 
+    testWidgets('OutlineInputBorder with floating label draws rounded corners during animation', (
+      WidgetTester tester,
+    ) async {
+      // Regression test for OutlineInputBorder appearing straight instead of
+      // rounded during the floating label animation.
+      const borderRadius = 20.0;
+      const labelText = 'Label';
+
+      await tester.pumpWidget(
+        buildInputDecorator(
+          isFocused: true,
+          decoration: InputDecoration(
+            filled: true,
+            fillColor: const Color(0xFF00FF00),
+            labelText: labelText,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(borderRadius)),
+          ),
+        ),
+      );
+
+      expect(find.text(labelText), findsOneWidget);
+      expect(findBorderPainter(), findsOneWidget);
+      // Verify fill via paintInterior (drawRRect), then stroke path (outline with label gap).
+      const inputDecoratorWidth = 800.0;
+      const inputDecoratorHeight = 56.0;
+      expect(
+        findBorderPainter(),
+        paints
+          ..save()
+          ..rrect(
+            style: PaintingStyle.fill,
+            color: const Color(0xFF00FF00),
+            rrect: BorderRadius.circular(borderRadius)
+                .toRRect(const Rect.fromLTWH(0, 0, inputDecoratorWidth, inputDecoratorHeight)),
+          )
+          ..path(style: PaintingStyle.stroke)
+          ..restore(),
+      );
+    });
+
     testWidgets('OutlineInputBorder with BorderRadius.zero should draw a rectangular border', (
       WidgetTester tester,
     ) async {
@@ -2094,6 +2135,168 @@ void main() {
         ),
       );
     });
+
+    // Regression test for https://github.com/flutter/flutter/issues/153387.
+    test(
+      'OutlineInputBorder resumes the top left arc when the gap ends inside the corner radius',
+      () {
+        const canvasRect = Rect.fromLTWH(0, 0, 200, 56);
+        const border = OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(20.0)));
+
+        // With the default gapPadding of 4.0, the gap starts at 4.0 - 4.0 = 0.0 and
+        // its extent is (4.0 + 4.0 * 2) * 0.5 = 6.0, so the gap ends at x = 6.0,
+        // which is inside the 20.0 top left corner radius.
+        Path? borderPath;
+        expect(
+          (Canvas canvas) => border.paint(
+            canvas,
+            canvasRect,
+            gapStart: 4.0,
+            gapExtent: 4.0,
+            gapPercentage: 0.5,
+            textDirection: TextDirection.ltr,
+          ),
+          paints..something((Symbol methodName, List<dynamic> arguments) {
+            if (methodName != #drawPath) {
+              return false;
+            }
+            borderPath = arguments[0] as Path;
+            return true;
+          }),
+        );
+
+        // Sample points along the stroked path.
+        final samples = <Offset>[
+          for (final PathMetric metric in borderPath!.computeMetrics())
+            for (double d = 0.0; d <= metric.length; d += 0.25)
+              metric.getTangentForOffset(d)!.position,
+        ];
+        bool isOnBorder(Offset point) => samples.any((Offset s) => (s - point).distance < 0.5);
+
+        // The default 1.0 wide border is drawn inside the rect, so the stroke
+        // center is a rounded rect deflated by 0.5 with a corner radius of 19.5.
+        const cornerCenter = Offset(20.0, 20.0);
+        const strokeRadius = 19.5;
+        Offset pointOnTopLeftArc(double degrees) =>
+            cornerCenter + Offset.fromDirection(degrees * math.pi / 180.0, strokeRadius);
+
+        // The gap ends at about 226 degrees on the top left arc. The part of the
+        // arc after the gap end must be drawn.
+        expect(isOnBorder(pointOnTopLeftArc(240.0)), isTrue);
+        expect(isOnBorder(pointOnTopLeftArc(255.0)), isTrue);
+        expect(isOnBorder(pointOnTopLeftArc(270.0)), isTrue);
+        // The part of the arc inside the gap must not be drawn.
+        expect(isOnBorder(pointOnTopLeftArc(200.0)), isFalse);
+        // The top border must not be a straight line starting at the gap end.
+        expect(isOnBorder(const Offset(12.0, 0.5)), isFalse);
+        // The rest of the top border is still drawn.
+        expect(isOnBorder(const Offset(100.0, 0.5)), isTrue);
+      },
+    );
+
+    // Regression test for https://github.com/flutter/flutter/issues/197397.
+    test(
+      'OutlineInputBorder draws the top right arc when the gap starts inside the corner radius',
+      () {
+        const canvasRect = Rect.fromLTWH(0, 0, 200, 56);
+        const roundedBorder = OutlineInputBorder(
+          borderRadius: BorderRadius.all(Radius.circular(50.0)),
+        );
+        const strokeRadius = 27.5;
+        const trCornerCenter = Offset(172.0, 28.0);
+        Offset pointOnTopRightArc(double degrees) =>
+            trCornerCenter + Offset.fromDirection(degrees * math.pi / 180.0, strokeRadius);
+
+        List<Offset> sampleBorderPath({
+          required OutlineInputBorder border,
+          required double gapStart,
+        }) {
+          Path? borderPath;
+          expect(
+            (Canvas canvas) => border.paint(
+              canvas,
+              canvasRect,
+              gapStart: gapStart,
+              gapExtent: 60.0,
+              gapPercentage: 0.1,
+              textDirection: TextDirection.rtl,
+            ),
+            paints..something((Symbol methodName, List<dynamic> arguments) {
+              if (methodName != #drawPath) {
+                return false;
+              }
+              borderPath = arguments[0] as Path;
+              return true;
+            }),
+          );
+          return <Offset>[
+            for (final PathMetric metric in borderPath!.computeMetrics())
+              for (double d = 0.0; d <= metric.length; d += 0.25)
+                metric.getTangentForOffset(d)!.position,
+          ];
+        }
+
+        // The border has height 56 and 1.0 stroke width, so center has height
+        // 55.0 and scaled corner radius 27.5. The top-right corner arc spans
+        // x from 172.0 (199.5 - 27.5) to 199.5, centered at (172.0, 28.0).
+        // With gapStart = 188.0, gapPadding = 4.0, gapExtent = 60.0, and
+        // gapPercentage = 0.1:
+        //   extent = (60.0 + 8.0) * 0.1 = 6.8
+        //   start  = 188.0 + 4.0 - 6.8 = 185.2
+        //   gapEnd = 192.0
+        // Both start (185.2) and gapEnd (192.0) lie inside the top-right corner.
+        final List<Offset> rtlSamples = sampleBorderPath(border: roundedBorder, gapStart: 188.0);
+        bool isOnRtlBorder(Offset point) =>
+            rtlSamples.any((Offset s) => (s - point).distance < 0.5);
+
+        // start = 185.2 is at ~297.5 degrees; gapEnd = 192.0 is at ~315.1 degrees.
+        // The top-right arc before the gap must be drawn.
+        expect(isOnRtlBorder(pointOnTopRightArc(275.0)), isTrue);
+        expect(isOnRtlBorder(pointOnTopRightArc(290.0)), isTrue);
+        // The part of the arc inside the gap must not be drawn.
+        expect(isOnRtlBorder(pointOnTopRightArc(307.0)), isFalse);
+        // The top-right arc after the gap must be drawn.
+        expect(isOnRtlBorder(pointOnTopRightArc(330.0)), isTrue);
+        expect(isOnRtlBorder(pointOnTopRightArc(350.0)), isTrue);
+        // The top border must not continue as a straight horizontal line into the corner.
+        expect(isOnRtlBorder(const Offset(180.0, 0.5)), isFalse);
+        // The straight portion of the top border is still drawn.
+        expect(isOnRtlBorder(const Offset(100.0, 0.5)), isTrue);
+
+        // When start is inside the top-right corner and gapEnd >= outerWidth:
+        // With gapStart = 198.0: start = 195.2 (~325.6 degrees), gapEnd = 202.0.
+        final List<Offset> pastEdgeSamples = sampleBorderPath(
+          border: roundedBorder,
+          gapStart: 198.0,
+        );
+        bool isOnPastEdgeBorder(Offset point) =>
+            pastEdgeSamples.any((Offset s) => (s - point).distance < 0.5);
+
+        // The top-right arc before the gap must be drawn.
+        expect(isOnPastEdgeBorder(pointOnTopRightArc(275.0)), isTrue);
+        expect(isOnPastEdgeBorder(pointOnTopRightArc(310.0)), isTrue);
+        // The remainder of the arc past start is inside the gap and must not be drawn.
+        expect(isOnPastEdgeBorder(pointOnTopRightArc(340.0)), isFalse);
+        expect(isOnPastEdgeBorder(pointOnTopRightArc(355.0)), isFalse);
+        // The top border must not continue as a straight horizontal line into the corner.
+        expect(isOnPastEdgeBorder(const Offset(180.0, 0.5)), isFalse);
+        // The straight portion of the top border is still drawn.
+        expect(isOnPastEdgeBorder(const Offset(100.0, 0.5)), isTrue);
+
+        // When trRadius is Radius.zero and start >= outerWidth (start = 202.2),
+        // the guard avoids drawing a degenerate zero-radius arc.
+        const zeroTopRightBorder = OutlineInputBorder(borderRadius: BorderRadius.zero);
+        final List<Offset> zeroRadiusSamples = sampleBorderPath(
+          border: zeroTopRightBorder,
+          gapStart: 205.0,
+        );
+        bool isOnZeroRadiusBorder(Offset point) =>
+            zeroRadiusSamples.any((Offset s) => (s - point).distance < 0.5);
+
+        expect(isOnZeroRadiusBorder(const Offset(100.0, 0.5)), isTrue);
+        expect(isOnZeroRadiusBorder(const Offset(199.5, 0.5)), isTrue);
+      },
+    );
 
     // Regression test for https://github.com/flutter/flutter/issues/82321.
     // Regression test for https://github.com/flutter/flutter/issues/150109.

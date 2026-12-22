@@ -55,15 +55,36 @@ If asynchronous methods are needed, two annotations are available:
 
 [Example](./example/README.md#HostApi_Example).
 
+### Streaming Data (`Stream<T>`)
+
+`@HostApi()` methods can return `Stream<T>` (supported on the Dart, Kotlin, and Swift generators,
+for both platform channels and Native Interop `useFfi`/`useJni`) to stream sequences of values
+from the host platform to Flutter, with full support for typed method arguments and
+per-subscription cancellation:
+
+* **Default (Structured Concurrency)**: Generates `Flow<T>` in Kotlin and
+  `AsyncThrowingStream<T, Error>` in Swift. Cancelling the Dart `StreamSubscription` cancels the
+  underlying Kotlin coroutine or Swift `Task`.
+* **`@asyncCallback` (Callback Event Sink)**: Generates a `<FilePrefix>PigeonEventSink<T>`
+  (`success`, `error`, `endOfStream`) parameter—prefixed with `fileSpecificClassNameComponent`
+  (which defaults to the output filename, e.g., `MessagesPigeonEventSink<T>`)—and returns an
+  optional cleanup handle (`AutoCloseable?` in Kotlin, `(() -> Void)?` in Swift) that runs
+  once when the stream is cancelled, torn down, completed, or errored — useful when bridging
+  callback- or listener-based platform SDKs.
+
+[Example](./example/README.md#event-channel-example) | [Migrating from `@EventChannelApi`](./skills/pigeon-event-channel-to-stream-migration/SKILL.md).
+
 ### Error Handling
 
 #### Kotlin and Swift
 
 All Host API exceptions are translated into Flutter `PlatformException`.
-* For synchronous methods and modern `@async` methods, thrown exceptions (`FlutterError` in
-  Kotlin, `PigeonError` in Swift) will be caught and translated automatically.
-* For callback-style `@asyncCallback` methods, errors should be returned via the provided
-  result callback (e.g., `Result.failure(...)`).
+* For synchronous methods, modern `@async` methods, and `Stream<T>` methods (`Flow<T>` in Kotlin /
+  `AsyncThrowingStream` in Swift), thrown exceptions (`FlutterError` in Kotlin, `PigeonError` in
+  Swift) will be caught and translated automatically.
+* For callback-style `@asyncCallback` methods (including `@asyncCallback` `Stream<T>` event sinks),
+  errors should be returned via the provided result callback (e.g., `Result.failure(...)`) or
+  `sink.error(...)`.
 
 To pass custom details into `PlatformException` for error handling, use `FlutterError` in
 Kotlin and `PigeonError` in Swift. [Example](./example/README.md#HostApi_Example).
@@ -94,7 +115,7 @@ When targeting a Flutter version that supports the
 the threading model for handling HostApi methods can be selected with the
 `TaskQueue` annotation.
 
-> **Note**: `TaskQueue` is only supported with platform channels. Native Interop (FFI/JNI) calls execute directly on the caller's thread; specifying `@TaskQueue` with Native Interop will result in a code generation error.
+> **Note**: `TaskQueue` is only supported with non-stream platform channel methods. It is not supported on `Stream<T>` methods or with Native Interop (FFI/JNI), where calls execute directly on the caller's thread; specifying `@TaskQueue` in either case will result in a code generation error.
 
 ### Multi-Instance Support
 
@@ -109,18 +130,20 @@ Pigeon supports two distinct models for communication between Dart and native co
 2. **Native Interop (Direct FFI & JNI) \*Preview\***: A direct, memory-bound function call model utilizing Dart FFI (for Swift/Objective-C on iOS/macOS) and JNI (for Kotlin/Java on Android).
 
 > [!WARNING]
-> Native Interop associates each registration with the `FlutterEngine` that made it, but in apps
-> that run multiple engines, routing on an engine's root isolate is only exact when the engine
-> identifier is available to native code (always for Kotlin `register(api, flutterEngine)`; for
-> plugin bindings and registrars, only on Flutter versions that expose it). See
-> [Multi-Engine Routing](./native_interop_guide.md#multi-engine-routing) and
+> **Flutter 3.50.0 or higher is strongly recommended** when using Native Interop. Native Interop
+> associates each registration with the `FlutterEngine` that made it, and routing on an engine's
+> root isolate is exact when the engine identifier is available to native code (always for Kotlin
+> `register(api, flutterEngine)`, and for plugin bindings and registrars in **Flutter 3.50.0+**). If
+> you run into multi-engine routing issues on an earlier Flutter version, upgrade to Flutter 3.50.0
+> or higher. See [Multi-Engine Routing](./native_interop_guide.md#multi-engine-routing) and
 > [flutter/flutter#195877](https://github.com/flutter/flutter/issues/195877). Known limitations:
-> - Until engine identifiers are available to plugins on stable Flutter, each generated Pigeon file
->   binds to the engine of its first resolved `@HostApi` handle. If that first lookup happens while
->   another engine's registration is the most recent one, for example when engines are created
->   back-to-back before their Dart code starts, or when an API is first used lazily while a
->   secondary engine is attached, that file's APIs may be bound to the other engine's instance and
->   throw `unregistered-instance` after that engine detaches.
+> - On Flutter versions earlier than 3.50.0 (where engine identifiers are not exposed on plugin
+>   bindings/registrars), each generated Pigeon file binds to the engine of its first resolved
+>   `@HostApi` handle. If that first lookup happens while another engine's registration is the most
+>   recent one, for example when engines are created back-to-back before their Dart code starts, or
+>   when an API is first used lazily while a secondary engine is attached, that file's APIs may be
+>   bound to the other engine's instance and throw `unregistered-instance` after that engine
+>   detaches.
 > - Background isolates (`Isolate.spawn` / `Isolate.run`) do not have a `PlatformDispatcher.engineId`,
 >   so in multi-engine apps their lookups may resolve another engine's registration.
 > - APIs that hold engine-specific state (such as an Android `Activity`, a `TextureRegistry`, or a
@@ -196,9 +219,8 @@ These constants will be translated into static constants or final variables in t
 1) Method declarations on the API classes should have arguments and a return
    value whose types are defined in the file, are supported datatypes, or are
    `void`.
-1) Event channels are supported only on the Swift, Kotlin, and Dart generators.
-1) Event channel methods should be wrapped in an `abstract class` with the metadata `@EventChannelApi`.
-1) Event channel definitions should not include the `Stream` return type, just the type that is being streamed.
+1) Method declarations on `@HostApi()` classes may also return `Stream<T>` (supported on the Swift,
+   Kotlin, and Dart generators) to stream events from the host platform to Flutter.
 1) Objective-C and Swift have special naming conventions that can be utilized with the
    `@ObjCSelector` and `@SwiftFunction` respectively.
 

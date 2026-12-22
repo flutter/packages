@@ -1,6 +1,11 @@
-## NEXT
+## 3.0.4
 
-* Updates minimum supported SDK version to Flutter 3.41/Dart 3.11.
+* Documents how to localize authentication dialogs in README.
+
+## 3.0.3
+
+* Updates `IOSAuthMessages` usage in README to avoid deprecated `cancelButton`.
+* Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
 
 ## 3.0.2
 
