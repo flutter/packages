@@ -5,7 +5,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A callback used by the [ShaderInkFeature] to configure the fragment shader
 /// on each frame of the inkwell animation.
@@ -16,16 +16,15 @@ import 'package:flutter/material.dart';
 /// See also:
 ///
 ///   * [ShaderInkFeature] for more information on the available configuration.
-typedef ShaderConfigCallback =
-    void Function(
-      ui.FragmentShader shader, {
-      required double animation,
-      required Size referenceBoxSize,
-      required Color color,
-      required Offset position,
-      required TextDirection textDirection,
-      required double targetRadius,
-    });
+typedef ShaderConfigCallback = void Function(
+  ui.FragmentShader shader, {
+  required double animation,
+  required Size referenceBoxSize,
+  required Color color,
+  required Offset position,
+  required TextDirection textDirection,
+  required double targetRadius,
+});
 
 /// Allows customization of the material inkwell effect with a user authored
 /// fragment shader.
