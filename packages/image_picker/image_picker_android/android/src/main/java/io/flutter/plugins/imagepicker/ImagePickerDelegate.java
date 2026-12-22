@@ -740,12 +740,14 @@ public class ImagePickerDelegate
 
       for (int i = 0; i < data.getClipData().getItemCount(); i++) {
         uri = data.getClipData().getItemAt(i).getUri();
-        final String mimeType = includeMimeType ? activity.getContentResolver().getType(uri) : null;
-        boolean isVideo = mimeType != null && mimeType.startsWith("video/");
         // Same error state as above.
         if (uri == null) {
           return null;
         }
+
+        final String mimeType = includeMimeType ? activity.getContentResolver().getType(uri) : null;
+        boolean isVideo = mimeType != null && mimeType.startsWith("video/");
+
         final String path;
         if (ContentResolver.SCHEME_CONTENT.equals(uri.getScheme())
             && (isVideo || !copyImagesToTempDirectories)) {
