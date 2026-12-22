@@ -63,45 +63,6 @@ import Testing
     )
   }
 
-  func markerUpdateAnimationConfiguration(
-    positionAnimationsEnabled: Bool,
-    rotationAnimationsEnabled: Bool
-  ) -> PlatformMarkerUpdateAnimationConfiguration {
-    return PlatformMarkerUpdateAnimationConfiguration(
-      positionAnimationsEnabled: positionAnimationsEnabled,
-      rotationAnimationsEnabled: rotationAnimationsEnabled
-    )
-  }
-
-  func updateAnimationValidatingMarker(
-    _ marker: MarkerUpdateAnimationValidatingMarker,
-    configuration: PlatformMarkerUpdateAnimationConfiguration?
-  ) {
-    MarkerController.update(
-      marker,
-      from: platformMarker(collisionBehavior: nil),
-      mapView: MarkerControllerTests.mapView(),
-      assetProvider: TestAssetProvider(),
-      screenScale: 1,
-      markerUpdateAnimationConfiguration: configuration,
-      usingOpacityForVisibility: false
-    )
-  }
-
-  func updateAnimationValidatingMarker(
-    _ marker: MarkerUpdateAnimationValidatingMarker,
-    positionAnimationsEnabled: Bool,
-    rotationAnimationsEnabled: Bool
-  ) {
-    updateAnimationValidatingMarker(
-      marker,
-      configuration: markerUpdateAnimationConfiguration(
-        positionAnimationsEnabled: positionAnimationsEnabled,
-        rotationAnimationsEnabled: rotationAnimationsEnabled
-      )
-    )
-  }
-
   @Test func setsMarkerNumericProperties() throws {
     let mapView = MarkerControllerTests.mapView()
     let eventHandler = TestMapEventHandler()
@@ -313,7 +274,7 @@ import Testing
       mapView: MarkerControllerTests.mapView(),
       assetProvider: TestAssetProvider(),
       screenScale: 1,
-      markerUpdateAnimationConfiguration: markerUpdateAnimationConfiguration(
+      markerUpdateAnimationConfiguration: PlatformMarkerUpdateAnimationConfiguration(
         positionAnimationsEnabled: true,
         rotationAnimationsEnabled: true
       ),
@@ -322,70 +283,29 @@ import Testing
     #expect(marker.hasSetMap)
   }
 
-  @Test func updateMarkerWithDefaultConfigurationDoesNotDisableActions() {
+  @Test(arguments: [true, false], [true, false])
+  func updateMarkerRespectsAnimationOptions(
+    positionAnimationsEnabled: Bool,
+    rotationAnimationsEnabled: Bool
+  ) {
     let marker = MarkerUpdateAnimationValidatingMarker()
-    updateAnimationValidatingMarker(
+    MarkerController.update(
       marker,
-      positionAnimationsEnabled: true,
-      rotationAnimationsEnabled: true
+      from: platformMarker(collisionBehavior: nil),
+      mapView: MarkerControllerTests.mapView(),
+      assetProvider: TestAssetProvider(),
+      screenScale: 1,
+      markerUpdateAnimationConfiguration: PlatformMarkerUpdateAnimationConfiguration(
+        positionAnimationsEnabled: positionAnimationsEnabled,
+        rotationAnimationsEnabled: rotationAnimationsEnabled
+      ),
+      usingOpacityForVisibility: false
     )
 
     #expect(marker.hasSetPosition)
-    #expect(!marker.wereActionsDisabledWhenSettingPosition)
+    #expect(positionAnimationsEnabled == !marker.wereActionsDisabledWhenSettingPosition)
     #expect(marker.hasSetRotation)
-    #expect(!marker.wereActionsDisabledWhenSettingRotation)
-  }
-
-  @Test func updateMarkerWithNilConfigurationDoesNotDisableActions() {
-    let marker = MarkerUpdateAnimationValidatingMarker()
-    updateAnimationValidatingMarker(marker, configuration: nil)
-
-    #expect(marker.hasSetPosition)
-    #expect(!marker.wereActionsDisabledWhenSettingPosition)
-    #expect(marker.hasSetRotation)
-    #expect(!marker.wereActionsDisabledWhenSettingRotation)
-  }
-
-  @Test func updateMarkerCanDisablePositionAndRotationAnimations() {
-    let marker = MarkerUpdateAnimationValidatingMarker()
-    updateAnimationValidatingMarker(
-      marker,
-      positionAnimationsEnabled: false,
-      rotationAnimationsEnabled: false
-    )
-
-    #expect(marker.hasSetPosition)
-    #expect(marker.wereActionsDisabledWhenSettingPosition)
-    #expect(marker.hasSetRotation)
-    #expect(marker.wereActionsDisabledWhenSettingRotation)
-  }
-
-  @Test func updateMarkerCanDisableOnlyPositionAnimations() {
-    let marker = MarkerUpdateAnimationValidatingMarker()
-    updateAnimationValidatingMarker(
-      marker,
-      positionAnimationsEnabled: false,
-      rotationAnimationsEnabled: true
-    )
-
-    #expect(marker.hasSetPosition)
-    #expect(marker.wereActionsDisabledWhenSettingPosition)
-    #expect(marker.hasSetRotation)
-    #expect(!marker.wereActionsDisabledWhenSettingRotation)
-  }
-
-  @Test func updateMarkerCanDisableOnlyRotationAnimations() {
-    let marker = MarkerUpdateAnimationValidatingMarker()
-    updateAnimationValidatingMarker(
-      marker,
-      positionAnimationsEnabled: true,
-      rotationAnimationsEnabled: false
-    )
-
-    #expect(marker.hasSetPosition)
-    #expect(!marker.wereActionsDisabledWhenSettingPosition)
-    #expect(marker.hasSetRotation)
-    #expect(marker.wereActionsDisabledWhenSettingRotation)
+    #expect(rotationAnimationsEnabled == !marker.wereActionsDisabledWhenSettingRotation)
   }
 
   @Test func assetProviderIsRetained() {

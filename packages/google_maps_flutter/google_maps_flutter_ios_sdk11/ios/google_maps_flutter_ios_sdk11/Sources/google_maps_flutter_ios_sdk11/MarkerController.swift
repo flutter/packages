@@ -78,7 +78,7 @@ class MarkerController {
     mapView: GMSMapView?,
     assetProvider: AssetProvider,
     screenScale: CGFloat,
-    markerUpdateAnimationConfiguration: PlatformMarkerUpdateAnimationConfiguration?,
+    markerUpdateAnimationConfiguration: PlatformMarkerUpdateAnimationConfiguration,
     usingOpacityForVisibility useOpacityForVisibility: Bool
   ) {
     marker.groundAnchor = platformMarker.anchor.toCGPoint()
@@ -93,7 +93,7 @@ class MarkerController {
     // The iOS Maps SDK implicitly animates marker position and rotation changes.
     // For each property whose animation is disabled, apply the update inside a
     // CATransaction with actions disabled so it takes effect immediately.
-    if markerUpdateAnimationConfiguration?.positionAnimationsEnabled == false {
+    if !markerUpdateAnimationConfiguration.positionAnimationsEnabled {
       CATransaction.begin()
       CATransaction.setDisableActions(true)
       marker.position = position
@@ -101,7 +101,7 @@ class MarkerController {
     } else {
       marker.position = position
     }
-    if markerUpdateAnimationConfiguration?.rotationAnimationsEnabled == false {
+    if !markerUpdateAnimationConfiguration.rotationAnimationsEnabled {
       CATransaction.begin()
       CATransaction.setDisableActions(true)
       marker.rotation = rotation
@@ -141,7 +141,10 @@ class MarkersController {
   private let assetProvider: AssetProvider
   private weak var mapView: GMSMapView?
   private let markerType: PlatformMarkerType
-  private var markerUpdateAnimationConfiguration: PlatformMarkerUpdateAnimationConfiguration
+  private var markerUpdateAnimationConfiguration = PlatformMarkerUpdateAnimationConfiguration(
+    positionAnimationsEnabled: true,
+    rotationAnimationsEnabled: true
+  )
 
   init(
     mapView: GMSMapView,
@@ -155,10 +158,6 @@ class MarkersController {
     self.clusterManagersController = clusterManagersController
     self.assetProvider = assetProvider
     self.markerType = markerType
-    self.markerUpdateAnimationConfiguration = PlatformMarkerUpdateAnimationConfiguration(
-      positionAnimationsEnabled: true,
-      rotationAnimationsEnabled: true
-    )
   }
 
   func add(_ markersToAdd: [PlatformMarker]) {
