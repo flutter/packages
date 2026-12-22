@@ -1,3 +1,7 @@
+## 0.4.2
+
+* Adds `XEntity.toFilePath` to provide a file path when supported by a platform implementation.
+
 ## 0.4.1
 
 * Adds support to call `dispose` from base `XEntity` class.

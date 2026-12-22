@@ -63,6 +63,12 @@ base class XEntity {
     return _disposeFuture ??= Future<void>.sync(platform.dispose);
   }
 
+  /// The filesystem path of this entity, if available.
+  ///
+  /// Returns null if the entity doesn't support being accessed as a filesystem
+  /// path or the platform doesn't support creating a filesystem path for it.
+  String? toFilePath() => platform.toFilePath();
+
   @override
   // Equality delegates to the final `platform` reference; `_disposeFuture` is
   // intentionally excluded so equality and hashCode remain stable after

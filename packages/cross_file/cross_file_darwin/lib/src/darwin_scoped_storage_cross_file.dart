@@ -129,6 +129,9 @@ base class SecurityScopedDarwinScopedStorageXFile extends DarwinScopedStorageXFi
   SecurityScopedDarwinScopedStorageXFileExtension? get extension => this;
 
   @override
+  String? toFilePath() => _file.path;
+
+  @override
   Future<DateTime?> lastModified() async {
     try {
       return _file.lastModifiedSync();
@@ -157,9 +160,7 @@ base class SecurityScopedDarwinScopedStorageXFile extends DarwinScopedStorageXFi
 
   @override
   Future<bool> canRead() async {
-    return NSFileManager.getDefaultManager().isReadableFileAtPath(
-      Uri.parse(params.uri).toFilePath().toNSString(),
-    );
+    return NSFileManager.getDefaultManager().isReadableFileAtPath(_file.path.toNSString());
   }
 
   @override
