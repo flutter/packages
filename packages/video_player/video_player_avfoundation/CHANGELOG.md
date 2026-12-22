@@ -1,3 +1,11 @@
+## 2.12.6
+
+* Fixes a deprecation warning when building with a macOS 14 or later deployment target.
+
+## 2.12.5
+
+* Converts remaining Objective-C code to Swift.
+
 ## 2.12.4
 
 * Converts internal event channel implementation to Swift.

@@ -9,7 +9,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'button_style.dart';
+import 'style_variant_lookup.dart';
 import 'theme.dart';
+import 'theme_data.dart';
 
 // Examples can assume:
 // late BuildContext context;
@@ -39,7 +41,7 @@ class FilledButtonThemeData with Diagnosticable {
   /// Creates a [FilledButtonThemeData].
   ///
   /// The [style] may be null.
-  const FilledButtonThemeData({this.style});
+  const FilledButtonThemeData({this.style, this.variant});
 
   /// Overrides for [FilledButton]'s default style.
   ///
@@ -50,16 +52,44 @@ class FilledButtonThemeData with Diagnosticable {
   /// If [style] is null, then this theme doesn't override anything.
   final ButtonStyle? style;
 
+  /// The style variant of Material Design used by [FilledButton].
+  ///
+  /// Set this to [StyleVariant.material3Expressive] to opt filled buttons into
+  /// the Material 3 Expressive style, including filled tonal buttons.
+  ///
+  /// If null, the variant is inherited from the closest enclosing
+  /// [FilledButtonTheme] that specifies one, and then from
+  /// [ThemeData.filledButtonTheme]. If none of them specify a variant,
+  /// [FilledButton] uses [StyleVariant.material3]. To keep a subtree on
+  /// Material 3 when an ancestor opts into Material 3 Expressive, set this to
+  /// [StyleVariant.material3].
+  ///
+  /// An enclosing [FilledButtonTheme] takes precedence over
+  /// [ThemeData.filledButtonTheme], even when a closer [Theme] specifies a
+  /// different variant. This matches [FilledButtonTheme.of], which only uses
+  /// [ThemeData.filledButtonTheme] when there is no enclosing
+  /// [FilledButtonTheme]. To change the variant of a subtree, wrap it in a
+  /// [FilledButtonTheme].
+  ///
+  /// See also:
+  ///
+  ///  * [FilledButtonTheme.variantOf], which returns the variant that applies
+  ///    at a given location.
+  final StyleVariant? variant;
+
   /// Linearly interpolate between two filled button themes.
   static FilledButtonThemeData? lerp(FilledButtonThemeData? a, FilledButtonThemeData? b, double t) {
     if (identical(a, b)) {
       return a;
     }
-    return FilledButtonThemeData(style: ButtonStyle.lerp(a?.style, b?.style, t));
+    return FilledButtonThemeData(
+      style: ButtonStyle.lerp(a?.style, b?.style, t),
+      variant: t < 0.5 ? a?.variant : b?.variant,
+    );
   }
 
   @override
-  int get hashCode => style.hashCode;
+  int get hashCode => Object.hash(style, variant);
 
   @override
   bool operator ==(Object other) {
@@ -69,13 +99,14 @@ class FilledButtonThemeData with Diagnosticable {
     if (other.runtimeType != runtimeType) {
       return false;
     }
-    return other is FilledButtonThemeData && other.style == style;
+    return other is FilledButtonThemeData && other.style == style && other.variant == variant;
   }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties.add(DiagnosticsProperty<ButtonStyle>('style', style, defaultValue: null));
+    properties.add(EnumProperty<StyleVariant>('variant', variant, defaultValue: null));
   }
 }
 
@@ -102,6 +133,10 @@ class FilledButtonTheme extends InheritedTheme {
   /// If there is no enclosing [FilledButtonTheme] widget, then
   /// [ThemeData.filledButtonTheme] is used.
   ///
+  /// The returned [FilledButtonThemeData.variant] is the value specified by
+  /// that theme, which can be null even when an ancestor specifies a variant.
+  /// Use [variantOf] to get the variant that applies at the given [context].
+  ///
   /// Typical usage is as follows:
   ///
   /// ```dart
@@ -111,6 +146,29 @@ class FilledButtonTheme extends InheritedTheme {
     final FilledButtonTheme? buttonTheme = context
         .dependOnInheritedWidgetOfExactType<FilledButtonTheme>();
     return buttonTheme?.data ?? Theme.of(context).filledButtonTheme;
+  }
+
+  /// Returns the [StyleVariant] that [FilledButton]s use at the given
+  /// [context].
+  ///
+  /// The closest enclosing [FilledButtonTheme] whose
+  /// [FilledButtonThemeData.variant] is non-null determines the variant, so a
+  /// [FilledButtonTheme] that doesn't specify a variant inherits it from its
+  /// ancestors. If none of the enclosing [FilledButtonTheme]s specify a
+  /// variant, the variant of [ThemeData.filledButtonTheme] is used. If that is
+  /// also null, [StyleVariant.material3] is returned.
+  ///
+  /// Typical usage is as follows:
+  ///
+  /// ```dart
+  /// final StyleVariant variant = FilledButtonTheme.variantOf(context);
+  /// ```
+  static StyleVariant variantOf(BuildContext context) {
+    return resolveStyleVariant<FilledButtonTheme>(
+      context,
+      inheritedComponentVariant: (FilledButtonTheme theme) => theme.data.variant,
+      themeDataComponentVariant: (ThemeData theme) => theme.filledButtonTheme.variant,
+    );
   }
 
   @override
