@@ -2065,7 +2065,7 @@ void main() {
     expect(find.text('X'), findsOne);
   });
 
-  testWidgets('Tooltip should disappear even if mouse is hovering over the tooltip overlay', (
+  testWidgets('Tooltip with a message stays visible while the mouse hovers over it', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -2076,27 +2076,409 @@ void main() {
       ),
     );
 
-    // Hover over the target widget.
     final TestGesture gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await gesture.addPointer(location: Offset.zero);
     addTearDown(gesture.removePointer);
 
-    final Finder targetFinder = find.text('Hover me');
-    await gesture.moveTo(tester.getCenter(targetFinder));
+    await gesture.moveTo(tester.getCenter(find.text('Hover me')));
     await tester.pump();
-
-    // Wait for the tooltip to actually appear.
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text(tooltipText), findsOneWidget);
 
-    // Move the mouse to the tooltip overlay.
-    final Finder tooltipOverlayFinder = find.text(tooltipText);
-    await gesture.moveTo(tester.getCenter(tooltipOverlayFinder));
+    // Move the mouse onto the tooltip and rest there.
+    await gesture.moveTo(tester.getCenter(find.text(tooltipText)));
     await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.text(tooltipText), findsOneWidget);
 
-    // Verify the tooltip overlay is no longer displayed.
+    // Move the mouse away from the tooltip.
+    await gesture.moveTo(Offset.zero);
+    await tester.pump();
+    // Still visible before the exit duration has elapsed.
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text(tooltipText), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pumpAndSettle();
     expect(find.text(tooltipText), findsNothing);
   });
+
+  testWidgets('Hovered tooltip is dismissed after the exit duration', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Center(
+          child: Tooltip(
+            message: tooltipText,
+            exitDuration: Duration(milliseconds: 500),
+            child: Text('Hover me'),
+          ),
+        ),
+      ),
+    );
+
+    final TestGesture gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await gesture.addPointer(location: Offset.zero);
+    addTearDown(gesture.removePointer);
+
+    await gesture.moveTo(tester.getCenter(find.text('Hover me')));
+    await tester.pumpAndSettle();
+    await gesture.moveTo(tester.getCenter(find.text(tooltipText)));
+    await tester.pumpAndSettle();
+    expect(find.text(tooltipText), findsOneWidget);
+
+    await gesture.moveTo(Offset.zero);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text(tooltipText), findsOneWidget);
+
+    // Moving back onto the tooltip before the exit duration elapses keeps it.
+    await gesture.moveTo(tester.getCenter(find.text(tooltipText)));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.text(tooltipText), findsOneWidget);
+
+    await gesture.moveTo(Offset.zero);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+    expect(find.text(tooltipText), findsNothing);
+  });
+
+  testWidgets('Tooltip with ignorePointer: true disappears when the mouse moves onto it', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Center(
+          child: Tooltip(message: tooltipText, ignorePointer: true, child: Text('Hover me')),
+        ),
+      ),
+    );
+
+    final TestGesture gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await gesture.addPointer(location: Offset.zero);
+    addTearDown(gesture.removePointer);
+
+    await gesture.moveTo(tester.getCenter(find.text('Hover me')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text(tooltipText), findsOneWidget);
+
+    await gesture.moveTo(tester.getCenter(find.text(tooltipText)));
+    await tester.pumpAndSettle();
+    expect(find.text(tooltipText), findsNothing);
+  });
+
+  testWidgets(
+    'Tooltip disappears when the mouse moves onto it if TooltipThemeData.ignorePointer is true',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(tooltipTheme: const TooltipThemeData(ignorePointer: true)),
+          home: const Center(
+            child: Tooltip(message: tooltipText, child: Text('Hover me')),
+          ),
+        ),
+      );
+
+      final TestGesture gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await gesture.addPointer(location: Offset.zero);
+      addTearDown(gesture.removePointer);
+
+      await gesture.moveTo(tester.getCenter(find.text('Hover me')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text(tooltipText), findsOneWidget);
+
+      await gesture.moveTo(tester.getCenter(find.text(tooltipText)));
+      await tester.pumpAndSettle();
+      expect(find.text(tooltipText), findsNothing);
+    },
+  );
+
+  testWidgets('Hovered tooltip does not block hover or taps on the widget beneath it', (
+    WidgetTester tester,
+  ) async {
+    var neighborHovered = false;
+    var neighborTaps = 0;
+    await tester.pumpWidget(
+      _buildTooltipAboveList(
+        neighbor: MouseRegion(
+          onEnter: (_) => neighborHovered = true,
+          onExit: (_) => neighborHovered = false,
+          child: GestureDetector(
+            key: const Key('neighbor'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => neighborTaps++,
+            child: const SizedBox(height: 60),
+          ),
+        ),
+      ),
+    );
+
+    final TestGesture gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await gesture.addPointer(location: const Offset(700, 500));
+    addTearDown(gesture.removePointer);
+
+    await gesture.moveTo(tester.getCenter(find.byType(IconButton)));
+    await tester.pumpAndSettle();
+    final Offset tooltipCenter = tester.getCenter(find.text(tooltipText));
+    // The tooltip overlaps the first row of the list.
+    expect(tester.getRect(find.byKey(const Key('neighbor'))).contains(tooltipCenter), isTrue);
+
+    await gesture.moveTo(tooltipCenter);
+    await tester.pumpAndSettle();
+    expect(find.text(tooltipText), findsOneWidget);
+    expect(neighborHovered, isTrue);
+
+    await gesture.down(tooltipCenter);
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(neighborTaps, 1);
+    // Like any other tap outside of the tooltip's child, the tap dismisses it.
+    expect(find.text(tooltipText), findsNothing);
+  });
+
+  testWidgets('Hovered tooltip does not block scrolling the widget beneath it', (
+    WidgetTester tester,
+  ) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _buildTooltipAboveList(controller: controller, neighbor: const SizedBox(height: 60)),
+    );
+
+    final TestGesture gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await gesture.addPointer(location: const Offset(700, 500));
+    addTearDown(gesture.removePointer);
+
+    await gesture.moveTo(tester.getCenter(find.byType(IconButton)));
+    await tester.pumpAndSettle();
+    final Offset tooltipCenter = tester.getCenter(find.text(tooltipText));
+    await gesture.moveTo(tooltipCenter);
+    await tester.pumpAndSettle();
+    expect(find.text(tooltipText), findsOneWidget);
+
+    await tester.sendEventToBinding(
+      PointerScrollEvent(position: tooltipCenter, scrollDelta: const Offset(0, 100)),
+    );
+    await tester.pumpAndSettle();
+    expect(controller.offset, 100);
+    expect(find.text(tooltipText), findsOneWidget);
+  });
+
+  testWidgets('Tooltip stays visible while the mouse pauses between its child and the tooltip', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_buildTooltipAboveList(neighbor: const SizedBox(height: 60)));
+
+    final TestGesture gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await gesture.addPointer(location: const Offset(700, 500));
+    addTearDown(gesture.removePointer);
+
+    await gesture.moveTo(tester.getCenter(find.byType(IconButton)));
+    await tester.pumpAndSettle();
+
+    final Rect buttonRect = tester.getRect(find.byType(IconButton));
+    final Rect tooltipRect = tester.getRect(_findTooltipContainer(tooltipText));
+    expect(tooltipRect.top, greaterThan(buttonRect.bottom));
+
+    await gesture.moveTo(Offset(buttonRect.center.dx, (buttonRect.bottom + tooltipRect.top) / 2));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+    expect(find.text(tooltipText), findsOneWidget);
+
+    await gesture.moveTo(tooltipRect.center);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+    expect(find.text(tooltipText), findsOneWidget);
+  });
+
+  testWidgets('Moving from a hovered tooltip onto another tooltip child shows only one tooltip', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      _buildTooltipAboveList(
+        neighbor: const Tooltip(
+          message: 'Neighbor',
+          child: SizedBox(height: 60, width: double.infinity),
+        ),
+      ),
+    );
+
+    final TestGesture gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await gesture.addPointer(location: const Offset(700, 500));
+    addTearDown(gesture.removePointer);
+
+    await gesture.moveTo(tester.getCenter(find.byType(IconButton)));
+    await tester.pumpAndSettle();
+    expect(find.text(tooltipText), findsOneWidget);
+
+    // The tooltip overlaps the neighbor, so the neighbor's tooltip takes over.
+    await gesture.moveTo(tester.getCenter(find.text(tooltipText)));
+    await tester.pumpAndSettle();
+    expect(find.text(tooltipText), findsNothing);
+    expect(find.text('Neighbor'), findsOneWidget);
+  });
+
+  for (final useTrackpad in <bool>[false, true]) {
+    testWidgets(
+      'Hovered tooltip is dismissed when ${useTrackpad ? 'a trackpad' : 'the mouse wheel'} '
+      'scrolls it away from the pointer',
+      (WidgetTester tester) async {
+        final controller = ScrollController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(platform: TargetPlatform.macOS),
+            home: Scaffold(
+              body: ListView(
+                controller: controller,
+                padding: EdgeInsets.zero,
+                children: <Widget>[
+                  const SizedBox(height: 100),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: IconButton(
+                      tooltip: tooltipText,
+                      onPressed: () {},
+                      icon: const Icon(Icons.delete),
+                    ),
+                  ),
+                  for (int i = 0; i < 30; i++) SizedBox(height: 60, child: Text('Row $i')),
+                ],
+              ),
+            ),
+          ),
+        );
+
+        final TestGesture mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: const Offset(700, 500));
+        addTearDown(mouse.removePointer);
+
+        await mouse.moveTo(tester.getCenter(find.byType(IconButton)));
+        await tester.pumpAndSettle();
+        final Offset tooltipCenter = tester.getCenter(find.text(tooltipText));
+        await mouse.moveTo(tooltipCenter);
+        await tester.pumpAndSettle();
+        expect(find.text(tooltipText), findsOneWidget);
+
+        // Scroll the list a little, which moves the tooltip away from the
+        // pointer without moving the pointer, while its child stays visible.
+        if (useTrackpad) {
+          // Trackpad scrolls come from a different device than the mouse.
+          final TestGesture trackpad = await tester.createGesture(kind: PointerDeviceKind.trackpad);
+          await trackpad.panZoomStart(tooltipCenter);
+          await trackpad.panZoomUpdate(tooltipCenter, pan: const Offset(0, -40));
+          await trackpad.panZoomEnd();
+        } else {
+          await tester.sendEventToBinding(
+            PointerScrollEvent(
+              // The device of mouse gestures created by the tester.
+              device: 1,
+              position: tooltipCenter,
+              scrollDelta: const Offset(0, 40),
+            ),
+          );
+        }
+        await tester.pump();
+        expect(controller.offset, 40);
+
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pumpAndSettle();
+        expect(find.text(tooltipText), findsNothing);
+      },
+    );
+  }
+
+  testWidgets('Hovered tooltip dismissed with the Escape key does not reappear', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Center(
+          child: Tooltip(message: tooltipText, child: Text('Hover me')),
+        ),
+      ),
+    );
+
+    final TestGesture gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await gesture.addPointer(location: Offset.zero);
+    addTearDown(gesture.removePointer);
+
+    await gesture.moveTo(tester.getCenter(find.text('Hover me')));
+    await tester.pumpAndSettle();
+    final Offset tooltipCenter = tester.getCenter(find.text(tooltipText));
+    await gesture.moveTo(tooltipCenter);
+    await tester.pumpAndSettle();
+    expect(find.text(tooltipText), findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text(tooltipText), findsNothing);
+
+    await gesture.moveTo(tooltipCenter + const Offset(1, 0));
+    await tester.pumpAndSettle();
+    expect(find.text(tooltipText), findsNothing);
+
+    await gesture.moveTo(Offset.zero);
+    await tester.pumpAndSettle();
+    expect(find.text(tooltipText), findsNothing);
+  });
+
+  testWidgets('Hovered tooltip is dismissed when the mouse is removed', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Center(
+          child: Tooltip(message: tooltipText, child: Text('Hover me')),
+        ),
+      ),
+    );
+
+    final TestGesture gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await gesture.addPointer(location: Offset.zero);
+
+    await gesture.moveTo(tester.getCenter(find.text('Hover me')));
+    await tester.pumpAndSettle();
+    await gesture.moveTo(tester.getCenter(find.text(tooltipText)));
+    await tester.pumpAndSettle();
+    expect(find.text(tooltipText), findsOneWidget);
+
+    await gesture.removePointer();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
+    expect(find.text(tooltipText), findsNothing);
+  });
+}
+
+// A 40x40 desktop IconButton with a tooltip, directly above a list whose
+// first row, `neighbor`, is overlapped by the tooltip.
+Widget _buildTooltipAboveList({required Widget neighbor, ScrollController? controller}) {
+  return MaterialApp(
+    theme: ThemeData(platform: TargetPlatform.macOS),
+    home: Scaffold(
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          IconButton(tooltip: tooltipText, onPressed: () {}, icon: const Icon(Icons.arrow_back)),
+          Expanded(
+            child: ListView(
+              controller: controller,
+              padding: EdgeInsets.zero,
+              children: <Widget>[
+                neighbor,
+                for (int i = 0; i < 30; i++) SizedBox(height: 60, child: Text('Row $i')),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 Future<void> _testGestureTap(WidgetTester tester, Finder tooltip) async {
