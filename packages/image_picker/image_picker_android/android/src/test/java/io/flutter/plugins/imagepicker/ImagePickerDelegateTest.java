@@ -1350,7 +1350,7 @@ public class ImagePickerDelegateTest {
                   assertNotNull(reply.getOrNull());
                   assertEquals(2, reply.getOrNull().size());
                   assertEquals("scaledImagePath", reply.getOrNull().get(0));
-                  assertEquals("videoPathFromUri", reply.getOrNull().get(1));
+                  assertEquals("content://media/external/video/1", reply.getOrNull().get(1));
                   return null;
                 }),
             RESIZE_TRIGGERING_IMAGE_OPTIONS,
