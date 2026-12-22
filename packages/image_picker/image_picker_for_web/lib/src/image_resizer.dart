@@ -13,6 +13,7 @@ import 'package:mime/mime.dart';
 import 'package:web/web.dart' as web;
 
 import 'image_resizer_utils.dart';
+import 'mime_type_utils.dart';
 
 /// Helper class that resizes images.
 class ImageResizer {

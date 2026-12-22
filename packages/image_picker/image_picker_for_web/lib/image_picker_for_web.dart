@@ -12,7 +12,7 @@ import 'package:image_picker_platform_interface/image_picker_platform_interface.
 import 'package:web/web.dart' as web;
 
 import 'src/image_resizer.dart';
-import 'src/image_resizer_utils.dart';
+import 'src/mime_type_utils.dart';
 import 'src/pkg_web_tweaks.dart';
 
 const String _kImagePickerInputsDomId = '__image_picker_web-file-input';
