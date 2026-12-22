@@ -1,0 +1,3 @@
+changelog: |
+  - Uses targeted `MediaQuery` accessors (`MediaQuery.sizeOf`, `MediaQuery.viewInsetsOf`, `MediaQuery.paddingOf`, and `MediaQuery.accessibleNavigationOf`) instead of `MediaQuery.of` in `SearchAnchor`, `SpellCheckSuggestionsToolbar`, and `SliverAppBar`.
+version: patch
