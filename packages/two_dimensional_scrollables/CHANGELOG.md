@@ -1,3 +1,7 @@
+## 0.5.10
+
+* Fixes a span and gesture recognizer leak in `RenderTreeViewport` when computing node toggle animation offsets.
+
 ## 0.5.9
 
 * Deprecates `cacheExtent` in favor of `scrollCacheExtent` on `TableView`, `TreeView`,
