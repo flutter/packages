@@ -289,10 +289,10 @@ class _InputDatePickerFormFieldState extends State<InputDatePickerFormField> {
       return;
     }
     final DateTime? date = _parseDate(text);
-    if (_isValidAcceptableDate(date)) {
+    if (date != null && _isValidAcceptableDate(date)) {
       _selectedDate = date;
       _inputText = text;
-      onDate?.call(date!);
+      onDate?.call(date);
       onDateOrEmpty?.call(date);
     }
   }
