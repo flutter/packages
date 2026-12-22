@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import 'dart:async';
-import 'dart:convert' show json;
+import 'dart:convert' show json, utf8;
 
 import 'package:file/file.dart';
 import 'package:file/local.dart';
@@ -48,12 +48,32 @@ class SharedPreferencesWindows extends SharedPreferencesStorePlatform {
   /// Checks for cached preferences and returns them or loads preferences from
   /// file and returns and caches them.
   Future<Map<String, Object>> _readPreferences() async {
-    _cachedPreferences ??= await _readFromFile(
+    if (_cachedPreferences case final Map<String, Object> cached) {
+      return cached;
+    }
+    final Map<String, Object> read = await _readFromFile(
       _defaultFileName,
       fs: fs,
       pathProvider: pathProvider,
     );
-    return _cachedPreferences!;
+    // A write that finished during the read has already cached newer data.
+    return _cachedPreferences ??= read;
+  }
+
+  /// Applies [update] to the stored preferences and caches the result,
+  /// returning whether it was written.
+  Future<bool> _update(void Function(Map<String, Object> preferences) update) async {
+    final Map<String, Object>? preferences = await _updatePreferences(
+      _defaultFileName,
+      update,
+      fs: fs,
+      pathProvider: pathProvider,
+    );
+    if (preferences == null) {
+      return false;
+    }
+    _cachedPreferences = preferences;
+    return true;
   }
 
   @override
@@ -70,13 +90,13 @@ class SharedPreferencesWindows extends SharedPreferencesStorePlatform {
   Future<bool> clearWithParameters(ClearParameters parameters) async {
     final PreferencesFilter filter = parameters.filter;
 
-    final Map<String, Object> preferences = await _readPreferences();
-    preferences.removeWhere(
-      (String key, _) =>
-          key.startsWith(filter.prefix) &&
-          (filter.allowList == null || filter.allowList!.contains(key)),
+    return _update(
+      (Map<String, Object> preferences) => preferences.removeWhere(
+        (String key, _) =>
+            key.startsWith(filter.prefix) &&
+            (filter.allowList == null || filter.allowList!.contains(key)),
+      ),
     );
-    return _writePreferences(preferences, _defaultFileName, fs: fs, pathProvider: pathProvider);
   }
 
   @override
@@ -103,17 +123,13 @@ class SharedPreferencesWindows extends SharedPreferencesStorePlatform {
   }
 
   @override
-  Future<bool> remove(String key) async {
-    final Map<String, Object> preferences = await _readPreferences();
-    preferences.remove(key);
-    return _writePreferences(preferences, _defaultFileName, fs: fs, pathProvider: pathProvider);
+  Future<bool> remove(String key) {
+    return _update((Map<String, Object> preferences) => preferences.remove(key));
   }
 
   @override
-  Future<bool> setValue(String valueType, String key, Object value) async {
-    final Map<String, Object> preferences = await _readPreferences();
-    preferences[key] = value;
-    return _writePreferences(preferences, _defaultFileName, fs: fs, pathProvider: pathProvider);
+  Future<bool> setValue(String valueType, String key, Object value) {
+    return _update((Map<String, Object> preferences) => preferences[key] = value);
   }
 }
 
@@ -205,18 +221,12 @@ base class SharedPreferencesAsyncWindows extends SharedPreferencesAsyncPlatform 
     ClearPreferencesParameters parameters,
     SharedPreferencesOptions options,
   ) async {
-    final SharedPreferencesWindowsOptions windowsOptions =
-        SharedPreferencesWindowsOptions.fromSharedPreferencesOptions(options);
     final PreferencesFilters filter = parameters.filter;
-    final Map<String, Object> preferences = await _readPreferences(windowsOptions.fileName);
-    preferences.removeWhere(
-      (String key, _) => filter.allowList == null || filter.allowList!.contains(key),
-    );
-    await _writePreferences(
-      preferences,
-      windowsOptions.fileName,
-      fs: fs,
-      pathProvider: pathProvider,
+    await _update(
+      options,
+      (Map<String, Object> preferences) => preferences.removeWhere(
+        (String key, _) => filter.allowList == null || filter.allowList!.contains(key),
+      ),
     );
   }
 
@@ -245,24 +255,42 @@ base class SharedPreferencesAsyncWindows extends SharedPreferencesAsyncPlatform 
     return prefs;
   }
 
-  Future<void> _setValue(String key, Object value, SharedPreferencesOptions options) async {
+  Future<void> _setValue(String key, Object value, SharedPreferencesOptions options) {
+    return _update(options, (Map<String, Object> preferences) => preferences[key] = value);
+  }
+
+  /// Applies [update] to the stored preferences and, if that was written,
+  /// caches the result.
+  Future<void> _update(
+    SharedPreferencesOptions options,
+    void Function(Map<String, Object> preferences) update,
+  ) async {
     final SharedPreferencesWindowsOptions windowsOptions =
         SharedPreferencesWindowsOptions.fromSharedPreferencesOptions(options);
-    final Map<String, Object> preferences = await _readPreferences(windowsOptions.fileName);
-    preferences[key] = value;
-    await _writePreferences(
-      preferences,
+    final Map<String, Object>? preferences = await _updatePreferences(
       windowsOptions.fileName,
+      update,
       fs: fs,
       pathProvider: pathProvider,
     );
+    if (preferences != null) {
+      _cachedPreferences = preferences;
+    }
   }
 
   /// Checks for cached preferences and returns them or loads preferences from
   /// file and returns and caches them.
   Future<Map<String, Object>> _readPreferences(String fileName) async {
-    _cachedPreferences ??= await _readFromFile(fileName, fs: fs, pathProvider: pathProvider);
-    return _cachedPreferences!;
+    if (_cachedPreferences case final Map<String, Object> cached) {
+      return cached;
+    }
+    final Map<String, Object> read = await _readFromFile(
+      fileName,
+      fs: fs,
+      pathProvider: pathProvider,
+    );
+    // A write that finished during the read has already cached newer data.
+    return _cachedPreferences ??= read;
   }
 }
 
@@ -287,25 +315,98 @@ Future<Map<String, Object>> _readFromFile(
   FileSystem fs = const LocalFileSystem(),
   PathProviderWindows? pathProvider,
 }) async {
-  var preferences = <String, Object>{};
   final File? localDataFile = await _getLocalDataFile(fileName, fs: fs, pathProvider: pathProvider);
-  if (localDataFile != null && localDataFile.existsSync()) {
-    final String stringMap = localDataFile.readAsStringSync();
-    if (stringMap.isNotEmpty) {
-      final Object? data = json.decode(stringMap);
-      if (data is Map) {
-        preferences = data.cast<String, Object>();
-      }
-    }
-  }
-  return preferences;
+  return localDataFile == null ? <String, Object>{} : _readFile(localDataFile);
 }
 
-/// Writes the cached preferences to disk. Returns [true] if the operation
-/// succeeded.
-Future<bool> _writePreferences(
-  Map<String, Object> preferences,
-  String fileName, {
+/// Gets the preferences from an already-resolved file.
+///
+/// Throws a [FileSystemException] if the file exists and still cannot be
+/// opened after the retries. That is not read as empty, because a write that
+/// started from empty would replace every stored key with just its own.
+Future<Map<String, Object>> _readFile(File localDataFile) async {
+  // A write empties the file and then fills it, so another process reading it
+  // in between sees it empty or cut off, or is refused the file altogether.
+  // Treating that as the stored data would make the next write here replace
+  // every key with just its own, so read again after a moment; the other write
+  // is long finished by then. Only a file whose contents stay unreadable, such
+  // as one a crash left half-written, reads as empty.
+  for (var attempt = 0; ; attempt++) {
+    final lastAttempt = attempt == _unreadableFileRetries;
+    try {
+      if (!localDataFile.existsSync()) {
+        return <String, Object>{};
+      }
+      // Leniently: a damaged file can end part-way through a multi-byte character.
+      final String contents = utf8.decode(localDataFile.readAsBytesSync(), allowMalformed: true);
+      final Map<String, Object>? preferences = _decodePreferences(contents);
+      if (preferences != null) {
+        return preferences;
+      }
+      if (lastAttempt) {
+        debugPrint('Preferences file is unreadable; starting from empty.');
+        return <String, Object>{};
+      }
+    } on FileSystemException {
+      if (lastAttempt) {
+        rethrow;
+      }
+    }
+    await Future<void>.delayed(_unreadableFileRetryDelay);
+  }
+}
+
+/// How many times [_readFile] reads an empty or unreadable file again.
+const int _unreadableFileRetries = 5;
+
+/// The pause before each of those reads.
+const Duration _unreadableFileRetryDelay = Duration(milliseconds: 20);
+
+/// Decodes the stored file's [contents], or returns null if they are empty or
+/// cannot be read at all.
+///
+/// Two processes writing the file at once, such as two instances of an app,
+/// can leave one complete write followed by the tail of an older, longer one.
+/// That leading write is still valid JSON and is kept, so the next write
+/// replaces the damage.
+Map<String, Object>? _decodePreferences(String contents) {
+  if (contents.isEmpty) {
+    return null;
+  }
+  Object? data;
+  try {
+    data = json.decode(contents);
+  } on FormatException catch (e) {
+    final int? offset = e.offset;
+    if (offset == null || offset <= 0 || offset >= contents.length) {
+      return null;
+    }
+    try {
+      data = json.decode(contents.substring(0, offset));
+    } on FormatException {
+      return null;
+    }
+    debugPrint('Preferences file was damaged (${e.message}); kept its first $offset characters.');
+  }
+  return data is Map ? data.cast<String, Object>() : <String, Object>{};
+}
+
+/// Applies [update] to what is currently stored in [fileName] and writes the
+/// result back, returning the updated preferences, or null if the write failed.
+///
+/// Both [SharedPreferencesWindows] and [SharedPreferencesAsyncWindows] store
+/// their data in this one file, and a write replaces all of it, so a write has
+/// to start from what is on disk now rather than from a map the calling store
+/// read earlier -- otherwise it silently drops every key written since.
+///
+/// Updates of the same file are queued and run one at a time, so within one
+/// isolate concurrent writes, from either store, each see the previous one's
+/// result. Nothing here coordinates with other isolates or other processes
+/// writing the same file: their updates can still be lost to one made here at
+/// the same moment, and the reverse.
+Future<Map<String, Object>?> _updatePreferences(
+  String fileName,
+  void Function(Map<String, Object> preferences) update, {
   FileSystem fs = const LocalFileSystem(),
   PathProviderWindows? pathProvider,
 }) async {
@@ -317,18 +418,41 @@ Future<bool> _writePreferences(
     );
     if (localDataFile == null) {
       debugPrint('Unable to determine where to write preferences.');
-      return false;
+      return null;
     }
-    if (!localDataFile.existsSync()) {
-      localDataFile.createSync(recursive: true);
-    }
-    final String stringMap = json.encode(preferences);
-    localDataFile.writeAsStringSync(stringMap);
+    return await _queueUpdate(localDataFile.path, () async {
+      final Map<String, Object> preferences = await _readFile(localDataFile);
+      update(preferences);
+      if (!localDataFile.existsSync()) {
+        localDataFile.createSync(recursive: true);
+      }
+      localDataFile.writeAsStringSync(json.encode(preferences));
+      return preferences;
+    });
   } catch (e) {
     debugPrint('Error saving preferences to disk: $e');
-    return false;
+    return null;
   }
-  return true;
+}
+
+/// The last queued update of each file, by path, while any are pending.
+final Map<String, Future<void>> _pendingUpdates = <String, Future<void>>{};
+
+/// Runs [update] once every update of [filePath] queued before it has
+/// finished, whether or not those succeeded.
+Future<T> _queueUpdate<T>(String filePath, Future<T> Function() update) {
+  final Future<void> previous = _pendingUpdates[filePath] ?? Future<void>.value();
+  final Future<T> result = previous.then((_) => update());
+  // The queue only needs to know when this update is over, not how it went;
+  // the caller gets the error from [result].
+  final Future<void> done = result.then<void>((_) {}, onError: (Object _) {});
+  _pendingUpdates[filePath] = done;
+  done.whenComplete(() {
+    if (identical(_pendingUpdates[filePath], done)) {
+      _pendingUpdates.remove(filePath);
+    }
+  });
+  return result;
 }
 
 /// Windows specific SharedPreferences Options.
