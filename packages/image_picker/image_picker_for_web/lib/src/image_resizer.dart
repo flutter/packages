@@ -8,8 +8,8 @@ import 'dart:math';
 import 'dart:ui';
 
 import 'package:cross_file_web/cross_file_web.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
-import 'package:mime/mime.dart';
 import 'package:web/web.dart' as web;
 
 import 'image_resizer_utils.dart';
@@ -34,9 +34,9 @@ class ImageResizer {
     try {
       final web.HTMLImageElement imageElement = await loadImage(file.uri);
       final web.HTMLCanvasElement canvas = resizeImageElement(imageElement, maxWidth, maxHeight);
-      final XFile resizedImage = await writeCanvasToFile(file, canvas, imageQuality);
+      final XFile resizedImage = await writeCanvasToFile(file, canvas, imageQuality, mimeType);
 
-      await (file as ScopedStorageXFile).dispose();
+      await file.dispose();
       return resizedImage;
     } catch (e) {
       return file;
@@ -86,10 +86,12 @@ class ImageResizer {
   /// Converts a canvas element to [XFile].
   ///
   /// [imageQuality] is only supported for jpeg and webp images.
+  @visibleForTesting
   Future<XFile> writeCanvasToFile(
     XFile originalFile,
     web.HTMLCanvasElement canvas,
     int? imageQuality,
+    String? mimeType,
   ) async {
     final double calculatedImageQuality = (min(imageQuality ?? 100, 100)) / 100.0;
     final completer = Completer<XFile>();
@@ -108,7 +110,7 @@ class ImageResizer {
         ),
       );
     }.toJS;
-    final String? mimeType = originalFilename != null ? lookupMimeType(originalFilename) : null;
+
     canvas.toBlob(blobCallback, mimeType ?? '', calculatedImageQuality.toJS);
     return completer.future;
   }

@@ -24,19 +24,19 @@ void main() {
   // Under test...
   late ImageResizer imageResizer;
   late XFile pngFile;
+  late String pngFilename;
   setUp(() {
     imageResizer = ImageResizer();
     final web.Blob pngHtmlFile = _base64ToBlob(pngFileBase64Contents);
+    pngFilename = 'pngImage.png';
     pngFile = ScopedStorageXFile.fromCreationParams(
       WebScopedStorageXFileCreationParams.fromBlob(
-        web.File([pngHtmlFile].toJS, 'pngImage.png', web.FilePropertyBag(type: 'image/png')),
+        web.File([pngHtmlFile].toJS, pngFilename, web.FilePropertyBag(type: 'image/png')),
       ),
     );
   });
 
-  tearDown(() async {
-    await (pngFile as ScopedStorageXFile).dispose();
-  });
+  tearDown(pngFile.dispose);
 
   testWidgets('image is loaded correctly ', (WidgetTester tester) async {
     final web.HTMLImageElement imageElement = await imageResizer.loadImage(pngFile.uri);
@@ -72,39 +72,39 @@ void main() {
   ) async {
     final web.HTMLImageElement imageElement = await imageResizer.loadImage(pngFile.uri);
     final web.HTMLCanvasElement canvas = imageResizer.resizeImageElement(imageElement, null, null);
-    final XFile resizedImage = await imageResizer.writeCanvasToFile(pngFile, canvas, null);
-    expect(await resizedImage.name(), 'scaled_${await pngFile.name()}');
+    final XFile resizedImage = await imageResizer.writeCanvasToFile(pngFile, canvas, null, null);
+    expect(await resizedImage.name(), 'scaled_$pngFilename');
   });
 
   testWidgets('image is scaled when maxWidth is set', (WidgetTester tester) async {
     final XFile scaledImage = await imageResizer.resizeImageIfNeeded(pngFile, 5, null, null);
-    expect(await scaledImage.name(), 'scaled_${await pngFile.name()}');
+    expect(await scaledImage.name(), 'scaled_$pngFilename');
     final Size scaledImageSize = await _getImageSize(scaledImage);
     expect(scaledImageSize, const Size(5, 5));
   });
 
   testWidgets('image is scaled when maxHeight is set', (WidgetTester tester) async {
     final XFile scaledImage = await imageResizer.resizeImageIfNeeded(pngFile, null, 6, null);
-    expect(await scaledImage.name(), 'scaled_${await pngFile.name()}');
+    expect(await scaledImage.name(), 'scaled_$pngFilename');
     final Size scaledImageSize = await _getImageSize(scaledImage);
     expect(scaledImageSize, const Size(6, 6));
   });
 
   testWidgets('image is scaled when imageQuality is set', (WidgetTester tester) async {
     final XFile scaledImage = await imageResizer.resizeImageIfNeeded(pngFile, null, null, 89);
-    expect(await scaledImage.name(), 'scaled_${await pngFile.name()}');
+    expect(await scaledImage.name(), 'scaled_$pngFilename');
   });
 
   testWidgets('image is scaled when maxWidth,maxHeight,imageQuality are set', (
     WidgetTester tester,
   ) async {
     final XFile scaledImage = await imageResizer.resizeImageIfNeeded(pngFile, 3, 4, 89);
-    expect(await scaledImage.name(), 'scaled_${await pngFile.name()}');
+    expect(await scaledImage.name(), 'scaled_$pngFilename');
   });
 
   testWidgets('image is not scaled when maxWidth,maxHeight, is set', (WidgetTester tester) async {
     final XFile scaledImage = await imageResizer.resizeImageIfNeeded(pngFile, null, null, null);
-    expect(await scaledImage.name(), await pngFile.name());
+    expect(await scaledImage.name(), pngFilename);
   });
 }
 
