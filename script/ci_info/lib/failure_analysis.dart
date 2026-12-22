@@ -16,7 +16,7 @@ const String buildFields =
     'id,number,status,builder,summaryMarkdown,startTime,endTime,'
     'steps.*.name,steps.*.status,steps.*.logs';
 
-/// ANSI escape codes. Gradle/JUnit colourize their output, and the escape
+/// ANSI escape codes. Gradle/JUnit colorize their output, and the escape
 /// codes break word boundaries (e.g. "\x1b[31mFAILED"), so they are stripped
 /// before matching.
 final RegExp _ansi = RegExp(r'\x1b\[[0-9;]*[A-Za-z]');
@@ -29,13 +29,10 @@ final RegExp _dartFailed = RegExp(r'^\d{2,}:\d{2} \+\d+(?: ~\d+)?(?: -\d+)?: (.*
 /// A class of log line that identifies a failure.
 class _SignalPattern {
   /// Creates a pattern. Lower [priority] values are more informative.
-  _SignalPattern(this.priority, this.label, this.pattern, this.maxHits);
+  _SignalPattern(this.priority, this.pattern, this.maxHits);
 
   /// Lower is more informative; used to pick which lines to keep.
   final int priority;
-
-  /// Human-readable category.
-  final String label;
 
   /// The regex a stripped log line must match.
   final RegExp pattern;
@@ -47,30 +44,24 @@ class _SignalPattern {
 /// Known failure line patterns, most specific first.
 final List<_SignalPattern> _signalPatterns = <_SignalPattern>[
   // JUnit / AndroidX test runner: "pkg.SomeTest > someMethod[device] FAILED".
-  _SignalPattern(0, 'junit', RegExp(r'^\S+ > \w+.*\bFAILED\b'), 5),
+  _SignalPattern(0, RegExp(r'^\S+ > \w.*\bFAILED\b'), 5),
   // Gradle dependency downloads that failed with an HTTP error, e.g. a Maven
   // mirror returning 429 Too Many Requests. One of these usually explains
   // every failed task in the build, so they rank first.
-  _SignalPattern(
-    1,
-    'http',
-    RegExp(r"Could not (?:GET|HEAD) '[^']+'\. Received status code \d+"),
-    2,
-  ),
-  _SignalPattern(1, 'junit', RegExp(r'^Execute \S+: FAILED'), 3),
+  _SignalPattern(1, RegExp(r"Could not (?:GET|HEAD) '[^']+'\. Received status code \d+"), 2),
+  _SignalPattern(1, RegExp(r'^Execute \S+: FAILED'), 3),
   // Dart / flutter test: "00:05 +12 -1: some test [E]".
-  _SignalPattern(1, 'dart', _dartFailed, 5),
+  _SignalPattern(1, _dartFailed, 5),
   // Entries of the "Failing tests:" block printed at the end of a run.
-  _SignalPattern(2, 'dart', RegExp(r'^/\S+\.dart: .+'), 5),
+  _SignalPattern(2, RegExp(r'^(?:/|[A-Za-z]:[\\/])\S+\.dart: .+'), 5),
   // Matcher output. Kept for context, but ranked below exception headers
   // because on its own (e.g. "Actual: <null>") it doesn't identify the failure.
-  _SignalPattern(4, 'dart', RegExp('^(?:Expected|Actual|Which): '), 4),
+  _SignalPattern(4, RegExp('^(?:Expected|Actual|Which): '), 4),
   // Flutter framework error blocks ("══╡ EXCEPTION CAUGHT BY ... ╞══") put
   // the actual error on the line after "The following X was thrown ...".
-  _SignalPattern(2, 'dart', RegExp('EXCEPTION CAUGHT BY [A-Z ]+'), 2),
+  _SignalPattern(2, RegExp('EXCEPTION CAUGHT BY [A-Z ]+'), 2),
   _SignalPattern(
     3,
-    'dart',
     RegExp(
       r'^(?:Bad state|Invalid argument\(s\)|Null check operator|'
       r'Unsupported operation|Concurrent modification)\b',
@@ -78,41 +69,31 @@ final List<_SignalPattern> _signalPatterns = <_SignalPattern>[
     3,
   ),
   // flutter_plugin_tools per-package verdicts.
-  _SignalPattern(2, 'tool', RegExp(r'^(?:packages|third_party)/\S+ .*failed\.?$'), 5),
-  _SignalPattern(2, 'tool', RegExp(r'^(?:ERROR|Error): \S'), 3),
+  _SignalPattern(2, RegExp(r'^(?:packages|third_party)/\S+ .*failed\.?$'), 5),
+  _SignalPattern(2, RegExp(r'^(?:ERROR|Error): \S'), 3),
   // Xcode.
-  _SignalPattern(2, 'xcode', RegExp(r'\*\* (?:TEST|BUILD) FAILED \*\*'), 2),
-  _SignalPattern(2, 'xcode', RegExp('^.*: error: .+'), 3),
+  _SignalPattern(2, RegExp(r'\*\* (?:TEST|BUILD) FAILED \*\*'), 2),
+  _SignalPattern(2, RegExp('^.*: error: .+'), 3),
   // Gradle task-level failure.
-  _SignalPattern(3, 'task', RegExp(r'^> Task \S+ FAILED'), 3),
+  _SignalPattern(3, RegExp(r'^> Task \S+ FAILED'), 3),
   // Exception headers and timeouts (not stack frames).
-  _SignalPattern(
-    3,
-    'exception',
-    RegExp(r'^(?:Caused by: )?[\w.$]+(?:Exception|Error)(?::|\b after )'),
-    3,
-  ),
-  _SignalPattern(3, 'exception', RegExp(r'Timeout while executing \w+'), 2),
+  _SignalPattern(3, RegExp(r'^(?:Caused by: )?[\w.$]+(?:Exception|Error)(?::|\b after )'), 3),
+  _SignalPattern(3, RegExp(r'Timeout while executing \w+'), 2),
   // flutter_plugin_tools repo-policy checks (validate / version-check).
-  _SignalPattern(3, 'policy', RegExp('^No (?:version|CHANGELOG) change found'), 2),
-  _SignalPattern(3, 'policy', RegExp('^Missing (?:version|CHANGELOG) change'), 2),
-  _SignalPattern(3, 'policy', RegExp('^Unresolved combo PR'), 2),
+  _SignalPattern(3, RegExp('^No (?:version|CHANGELOG) change found'), 2),
+  _SignalPattern(3, RegExp('^Missing (?:version|CHANGELOG) change'), 2),
+  _SignalPattern(3, RegExp('^Unresolved combo PR'), 2),
   // Only stack frames pointing at a test source file are worth keeping; the
   // rest of the trace is framework/infra noise.
-  _SignalPattern(4, 'frame', RegExp(r'^at .*\(\w*Test\.(?:java|kt):\d+\)'), 3),
+  _SignalPattern(4, RegExp(r'^at .*\(\w*Test\.(?:java|kt):\d+\)'), 3),
   // Gradle's "* What went wrong:" block: the failed task, then a chain of
   // "> ..." causes. The generic "FAILURE: Build failed" line below says
   // nothing on its own.
-  _SignalPattern(2, 'gradle', RegExp(r"^Execution failed for task '"), 2),
-  _SignalPattern(
-    3,
-    'gradle',
-    RegExp(r'^(?:> )?Could not (?:resolve|find) (?!all )[\w.-]+:[\w.-]+'),
-    2,
-  ),
+  _SignalPattern(2, RegExp(r"^Execution failed for task '"), 2),
+  _SignalPattern(3, RegExp(r'^(?:> )?Could not (?:resolve|find) [\w.-]+:[\w.-]+'), 2),
   // A JDK newer than the Gradle/Groovy version in use supports.
-  _SignalPattern(3, 'gradle', RegExp('Unsupported class file major version'), 1),
-  _SignalPattern(5, 'gradle', RegExp(r'^FAILURE: Build failed with an exception\.'), 1),
+  _SignalPattern(3, RegExp('Unsupported class file major version'), 1),
+  _SignalPattern(5, RegExp(r'^FAILURE: Build failed with an exception\.'), 1),
 ];
 
 /// Lines that show what a step was doing, used to find where a hung step
@@ -223,15 +204,20 @@ List<String> extractSignature(List<String> lines, int maxLines) {
         break;
       }
 
+      // Long URLs are shortened first, so that the part that tells lines
+      // apart (e.g. an artifact's file name and HTTP status) is kept in both
+      // the dedup key and the displayed text.
+      final String shortened = _shortenUrls(stripped);
+
       // Digits vary between runs (line numbers, timings, device ids), so
       // normalize them away when deduplicating near-identical lines.
-      final String key = ci_lib.truncate(stripped.replaceAll(RegExp(r'\d+'), '#'), 120);
+      final String key = ci_lib.truncate(shortened.replaceAll(RegExp(r'\d+'), '#'), 120);
       if (!seen.add(key)) {
         break;
       }
       counts[index] = (counts[index] ?? 0) + 1;
 
-      final String text = ci_lib.truncate(_shortenUrls(stripped), 220);
+      final String text = ci_lib.truncate(shortened, 220);
       hits.add(_Hit(order, signal.priority, text, currentPackage));
       break;
     }
@@ -289,16 +275,16 @@ List<Map<String, dynamic>> failedLeafSteps(Map<String, dynamic> build) {
 bool _hasStdout(Map<String, dynamic> step) =>
     _logs(step).any((Map<String, dynamic> entry) => entry['name'] == 'stdout');
 
-/// The innermost steps that were cancelled mid-run (i.e. hit the build
+/// The innermost steps that were canceled mid-run (i.e. hit the build
 /// timeout) in a failed build.
 List<Map<String, dynamic>> hungLeafSteps(Map<String, dynamic> build) {
   if (!_badStatus.contains(build['status'])) {
     return <Map<String, dynamic>>[];
   }
-  final List<Map<String, dynamic>> cancelled = _steps(
+  final List<Map<String, dynamic>> canceled = _steps(
     build,
   ).where((Map<String, dynamic> s) => s['status'] == 'CANCELED').toList();
-  return _leaves(cancelled).where(_hasStdout).toList();
+  return _leaves(canceled).where(_hasStdout).toList();
 }
 
 /// Wall-clock duration of [build] in minutes, if known.
@@ -311,7 +297,7 @@ double? buildMinutes(Map<String, dynamic> build) {
   return end.difference(start).inSeconds / 60.0;
 }
 
-/// Describes where a cancelled step's log stopped, in at most [maxLines]
+/// Describes where a canceled step's log stopped, in at most [maxLines]
 /// lines: the last package, then the most recent activity and the end of the
 /// log. When lines must be dropped, the oldest go first, because the newest
 /// show where the step hung.
@@ -348,7 +334,7 @@ List<String> extractHang(List<String> lines, int maxLines) {
   ];
 }
 
-String? _stdoutUrl(String buildId, Map<String, dynamic> step) {
+String? _stdoutUrl(String buildId, String project, Map<String, dynamic> step) {
   final List<Map<String, dynamic>> logs = _logs(step);
   for (final entry in logs) {
     if (entry['name'] == 'stdout' && entry['viewUrl'] != null) {
@@ -359,7 +345,7 @@ String? _stdoutUrl(String buildId, Map<String, dynamic> step) {
   if (logs.isNotEmpty) {
     return null;
   }
-  return ci_lib.stepLogUrl(buildId, step['name'] as String);
+  return ci_lib.stepLogUrl(buildId, step['name'] as String, project: project);
 }
 
 /// Fetches and analyzes the log of every failed or hung leaf step of [build].
@@ -373,6 +359,9 @@ Future<List<Map<String, dynamic>>> analyzeSteps(
   http.Client? client,
 }) async {
   final entries = <Map<String, dynamic>>[];
+  final Map<String, dynamic> builder =
+      build['builder'] as Map<String, dynamic>? ?? <String, dynamic>{};
+  final String project = ci_lib.stringField(builder, 'project', defaultValue: 'flutter');
   final targets = <(Map<String, dynamic>, String)>[
     for (final Map<String, dynamic> step in failedLeafSteps(build)) (step, 'failed'),
     for (final Map<String, dynamic> step in hungLeafSteps(build)) (step, 'hung'),
@@ -380,7 +369,7 @@ Future<List<Map<String, dynamic>>> analyzeSteps(
 
   for (final (Map<String, dynamic> step, String kind) in targets) {
     final stepName = step['name'] as String;
-    final String? url = _stdoutUrl(buildId, step);
+    final String? url = _stdoutUrl(buildId, project, step);
     final entry = <String, dynamic>{'step': stepName, 'kind': kind, 'log_url': url};
     entries.add(entry);
 
@@ -389,7 +378,15 @@ Future<List<Map<String, dynamic>>> analyzeSteps(
       continue;
     }
 
-    final String text = await ci_lib.fetchLog(url, client: client);
+    final String text;
+    try {
+      text = await ci_lib.fetchLog(url, client: client);
+    } on Exception catch (e) {
+      // Report it on this step; the build's other steps can still be
+      // summarized.
+      entry['error'] = 'could not fetch the log: $e';
+      continue;
+    }
     if (text == ci_lib.logMissing) {
       entry['error'] = 'log purged or unavailable (LogDog keeps ~6 months)';
       continue;
@@ -428,4 +425,85 @@ Future<List<Map<String, dynamic>>> analyzeSteps(
   }
 
   return entries;
+}
+
+/// Renders a build summary (as produced by `summarize_failures`) as text.
+///
+/// [result] has the build's `id`, `status`, `builder`, `number`, `minutes`,
+/// `url` and `summary`, and its `steps` from [analyzeSteps].
+String renderBuildSummary(Map<String, dynamic> result) {
+  final out = StringBuffer();
+  final header = StringBuffer('BUILD ${result['id']}  ${result['status']}  ${result['builder']}');
+  if (result['number'] != null) {
+    header.write(' #${result['number']}');
+  }
+  if (result['minutes'] != null) {
+    header.write('  (${result['minutes']} min)');
+  }
+  out.writeln(header);
+  out.writeln('  ${result['url']}');
+  if ((result['summary'] as String).isNotEmpty) {
+    out.writeln('  summary: ${result['summary']}');
+  }
+
+  final List<Map<String, dynamic>> steps = (result['steps'] as List<dynamic>)
+      .cast<Map<String, dynamic>>();
+  if (steps.isEmpty) {
+    out.writeln(switch (result['status']) {
+      'SUCCESS' => '  (the build passed; nothing to summarize)',
+      'CANCELED' => '  (the build was canceled before any step failed; see summary above)',
+      'SCHEDULED' || 'STARTED' => '  (the build is still running; no step has failed yet)',
+      _ => '  (no failing step with logs -- likely an infra failure; see summary above)',
+    });
+  }
+
+  if (steps.any((Map<String, dynamic> step) => step['kind'] == 'hung')) {
+    out.writeln(
+      '  NOTE: a step was CANCELED mid-run, so this build most likely hit its '
+      'execution timeout.',
+    );
+    if (steps.any((Map<String, dynamic> step) => step['kind'] == 'failed')) {
+      out.writeln(
+        '        The failed step below is probably just cleanup; the HUNG step '
+        'is the real failure.',
+      );
+    }
+  }
+
+  for (final step in steps) {
+    final hung = step['kind'] == 'hung';
+    final title = hung ? 'HUNG STEP (canceled at timeout)' : 'FAILED STEP';
+    out.writeln('\n  $title: ${step['step']}');
+
+    if (step.containsKey('error')) {
+      out.writeln('    ${step['error']}');
+      continue;
+    }
+
+    final List<String> errorPackages = (step['error_packages'] as List<dynamic>).cast<String>();
+    if (errorPackages.isNotEmpty) {
+      out.writeln('    packages with errors:');
+      for (final package in errorPackages) {
+        out.writeln('      - $package');
+      }
+    }
+
+    final String label;
+    if (hung) {
+      label = 'where it stopped';
+    } else if (step['signature_is_fallback'] == true) {
+      label = 'log tail (no known pattern matched)';
+    } else {
+      label = 'signature';
+    }
+
+    out.writeln('    $label (${step['log_lines']} line log):');
+    for (final String line in (step['signature'] as List<dynamic>).cast<String>()) {
+      out.writeln('      $line');
+    }
+
+    out.writeln('    cached log: ${step['cached_log']}');
+  }
+  out.writeln();
+  return out.toString();
 }

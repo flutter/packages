@@ -54,9 +54,11 @@ void main() {
     });
 
     test('prefers the error over matcher output when trimming to maxLines', () {
+      // The matcher line comes first, so only the priority ordering keeps the
+      // error line.
       final List<String> signature = extractSignature(<String>[
-        'DriverError: Error while reading FlutterDriver result',
         '  Actual: <null>',
+        'DriverError: Error while reading FlutterDriver result',
       ], 1);
 
       expect(signature, <String>['DriverError: Error while reading FlutterDriver result']);
@@ -119,6 +121,24 @@ void main() {
         expect(signature.where((String l) => l.contains('status code 429')), hasLength(1));
       });
 
+      test('keeps HTTP errors for different artifacts under a long shared path', () {
+        // The two URLs share their first ~130 characters, past the 120-character
+        // dedup window, and differ only in the artifact name.
+        const sharedPath =
+            'https://us-maven.pkg.dev/artifact-foundry-prod/maven-3p/androidx/lifecycle/lifecycle-common-java8-and-more';
+        const commonJava8 =
+            "> Could not HEAD '$sharedPath/2.7.0/lifecycle-common-java8-2.7.0.pom'. Received status code 429 from server: Too Many Requests";
+        const process =
+            "> Could not HEAD '$sharedPath/2.7.0/lifecycle-process-2.7.0.pom'. Received status code 429 from server: Too Many Requests";
+
+        final List<String> signature = extractSignature(<String>[commonJava8, process], 12);
+
+        expect(signature, <String>[
+          "> Could not HEAD 'https://us-maven.pkg.dev/.../lifecycle-common-java8-2.7.0.pom'. Received status code 429 from server: Too Many Requests",
+          "> Could not HEAD 'https://us-maven.pkg.dev/.../lifecycle-process-2.7.0.pom'. Received status code 429 from server: Too Many Requests",
+        ]);
+      });
+
       test('shows a JDK mismatch', () {
         const compileGroovyFailed = "Execution failed for task ':gradle:compileGroovy'.";
         const jdkMismatch =
@@ -158,9 +178,27 @@ void main() {
       expect(signature, <String>['Error: timed out after 100ms']);
     });
 
-    test('ignores noise and respects maxLines', () {
+    test('ignores noise', () {
+      // Both lines match the `Error: ` signal pattern; only the noise filter
+      // drops the first one.
       final List<String> signature = extractSignature(<String>[
-        'Run with --stacktrace option to get the stack trace.',
+        'Error: Foo is deprecated',
+        'Error: something actually broke',
+      ], 12);
+
+      expect(signature, <String>['Error: something actually broke']);
+    });
+
+    test('keeps "Failing tests:" entries with POSIX and Windows paths', () {
+      const posix = '/b/s/w/ir/x/w/packages/packages/foo/test/foo_test.dart: does the thing';
+      const windows = r'C:\b\s\w\ir\x\w\packages\packages\foo\test\foo_test.dart: does the thing';
+
+      expect(extractSignature(<String>[posix], 12), <String>[posix]);
+      expect(extractSignature(<String>[windows], 12), <String>[windows]);
+    });
+
+    test('respects maxLines', () {
+      final List<String> signature = extractSignature(<String>[
         '00:01 +1 -1: a [E]',
         '00:02 +1 -2: b [E]',
         '00:03 +1 -3: c [E]',
@@ -270,7 +308,7 @@ void main() {
       ]);
     });
 
-    test('hungLeafSteps only returns cancelled steps with stdout', () {
+    test('hungLeafSteps only returns canceled steps with stdout', () {
       expect(hungLeafSteps(build).map((Map<String, dynamic> s) => s['name']), <String>[
         'native tests',
       ]);
@@ -363,6 +401,38 @@ void main() {
       expect(steps[1]['signature'], contains('last package: packages/bar'));
     });
 
+    test('reports a failed log fetch on its step and keeps the other steps', () async {
+      final build = <String, dynamic>{
+        'status': 'FAILURE',
+        'steps': <Map<String, dynamic>>[
+          <String, dynamic>{
+            'name': 'broken',
+            'status': 'FAILURE',
+            'logs': <Map<String, dynamic>>[stdoutLog('broken')],
+          },
+          <String, dynamic>{
+            'name': 'unit tests',
+            'status': 'FAILURE',
+            'logs': <Map<String, dynamic>>[stdoutLog('unit')],
+          },
+        ],
+      };
+
+      final List<Map<String, dynamic>> steps = await analyzeSteps(
+        '1',
+        build,
+        12,
+        client: logServer(<String, (int, String)>{
+          // 500 on every attempt, so the retries give up.
+          'broken': (500, 'Internal Server Error'),
+          'unit': (200, '00:05 +1 -1: my test [E]'),
+        }),
+      );
+
+      expect(steps[0]['error'], allOf(contains('could not fetch the log'), contains('HTTP 500')));
+      expect(steps[1]['signature'], <String>['00:05 +1 -1: my test [E]']);
+    });
+
     test('reports missing and inaccessible logs', () async {
       final build = <String, dynamic>{
         'status': 'FAILURE',
@@ -424,6 +494,120 @@ void main() {
 
       expect(steps.single['signature'], <String>['two', 'three']);
       expect(steps.single['signature_is_fallback'], isTrue);
+    });
+  });
+
+  group('renderBuildSummary', () {
+    Map<String, dynamic> build(List<Map<String, dynamic>> steps) => <String, dynamic>{
+      'id': '123',
+      'status': 'FAILURE',
+      'builder': 'Linux_android custom_package_tests master',
+      'number': 42,
+      'minutes': 12,
+      'url': 'https://ci.chromium.org/b/123',
+      'summary': 'Tasks failed: custom tests',
+      'steps': steps,
+    };
+
+    Map<String, dynamic> step(
+      String kind, {
+      Map<String, dynamic> extra = const <String, dynamic>{},
+    }) => <String, dynamic>{
+      'step': 'Run package tests|$kind step',
+      'kind': kind,
+      'error_packages': <String>[],
+      'signature': <String>['some line'],
+      'log_lines': 10,
+      'cached_log': '/tmp/cache/log',
+      ...extra,
+    };
+
+    test('renders the header and a failed step', () {
+      expect(
+        renderBuildSummary(
+          build(<Map<String, dynamic>>[
+            step(
+              'failed',
+              extra: <String, dynamic>{
+                'error_packages': <String>['packages/pigeon'],
+              },
+            ),
+          ]),
+        ),
+        'BUILD 123  FAILURE  Linux_android custom_package_tests master #42  (12 min)\n'
+        '  https://ci.chromium.org/b/123\n'
+        '  summary: Tasks failed: custom tests\n'
+        '\n'
+        '  FAILED STEP: Run package tests|failed step\n'
+        '    packages with errors:\n'
+        '      - packages/pigeon\n'
+        '    signature (10 line log):\n'
+        '      some line\n'
+        '    cached log: /tmp/cache/log\n'
+        '\n',
+      );
+    });
+
+    test('labels a fallback signature', () {
+      expect(
+        renderBuildSummary(
+          build(<Map<String, dynamic>>[
+            step('failed', extra: <String, dynamic>{'signature_is_fallback': true}),
+          ]),
+        ),
+        contains('    log tail (no known pattern matched) (10 line log):\n'),
+      );
+    });
+
+    test('shows a step error instead of its signature', () {
+      final String text = renderBuildSummary(
+        build(<Map<String, dynamic>>[
+          <String, dynamic>{
+            'step': 'cleanup',
+            'kind': 'failed',
+            'error': 'could not fetch the log: boom',
+          },
+        ]),
+      );
+
+      expect(text, contains('    could not fetch the log: boom\n'));
+      expect(text, isNot(contains('signature')));
+    });
+
+    test('explains a hung step', () {
+      final String text = renderBuildSummary(build(<Map<String, dynamic>>[step('hung')]));
+
+      expect(text, contains('most likely hit its execution timeout'));
+      expect(text, isNot(contains('probably just cleanup')));
+      expect(text, contains('    where it stopped (10 line log):\n'));
+    });
+
+    test('says the failed step is cleanup when a step also hung', () {
+      final String text = renderBuildSummary(
+        build(<Map<String, dynamic>>[step('failed'), step('hung')]),
+      );
+
+      expect(text, contains('probably just cleanup'));
+    });
+
+    test('notes when there are no failing steps', () {
+      expect(
+        renderBuildSummary(build(<Map<String, dynamic>>[])),
+        contains('(no failing step with logs'),
+      );
+    });
+
+    test('explains builds without failing steps by their status', () {
+      String render(String status) => renderBuildSummary(<String, dynamic>{
+        ...build(<Map<String, dynamic>>[]),
+        'status': status,
+      });
+
+      expect(render('SUCCESS'), contains('(the build passed; nothing to summarize)'));
+      expect(render('CANCELED'), contains('(the build was canceled before any step failed'));
+      expect(render('STARTED'), contains('(the build is still running'));
+      expect(render('SCHEDULED'), contains('(the build is still running'));
+      expect(render('SUCCESS'), isNot(contains('infra failure')));
     });
   });
 }

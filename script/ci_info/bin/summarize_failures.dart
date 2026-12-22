@@ -44,79 +44,6 @@ Future<Map<String, dynamic>> _summarize(
   };
 }
 
-void _render(Map<String, dynamic> result) {
-  final header = StringBuffer('BUILD ${result['id']}  ${result['status']}  ${result['builder']}');
-  if (result['number'] != null) {
-    header.write(' #${result['number']}');
-  }
-  if (result['minutes'] != null) {
-    header.write('  (${result['minutes']} min)');
-  }
-  print(header);
-  print('  ${result['url']}');
-  if ((result['summary'] as String).isNotEmpty) {
-    print('  summary: ${result['summary']}');
-  }
-
-  final List<Map<String, dynamic>> steps = (result['steps'] as List<dynamic>)
-      .cast<Map<String, dynamic>>();
-  if (steps.isEmpty) {
-    print(
-      '  (no failing step with logs -- likely an infra failure; see summary '
-      'above)',
-    );
-  }
-
-  if (steps.any((Map<String, dynamic> step) => step['kind'] == 'hung')) {
-    print(
-      '  NOTE: a step was CANCELED mid-run, so this build most likely hit its '
-      'execution timeout.',
-    );
-    if (steps.any((Map<String, dynamic> step) => step['kind'] == 'failed')) {
-      print(
-        '        The failed step below is probably just cleanup; the HUNG step '
-        'is the real failure.',
-      );
-    }
-  }
-
-  for (final step in steps) {
-    final hung = step['kind'] == 'hung';
-    final title = hung ? 'HUNG STEP (cancelled at timeout)' : 'FAILED STEP';
-    print('\n  $title: ${step['step']}');
-
-    if (step.containsKey('error')) {
-      print('    ${step['error']}');
-      continue;
-    }
-
-    final List<String> errorPackages = (step['error_packages'] as List<dynamic>).cast<String>();
-    if (errorPackages.isNotEmpty) {
-      print('    packages with errors:');
-      for (final package in errorPackages) {
-        print('      - $package');
-      }
-    }
-
-    final String label;
-    if (hung) {
-      label = 'where it stopped';
-    } else if (step['signature_is_fallback'] == true) {
-      label = 'log tail (no known pattern matched)';
-    } else {
-      label = 'signature';
-    }
-
-    print('    $label (${step['log_lines']} line log):');
-    for (final String line in (step['signature'] as List<dynamic>).cast<String>()) {
-      print('      $line');
-    }
-
-    print('    cached log: ${step['cached_log']}');
-  }
-  print('');
-}
-
 Future<void> main(List<String> args) async {
   final parser = ArgParser()
     ..addOption(_maxLinesOption, defaultsTo: '12', help: 'Signature lines per step.')
@@ -154,6 +81,9 @@ Future<void> main(List<String> args) async {
         results.add(await _summarize(buildId, maxLines, client: client));
       } on Exception catch (e) {
         stderr.writeln('BUILD $buildId: failed to summarize: $e');
+        // Keep the build in the JSON output too, so callers can see which
+        // builds couldn't be summarized and why.
+        results.add(<String, dynamic>{'id': buildId, 'error': '$e'});
         // Keep going so the other builds are still summarized, but report the
         // failure to callers.
         exitCode = 1;
@@ -166,6 +96,11 @@ Future<void> main(List<String> args) async {
   if (parsedArgs[_jsonFlag] as bool) {
     print(jsonEncode(results));
   } else {
-    results.forEach(_render);
+    // Builds that couldn't be summarized were already reported on stderr.
+    for (final Map<String, dynamic> result in results.where(
+      (Map<String, dynamic> r) => !r.containsKey('error'),
+    )) {
+      stdout.write(renderBuildSummary(result));
+    }
   }
 }

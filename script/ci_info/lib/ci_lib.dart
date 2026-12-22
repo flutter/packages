@@ -67,11 +67,11 @@ String get cacheDir {
 /// How long to wait for a single request.
 const Duration _requestTimeout = Duration(seconds: 30);
 
+/// Where the cache entry for [key] is (or would be) stored. Doesn't touch the
+/// file system, so it can't fail even if the cache directory is unwritable.
 String _cachePath(String kind, String key) {
   final String digest = sha256.convert(utf8.encode(key)).toString().substring(0, 24);
-  final String directory = p.join(cacheDir, kind);
-  Directory(directory).createSync(recursive: true);
-  return p.join(directory, digest);
+  return p.join(cacheDir, kind, digest);
 }
 
 /// Returns the cached value, or null on a miss. A cache that can't be read
@@ -97,8 +97,9 @@ String? _readCache(String kind, String key, Duration? maxAge) {
 /// Caches [value]. If the cache can't be written, the value isn't cached.
 void _writeCache(String kind, String key, String value) {
   try {
-    // Write-then-rename so that a concurrent run never reads a partial file.
     final String path = _cachePath(kind, key);
+    Directory(p.dirname(path)).createSync(recursive: true);
+    // Write-then-rename so that a concurrent run never reads a partial file.
     final temp = File('$path.$pid.tmp');
     temp.writeAsStringSync(value);
     temp.renameSync(path);
@@ -254,7 +255,12 @@ Future<Map<String, dynamic>> getBuild(
 }
 
 /// Constructs the raw LogDog URL for [stepName]'s [logName] log.
-String stepLogUrl(String buildId, String stepName, {String logName = 'stdout'}) {
+String stepLogUrl(
+  String buildId,
+  String stepName, {
+  String project = 'flutter',
+  String logName = 'stdout',
+}) {
   // LUCI derives URL segments from step names by splitting on `|` and replacing
   // every non-alphanumeric character with `_` (e.g. `process logs (6)` becomes
   // `process_logs__6_`).
@@ -263,15 +269,15 @@ String stepLogUrl(String buildId, String stepName, {String logName = 'stdout'}) 
       .map((String part) => part.replaceAll(RegExp('[^A-Za-z0-9]'), '_'))
       .join('/');
 
-  return 'https://$logdogHost/logs/flutter/buildbucket/cr-buildbucket/'
+  return 'https://$logdogHost/logs/$project/buildbucket/cr-buildbucket/'
       '$buildId/+/u/$segments/$logName?format=raw';
 }
 
 String _normalizeLogUrl(String url) {
-  if (url.endsWith('format=raw')) {
-    return url;
-  }
-  return '$url${url.contains('?') ? '&' : '?'}format=raw';
+  final Uri uri = Uri.parse(url);
+  return uri
+      .replace(queryParameters: <String, String>{...uri.queryParameters, 'format': 'raw'})
+      .toString();
 }
 
 /// Path at which the log for [url] is (or will be) cached.
@@ -282,27 +288,36 @@ String logCachePath(String url) {
 /// Fetches a raw LogDog log, returning [logMissing] if it no longer exists
 /// or [logInaccessible] if LogDog refuses access.
 ///
-/// Network errors, timeouts and 5xx responses are retried. A 404 is not
-/// cached, because a log can be requested before LogDog has finished
+/// Logs are cached with no expiry, because a finished step's log doesn't
+/// change. Network errors, timeouts and 5xx responses are retried. A 404 is
+/// not cached, because a log can be requested before LogDog has finished
 /// receiving it.
 ///
 /// [client] is used for the request if given, otherwise a default client is
 /// used.
-Future<String> fetchLog(String url, {Duration? cacheAge, http.Client? client}) async {
+Future<String> fetchLog(String url, {http.Client? client}) async {
   url = _normalizeLogUrl(url);
-  final String? cached = _readCache('log', url, cacheAge);
+  // Parse and check the URL before any retries: a malformed or non-LogDog URL
+  // will never succeed.
+  final Uri uri = Uri.parse(url);
+  if (uri.scheme != 'https' || uri.host != logdogHost) {
+    throw Exception('Not a LogDog URL: $url');
+  }
+  final String? cached = _readCache('log', url, null);
   if (cached != null) {
     return cached;
   }
 
   final http.Response response = await _sendWithRetries(
     'Fetching $url',
-    () => (client?.get ?? http.get)(Uri.parse(url)),
+    () => (client?.get ?? http.get)(uri),
   );
 
   switch (response.statusCode) {
     case 200:
-      String text = response.body;
+      // Decode leniently: device and native logs can contain stray non-UTF-8
+      // bytes, which would otherwise make the whole log unreadable.
+      String text = utf8.decode(response.bodyBytes, allowMalformed: true);
       // LogDog keeps logs for roughly six months. Older streams come back as a
       // 200 whose body is an error message rather than as a 404.
       if (truncate(text, 400).contains('stream path not found') ||
@@ -322,7 +337,9 @@ Future<String> fetchLog(String url, {Duration? cacheAge, http.Client? client}) a
       // Not cached: this can be a transient auth or rate-limit error.
       return logInaccessible;
     default:
-      throw Exception('Failed to fetch $url: HTTP ${response.statusCode}');
+      throw Exception(
+        'Failed to fetch $url: HTTP ${response.statusCode}: ${truncate(response.body, 200)}',
+      );
   }
 }
 
