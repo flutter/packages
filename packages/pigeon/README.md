@@ -57,9 +57,9 @@ If asynchronous methods are needed, two annotations are available:
 
 ### Streaming Data (`Stream<T>`)
 
-`@HostApi()` methods can return `Stream<T>` (supported on the platform-channel Dart, Kotlin, and
-Swift generators; not yet supported with Native Interop `useFfi`/`useJni`) to stream sequences of
-values from the host platform to Flutter, with full support for typed method arguments and
+`@HostApi()` methods can return `Stream<T>` (supported on the Dart, Kotlin, and Swift generators,
+for both platform channels and Native Interop `useFfi`/`useJni`) to stream sequences of values
+from the host platform to Flutter, with full support for typed method arguments and
 per-subscription cancellation:
 
 * **Default (Structured Concurrency)**: Generates `Flow<T>` in Kotlin and

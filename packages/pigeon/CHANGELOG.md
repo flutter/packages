@@ -1,6 +1,10 @@
-## 31.1.0
+## 31.2.0
 
 * Adds support for `Float32List`.
+
+## 31.1.0
+
+* Adds Native Interop (`useJni` / `useFfi`) support for `@HostApi` `Stream<T>` methods in Dart, Kotlin, and Swift (both `Flow<T>` / `AsyncThrowingStream<T, Error>` and `@asyncCallback` event sinks).
 
 ## 31.0.0
 
