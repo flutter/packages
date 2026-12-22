@@ -1,3 +1,8 @@
+## 0.8.13+26
+
+* Grants read and write URI permissions explicitly on camera capture intents,
+  which Android 18 no longer grants implicitly for apps targeting API 38.
+
 ## 0.8.13+25
 
 * Fixes resizing with `maxWidth` or `maxHeight` always decoding the full-size
