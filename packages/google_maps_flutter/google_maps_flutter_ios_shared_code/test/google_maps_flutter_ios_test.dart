@@ -267,26 +267,30 @@ void main() {
     expect(configuration.markerRotationAnimationsEnabled, true);
   });
 
-  test('setPlatformOptions passes expected arguments', () async {
-    const mapId = 1;
-    final (GoogleMapsFlutterIOS maps, MockMapsApi api) = setUpMockMap(mapId: mapId);
+  for (final options in const <GoogleMapsFlutterIOSMapOptions>[
+    GoogleMapsFlutterIOSMapOptions(markerPositionAnimationsEnabled: false),
+    GoogleMapsFlutterIOSMapOptions(markerRotationAnimationsEnabled: false),
+    GoogleMapsFlutterIOSMapOptions(
+      markerPositionAnimationsEnabled: false,
+      markerRotationAnimationsEnabled: false,
+    ),
+  ]) {
+    test('setPlatformOptions passes position=${options.markerPositionAnimationsEnabled} '
+        'and rotation=${options.markerRotationAnimationsEnabled}', () async {
+      const mapId = 1;
+      final (GoogleMapsFlutterIOS maps, MockMapsApi api) = setUpMockMap(mapId: mapId);
 
-    await maps.setPlatformOptions(
-      const GoogleMapsFlutterIOSMapOptions(
-        markerPositionAnimationsEnabled: false,
-        markerRotationAnimationsEnabled: false,
-      ),
-      mapId: mapId,
-    );
+      await maps.setPlatformOptions(options, mapId: mapId);
 
-    final VerificationResult verification = verify(
-      api.setMarkerUpdateAnimationConfiguration(captureAny),
-    );
-    final passedConfiguration =
-        verification.captured[0] as PlatformMarkerUpdateAnimationConfiguration;
-    expect(passedConfiguration.positionAnimationsEnabled, false);
-    expect(passedConfiguration.rotationAnimationsEnabled, false);
-  });
+      final VerificationResult verification = verify(
+        api.setMarkerUpdateAnimationConfiguration(captureAny),
+      );
+      final configuration =
+          verification.captured.single as PlatformMarkerUpdateAnimationConfiguration;
+      expect(configuration.positionAnimationsEnabled, options.markerPositionAnimationsEnabled);
+      expect(configuration.rotationAnimationsEnabled, options.markerRotationAnimationsEnabled);
+    });
+  }
 
   test('setPlatformOptions ignores other configuration types', () async {
     const mapId = 1;

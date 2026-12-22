@@ -42,7 +42,7 @@ class UnknownMapIDError extends Error {
 
 /// Platform-specific options for a Google Map on iOS.
 @immutable
-base class GoogleMapsFlutterIOSMapOptions extends PlatformMapOptions {
+final class GoogleMapsFlutterIOSMapOptions extends PlatformMapOptions {
   /// Creates iOS map options.
   const GoogleMapsFlutterIOSMapOptions({
     this.markerPositionAnimationsEnabled = true,
@@ -50,9 +50,13 @@ base class GoogleMapsFlutterIOSMapOptions extends PlatformMapOptions {
   });
 
   /// Whether marker position updates should use native iOS implicit animations.
+  ///
+  /// Defaults to `true`. Set to `false` to move markers immediately.
   final bool markerPositionAnimationsEnabled;
 
   /// Whether marker rotation updates should use native iOS implicit animations.
+  ///
+  /// Defaults to `true`. Set to `false` to rotate markers immediately.
   final bool markerRotationAnimationsEnabled;
 }
 
@@ -234,7 +238,10 @@ class GoogleMapsFlutterIOS extends GoogleMapsFlutterPlatform {
   Future<void> setPlatformOptions(PlatformMapOptions options, {required int mapId}) {
     if (options is GoogleMapsFlutterIOSMapOptions) {
       return _hostApi(mapId).setMarkerUpdateAnimationConfiguration(
-        _platformMarkerUpdateAnimationConfigurationFromMapOptions(options),
+        PlatformMarkerUpdateAnimationConfiguration(
+          positionAnimationsEnabled: options.markerPositionAnimationsEnabled,
+          rotationAnimationsEnabled: options.markerRotationAnimationsEnabled,
+        ),
       );
     }
     return Future<void>.value();
@@ -663,16 +670,6 @@ class GoogleMapsFlutterIOS extends GoogleMapsFlutterPlatform {
       collisionBehavior: marker is AdvancedMarker
           ? platformMarkerCollisionBehaviorFromMarkerCollisionBehavior(marker.collisionBehavior)
           : null,
-    );
-  }
-
-  static PlatformMarkerUpdateAnimationConfiguration
-  _platformMarkerUpdateAnimationConfigurationFromMapOptions(
-    GoogleMapsFlutterIOSMapOptions options,
-  ) {
-    return PlatformMarkerUpdateAnimationConfiguration(
-      positionAnimationsEnabled: options.markerPositionAnimationsEnabled,
-      rotationAnimationsEnabled: options.markerRotationAnimationsEnabled,
     );
   }
 

@@ -136,8 +136,9 @@ class GoogleMapController {
   /// Sets platform-specific options for this map.
   ///
   /// Platform-specific options classes are provided by the platform
-  /// implementation packages. Each call replaces the platform-specific options,
-  /// including defaults for any values omitted from the options object.
+  /// implementation packages. Passing options for the current platform replaces
+  /// its previous options, using defaults for omitted values. Options for other
+  /// platforms are ignored.
   Future<void> setPlatformOptions(PlatformMapOptions options) {
     _checkWidgetMountedOrThrow();
     return GoogleMapsFlutterPlatform.instance.setPlatformOptions(options, mapId: mapId);
