@@ -16,11 +16,10 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('tryGetMimeType uses file name first', (_) async {
-    const name = 'file.txt';
     final file = ScopedStorageXFile.fromCreationParams(
       WebScopedStorageXFileCreationParams.fromBytes(
         Uint8List(0),
-        fileName: name,
+        fileName: 'file.txt',
         autoRevokeObjectUrl: false,
       ),
     );
@@ -39,6 +38,23 @@ void main() {
     final String? mimeType = await tryGetMimeType(file);
     expect(mimeType, 'text/plain');
   });
+
+  testWidgets(
+    'tryGetMimeType falls back to blob type if file name returns null from lookupMimeType',
+    (_) async {
+      final testFile = web.File(
+        ['Hello, World!'.toJS].toJS,
+        'myFile',
+        web.FilePropertyBag(type: 'text/plain'),
+      );
+      final file = ScopedStorageXFile.fromCreationParams(
+        WebScopedStorageXFileCreationParams.fromBlob(testFile, autoRevokeObjectUrl: false),
+      );
+
+      final String? mimeType = await tryGetMimeType(file);
+      expect(mimeType, 'text/plain');
+    },
+  );
 
   testWidgets('tryGetMimeType returns null if blob type is empty', (_) async {
     final testBlob = web.Blob(['Hello, World!'.toJS].toJS);
