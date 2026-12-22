@@ -148,6 +148,7 @@ class SelectionOptions {
     this.allowMultiple = false,
     this.selectFolders = false,
     this.allowedTypes = const <TypeGroup>[],
+    this.viewId,
   });
 
   bool allowMultiple;
@@ -156,8 +157,10 @@ class SelectionOptions {
 
   List<TypeGroup> allowedTypes;
 
+  int? viewId;
+
   List<Object?> _toList() {
-    return <Object?>[allowMultiple, selectFolders, allowedTypes];
+    return <Object?>[allowMultiple, selectFolders, allowedTypes, viewId];
   }
 
   Object encode() {
@@ -170,6 +173,7 @@ class SelectionOptions {
       allowMultiple: result[0]! as bool,
       selectFolders: result[1]! as bool,
       allowedTypes: (result[2]! as List<Object?>).cast<TypeGroup>(),
+      viewId: result[3] as int?,
     );
   }
 
@@ -184,7 +188,8 @@ class SelectionOptions {
     }
     return _deepEquals(allowMultiple, other.allowMultiple) &&
         _deepEquals(selectFolders, other.selectFolders) &&
-        _deepEquals(allowedTypes, other.allowedTypes);
+        _deepEquals(allowedTypes, other.allowedTypes) &&
+        _deepEquals(viewId, other.viewId);
   }
 
   @override
@@ -193,7 +198,7 @@ class SelectionOptions {
 
   @override
   String toString() {
-    return 'SelectionOptions(allowMultiple: $allowMultiple, selectFolders: $selectFolders, allowedTypes: $allowedTypes)';
+    return 'SelectionOptions(allowMultiple: $allowMultiple, selectFolders: $selectFolders, allowedTypes: $allowedTypes, viewId: $viewId)';
   }
 }
 
