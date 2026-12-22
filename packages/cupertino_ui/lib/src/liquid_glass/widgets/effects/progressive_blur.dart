@@ -385,8 +385,9 @@ class _RenderProgressiveBlur extends RenderProxyBox {
     // Separable 2-pass: horizontal (inner) then vertical (outer) = a clean
     // 2-D gaussian.
     (layer ??= BackdropFilterLayer()).filter = ui.ImageFilter.compose(
-      outer: ui.ImageFilter.shader(_vShader),
-      inner: ui.ImageFilter.shader(_hShader),
+      // The taps sit between pixels, so they need linear filtering.
+      outer: ui.ImageFilter.shader(_vShader, filterQuality: ui.FilterQuality.low),
+      inner: ui.ImageFilter.shader(_hShader, filterQuality: ui.FilterQuality.low),
     );
     context.pushLayer(layer!, super.paint, offset);
   }

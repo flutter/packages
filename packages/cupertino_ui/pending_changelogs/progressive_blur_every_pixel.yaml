@@ -1,0 +1,4 @@
+changelog: |
+  - Fixes fine lines and patterns showing through `ProgressiveBlur` by reading every pixel under the blur.
+  - Updates minimum supported SDK version to Flutter 3.50/Dart 3.14.
+version: patch
