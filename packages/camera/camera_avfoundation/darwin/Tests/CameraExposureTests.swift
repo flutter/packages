@@ -72,10 +72,12 @@ final class CameraExposureTests: XCTestCase {
   }
 
   func testSetExposurePoint_setsExposurePointOfInterest() {
-    let (camera, mockDevice, mockDeviceOrientationProvider) = createCamera()
     #if os(iOS)
+      let (camera, mockDevice, mockDeviceOrientationProvider) = createCamera()
       // UI is currently in landscape left orientation.
       mockDeviceOrientationProvider.orientationStub = { .landscapeLeft }
+    #else
+      let (camera, mockDevice, _) = createCamera()
     #endif
     // Exposure point of interest is supported.
     mockDevice.isExposurePointOfInterestSupported = true
@@ -100,10 +102,12 @@ final class CameraExposureTests: XCTestCase {
   }
 
   func testSetExposurePoint_returnsError_ifNotSupported() {
-    let (camera, mockDevice, mockDeviceOrientationProvider) = createCamera()
     #if os(iOS)
+      let (camera, mockDevice, mockDeviceOrientationProvider) = createCamera()
       // UI is currently in landscape left orientation.
       mockDeviceOrientationProvider.orientationStub = { .landscapeLeft }
+    #else
+      let (camera, mockDevice, _) = createCamera()
     #endif
     // Exposure point of interest is not supported.
     mockDevice.isExposurePointOfInterestSupported = false
