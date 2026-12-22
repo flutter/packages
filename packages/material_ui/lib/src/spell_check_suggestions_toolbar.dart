@@ -181,10 +181,9 @@ class SpellCheckSuggestionsToolbar extends StatelessWidget {
     final double spellCheckSuggestionsToolbarHeight =
         _kDefaultToolbarHeight - (48.0 * (4 - buttonItems.length));
     // Incorporate the padding distance between the content and toolbar.
-    final MediaQueryData mediaQueryData = MediaQuery.of(context);
-    final double softKeyboardViewInsetsBottom = mediaQueryData.viewInsets.bottom;
+    final double softKeyboardViewInsetsBottom = MediaQuery.viewInsetsOf(context).bottom;
     final double paddingAbove =
-        mediaQueryData.padding.top + CupertinoTextSelectionToolbar.kToolbarScreenPadding;
+        MediaQuery.paddingOf(context).top + CupertinoTextSelectionToolbar.kToolbarScreenPadding;
     // Makes up for the Padding.
     final localAdjustment = Offset(
       CupertinoTextSelectionToolbar.kToolbarScreenPadding,

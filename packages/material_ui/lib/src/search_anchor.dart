@@ -569,7 +569,7 @@ class _SearchAnchorState extends State<SearchAnchor> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final Size updatedScreenSize = MediaQuery.of(context).size;
+    final Size updatedScreenSize = MediaQuery.sizeOf(context);
     if (_screenSize != null && _screenSize != updatedScreenSize) {
       if (_searchController.isOpen && !getShowFullScreenView()) {
         _closeView(null);
@@ -1074,7 +1074,7 @@ class _ViewContentState extends State<_ViewContent> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final Size updatedScreenSize = MediaQuery.of(context).size;
+    final Size updatedScreenSize = MediaQuery.sizeOf(context);
 
     if (_screenSize != updatedScreenSize) {
       _screenSize = updatedScreenSize;

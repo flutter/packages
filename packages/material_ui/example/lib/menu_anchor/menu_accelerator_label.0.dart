@@ -82,7 +82,7 @@ class MyMenuBar extends StatelessWidget {
         ),
         Expanded(
           child: FlutterLogo(
-            size: MediaQuery.of(context).size.shortestSide * 0.5,
+            size: MediaQuery.sizeOf(context).shortestSide * 0.5,
           ),
         ),
       ],
