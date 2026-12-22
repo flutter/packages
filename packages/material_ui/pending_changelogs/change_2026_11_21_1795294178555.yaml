@@ -1,0 +1,3 @@
+changelog: |
+  - Updates the `showModalBottomSheet` documentation to say that `barrierLabel` defaults to `MaterialLocalizations.scrimLabel`.
+version: patch
