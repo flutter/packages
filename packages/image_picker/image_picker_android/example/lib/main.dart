@@ -277,7 +277,20 @@ class _MyHomePageState extends State<MyHomePage> {
                 FutureBuilder<String?>(
                   future: image.name(),
                   builder: (BuildContext context, AsyncSnapshot<String?> snapshot) {
-                    if (snapshot.connectionState == ConnectionState.done) {
+                    if (snapshot.hasError) {
+                      return Center(
+                        child: Column(
+                          mainAxisAlignment: .center,
+                          children: <Widget>[
+                            const Icon(Icons.error_outline, color: Colors.red, size: 60),
+                            Padding(
+                              padding: const .only(top: 16),
+                              child: Text('Error: ${snapshot.error}'),
+                            ),
+                          ],
+                        ),
+                      );
+                    } else if (snapshot.connectionState == ConnectionState.done) {
                       final String name = snapshot.data ?? image.uri;
                       final String? mime = lookupMimeType(name);
                       return Column(
@@ -290,19 +303,6 @@ class _MyHomePageState extends State<MyHomePage> {
                                 : _buildInlineVideoPlayer(index),
                           ),
                         ],
-                      );
-                    } else if (snapshot.hasError) {
-                      return Center(
-                        child: Column(
-                          mainAxisAlignment: .center,
-                          children: <Widget>[
-                            const Icon(Icons.error_outline, color: Colors.red, size: 60),
-                            Padding(
-                              padding: const .only(top: 16),
-                              child: Text('Error: ${snapshot.error}'),
-                            ),
-                          ],
-                        ),
                       );
                     }
 
