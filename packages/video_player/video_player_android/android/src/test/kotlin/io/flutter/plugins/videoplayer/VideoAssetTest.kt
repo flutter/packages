@@ -1,0 +1,130 @@
+// Copyright 2013 The Flutter Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+package io.flutter.plugins.videoplayer
+
+import android.net.Uri
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.test.core.app.ApplicationProvider
+import io.flutter.plugins.videoplayer.VideoAsset.Companion.fromAssetUrl
+import io.flutter.plugins.videoplayer.VideoAsset.Companion.fromRemoteUrl
+import io.flutter.plugins.videoplayer.VideoAsset.Companion.fromRtspUrl
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
+import org.robolectric.RobolectricTestRunner
+
+/**
+ * Unit tests for [VideoAsset].
+ *
+ * This test suite *narrowly verifies* that the [VideoAsset] factory methods, [fromRemoteUrl] and
+ * [fromAssetUrl] follow the contract they have documented.
+ *
+ * In other tests of the player, a fake asset is likely to be used.
+ */
+@RunWith(RobolectricTestRunner::class)
+class VideoAssetTest {
+  @Test
+  fun localVideoRequiresAssetUrl() {
+    assertThrows(IllegalArgumentException::class.java) {
+      fromAssetUrl("https://not.local/video.mp4")
+    }
+  }
+
+  @Test
+  fun localVideoCreatesMediaItem() {
+    val asset = fromAssetUrl("asset:///asset-key")
+    val mediaItem = asset.mediaItem
+
+    val localConfiguration = checkNotNull(mediaItem.localConfiguration)
+    assertEquals(localConfiguration.uri, Uri.parse("asset:///asset-key"))
+  }
+
+  @Test
+  fun remoteVideoSetsUserAgentAndCrossProtocolRedirects() {
+    val userAgent = "A User Agent"
+    val asset =
+        fromRemoteUrl(
+            "https://flutter.dev/video.mp4",
+            VideoAsset.StreamingFormat.UNKNOWN,
+            emptyMap(),
+            userAgent)
+
+    val mockFactory: DefaultHttpDataSource.Factory = mockHttpFactory()
+
+    // Cast to HttpVideoAsset to call a testing-only method to intercept calls.
+    (asset as HttpVideoAsset).getMediaSourceFactory(
+        ApplicationProvider.getApplicationContext(), mockFactory)
+
+    verify(mockFactory).setUserAgent(userAgent)
+    verify(mockFactory).setAllowCrossProtocolRedirects(true)
+    verify(mockFactory, never()).setDefaultRequestProperties(any())
+  }
+
+  // This tests that without using the overrides we get a working, non-mocked object.
+  //
+  // I guess you could also start a local HTTP server, and try fetching with it, YMMV.
+  @Test
+  fun remoteVideoGetMediaSourceFactoryInProductionReturnsRealMediaSource() {
+    val asset =
+        fromRemoteUrl(
+            "https://flutter.dev/video.mp4", VideoAsset.StreamingFormat.UNKNOWN, emptyMap(), null)
+
+    val source =
+        asset
+            .getMediaSourceFactory(ApplicationProvider.getApplicationContext())
+            .createMediaSource(asset.mediaItem)
+    assertEquals(
+        Uri.parse("https://flutter.dev/video.mp4"),
+        checkNotNull(source.mediaItem.localConfiguration).uri)
+  }
+
+  @Test
+  fun remoteVideoSetsAdditionalHttpHeadersIfProvided() {
+    val headers = mapOf("X-Cache-Forever" to "true")
+
+    val asset =
+        fromRemoteUrl(
+            "https://flutter.dev/video.mp4", VideoAsset.StreamingFormat.UNKNOWN, headers, null)
+
+    val mockFactory: DefaultHttpDataSource.Factory = mockHttpFactory()
+
+    // Cast to HttpVideoAsset to call a testing-only method to intercept calls.
+    (asset as HttpVideoAsset).getMediaSourceFactory(
+        ApplicationProvider.getApplicationContext(), mockFactory)
+
+    verify(mockFactory).setAllowCrossProtocolRedirects(true)
+    verify(mockFactory).setDefaultRequestProperties(headers)
+  }
+
+  @Test
+  fun rtspVideoRequiresRtspUrl() {
+    assertThrows(IllegalArgumentException::class.java) { fromRtspUrl("https://not.rtsp/video.mp4") }
+  }
+
+  @Test
+  fun rtspVideoCreatesMediaItem() {
+    val asset = fromRtspUrl("rtsp://test:pass@flutter.dev/stream")
+    val mediaItem = asset.mediaItem
+
+    val localConfiguration = checkNotNull(mediaItem.localConfiguration)
+    assertEquals(localConfiguration.uri, Uri.parse("rtsp://test:pass@flutter.dev/stream"))
+  }
+
+  companion object {
+    private fun mockHttpFactory(): DefaultHttpDataSource.Factory {
+      val httpFactory = mock<DefaultHttpDataSource.Factory>()
+      whenever(httpFactory.setUserAgent(anyOrNull())).thenReturn(httpFactory)
+      whenever(httpFactory.setAllowCrossProtocolRedirects(any())).thenReturn(httpFactory)
+      whenever(httpFactory.setDefaultRequestProperties(any())).thenReturn(httpFactory)
+      return httpFactory
+    }
+  }
+}

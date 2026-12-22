@@ -4,11 +4,11 @@
 package io.flutter.plugins.videoplayer
 
 internal class VideoPlayerOptions(
-    @JvmField var mixWithOthers: Boolean = false,
+    var mixWithOthers: Boolean = false,
     /**
      * The duration of the back buffer in milliseconds, used to configure ExoPlayer's load control.
      */
-    @JvmField var backBufferDurationMs: Long? = null
+    var backBufferDurationMs: Long? = null
 ) {
 
   /** Copy constructor to ensure all options are reliably copied. */

@@ -40,7 +40,7 @@ internal typealias TexturePlayerConstructor =
 class VideoPlayerPlugin
 /** Register this with the v2 embedding for the plugin to respond to lifecycle callbacks. */
 : FlutterPlugin, AndroidVideoPlayerApi {
-  private val videoPlayers = LongSparseArray<VideoPlayer>()
+  @VisibleForTesting internal val videoPlayers = LongSparseArray<VideoPlayer>()
   private var flutterState: FlutterState? = null
   private val sharedOptions = VideoPlayerOptions()
   private var nextPlayerIdentifier: Long = 1

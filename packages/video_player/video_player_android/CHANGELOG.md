@@ -1,3 +1,7 @@
+## 2.13.1
+
+* Converts native test code to Kotlin, and removes unnecessary Java compatibility from implementation code.
+
 ## 2.13.0
 
 * Converts native implementation code to Kotlin.
