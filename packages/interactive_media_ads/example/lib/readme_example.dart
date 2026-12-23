@@ -28,7 +28,7 @@ class _AdExampleWidgetState extends State<AdExampleWidget> with WidgetsBindingOb
       'https://pubads.g.doubleclick.net/gampad/ads?iu=/21775744923/external/vmap_ad_samples&sz=640x480&cust_params=sample_ar%3Dpremidpost&ciu_szs=300x250&gdfp_req=1&ad_rule=1&output=vmap&unviewed_position_start=1&env=vp&impl=s&cmsid=496&vid=short_onecue&correlator=';
 
   // The AdsLoader instance exposes the request ads method.
-  late final AdsLoader _adsLoader;
+  AdsLoader? _adsLoader;
 
   // AdsManager exposes methods to control ad playback and listen to ad events.
   AdsManager? _adsManager;
@@ -117,7 +117,7 @@ class _AdExampleWidgetState extends State<AdExampleWidget> with WidgetsBindingOb
           )
           ..addListener(() {
             if (_contentVideoController.value.isCompleted) {
-              _adsLoader.contentComplete();
+              _adsLoader?.contentComplete();
             }
             setState(() {});
           })
@@ -153,7 +153,7 @@ class _AdExampleWidgetState extends State<AdExampleWidget> with WidgetsBindingOb
 
   // #docregion request_ads
   Future<void> _requestAds(AdDisplayContainer container) {
-    return _adsLoader.requestAds(
+    return _adsLoader!.requestAds(
       AdsRequest(adTagUrl: _adTagUrl, contentProgressProvider: _contentProgressProvider),
     );
   }
@@ -200,7 +200,7 @@ class _AdExampleWidgetState extends State<AdExampleWidget> with WidgetsBindingOb
     _contentProgressTimer?.cancel();
     _contentVideoController.dispose();
     _adsManager?.destroy();
-    _adsLoader.release();
+    _adsLoader?.release();
     // #enddocregion dispose
     WidgetsBinding.instance.removeObserver(this);
     // #docregion dispose
