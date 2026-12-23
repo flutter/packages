@@ -156,6 +156,28 @@ class _DatePickerLayoutDelegate extends MultiChildLayoutDelegate {
   }
 }
 
+// Paints the background of the whole date picker.
+//
+// The columns can be narrower than the picker, so they can't paint it themselves.
+class _DatePickerBackgroundPainter extends CustomPainter {
+  const _DatePickerBackgroundPainter(this.color);
+
+  static _DatePickerBackgroundPainter? maybeCreate(Color? color, BuildContext context) {
+    final Color? resolvedColor = CupertinoDynamicColor.maybeResolve(color, context);
+    return resolvedColor == null ? null : _DatePickerBackgroundPainter(resolvedColor);
+  }
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_DatePickerBackgroundPainter oldDelegate) => color != oldDelegate.color;
+}
+
 /// Different display modes of [CupertinoDatePicker].
 ///
 /// See also:
@@ -879,7 +901,6 @@ class _CupertinoDatePickerDateTimeState extends State<CupertinoDatePicker> {
         itemExtent: widget.itemExtent,
         useMagnifier: _kUseMagnifier,
         magnification: _kMagnification,
-        backgroundColor: widget.backgroundColor,
         squeeze: _kSqueeze,
         changeReportingBehavior: widget.changeReportingBehavior,
         onSelectedItemChanged: (int index) {
@@ -964,7 +985,6 @@ class _CupertinoDatePickerDateTimeState extends State<CupertinoDatePicker> {
         itemExtent: widget.itemExtent,
         useMagnifier: _kUseMagnifier,
         magnification: _kMagnification,
-        backgroundColor: widget.backgroundColor,
         squeeze: _kSqueeze,
         changeReportingBehavior: widget.changeReportingBehavior,
         onSelectedItemChanged: (int index) {
@@ -1036,7 +1056,6 @@ class _CupertinoDatePickerDateTimeState extends State<CupertinoDatePicker> {
         itemExtent: widget.itemExtent,
         useMagnifier: _kUseMagnifier,
         magnification: _kMagnification,
-        backgroundColor: widget.backgroundColor,
         squeeze: _kSqueeze,
         changeReportingBehavior: widget.changeReportingBehavior,
         onSelectedItemChanged: _onSelectedItemChange,
@@ -1093,7 +1112,6 @@ class _CupertinoDatePickerDateTimeState extends State<CupertinoDatePicker> {
         itemExtent: widget.itemExtent,
         useMagnifier: _kUseMagnifier,
         magnification: _kMagnification,
-        backgroundColor: widget.backgroundColor,
         squeeze: _kSqueeze,
         changeReportingBehavior: widget.changeReportingBehavior,
         onSelectedItemChanged: (int index) {
@@ -1131,7 +1149,6 @@ class _CupertinoDatePickerDateTimeState extends State<CupertinoDatePicker> {
         itemExtent: widget.itemExtent,
         useMagnifier: _kUseMagnifier,
         magnification: _kMagnification,
-        backgroundColor: widget.backgroundColor,
         squeeze: _kSqueeze,
         onSelectedItemChanged: (int index) {},
         selectionOverlay: selectionOverlay,
@@ -1329,13 +1346,16 @@ class _CupertinoDatePickerDateTimeState extends State<CupertinoDatePicker> {
     return MediaQuery.withNoTextScaling(
       child: DefaultTextStyle.merge(
         style: _kDefaultPickerTextStyle,
-        child: CustomMultiChildLayout(
-          delegate: _DatePickerLayoutDelegate(
-            columnWidths: columnWidths,
-            textDirectionFactor: textDirectionFactor,
-            maxWidth: maxPickerWidth,
+        child: CustomPaint(
+          painter: _DatePickerBackgroundPainter.maybeCreate(widget.backgroundColor, context),
+          child: CustomMultiChildLayout(
+            delegate: _DatePickerLayoutDelegate(
+              columnWidths: columnWidths,
+              textDirectionFactor: textDirectionFactor,
+              maxWidth: maxPickerWidth,
+            ),
+            children: pickers,
           ),
-          children: pickers,
         ),
       ),
     );
@@ -1468,7 +1488,6 @@ class _CupertinoDatePickerDateState extends State<CupertinoDatePicker> {
         itemExtent: widget.itemExtent,
         useMagnifier: _kUseMagnifier,
         magnification: _kMagnification,
-        backgroundColor: widget.backgroundColor,
         squeeze: _kSqueeze,
         changeReportingBehavior: widget.changeReportingBehavior,
         onSelectedItemChanged: (int index) {
@@ -1527,7 +1546,6 @@ class _CupertinoDatePickerDateState extends State<CupertinoDatePicker> {
         itemExtent: widget.itemExtent,
         useMagnifier: _kUseMagnifier,
         magnification: _kMagnification,
-        backgroundColor: widget.backgroundColor,
         squeeze: _kSqueeze,
         changeReportingBehavior: widget.changeReportingBehavior,
         onSelectedItemChanged: (int index) {
@@ -1579,7 +1597,6 @@ class _CupertinoDatePickerDateState extends State<CupertinoDatePicker> {
         offAxisFraction: offAxisFraction,
         useMagnifier: _kUseMagnifier,
         magnification: _kMagnification,
-        backgroundColor: widget.backgroundColor,
         squeeze: _kSqueeze,
         changeReportingBehavior: widget.changeReportingBehavior,
         onSelectedItemChanged: (int index) {
@@ -1772,13 +1789,16 @@ class _CupertinoDatePickerDateState extends State<CupertinoDatePicker> {
     return MediaQuery.withNoTextScaling(
       child: DefaultTextStyle.merge(
         style: _kDefaultPickerTextStyle,
-        child: CustomMultiChildLayout(
-          delegate: _DatePickerLayoutDelegate(
-            columnWidths: columnWidths,
-            textDirectionFactor: textDirectionFactor,
-            maxWidth: maxPickerWidth,
+        child: CustomPaint(
+          painter: _DatePickerBackgroundPainter.maybeCreate(widget.backgroundColor, context),
+          child: CustomMultiChildLayout(
+            delegate: _DatePickerLayoutDelegate(
+              columnWidths: columnWidths,
+              textDirectionFactor: textDirectionFactor,
+              maxWidth: maxPickerWidth,
+            ),
+            children: pickers,
           ),
-          children: pickers,
         ),
       ),
     );
@@ -1895,7 +1915,6 @@ class _CupertinoDatePickerMonthYearState extends State<CupertinoDatePicker> {
         itemExtent: _kItemExtent,
         useMagnifier: _kUseMagnifier,
         magnification: _kMagnification,
-        backgroundColor: widget.backgroundColor,
         squeeze: _kSqueeze,
         changeReportingBehavior: widget.changeReportingBehavior,
         onSelectedItemChanged: (int index) {
@@ -1947,7 +1966,6 @@ class _CupertinoDatePickerMonthYearState extends State<CupertinoDatePicker> {
         offAxisFraction: offAxisFraction,
         useMagnifier: _kUseMagnifier,
         magnification: _kMagnification,
-        backgroundColor: widget.backgroundColor,
         changeReportingBehavior: widget.changeReportingBehavior,
         onSelectedItemChanged: (int index) {
           selectedYear = index;
@@ -2115,13 +2133,16 @@ class _CupertinoDatePickerMonthYearState extends State<CupertinoDatePicker> {
     return MediaQuery.withNoTextScaling(
       child: DefaultTextStyle.merge(
         style: _kDefaultPickerTextStyle,
-        child: CustomMultiChildLayout(
-          delegate: _DatePickerLayoutDelegate(
-            columnWidths: columnWidths,
-            textDirectionFactor: textDirectionFactor,
-            maxWidth: maxPickerWidth,
+        child: CustomPaint(
+          painter: _DatePickerBackgroundPainter.maybeCreate(widget.backgroundColor, context),
+          child: CustomMultiChildLayout(
+            delegate: _DatePickerLayoutDelegate(
+              columnWidths: columnWidths,
+              textDirectionFactor: textDirectionFactor,
+              maxWidth: maxPickerWidth,
+            ),
+            children: pickers,
           ),
-          children: pickers,
         ),
       ),
     );

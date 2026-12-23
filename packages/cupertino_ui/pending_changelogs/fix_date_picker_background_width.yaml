@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes `CupertinoDatePicker.backgroundColor` not filling the picker when it is wider than its columns.
+version: patch
