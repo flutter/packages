@@ -1,3 +1,8 @@
+## 0.8.13+26
+
+* Grants URI permissions explicitly on the photo and video capture intents, as
+  Android 18 requires for apps that target API level 38.
+
 ## 0.8.13+25
 
 * Fixes resizing with `maxWidth` or `maxHeight` always decoding the full-size
