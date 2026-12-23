@@ -651,8 +651,9 @@ class _CarouselViewState extends State<CarouselView> {
           return null;
         });
 
+    final Widget effectiveContents;
     if (widget.enableSplash) {
-      contents = Stack(
+      effectiveContents = Stack(
         fit: StackFit.expand,
         children: <Widget>[
           contents,
@@ -666,7 +667,9 @@ class _CarouselViewState extends State<CarouselView> {
         ],
       );
     } else if (widget.onTap != null) {
-      contents = GestureDetector(onTap: () => widget.onTap!(index), child: contents);
+      effectiveContents = GestureDetector(onTap: () => widget.onTap!(index), child: contents);
+    } else {
+      effectiveContents = contents;
     }
 
     return Padding(
@@ -676,7 +679,7 @@ class _CarouselViewState extends State<CarouselView> {
         color: effectiveBackgroundColor,
         elevation: effectiveElevation,
         shape: effectiveShape,
-        child: contents,
+        child: effectiveContents,
       ),
     );
   }
@@ -1995,23 +1998,24 @@ class CarouselController extends ScrollController {
     }
 
     final bool hasFlexWeights = _carouselState!._flexWeights?.isNotEmpty ?? false;
+    final int clampedIndex;
     if (_carouselState!.widget.itemBuilder != null) {
       final int? itemCount = _carouselState!.widget.itemCount;
       if (itemCount == 0) {
         return;
       }
-      index = itemCount != null ? index.clamp(0, itemCount - 1) : 0;
+      clampedIndex = itemCount != null ? index.clamp(0, itemCount - 1) : 0;
     } else {
       if (_carouselState!.widget.children.isEmpty) {
         return;
       }
-      index = index.clamp(0, _carouselState!.widget.children.length - 1);
+      clampedIndex = index.clamp(0, _carouselState!.widget.children.length - 1);
     }
 
     await Future.wait<void>(<Future<void>>[
       for (final _CarouselPosition position in positions.cast<_CarouselPosition>())
         position.animateTo(
-          _getTargetOffset(position, index, hasFlexWeights),
+          _getTargetOffset(position, clampedIndex, hasFlexWeights),
           duration: duration,
           curve: curve,
         ),

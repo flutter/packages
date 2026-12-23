@@ -1605,6 +1605,103 @@ void main() {
     },
   );
 
+  testWidgets('CupertinoNavigationBarBackButton in leading does not assert during the '
+      'navigation bar transition', (WidgetTester tester) async {
+    await tester.pumpWidget(const CupertinoApp(home: Placeholder()));
+
+    unawaited(
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .push(
+            CupertinoPageRoute<void>(
+              builder: (BuildContext context) {
+                return const CupertinoPageScaffold(
+                  navigationBar: CupertinoNavigationBar(middle: Text('A')),
+                  child: Placeholder(),
+                );
+              },
+            ),
+          ),
+    );
+    await tester.pumpAndSettle();
+
+    unawaited(
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .push(
+            CupertinoPageRoute<void>(
+              builder: (BuildContext context) {
+                return const CupertinoPageScaffold(
+                  navigationBar: CupertinoNavigationBar(
+                    leading: CupertinoNavigationBarBackButton(),
+                    middle: Text('B'),
+                  ),
+                  child: Placeholder(),
+                );
+              },
+            ),
+          ),
+    );
+    // Pump into the middle of the transition, when the leading widget is
+    // also built inside the navigation bar transition.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('CupertinoNavigationBarBackButton in leading does not assert when popping '
+      'during the navigation bar transition', (WidgetTester tester) async {
+    await tester.pumpWidget(const CupertinoApp(home: Placeholder()));
+    final NavigatorState navigator = tester.state<NavigatorState>(find.byType(Navigator));
+
+    unawaited(
+      navigator.push(
+        CupertinoPageRoute<void>(
+          builder: (BuildContext context) {
+            return const CupertinoPageScaffold(
+              navigationBar: CupertinoNavigationBar(middle: Text('A')),
+              child: Placeholder(),
+            );
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    unawaited(
+      navigator.push(
+        CupertinoPageRoute<void>(
+          builder: (BuildContext context) {
+            return const CupertinoPageScaffold(
+              navigationBar: CupertinoNavigationBar(
+                leading: CupertinoNavigationBarBackButton(),
+                middle: Text('B'),
+              ),
+              child: Placeholder(),
+            );
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    navigator.pop();
+    // Pump into the middle of the pop transition, when the leading widget is
+    // built again inside the navigation bar transition.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Manually inserted CupertinoNavigationBarBackButton still automatically '
       'show previous page title when possible', (WidgetTester tester) async {
     await tester.pumpWidget(const CupertinoApp(home: Placeholder()));
@@ -2119,6 +2216,70 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('Page 1'), findsOneWidget);
     expect(find.text('Page 2'), findsNothing);
+  });
+
+  testWidgets('Navigation bars keep their own borders during a push transition', (
+    WidgetTester tester,
+  ) async {
+    const outgoingBackground = Color(0xFFDCEBFF);
+    const incomingBackground = Color(0xFFFFF1CD);
+    const outgoingBorder = Border(bottom: BorderSide(color: Color(0xFFD70015)));
+    const incomingBorder = Border(bottom: BorderSide(color: Color(0xFF00843D)));
+
+    await tester.pumpWidget(
+      const CupertinoApp(
+        home: CupertinoPageScaffold(
+          navigationBar: CupertinoNavigationBar(
+            middle: Text('Page 1'),
+            automaticBackgroundVisibility: false,
+            backgroundColor: outgoingBackground,
+            border: outgoingBorder,
+          ),
+          child: Placeholder(),
+        ),
+      ),
+    );
+
+    unawaited(
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .push(
+            CupertinoPageRoute<void>(
+              builder: (BuildContext context) => const CupertinoPageScaffold(
+                navigationBar: CupertinoNavigationBar(
+                  middle: Text('Page 2'),
+                  automaticBackgroundVisibility: false,
+                  backgroundColor: incomingBackground,
+                  border: incomingBorder,
+                ),
+                child: Placeholder(),
+              ),
+            ),
+          ),
+    );
+
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final Iterable<BoxDecoration> decorations = tester
+        .widgetList<DecoratedBox>(
+          find.descendant(
+            of: find.byType(PositionedTransition),
+            matching: find.byType(DecoratedBox),
+          ),
+        )
+        .map((DecoratedBox box) => box.decoration)
+        .whereType<BoxDecoration>();
+
+    expect(
+      decorations.where((BoxDecoration box) => box.color == outgoingBackground).single.border,
+      outgoingBorder,
+    );
+    expect(
+      decorations.where((BoxDecoration box) => box.color == incomingBackground).single.border,
+      incomingBorder,
+    );
+    await tester.pumpAndSettle();
   });
 
   testWidgets(
