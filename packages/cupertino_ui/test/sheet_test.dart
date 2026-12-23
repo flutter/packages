@@ -1671,12 +1671,14 @@ void main() {
       WidgetTester tester, {
       required PopInvokedWithResultCallback<Object?> onPopInvokedWithResult,
       ValueChanged<Object?>? onClosed,
+      bool useNestedNavigation = false,
     }) async {
       final GlobalKey homeKey = GlobalKey();
       await tester.pumpWidget(CupertinoApp(home: SizedBox(key: homeKey)));
       unawaited(
         showCupertinoSheet<Object?>(
           context: homeKey.currentContext!,
+          useNestedNavigation: useNestedNavigation,
           scrollableBuilder: (BuildContext context, ScrollController controller) {
             return PopScope<Object?>(
               canPop: false,
@@ -1690,23 +1692,72 @@ void main() {
       return Navigator.of(homeKey.currentContext!);
     }
 
-    testWidgets('can refuse a dismissing drag', (WidgetTester tester) async {
-      final didPops = <bool>[];
-      final NavigatorState navigator = await pumpSheet(
+    for (final useNestedNavigation in <bool>[false, true]) {
+      testWidgets('can refuse a dismissing drag - use nested navigation $useNestedNavigation', (
+        WidgetTester tester,
+      ) async {
+        final didPops = <bool>[];
+        final NavigatorState navigator = await pumpSheet(
+          tester,
+          useNestedNavigation: useNestedNavigation,
+          onPopInvokedWithResult: (bool didPop, Object? result) => didPops.add(didPop),
+        );
+        final Offset restingPosition = tester.getTopLeft(find.byType(CupertinoPageScaffold));
+
+        // Twice, so a refused drag can't break the next one.
+        for (var i = 0; i < 2; i++) {
+          await tester.dragFrom(const Offset(100, 200), const Offset(0, 350));
+          await tester.pumpAndSettle();
+        }
+
+        expect(didPops, <bool>[false, false]);
+        expect(tester.getTopLeft(find.byType(CupertinoPageScaffold)), restingPosition);
+        expect(navigator.userGestureInProgress, isFalse);
+      });
+    }
+
+    testWidgets('is asked on the page that a nested sheet shows', (WidgetTester tester) async {
+      final askedPages = <String>[];
+      await pumpSheet(
         tester,
+        useNestedNavigation: true,
+        onPopInvokedWithResult: (bool didPop, Object? result) => askedPages.add('first'),
+      );
+      unawaited(
+        Navigator.of(tester.element(find.text('Sheet'))).push(
+          CupertinoPageRoute<void>(
+            builder: (BuildContext context) => PopScope<Object?>(
+              canPop: false,
+              onPopInvokedWithResult: (bool didPop, Object? result) => askedPages.add('second'),
+              child: const CupertinoPageScaffold(child: Center(child: Text('Second page'))),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.dragFrom(const Offset(100, 200), const Offset(0, 350));
+      await tester.pumpAndSettle();
+
+      expect(askedPages, <String>['second']);
+      expect(find.text('Second page'), findsOneWidget);
+    });
+
+    testWidgets('can refuse a system back on the first page of a nested sheet', (
+      WidgetTester tester,
+    ) async {
+      final didPops = <bool>[];
+      await pumpSheet(
+        tester,
+        useNestedNavigation: true,
         onPopInvokedWithResult: (bool didPop, Object? result) => didPops.add(didPop),
       );
-      final Offset restingPosition = tester.getTopLeft(find.byType(CupertinoPageScaffold));
 
-      // Twice, so a refused drag can't break the next one.
-      for (var i = 0; i < 2; i++) {
-        await tester.dragFrom(const Offset(100, 200), const Offset(0, 350));
-        await tester.pumpAndSettle();
-      }
+      await simulateSystemBack();
+      await tester.pumpAndSettle();
 
-      expect(didPops, <bool>[false, false]);
-      expect(tester.getTopLeft(find.byType(CupertinoPageScaffold)), restingPosition);
-      expect(navigator.userGestureInProgress, isFalse);
+      expect(didPops, <bool>[false]);
+      expect(find.text('Sheet'), findsOneWidget);
     });
 
     testWidgets('can pop the sheet itself after a dismissing drag', (WidgetTester tester) async {

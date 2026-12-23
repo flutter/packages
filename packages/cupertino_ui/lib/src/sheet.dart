@@ -225,31 +225,18 @@ Future<T?> showCupertinoSheet<T>({
 
     return Navigator.of(context, rootNavigator: true).push<T>(route);
   } else {
+    final shownPageObserver = _ShownPageObserver();
     Widget nestedNavigationContent(WidgetBuilder builder) {
       return NavigatorPopHandler(
         onPopWithResult: (T? result) {
           nestedNavigatorKey.currentState!.maybePop();
         },
-        child: Navigator(
+        child: _SheetNavigator(
           key: nestedNavigatorKey,
           initialRoute: '/',
+          observers: <NavigatorObserver>[shownPageObserver],
           onGenerateInitialRoutes: (NavigatorState navigator, String initialRouteName) {
-            return <Route<void>>[
-              CupertinoPageRoute<void>(
-                builder: (BuildContext context) {
-                  return PopScope(
-                    canPop: false,
-                    onPopInvokedWithResult: (bool didPop, Object? result) {
-                      if (didPop) {
-                        return;
-                      }
-                      Navigator.of(context, rootNavigator: true).pop(result);
-                    },
-                    child: builder(context),
-                  );
-                },
-              ),
-            ];
+            return <Route<void>>[CupertinoPageRoute<void>(builder: builder)];
           },
         ),
       );
@@ -267,8 +254,40 @@ Future<T?> showCupertinoSheet<T>({
       topGap: topGap,
       hasPlatformViews: hasPlatformViews,
       showDragHandle: showDragHandle,
-    );
+    ).._shownPageObserver = shownPageObserver;
     return Navigator.of(context, rootNavigator: true).push<T>(route);
+  }
+}
+
+// Pops the sheet when there's no page left to go back to.
+class _SheetNavigator extends Navigator {
+  const _SheetNavigator({
+    super.key,
+    super.initialRoute,
+    super.observers,
+    required super.onGenerateInitialRoutes,
+  });
+
+  @override
+  NavigatorState createState() => _SheetNavigatorState();
+}
+
+class _SheetNavigatorState extends NavigatorState {
+  @override
+  Future<bool> maybePop<T extends Object?>([T? result]) async {
+    if (!await super.maybePop<T>(result) && mounted) {
+      Navigator.of(context, rootNavigator: true).pop<T>(result);
+    }
+    return true;
+  }
+}
+
+class _ShownPageObserver extends NavigatorObserver {
+  Route<Object?>? shownPage;
+
+  @override
+  void didChangeTop(Route<Object?> topRoute, Route<Object?>? previousTopRoute) {
+    shownPage = topRoute;
   }
 }
 
@@ -667,9 +686,9 @@ class _StretchDragControllerProvider extends InheritedWidget {
 ///
 /// {@template cupertino_ui.CupertinoSheetRoute.popScope}
 /// A [PopScope] in the sheet can refuse the drag. The sheet then goes back up and
-/// calls [PopScope.onPopInvokedWithResult] with `didPop` set to false. A sheet
-/// whose own [Navigator] handles pops, as with the nested navigation of
-/// [showCupertinoSheet], is still dismissed.
+/// calls [PopScope.onPopInvokedWithResult] with `didPop` set to false. With the
+/// nested navigation of [showCupertinoSheet], the page on screen decides. A sheet
+/// that brings its own [Navigator] is still dismissed while that handles pops.
 /// {@endtemplate}
 ///
 /// Any time a CupertinoSheetRoute contains a large scrollable that might conflict
@@ -944,6 +963,9 @@ mixin _CupertinoSheetRouteTransitionMixin<T> on PageRoute<T> {
 
   bool _nestedNavigatorHandlesPops = false;
 
+  // Only set for `useNestedNavigation`.
+  _ShownPageObserver? _shownPageObserver;
+
   @override
   Widget buildPage(
     BuildContext context,
@@ -960,9 +982,11 @@ mixin _CupertinoSheetRouteTransitionMixin<T> on PageRoute<T> {
   }
 
   void _popByDrag() {
+    final Route<Object?> page = _shownPageObserver?.shownPage ?? this;
     // The PopScope around a nested navigator only refuses to go back a page there.
-    if (popDisposition == RoutePopDisposition.doNotPop && !_nestedNavigatorHandlesPops) {
-      onPopInvokedWithResult(false, null);
+    final bool onlyGoesBack = page == this && _nestedNavigatorHandlesPops;
+    if (page.popDisposition == RoutePopDisposition.doNotPop && !onlyGoesBack) {
+      page.onPopInvokedWithResult(false, null);
     } else {
       navigator!.pop();
     }
