@@ -36,7 +36,7 @@ void main() {
     );
   });
 
-  tearDown(pngFile.dispose);
+  tearDown(() => pngFile.dispose());
 
   testWidgets('image is loaded correctly ', (WidgetTester tester) async {
     final web.HTMLImageElement imageElement = await imageResizer.loadImage(pngFile.uri);
