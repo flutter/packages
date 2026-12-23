@@ -1250,8 +1250,8 @@ class _RenderSlider extends RenderBox with RelayoutWhenSystemFontsChangeMixin {
 
   // The combined width of the rounded corners at the two ends of the track.
   double _trackCornerPadding(Rect trackRect) => switch (_sliderTheme.trackShape) {
-    GappedSliderTrackShape(:final double trackCornerRadius) => math.min(
-      2 * trackCornerRadius,
+    GappedSliderTrackShape(:final double? trackCornerRadius) => math.min(
+      2 * (trackCornerRadius ?? trackRect.height / 2),
       trackRect.height,
     ),
     _ => trackRect.height,

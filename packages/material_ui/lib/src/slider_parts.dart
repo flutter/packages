@@ -1154,19 +1154,19 @@ class GappedSliderTrackShape extends SliderTrackShape with BaseSliderTrackShape 
       isDiscrete: isDiscrete,
     );
 
-    final double maxTrackCornerRadius = this.trackCornerRadius ?? double.infinity;
+    final double maxTrackCornerRadius = trackCornerRadius ?? double.infinity;
     final double trackEndInset = math.min(maxTrackCornerRadius, sliderTheme.trackHeight! / 2);
-    final trackCornerRadius = Radius.circular(
+    final outerCornerRadius = Radius.circular(
       math.min(maxTrackCornerRadius, trackRect.shortestSide / 2),
     );
     const trackInsideCornerRadius = Radius.circular(2.0);
 
     final trackRRect = RRect.fromRectAndCorners(
       trackRect,
-      topLeft: trackCornerRadius,
-      bottomLeft: trackCornerRadius,
-      topRight: trackCornerRadius,
-      bottomRight: trackCornerRadius,
+      topLeft: outerCornerRadius,
+      bottomLeft: outerCornerRadius,
+      topRight: outerCornerRadius,
+      bottomRight: outerCornerRadius,
     );
 
     final leftRRect = RRect.fromLTRBAndCorners(
@@ -1174,8 +1174,8 @@ class GappedSliderTrackShape extends SliderTrackShape with BaseSliderTrackShape 
       trackRect.top,
       math.max(trackRect.left, thumbCenter.dx - trackGap),
       trackRect.bottom,
-      topLeft: trackCornerRadius,
-      bottomLeft: trackCornerRadius,
+      topLeft: outerCornerRadius,
+      bottomLeft: outerCornerRadius,
       topRight: trackInsideCornerRadius,
       bottomRight: trackInsideCornerRadius,
     );
@@ -1185,8 +1185,8 @@ class GappedSliderTrackShape extends SliderTrackShape with BaseSliderTrackShape 
       trackRect.top,
       trackRect.right,
       trackRect.bottom,
-      topRight: trackCornerRadius,
-      bottomRight: trackCornerRadius,
+      topRight: outerCornerRadius,
+      bottomRight: outerCornerRadius,
       topLeft: trackInsideCornerRadius,
       bottomLeft: trackInsideCornerRadius,
     );
@@ -1227,8 +1227,8 @@ class GappedSliderTrackShape extends SliderTrackShape with BaseSliderTrackShape 
             trackRect.bottom,
             topLeft: trackInsideCornerRadius,
             bottomLeft: trackInsideCornerRadius,
-            topRight: trackCornerRadius,
-            bottomRight: trackCornerRadius,
+            topRight: outerCornerRadius,
+            bottomRight: outerCornerRadius,
           ),
           secondaryTrackPaint,
         );
@@ -1239,8 +1239,8 @@ class GappedSliderTrackShape extends SliderTrackShape with BaseSliderTrackShape 
             trackRect.top,
             thumbCenter.dx - trackGap,
             trackRect.bottom,
-            topLeft: trackCornerRadius,
-            bottomLeft: trackCornerRadius,
+            topLeft: outerCornerRadius,
+            bottomLeft: outerCornerRadius,
             topRight: trackInsideCornerRadius,
             bottomRight: trackInsideCornerRadius,
           ),
