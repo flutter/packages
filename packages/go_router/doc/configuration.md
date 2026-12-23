@@ -73,7 +73,7 @@ GoRoute(
 ```
 
 # Route matching order
-When more than one route matches a location, go_router uses the first match in
+When more than one route matches a location, GoRouter uses the first match in
 the list, not the most specific one. Routes are checked in the order they appear
 in `routes`, and child routes in the order they appear in their parent's
 `routes`.
