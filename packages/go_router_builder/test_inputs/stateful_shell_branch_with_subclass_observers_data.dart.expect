@@ -1,0 +1,8 @@
+RouteBase get $branchWithSubclassObserversData =>
+    StatefulShellBranchData.$branch(
+      observers: BranchWithSubclassObserversData.$observers,
+    );
+
+
+
+
