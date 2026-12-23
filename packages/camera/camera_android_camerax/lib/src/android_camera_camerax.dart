@@ -9,11 +9,12 @@ import 'package:async/async.dart';
 import 'package:camera_platform_interface/camera_platform_interface.dart';
 import 'package:flutter/foundation.dart' show Uint8List;
 import 'package:flutter/services.dart' show DeviceOrientation, PlatformException;
-import 'package:flutter/widgets.dart' show Texture, Widget, visibleForTesting;
+import 'package:flutter/widgets.dart' show Texture, ValueKey, Widget, visibleForTesting;
 import 'package:stream_transform/stream_transform.dart';
 
 import 'camerax_library.dart';
-import 'rotated_preview_delegate.dart';
+import 'rotated_preview.dart';
+import 'rotated_preview_utils.dart' show computePreviewTargetRotation;
 
 /// The Android implementation of [CameraPlatform] that uses the CameraX library.
 class AndroidCameraCameraX extends CameraPlatform {
@@ -86,6 +87,29 @@ class AndroidCameraCameraX extends CameraPlatform {
       );
     },
   );
+
+  /// Receives the [TransformationInfo] of every `SurfaceRequest` made for the
+  /// current [preview].
+  ///
+  /// A new listener is created for every [preview] so that updates still sent
+  /// for a previous [preview] can be ignored. This is held by the plugin so that
+  /// it stays alive as long as the `SurfaceProvider` it was given to.
+  TransformationInfoListener? _transformationInfoListener;
+
+  /// Stream that emits the [TransformationInfo] of [preview] whenever it becomes
+  /// available or changes like when CameraX starts or stops stream sharing.
+  final StreamController<TransformationInfo> _transformationInfoStreamController =
+      StreamController<TransformationInfo>.broadcast();
+
+  /// The most recent [TransformationInfo] of [preview], if any has been received.
+  TransformationInfo? _latestTransformationInfo;
+
+  /// The target rotation of [preview], as a [Surface] rotation constant (see
+  /// [computePreviewTargetRotation]).
+  ///
+  /// This is never changed after [preview] is configured, so the
+  /// [TransformationInfo.rotationDegrees] of [preview] is always relative to it.
+  late int _previewTargetRotation;
 
   /// Stream that emits an event when the corresponding video recording is finalized.
   static final StreamController<VideoRecordEvent> videoRecordingEventStreamController =
@@ -273,6 +297,10 @@ class AndroidCameraCameraX extends CameraPlatform {
   /// correcting the rotation of camera previews for the device this plugin runs on.
   late bool _handlesCropAndRotation;
 
+  /// Whether or not CameraX mirroring is turned off for the [preview], in which
+  /// case the front camera preview is mirrored by [RotatedPreview] instead.
+  late bool _previewMirroringDisabled;
+
   /// The initial orientation of the device when the camera is created.
   late DeviceOrientation _initialDeviceOrientation;
 
@@ -291,6 +319,13 @@ class AndroidCameraCameraX extends CameraPlatform {
 
   /// The preset resolution selector for the camera.
   ResolutionSelector? _presetResolutionSelector;
+
+  /// The resolution preset requested for the camera.
+  ResolutionPreset? _resolutionPreset;
+
+  /// Whether the camera chosen in [createCameraWithSettings] supports
+  /// zero-shutter-lag capture.
+  bool _zeroShutterLagSupported = false;
 
   /// The configured target FPS range for the camera.
   CameraIntegerRange? _targetFpsRange;
@@ -402,7 +437,10 @@ class AndroidCameraCameraX extends CameraPlatform {
     unawaited(deviceOrientationManager.startListeningForDeviceOrientationChange());
     // Determine ResolutionSelector and QualitySelector based on
     // resolutionPreset for camera UseCases.
-    _presetResolutionSelector = _getResolutionSelectorFromPreset(mediaSettings?.resolutionPreset);
+    _resolutionPreset = mediaSettings?.resolutionPreset;
+    // Defaults to false if availableCameras was not called first.
+    _zeroShutterLagSupported = await chosenCameraInfo?.isZslSupported() ?? false;
+    _presetResolutionSelector = _getResolutionSelectorFromPreset(_resolutionPreset);
 
     final int? targetFps = mediaSettings?.fps;
     if (targetFps != null) {
@@ -417,19 +455,26 @@ class AndroidCameraCameraX extends CameraPlatform {
     processCameraProvider ??= await ProcessCameraProvider.getInstance();
     unawaited(processCameraProvider!.unbindAll());
 
-    // Configure Preview instance.
+    // Configure Preview instance. Its target rotation is pinned below and never
+    // changed, so the preview rotation can be derived from its TransformationInfo
+    // (see RotatedPreview).
+    _latestTransformationInfo = null;
     preview = Preview(
       resolutionSelector: _presetResolutionSelector,
       targetFpsRange: _targetFpsRange,
     );
-    _flutterSurfaceTextureId = await preview!.setSurfaceProvider(systemServicesManager);
+    _transformationInfoListener = _createTransformationInfoListener();
+    _flutterSurfaceTextureId = await preview!.setSurfaceProvider(
+      systemServicesManager,
+      _transformationInfoListener,
+    );
 
     // Configure ImageCapture instance.
     _appliedFlashMode = null;
+    final int defaultDisplayRotation = await deviceOrientationManager.getDefaultDisplayRotation();
     imageCapture = ImageCapture(
-      resolutionSelector: _presetResolutionSelector,
-      /* use CameraX default target rotation */ targetRotation: await deviceOrientationManager
-          .getDefaultDisplayRotation(),
+      resolutionSelector: _getImageCaptureResolutionSelector(),
+      /* use CameraX default target rotation */ targetRotation: defaultDisplayRotation,
       jpegQuality: _jpegQuality,
       zeroShutterLagEnabled: _zeroShutterLagEnabled,
     );
@@ -445,10 +490,20 @@ class AndroidCameraCameraX extends CameraPlatform {
     // if necessary.
     sensorOrientationDegrees = cameraDescription.sensorOrientation.toDouble();
     _handlesCropAndRotation = await preview!.surfaceProducerHandlesCropAndRotation();
+    _previewMirroringDisabled = await preview!.isMirroringDisabled();
+
+    // Pin the Preview target rotation so that buffers CameraX copies for stream
+    // sharing look the same as buffers from the camera directly.
+    _previewTargetRotation = computePreviewTargetRotation(
+      handlesCropAndRotation: _handlesCropAndRotation,
+      cameraIsFrontFacing: cameraIsFrontFacing,
+      sensorOrientationDegrees: sensorOrientationDegrees.toInt(),
+    );
+    await preview!.setTargetRotation(_previewTargetRotation);
     _initialDeviceOrientation = _deserializeDeviceOrientation(
       await deviceOrientationManager.getUiOrientation(),
     );
-    _initialDefaultDisplayRotation = await deviceOrientationManager.getDefaultDisplayRotation();
+    _initialDefaultDisplayRotation = defaultDisplayRotation;
 
     return _flutterSurfaceTextureId;
   }
@@ -542,6 +597,10 @@ class AndroidCameraCameraX extends CameraPlatform {
     recording = null;
     pendingRecording = null;
     videoOutputPath = null;
+
+    // The TransformationInfo belongs to the released preview surface.
+    _transformationInfoListener = null;
+    _latestTransformationInfo = null;
   }
 
   /// The camera with ID [cameraId] has been initialized.
@@ -579,6 +638,25 @@ class AndroidCameraCameraX extends CameraPlatform {
   @override
   Stream<VideoRecordedEvent> onVideoRecordedEvent(int cameraId) {
     return _cameraEvents(cameraId).whereType<VideoRecordedEvent>();
+  }
+
+  /// Creates a listener that forwards [TransformationInfo] updates to
+  /// [_transformationInfoStreamController] while it is the current
+  /// [_transformationInfoListener].
+  TransformationInfoListener _createTransformationInfoListener() {
+    final weakThis = WeakReference<AndroidCameraCameraX>(this);
+    return TransformationInfoListener(
+      onTransformationInfoUpdate:
+          (TransformationInfoListener listener, TransformationInfo transformationInfo) {
+            final AndroidCameraCameraX? self = weakThis.target;
+            if (self == null || !identical(listener, self._transformationInfoListener)) {
+              return;
+            }
+
+            self._latestTransformationInfo = transformationInfo;
+            self._transformationInfoStreamController.add(transformationInfo);
+          },
+    );
   }
 
   /// Locks the capture orientation of camera with ID [cameraId].
@@ -986,6 +1064,23 @@ class AndroidCameraCameraX extends CameraPlatform {
       useCases.add(imageAnalysis!);
     }
     await processCameraProvider?.unbindAll();
+
+    // The Preview target rotation is pinned per camera (see
+    // computePreviewTargetRotation), so re-pin it if the new camera needs a
+    // different one; otherwise buffers CameraX copies for stream sharing no
+    // longer look like buffers from the new camera directly.
+    final int newPreviewTargetRotation = computePreviewTargetRotation(
+      handlesCropAndRotation: _handlesCropAndRotation,
+      cameraIsFrontFacing: cameraIsFrontFacing,
+      sensorOrientationDegrees: description.sensorOrientation,
+    );
+    if (newPreviewTargetRotation != _previewTargetRotation) {
+      _previewTargetRotation = newPreviewTargetRotation;
+      await preview!.setTargetRotation(_previewTargetRotation);
+      // TransformationInfo is relative to the target rotation it was reported for.
+      _latestTransformationInfo = null;
+    }
+
     camera = await processCameraProvider?.bindToLifecycle(cameraSelector!, useCases);
 
     // Retrieve info required for correcting the rotation of the camera preview
@@ -1022,11 +1117,16 @@ class AndroidCameraCameraX extends CameraPlatform {
     );
     final Widget preview = Texture(textureId: cameraId);
 
-    return RotatedPreviewDelegate(
+    return RotatedPreview(
+      key: ValueKey<int>(cameraId),
       handlesCropAndRotation: _handlesCropAndRotation,
+      previewMirroringDisabled: _previewMirroringDisabled,
       initialDeviceOrientation: _initialDeviceOrientation,
       initialDefaultDisplayRotation: _initialDefaultDisplayRotation,
       deviceOrientationStream: deviceOrientationStream,
+      initialTransformationInfo: _latestTransformationInfo,
+      transformationInfoStream: _transformationInfoStreamController.stream,
+      previewTargetRotation: _previewTargetRotation,
       sensorOrientationDegrees: sensorOrientationDegrees,
       cameraIsFrontFacing: cameraIsFrontFacing,
       deviceOrientationManager: deviceOrientationManager,
@@ -1102,12 +1202,12 @@ class AndroidCameraCameraX extends CameraPlatform {
   ///
   /// CameraX only supports setting JPEG quality via `ImageCapture.Builder`
   /// at construction time, so this recreates the `ImageCapture` use case
-  /// with the requested quality. The next call to [takePicture] will bind
-  /// the new instance automatically.
+  /// with the requested quality and binds it if the previous instance was
+  /// bound.
   @override
   Future<void> setJpegImageQuality(int cameraId, int quality) async {
     _jpegQuality = quality;
-    await _recreateImageCapture();
+    await _recreateImageCapture(cameraId);
   }
 
   /// Returns whether the selected camera supports zero-shutter-lag capture.
@@ -1122,18 +1222,32 @@ class AndroidCameraCameraX extends CameraPlatform {
   ///
   /// CameraX only supports setting the capture mode via `ImageCapture.Builder`
   /// at construction time, so this recreates the `ImageCapture` use case with
-  /// the requested mode. The next call to [takePicture] will bind the new
-  /// instance automatically.
+  /// the requested mode and binds it if the previous instance was bound.
+  ///
+  /// CameraX disables zero-shutter-lag when a use case prefers higher
+  /// resolution over capture rate (see `UseCase.mergeConfigs` in CameraX), so
+  /// with [ResolutionPreset.max] enabling zero-shutter-lag limits still capture
+  /// to the largest regular output size that CameraX can select under its
+  /// constraints. On devices whose largest still size
+  /// is only available as a high-resolution output size, pictures will be
+  /// smaller than without zero-shutter-lag.
+  ///
+  /// Zero-shutter-lag also has no effect while the flash mode is on or auto.
+  /// See https://developer.android.com/media/camera/camerax/take-photo/zsl.
   ///
   /// If the selected camera does not support zero-shutter-lag, this only
   /// records the requested mode and skips recreating the use case.
   @override
   Future<void> setZeroShutterLagEnabled(int cameraId, bool enabled) async {
-    _zeroShutterLagEnabled = enabled;
-    if (!await isZeroShutterLagSupported(cameraId)) {
+    if (_zeroShutterLagEnabled == enabled) {
       return;
     }
-    await _recreateImageCapture();
+    _zeroShutterLagEnabled = enabled;
+    _zeroShutterLagSupported = await isZeroShutterLagSupported(cameraId);
+    if (!_zeroShutterLagSupported) {
+      return;
+    }
+    await _recreateImageCapture(cameraId);
   }
 
   /// Recreates [imageCapture] from the currently requested settings
@@ -1141,17 +1255,18 @@ class AndroidCameraCameraX extends CameraPlatform {
   ///
   /// CameraX only supports several `ImageCapture` settings via
   /// `ImageCapture.Builder` at construction time, so any change to one of
-  /// them requires unbinding and recreating the whole use case. The next
-  /// call to [takePicture] will bind the new instance automatically.
+  /// them requires unbinding and recreating the whole use case. The new
+  /// instance is bound right away if the previous one was bound, so the next
+  /// [takePicture] does not wait for the camera to reconfigure.
   ///
   /// If no camera has been created yet, this only updates the requested
   /// settings; [createCamera] applies them when the camera is created.
-  Future<void> _recreateImageCapture() async {
+  Future<void> _recreateImageCapture(int cameraId) async {
     if (imageCapture == null) {
       return;
     }
 
-    // Unbind the current ImageCapture if it exists and is bound.
+    final bool imageCaptureWasBound = await processCameraProvider!.isBound(imageCapture!);
     await _unbindUseCaseFromLifecycle(imageCapture!);
 
     // Recreate ImageCapture with the requested settings.
@@ -1160,11 +1275,15 @@ class AndroidCameraCameraX extends CameraPlatform {
         _lockedCaptureOrientation ?? await deviceOrientationManager.getDefaultDisplayRotation();
     _appliedFlashMode = null;
     imageCapture = ImageCapture(
-      resolutionSelector: _presetResolutionSelector,
+      resolutionSelector: _getImageCaptureResolutionSelector(),
       targetRotation: targetRotation,
       jpegQuality: _jpegQuality,
       zeroShutterLagEnabled: _zeroShutterLagEnabled,
     );
+
+    if (imageCaptureWasBound) {
+      await _bindUseCaseToLifecycle(imageCapture!, cameraId);
+    }
   }
 
   /// Prepare the capture session for video recording.
@@ -1201,8 +1320,8 @@ class AndroidCameraCameraX extends CameraPlatform {
   /// Starts a video recording and/or streaming session.
   ///
   /// Please see [VideoCaptureOptions] for documentation on the
-  /// configuration options. Currently streamOptions are unsupported due to
-  /// limitations of the platform interface.
+  /// configuration options. `streamOptions` is ignored, since
+  /// [CameraImageStreamOptions] does not currently define any options.
   @override
   Future<void> startVideoCapturing(VideoCaptureOptions options) async {
     if (recording != null) {
@@ -1219,6 +1338,12 @@ class AndroidCameraCameraX extends CameraPlatform {
       // See https://developer.android.com/media/camera/camerax/architecture#combine-use-cases
       // for details.
       await _unbindUseCaseFromLifecycle(imageAnalysis!);
+    } else {
+      // Bind imageAnalysis before videoCapture and before the recording starts.
+      // Binding it during a recording makes CameraX switch the preview and video
+      // to stream sharing mid-recording, which can fail and leave the camera
+      // session broken.
+      await _bindUseCaseToLifecycle(imageAnalysis!, options.cameraId);
     }
 
     await _bindUseCaseToLifecycle(videoCapture!, options.cameraId);
@@ -1631,6 +1756,30 @@ class AndroidCameraCameraX extends CameraPlatform {
     }
   }
 
+  /// Returns the [ResolutionSelector] for [imageCapture].
+  ///
+  /// For [ResolutionPreset.max], [imageCapture] prefers higher resolution over
+  /// capture rate, since some devices only offer their largest still size as a
+  /// high-resolution output size. This is skipped while zero-shutter-lag is
+  /// enabled on a camera that supports it, since CameraX does not support
+  /// zero-shutter-lag together with high-resolution output sizes.
+  ///
+  /// [preview] and [imageAnalysis] do not prefer higher resolution, since they
+  /// are currently bound together with [imageCapture] and are not expected to
+  /// get high-resolution output sizes anyway. Revisit this if the use cases
+  /// stop being bound together.
+  ResolutionSelector? _getImageCaptureResolutionSelector() {
+    if (_resolutionPreset != ResolutionPreset.max ||
+        (_zeroShutterLagEnabled && _zeroShutterLagSupported)) {
+      return _presetResolutionSelector;
+    }
+    return ResolutionSelector(
+      resolutionStrategy: ResolutionStrategy.highestAvailableStrategy,
+      allowedResolutionMode:
+          ResolutionSelectorAllowedResolutionMode.preferHigherResolutionOverCaptureRate,
+    );
+  }
+
   /// Returns the [ResolutionSelector] that maps to the specified resolution
   /// preset for camera [UseCase]s.
   ///
@@ -1661,11 +1810,7 @@ class AndroidCameraCameraX extends CameraPlatform {
       case ResolutionPreset.max:
         // Automatically set strategy to choose highest available.
         resolutionStrategy = ResolutionStrategy.highestAvailableStrategy;
-        return ResolutionSelector(
-          resolutionStrategy: resolutionStrategy,
-          allowedResolutionMode:
-              ResolutionSelectorAllowedResolutionMode.preferHigherResolutionOverCaptureRate,
-        );
+        return ResolutionSelector(resolutionStrategy: resolutionStrategy);
       case null:
         // If no preset is specified, default to CameraX's default behavior
         // for each UseCase.
