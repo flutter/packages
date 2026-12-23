@@ -129,9 +129,12 @@ class AnalyzeCommand extends PackageLoopingCommand {
   }
 
   @override
-  bool shouldIgnoreFile(String path) {
+  bool shouldIgnoreRepoLevelFile(String path) => isRepoLevelNonCodeImpactingFile(path);
+
+  @override
+  bool shouldIgnorePackageLevelFile(String path) {
     // Support files don't affect any analysis.
-    if (isRepoLevelNonCodeImpactingFile(path) || isPackageSupportFile(path)) {
+    if (isPackageSupportFile(path)) {
       return true;
     }
 
@@ -553,7 +556,7 @@ class AnalyzeCommand extends PackageLoopingCommand {
         scheme: 'Runner',
         configuration: 'Debug',
         hostPlatform: platform,
-        extraFlags: <String>[...extraFlags, ...xcodeWarningsAsErrorsFlags],
+        extraFlags: <String>[...extraFlags, 'GCC_TREAT_WARNINGS_AS_ERRORS=YES'],
       );
       if (exitCode == 0) {
         printSuccess('$examplePath ($platformString) passed analysis.');

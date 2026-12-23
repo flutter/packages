@@ -82,6 +82,8 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byType(ProgressiveBlur), findsOneWidget);
     expect(backdropLayers(tester), 1);
+    // TODO(pjkammer): Ensure this runs in CI once --enable-impeller is enabled.
+    // See https://github.com/flutter/flutter/issues/197718.
     if (ui.ImageFilter.isShaderFilterSupported) {
       // The shader path ran (no fallback BackdropFilter widget). It reads the
       // device pixel ratio from the MediaQuery that every View provides.
@@ -107,9 +109,9 @@ void main() {
   test(
     'the shader is declared in the pubspec and loads',
     () async {
-      // The package's own tests see its assets under the bare key.
+      // Apps and the package's own tests see the shader under the same key.
       final ui.FragmentProgram program = await ui.FragmentProgram.fromAsset(
-        'lib/src/third_party/progressive_blur/progressive_blur.frag',
+        'packages/cupertino_ui/src/liquid_glass/shaders/progressive_blur.frag',
       );
       final ui.FragmentShader shader = program.fragmentShader();
       addTearDown(shader.dispose);
@@ -170,16 +172,58 @@ void main() {
         expect(layers, hasLength(1));
         expect(layers.single.filter.toString(), contains('ImageFilter.compose'));
       },
+      // TODO(pjkammer): Ensure this runs in CI once --enable-impeller is enabled.
+      // See https://github.com/flutter/flutter/issues/197718.
       skip: !shaderFilters, // [intended] Needs shader image filters: run with --enable-impeller.
     );
 
+    testWidgets(
+      'gives the layer a new filter when maxSigma, falloff or direction change',
+      (tester) async {
+        await tester.runAsync(ProgressiveBlur.preload);
+        BackdropFilterLayer layer() => tester.layers.whereType<BackdropFilterLayer>().single;
+
+        await tester.pumpWidget(host(const ProgressiveBlur(maxSigma: 20)));
+        await tester.pump();
+        final BackdropFilterLayer firstLayer = layer();
+        ui.ImageFilter? previous = firstLayer.filter;
+
+        // The render object updates the same shaders in place, so each change
+        // must still hand the layer a filter that compares unequal.
+        for (final blur in const <ProgressiveBlur>[
+          ProgressiveBlur(maxSigma: 10),
+          ProgressiveBlur(maxSigma: 10, falloff: 2),
+          ProgressiveBlur(
+            maxSigma: 10,
+            falloff: 2,
+            direction: ProgressiveBlurDirection.bottomToTop,
+          ),
+        ]) {
+          await tester.pumpWidget(host(blur));
+          await tester.pump();
+          expect(layer(), same(firstLayer));
+          final ui.ImageFilter? current = layer().filter;
+          expect(current, isNot(equals(previous)));
+          previous = current;
+        }
+
+        // Compositing an unchanged region should reuse the filter.
+        await tester.pump();
+        expect(layer().filter, same(previous));
+        expect(tester.binding.hasScheduledFrame, isFalse);
+      },
+      // TODO(pjkammer): Ensure this runs in CI once --enable-impeller is enabled.
+      // See https://github.com/flutter/flutter/issues/197718.
+      skip: !shaderFilters, // [intended] Needs shader image filters: run with --enable-impeller.
+    );
+
+    // Regression test for https://github.com/flutter/flutter/issues/197654.
     testWidgets(
       'a retained blur matches a fresh paint on each frame of a scroll and fade',
       (tester) async {
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = const Size(96, 128);
-        addTearDown(tester.view.resetDevicePixelRatio);
-        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.reset);
 
         final scroll = ScrollController();
         addTearDown(scroll.dispose);
@@ -232,13 +276,13 @@ void main() {
       skip: !shaderFilters, // [intended] Only the shader uses the blur region.
     );
 
+    // Regression test for https://github.com/flutter/flutter/issues/197661.
     testWidgets(
       'scaling a retained blur uses its on-screen extent',
       (tester) async {
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = const Size(96, 128);
-        addTearDown(tester.view.resetDevicePixelRatio);
-        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.reset);
 
         const surface = ValueKey<String>('surface');
         Widget scene(double scale, double height) => RepaintBoundary(
@@ -270,24 +314,6 @@ void main() {
     );
 
     testWidgets(
-      'updates blur strength at a fixed position and reuses the filter while idle',
-      (tester) async {
-        ui.ImageFilter filter() => tester.layers.whereType<BackdropFilterLayer>().single.filter!;
-        await tester.pumpWidget(host(const ProgressiveBlur(maxSigma: 4)));
-        final ui.ImageFilter initial = filter();
-
-        await tester.pumpWidget(host(const ProgressiveBlur(maxSigma: 12)));
-        final ui.ImageFilter updated = filter();
-        expect(updated, isNot(same(initial)));
-
-        await tester.pump();
-        expect(filter(), same(updated));
-        expect(tester.binding.hasScheduledFrame, isFalse);
-      },
-      skip: !shaderFilters, // [intended] Only the shader caches its region and filter.
-    );
-
-    testWidgets(
       'falls back to a uniform BackdropFilter without shader filters',
       (tester) async {
         await tester.runAsync(ProgressiveBlur.preload);
@@ -305,6 +331,8 @@ void main() {
     expect(() => ProgressiveBlur(falloff: 0), throwsAssertionError);
     expect(() => ProgressiveBlur(falloff: -1), throwsAssertionError);
     expect(() => ProgressiveBlur(falloff: double.infinity), throwsAssertionError);
+    expect(() => ProgressiveBlur(falloff: double.negativeInfinity), throwsAssertionError);
+    expect(() => ProgressiveBlur(falloff: double.nan), throwsAssertionError);
     expect(() => ProgressiveBlur(maxSigma: double.nan), throwsAssertionError);
     expect(() => ProgressiveBlur(maxSigma: double.infinity), throwsAssertionError);
     // Negative values, including negative infinity, are a passthrough.
