@@ -999,9 +999,14 @@ void main() {
         final Rect materialRect = tester.getRect(_materialFinder());
         expect(tester.getTopLeft(find.byKey(iconKey)).dx - materialRect.left, padding.start);
         expect(materialRect.right - tester.getTopRight(find.byKey(labelKey)).dx, padding.end);
+        final ThemeData theme = Theme.of(tester.element(find.byType(FloatingActionButton)));
         expect(
           _getMaterial(tester).textStyle,
-          textStyle.copyWith(color: colorScheme.onPrimaryContainer),
+          textStyle.copyWith(
+            color: colorScheme.onPrimaryContainer,
+            // The theme's font family is used because textStyle doesn't specify one.
+            fontFamily: theme.textTheme.labelLarge!.fontFamily,
+          ),
         );
       },
     );

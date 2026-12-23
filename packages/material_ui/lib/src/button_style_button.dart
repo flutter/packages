@@ -25,6 +25,7 @@ import 'material.dart';
 import 'material_state.dart';
 import 'outlined_button.dart';
 import 'text_button.dart';
+import 'text_style_font_family.dart';
 import 'theme.dart';
 import 'theme_data.dart';
 import 'tooltip.dart';
@@ -431,8 +432,9 @@ class _ButtonStyleState extends State<ButtonStyleButton> with TickerProviderStat
     }
 
     final double? resolvedElevation = resolve<double?>((ButtonStyle? style) => style?.elevation);
-    final TextStyle? resolvedTextStyle = resolve<TextStyle?>(
-      (ButtonStyle? style) => style?.textStyle,
+    final TextStyle? resolvedTextStyle = fillDefaultFontFamily(
+      resolve<TextStyle?>((ButtonStyle? style) => style?.textStyle),
+      defaultStyle.textStyle?.resolve(statesController.value),
     );
     Color? resolvedBackgroundColor = resolve<Color?>(
       (ButtonStyle? style) => style?.backgroundColor,
