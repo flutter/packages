@@ -1,0 +1,3 @@
+changelog: |
+  - Updates `CupertinoSheetRoute` and `showCupertinoSheet` so that a `PopScope` can refuse a dismissing drag. The sheet then goes back up and calls `onPopInvokedWithResult` with `didPop: false`. Sheets with `useNestedNavigation` are still dismissed.
+version: minor

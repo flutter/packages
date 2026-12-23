@@ -1666,6 +1666,107 @@ void main() {
     });
   });
 
+  group('PopScope in a sheet', () {
+    Future<NavigatorState> pumpSheet(
+      WidgetTester tester, {
+      required PopInvokedWithResultCallback<Object?> onPopInvokedWithResult,
+      ValueChanged<Object?>? onClosed,
+    }) async {
+      final GlobalKey homeKey = GlobalKey();
+      await tester.pumpWidget(CupertinoApp(home: SizedBox(key: homeKey)));
+      unawaited(
+        showCupertinoSheet<Object?>(
+          context: homeKey.currentContext!,
+          scrollableBuilder: (BuildContext context, ScrollController controller) {
+            return PopScope<Object?>(
+              canPop: false,
+              onPopInvokedWithResult: onPopInvokedWithResult,
+              child: const CupertinoPageScaffold(child: Center(child: Text('Sheet'))),
+            );
+          },
+        ).then((Object? result) => onClosed?.call(result)),
+      );
+      await tester.pumpAndSettle();
+      return Navigator.of(homeKey.currentContext!);
+    }
+
+    testWidgets('can refuse a dismissing drag', (WidgetTester tester) async {
+      final didPops = <bool>[];
+      final NavigatorState navigator = await pumpSheet(
+        tester,
+        onPopInvokedWithResult: (bool didPop, Object? result) => didPops.add(didPop),
+      );
+      final Offset restingPosition = tester.getTopLeft(find.byType(CupertinoPageScaffold));
+
+      // Twice, so a refused drag can't break the next one.
+      for (var i = 0; i < 2; i++) {
+        await tester.dragFrom(const Offset(100, 200), const Offset(0, 350));
+        await tester.pumpAndSettle();
+      }
+
+      expect(didPops, <bool>[false, false]);
+      expect(tester.getTopLeft(find.byType(CupertinoPageScaffold)), restingPosition);
+      expect(navigator.userGestureInProgress, isFalse);
+    });
+
+    testWidgets('can pop the sheet itself after a dismissing drag', (WidgetTester tester) async {
+      late final NavigatorState navigator;
+      Object? sheetResult;
+      navigator = await pumpSheet(
+        tester,
+        onPopInvokedWithResult: (bool didPop, Object? result) {
+          if (!didPop) {
+            navigator.pop('saved');
+          }
+        },
+        onClosed: (Object? result) => sheetResult = result,
+      );
+
+      await tester.dragFrom(const Offset(100, 200), const Offset(0, 350));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sheet'), findsNothing);
+      expect(sheetResult, 'saved');
+      expect(navigator.userGestureInProgress, isFalse);
+    });
+
+    testWidgets('does not refuse a drag on behalf of a nested navigator', (
+      WidgetTester tester,
+    ) async {
+      final GlobalKey homeKey = GlobalKey();
+      final nestedNavigatorKey = GlobalKey<NavigatorState>();
+      Route<void> page(String text) => CupertinoPageRoute<void>(
+        builder: (BuildContext context) => CupertinoPageScaffold(child: Center(child: Text(text))),
+      );
+
+      await tester.pumpWidget(CupertinoApp(home: SizedBox(key: homeKey)));
+      unawaited(
+        Navigator.of(homeKey.currentContext!).push(
+          CupertinoSheetRoute<void>(
+            scrollableBuilder: (BuildContext context, ScrollController controller) {
+              return NavigatorPopHandler<Object?>(
+                onPopWithResult: (Object? result) => nestedNavigatorKey.currentState!.maybePop(),
+                child: Navigator(
+                  key: nestedNavigatorKey,
+                  onGenerateRoute: (RouteSettings settings) => page('Page 1'),
+                ),
+              );
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      unawaited(nestedNavigatorKey.currentState!.push(page('Page 2')));
+      await tester.pumpAndSettle();
+
+      await tester.dragFrom(const Offset(100, 200), const Offset(0, 350));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Page 1'), findsNothing);
+      expect(find.text('Page 2'), findsNothing);
+    });
+  });
+
   group('draggable scrollable CupertinoSheetRoute', () {
     Widget draggableScrollableApp(GlobalKey homeScaffoldKey, GlobalKey sheetScaffoldKey) {
       return CupertinoApp(

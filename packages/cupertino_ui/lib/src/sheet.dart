@@ -134,6 +134,8 @@ typedef _GetSheetDragged = bool Function();
 /// `enableDrag` is `false`, users cannot dismiss the sheet by dragging, and it
 /// can only be closed by calling [CupertinoSheetRoute.popSheet].
 ///
+/// {@macro cupertino_ui.CupertinoSheetRoute.popScope}
+///
 /// The `topGap` parameter can be used to customize the gap between the top of
 /// the screen and the top of the sheet as a ratio of the screen height.
 /// It should be a value between 0.0 and 0.9, where 0.0 means no gap and 0.9
@@ -663,6 +665,13 @@ class _StretchDragControllerProvider extends InheritedWidget {
 /// The sheet will be dismissed by dragging downwards on the screen, or a call to
 /// [CupertinoSheetRoute.popSheet].
 ///
+/// {@template cupertino_ui.CupertinoSheetRoute.popScope}
+/// A [PopScope] in the sheet can refuse the drag. The sheet then goes back up and
+/// calls [PopScope.onPopInvokedWithResult] with `didPop` set to false. A sheet
+/// whose own [Navigator] handles pops, as with the nested navigation of
+/// [showCupertinoSheet], is still dismissed.
+/// {@endtemplate}
+///
 /// Any time a CupertinoSheetRoute contains a large scrollable that might conflict
 /// with the dismiss drag gesture, pass the provided [ScrollController] from `scrollableBuilder`
 /// to the scrollable. A scrollable widget used within the sheet that does not use
@@ -933,22 +942,40 @@ mixin _CupertinoSheetRouteTransitionMixin<T> on PageRoute<T> {
   /// Whether a custom top gap has been set.
   bool get _hasCustomTopGap;
 
+  bool _nestedNavigatorHandlesPops = false;
+
   @override
   Widget buildPage(
     BuildContext context,
     Animation<double> animation,
     Animation<double> secondaryAnimation,
   ) {
-    return buildContent(context);
+    return NotificationListener<NavigationNotification>(
+      onNotification: (NavigationNotification notification) {
+        _nestedNavigatorHandlesPops = notification.canHandlePop;
+        return false;
+      },
+      child: buildContent(context),
+    );
+  }
+
+  void _popByDrag() {
+    // The PopScope around a nested navigator only refuses to go back a page there.
+    if (popDisposition == RoutePopDisposition.doNotPop && !_nestedNavigatorHandlesPops) {
+      onPopInvokedWithResult(false, null);
+    } else {
+      navigator!.pop();
+    }
   }
 
   static _CupertinoDragGestureController<T> _startPopGesture<T>(
-    ModalRoute<T> route,
+    _CupertinoSheetRouteTransitionMixin<T> route,
     double topGap,
   ) {
     return _CupertinoDragGestureController<T>(
       topGap: topGap,
       navigator: route.navigator!,
+      pop: route._popByDrag,
       getIsCurrent: () => route.isCurrent,
       getIsActive: () => route.isActive,
       popDragController: route.controller!, // protected access
@@ -957,7 +984,7 @@ mixin _CupertinoSheetRouteTransitionMixin<T> on PageRoute<T> {
 
   /// Returns a [CupertinoSheetTransition].
   static Widget buildPageTransitions<T>(
-    ModalRoute<T> route,
+    _CupertinoSheetRouteTransitionMixin<T> route,
     BuildContext context,
     Animation<double> animation,
     Animation<double> secondaryAnimation,
@@ -1150,6 +1177,7 @@ class _CupertinoDragGestureController<T> {
   /// Creates a controller for an iOS-style back gesture.
   _CupertinoDragGestureController({
     required this.navigator,
+    required this.pop,
     required this.popDragController,
     required this.getIsActive,
     required this.getIsCurrent,
@@ -1160,6 +1188,7 @@ class _CupertinoDragGestureController<T> {
 
   final AnimationController popDragController;
   final NavigatorState navigator;
+  final VoidCallback pop;
   final ValueGetter<bool> getIsActive;
   final ValueGetter<bool> getIsCurrent;
   final double topGap;
@@ -1234,11 +1263,17 @@ class _CupertinoDragGestureController<T> {
       );
     } else {
       if (isCurrent) {
-        // This route is destined to pop at this point. Reuse navigator's pop.
-        navigator.pop();
+        pop();
       }
 
-      if (popDragController.isAnimating) {
+      if (getIsActive()) {
+        // Something kept the route, such as a PopScope.
+        popDragController.animateTo(
+          1.0,
+          duration: _kDroppedSheetDragAnimationDuration,
+          curve: animationCurve,
+        );
+      } else if (popDragController.isAnimating) {
         popDragController.animateBack(
           0.0,
           duration: _kDroppedSheetDragAnimationDuration,
