@@ -23,6 +23,14 @@ import 'package:test/test.dart';
 Future<void> main() async {
   final formatter = dart_style.DartFormatter(languageVersion: await _packageVersion());
   final dir = Directory('test_inputs');
+  final sharedDir = Directory(p.join('test_inputs', 'shared'));
+  final sharedSources = <String, String>{
+    if (sharedDir.existsSync())
+      for (final File sharedFile in sharedDir.listSync().whereType<File>().where(
+        (File f) => f.path.endsWith('.dart'),
+      ))
+        '__test__|${sharedFile.path.replaceAll(r'\', '/')}': sharedFile.readAsStringSync(),
+  };
   final List<File> testFiles = dir
       .listSync()
       .whereType<File>()
@@ -65,7 +73,7 @@ Future<void> main() async {
       final String path = file.path.replaceAll(r'\', '/');
       final targetLibraryAssetId = '__test__|$path';
       final LibraryElement element = await resolveSources<LibraryElement>(
-        <String, String>{targetLibraryAssetId: file.readAsStringSync()},
+        <String, String>{...sharedSources, targetLibraryAssetId: file.readAsStringSync()},
         (Resolver resolver) async {
           final assetId = AssetId.parse(targetLibraryAssetId);
           return resolver.libraryFor(assetId);
