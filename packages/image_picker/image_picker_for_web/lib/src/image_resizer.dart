@@ -96,12 +96,16 @@ class ImageResizer {
     final double calculatedImageQuality = (min(imageQuality ?? 100, 100)) / 100.0;
     final completer = Completer<XFile>();
     final String? originalFilename = await originalFile.name();
-    final web.BlobCallback blobCallback = (web.Blob blob) {
+    final web.BlobCallback blobCallback = (web.Blob? blob) {
+      if (blob == null) {
+        completer.completeError(Exception('Failed to write canvas to Blob.'));
+      }
+
       completer.complete(
         ScopedStorageXFile.fromCreationParams(
           WebScopedStorageXFileCreationParams.fromBlob(
             web.File(
-              [blob].toJS,
+              [blob!].toJS,
               'scaled_${originalFilename ?? 'image'}',
               web.FilePropertyBag(type: blob.type),
             ),
