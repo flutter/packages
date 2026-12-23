@@ -99,4 +99,23 @@ void main() {
     );
     expect(tester.getSize(find.byType(CupertinoTextSelectionToolbarButton)), Size.zero);
   });
+
+  testWidgets('CupertinoTextSelectionToolbarButton.buttonItem renders Translate label', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: Center(
+          child: CupertinoTextSelectionToolbarButton.buttonItem(
+            buttonItem: ContextMenuButtonItem(
+              onPressed: () {},
+              kind: ContextMenuButtonKind.translate,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Translate'), findsOneWidget);
+  });
 }
