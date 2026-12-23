@@ -87,6 +87,7 @@ class SK2Transaction {
   /// final List<SK2Transaction> transactions =
   ///     await SK2Transaction.unfinishedTransactions();
   /// for (final transaction in transactions) {
+  ///   // Deliver the purchased content before finishing the transaction.
   ///   await SK2Transaction.finish(int.parse(transaction.id));
   /// }
   /// ```
