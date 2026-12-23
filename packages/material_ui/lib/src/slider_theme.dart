@@ -18,7 +18,9 @@ import 'range_slider_parts.dart';
 import 'slider.dart';
 import 'slider_parts.dart';
 import 'slider_value_indicator_shape.dart';
+import 'style_variant_lookup.dart';
 import 'theme.dart';
+import 'theme_data.dart';
 
 /// Applies a slider theme to descendant [Slider] widgets.
 ///
@@ -66,6 +68,10 @@ class SliderTheme extends InheritedTheme {
   /// Defaults to the ambient [ThemeData.sliderTheme] if there is no
   /// [SliderTheme] in the given build context.
   ///
+  /// The returned [SliderThemeData.variant] is the value specified by that
+  /// theme, which can be null even when an ancestor specifies a variant. Use
+  /// [variantOf] to get the variant that applies at the given [context].
+  ///
   /// <callout-box>
   ///
   /// {@example /example/lib/slider_theme/slider_theme.of.snippet.0.dart#body indent=strip}
@@ -79,6 +85,27 @@ class SliderTheme extends InheritedTheme {
   static SliderThemeData of(BuildContext context) {
     final SliderTheme? inheritedTheme = context.dependOnInheritedWidgetOfExactType<SliderTheme>();
     return inheritedTheme != null ? inheritedTheme.data : Theme.of(context).sliderTheme;
+  }
+
+  /// Returns the [StyleVariant] that [Slider]s use at the given [context].
+  ///
+  /// The closest enclosing [SliderTheme] whose [SliderThemeData.variant] is
+  /// non-null determines the variant, so a [SliderTheme] that doesn't specify a
+  /// variant inherits it from its ancestors. If none of the enclosing
+  /// [SliderTheme]s specify a variant, the variant of [ThemeData.sliderTheme] is
+  /// used. If that is also null, [StyleVariant.material3] is returned.
+  ///
+  /// Typical usage is as follows:
+  ///
+  /// ```dart
+  /// final StyleVariant variant = SliderTheme.variantOf(context);
+  /// ```
+  static StyleVariant variantOf(BuildContext context) {
+    return resolveStyleVariant<SliderTheme>(
+      context,
+      inheritedComponentVariant: (SliderTheme theme) => theme.data.variant,
+      themeDataComponentVariant: (ThemeData theme) => theme.sliderTheme.variant,
+    );
   }
 
   @override
@@ -124,6 +151,34 @@ enum ShowValueIndicator {
 
   /// The value indicator will never be shown.
   never,
+}
+
+/// Defines the size variants for a Material 3 Expressive [Slider].
+///
+/// Each size variant selects the track height, the track corner radius, and
+/// the handle height that the Material 3 Expressive specification defines for
+/// that size.
+///
+/// See also:
+///
+///  * [SliderThemeData.sizeVariant], which selects the size of a [Slider].
+///  * [SliderThemeData.variant], which opts a [Slider] into Material 3
+///    Expressive.
+enum SliderSizeVariant {
+  /// The smallest slider size, with a 16 logical pixel track.
+  xSmall,
+
+  /// A small slider size, with a 24 logical pixel track.
+  small,
+
+  /// A medium slider size, with a 40 logical pixel track.
+  medium,
+
+  /// A large slider size, with a 56 logical pixel track.
+  large,
+
+  /// The largest slider size, with a 96 logical pixel track.
+  xLarge,
 }
 
 /// Identifier for a thumb.
@@ -276,6 +331,8 @@ class SliderThemeData with Diagnosticable {
       'This feature was deprecated after v3.27.0-0.2.pre.',
     )
     this.year2023,
+    this.variant,
+    this.sizeVariant,
   });
 
   /// Generates a SliderThemeData from three main colors.
@@ -617,6 +674,45 @@ class SliderThemeData with Diagnosticable {
   )
   final bool? year2023;
 
+  /// The style variant of Material Design used by [Slider].
+  ///
+  /// Set this to [StyleVariant.material3Expressive] to opt sliders into the
+  /// Material 3 Expressive style. When set, [year2023] is ignored.
+  ///
+  /// This property only affects [Slider]. [RangeSlider] does not support
+  /// Material 3 Expressive yet.
+  ///
+  /// If null, the variant is inherited from the closest enclosing [SliderTheme]
+  /// that specifies one, and then from [ThemeData.sliderTheme]. If none of them
+  /// specify a variant, [Slider] uses [StyleVariant.material3]. To keep a
+  /// subtree on Material 3 when an ancestor opts into Material 3 Expressive, set
+  /// this to [StyleVariant.material3].
+  ///
+  /// An enclosing [SliderTheme] takes precedence over [ThemeData.sliderTheme],
+  /// even when a closer [Theme] specifies a different variant. This matches
+  /// [SliderTheme.of], which only uses [ThemeData.sliderTheme] when there is no
+  /// enclosing [SliderTheme]. To change the variant of a subtree, wrap it in a
+  /// [SliderTheme].
+  ///
+  /// See also:
+  ///
+  ///  * [SliderTheme.variantOf], which returns the variant that applies at a
+  ///    given location.
+  final StyleVariant? variant;
+
+  /// The Material 3 Expressive size variant for [Slider].
+  ///
+  /// The size variant selects the default track height, track corner radius,
+  /// and handle height of the slider.
+  ///
+  /// This property only has an effect when [variant] is
+  /// [StyleVariant.material3Expressive]. Explicitly set properties, such as
+  /// [trackHeight] or [thumbSize], take precedence over the size variant
+  /// defaults.
+  ///
+  /// If null, Material 3 Expressive sliders use [SliderSizeVariant.xSmall].
+  final SliderSizeVariant? sizeVariant;
+
   /// Creates a copy of this object but with the given fields replaced with the
   /// new values.
   SliderThemeData copyWith({
@@ -656,6 +752,8 @@ class SliderThemeData with Diagnosticable {
     WidgetStateProperty<Size?>? thumbSize,
     double? trackGap,
     bool? year2023,
+    StyleVariant? variant,
+    SliderSizeVariant? sizeVariant,
   }) {
     return SliderThemeData(
       trackHeight: trackHeight ?? this.trackHeight,
@@ -696,6 +794,8 @@ class SliderThemeData with Diagnosticable {
       thumbSize: thumbSize ?? this.thumbSize,
       trackGap: trackGap ?? this.trackGap,
       year2023: year2023 ?? this.year2023,
+      variant: variant ?? this.variant,
+      sizeVariant: sizeVariant ?? this.sizeVariant,
     );
   }
 
@@ -779,6 +879,8 @@ class SliderThemeData with Diagnosticable {
       thumbSize: WidgetStateProperty.lerp<Size?>(a.thumbSize, b.thumbSize, t, Size.lerp),
       trackGap: lerpDouble(a.trackGap, b.trackGap, t),
       year2023: t < 0.5 ? a.year2023 : b.year2023,
+      variant: t < 0.5 ? a.variant : b.variant,
+      sizeVariant: t < 0.5 ? a.sizeVariant : b.sizeVariant,
     );
   }
 
@@ -820,6 +922,8 @@ class SliderThemeData with Diagnosticable {
       thumbSize,
       trackGap,
       year2023,
+      variant,
+      sizeVariant,
     ),
   );
 
@@ -867,7 +971,9 @@ class SliderThemeData with Diagnosticable {
         other.padding == padding &&
         other.thumbSize == thumbSize &&
         other.trackGap == trackGap &&
-        other.year2023 == year2023;
+        other.year2023 == year2023 &&
+        other.variant == variant &&
+        other.sizeVariant == sizeVariant;
   }
 
   @override
@@ -1102,6 +1208,8 @@ class SliderThemeData with Diagnosticable {
     properties.add(
       DiagnosticsProperty<bool>('year2023', year2023, defaultValue: defaultData.year2023),
     );
+    properties.add(EnumProperty<StyleVariant>('variant', variant, defaultValue: null));
+    properties.add(EnumProperty<SliderSizeVariant>('sizeVariant', sizeVariant, defaultValue: null));
   }
 }
 

@@ -67,6 +67,8 @@ void main() {
       thumbSize: WidgetStatePropertyAll<Size>(Size(20, 20)),
       trackGap: 10.0,
       year2023: false,
+      variant: StyleVariant.material3Expressive,
+      sizeVariant: SliderSizeVariant.medium,
     ).debugFillProperties(builder);
 
     final List<String> description = builder.properties
@@ -109,7 +111,35 @@ void main() {
       'thumbSize: WidgetStatePropertyAll(Size(20.0, 20.0))',
       'trackGap: 10.0',
       'year2023: false',
+      'variant: material3Expressive',
+      'sizeVariant: medium',
     ]);
+  });
+
+  test('SliderThemeData supports variant and sizeVariant', () {
+    const theme = SliderThemeData(
+      variant: StyleVariant.material3Expressive,
+      sizeVariant: SliderSizeVariant.large,
+    );
+
+    expect(theme.copyWith().variant, StyleVariant.material3Expressive);
+    expect(theme.copyWith().sizeVariant, SliderSizeVariant.large);
+    expect(
+      theme.copyWith(sizeVariant: SliderSizeVariant.small).sizeVariant,
+      SliderSizeVariant.small,
+    );
+    expect(theme.copyWith(variant: StyleVariant.material3).variant, StyleVariant.material3);
+
+    const other = SliderThemeData(sizeVariant: SliderSizeVariant.xSmall);
+    expect(SliderThemeData.lerp(theme, other, 0.25).variant, StyleVariant.material3Expressive);
+    expect(SliderThemeData.lerp(theme, other, 0.25).sizeVariant, SliderSizeVariant.large);
+    expect(SliderThemeData.lerp(theme, other, 0.75).variant, isNull);
+    expect(SliderThemeData.lerp(theme, other, 0.75).sizeVariant, SliderSizeVariant.xSmall);
+
+    expect(theme, theme.copyWith());
+    expect(theme.hashCode, theme.copyWith().hashCode);
+    expect(theme, isNot(theme.copyWith(sizeVariant: SliderSizeVariant.xLarge)));
+    expect(theme, isNot(theme.copyWith(variant: StyleVariant.material3)));
   });
 
   testWidgets('Slider defaults', (WidgetTester tester) async {
@@ -3660,6 +3690,163 @@ void main() {
       } finally {
         debugDisableShadows = true;
       }
+    });
+  });
+
+  group('SliderTheme.variantOf', () {
+    const activeTrackColor = Color(0xffff0000);
+
+    // The gapped track of Material 3 Expressive is 16 high. The default
+    // Material 3 track is 4 high, and its active segment is 6 high.
+    PaintPattern paintsExpressiveTrack() {
+      return paints..something((Symbol method, List<dynamic> arguments) {
+        return method == #drawRRect && (arguments[0] as RRect).height == 16.0;
+      });
+    }
+
+    Widget buildApp({
+      required Widget Function(Widget slider) wrap,
+      required ValueSetter<StyleVariant> onVariant,
+      SliderThemeData? sliderTheme,
+    }) {
+      return MaterialApp(
+        theme: ThemeData(sliderTheme: sliderTheme),
+        home: Material(
+          child: Center(
+            child: wrap(
+              Builder(
+                builder: (BuildContext context) {
+                  onVariant(SliderTheme.variantOf(context));
+                  return Slider(value: 0.5, onChanged: (double value) {});
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    testWidgets('returns material3 when no theme specifies a variant', (WidgetTester tester) async {
+      StyleVariant? variant;
+      await tester.pumpWidget(
+        buildApp(
+          onVariant: (StyleVariant value) => variant = value,
+          wrap: (Widget slider) => SliderTheme(
+            data: const SliderThemeData(activeTrackColor: activeTrackColor),
+            child: slider,
+          ),
+        ),
+      );
+
+      expect(variant, StyleVariant.material3);
+      expect(Material.of(tester.element(find.byType(Slider))), isNot(paintsExpressiveTrack()));
+    });
+
+    testWidgets('returns the variant of ThemeData.sliderTheme', (WidgetTester tester) async {
+      StyleVariant? variant;
+      await tester.pumpWidget(
+        buildApp(
+          sliderTheme: const SliderThemeData(variant: StyleVariant.material3Expressive),
+          onVariant: (StyleVariant value) => variant = value,
+          wrap: (Widget slider) => slider,
+        ),
+      );
+
+      expect(variant, StyleVariant.material3Expressive);
+      expect(Material.of(tester.element(find.byType(Slider))), paintsExpressiveTrack());
+    });
+
+    testWidgets('a nested SliderTheme without a variant inherits it from a SliderTheme', (
+      WidgetTester tester,
+    ) async {
+      StyleVariant? variant;
+      await tester.pumpWidget(
+        buildApp(
+          onVariant: (StyleVariant value) => variant = value,
+          wrap: (Widget slider) => SliderTheme(
+            data: const SliderThemeData(variant: StyleVariant.material3Expressive),
+            child: SliderTheme(
+              data: const SliderThemeData(activeTrackColor: activeTrackColor),
+              child: slider,
+            ),
+          ),
+        ),
+      );
+
+      expect(variant, StyleVariant.material3Expressive);
+      expect(Material.of(tester.element(find.byType(Slider))), paintsExpressiveTrack());
+    });
+
+    testWidgets('a SliderTheme without a variant inherits it from ThemeData.sliderTheme', (
+      WidgetTester tester,
+    ) async {
+      StyleVariant? variant;
+      await tester.pumpWidget(
+        buildApp(
+          sliderTheme: const SliderThemeData(variant: StyleVariant.material3Expressive),
+          onVariant: (StyleVariant value) => variant = value,
+          wrap: (Widget slider) => SliderTheme(
+            data: const SliderThemeData(activeTrackColor: activeTrackColor),
+            child: slider,
+          ),
+        ),
+      );
+
+      expect(variant, StyleVariant.material3Expressive);
+      expect(Material.of(tester.element(find.byType(Slider))), paintsExpressiveTrack());
+    });
+
+    testWidgets('an explicit variant overrides the variant of the ancestors', (
+      WidgetTester tester,
+    ) async {
+      StyleVariant? variant;
+      await tester.pumpWidget(
+        buildApp(
+          sliderTheme: const SliderThemeData(variant: StyleVariant.material3Expressive),
+          onVariant: (StyleVariant value) => variant = value,
+          wrap: (Widget slider) => SliderTheme(
+            data: const SliderThemeData(variant: StyleVariant.material3),
+            child: slider,
+          ),
+        ),
+      );
+
+      expect(variant, StyleVariant.material3);
+      expect(Material.of(tester.element(find.byType(Slider))), isNot(paintsExpressiveTrack()));
+    });
+
+    testWidgets('Slider is rebuilt when a SliderTheme above the closest one changes', (
+      WidgetTester tester,
+    ) async {
+      final outerVariant = ValueNotifier<StyleVariant>(StyleVariant.material3);
+      addTearDown(outerVariant.dispose);
+      final Widget slider = SliderTheme(
+        data: const SliderThemeData(activeTrackColor: activeTrackColor),
+        child: Slider(value: 0.5, onChanged: (double value) {}),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Material(
+            child: Center(
+              child: ValueListenableBuilder<StyleVariant>(
+                valueListenable: outerVariant,
+                child: slider,
+                builder: (BuildContext context, StyleVariant value, Widget? child) {
+                  return SliderTheme(
+                    data: SliderThemeData(variant: value),
+                    child: child!,
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(Material.of(tester.element(find.byType(Slider))), isNot(paintsExpressiveTrack()));
+
+      outerVariant.value = StyleVariant.material3Expressive;
+      await tester.pump();
+      expect(Material.of(tester.element(find.byType(Slider))), paintsExpressiveTrack());
     });
   });
 }

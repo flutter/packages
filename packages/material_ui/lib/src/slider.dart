@@ -28,8 +28,10 @@ import 'slider_parts.dart';
 import 'slider_theme.dart';
 import 'slider_value_indicator_shape.dart';
 import 'theme.dart';
+import 'theme_data.dart';
 
 part 'generated/slider_defaults_m3.g.dart';
+part 'generated/slider_defaults_m3e.g.dart';
 
 // Examples can assume:
 // int _dollars = 0;
@@ -152,6 +154,15 @@ enum SliderInteraction {
 /// widget tree. You can also override some of the colors with the [activeColor]
 /// and [inactiveColor] properties, although more fine-grained control of the
 /// look is achieved using a [SliderThemeData].
+///
+/// ## Material 3 Expressive
+///
+/// To use the Material 3 Expressive style, set [SliderThemeData.variant] to
+/// [StyleVariant.material3Expressive]. The slider then ignores [year2023].
+///
+/// Material 3 Expressive defines five slider sizes. Set
+/// [SliderThemeData.sizeVariant] to choose one. The size determines the default
+/// track height, track corner radius, and handle height.
 ///
 /// See also:
 ///
@@ -800,7 +811,11 @@ class _SliderState extends State<Slider> with TickerProviderStateMixin {
     SliderThemeData sliderTheme = SliderTheme.of(context);
     final bool year2023 = widget.year2023 ?? sliderTheme.year2023 ?? true;
     final SliderThemeData defaults = switch (theme.useMaterial3) {
-      true => year2023 ? _SliderDefaultsM3Year2023(context) : _SliderDefaultsM3(context),
+      true => switch (SliderTheme.variantOf(context)) {
+        StyleVariant.material3 =>
+          year2023 ? _SliderDefaultsM3Year2023(context) : _SliderDefaultsM3(context),
+        StyleVariant.material3Expressive => _SliderDefaultsM3E(context, sliderTheme.sizeVariant),
+      },
       false => _SliderDefaultsM2(context),
     };
 
@@ -1233,12 +1248,21 @@ class _RenderSlider extends RenderBox with RelayoutWhenSystemFontsChangeMixin {
     isDiscrete: false,
   );
 
+  // The combined width of the rounded corners at the two ends of the track.
+  double _trackCornerPadding(Rect trackRect) => switch (_sliderTheme.trackShape) {
+    GappedSliderTrackShape(:final double trackCornerRadius) => math.min(
+      2 * trackCornerRadius,
+      trackRect.height,
+    ),
+    _ => trackRect.height,
+  };
+
   // Tick marks and the thumb are painted in an adjusted coordinate space that
-  // reserves half a track height of padding on each end for discrete rounded
+  // reserves a corner radius of padding on each end for discrete rounded
   // tracks, so gesture math needs to account for that same padding to stay
   // aligned with the visual tick positions.
   double get _discreteRoundedTrackPadding =>
-      (isDiscrete && _sliderTheme.trackShape!.isRounded) ? _trackRect.height : 0.0;
+      (isDiscrete && _sliderTheme.trackShape!.isRounded) ? _trackCornerPadding(_trackRect) : 0.0;
 
   bool get isInteractive => onChanged != null;
 
@@ -1818,7 +1842,7 @@ class _RenderSlider extends RenderBox with RelayoutWhenSystemFontsChangeMixin {
       final double tickMarkWidth = _sliderTheme.tickMarkShape!
           .getPreferredSize(isEnabled: isInteractive, sliderTheme: _sliderTheme)
           .width;
-      final double discreteTrackPadding = trackRect.height;
+      final double discreteTrackPadding = _trackCornerPadding(trackRect);
       final double adjustedTrackWidth = trackRect.width - discreteTrackPadding;
       // If the tick marks would be too dense, don't bother painting them.
       if (adjustedTrackWidth / divisions! >= 3.0 * tickMarkWidth) {
@@ -1899,7 +1923,9 @@ class _RenderSlider extends RenderBox with RelayoutWhenSystemFontsChangeMixin {
   /// The [visualPosition] is provided by the caller so semantics can use the
   /// raw logical value while paint can use the smoothly animated value.
   Offset _calcThumbCenter({required Rect trackRect, required double visualPosition}) {
-    final double padding = _sliderTheme.trackShape!.isRounded ? trackRect.height : 0.0;
+    final double padding = _sliderTheme.trackShape!.isRounded
+        ? _trackCornerPadding(trackRect)
+        : 0.0;
     final double thumbPosition = isDiscrete
         ? trackRect.left + visualPosition * (trackRect.width - padding) + padding / 2
         : trackRect.left + visualPosition * trackRect.width;
