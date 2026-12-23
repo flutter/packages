@@ -143,8 +143,10 @@ await loader.loadBytes(null);
 
 A later `SvgPicture.asset('assets/dart.svg')` then uses the cached result
 instead of loading the file again, as long as it uses the same asset bundle,
-theme, and color mapper as the loader. The other loaders, such as
-`SvgNetworkLoader` and `SvgStringLoader`, can be precached the same way.
+theme, and color mapper as the loader. If your app sets a `DefaultSvgTheme` or
+`DefaultAssetBundle`, pass a `BuildContext` from below those widgets to
+`loadBytes` instead of `null`. The other loaders, such as `SvgNetworkLoader` and
+`SvgStringLoader`, can be precached the same way.
 
 The cache keeps the most recently used entries, up to `svg.cache.maximumSize`
 entries and `svg.cache.maximumByteSize` bytes. Precaching also does work up
