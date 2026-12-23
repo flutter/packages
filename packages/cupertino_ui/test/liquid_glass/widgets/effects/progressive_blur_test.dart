@@ -313,6 +313,58 @@ void main() {
       skip: !shaderFilters, // [intended] Only the shader uses the blur region.
     );
 
+    // CupertinoSheetRoute uses a filtered transform to scale the page behind the sheet.
+    testWidgets(
+      'a filtered transform scales the page and its blur gradient together',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(96, 128);
+        addTearDown(tester.view.reset);
+
+        const surface = ValueKey<String>('surface');
+        const page = ValueKey<String>('page');
+        Widget scene(double scale, Widget child) => RepaintBoundary(
+          key: surface,
+          child: Transform.scale(
+            scale: scale,
+            alignment: Alignment.topLeft,
+            filterQuality: FilterQuality.medium,
+            child: child,
+          ),
+        );
+        final Widget blurred = RepaintBoundary(
+          key: page,
+          child: Stack(
+            alignment: Alignment.bottomLeft,
+            children: <Widget>[
+              stripes(),
+              const SizedBox(
+                width: 96,
+                height: 48,
+                child: ProgressiveBlur(direction: ProgressiveBlurDirection.bottomToTop),
+              ),
+            ],
+          ),
+        );
+
+        await tester.pumpWidget(scene(1, blurred));
+        final ui.Image atRest = tester
+            .renderObject<RenderRepaintBoundary>(find.byKey(page))
+            .toImageSync();
+        addTearDown(atRest.dispose);
+        await tester.pumpWidget(scene(0.8, blurred));
+        final ui.Image scaled = tester
+            .renderObject<RenderRepaintBoundary>(find.byKey(surface))
+            .toImageSync();
+        addTearDown(scaled.dispose);
+
+        // Scaling the page should look the same as scaling a snapshot of it.
+        await tester.pumpWidget(scene(0.8, RawImage(image: atRest)));
+        await expectLater(find.byKey(surface), matchesReferenceImage(scaled));
+      },
+      skip: !shaderFilters, // [intended] Only the shader uses the blur region.
+    );
+
     testWidgets(
       'falls back to a uniform BackdropFilter without shader filters',
       (tester) async {

@@ -68,8 +68,13 @@ enum ProgressiveBlurDirection {
 /// Call [preload] once from `main()` (after the binding is initialized) to
 /// pre-compile the shader so the first bar paint already has it.
 ///
+/// ## Known limitations
+///
 /// On backends that can't run shader image filters (Skia, the web), and until
 /// the shader has loaded, the widget falls back to a uniform backdrop blur.
+///
+/// The gradient can be offset if an ancestor paints into a separate offscreen
+/// buffer, for example when a [ClipRRect] uses [Clip.antiAliasWithSaveLayer].
 class ProgressiveBlur extends StatefulWidget {
   /// Creates a new [ProgressiveBlur].
   const ProgressiveBlur({
@@ -367,7 +372,18 @@ class _RenderProgressiveBlur extends RenderProxyBox {
   }
 
   void _updateFilter() {
-    final Rect region = MatrixUtils.transformRect(getTransformTo(null), Offset.zero & size);
+    // A Transform with a filter quality renders its child into a texture
+    // before transforming it, as when a Cupertino sheet scales the page
+    // behind it. The shader samples that texture in the child's coordinates.
+    RenderObject? target = this;
+    while (target != null) {
+      final RenderObject? parent = target.parent;
+      if (parent is RenderTransform && parent.filterQuality != null) {
+        break;
+      }
+      target = parent;
+    }
+    final Rect region = MatrixUtils.transformRect(getTransformTo(target), Offset.zero & size);
     if (region == _lastRegion) {
       return;
     }
