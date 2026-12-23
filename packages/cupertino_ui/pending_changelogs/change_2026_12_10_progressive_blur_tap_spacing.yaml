@@ -1,4 +1,0 @@
-changelog: |
-  - Fixes the visible grid in the `ProgressiveBlur` shader at large blur sizes by capping the tap spacing.
-  - Fixes lines of sharp content at the edge of `ProgressiveBlur` where it meets the edge of the backdrop.
-version: patch
