@@ -182,6 +182,14 @@ class CameraWindows extends CameraPlatform {
   }
 
   @override
+  Future<void> setJpegImageQuality(int cameraId, int quality) async {
+    if (quality < 1 || quality > 100) {
+      throw ArgumentError.value(quality, 'quality', 'Must be between 1 and 100.');
+    }
+    await _hostApi.setJpegImageQuality(cameraId, quality);
+  }
+
+  @override
   Future<void> prepareForVideoRecording() async {
     // No-op.
   }

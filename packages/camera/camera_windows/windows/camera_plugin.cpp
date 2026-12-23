@@ -387,6 +387,27 @@ void CameraPlugin::TakePicture(
   }
 }
 
+std::optional<FlutterError> CameraPlugin::SetJpegImageQuality(int64_t camera_id,
+                                                              int64_t quality) {
+  if (quality < 1 || quality > 100) {
+    return FlutterError("camera_error",
+                        "JPEG quality must be between 1 and 100");
+  }
+
+  auto camera = GetCameraByCameraId(camera_id);
+  if (!camera) {
+    return FlutterError("camera_error", "Camera not created");
+  }
+
+  auto cc = camera->GetCaptureController();
+  assert(cc);
+  if (!cc) {
+    return FlutterError("camera_error", "Capture controller not initialized");
+  }
+  cc->SetJpegImageQuality(static_cast<int>(quality));
+  return std::nullopt;
+}
+
 std::optional<FlutterError> CameraPlugin::Dispose(int64_t camera_id) {
   DisposeCameraByCameraId(camera_id);
   return std::nullopt;
