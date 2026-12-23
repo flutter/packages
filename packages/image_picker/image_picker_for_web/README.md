@@ -79,9 +79,11 @@ If you want to use the path directly, your code would need look like this:
 <?code-excerpt "example/lib/readme_excerpts.dart (ImageFromPath)"?>
 ```dart
 if (kIsWeb) {
-  image = Image.network(pickedFile.path);
-} else {
+  image = Image.network(pickedFile.uri);
+} else if (pickedFile is FileSystemXFile) {
   image = Image.file(File(pickedFile.path));
+} else {
+  image = Image.memory(await pickedFile.readAsBytes());
 }
 ```
 

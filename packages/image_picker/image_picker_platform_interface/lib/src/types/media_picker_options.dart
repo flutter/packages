@@ -2,25 +2,26 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show immutable;
 
-import '../../image_picker_platform_interface.dart';
+import 'image_options.dart';
 
-/// Specifies options for selecting items when using [ImagePickerPlatform.getMedia].
+/// Specifies options for selecting items when using
+/// [ImagePickerPlatform.pickMedia].
 @immutable
-class MediaOptions {
-  /// Construct a new MediaOptions instance.
-  const MediaOptions({
+base class MediaPickerOptions {
+  /// Construct a new MediaPickerOptions instance.
+  const MediaPickerOptions({
     this.imageOptions = const ImageOptions(),
     required this.allowMultiple,
     this.limit,
   });
 
-  /// Construct a new MediaOptions instance.
+  /// Construct a new MediaPickerOptions instance.
   ///
   /// Throws if limit is lower than 2,
   /// or allowMultiple is false and limit is not null.
-  MediaOptions.createAndValidate({
+  MediaPickerOptions.createAndValidate({
     this.imageOptions = const ImageOptions(),
     required this.allowMultiple,
     this.limit,
@@ -42,7 +43,7 @@ class MediaOptions {
 
   /// Validates that all values are within required ranges.
   ///
-  /// Throws if limit is lower than 2,
+  /// Throws if limit is lower than 2 while allowMultiple is true,
   /// or allowMultiple is false and limit is not null.
   static void _validate({required bool allowMultiple, int? limit}) {
     if (!allowMultiple && limit != null) {
@@ -53,8 +54,8 @@ class MediaOptions {
       );
     }
 
-    if (limit != null && limit < 2) {
-      throw ArgumentError.value(limit, 'limit', 'cannot be lower than 2');
+    if (allowMultiple && limit != null && limit < 2) {
+      throw RangeError.range(limit, 2, null, 'limit');
     }
   }
 }

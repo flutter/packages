@@ -1,6 +1,7 @@
 // Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
+
 import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -31,7 +32,7 @@ void main() {
         const maxWidth = 400;
         final Size scaledSize = calculateSizeOfDownScaledImage(
           Size(imageSize.width, imageSize.height),
-          maxWidth.toDouble(),
+          maxWidth,
           null,
         );
         expect(scaledSize.height <= imageSize.height, true);
@@ -44,7 +45,7 @@ void main() {
         final Size scaledSize = calculateSizeOfDownScaledImage(
           Size(imageSize.width, imageSize.height),
           null,
-          maxHeight.toDouble(),
+          maxHeight,
         );
         expect(scaledSize.height <= maxHeight, true);
         expect(scaledSize.width <= imageSize.width, true);
@@ -56,8 +57,8 @@ void main() {
         const maxWidth = 99;
         final Size scaledSize = calculateSizeOfDownScaledImage(
           Size(imageSize.width, imageSize.height),
-          maxWidth.toDouble(),
-          maxHeight.toDouble(),
+          maxWidth,
+          maxHeight,
         );
         expect(scaledSize.height <= maxHeight, true);
         expect(scaledSize.width <= maxWidth, true);
