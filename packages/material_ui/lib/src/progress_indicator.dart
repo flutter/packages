@@ -267,9 +267,11 @@ class _LinearProgressIndicatorPainter extends CustomPainter {
         canvas.drawLine(Offset(start, centerY), Offset(end, centerY), paint);
         return;
       }
+      final double radiansPerPixel = 2 * math.pi / wavelength!;
+      final double phaseShift = 2 * math.pi * wavePhase;
       double waveY(double x) {
         final double distance = isLtr ? x : size.width - x;
-        return centerY + amplitude * math.sin(2 * math.pi * (distance / wavelength! + wavePhase));
+        return centerY + amplitude * math.sin(radiansPerPixel * distance + phaseShift);
       }
 
       final path = Path()..moveTo(start, waveY(start));
