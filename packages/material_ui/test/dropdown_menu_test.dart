@@ -822,6 +822,357 @@ void main() {
     expect(width, labelWidth + labelPadding + leadingWidth + trailingWidth);
   });
 
+  // Regression tests for https://github.com/flutter/flutter/issues/170780.
+  group('The width is large enough to display the longest entry label in the text field', () {
+    const longLabel = 'Longer Longer Longer Text';
+    const entries = <DropdownMenuEntry<int>>[
+      DropdownMenuEntry<int>(value: 0, label: 'Short'),
+      DropdownMenuEntry<int>(value: 1, label: longLabel),
+    ];
+
+    void expectSelectedLabelIsNotClipped(WidgetTester tester) {
+      expect(find.widgetWithText(TextField, longLabel), findsOneWidget);
+      final RenderEditable renderEditable = tester
+          .state<EditableTextState>(find.byType(EditableText))
+          .renderEditable;
+      // A positive scroll extent means that the selected label overflows the text field.
+      expect(renderEditable.maxScrollExtent, 0.0);
+    }
+
+    void expectSelectedLabelFitsWithoutExtraSpace(WidgetTester tester) {
+      expectSelectedLabelIsNotClipped(tester);
+      final RenderEditable renderEditable = tester
+          .state<EditableTextState>(find.byType(EditableText))
+          .renderEditable;
+      // The preferred width is rounded up to the nearest pixel.
+      expect(
+        renderEditable.size.width - renderEditable.getMaxIntrinsicWidth(double.infinity),
+        lessThan(1.0),
+      );
+    }
+
+    testWidgets('with default configuration', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: DropdownMenu<int>(initialSelection: 1, dropdownMenuEntries: entries),
+          ),
+        ),
+      );
+
+      expectSelectedLabelFitsWithoutExtraSpace(tester);
+    });
+
+    testWidgets('when the entry is selected from the menu', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(body: DropdownMenu<int>(dropdownMenuEntries: entries)),
+        ),
+      );
+
+      await tester.tap(find.byType(DropdownMenu<int>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(MenuItemButton, longLabel).last);
+      await tester.pumpAndSettle();
+
+      expectSelectedLabelIsNotClipped(tester);
+    });
+
+    testWidgets('with a leading icon', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: DropdownMenu<int>(
+              initialSelection: 1,
+              leadingIcon: Icon(Icons.search),
+              dropdownMenuEntries: entries,
+            ),
+          ),
+        ),
+      );
+
+      expectSelectedLabelFitsWithoutExtraSpace(tester);
+    });
+
+    testWidgets('with a small leading icon', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: DropdownMenu<int>(
+              initialSelection: 1,
+              leadingIcon: Icon(Icons.search, size: 16.0),
+              dropdownMenuEntries: entries,
+            ),
+          ),
+        ),
+      );
+
+      expectSelectedLabelFitsWithoutExtraSpace(tester);
+    });
+
+    testWidgets('with a wide leading widget', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: DropdownMenu<int>(
+              initialSelection: 1,
+              leadingIcon: IconButton(onPressed: null, icon: Icon(Icons.search)),
+              dropdownMenuEntries: entries,
+            ),
+          ),
+        ),
+      );
+
+      expectSelectedLabelFitsWithoutExtraSpace(tester);
+    });
+
+    testWidgets('with a leading widget wider than the minimum icon width', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: DropdownMenu<int>(
+              initialSelection: 1,
+              leadingIcon: SizedBox(width: 75.0, child: Icon(Icons.search)),
+              dropdownMenuEntries: entries,
+            ),
+          ),
+        ),
+      );
+
+      expectSelectedLabelFitsWithoutExtraSpace(tester);
+    });
+
+    testWidgets('with icon constraints from an enclosing InputDecorationTheme', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: InputDecorationTheme(
+              data: InputDecorationThemeData(
+                prefixIconConstraints: BoxConstraints(minWidth: 64.0, minHeight: 48.0),
+              ),
+              child: DropdownMenu<int>(
+                initialSelection: 1,
+                leadingIcon: Icon(Icons.search),
+                dropdownMenuEntries: entries,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expectSelectedLabelFitsWithoutExtraSpace(tester);
+    });
+
+    testWidgets('with leading icon constraints that limit the icon width', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: DropdownMenu<int>(
+              initialSelection: 1,
+              leadingIcon: SizedBox(width: 50.0, child: Icon(Icons.search)),
+              inputDecorationTheme: InputDecorationThemeData(
+                border: OutlineInputBorder(),
+                prefixIconConstraints: BoxConstraints.tightFor(width: 32.0),
+              ),
+              dropdownMenuEntries: entries,
+            ),
+          ),
+        ),
+      );
+
+      expectSelectedLabelFitsWithoutExtraSpace(tester);
+    });
+
+    testWidgets('with trailing icon constraints that limit the icon width', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: DropdownMenu<int>(
+              initialSelection: 1,
+              inputDecorationTheme: InputDecorationThemeData(
+                border: OutlineInputBorder(),
+                suffixIconConstraints: BoxConstraints.tightFor(width: 40.0),
+              ),
+              dropdownMenuEntries: entries,
+            ),
+          ),
+        ),
+      );
+
+      expectSelectedLabelFitsWithoutExtraSpace(tester);
+    });
+
+    testWidgets('with a leading icon and compact visual density', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(visualDensity: VisualDensity.compact),
+          home: const Scaffold(
+            body: DropdownMenu<int>(
+              initialSelection: 1,
+              leadingIcon: Icon(Icons.search),
+              dropdownMenuEntries: entries,
+            ),
+          ),
+        ),
+      );
+
+      expectSelectedLabelFitsWithoutExtraSpace(tester);
+    });
+
+    testWidgets('without a trailing icon', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: DropdownMenu<int>(
+              initialSelection: 1,
+              showTrailingIcon: false,
+              dropdownMenuEntries: entries,
+            ),
+          ),
+        ),
+      );
+
+      expectSelectedLabelIsNotClipped(tester);
+    });
+
+    testWidgets('with a leading icon and without a trailing icon', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: DropdownMenu<int>(
+              initialSelection: 1,
+              leadingIcon: Icon(Icons.search),
+              showTrailingIcon: false,
+              dropdownMenuEntries: entries,
+            ),
+          ),
+        ),
+      );
+
+      expectSelectedLabelIsNotClipped(tester);
+    });
+
+    testWidgets('with a custom text style', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: DropdownMenu<int>(
+              initialSelection: 1,
+              textStyle: TextStyle(fontSize: 20.0),
+              dropdownMenuEntries: entries,
+            ),
+          ),
+        ),
+      );
+
+      expectSelectedLabelIsNotClipped(tester);
+    });
+
+    testWidgets('with a WidgetStateTextStyle', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: DropdownMenu<int>(
+              initialSelection: 1,
+              textStyle: WidgetStateTextStyle.resolveWith(
+                (Set<WidgetState> states) => const TextStyle(fontSize: 20.0),
+              ),
+              dropdownMenuEntries: entries,
+            ),
+          ),
+        ),
+      );
+
+      expectSelectedLabelIsNotClipped(tester);
+    });
+
+    testWidgets('with text scaling', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(1.5)),
+            child: Scaffold(
+              body: DropdownMenu<int>(initialSelection: 1, dropdownMenuEntries: entries),
+            ),
+          ),
+        ),
+      );
+
+      expectSelectedLabelIsNotClipped(tester);
+    });
+
+    testWidgets('with Material 2 and a text style without a font size', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(useMaterial3: false),
+          home: const Scaffold(
+            body: DropdownMenu<int>(
+              initialSelection: 1,
+              // In Material 2, the text field merges this style with TextTheme.titleMedium,
+              // which is larger than the text style of the menu items.
+              textStyle: TextStyle(color: Colors.red),
+              dropdownMenuEntries: entries,
+            ),
+          ),
+        ),
+      );
+
+      expectSelectedLabelIsNotClipped(tester);
+    });
+
+    testWidgets('when dropdownMenuEntries is updated from empty to non-empty', (
+      WidgetTester tester,
+    ) async {
+      Widget buildDropdownMenu(List<DropdownMenuEntry<int>> dropdownMenuEntries) {
+        return MaterialApp(
+          home: Scaffold(body: DropdownMenu<int>(dropdownMenuEntries: dropdownMenuEntries)),
+        );
+      }
+
+      await tester.pumpWidget(buildDropdownMenu(const <DropdownMenuEntry<int>>[]));
+      await tester.pumpWidget(buildDropdownMenu(entries));
+
+      expect(
+        tester.getSize(find.byType(DropdownMenu<int>)).width,
+        tester.getSize(find.byType(TextField)).width,
+      );
+
+      await tester.tap(find.byType(DropdownMenu<int>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(MenuItemButton, longLabel).last);
+      await tester.pumpAndSettle();
+
+      expectSelectedLabelIsNotClipped(tester);
+    });
+
+    testWidgets('without adding the entry labels to the widget tree', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: DropdownMenu<int>(
+              dropdownMenuEntries: <DropdownMenuEntry<int>>[
+                DropdownMenuEntry<int>(value: 0, label: longLabel, labelWidget: Text('Item')),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      // The entry label is only displayed once the entry is selected.
+      expect(find.text(longLabel), findsNothing);
+    });
+  });
+
   testWidgets('The width of MenuAnchor respects MenuAnchor.expandedInsets', (
     WidgetTester tester,
   ) async {
@@ -5401,6 +5752,321 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(controller.text, selectNoneLabel);
+  });
+
+  testWidgets('DropdownMenu retains text cursor after disable and enable', (
+    WidgetTester tester,
+  ) async {
+    final focusNode = FocusNode();
+    addTearDown(focusNode.dispose);
+    var isEnabled = true;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (BuildContext context, StateSetter setState) {
+              return Column(
+                children: <Widget>[
+                  DropdownMenu<int>(
+                    enabled: isEnabled,
+                    focusNode: focusNode,
+                    dropdownMenuEntries: const <DropdownMenuEntry<int>>[
+                      DropdownMenuEntry<int>(value: 1, label: 'One'),
+                    ],
+                  ),
+                  ElevatedButton(
+                    onPressed: () {
+                      setState(() {
+                        isEnabled = !isEnabled;
+                      });
+                    },
+                    child: const Text('Toggle'),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+
+    // Initial state: enabled.
+    TextField textField = tester.widget(find.byType(TextField));
+    expect(textField.enabled, isTrue);
+    expect(textField.readOnly, isFalse);
+
+    // Disable.
+    await tester.tap(find.byType(ElevatedButton));
+    await tester.pump();
+    textField = tester.widget(find.byType(TextField));
+    expect(textField.enabled, isFalse);
+
+    // Enable again.
+    await tester.tap(find.byType(ElevatedButton));
+    await tester.pump();
+    textField = tester.widget(find.byType(TextField));
+    expect(textField.enabled, isTrue);
+    expect(textField.readOnly, isFalse);
+  });
+
+  testWidgets('DropdownMenu updates internal state when focusNode is replaced', (
+    WidgetTester tester,
+  ) async {
+    final focusNode1 = FocusNode();
+    final focusNode2 = FocusNode(canRequestFocus: false);
+    addTearDown(focusNode1.dispose);
+    addTearDown(focusNode2.dispose);
+
+    var currentFocusNode = focusNode1;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (BuildContext context, StateSetter setState) {
+              return Column(
+                children: <Widget>[
+                  DropdownMenu<int>(
+                    focusNode: currentFocusNode,
+                    dropdownMenuEntries: const <DropdownMenuEntry<int>>[
+                      DropdownMenuEntry<int>(value: 1, label: 'One'),
+                    ],
+                  ),
+                  ElevatedButton(
+                    onPressed: () {
+                      setState(() {
+                        currentFocusNode = focusNode2;
+                      });
+                    },
+                    child: const Text('Swap FocusNode'),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+
+    // Initial focus node is focusable.
+    TextField textField = tester.widget(find.byType(TextField));
+    expect(textField.readOnly, isFalse);
+
+    // Swap focus node.
+    await tester.tap(find.byType(ElevatedButton));
+    await tester.pump();
+
+    // New focus node cannot request focus, so it should be readOnly.
+    textField = tester.widget(find.byType(TextField));
+    expect(textField.readOnly, isTrue);
+  });
+
+  testWidgets('DropdownMenu updates when focusNode.canRequestFocus changes while enabled', (
+    WidgetTester tester,
+  ) async {
+    final focusNode = FocusNode();
+    addTearDown(focusNode.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (BuildContext context, StateSetter setState) {
+              return Column(
+                children: <Widget>[
+                  DropdownMenu<int>(
+                    focusNode: focusNode,
+                    dropdownMenuEntries: const <DropdownMenuEntry<int>>[
+                      DropdownMenuEntry<int>(value: 1, label: 'One'),
+                    ],
+                  ),
+                  ElevatedButton(
+                    onPressed: () {
+                      setState(() {
+                        focusNode.canRequestFocus = false;
+                      });
+                    },
+                    child: const Text('Change canRequestFocus'),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+
+    // Initially it can request focus.
+    TextField textField = tester.widget(find.byType(TextField));
+    expect(textField.readOnly, isFalse);
+
+    // Change canRequestFocus.
+    await tester.tap(find.byType(ElevatedButton));
+    await tester.pump();
+
+    // Should now be readOnly.
+    textField = tester.widget(find.byType(TextField));
+    expect(textField.readOnly, isTrue);
+  });
+
+  testWidgets('canRequestFocus set on the node survives an internal rebuild', (
+    WidgetTester tester,
+  ) async {
+    final focusNode = FocusNode();
+    addTearDown(focusNode.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.macOS),
+        home: Scaffold(
+          body: DropdownMenu<int>(
+            focusNode: focusNode,
+            dropdownMenuEntries: const <DropdownMenuEntry<int>>[
+              DropdownMenuEntry<int>(value: 1, label: 'One'),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    focusNode.canRequestFocus = false; // set canRequestFocus
+    await tester.tap(find.byType(IconButton).first); // Opens the menu.
+    await tester.pump();
+
+    expect(focusNode.canRequestFocus, isFalse);
+    expect(tester.widget<TextField>(find.byType(TextField)).readOnly, isTrue);
+  });
+
+  testWidgets('DropdownMenu manages its own focus node when focusNode is not provided', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: DropdownMenu<TestMenu>(
+            requestFocusOnTap: true,
+            dropdownMenuEntries: <DropdownMenuEntry<TestMenu>>[
+              DropdownMenuEntry<TestMenu>(value: TestMenu.mainMenu0, label: 'Item 0'),
+              DropdownMenuEntry<TestMenu>(value: TestMenu.mainMenu1, label: 'Item 1'),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    // Tap to focus the TextField.
+    await tester.tap(find.byType(TextField));
+    await tester.pump();
+
+    // The internal focus node created by DropdownMenu should have gained focus.
+    final EditableText editableText = tester.widget(find.byType(EditableText));
+    expect(editableText.focusNode.debugLabel, 'DropdownMenu<TestMenu>');
+    expect(editableText.focusNode.hasFocus, isTrue);
+  });
+
+  testWidgets('DropdownMenu disposes its internal focus node when removed from the tree', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: DropdownMenu<TestMenu>(
+            dropdownMenuEntries: <DropdownMenuEntry<TestMenu>>[
+              DropdownMenuEntry<TestMenu>(value: TestMenu.mainMenu0, label: 'Item 0'),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    final FocusNode internalFocusNode = tester
+        .widget<EditableText>(find.byType(EditableText))
+        .focusNode;
+    expect(internalFocusNode.debugLabel, 'DropdownMenu<TestMenu>');
+    expect(ChangeNotifier.debugAssertNotDisposed(internalFocusNode), isTrue);
+
+    // Remove the DropdownMenu from the tree.
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: SizedBox.shrink())));
+
+    expect(() => ChangeNotifier.debugAssertNotDisposed(internalFocusNode), throwsFlutterError);
+  });
+
+  testWidgets('DropdownMenu switches between internal and provided focus nodes', (
+    WidgetTester tester,
+  ) async {
+    final providedFocusNode = FocusNode();
+    addTearDown(providedFocusNode.dispose);
+
+    Widget buildDropdownMenu({FocusNode? focusNode}) {
+      return MaterialApp(
+        home: Scaffold(
+          body: DropdownMenu<TestMenu>(
+            focusNode: focusNode,
+            requestFocusOnTap: true,
+            dropdownMenuEntries: const <DropdownMenuEntry<TestMenu>>[
+              DropdownMenuEntry<TestMenu>(value: TestMenu.mainMenu0, label: 'Item 0'),
+            ],
+          ),
+        ),
+      );
+    }
+
+    FocusNode editableTextFocusNode() =>
+        tester.widget<EditableText>(find.byType(EditableText)).focusNode;
+
+    // Starts with an internal focus node.
+    await tester.pumpWidget(buildDropdownMenu());
+    final FocusNode firstInternalFocusNode = editableTextFocusNode();
+    expect(firstInternalFocusNode, isNot(same(providedFocusNode)));
+
+    // Switching to a provided focus node disposes the internal one.
+    await tester.pumpWidget(buildDropdownMenu(focusNode: providedFocusNode));
+    expect(editableTextFocusNode(), same(providedFocusNode));
+    expect(() => ChangeNotifier.debugAssertNotDisposed(firstInternalFocusNode), throwsFlutterError);
+
+    // Switching back creates a new internal focus node that can gain focus.
+    await tester.pumpWidget(buildDropdownMenu());
+    final FocusNode secondInternalFocusNode = editableTextFocusNode();
+    expect(secondInternalFocusNode, isNot(same(providedFocusNode)));
+    expect(secondInternalFocusNode, isNot(same(firstInternalFocusNode)));
+    expect(secondInternalFocusNode.debugLabel, 'DropdownMenu<TestMenu>');
+
+    await tester.tap(find.byType(TextField));
+    await tester.pump();
+    expect(secondInternalFocusNode.hasFocus, isTrue);
+    expect(providedFocusNode.hasFocus, isFalse);
+  });
+
+  testWidgets('DropdownMenu uses provided focusNode instead of creating an internal one', (
+    WidgetTester tester,
+  ) async {
+    final providedFocusNode = FocusNode();
+    addTearDown(providedFocusNode.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DropdownMenu<TestMenu>(
+            focusNode: providedFocusNode,
+            requestFocusOnTap: true,
+            dropdownMenuEntries: const <DropdownMenuEntry<TestMenu>>[
+              DropdownMenuEntry<TestMenu>(value: TestMenu.mainMenu0, label: 'Item 0'),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    // Tap to focus the TextField.
+    await tester.tap(find.byType(TextField));
+    await tester.pump();
+
+    // The provided focus node should be used by the text field and gain focus.
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).focusNode,
+      same(providedFocusNode),
+    );
+    expect(providedFocusNode.hasFocus, isTrue);
   });
 }
 

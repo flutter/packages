@@ -8,6 +8,7 @@
 /// @docImport 'bottom_app_bar.dart';
 /// @docImport 'bottom_navigation_bar.dart';
 /// @docImport 'bottom_sheet_theme.dart';
+/// @docImport 'color_scheme.dart';
 /// @docImport 'drawer_theme.dart';
 /// @docImport 'icon_button.dart';
 /// @docImport 'tab_controller.dart';
@@ -530,6 +531,15 @@ class ScaffoldMessengerState extends State<ScaffoldMessenger> with TickerProvide
   /// [ScaffoldFeatureController]. To remove a [MaterialBanner] suddenly (without an
   /// animation), use [removeCurrentMaterialBanner].
   ///
+  /// When this [ScaffoldMessenger] is above the [Navigator], such as the one
+  /// created by [MaterialApp], a [MaterialBanner] stays visible after the route
+  /// that showed it is popped, and that route's [BuildContext] is deactivated.
+  /// Because of this, callbacks in [MaterialBanner.actions] should not call
+  /// [ScaffoldMessenger.of] with a [BuildContext] from the route that showed the
+  /// banner. Instead, wrap the action widget in a [Builder] to obtain an active
+  /// [BuildContext], or save the [ScaffoldMessengerState] reference before calling
+  /// [showMaterialBanner].
+  ///
   /// See [ScaffoldMessenger.of] for information about how to obtain the
   /// [ScaffoldMessengerState].
   ///
@@ -552,6 +562,37 @@ class ScaffoldMessengerState extends State<ScaffoldMessenger> with TickerProvide
       'ScaffoldMessenger.showMaterialBanner was called, but there are currently no '
       'descendant Scaffolds to present to.',
     );
+    // MaterialBanner can't check this in its const constructor, and the banner
+    // is only built later in a separate frame, so check here to report the
+    // caller of showMaterialBanner in the stack trace.
+    assert(() {
+      if (materialBanner.actions.isEmpty) {
+        throw FlutterError.fromParts(<DiagnosticsNode>[
+          ErrorSummary(
+            'ScaffoldMessengerState.showMaterialBanner was called with a MaterialBanner '
+            'that has an empty actions list.',
+          ),
+          ErrorDescription(
+            'A MaterialBanner must have at least one action, so that the user can '
+            'address or dismiss the banner.',
+          ),
+          materialBanner.content.toDiagnosticsNode(
+            name: 'The content of the offending MaterialBanner was',
+            style: DiagnosticsTreeStyle.errorProperty,
+          ),
+          ErrorHint(
+            'Add at least one widget to MaterialBanner.actions, for example a '
+            'TextButton that calls ScaffoldMessengerState.hideCurrentMaterialBanner '
+            'to dismiss the banner.',
+          ),
+          ErrorHint(
+            'To show a brief message that does not require any user action, '
+            'consider using a SnackBar instead.',
+          ),
+        ]);
+      }
+      return true;
+    }());
     _materialBannerController ??= MaterialBanner.createAnimationController(vsync: this)
       ..addStatusListener(_handleMaterialBannerStatusChanged);
     if (_materialBanners.isEmpty) {
@@ -2001,7 +2042,8 @@ class Scaffold extends StatefulWidget {
   /// The color to use for the scrim that obscures primary content while a drawer is open.
   ///
   /// If this is null, then [DrawerThemeData.scrimColor] is used. If that
-  /// is also null, then it defaults to [Colors.black54].
+  /// is also null, then [ColorScheme.scrim] at 32% opacity is used in
+  /// Material 3, and [Colors.black54] in Material 2.
   final Color? drawerScrimColor;
 
   /// A builder for the widget that obscures primary content while a bottom sheet is open.

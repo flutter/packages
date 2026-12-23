@@ -5,8 +5,8 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
-import 'dart:mirrors';
 
+import 'package:meta/meta.dart';
 import 'package:path/path.dart' as path;
 import 'package:yaml/yaml.dart' as yaml;
 
@@ -16,7 +16,7 @@ import 'generator.dart';
 /// The current version of pigeon.
 ///
 /// This must match the version in pubspec.yaml.
-const String pigeonVersion = '29.1.1';
+const String pigeonVersion = '31.1.0';
 
 /// Default plugin package name.
 const String defaultPluginPackageName = 'dev.flutter.pigeon';
@@ -24,6 +24,117 @@ const String defaultPluginPackageName = 'dev.flutter.pigeon';
 /// The default instance name string for native interop generated APIs.
 const String defaultNativeInteropInstanceName =
     'PigeonDefaultClassName32uh4ui3lh445uh4h3l2l455g4y34u';
+
+/// Wire-format frame kind tag for a data event on a multiplexed `@HostApi` stream.
+const int streamDataFrameKind = 0;
+
+/// Wire-format frame kind tag for a terminal error on a multiplexed `@HostApi` stream.
+const int streamErrorFrameKind = 1;
+
+/// Wire-format frame kind tag for end-of-stream on a multiplexed `@HostApi` stream.
+const int streamDoneFrameKind = 2;
+
+/// Wire payload representation for a Native Interop `@HostApi` `Stream<T>`
+/// method's `onData` callback.
+///
+/// Non-nullable primitives (`int`, `double`, `bool`), strings (`String`,
+/// `String?`), and byte buffers (`Uint8List`, `Uint8List?`) bypass
+/// `PigeonInteropCodec` and pass values directly across JNI/FFI.
+/// All other element types (nullable primitives, enums, classes, lists, maps,
+/// etc.) are serialized through `PigeonInteropCodec`.
+enum NativeInteropStreamPayloadKind {
+  /// Non-nullable `int` (Kotlin `Long`, Swift `Int64`, Dart `int`).
+  int64,
+
+  /// Non-nullable `double` (Kotlin `Double`, Swift `Double`, Dart `double`).
+  float64,
+
+  /// Non-nullable `bool` (Kotlin `Boolean`, Swift `Bool`, Dart `bool`).
+  boolean,
+
+  /// `String` or `String?` (Kotlin `String?`, Swift `String?`, Dart `JString?` / `NSString?`).
+  string,
+
+  /// `Uint8List` or `Uint8List?` (Kotlin `ByteArray?`, Swift `NSData?`, Dart `JByteArray?` / `NSData?`).
+  bytes,
+
+  /// Any other type serialized via `PigeonInteropCodec` (`ByteArray` / `NSData?`).
+  encoded;
+
+  /// The Kotlin/JNI callback interface suffix for this payload kind.
+  String get jniCallbackInterfaceSuffix => switch (this) {
+    NativeInteropStreamPayloadKind.int64 => 'PigeonIntStreamCallback',
+    NativeInteropStreamPayloadKind.float64 => 'PigeonDoubleStreamCallback',
+    NativeInteropStreamPayloadKind.boolean => 'PigeonBoolStreamCallback',
+    NativeInteropStreamPayloadKind.string => 'PigeonStringStreamCallback',
+    NativeInteropStreamPayloadKind.bytes => 'PigeonBytesStreamCallback',
+    NativeInteropStreamPayloadKind.encoded => 'PigeonStreamCallback',
+  };
+}
+
+/// Returns the [NativeInteropStreamPayloadKind] for a streaming `@HostApi`
+/// method's element [returnType].
+NativeInteropStreamPayloadKind nativeInteropStreamPayloadKind(TypeDeclaration returnType) {
+  if (returnType.isEnum) {
+    return NativeInteropStreamPayloadKind.encoded;
+  }
+  return switch (returnType.baseName) {
+    'int' when !returnType.isNullable => NativeInteropStreamPayloadKind.int64,
+    'double' when !returnType.isNullable => NativeInteropStreamPayloadKind.float64,
+    'bool' when !returnType.isNullable => NativeInteropStreamPayloadKind.boolean,
+    'String' => NativeInteropStreamPayloadKind.string,
+    'Uint8List' => NativeInteropStreamPayloadKind.bytes,
+    _ => NativeInteropStreamPayloadKind.encoded,
+  };
+}
+
+/// Returns the set of [NativeInteropStreamPayloadKind]s used by streaming
+/// `@HostApi` methods in [root], in declaration order.
+Set<NativeInteropStreamPayloadKind> nativeInteropStreamPayloadKinds(Root root) {
+  return <NativeInteropStreamPayloadKind>{
+    for (final AstHostApi api in root.apis.whereType<AstHostApi>())
+      for (final Method method in api.methods)
+        if (method.isStream) nativeInteropStreamPayloadKind(method.returnType),
+  };
+}
+
+/// How native interop (`KotlinOptions.useJni` and `SwiftOptions.useFfi`) moves
+/// values between Dart and the host platform.
+///
+/// This option is temporary. It exists so that the [hybrid] transport can be
+/// adopted and benchmarked before it becomes the only transport.
+@internal
+enum NativeInteropTransport {
+  /// Converts every value to a graph of native objects.
+  ///
+  /// Each non-scalar field and each collection element costs at least one
+  /// call across the language boundary, so large data classes and collections
+  /// are slow.
+  objects,
+
+  /// Passes scalars, strings, enums and typed data directly, and encodes all
+  /// data class, `List`, `Map` and `Object` arguments of a call into one
+  /// buffer.
+  ///
+  /// Each API call makes exactly one call across the language boundary,
+  /// however large its arguments are.
+  hybrid;
+
+  /// Returns the transport named [name], or `null` if [name] is `null`.
+  static NativeInteropTransport? fromName(String? name) {
+    if (name == null) {
+      return null;
+    }
+    return NativeInteropTransport.values.firstWhere(
+      (NativeInteropTransport transport) => transport.name == name,
+      orElse: () => throw ArgumentError.value(
+        name,
+        'nativeInteropTransport',
+        'Must be one of ${NativeInteropTransport.values.map((NativeInteropTransport t) => t.name).join(', ')}',
+      ),
+    );
+  }
+}
 
 /// Converts any path containing Windows backslashes into a POSIX-style path.
 String posixPath(String inputPath) => inputPath.replaceAll(r'\', '/');
@@ -82,6 +193,14 @@ String makeRelative(String targetPath, String fromPath) {
       ? posixPath(path.normalize(fromPath))
       : posixPath(path.normalize(path.absolute(fromPath)));
   return path.posix.relative(absTarget, from: absFrom);
+}
+
+/// Returns true if [child] is the same path as or inside [parent].
+bool isWithinOrEquals(String parent, String child) {
+  final String normalizedParent = posixPath(parent);
+  final String normalizedChild = posixPath(child);
+  return path.posix.equals(normalizedParent, normalizedChild) ||
+      path.posix.isWithin(normalizedParent, normalizedChild);
 }
 
 /// Read all the content from [stdin] to a String.
@@ -214,6 +333,30 @@ class Indent {
     );
   }
 
+  /// Starts a chainable scope that writes [begin], indents [func] by
+  /// [nestCount], and closes with the delimiter passed to [ScopeBuilder.end].
+  ///
+  /// Passing `null` for [begin] omits the opening line while still indenting
+  /// [func] and emitting the closing delimiter.
+  ///
+  /// Use [mode] to control whether this branch is emitted as a normal scope
+  /// ([ScopeMode.scoped]), emits only [func] without delimiters or extra
+  /// indentation ([ScopeMode.bodyOnly]), is skipped ([ScopeMode.skip]), or
+  /// stops the entire chain ([ScopeMode.stopChain]).
+  ///
+  /// Set [addLeadingIndentation] to `false` to continue a line already started
+  /// with [write] or [add] (equivalent to [addScoped]).
+  @useResult
+  ScopeBuilder scoped(
+    String? begin,
+    void Function() func, {
+    ScopeMode mode = ScopeMode.scoped,
+    int nestCount = 1,
+    bool addLeadingIndentation = true,
+  }) {
+    return ScopeBuilder._(this, begin, func, mode, nestCount, addLeadingIndentation);
+  }
+
   /// Scoped increase of the indent level.
   ///
   /// For the execution of [func] the indentation will be incremented by the given amount.
@@ -251,6 +394,110 @@ class Indent {
   void newln([int lines = 1]) {
     for (; lines > 0; lines--) {
       _buffer.write(newline);
+    }
+  }
+}
+
+/// Controls how an individual branch in a [ScopeBuilder] is emitted.
+enum ScopeMode {
+  /// Emits the branch's `begin` line, indents its body, and contributes to the
+  /// closing `end` delimiter.
+  scoped,
+
+  /// Executes the branch's body directly at the current indentation level
+  /// without emitting `begin`, extra indentation, or `end`.
+  bodyOnly,
+
+  /// Omits this branch completely and continues evaluating subsequent chained
+  /// branches.
+  skip,
+
+  /// Omits this branch and stops evaluating any subsequent chained branches.
+  /// If an earlier branch was emitted with [scoped], the closing `end`
+  /// delimiter is still emitted.
+  stopChain,
+}
+
+/// A fluent builder returned by [Indent.scoped] for emitting single or chained
+/// scopes (such as `MainActor.assumeIsolated { ... }`, `#if` / `#else` /
+/// `#endif`, `if` / `} else if` / `} else` / `}`, or `try` / `} catch` /
+/// `} finally` / `}`).
+///
+/// Branches are emitted eagerly as [Indent.scoped] and [chained] are called;
+/// call [end] to emit the closing delimiter.
+class ScopeBuilder {
+  ScopeBuilder._(
+    this._indent,
+    String? begin,
+    void Function() func,
+    ScopeMode mode,
+    this._defaultNestCount,
+    this._addLeadingIndentation,
+  ) {
+    _emitBranch(begin, func, mode, _defaultNestCount);
+  }
+
+  final Indent _indent;
+  final int _defaultNestCount;
+  final bool _addLeadingIndentation;
+  bool _hasEmittedBranch = false;
+  bool _hasScopedBranch = false;
+  bool _stopped = false;
+
+  void _emitBranch(String? begin, void Function() func, ScopeMode mode, int nestCount) {
+    if (_stopped) {
+      return;
+    }
+    switch (mode) {
+      case ScopeMode.stopChain:
+        _stopped = true;
+      case ScopeMode.skip:
+        break;
+      case ScopeMode.bodyOnly:
+        func();
+        _hasEmittedBranch = true;
+      case ScopeMode.scoped:
+        final bool useLeadingIndent = _hasEmittedBranch || _addLeadingIndentation;
+        final String? openingLine = begin == null
+            ? null
+            : (useLeadingIndent && begin.isNotEmpty ? _indent.str() + begin : begin);
+        _indent.addScoped(openingLine, null, func, nestCount: nestCount);
+        _hasEmittedBranch = true;
+        _hasScopedBranch = true;
+    }
+  }
+
+  /// Appends a chained branch (such as `#else`, `#elseif ...`,
+  /// `} else if (...) {`, `} else {`, or `} catch (e) {`) to this scope.
+  ///
+  /// Passing `null` for [begin] omits the opening line while still indenting
+  /// [func]. When [nestCount] is omitted (`null`), this branch inherits the
+  /// `nestCount` passed to [Indent.scoped].
+  ///
+  /// Use [mode] to control whether this branch is emitted as a normal scope
+  /// ([ScopeMode.scoped]), emits only [func] unwrapped ([ScopeMode.bodyOnly]),
+  /// is skipped ([ScopeMode.skip]), or stops the chain ([ScopeMode.stopChain]).
+  @useResult
+  ScopeBuilder chained(
+    String? begin,
+    void Function() func, {
+    ScopeMode mode = ScopeMode.scoped,
+    int? nestCount,
+  }) {
+    _emitBranch(begin, func, mode, nestCount ?? _defaultNestCount);
+    return this;
+  }
+
+  /// Emits the closing [end] delimiter to the underlying [Indent].
+  ///
+  /// The closing [end] delimiter is emitted if and only if at least one branch
+  /// was emitted with [ScopeMode.scoped].
+  void end(String? end, {bool addTrailingNewline = true}) {
+    if (_hasScopedBranch && end != null && end.isNotEmpty) {
+      _indent.write(end);
+      if (addTrailingNewline) {
+        _indent.newln();
+      }
     }
   }
 }
@@ -433,6 +680,47 @@ const List<String> disallowedPrefixes = <String>[
   'pigeonChannelCodec',
 ];
 
+/// Whether a value of [type] crosses the language boundary directly, as its
+/// own argument or return value, under [NativeInteropTransport.hybrid].
+///
+/// Values of every other type (data classes, `List`, `Map` and `Object`) are
+/// encoded with the standard message codec, and all of them in one call share
+/// one buffer.
+bool isNativeInteropDirectType(TypeDeclaration type) {
+  if (type.isEnum) {
+    return true;
+  }
+  return const <String>{
+    'bool',
+    'int',
+    'double',
+    'String',
+    'Uint8List',
+    'Int32List',
+    'Int64List',
+    'Float64List',
+  }.contains(type.baseName);
+}
+
+/// The parameters of a method that the hybrid transport encodes into the
+/// method's argument buffer, in declaration order.
+List<Parameter> nativeInteropEncodedParameters(Iterable<Parameter> parameters) {
+  return parameters
+      .where((Parameter parameter) => !isNativeInteropDirectType(parameter.type))
+      .toList();
+}
+
+/// Whether the hybrid transport returns a value of [type] in a buffer.
+bool nativeInteropReturnsBuffer(TypeDeclaration type) {
+  return !type.isVoid && !isNativeInteropDirectType(type);
+}
+
+/// The name of the buffer parameter of hybrid transport entry points.
+const String nativeInteropArgsParameterName = '${varNamePrefix}args';
+
+/// The raw index that the hybrid transport passes for a null enum.
+const int nativeInteropNullEnumIndex = -1;
+
 /// Collection of keys used in dictionaries across generators.
 class Keys {
   /// The key in the result hash for the 'result' value.
@@ -449,11 +737,6 @@ class Keys {
 
   /// The key in an error hash for the 'details' value.
   static const String errorDetails = 'details';
-}
-
-/// Returns true if `type` represents 'void'.
-bool isVoid(TypeMirror type) {
-  return MirrorSystem.getName(type.simpleName) == 'void';
 }
 
 /// Adds the [lines] to [indent].

@@ -24,13 +24,6 @@ should add it to your `pubspec.yaml` as usual.
 the plugin will fall back to target 480p (`ResolutionPreset.medium`) if configured with
 `ResolutionPreset.low`.
 
-### Setting stream options for video capture
-
-Calling `startVideoCapturing` with `VideoCaptureOptions` configured with
-`streamOptions` is currently unsupported do to
-limitations of the platform interface,
-and thus that parameter will silently be ignored.
-
 ## What requires Android permissions
 
 ### Writing to external storage to save image files

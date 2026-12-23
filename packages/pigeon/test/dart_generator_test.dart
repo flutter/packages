@@ -79,8 +79,8 @@ void main() {
     expect(code, contains('  two;'));
   });
 
-  test('gen event channel api with usage docs on the generated method', () {
-    final api = AstEventChannelApi(
+  test('gen host api stream method preserves documentation comments', () {
+    final api = AstHostApi(
       name: 'EventApi',
       methods: <Method>[
         Method(
@@ -88,11 +88,12 @@ void main() {
           location: ApiLocation.host,
           returnType: const TypeDeclaration(baseName: 'int', isNullable: false),
           parameters: <Parameter>[],
+          isStream: true,
           documentationComments: <String>[' An example event stream.'],
         ),
       ],
     );
-    final root = Root(apis: <Api>[api], classes: <Class>[], enums: <Enum>[]);
+    final root = Root(apis: <Api>[api], classes: <Class>[], enums: <Enum>[], containsHostApi: true);
     final sink = StringBuffer();
     const generator = DartGenerator();
     generator.generate(
@@ -102,20 +103,11 @@ void main() {
       dartPackageName: DEFAULT_PACKAGE_NAME,
     );
     final code = sink.toString();
-    expect(code, contains('Stream<int> streamEvents('));
-    // The user's own documentation comments are emitted.
+    expect(code, contains('Stream<int> streamEvents()'));
     expect(code, contains('/// An example event stream.'));
-    // The generated usage documentation explains the channel-owning and
-    // broadcast semantics.
     expect(
-      code,
-      contains('/// Returns a broadcast [Stream] of events from the `streamEvents` event channel.'),
-    );
-    expect(code, contains('not be called multiple times for the same `instanceName`'));
-    // The usage documentation is attached directly above the generated method.
-    expect(
-      code.indexOf('not be called multiple times'),
-      lessThan(code.indexOf('Stream<int> streamEvents(')),
+      code.indexOf('/// An example event stream.'),
+      lessThan(code.indexOf('Stream<int> streamEvents()')),
     );
   });
 
@@ -2263,7 +2255,12 @@ name: foobar
     final sink = StringBuffer();
     const generator = DartGenerator();
     generator.generateNativeInterop(
-      const InternalDartOptions(ignoreLints: false, useJni: true, dartOut: 'lib/foo.dart'),
+      const InternalDartOptions(
+        ignoreLints: false,
+        useJni: true,
+        dartOut: 'lib/foo.dart',
+        nativeInteropTransport: NativeInteropTransport.objects,
+      ),
       root,
       sink,
       dartPackageName: DEFAULT_PACKAGE_NAME,
@@ -2284,6 +2281,7 @@ name: foobar
         useJni: true,
         useFfi: true,
         dartOut: 'lib/foo.dart',
+        nativeInteropTransport: NativeInteropTransport.objects,
       ),
       buildSealedClassRoot(),
       sink,
@@ -2298,7 +2296,7 @@ name: foobar
     expect(
       code,
       contains(
-        'return _PigeonInternalCircleNativeInterop.fromJni(jniClass.as(jni_bridge.Circle.type));',
+        'return PigeonInternalCircleNativeInterop.fromJni(jniClass.as(jni_bridge.Circle.type));',
       ),
     );
     expect(code, contains('ffi_bridge.ShapeBridge toFfi() {'));
@@ -2308,7 +2306,7 @@ name: foobar
     expect(
       code,
       contains(
-        'return _PigeonInternalCircleNativeInterop.fromFfi(ffi_bridge.CircleBridge.as(ffiClass));',
+        'return PigeonInternalCircleNativeInterop.fromFfi(ffi_bridge.CircleBridge.as(ffiClass));',
       ),
     );
     expect(code, contains('jni_bridge.Circle toJni() {'));
@@ -2320,7 +2318,7 @@ name: foobar
     expect(
       code,
       contains(
-        'final Shape pigeonVar_dartTypeRes = _PigeonInternalShapeNativeInterop.fromJni(pigeonVar_res)!;',
+        'final Shape pigeonVar_dartTypeRes = PigeonInternalShapeNativeInterop.fromJni(pigeonVar_res)!;',
       ),
     );
   });
@@ -2341,8 +2339,8 @@ name: foobar
     );
     final code = sink.toString();
 
-    expect(code, contains('value.isA<jni_bridge.Circle>('));
-    expect(code, isNot(contains('value.isA<jni_bridge.Shape>(')));
+    expect(code, contains('value.isInstanceOf(_classCircle)'));
+    expect(code, isNot(contains('value.isInstanceOf(_classShape)')));
     expect(code, contains('ffi_bridge.CircleBridge.isA(value)'));
     expect(code, isNot(contains('ffi_bridge.ShapeBridge.isA(value)')));
     expect(code, contains('value is Circle)'));
@@ -2443,7 +2441,12 @@ name: foobar
     final sink = StringBuffer();
     const generator = DartGenerator();
     generator.generateNativeInterop(
-      const InternalDartOptions(ignoreLints: false, useJni: true, dartOut: 'lib/foo.dart'),
+      const InternalDartOptions(
+        ignoreLints: false,
+        useJni: true,
+        dartOut: 'lib/foo.dart',
+        nativeInteropTransport: NativeInteropTransport.objects,
+      ),
       root,
       sink,
       dartPackageName: DEFAULT_PACKAGE_NAME,
@@ -2458,7 +2461,7 @@ name: foobar
     expect(code, contains('isMaybe: jniClass.isMaybe()?.'));
     // Host API registrar members.
     expect(code, contains(r'_jniApi.release$1('));
-    expect(code, contains(r'_jniApi.register$1('));
+    expect(code, contains(r'_jniApi.register$2('));
     expect(code, contains('_jniApi.isNullable()'));
     expect(code, contains(r'_jniApi.default$;'));
     // Flutter API interface overrides.
@@ -2524,6 +2527,7 @@ name: foobar
         useJni: true,
         ffiErrorClassName: 'PigeonError',
         dartOut: 'lib/foo.dart',
+        nativeInteropTransport: NativeInteropTransport.objects,
       ),
       root,
       sink,
@@ -2753,6 +2757,7 @@ name: foobar
         useFfi: true,
         ffiErrorClassName: 'PigeonError',
         dartOut: 'lib/foo.dart',
+        nativeInteropTransport: NativeInteropTransport.objects,
       ),
       root,
       sink,
@@ -2768,6 +2773,337 @@ name: foobar
     expect(code, contains('.goToError_'));
     expect(code, contains('.goToAsyncWithError_completionHandler_'));
     expect(code, contains('DataBridge.alloc().initForKey('));
+  });
+
+  group('hybrid native interop transport', () {
+    final dataClass = Class(
+      name: 'Data',
+      fields: <NamedType>[
+        NamedType(
+          name: 'value',
+          type: const TypeDeclaration(baseName: 'int', isNullable: false),
+        ),
+      ],
+    );
+    final anEnum = Enum(
+      name: 'Color',
+      members: <EnumMember>[
+        EnumMember(name: 'red'),
+        EnumMember(name: 'green'),
+      ],
+    );
+    TypeDeclaration dataType({bool isNullable = false}) =>
+        TypeDeclaration(baseName: 'Data', isNullable: isNullable, associatedClass: dataClass);
+    TypeDeclaration enumType({bool isNullable = false}) =>
+        TypeDeclaration(baseName: 'Color', isNullable: isNullable, associatedEnum: anEnum);
+    const intType = TypeDeclaration(baseName: 'int', isNullable: false);
+
+    List<Method> methods(ApiLocation location) => <Method>[
+      Method(
+        name: 'echoData',
+        location: location,
+        parameters: <Parameter>[
+          Parameter(name: 'count', type: intType),
+          Parameter(name: 'data', type: dataType()),
+          Parameter(
+            name: 'list',
+            type: TypeDeclaration(
+              baseName: 'List',
+              isNullable: false,
+              typeArguments: <TypeDeclaration>[dataType(isNullable: true)],
+            ),
+          ),
+        ],
+        returnType: dataType(isNullable: true),
+      ),
+      Method(
+        name: 'add',
+        location: location,
+        parameters: <Parameter>[
+          Parameter(name: 'a', type: intType),
+          Parameter(name: 'b', type: intType),
+        ],
+        returnType: intType,
+      ),
+      Method(
+        name: 'echoColor',
+        location: location,
+        parameters: <Parameter>[Parameter(name: 'color', type: enumType(isNullable: true))],
+        returnType: enumType(isNullable: true),
+      ),
+      Method(
+        name: 'echoAsyncData',
+        location: location,
+        isAsynchronous: true,
+        parameters: <Parameter>[Parameter(name: 'data', type: dataType())],
+        returnType: dataType(isNullable: true),
+      ),
+    ];
+
+    String generate({required bool useJni, required bool useFfi, bool hybrid = true}) {
+      final root = Root(
+        apis: <Api>[
+          AstHostApi(name: 'HostApi', methods: methods(ApiLocation.host)),
+          AstFlutterApi(name: 'FlutterApi', methods: methods(ApiLocation.flutter)),
+        ],
+        classes: <Class>[dataClass],
+        enums: <Enum>[anEnum],
+      );
+      final sink = StringBuffer();
+      const DartGenerator().generateNativeInterop(
+        InternalDartOptions(
+          ignoreLints: false,
+          useJni: useJni,
+          useFfi: useFfi,
+          ffiErrorClassName: 'PigeonError',
+          jniErrorClassName: 'FlutterError',
+          dartOut: 'lib/foo.dart',
+          nativeInteropTransport: hybrid
+              ? NativeInteropTransport.hybrid
+              : NativeInteropTransport.objects,
+        ),
+        root,
+        sink,
+        dartPackageName: DEFAULT_PACKAGE_NAME,
+      );
+      return sink.toString();
+    }
+
+    test('jni host methods encode structured arguments into one buffer', () {
+      final String code = generate(useJni: true, useFfi: false);
+      expect(
+        code,
+        contains(
+          'final JByteArray pigeonVar_args = _PigeonJniBuffers.encode(<Object?>[data, list]);',
+        ),
+      );
+      expect(code, contains('_jniApi.echoData(count, pigeonVar_args)'));
+      expect(code, contains('await _jniApi.echoAsyncData(pigeonVar_args)'));
+      expect(code, contains('return _PigeonJniBuffers.decode(pigeonVar_res) as Data?;'));
+      expect(code, contains('pigeonVar_args.release();'));
+    });
+
+    test('jni host methods pass scalars and enums directly', () {
+      final String code = generate(useJni: true, useFfi: false);
+      expect(code, contains('return _jniApi.add(a, b);'));
+      expect(code, contains('_jniApi.echoColor(color?.index ?? -1)'));
+      expect(code, contains('return pigeonVar_res == -1 ? null : Color.values[pigeonVar_res];'));
+    });
+
+    test('jni flutter api implements the buffer bridge', () {
+      final String code = generate(useJni: true, useFfi: false);
+      expect(code, contains(r'final class _FlutterApiRegistrar with jni_bridge.$FlutterApiBridge'));
+      expect(code, contains('jni_bridge.FlutterApiBridge.implement(this)'));
+      expect(code, contains('JByteArray? echoData(int arg_count, JByteArray pigeonVar_args)'));
+      expect(code, contains('return _PigeonJniBuffers.encodeOrNull(response);'));
+      expect(code, contains('int add(int arg_a, int arg_b)'));
+    });
+
+    test('jni error details are decoded from the buffer', () {
+      final String code = generate(useJni: true, useFfi: false);
+      expect(
+        code,
+        contains('details: _PigeonJniBuffers.decode(pigeonError.details as JByteArray?)'),
+      );
+    });
+
+    test('ffi host methods encode structured arguments into one buffer', () {
+      final String code = generate(useJni: false, useFfi: true);
+      expect(
+        code,
+        contains('final NSData pigeonVar_args = _PigeonFfiBuffers.encode(<Object?>[data, list]);'),
+      );
+      expect(
+        code,
+        contains(
+          '_ffiApi.echoDataWithCount(count, pigeonVar_args: pigeonVar_args, wrappedError: pigeonVar_error)',
+        ),
+      );
+      expect(code, contains('return _PigeonFfiBuffers.decode(pigeonVar_res) as Data?;'));
+      expect(code, contains('_ffiApi.addWithA(a, b: b, wrappedError: pigeonVar_error)'));
+    });
+
+    test('ffi flutter api implements the buffer protocol', () {
+      final String code = generate(useJni: false, useFfi: true);
+      expect(
+        code,
+        contains(r'FlutterApiBridge$Builder.echoDataWithCount_pigeonVar_args_error_.implement('),
+      );
+      expect(code, contains(r'FlutterApiBridge$Builder.addWithA_b_error_.implement('));
+      expect(code, contains('return _PigeonFfiBuffers.encodeOrNull(response);'));
+    });
+
+    test('objects transport does not generate buffer helpers', () {
+      final String code = generate(useJni: true, useFfi: true, hybrid: false);
+      expect(code, isNot(contains('_PigeonJniBuffers')));
+      expect(code, isNot(contains('_PigeonFfiBuffers')));
+      expect(code, isNot(contains('pigeonVar_args')));
+    });
+
+    test('jni codec looks up each class once', () {
+      final String code = generate(useJni: true, useFfi: false, hybrid: false);
+      expect(code, contains('static final JClass _longClass = JLong.type.jClass;'));
+      expect(code, contains('static final JClass _classData = jni_bridge.Data.type.jClass;'));
+      expect(code, contains('if (value.isInstanceOf(_longClass)) {'));
+      expect(code, isNot(contains('value.isA<')));
+    });
+
+    test(
+      'jni hybrid binding namer resolves JavaBean property collisions across enums and buffers',
+      () {
+        final root = Root(
+          apis: <Api>[
+            AstHostApi(
+              name: 'BeanHostApi',
+              methods: <Method>[
+                Method(
+                  name: 'getMode',
+                  location: ApiLocation.host,
+                  parameters: <Parameter>[],
+                  returnType: enumType(),
+                ),
+                Method(
+                  name: 'setMode',
+                  location: ApiLocation.host,
+                  parameters: <Parameter>[
+                    Parameter(name: 'mode', type: enumType(isNullable: true)),
+                  ],
+                  returnType: const TypeDeclaration.voidDeclaration(),
+                ),
+                Method(
+                  name: 'getCount',
+                  location: ApiLocation.host,
+                  parameters: <Parameter>[],
+                  returnType: intType,
+                ),
+                Method(
+                  name: 'setCount',
+                  location: ApiLocation.host,
+                  parameters: <Parameter>[
+                    Parameter(name: 'count', type: enumType(isNullable: true)),
+                  ],
+                  returnType: const TypeDeclaration.voidDeclaration(),
+                ),
+                Method(
+                  name: 'getData',
+                  location: ApiLocation.host,
+                  parameters: <Parameter>[],
+                  returnType: dataType(),
+                ),
+                Method(
+                  name: 'setData',
+                  location: ApiLocation.host,
+                  parameters: <Parameter>[
+                    Parameter(
+                      name: 'items',
+                      type: const TypeDeclaration(
+                        baseName: 'List',
+                        isNullable: false,
+                        typeArguments: <TypeDeclaration>[intType],
+                      ),
+                    ),
+                  ],
+                  returnType: const TypeDeclaration.voidDeclaration(),
+                ),
+              ],
+            ),
+          ],
+          classes: <Class>[dataClass],
+          enums: <Enum>[anEnum],
+        );
+        final sink = StringBuffer();
+        const DartGenerator().generateNativeInterop(
+          const InternalDartOptions(
+            ignoreLints: false,
+            useJni: true,
+            jniErrorClassName: 'FlutterError',
+            dartOut: 'lib/foo.dart',
+          ),
+          root,
+          sink,
+          dartPackageName: DEFAULT_PACKAGE_NAME,
+        );
+        final code = sink.toString();
+        expect(code, contains('final int pigeonVar_res = _jniApi.mode;'));
+        expect(code, contains('_jniApi.mode = mode?.index ?? -1;'));
+        expect(code, contains('return _jniApi.count;'));
+        expect(code, contains('_jniApi.count = count?.index ?? -1;'));
+        expect(code, contains('final JByteArray? pigeonVar_res = _jniApi.data;'));
+        expect(code, contains('_jniApi.data = pigeonVar_args;'));
+      },
+    );
+
+    test(
+      'jni hybrid host and flutter methods avoid parameter name collisions and release JNI temporaries',
+      () {
+        const stringType = TypeDeclaration(baseName: 'String', isNullable: false);
+        final collisionMethods = <Method>[
+          Method(
+            name: 'sendWithArgsName',
+            location: ApiLocation.host,
+            parameters: <Parameter>[
+              Parameter(name: 'args', type: stringType),
+              Parameter(name: 'data', type: dataType()),
+            ],
+            returnType: dataType(isNullable: true),
+          ),
+        ];
+        final flutterCollisionMethods = <Method>[
+          Method(
+            name: 'onWithArgsName',
+            location: ApiLocation.flutter,
+            parameters: <Parameter>[
+              Parameter(name: 'args', type: stringType),
+              Parameter(name: 'data', type: dataType()),
+            ],
+            returnType: dataType(isNullable: true),
+          ),
+        ];
+        final root = Root(
+          apis: <Api>[
+            AstHostApi(name: 'HostApi', methods: collisionMethods),
+            AstFlutterApi(name: 'FlutterApi', methods: flutterCollisionMethods),
+          ],
+          classes: <Class>[dataClass],
+          enums: <Enum>[anEnum],
+        );
+        final sink = StringBuffer();
+        const DartGenerator().generateNativeInterop(
+          const InternalDartOptions(
+            ignoreLints: false,
+            useJni: true,
+            jniErrorClassName: 'FlutterError',
+            dartOut: 'lib/foo.dart',
+          ),
+          root,
+          sink,
+          dartPackageName: DEFAULT_PACKAGE_NAME,
+        );
+        final code = sink.toString();
+        // Verify `pigeonVar_args` is encoded before allocating `pigeonVar_arg_args`,
+        // and that `args` does not collide with `pigeonVar_args`.
+        final int encodeIndex = code.indexOf(
+          'final JByteArray pigeonVar_args = _PigeonJniBuffers.encode(<Object?>[data]);',
+        );
+        final int allocDirectIndex = code.indexOf(
+          'final JString pigeonVar_arg_args = args.toJString();',
+        );
+        expect(encodeIndex, greaterThanOrEqualTo(0));
+        expect(allocDirectIndex, greaterThan(encodeIndex));
+        expect(code, contains('_jniApi.sendWithArgsName(pigeonVar_arg_args, pigeonVar_args)'));
+        expect(code, contains('pigeonVar_arg_args.release();'));
+
+        // Verify FlutterApi releases direct JNI parameters before decoding the buffer.
+        final int releaseDirectFlutterIndex = code.indexOf(
+          'final String pigeonVar_arg_args = arg_args.toDartString(releaseOriginal: true);',
+        );
+        final int decodeFlutterIndex = code.indexOf(
+          'final List<Object?> pigeonVar_decodedArgs = _PigeonJniBuffers.decode(pigeonVar_args)!',
+        );
+        expect(releaseDirectFlutterIndex, greaterThanOrEqualTo(0));
+        expect(decodeFlutterIndex, greaterThan(releaseDirectFlutterIndex));
+      },
+    );
   });
 
   test(
@@ -2851,18 +3187,43 @@ name: foobar
       );
       expect(code, contains("import 'package:flutter/foundation.dart' show kIsWeb;"));
       expect(code, contains('if (!kIsWeb) {'));
-      expect(code, contains('if (!kIsWeb && api != null) {'));
+      expect(code, isNot(contains('if (!kIsWeb && api != null) {')));
+      expect(code, contains('pigeon_native.pigeon_set_up_Callbacks('));
       expect(
         code,
         contains(
           "import 'package:meta/meta.dart' show immutable, internal, protected, visibleForTesting;",
         ),
       );
+      expect(
+        code,
+        contains("const String defaultInstanceName = '$defaultNativeInteropInstanceName';"),
+      );
       expect(code, contains('@internal\nApiForNativeInterop? pigeon_getInstance_Api({'));
       expect(code, contains('pigeon_native.pigeon_getInstance_Api(channelName: channelName)'));
+      expect(
+        code,
+        contains(
+          'static ApiForNativeInterop? getInstance({String channelName = defaultInstanceName}) =>',
+        ),
+      );
+      expect(
+        code,
+        contains(
+          r"No Api instance with ${messageChannelSuffix.isEmpty ? 'no ' : ''}instance name ",
+        ),
+      );
       expect(code, contains('@internal\nCallbacks pigeon_register_Callbacks('));
+      expect(code, contains('@internal\nvoid pigeon_unregister_Callbacks(\n  Callbacks api, {'));
+      expect(code, contains('@internal\nvoid pigeon_set_up_Callbacks('));
       expect(code, contains('final class CallbacksRegistrar'));
-      expect(code, contains('pigeon_native.pigeon_register_Callbacks(api, name: name)'));
+      expect(code, isNot(contains('const CallbacksRegistrar._();')));
+      expect(code, contains('  Callbacks register(\n    Callbacks api, {'));
+      expect(code, contains('  void unregister(\n    Callbacks api, {'));
+      expect(code, contains('pigeon_native.pigeon_register_Callbacks('));
+      expect(code, contains('pigeon_native.pigeon_unregister_Callbacks('));
+      expect(code, contains('static Callbacks implement(Callbacks api, {'));
+      expect(code, contains('name: name.isEmpty ? defaultInstanceName : name,'));
 
       final nativeInteropSink = StringBuffer();
       generator.generateNativeInterop(
@@ -2873,15 +3234,53 @@ name: foobar
       );
       final nativeInteropCode = nativeInteropSink.toString();
       expect(nativeInteropCode, contains("import './foo.g.dart';"));
-      expect(nativeInteropCode, contains('extension _PigeonInternalDataNativeInterop on Data'));
-      expect(nativeInteropCode, contains('extension _PigeonInternalMyEnumNativeInterop on MyEnum'));
+      expect(nativeInteropCode, isNot(contains('_defaultInstanceName')));
+      expect(nativeInteropCode, contains('void _throwNoInstanceError(String channelName) {'));
+      expect(
+        nativeInteropCode,
+        contains(
+          'ApiForNativeInterop? pigeon_getInstance_Api({\n'
+          '  String channelName = defaultInstanceName,\n'
+          '}) => _ApiForNativeInterop.getInstance(channelName: channelName);',
+        ),
+      );
+      expect(nativeInteropCode, contains('extension PigeonInternalDataNativeInterop on Data'));
+      expect(nativeInteropCode, contains('extension PigeonInternalMyEnumNativeInterop on MyEnum'));
       expect(
         nativeInteropCode,
         contains('class _ApiForNativeInterop implements ApiForNativeInterop'),
       );
+      expect(
+        nativeInteropCode,
+        contains(
+          'static ApiForNativeInterop? getInstance({String channelName = defaultInstanceName}) {',
+        ),
+      );
+      expect(nativeInteropCode, contains('_throwNoInstanceError(channelName);'));
+      expect(
+        nativeInteropCode,
+        contains('return _ApiForNativeInterop._withRegistrar(jniApi: link);'),
+      );
+      expect(
+        nativeInteropCode,
+        contains('return _ApiForNativeInterop._withRegistrar(ffiApi: link);'),
+      );
       expect(nativeInteropCode, contains('final class _CallbacksRegistrar'));
-      expect(nativeInteropCode, contains('_CallbacksRegistrar(this.dartApi);'));
-      expect(nativeInteropCode, contains('final Callbacks dartApi;'));
+      expect(nativeInteropCode, contains('_CallbacksRegistrar(this.pigeonVar_dartApi);'));
+      expect(nativeInteropCode, contains('pigeonVar_registeredHandles'));
+      expect(nativeInteropCode, contains('pigeonVar_setUpInstances'));
+      expect(nativeInteropCode, contains('Callbacks pigeon_register_Callbacks('));
+      expect(nativeInteropCode, contains('void pigeon_unregister_Callbacks('));
+      expect(nativeInteropCode, contains('registrar.registerInstance('));
+      expect(nativeInteropCode, contains('registrar.unregisterInstance('));
+      expect(nativeInteropCode, contains('ffi_bridge.CallbacksRegistrar.registerInstanceWithApi('));
+      expect(
+        nativeInteropCode,
+        contains('ffi_bridge.CallbacksRegistrar.unregisterInstanceWithApi('),
+      );
+      expect(nativeInteropCode, contains('(removedHandle as JObject).release();'));
+      expect(nativeInteropCode, contains('(removedHandle as ObjCObject).ref.release();'));
+      expect(nativeInteropCode, contains('final Callbacks pigeonVar_dartApi;'));
       expect(nativeInteropCode, isNot(contains('if (dartApi != null)')));
 
       // Verify single-platform import isolation in generateNativeInterop.
@@ -2900,6 +3299,9 @@ name: foobar
       final jniOnlyCode = jniOnlySink.toString();
       expect(jniOnlyCode, contains("import 'package:jni/jni.dart';"));
       expect(jniOnlyCode, contains("import './foo.g.jni.dart' as jni_bridge;"));
+      expect(jniOnlyCode, contains('registrar.unregisterInstance('));
+      expect(jniOnlyCode, isNot(contains('unregisterInstanceWithApi(')));
+      expect(jniOnlyCode, isNot(contains('ObjCObject')));
       expect(jniOnlyCode, isNot(contains("import 'dart:ffi';")));
       expect(jniOnlyCode, isNot(contains("import 'package:ffi/ffi.dart';")));
       expect(jniOnlyCode, isNot(contains("import 'package:objective_c/objective_c.dart';")));
@@ -2922,8 +3324,957 @@ name: foobar
       expect(ffiOnlyCode, contains("import 'package:ffi/ffi.dart';"));
       expect(ffiOnlyCode, contains("import 'package:objective_c/objective_c.dart';"));
       expect(ffiOnlyCode, contains("import './foo.g.ffi.dart' as ffi_bridge;"));
+      expect(ffiOnlyCode, contains('ffi_bridge.CallbacksRegistrar.unregisterInstanceWithApi('));
+      expect(ffiOnlyCode, contains('(removedHandle as ObjCObject).ref.release();'));
+      expect(ffiOnlyCode, isNot(contains('registrar.unregisterInstance(')));
       expect(ffiOnlyCode, isNot(contains("import 'package:jni/jni.dart';")));
       expect(ffiOnlyCode, isNot(contains('jni_bridge')));
+    },
+  );
+
+  test('native interop JNI HostApi orders instance registrar methods before API methods', () {
+    final root = Root(
+      apis: <Api>[
+        AstHostApi(
+          name: 'Api',
+          methods: <Method>[
+            Method(
+              name: 'register',
+              location: ApiLocation.host,
+              parameters: <Parameter>[],
+              returnType: const TypeDeclaration(baseName: 'void', isNullable: false),
+            ),
+            Method(
+              name: 'unregister',
+              location: ApiLocation.host,
+              parameters: <Parameter>[],
+              returnType: const TypeDeclaration(baseName: 'void', isNullable: false),
+            ),
+            Method(
+              name: 'getGetInstance',
+              location: ApiLocation.host,
+              parameters: <Parameter>[],
+              returnType: const TypeDeclaration(baseName: 'String', isNullable: false),
+            ),
+          ],
+        ),
+      ],
+      classes: <Class>[],
+      enums: <Enum>[],
+    );
+    const dartOptions = InternalDartOptions(
+      ignoreLints: false,
+      useJni: true,
+      dartOut: 'lib/foo.g.dart',
+    );
+    final mainSink = StringBuffer();
+    const generator = DartGenerator();
+    generator.generate(dartOptions, root, mainSink, dartPackageName: DEFAULT_PACKAGE_NAME);
+    final sink = StringBuffer();
+    generator.generateNativeInterop(dartOptions, root, sink, dartPackageName: DEFAULT_PACKAGE_NAME);
+    final code = sink.toString();
+    // `register` and `unregister` each have two instance overloads declared
+    // before the API methods. With no `getInstance(name)` on the registrar,
+    // JNIgen's getter for `getGetInstance` keeps the plain name.
+    expect(code, contains(r'_jniApi.register$2()'));
+    expect(code, contains(r'_jniApi.unregister$2()'));
+    expect(code, contains('_jniApi.getInstance;'));
+    expect(code, isNot(contains(r'_jniApi.getInstance$1')));
+    expect(code, contains('link = jni_bridge.ApiRegistrar.pigeonResolveInstance('));
+    expect(code, contains('jni_bridge.ApiRegistrar.pigeonEngineKeyOf(link)'));
+  });
+
+  group('native interop engine keys', () {
+    final root = Root(
+      apis: <Api>[
+        AstHostApi(
+          name: 'Api',
+          methods: <Method>[
+            Method(
+              name: 'doSomething',
+              location: ApiLocation.host,
+              parameters: <Parameter>[],
+              returnType: const TypeDeclaration(baseName: 'void', isNullable: false),
+            ),
+          ],
+        ),
+        AstFlutterApi(
+          name: 'Callbacks',
+          methods: <Method>[
+            Method(
+              name: 'onEvent',
+              location: ApiLocation.flutter,
+              parameters: <Parameter>[],
+              returnType: const TypeDeclaration(baseName: 'void', isNullable: false),
+            ),
+          ],
+        ),
+      ],
+      classes: <Class>[],
+      enums: <Enum>[],
+    );
+
+    String generateNativeInterop(InternalDartOptions options, Root root) {
+      final sink = StringBuffer();
+      const DartGenerator().generateNativeInterop(
+        options,
+        root,
+        sink,
+        dartPackageName: DEFAULT_PACKAGE_NAME,
+      );
+      return sink.toString();
+    }
+
+    const jniOptions = InternalDartOptions(
+      ignoreLints: false,
+      useJni: true,
+      jniErrorClassName: 'PigeonError',
+      dartOut: 'lib/foo.g.dart',
+    );
+    const ffiOptions = InternalDartOptions(
+      ignoreLints: false,
+      useFfi: true,
+      ffiErrorClassName: 'PigeonError',
+      dartOut: 'lib/foo.g.dart',
+    );
+
+    test('emits engine affinity state once per file', () {
+      final String code = generateNativeInterop(jniOptions, root);
+      expect(code, contains("import 'dart:ui' show PlatformDispatcher;"));
+      expect('const int _pigeonNoEngineKey = -9223372036854775808;'.allMatches(code), hasLength(1));
+      expect('int? _pigeonEngineAffinity;'.allMatches(code), hasLength(1));
+    });
+
+    test('omits engine affinity state without APIs', () {
+      final String code = generateNativeInterop(
+        jniOptions,
+        Root(
+          apis: <Api>[],
+          classes: <Class>[
+            Class(
+              name: 'Data',
+              fields: <NamedType>[
+                NamedType(
+                  type: const TypeDeclaration(baseName: 'int', isNullable: true),
+                  name: 'value',
+                ),
+              ],
+            ),
+          ],
+          enums: <Enum>[],
+        ),
+      );
+      expect(code, isNot(contains('dart:ui')));
+      expect(code, isNot(contains('_pigeonNoEngineKey')));
+      expect(code, isNot(contains('_pigeonEngineAffinity')));
+    });
+
+    test('JNI HostApi resolves by engine id and records affinity', () {
+      final String code = generateNativeInterop(jniOptions, root);
+      expect(
+        code,
+        contains(
+          'final int? engineId = PlatformDispatcher.instance.engineId;\n'
+          '      final JString jName = channelName.toJString();\n'
+          '      final jni_bridge.ApiRegistrar? link;\n'
+          '      try {\n'
+          '        link = jni_bridge.ApiRegistrar.pigeonResolveInstance(\n'
+          '          engineId ?? _pigeonNoEngineKey,\n'
+          '          _pigeonEngineAffinity ?? _pigeonNoEngineKey,\n'
+          '          jName,\n'
+          '        );\n'
+          '      } finally {\n'
+          '        jName.release();\n'
+          '      }\n'
+          '      if (link == null) {\n'
+          '        _throwNoInstanceError(channelName);\n'
+          '      }\n'
+          '      if (link != null && _pigeonEngineAffinity == null) {\n'
+          '        final int linkEngineKey = jni_bridge.ApiRegistrar.pigeonEngineKeyOf(link);\n'
+          '        if (linkEngineKey != _pigeonNoEngineKey && (engineId == null || linkEngineKey < 0)) {\n'
+          '          _pigeonEngineAffinity = linkEngineKey;\n'
+          '          _pigeonUpdateFlutterApiEngineAffinity();\n'
+          '        }\n'
+          '      }\n',
+        ),
+      );
+      expect(code, isNot(contains('ApiRegistrar().getInstance(')));
+    });
+
+    test('FFI HostApi resolves by engine id and records affinity', () {
+      final String code = generateNativeInterop(ffiOptions, root);
+      expect(
+        code,
+        contains(
+          'final ffi_bridge.ApiSetup? link = ffi_bridge.ApiSetup.pigeonResolveInstanceWithEngineId(\n'
+          '        engineId ?? _pigeonNoEngineKey,\n'
+          '        affinityKey: _pigeonEngineAffinity ?? _pigeonNoEngineKey,\n'
+          '        name: NSString(channelName),\n'
+          '      );\n'
+          '      if (link == null) {\n'
+          '        _throwNoInstanceError(channelName);\n'
+          '      }\n',
+        ),
+      );
+      expect(
+        code,
+        contains(
+          '      if (link != null && _pigeonEngineAffinity == null) {\n'
+          '        final int linkEngineKey = ffi_bridge.ApiSetup.pigeonEngineKeyOf(link);\n'
+          '        if (linkEngineKey != _pigeonNoEngineKey && (engineId == null || linkEngineKey < 0)) {\n'
+          '          _pigeonEngineAffinity = linkEngineKey;\n'
+          '          _pigeonUpdateFlutterApiEngineAffinity();\n'
+          '        }\n'
+          '      }\n',
+        ),
+      );
+      expect(code, isNot(contains('getInstanceWithName')));
+    });
+
+    test('FlutterApi registration passes engine keys to native', () {
+      final String jniCode = generateNativeInterop(jniOptions, root);
+      expect(
+        jniCode,
+        contains(
+          'final int engineId = PlatformDispatcher.instance.engineId ?? _pigeonNoEngineKey;\n'
+          '    final int affinityKey = _pigeonEngineAffinity ?? _pigeonNoEngineKey;\n',
+        ),
+      );
+      expect(
+        jniCode,
+        contains(
+          'final jni_bridge.CallbacksRegistrar registrar = jni_bridge.CallbacksRegistrar();\n'
+          '      try {\n'
+          '        registrar.registerInstance(impl, engineId, affinityKey, jName);\n'
+          '      } catch (_) {\n'
+          '        impl.release();\n'
+          '        rethrow;\n'
+          '      } finally {\n'
+          '        registrar.release();\n'
+          '        jName.release();\n'
+          '      }\n',
+        ),
+      );
+
+      final String ffiCode = generateNativeInterop(ffiOptions, root);
+      expect(
+        ffiCode,
+        contains(
+          'ffi_bridge.CallbacksRegistrar.registerInstanceWithApi(\n'
+          '        impl,\n'
+          '        engineId: engineId,\n'
+          '        affinityKey: affinityKey,\n'
+          '        name: NSString(name),\n'
+          '      );',
+        ),
+      );
+    });
+
+    test('learning affinity re-sends FlutterApi registrations to native', () {
+      final String jniCode = generateNativeInterop(jniOptions, root);
+      expect(
+        jniCode,
+        contains(
+          'void _pigeonUpdateFlutterApiEngineAffinity() {\n'
+          '  _CallbacksRegistrar.pigeonVar_updateEngineAffinity();\n'
+          '}',
+        ),
+      );
+      expect(jniCode, contains('static void pigeonVar_updateEngineAffinity() {'));
+      expect(
+        jniCode,
+        contains(
+          'registrar.registerInstance(handle as jni_bridge.CallbacksBridge, engineId, affinityKey, jName);',
+        ),
+      );
+
+      final String ffiCode = generateNativeInterop(ffiOptions, root);
+      expect(ffiCode, contains('_pigeonUpdateFlutterApiEngineAffinity();'));
+      expect(
+        ffiCode,
+        contains(
+          'ffi_bridge.CallbacksRegistrar.registerInstanceWithApi(\n'
+          '            handle as ffi_bridge.CallbacksBridge,\n'
+          '            engineId: engineId,\n'
+          '            affinityKey: affinityKey,\n'
+          '            name: NSString(entry.key),\n'
+          '          );',
+        ),
+      );
+    });
+
+    test('omits the FlutterApi affinity update without FlutterApis', () {
+      final String code = generateNativeInterop(
+        jniOptions,
+        Root(
+          apis: root.apis.whereType<AstHostApi>().toList(),
+          classes: root.classes,
+          enums: root.enums,
+        ),
+      );
+      expect(code, contains('_pigeonEngineAffinity = linkEngineKey;'));
+      expect(code, isNot(contains('_pigeonUpdateFlutterApiEngineAffinity')));
+    });
+
+    test('omits FlutterApi affinity state without HostApis', () {
+      for (final options in <InternalDartOptions>[jniOptions, ffiOptions]) {
+        final String code = generateNativeInterop(
+          options,
+          Root(
+            apis: root.apis.whereType<AstFlutterApi>().toList(),
+            classes: root.classes,
+            enums: root.enums,
+          ),
+        );
+        expect(code, contains('const int _pigeonNoEngineKey'));
+        expect(code, contains('const int affinityKey = _pigeonNoEngineKey;'));
+        expect(code, isNot(contains('_pigeonEngineAffinity')));
+        expect(code, isNot(contains('pigeonVar_updateEngineAffinity')));
+      }
+    });
+
+    test('FlutterApi re-registration keeps the setUp instance tracked', () {
+      for (final options in <InternalDartOptions>[jniOptions, ffiOptions]) {
+        final String code = generateNativeInterop(options, root);
+        final int removeHandleStart = code.indexOf('static void pigeonVar_removeHandle(');
+        final int registerStart = code.indexOf(
+          'Callbacks pigeonVar_register({String name = defaultInstanceName}) {',
+        );
+        expect(removeHandleStart, isNonNegative);
+        expect(registerStart, greaterThan(removeHandleStart));
+
+        // Dedup in register only removes the native handle, so that
+        // setUp(a) -> Registrar.register(a) -> setUp(null) still unregisters a.
+        final String removeHandle = code.substring(removeHandleStart, registerStart);
+        expect(removeHandle, isNot(contains('setUpInstances')));
+        final String register = code.substring(registerStart);
+        expect(
+          register,
+          startsWith(
+            'Callbacks pigeonVar_register({String name = defaultInstanceName}) {\n'
+            '    pigeonVar_removeHandle(pigeonVar_dartApi, name: name);\n',
+          ),
+        );
+
+        // The public unregister path still clears the setUp slot.
+        expect(
+          code,
+          contains(
+            'static void pigeonVar_unregister(Callbacks api, {String name = defaultInstanceName}) {\n'
+            '    if (identical(pigeonVar_setUpInstances[name], api)) {\n'
+            '      pigeonVar_setUpInstances.remove(name);\n'
+            '    }\n'
+            '    pigeonVar_removeHandle(api, name: name);\n'
+            '  }',
+          ),
+        );
+      }
+    });
+  });
+
+  test('native interop JNI FlutterApi registrar methods are not renamed by API methods', () {
+    final root = Root(
+      apis: <Api>[
+        AstFlutterApi(
+          name: 'Callbacks',
+          methods: <Method>[
+            Method(
+              name: 'register',
+              location: ApiLocation.flutter,
+              parameters: <Parameter>[],
+              returnType: const TypeDeclaration(baseName: 'void', isNullable: false),
+            ),
+          ],
+        ),
+      ],
+      classes: <Class>[],
+      enums: <Enum>[],
+    );
+    final sink = StringBuffer();
+    const DartGenerator().generateNativeInterop(
+      const InternalDartOptions(ignoreLints: false, useJni: true, dartOut: 'lib/foo.g.dart'),
+      root,
+      sink,
+      dartPackageName: DEFAULT_PACKAGE_NAME,
+    );
+    final code = sink.toString();
+    // The registrar is a separate Kotlin class from the bridge interface, so
+    // an API method named `register` does not rename its methods.
+    expect(code, contains('registrar.registerInstance(impl, engineId, affinityKey'));
+    expect(code, contains('registrar.unregisterInstance('));
+  });
+
+  test('native interop JNI FlutterApi prefixes internal registrar members to avoid collisions', () {
+    final root = Root(
+      apis: <Api>[
+        AstFlutterApi(
+          name: 'Callbacks',
+          methods: <Method>[
+            Method(
+              name: 'register',
+              location: ApiLocation.flutter,
+              parameters: <Parameter>[],
+              returnType: const TypeDeclaration(baseName: 'void', isNullable: false),
+            ),
+            Method(
+              name: 'unregister',
+              location: ApiLocation.flutter,
+              parameters: <Parameter>[],
+              returnType: const TypeDeclaration(baseName: 'void', isNullable: false),
+            ),
+            Method(
+              name: 'dartApi',
+              location: ApiLocation.flutter,
+              parameters: <Parameter>[],
+              returnType: const TypeDeclaration(baseName: 'void', isNullable: false),
+            ),
+          ],
+        ),
+      ],
+      classes: <Class>[],
+      enums: <Enum>[],
+    );
+    const dartOptions = InternalDartOptions(
+      ignoreLints: false,
+      useJni: true,
+      dartOut: 'lib/foo.g.dart',
+    );
+    final mainSink = StringBuffer();
+    const generator = DartGenerator();
+    generator.generate(dartOptions, root, mainSink, dartPackageName: DEFAULT_PACKAGE_NAME);
+    final sink = StringBuffer();
+    generator.generateNativeInterop(dartOptions, root, sink, dartPackageName: DEFAULT_PACKAGE_NAME);
+    final code = sink.toString();
+    expect(code, contains('Callbacks pigeonVar_register('));
+    expect(code, contains('static void pigeonVar_unregister('));
+    expect(code, contains('static void pigeonVar_setUp('));
+    expect(code, contains('@override\n  void register()'));
+    expect(code, contains('@override\n  void unregister()'));
+    expect(code, contains('@override\n  void dartApi()'));
+  });
+
+  test('generates HostApi Stream<T> methods with parameters and router helpers', () {
+    final root = Root(
+      apis: <Api>[
+        AstHostApi(
+          name: 'SensorApi',
+          dartHostTestHandler: 'TestSensorApi',
+          methods: <Method>[
+            Method(
+              name: 'calibrate',
+              location: ApiLocation.host,
+              parameters: <Parameter>[],
+              returnType: const TypeDeclaration.voidDeclaration(),
+            ),
+            Method(
+              name: 'readings',
+              location: ApiLocation.host,
+              isStream: true,
+              parameters: <Parameter>[
+                Parameter(
+                  name: 'intervalMs',
+                  type: const TypeDeclaration(baseName: 'int', isNullable: false),
+                  isNamed: true,
+                  isPositional: false,
+                  isOptional: true,
+                  isRequired: false,
+                  defaultValue: '16',
+                ),
+              ],
+              returnType: const TypeDeclaration(
+                baseName: 'List',
+                isNullable: false,
+                typeArguments: <TypeDeclaration>[
+                  TypeDeclaration(baseName: 'double', isNullable: false),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ],
+      classes: <Class>[],
+      enums: <Enum>[],
+    );
+    final sink = StringBuffer();
+    const generator = DartGenerator();
+    generator.generate(
+      const InternalDartOptions(ignoreLints: false, dartOut: 'lib/sensor.g.dart'),
+      root,
+      sink,
+      dartPackageName: DEFAULT_PACKAGE_NAME,
+    );
+    final code = sink.toString();
+    expect(code, contains('Stream<List<double>> readings({int intervalMs = 16}) {'));
+    expect(code, contains('return _pigeonChannelStream<List<double>>('));
+    expect(code, contains('arguments: <Object?>[intervalMs],'));
+    expect(
+      code,
+      contains(
+        'decodeEvent: (Object? pigeonVar_event) => (pigeonVar_event! as List<Object?>).cast<double>(),',
+      ),
+    );
+    expect(code, contains('class _PigeonChannelStreamRouter {'));
+    expect(code, contains('binaryMessenger: controlChannel.binaryMessenger,'));
+    expect(code, isNot(contains('ServicesBinding.instance.defaultBinaryMessenger')));
+    expect(code, contains('static const int _dataFrameKind = 0;'));
+    expect(code, contains('static const int _errorFrameKind = 1;'));
+    expect(code, contains('static const int _doneFrameKind = 2;'));
+    expect(code, contains('Object? _extractReplyValueOrThrow('));
+
+    final testSink = StringBuffer();
+    generator.generateTest(
+      const InternalDartOptions(
+        ignoreLints: false,
+        dartOut: 'lib/sensor.g.dart',
+        testOut: 'test/sensor_test.g.dart',
+      ),
+      root,
+      testSink,
+      dartPackageName: DEFAULT_PACKAGE_NAME,
+      dartOutputPackageName: DEFAULT_PACKAGE_NAME,
+    );
+    final testCode = testSink.toString();
+    expect(testCode, contains('void calibrate();'));
+    expect(testCode, isNot(contains('readings')));
+  });
+
+  test('omits stream router helpers when HostApi has no Stream<T> methods', () {
+    final root = Root(
+      apis: <Api>[
+        AstHostApi(
+          name: 'PlainApi',
+          methods: <Method>[
+            Method(
+              name: 'ping',
+              location: ApiLocation.host,
+              parameters: <Parameter>[],
+              returnType: const TypeDeclaration.voidDeclaration(),
+            ),
+          ],
+        ),
+      ],
+      classes: <Class>[],
+      enums: <Enum>[],
+    );
+    final sink = StringBuffer();
+    const DartGenerator().generate(
+      const InternalDartOptions(ignoreLints: false, dartOut: 'lib/plain.g.dart'),
+      root,
+      sink,
+      dartPackageName: DEFAULT_PACKAGE_NAME,
+    );
+    final code = sink.toString();
+    expect(code, isNot(contains('_PigeonChannelStreamRouter')));
+    expect(code, isNot(contains('_pigeonChannelStream')));
+  });
+
+  test('omits _testBinaryMessengerBinding for stream-only dartHostTestHandler', () {
+    final root = Root(
+      apis: <Api>[
+        AstHostApi(
+          name: 'StreamOnlyApi',
+          dartHostTestHandler: 'TestStreamOnlyApi',
+          methods: <Method>[
+            Method(
+              name: 'ticks',
+              location: ApiLocation.host,
+              isStream: true,
+              parameters: <Parameter>[],
+              returnType: const TypeDeclaration(baseName: 'int', isNullable: false),
+            ),
+          ],
+        ),
+      ],
+      classes: <Class>[],
+      enums: <Enum>[],
+    );
+    final testSink = StringBuffer();
+    const DartGenerator().generateTest(
+      const InternalDartOptions(
+        ignoreLints: false,
+        dartOut: 'lib/stream_only.g.dart',
+        testOut: 'test/stream_only_test.g.dart',
+      ),
+      root,
+      testSink,
+      dartPackageName: DEFAULT_PACKAGE_NAME,
+      dartOutputPackageName: DEFAULT_PACKAGE_NAME,
+    );
+    final testCode = testSink.toString();
+    expect(testCode, contains('abstract class TestStreamOnlyApi {'));
+    expect(testCode, isNot(contains('_testBinaryMessengerBinding')));
+  });
+
+  test('generates multiple @HostApi classes with colliding Stream method names', () {
+    final root = Root(
+      apis: <Api>[
+        AstHostApi(
+          name: 'FirstStreamApi',
+          methods: <Method>[
+            Method(
+              name: 'watch',
+              location: ApiLocation.host,
+              isStream: true,
+              parameters: <Parameter>[],
+              returnType: const TypeDeclaration(baseName: 'int', isNullable: false),
+            ),
+          ],
+        ),
+        AstHostApi(
+          name: 'SecondStreamApi',
+          methods: <Method>[
+            Method(
+              name: 'watch',
+              location: ApiLocation.host,
+              isStream: true,
+              parameters: <Parameter>[],
+              returnType: const TypeDeclaration(baseName: 'String', isNullable: false),
+            ),
+          ],
+        ),
+      ],
+      classes: <Class>[],
+      enums: <Enum>[],
+    );
+    final sink = StringBuffer();
+    const DartGenerator().generate(
+      const InternalDartOptions(ignoreLints: false, dartOut: 'lib/multi_streams.g.dart'),
+      root,
+      sink,
+      dartPackageName: DEFAULT_PACKAGE_NAME,
+    );
+    final code = sink.toString();
+    expect(code, contains('class FirstStreamApi {'));
+    expect(code, contains('class SecondStreamApi {'));
+    expect(code, contains('dev.flutter.pigeon.$DEFAULT_PACKAGE_NAME.FirstStreamApi.watch'));
+    expect(code, contains('dev.flutter.pigeon.$DEFAULT_PACKAGE_NAME.SecondStreamApi.watch'));
+    expect('class _PigeonChannelStreamRouter'.allMatches(code).length, 1);
+  });
+
+  test('generates native interop HostApi Stream<T> bindings with platform isolation', () {
+    final root = Root(
+      apis: <Api>[
+        AstHostApi(
+          name: 'StreamApi',
+          methods: <Method>[
+            Method(
+              name: 'numbers',
+              location: ApiLocation.host,
+              parameters: <Parameter>[
+                Parameter(
+                  name: 'count',
+                  type: const TypeDeclaration(baseName: 'int', isNullable: false),
+                ),
+              ],
+              returnType: const TypeDeclaration(baseName: 'int', isNullable: false),
+              isStream: true,
+            ),
+            Method(
+              name: 'getEvents',
+              location: ApiLocation.host,
+              parameters: <Parameter>[],
+              returnType: const TypeDeclaration(baseName: 'int', isNullable: false),
+              isStream: true,
+            ),
+          ],
+        ),
+      ],
+      classes: <Class>[],
+      enums: <Enum>[],
+    );
+
+    final mainSink = StringBuffer();
+    const DartGenerator().generate(
+      const InternalDartOptions(
+        ignoreLints: false,
+        dartOut: 'lib/streams.g.dart',
+        useJni: true,
+        useFfi: true,
+        ffiErrorClassName: 'PigeonError',
+        jniErrorClassName: 'FlutterError',
+        fileSpecificClassNameComponent: 'Streams',
+        jniFileSpecificClassNameComponent: 'JniStreams',
+      ),
+      root,
+      mainSink,
+      dartPackageName: DEFAULT_PACKAGE_NAME,
+    );
+    final mainCode = mainSink.toString();
+    expect(mainCode, contains('Stream<int> numbers(int count);'));
+    expect(mainCode, contains('return _nativeInteropApi.numbers(count);'));
+
+    final jniOnlySink = StringBuffer();
+    const DartGenerator().generateNativeInterop(
+      const InternalDartOptions(
+        ignoreLints: false,
+        dartOut: 'lib/streams.g.dart',
+        useJni: true,
+        jniErrorClassName: 'FlutterError',
+        fileSpecificClassNameComponent: 'Streams',
+        jniFileSpecificClassNameComponent: 'JniStreams',
+      ),
+      root,
+      jniOnlySink,
+      dartPackageName: DEFAULT_PACKAGE_NAME,
+    );
+    final jniOnlyCode = jniOnlySink.toString();
+    expect(
+      jniOnlyCode,
+      contains('_pigeonJniStream<int, jni_bridge.JniStreamsPigeonIntStreamCallback, int>('),
+    );
+    expect(jniOnlyCode, contains('JniStreamsPigeonIntStreamCallback'));
+    expect(jniOnlyCode, isNot(contains('JniStreamsPigeonStreamCallback')));
+    expect(jniOnlyCode, contains('JniStreamsPigeonStreamCancelHandle'));
+    expect(jniOnlyCode, contains('_jniApi.getEvents(pigeonVar_callback)'));
+    expect(jniOnlyCode, isNot(contains('_jniApi.events')));
+    expect(jniOnlyCode, isNot(contains('_pigeonFfiStream')));
+
+    final ffiOnlySink = StringBuffer();
+    const DartGenerator().generateNativeInterop(
+      const InternalDartOptions(
+        ignoreLints: false,
+        dartOut: 'lib/streams.g.dart',
+        useFfi: true,
+        ffiErrorClassName: 'PigeonError',
+        fileSpecificClassNameComponent: 'Streams',
+      ),
+      root,
+      ffiOnlySink,
+      dartPackageName: DEFAULT_PACKAGE_NAME,
+    );
+    final ffiOnlyCode = ffiOnlySink.toString();
+    expect(ffiOnlyCode, contains('if (_ffiApi != null) {'));
+    expect(ffiOnlyCode, isNot(contains('} else if (_ffiApi != null) {')));
+    expect(ffiOnlyCode, contains('_pigeonFfiStream<int, Void Function(Int64), int>('));
+    expect(ffiOnlyCode, contains('ObjCBlock_ffiVoid_Int64.listener'));
+    expect(ffiOnlyCode, contains('StreamsPigeonStreamCancelHandle'));
+    expect(ffiOnlyCode, contains('pigeonVar_onData'));
+    expect(ffiOnlyCode, contains('pigeonVar_onError'));
+    expect(ffiOnlyCode, contains('pigeonVar_onDone'));
+    expect(ffiOnlyCode, isNot(contains('_pigeonJniStream')));
+  });
+
+  test('generates native interop HostApi Stream<T> bindings for all direct payload kinds', () {
+    final root = Root(
+      apis: <Api>[
+        AstHostApi(
+          name: 'DirectStreamApi',
+          methods: <Method>[
+            Method(
+              name: 'doubles',
+              location: ApiLocation.host,
+              parameters: <Parameter>[],
+              returnType: const TypeDeclaration(baseName: 'double', isNullable: false),
+              isStream: true,
+            ),
+            Method(
+              name: 'bools',
+              location: ApiLocation.host,
+              parameters: <Parameter>[],
+              returnType: const TypeDeclaration(baseName: 'bool', isNullable: false),
+              isStream: true,
+            ),
+            Method(
+              name: 'nullableStrings',
+              location: ApiLocation.host,
+              parameters: <Parameter>[],
+              returnType: const TypeDeclaration(baseName: 'String', isNullable: true),
+              isStream: true,
+            ),
+            Method(
+              name: 'bytes',
+              location: ApiLocation.host,
+              parameters: <Parameter>[],
+              returnType: const TypeDeclaration(baseName: 'Uint8List', isNullable: false),
+              isStream: true,
+            ),
+            Method(
+              name: 'nullableBytes',
+              location: ApiLocation.host,
+              parameters: <Parameter>[],
+              returnType: const TypeDeclaration(baseName: 'Uint8List', isNullable: true),
+              isStream: true,
+            ),
+          ],
+        ),
+      ],
+      classes: <Class>[],
+      enums: <Enum>[],
+    );
+
+    final sink = StringBuffer();
+    const DartGenerator().generateNativeInterop(
+      const InternalDartOptions(
+        ignoreLints: false,
+        dartOut: 'lib/direct_streams.g.dart',
+        useJni: true,
+        useFfi: true,
+        ffiErrorClassName: 'PigeonError',
+        jniErrorClassName: 'FlutterError',
+        fileSpecificClassNameComponent: 'DirectStreams',
+        jniFileSpecificClassNameComponent: 'DirectStreams',
+      ),
+      root,
+      sink,
+      dartPackageName: DEFAULT_PACKAGE_NAME,
+    );
+    final code = sink.toString();
+
+    expect(
+      code,
+      contains(
+        '_pigeonJniStream<double, jni_bridge.DirectStreamsPigeonDoubleStreamCallback, double>(',
+      ),
+    );
+    expect(
+      code,
+      contains('_pigeonJniStream<bool, jni_bridge.DirectStreamsPigeonBoolStreamCallback, bool>('),
+    );
+    expect(
+      code,
+      contains(
+        '_pigeonJniStream<String?, jni_bridge.DirectStreamsPigeonStringStreamCallback, JString?>(',
+      ),
+    );
+    expect(
+      code,
+      contains('decodeEvent: (JString? value) => value?.toDartString(releaseOriginal: true),'),
+    );
+    expect(
+      code,
+      contains(
+        '_pigeonJniStream<Uint8List, jni_bridge.DirectStreamsPigeonBytesStreamCallback, JByteArray?>(',
+      ),
+    );
+    expect(
+      code,
+      contains('decodeEvent: (JByteArray? value) => _jByteArrayToDart(value, release: true)!,'),
+    );
+    expect(
+      code,
+      contains(
+        '_pigeonJniStream<Uint8List?, jni_bridge.DirectStreamsPigeonBytesStreamCallback, JByteArray?>(',
+      ),
+    );
+    expect(
+      code,
+      contains('decodeEvent: (JByteArray? value) => _jByteArrayToDart(value, release: true),'),
+    );
+    expect(code, contains('releaseDropped: (JString? value) => value?.release(),'));
+    expect(code, contains('releaseDropped: (JByteArray? value) => value?.release(),'));
+
+    expect(code, contains('_pigeonFfiStream<double, Void Function(Double), double>('));
+    expect(code, contains('ObjCBlock_ffiVoid_ffiDouble.listener'));
+    expect(code, contains('_pigeonFfiStream<bool, Void Function(Bool), bool>('));
+    expect(code, contains('ObjCBlock_ffiVoid_bool.listener'));
+    expect(code, contains('_pigeonFfiStream<String?, Void Function(NSString?), NSString?>('));
+    expect(code, contains('ObjCBlock_ffiVoid_NSString.listener'));
+    expect(code, contains('decodeEvent: (NSString? value) => value?.toDartString(),'));
+    expect(code, contains('_pigeonFfiStream<Uint8List, Void Function(NSData?), NSData?>('));
+    expect(code, contains('ObjCBlock_ffiVoid_NSData.listener'));
+    expect(
+      code,
+      contains('decodeEvent: (NSData? value) => _PigeonFfiBuffers.toUint8List(value)!,'),
+    );
+    expect(code, contains('_pigeonFfiStream<Uint8List?, Void Function(NSData?), NSData?>('));
+    expect(code, contains('decodeEvent: (NSData? value) => _PigeonFfiBuffers.toUint8List(value),'));
+  });
+
+  test(
+    'generates native interop HostApi Stream<T> with encoded and enum parameters in hybrid and objects modes',
+    () {
+      final modeEnum = Enum(
+        name: 'StreamMode',
+        members: <EnumMember>[
+          EnumMember(name: 'fast'),
+          EnumMember(name: 'slow'),
+        ],
+      );
+      final filterClass = Class(
+        name: 'StreamFilter',
+        fields: <NamedType>[
+          NamedType(
+            name: 'tag',
+            type: const TypeDeclaration(baseName: 'String', isNullable: false),
+          ),
+        ],
+      );
+      final modeType = TypeDeclaration(
+        baseName: 'StreamMode',
+        isNullable: false,
+        associatedEnum: modeEnum,
+      );
+      final filterType = TypeDeclaration(
+        baseName: 'StreamFilter',
+        isNullable: false,
+        associatedClass: filterClass,
+      );
+      final root = Root(
+        apis: <Api>[
+          AstHostApi(
+            name: 'FilteredStreamApi',
+            methods: <Method>[
+              Method(
+                name: 'watch',
+                location: ApiLocation.host,
+                parameters: <Parameter>[
+                  Parameter(name: 'mode', type: modeType),
+                  Parameter(name: 'filter', type: filterType),
+                ],
+                returnType: filterType,
+                isStream: true,
+              ),
+            ],
+          ),
+        ],
+        classes: <Class>[filterClass],
+        enums: <Enum>[modeEnum],
+      );
+
+      final hybridSink = StringBuffer();
+      const DartGenerator().generateNativeInterop(
+        const InternalDartOptions(
+          ignoreLints: false,
+          dartOut: 'lib/filtered.g.dart',
+          useJni: true,
+          useFfi: true,
+          ffiErrorClassName: 'PigeonError',
+          jniErrorClassName: 'FlutterError',
+          fileSpecificClassNameComponent: 'Filtered',
+          jniFileSpecificClassNameComponent: 'Filtered',
+        ),
+        root,
+        hybridSink,
+        dartPackageName: DEFAULT_PACKAGE_NAME,
+      );
+      final hybridCode = hybridSink.toString();
+      expect(hybridCode, contains('_PigeonJniBuffers.encode(<Object?>[filter])'));
+      expect(hybridCode, contains('_PigeonFfiBuffers.encode(<Object?>[filter])'));
+      expect(hybridCode, contains('mode.index'));
+
+      final objectsSink = StringBuffer();
+      const DartGenerator().generateNativeInterop(
+        const InternalDartOptions(
+          ignoreLints: false,
+          dartOut: 'lib/filtered.g.dart',
+          useJni: true,
+          useFfi: true,
+          nativeInteropTransport: NativeInteropTransport.objects,
+          ffiErrorClassName: 'PigeonError',
+          jniErrorClassName: 'FlutterError',
+          fileSpecificClassNameComponent: 'Filtered',
+          jniFileSpecificClassNameComponent: 'Filtered',
+        ),
+        root,
+        objectsSink,
+        dartPackageName: DEFAULT_PACKAGE_NAME,
+      );
+      final objectsCode = objectsSink.toString();
+      expect(objectsCode, contains('class _PigeonJniBuffers'));
+      expect(objectsCode, contains('class _PigeonFfiBuffers'));
+      expect(objectsCode, contains('ffi_bridge.StreamMode.values[mode.index]'));
+      expect(objectsCode, contains('filter.toFfi()'));
+      expect(objectsCode, contains('filter.toJni()'));
     },
   );
 }

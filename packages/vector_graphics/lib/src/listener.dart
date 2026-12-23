@@ -325,9 +325,13 @@ class FlutterVectorGraphicsListener extends VectorGraphicsCodecListener {
     if (paintId != null) {
       paint = _paints[paintId];
     }
+    // Paints are shared between draws, so a pattern's shader is only set for
+    // this draw and the paint's own shader is restored after it.
+    Shader? paintShader;
     if (patternId != null) {
       if (paintId != null) {
-        paint!.shader = _patterns[patternId]!.shader;
+        paintShader = paint!.shader;
+        paint.shader = _patterns[patternId]!.shader;
       } else {
         final newPaint = Paint();
         newPaint.shader = _patterns[patternId]!.shader;
@@ -338,6 +342,9 @@ class FlutterVectorGraphicsListener extends VectorGraphicsCodecListener {
       _patterns[_currentPattern!._patternId]!.canvas!.drawPath(path, paint ?? _emptyPaint);
     } else {
       _canvas.drawPath(path, paint ?? _emptyPaint);
+    }
+    if (patternId != null && paintId != null) {
+      paint!.shader = paintShader;
     }
   }
 
@@ -391,6 +398,16 @@ class FlutterVectorGraphicsListener extends VectorGraphicsCodecListener {
       }
     }
     _paints.add(paint);
+  }
+
+  /// Sets an image blur filter on the paint with [paintId].
+  @override
+  void onPaintBlur(int paintId, double sigmaX, double sigmaY) {
+    final clampedX = sigmaX > 0.0 ? sigmaX : 0.0;
+    final clampedY = sigmaY > 0.0 ? sigmaY : 0.0;
+    if (clampedX > 0.0 || clampedY > 0.0) {
+      _paints[paintId].imageFilter = ImageFilter.blur(sigmaX: clampedX, sigmaY: clampedY);
+    }
   }
 
   @override
@@ -599,10 +616,12 @@ class FlutterVectorGraphicsListener extends VectorGraphicsCodecListener {
       decorations.add(TextDecoration.lineThrough);
     }
 
+    final List<String> fontFamilies = parseFontFamilies(fontFamily);
     _textConfig.add(
       _TextConfig(
         text,
-        fontFamily,
+        fontFamilies.firstOrNull,
+        fontFamilies.length > 1 ? fontFamilies.sublist(1) : null,
         xAnchorMultiplier,
         FontWeight.values[fontWeight],
         fontSize,
@@ -685,7 +704,10 @@ class FlutterVectorGraphicsListener extends VectorGraphicsCodecListener {
     }
     Paragraph buildParagraph(int paintId) {
       final Paint paint = _paints[paintId];
+      // As in onDrawPath, the pattern's shader is only set for this text.
+      Shader? paintShader;
       if (patternId != null) {
+        paintShader = paint.shader;
         paint.shader = _patterns[patternId]!.shader;
       }
       final builder = ParagraphBuilder(
@@ -701,12 +723,16 @@ class FlutterVectorGraphicsListener extends VectorGraphicsCodecListener {
           fontWeight: textConfig.fontWeight,
           fontSize: textConfig.fontSize,
           fontFamily: textConfig.fontFamily,
+          fontFamilyFallback: textConfig.fontFamilyFallback,
           decoration: textConfig.decoration,
           decorationStyle: textConfig.decorationStyle,
           decorationColor: textConfig.decorationColor,
         ),
       );
       builder.addText(textConfig.text);
+      if (patternId != null) {
+        paint.shader = paintShader;
+      }
       final Paragraph paragraph = builder.build();
       paragraph.layout(const ParagraphConstraints(width: double.infinity));
       return paragraph;
@@ -862,10 +888,38 @@ class _TextPosition {
   final Float64List? transform;
 }
 
+/// Splits an SVG `font-family` value into its family names, in order of
+/// preference, with surrounding quotes and whitespace removed.
+///
+/// Flutter takes the first name as the family and the rest as fallbacks.
+///
+/// This is not a full CSS parser. Rare cases like commas inside quotes or
+/// escaped characters are not handled.
+@visibleForTesting
+List<String> parseFontFamilies(String? fontFamily) {
+  if (fontFamily == null) {
+    return const <String>[];
+  }
+  final families = <String>[];
+  for (final String part in fontFamily.split(',')) {
+    String family = part.trim();
+    if (family.length >= 2 &&
+        (family.startsWith('"') || family.startsWith("'")) &&
+        family.endsWith(family[0])) {
+      family = family.substring(1, family.length - 1).trim();
+    }
+    if (family.isNotEmpty) {
+      families.add(family);
+    }
+  }
+  return families;
+}
+
 class _TextConfig {
   const _TextConfig(
     this.text,
     this.fontFamily,
+    this.fontFamilyFallback,
     this.xAnchorMultiplier,
     this.fontWeight,
     this.fontSize,
@@ -876,6 +930,7 @@ class _TextConfig {
 
   final String text;
   final String? fontFamily;
+  final List<String>? fontFamilyFallback;
   final double fontSize;
   final double xAnchorMultiplier;
   final FontWeight fontWeight;
