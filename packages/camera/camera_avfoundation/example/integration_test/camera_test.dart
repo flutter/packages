@@ -269,7 +269,8 @@ void main() {
       return;
     }
     for (final cameraDescription in cameras) {
-      for (final ImageFileFormat fileFormat in ImageFileFormat.values) {
+      const fileFormats = <ImageFileFormat>[ImageFileFormat.jpeg, ImageFileFormat.heif];
+      for (final fileFormat in fileFormats) {
         final controller = CameraController(cameraDescription, ResolutionPreset.low);
         await controller.initialize();
         await controller.setImageFileFormat(fileFormat);
@@ -278,6 +279,9 @@ void main() {
         final String expectedExtension = switch (fileFormat) {
           ImageFileFormat.jpeg => 'jpg',
           ImageFileFormat.heif => 'heif',
+          // Fallback for when ImageFileFormat becomes an extensible class.
+          // ignore: unreachable_switch_case
+          _ => throw UnsupportedError('Unsupported image file format: $fileFormat'),
         };
         expect(file.path.endsWith(expectedExtension), true);
       }
