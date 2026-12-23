@@ -116,7 +116,7 @@ base class ImagePickerMacOS extends CameraDelegatingImagePickerPlatform {
   Future<List<XFile>> pickMedia({required MediaPickerOptions options}) async {
     const typeGroup = XTypeGroup(
       label: 'images and videos',
-      extensions: <String>['public.image', 'public.movie'],
+      uniformTypeIdentifiers: <String>['public.image', 'public.movie'],
     );
 
     List<XFile> files;

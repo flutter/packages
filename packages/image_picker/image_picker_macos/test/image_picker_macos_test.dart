@@ -107,7 +107,7 @@ void main() {
 
       await plugin.pickMedia(options: const MediaPickerOptions(allowMultiple: true));
 
-      expect(acceptedTypeGroups?.single.extensions, <String>['public.image', 'public.movie']);
+      expect(acceptedTypeGroups?.single.uniformTypeIdentifiers, <String>['public.image', 'public.movie']);
     });
 
     test('multiple media handles an empty path response gracefully', () async {

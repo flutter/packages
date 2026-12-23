@@ -94,7 +94,7 @@ class _MyHomePageState extends State<MyHomePage> {
           files = <XFile>[if (file != null) file];
         }
         if (files.isNotEmpty && context.mounted) {
-          _showPickedSnackBar(context, files);
+          await _showPickedSnackBar(context, files);
           // Just play the first file, to keep the example simple.
           await _playVideo(files.first);
         }
@@ -117,7 +117,7 @@ class _MyHomePageState extends State<MyHomePage> {
                     options: MultiImagePickerOptions(imageOptions: imageOptions),
                   );
             if (pickedFileList.isNotEmpty && context.mounted) {
-              _showPickedSnackBar(context, pickedFileList);
+              await _showPickedSnackBar(context, pickedFileList);
             }
             setState(() {
               _mediaFileList = pickedFileList;
@@ -169,7 +169,7 @@ class _MyHomePageState extends State<MyHomePage> {
               ),
             );
             if (pickedFile != null && context.mounted) {
-              _showPickedSnackBar(context, <XFile>[pickedFile]);
+              await _showPickedSnackBar(context, <XFile>[pickedFile]);
             }
             setState(() => _setImageFileListFromFile(pickedFile));
           } catch (e) {
@@ -485,13 +485,13 @@ class _MyHomePageState extends State<MyHomePage> {
     );
   }
 
-  void _showPickedSnackBar(BuildContext context, List<XFile> files) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Picked: ${files.map((XFile it) => it.name).join(',')}'),
-        duration: const Duration(seconds: 2),
-      ),
-    );
+  Future<void> _showPickedSnackBar(BuildContext context, List<XFile> files) async {
+    final List<String> names = await files.map((XFile it) async => await it.name() ?? it.uri).wait;
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Picked: ${names.join(',')}'), duration: const Duration(seconds: 2)),
+      );
+    }
   }
 }
 
