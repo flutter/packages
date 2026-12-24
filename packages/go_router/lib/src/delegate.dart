@@ -269,7 +269,8 @@ class GoRouterDelegate extends RouterDelegate<RouteMatchList> with ChangeNotifie
           if (!exit) {
             return SynchronousFuture<void>(null);
           }
-          return _setCurrentConfiguration(configuration);
+          // A pushed route can close while an asynchronous onExit is in progress.
+          return _setCurrentConfiguration(configuration.withoutClosedMatches());
         });
       }
     }
