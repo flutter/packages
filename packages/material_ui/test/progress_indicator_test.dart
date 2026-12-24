@@ -1959,6 +1959,59 @@ void main() {
     );
   });
 
+  testWidgets('Indeterminate CircularProgressIndicator repaints without rebuilding on each tick', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      Theme(
+        data: theme,
+        child: const Center(child: CircularProgressIndicator()),
+      ),
+    );
+    final Finder customPaint = find.descendant(
+      of: find.byType(CircularProgressIndicator),
+      matching: find.byType(CustomPaint),
+    );
+    final CustomPainter? painter = tester.widget<CustomPaint>(customPaint).painter;
+
+    await tester.pump(const Duration(milliseconds: 500));
+
+    // The arc has moved, but with the same painter, so the indicator was
+    // repainted without being rebuilt.
+    expect(tester.widget<CustomPaint>(customPaint).painter, same(painter));
+    expect(
+      find.byType(CircularProgressIndicator),
+      paints..arc(startAngle: 0.43225767465697107, sweepAngle: 4.52182126629162),
+    );
+  });
+
+  testWidgets('Indeterminate CircularProgressIndicator paints the current valueColor', (
+    WidgetTester tester,
+  ) async {
+    const red = Color(0xFFFF0000);
+    const blue = Color(0xFF0000FF);
+    final colorController = AnimationController(vsync: tester);
+    addTearDown(colorController.dispose);
+
+    await tester.pumpWidget(
+      Theme(
+        data: theme,
+        child: Center(
+          child: CircularProgressIndicator(
+            valueColor: ColorTween(begin: red, end: blue).animate(colorController),
+          ),
+        ),
+      ),
+    );
+    expect(find.byType(CircularProgressIndicator), paints..arc(color: red));
+
+    // Changing the color doesn't rebuild the indicator, but its next
+    // animation tick repaints it with the current color.
+    colorController.value = 1.0;
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(find.byType(CircularProgressIndicator), paints..arc(color: blue));
+  });
+
   testWidgets('RefreshProgressIndicator does not crash at zero area', (WidgetTester tester) async {
     await tester.pumpWidget(
       const MaterialApp(
