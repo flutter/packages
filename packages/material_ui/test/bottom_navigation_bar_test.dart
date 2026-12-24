@@ -3127,6 +3127,39 @@ void main() {
 
     expect(tester.getSemantics(find.text('B')), isSemantics(label: 'B\nTab 2 of 2'));
   });
+
+  // Regression test for https://github.com/flutter/flutter/issues/199221.
+  testWidgets('BottomNavigationBar does not rebuild when MediaQuery viewInsets change', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          bottomNavigationBar: BottomNavigationBar(
+            items: const <BottomNavigationBarItem>[
+              BottomNavigationBarItem(icon: Icon(Icons.ac_unit), label: 'AC'),
+              BottomNavigationBarItem(icon: Icon(Icons.access_alarm), label: 'Alarm'),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    var builds = 0;
+    debugOnRebuildDirtyWidget = (Element element, bool builtOnce) {
+      if (element.widget is BottomNavigationBar) {
+        builds++;
+      }
+    };
+    addTearDown(tester.view.resetViewInsets);
+    for (var i = 1; i <= 10; i++) {
+      tester.view.viewInsets = FakeViewPadding(bottom: 30.0 * i);
+      await tester.pump();
+    }
+    debugOnRebuildDirtyWidget = null;
+
+    expect(builds, 0);
+  });
 }
 
 Widget boilerplate({
