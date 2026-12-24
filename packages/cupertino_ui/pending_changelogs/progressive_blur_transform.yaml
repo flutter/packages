@@ -1,3 +1,0 @@
-changelog: |
-  - Keeps the `ProgressiveBlur` gradient aligned when an ancestor moves or scales the widget.
-version: patch

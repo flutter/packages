@@ -350,18 +350,24 @@ class _RenderProgressiveBlur extends RenderProxyBox {
   @override
   bool get alwaysNeedsCompositing => true;
 
+  void _clearLayers() {
+    // An ancestor can retain and rasterize the layer after this render object is gone.
+    (layer as _BlurRegionLayer?)?.updateFilter = null;
+    layer = null;
+    _backdrop.layer = null;
+    _lastRegion = null;
+  }
+
   @override
   void dispose() {
-    _backdrop.layer = null;
+    _clearLayers();
     super.dispose();
   }
 
   @override
   void paint(PaintingContext context, Offset offset) {
     if (child == null) {
-      layer = null;
-      _backdrop.layer = null;
-      _lastRegion = null;
+      _clearLayers();
       return;
     }
     final ContainerLayer regionLayer = layer ??= _BlurRegionLayer(_updateFilter);
@@ -372,6 +378,11 @@ class _RenderProgressiveBlur extends RenderProxyBox {
   }
 
   void _updateFilter() {
+    final BackdropFilterLayer? backdrop = _backdrop.layer;
+    if (!attached || backdrop == null) {
+      return;
+    }
+
     // A Transform with a filter quality renders its child into a texture
     // before transforming it, as when a Cupertino sheet scales the page
     // behind it. The shader samples that texture in the child's coordinates.
@@ -390,7 +401,7 @@ class _RenderProgressiveBlur extends RenderProxyBox {
     _lastRegion = region;
     _configure(_hShader, 0, region);
     _configure(_vShader, 1, region);
-    _backdrop.layer!.filter = ui.ImageFilter.compose(
+    backdrop.filter = ui.ImageFilter.compose(
       outer: ui.ImageFilter.shader(_vShader),
       inner: ui.ImageFilter.shader(_hShader),
     );
@@ -415,7 +426,7 @@ class _RenderProgressiveBlur extends RenderProxyBox {
 class _BlurRegionLayer extends ContainerLayer {
   _BlurRegionLayer(this.updateFilter);
 
-  final VoidCallback updateFilter;
+  VoidCallback? updateFilter;
 
   // An ancestor transform can move the gradient without repainting its child.
   // Check the region before the backdrop is added to this frame's scene.
@@ -424,7 +435,7 @@ class _BlurRegionLayer extends ContainerLayer {
 
   @override
   void addToScene(ui.SceneBuilder builder) {
-    updateFilter();
+    updateFilter?.call();
     super.addToScene(builder);
   }
 }

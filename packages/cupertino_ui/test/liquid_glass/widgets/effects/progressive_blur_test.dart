@@ -8,7 +8,8 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:cupertino_ui/src/liquid_glass/widgets/effects/progressive_blur.dart'
     show ProgressiveBlur, ProgressiveBlurDirection, progressiveBlurUniforms;
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/rendering.dart' show BackdropFilterLayer, RenderRepaintBoundary;
+import 'package:flutter/rendering.dart'
+    show BackdropFilterLayer, LayerHandle, OffsetLayer, RenderRepaintBoundary;
 import 'package:flutter_test/flutter_test.dart';
 
 /// Tests for [ProgressiveBlur].
@@ -208,13 +209,49 @@ void main() {
         }
 
         // Compositing an unchanged region should reuse the filter.
-        await tester.pump();
+        var composited = false;
+        final VoidCallback removeCallback = layer().addCompositionCallback((_) {
+          composited = true;
+        });
+        try {
+          tester.binding.scheduleForcedFrame();
+          await tester.pump();
+        } finally {
+          removeCallback();
+        }
+        expect(composited, isTrue);
         expect(layer().filter, same(previous));
         expect(tester.binding.hasScheduledFrame, isFalse);
       },
       // TODO(pjkammer): Ensure this runs in CI once --enable-impeller is enabled.
       // See https://github.com/flutter/flutter/issues/197718.
       skip: !shaderFilters, // [intended] Needs shader image filters: run with --enable-impeller.
+    );
+
+    testWidgets(
+      'a retained layer can be rasterized after ProgressiveBlur is disposed',
+      (tester) async {
+        const surface = ValueKey<String>('surface');
+        await tester.pumpWidget(
+          const RepaintBoundary(
+            key: surface,
+            child: SizedBox(width: 96, height: 48, child: ProgressiveBlur()),
+          ),
+        );
+        final RenderRepaintBoundary boundary = tester.renderObject(find.byKey(surface));
+        final retained = LayerHandle<OffsetLayer>(boundary.debugLayer! as OffsetLayer);
+        addTearDown(() => retained.layer = null);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+
+        final ui.Image image = retained.layer!.toImageSync(const Rect.fromLTWH(0, 0, 96, 48));
+        addTearDown(image.dispose);
+        expect(image.width, 96);
+        expect(image.height, 48);
+      },
+      // TODO(pjkammer): Ensure this runs in CI once --enable-impeller is enabled.
+      // See https://github.com/flutter/flutter/issues/197718.
+      skip: !shaderFilters, // [intended] Only the shader path uses the blur region layer.
     );
 
     // Regression test for https://github.com/flutter/flutter/issues/197654.
@@ -273,6 +310,8 @@ void main() {
           );
         }
       },
+      // TODO(pjkammer): Ensure this runs in CI once --enable-impeller is enabled.
+      // See https://github.com/flutter/flutter/issues/197718.
       skip: !shaderFilters, // [intended] Only the shader uses the blur region.
     );
 
@@ -310,6 +349,8 @@ void main() {
         await tester.pumpWidget(scene(1, 48));
         await expectLater(find.byKey(surface), matchesReferenceImage(scaled));
       },
+      // TODO(pjkammer): Ensure this runs in CI once --enable-impeller is enabled.
+      // See https://github.com/flutter/flutter/issues/197718.
       skip: !shaderFilters, // [intended] Only the shader uses the blur region.
     );
 
@@ -362,6 +403,8 @@ void main() {
         await tester.pumpWidget(scene(0.8, RawImage(image: atRest)));
         await expectLater(find.byKey(surface), matchesReferenceImage(scaled));
       },
+      // TODO(pjkammer): Ensure this runs in CI once --enable-impeller is enabled.
+      // See https://github.com/flutter/flutter/issues/197718.
       skip: !shaderFilters, // [intended] Only the shader uses the blur region.
     );
 
