@@ -1,3 +1,7 @@
+## 0.5.2+13
+
+* Converts native implementation code to Kotlin.
+
 ## 0.5.2+12
 
 * Updates Robolectric to 4.17 and adds the JVM arguments it requires for unit tests.
