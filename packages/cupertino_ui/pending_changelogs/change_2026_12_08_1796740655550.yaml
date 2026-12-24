@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes `CupertinoNavigationBar` and `CupertinoSliverNavigationBar` titles not being announced as headings by TalkBack and VoiceOver.
+version: patch
