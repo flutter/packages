@@ -106,6 +106,177 @@ void main() {
     });
   });
 
+  group('fetchLog', () {
+    const url =
+        'https://logs.chromium.org/logs/flutter/buildbucket/cr-buildbucket/1/+/u/step/stdout';
+    late Directory tempCache;
+    late int requests;
+
+    setUp(() {
+      tempCache = Directory.systemTemp.createTempSync('ci_info_test_');
+      cacheDirOverride = tempCache.path;
+      requests = 0;
+    });
+
+    tearDown(() {
+      cacheDirOverride = null;
+      tempCache.deleteSync(recursive: true);
+    });
+
+    MockClient clientReturning(String body, int statusCode) {
+      return MockClient((http.Request request) async {
+        requests++;
+        expect(request.url.queryParameters['format'], 'raw');
+        return http.Response(body, statusCode);
+      });
+    }
+
+    test('returns and caches the log text', () async {
+      expect(await fetchLog(url, client: clientReturning('log text', 200)), 'log text');
+      expect(await fetchLog(url, client: clientReturning('other', 200)), 'log text');
+      expect(requests, 1);
+    });
+
+    test('treats a purged stream as missing', () async {
+      expect(
+        await fetchLog(url, client: clientReturning('stream path not found', 200)),
+        logMissing,
+      );
+    });
+
+    test('treats a 404 as missing without caching it', () async {
+      expect(await fetchLog(url, client: clientReturning('', 404)), logMissing);
+      expect(await fetchLog(url, client: clientReturning('log text', 200)), 'log text');
+      expect(requests, 2);
+    });
+
+    test('retries server errors', () async {
+      var attempt = 0;
+      final client = MockClient((http.Request request) async {
+        attempt++;
+        return attempt == 1 ? http.Response('busy', 503) : http.Response('log text', 200);
+      });
+
+      expect(await fetchLog(url, client: client), 'log text');
+      expect(attempt, 2);
+    });
+
+    test('still works when the cache directory cannot be created', () async {
+      // A directory can't be created under a regular file.
+      final blocker = File(p.join(tempCache.path, 'not_a_directory'))..writeAsStringSync('');
+      cacheDirOverride = p.join(blocker.path, 'cache');
+
+      expect(() => logCachePath(url), returnsNormally);
+      expect(await fetchLog(url, client: clientReturning('log text', 200)), 'log text');
+      expect(await fetchLog(url, client: clientReturning('log text', 200)), 'log text');
+      expect(requests, 2, reason: 'nothing could be cached, so both calls fetch');
+    });
+
+    test('rejects URLs that are not LogDog without making a request', () async {
+      await expectLater(
+        fetchLog('https://example.com/log', client: clientReturning('log text', 200)),
+        throwsA(
+          isA<Exception>().having(
+            (Exception e) => e.toString(),
+            'message',
+            contains('Not a LogDog URL'),
+          ),
+        ),
+      );
+      await expectLater(
+        fetchLog('http://$logdogHost/logs/x/stdout', client: clientReturning('log text', 200)),
+        throwsException,
+      );
+      expect(requests, 0);
+    });
+
+    test('rejects malformed URLs without retrying', () async {
+      final stopwatch = Stopwatch()..start();
+      await expectLater(
+        fetchLog('https://[not a host/log', client: clientReturning('log text', 200)),
+        throwsFormatException,
+      );
+      expect(requests, 0);
+      // Retries would wait at least a second before the second attempt.
+      expect(stopwatch.elapsed, lessThan(const Duration(seconds: 1)));
+    });
+
+    test('replaces invalid UTF-8 bytes instead of failing', () async {
+      final client = MockClient((http.Request request) async {
+        requests++;
+        return http.Response.bytes(
+          <int>[...utf8.encode('before '), 0xFF, ...utf8.encode(' after ╡')],
+          200,
+          headers: <String, String>{'content-type': 'text/plain; charset=utf-8'},
+        );
+      });
+
+      expect(await fetchLog(url, client: client), 'before \uFFFD after ╡');
+    });
+
+    test('requests the raw format exactly once', () async {
+      final requested = <Uri>[];
+      final client = MockClient((http.Request request) async {
+        requested.add(request.url);
+        return http.Response('log text', 200);
+      });
+
+      for (final suffix in <String>['', '?format=raw', '?format=html', '?a=1', '#frag']) {
+        await fetchLog('$url$suffix', client: client);
+      }
+
+      expect(
+        requested.map((Uri u) => u.queryParametersAll['format']),
+        everyElement(<String>['raw']),
+      );
+      expect(
+        requested.firstWhere((Uri u) => u.queryParameters.containsKey('a')).queryParameters,
+        <String, String>{'a': '1', 'format': 'raw'},
+      );
+    });
+
+    test('caches equivalent URLs under the same key', () {
+      expect(logCachePath('$url?format=raw'), logCachePath(url));
+      expect(logCachePath('$url?format=html'), logCachePath(url));
+    });
+
+    test('does not cache a 403', () async {
+      expect(await fetchLog(url, client: clientReturning('', 403)), logInaccessible);
+      expect(await fetchLog(url, client: clientReturning('log text', 200)), 'log text');
+      expect(requests, 2);
+    });
+  });
+
+  group('stepLogUrl', () {
+    test('uses the given LUCI project', () {
+      expect(
+        stepLogUrl('123', 'build', project: 'dart'),
+        'https://logs.chromium.org/logs/dart/buildbucket/cr-buildbucket/123/+/u/build/stdout?format=raw',
+      );
+    });
+    test('turns each step name part into a URL segment', () {
+      expect(
+        stepLogUrl('123', 'Run package tests|process logs (6)'),
+        'https://logs.chromium.org/logs/flutter/buildbucket/cr-buildbucket/'
+        '123/+/u/Run_package_tests/process_logs__6_/stdout?format=raw',
+      );
+    });
+  });
+
+  group('parseBuildTime', () {
+    test('accepts nanosecond precision', () {
+      expect(
+        parseBuildTime('2026-09-15T01:02:03.123456789Z'),
+        DateTime.utc(2026, 9, 15, 1, 2, 3, 123, 456),
+      );
+    });
+
+    test('returns null for missing or invalid times', () {
+      expect(parseBuildTime(null), isNull);
+      expect(parseBuildTime('not a time'), isNull);
+    });
+  });
+
   group('truncate', () {
     test('returns text unchanged when within maxLength', () {
       expect(truncate('hello', 10), 'hello');
