@@ -72,5 +72,5 @@ void main() {
     }
     expect(route, isNotNull);
     expect(route!.getSemanticsData().role, SemanticsRole.dialog);
-  });
+  }, tags: 'reduced-web-test-set');
 }
