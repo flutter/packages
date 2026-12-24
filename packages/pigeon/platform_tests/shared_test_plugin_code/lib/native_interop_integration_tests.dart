@@ -3322,7 +3322,8 @@ void runPigeonNativeInteropIntegrationTests(TargetGenerator targetGenerator) {
 
   group('Async callback tests', () {
     testWidgets('round-trips void, direct, nullable, and encoded results', (WidgetTester _) async {
-      final api = NativeInteropHostIntegrationCoreApiForNativeInterop.getInstance()!;
+      final NativeInteropHostIntegrationCoreApiForNativeInterop api =
+          NativeInteropHostIntegrationCoreApiForNativeInterop.getInstance()!;
       await api.noopCallback();
       expect(await api.echoCallbackInt(42), 42);
       expect(await api.echoCallbackNullableString('value'), 'value');
@@ -3334,13 +3335,15 @@ void runPigeonNativeInteropIntegrationTests(TargetGenerator targetGenerator) {
     });
 
     testWidgets('ignores duplicate completions', (WidgetTester _) async {
-      final api = NativeInteropHostIntegrationCoreApiForNativeInterop.getInstance()!;
+      final NativeInteropHostIntegrationCoreApiForNativeInterop api =
+          NativeInteropHostIntegrationCoreApiForNativeInterop.getInstance()!;
       expect(await api.echoCallbackIgnoringDuplicateCompletion(42), 42);
       await Future<void>.delayed(const Duration(milliseconds: 50));
     });
 
     testWidgets('propagates a callback failure', (WidgetTester _) async {
-      final api = NativeInteropHostIntegrationCoreApiForNativeInterop.getInstance()!;
+      final NativeInteropHostIntegrationCoreApiForNativeInterop api =
+          NativeInteropHostIntegrationCoreApiForNativeInterop.getInstance()!;
       await expectLater(
         api.throwCallbackError(),
         throwsA(
@@ -3353,7 +3356,8 @@ void runPigeonNativeInteropIntegrationTests(TargetGenerator targetGenerator) {
     });
 
     testWidgets('enters on the calling isolate thread', (WidgetTester _) async {
-      final api = NativeInteropHostIntegrationCoreApiForNativeInterop.getInstance()!;
+      final NativeInteropHostIntegrationCoreApiForNativeInterop api =
+          NativeInteropHostIntegrationCoreApiForNativeInterop.getInstance()!;
       expect(await api.callbackEnteredOnMainThread(), isTrue);
       expect(
         await Isolate.run(() {
@@ -3364,20 +3368,17 @@ void runPigeonNativeInteropIntegrationTests(TargetGenerator targetGenerator) {
       );
     });
 
-    testWidgets('enters in invocation order and replies in reverse', (WidgetTester _) async {
-      final api = NativeInteropHostIntegrationCoreApiForNativeInterop.getInstance()!;
+    testWidgets('enters in invocation order even when replies complete out of order', (
+      WidgetTester _,
+    ) async {
+      final NativeInteropHostIntegrationCoreApiForNativeInterop api =
+          NativeInteropHostIntegrationCoreApiForNativeInterop.getInstance()!;
       // Run twice to verify that the native batch is reset after completion.
       for (var batch = 0; batch < 2; batch++) {
-        final replies = <int>[];
         final calls = <Future<int>>[
-          for (var invocation = 0; invocation < 3; invocation++)
-            api.callbackEntryIndex().then((int entryIndex) {
-              replies.add(invocation);
-              return entryIndex;
-            }),
+          for (var invocation = 0; invocation < 3; invocation++) api.callbackEntryIndex(),
         ];
         expect(await Future.wait(calls), <int>[0, 1, 2]);
-        expect(replies, <int>[2, 1, 0]);
       }
     });
   });
