@@ -6,6 +6,9 @@
 // Modifications (2026):
 //   - Reduced taps from 97 to 49 (kHalf = 24), halving texture fetch bandwidth.
 //   - Replaced transcendental exp() with incremental IIR Gaussian multiply recurrence.
+//   - Taps at most 2 device px apart (never further apart than before), with
+//     as many taps as 3σ needs (up to kMaxTaps per side), so large blurs no
+//     longer show a grid.
 //
 // One axis of a SEPARABLE gaussian, used twice (horizontal then vertical) via
 // ImageFilter.compose to build a full, clean 2-D gaussian in O(σ) work per pass
@@ -29,21 +32,36 @@ uniform sampler2D uTexture;  //      input (backdrop for pass 1, pass-1 out for 
 
 out vec4 fragColor;
 
-// Half-kernel taps per side. Taps are placed with a stride that covers ±3σ.
-// The input is sampled nearest-neighbor, so once the stride grows to several
-// pixels (large sigmas on high-density screens), fine detail can show through
-// as faint repeated copies near the strong edge:
-// https://github.com/flutter/flutter/issues/197664
-//
-// Phase 1 (perf): Reduced from 48 → 24. The stride formula
-// max(1, 3σ/kHalf) widens proportionally, keeping ±3σ coverage identical
-// at half the texture read cost.
-const int kHalf = 24;
+// Taps cover ±3σ on each side. The input is sampled nearest-neighbor, so a
+// stride of several pixels skips texels, and fine detail such as text and
+// 1 px rules shows through as faint repeated copies near the strong edge
+// (https://github.com/flutter/flutter/issues/197664). The stride starts from
+// 3σ / 24 (24 taps per side) and is capped at kMaxStride device px, with as
+// many taps as 3σ then needs, up to kMaxTaps. Small sigmas near the sharp
+// edge keep their stride below kMaxStride, so text that comes back into focus
+// there isn't sampled any coarser. Only sigmas above
+// kMaxTaps * kMaxStride / 3 device px (85 px, for example maxSigma 28 on a 3x
+// screen) widen the stride past kMaxStride again.
+const int kMaxTaps = 128;
+const float kMaxStride = 2.0;
+
+// The vertical pass does not read the backdrop but the result of the
+// horizontal pass, and Impeller hands that over with this many transparent
+// pixels around it (the default `coverage_expansion` of
+// `Contents::RenderToSnapshot`). So in the vertical pass the texture is two
+// pixels larger than the backdrop, and everything in it sits one pixel further
+// right and down than the uniforms say.
+const float kPassPadPx = 1.0;
 
 void main() {
+  // Backdrop pixels, as the uniforms count them, and the backdrop's size.
+  float pad = uAxis < 0.5 ? 0.0 : kPassPadPx;
+  vec2 fragPx = FlutterFragCoord().xy - vec2(pad);
+  vec2 passSize = uSize - vec2(2.0 * pad);
+
   // Gradient sigma from the fragment's position within the region.
   vec2 rn = clamp(
-      (FlutterFragCoord().xy - uRegionOriginPx) / max(uRegionSizePx, vec2(1.0)), 0.0, 1.0);
+      (fragPx - uRegionOriginPx) / max(uRegionSizePx, vec2(1.0)), 0.0, 1.0);
   float g;
   if (uDirection < 0.5)      g = rn.y;        // strong TOP
   else if (uDirection < 1.5) g = 1.0 - rn.y;  // strong BOTTOM
@@ -51,15 +69,20 @@ void main() {
   else                       g = 1.0 - rn.x;  // strong RIGHT
   float sigma = uMaxSigma * pow(1.0 - g, uFalloff);
 
-  // Screen-normalised sampling UV.
+  // Sampling UV of this fragment.
   vec2 uv = FlutterFragCoord().xy / uSize;
 
+  // Single exit from main(): early returns next to texture samplers can break
+  // shader compilation on Windows (https://github.com/flutter/flutter/issues/190809).
   if (sigma < 0.5) {
     fragColor = texture(uTexture, uv);
   } else {
     // 1px step in uv along the blur axis.
     vec2 axis = (uAxis < 0.5) ? vec2(1.0 / uSize.x, 0.0) : vec2(0.0, 1.0 / uSize.y);
-    float stride = max(1.0, 3.0 * sigma / float(kHalf)); // device px between taps
+    float reach = 3.0 * sigma;
+    float stride = clamp(reach / 24.0, 1.0, kMaxStride);
+    float taps = min(ceil(reach / stride), float(kMaxTaps));
+    stride = max(stride, reach / taps); // device px between taps
 
     // Phase 3A (perf): Replace per-tap exp(-d²/2σ²) with a multiply recurrence.
     //
@@ -76,7 +99,7 @@ void main() {
     //     = exp(-(1+3+…+(2k-1))*inv) = exp(-k²*stride²*inv2s2) = w(k). ✓
     //
     // Two multiplies per tap vs one exp() per tap. On Mali/Adreno/Apple GPU,
-    // exp() costs ~4–8× a multiply — this saves kHalf transcendental calls.
+    // exp() costs ~4–8× a multiply — this saves one transcendental call per tap.
     float inv2s2 = 1.0 / (2.0 * sigma * sigma);
     float g1 = exp(-stride * stride * inv2s2);
     float g2 = g1 * g1;
@@ -84,16 +107,22 @@ void main() {
     vec4 acc = texture(uTexture, uv); // centre tap, weight 1
     float wsum = 1.0;
     float w = 1.0; // will be multiplied by g1 at top of first iteration
-    for (int i = 1; i <= kHalf; i++) {
+    for (int i = 1; i <= kMaxTaps; i++) {
+      if (float(i) > taps) {
+        break;
+      }
       float d = float(i) * stride;    // device px offset (needed for UV)
       w *= g1;                        // w = exp(-(i*stride)² * inv2s2) ✓
       g1 *= g2;                       // advance g1 for next iteration
       vec2 off = axis * d;            // uv offset
       vec2 sp = uv + off;
       vec2 sm = uv - off;
-      // Discard out-of-bounds taps (clamping would smear the edge pixel).
-      float ip = step(0.0, sp.x) * step(sp.x, 1.0) * step(0.0, sp.y) * step(sp.y, 1.0);
-      float im = step(0.0, sm.x) * step(sm.x, 1.0) * step(0.0, sm.y) * step(sm.y, 1.0);
+      // Discard taps outside the backdrop (clamping would smear the edge
+      // pixel). In the vertical pass that includes the transparent border.
+      vec2 pp = fragPx + off * uSize;
+      vec2 pm = fragPx - off * uSize;
+      float ip = step(0.0, pp.x) * step(pp.x, passSize.x) * step(0.0, pp.y) * step(pp.y, passSize.y);
+      float im = step(0.0, pm.x) * step(pm.x, passSize.x) * step(0.0, pm.y) * step(pm.y, passSize.y);
       acc += texture(uTexture, clamp(sp, 0.0, 1.0)) * (w * ip);
       acc += texture(uTexture, clamp(sm, 0.0, 1.0)) * (w * im);
       wsum += w * ip + w * im;
