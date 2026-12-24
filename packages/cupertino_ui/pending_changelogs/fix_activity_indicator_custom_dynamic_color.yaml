@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes `CupertinoActivityIndicator` not resolving custom dynamic colors against the current theme.
+version: patch
