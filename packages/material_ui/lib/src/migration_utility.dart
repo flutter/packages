@@ -188,43 +188,63 @@ class MaterialUiCompatibilityBridge extends StatelessWidget {
         labelMedium: textTheme.labelMedium,
         labelSmall: textTheme.labelSmall,
       ),
-      cupertinoOverrideTheme: _mapCupertinoOverrideTheme(
-        modernTheme.cupertinoOverrideTheme,
-        modernTheme.colorScheme.primary,
-      ),
+      cupertinoOverrideTheme: _mapCupertinoOverrideTheme(modernTheme.cupertinoOverrideTheme),
     );
   }
 
   legacy_cupertino.NoDefaultCupertinoThemeData? _mapCupertinoOverrideTheme(
     modern_cupertino.NoDefaultCupertinoThemeData? override,
-    Color fallbackPrimaryColor,
   ) {
     if (override == null) {
       return null;
     }
-    final modern_cupertino.CupertinoTextThemeData? textTheme = override.textTheme;
+    final modern_cupertino.NoDefaultCupertinoThemeData normalized = override.noDefault();
+    final modern_cupertino.CupertinoTextThemeData? textTheme = normalized.textTheme;
     return legacy_cupertino.NoDefaultCupertinoThemeData(
-      brightness: override.brightness,
-      primaryColor: override.primaryColor,
-      primaryContrastingColor: override.primaryContrastingColor,
-      barBackgroundColor: override.barBackgroundColor,
-      scaffoldBackgroundColor: override.scaffoldBackgroundColor,
-      selectionHandleColor: override.selectionHandleColor,
-      applyThemeToAll: override.applyThemeToAll,
+      brightness: normalized.brightness,
+      primaryColor: _mapDynamicColor(normalized.primaryColor),
+      primaryContrastingColor: _mapDynamicColor(normalized.primaryContrastingColor),
+      barBackgroundColor: _mapDynamicColor(normalized.barBackgroundColor),
+      scaffoldBackgroundColor: _mapDynamicColor(normalized.scaffoldBackgroundColor),
+      selectionHandleColor: _mapDynamicColor(normalized.selectionHandleColor),
+      applyThemeToAll: normalized.applyThemeToAll,
       textTheme: textTheme == null
           ? null
           : legacy_cupertino.CupertinoTextThemeData(
-              primaryColor: override.primaryColor ?? fallbackPrimaryColor,
-              textStyle: textTheme.textStyle,
-              actionTextStyle: textTheme.actionTextStyle,
-              actionSmallTextStyle: textTheme.actionSmallTextStyle,
-              tabLabelTextStyle: textTheme.tabLabelTextStyle,
-              navTitleTextStyle: textTheme.navTitleTextStyle,
-              navLargeTitleTextStyle: textTheme.navLargeTitleTextStyle,
-              navActionTextStyle: textTheme.navActionTextStyle,
-              pickerTextStyle: textTheme.pickerTextStyle,
-              dateTimePickerTextStyle: textTheme.dateTimePickerTextStyle,
+              textStyle: _mapTextStyle(textTheme.textStyle),
+              actionTextStyle: _mapTextStyle(textTheme.actionTextStyle),
+              actionSmallTextStyle: _mapTextStyle(textTheme.actionSmallTextStyle),
+              tabLabelTextStyle: _mapTextStyle(textTheme.tabLabelTextStyle),
+              navTitleTextStyle: _mapTextStyle(textTheme.navTitleTextStyle),
+              navLargeTitleTextStyle: _mapTextStyle(textTheme.navLargeTitleTextStyle),
+              navActionTextStyle: _mapTextStyle(textTheme.navActionTextStyle),
+              pickerTextStyle: _mapTextStyle(textTheme.pickerTextStyle),
+              dateTimePickerTextStyle: _mapTextStyle(textTheme.dateTimePickerTextStyle),
             ),
+    );
+  }
+
+  Color? _mapDynamicColor(Color? color) {
+    if (color is modern_cupertino.CupertinoDynamicColor) {
+      return legacy_cupertino.CupertinoDynamicColor(
+        color: color.color,
+        darkColor: color.darkColor,
+        highContrastColor: color.highContrastColor,
+        darkHighContrastColor: color.darkHighContrastColor,
+        elevatedColor: color.elevatedColor,
+        darkElevatedColor: color.darkElevatedColor,
+        highContrastElevatedColor: color.highContrastElevatedColor,
+        darkHighContrastElevatedColor: color.darkHighContrastElevatedColor,
+      );
+    }
+    return color;
+  }
+
+  TextStyle _mapTextStyle(TextStyle style) {
+    return style.copyWith(
+      color: _mapDynamicColor(style.color),
+      backgroundColor: _mapDynamicColor(style.backgroundColor),
+      decorationColor: _mapDynamicColor(style.decorationColor),
     );
   }
 }

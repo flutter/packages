@@ -275,7 +275,6 @@ void main() {
     const barBackground = Color(0xFF123456);
     const primary = Color(0xFF654321);
     const contrasting = Color(0xFFABCDEF);
-    const scaffoldBackground = Color(0xFF111111);
     const selectionHandle = Color(0xFF222222);
     const navTitleStyle = TextStyle(fontSize: 21, fontWeight: FontWeight.w600);
 
@@ -285,7 +284,7 @@ void main() {
         primaryColor: primary,
         primaryContrastingColor: contrasting,
         barBackgroundColor: barBackground,
-        scaffoldBackgroundColor: scaffoldBackground,
+        scaffoldBackgroundColor: modern_cupertino.CupertinoColors.systemBackground,
         selectionHandleColor: selectionHandle,
         applyThemeToAll: true,
         textTheme: modern_cupertino.CupertinoTextThemeData(navTitleTextStyle: navTitleStyle),
@@ -315,9 +314,63 @@ void main() {
     expect(capturedCupertinoTheme!.barBackgroundColor, barBackground);
     expect(capturedCupertinoTheme!.primaryColor, primary);
     expect(capturedCupertinoTheme!.primaryContrastingColor, contrasting);
-    expect(capturedCupertinoTheme!.scaffoldBackgroundColor, scaffoldBackground);
+    expect(
+      capturedCupertinoTheme!.scaffoldBackgroundColor,
+      isSameColorAs(modern_cupertino.CupertinoColors.systemBackground.darkColor),
+    );
     expect(capturedCupertinoTheme!.selectionHandleColor, selectionHandle);
     expect(capturedCupertinoTheme!.applyThemeToAll, isTrue);
     expect(capturedCupertinoTheme!.textTheme.navTitleTextStyle.fontSize, navTitleStyle.fontSize);
+    expect(
+      capturedCupertinoTheme!.textTheme.textStyle.color,
+      isSameColorAs(const Color.fromARGB(255, 255, 255, 255)),
+    );
+  });
+
+  testWidgets('MaterialUiCompatibilityBridge preserves partial cupertinoOverrideTheme', (
+    WidgetTester tester,
+  ) async {
+    legacy.ThemeData? capturedLegacyTheme;
+    legacy_cupertino.CupertinoThemeData? capturedCupertinoTheme;
+
+    const barBackground = Color(0xFF123456);
+    const materialPrimary = Color(0xFF00AA88);
+
+    final modernThemeData = modern.ThemeData(
+      brightness: Brightness.dark,
+      colorScheme: const modern.ColorScheme.dark(primary: materialPrimary),
+      cupertinoOverrideTheme: const modern_cupertino.NoDefaultCupertinoThemeData(
+        barBackgroundColor: barBackground,
+      ),
+    );
+
+    await tester.pumpWidget(
+      modern.MaterialApp(
+        theme: modernThemeData,
+        home: modern.MaterialUiCompatibilityBridge(
+          child: Builder(
+            builder: (BuildContext context) {
+              capturedLegacyTheme = legacy.Theme.of(context);
+              capturedCupertinoTheme = legacy_cupertino.CupertinoTheme.of(context);
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      ),
+    );
+
+    expect(capturedLegacyTheme, isNotNull);
+    final legacy_cupertino.NoDefaultCupertinoThemeData? override =
+        capturedLegacyTheme!.cupertinoOverrideTheme;
+    expect(override, isNotNull);
+    expect(override!.barBackgroundColor, barBackground);
+    expect(override.brightness, isNull);
+    expect(override.primaryColor, isNull);
+    expect(override.textTheme, isNull);
+
+    expect(capturedCupertinoTheme, isNotNull);
+    expect(capturedCupertinoTheme!.brightness, Brightness.dark);
+    expect(capturedCupertinoTheme!.primaryColor, materialPrimary);
+    expect(capturedCupertinoTheme!.barBackgroundColor, barBackground);
   });
 }
