@@ -18,6 +18,14 @@ void main() {
     final options = VideoPlayerOptions();
     expect(options.preventsDisplaySleepDuringVideoPlayback, true);
   });
+  test('VideoPlayerOptions allowExternalPlaybackWhileMirroring defaults to null', () {
+    final options = VideoPlayerOptions();
+    expect(options.allowExternalPlaybackWhileMirroring, null);
+  });
+  test('VideoPlayerOptions allowExternalPlaybackWhileMirroring stores configured value', () {
+    final options = VideoPlayerOptions(allowExternalPlaybackWhileMirroring: false);
+    expect(options.allowExternalPlaybackWhileMirroring, false);
+  });
   test('VideoPlayerOptions backBufferDurationMs defaults to null', () {
     final options = VideoPlayerOptions();
     expect(options.backBufferDurationMs, null);

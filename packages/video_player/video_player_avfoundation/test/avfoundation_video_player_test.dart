@@ -377,6 +377,24 @@ void main() {
       });
     });
 
+    group('setAllowExternalPlaybackWhileMirroring', () {
+      test('passes true', () async {
+        final (AVFoundationVideoPlayer player, _, MockVideoPlayerInstanceApi playerApi) =
+            setUpMockPlayer(playerId: 1);
+        await player.setAllowExternalPlaybackWhileMirroring(1, true);
+
+        verify(playerApi.setAllowExternalPlaybackWhileMirroring(true));
+      });
+
+      test('passes false', () async {
+        final (AVFoundationVideoPlayer player, _, MockVideoPlayerInstanceApi playerApi) =
+            setUpMockPlayer(playerId: 1);
+        await player.setAllowExternalPlaybackWhileMirroring(1, false);
+
+        verify(playerApi.setAllowExternalPlaybackWhileMirroring(false));
+      });
+    });
+
     test('seekTo', () async {
       final (AVFoundationVideoPlayer player, _, MockVideoPlayerInstanceApi playerApi) =
           setUpMockPlayer(playerId: 1);

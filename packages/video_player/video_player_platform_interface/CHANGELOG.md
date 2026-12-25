@@ -1,5 +1,7 @@
-## NEXT
+## 6.10.0
 
+* Adds `allowExternalPlaybackWhileMirroring` to `VideoPlayerOptions` and
+  `setAllowExternalPlaybackWhileMirroring` to `VideoPlayerPlatform`.
 * Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
 
 ## 6.9.0
