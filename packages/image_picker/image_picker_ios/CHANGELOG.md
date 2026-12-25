@@ -1,3 +1,7 @@
+## 0.8.13+17
+
+* Fixes a crash when saving picked videos whose filenames contain `%` characters.
+
 ## 0.8.13+16
 
 * Returns an `invalid_image` error instead of an empty or missing file when a picked image cannot be saved.
