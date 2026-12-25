@@ -142,6 +142,7 @@ TEST(SerializationTests, StreamOutputFullSnapshot) {
       "AllNullableTypes(a_nullable_bool: true, a_nullable_int: 1, "
       "a_nullable_int64: null, a_nullable_double: 2, a_nullable_byte_array: "
       "null, a_nullable4_byte_array: null, a_nullable8_byte_array: null, "
+      "a_nullable_float32_array: null, "
       "a_nullable_float_array: null, a_nullable_enum: null, "
       "another_nullable_enum: null, a_nullable_string: 123, a_nullable_object: "
       "null, all_nullable_types: null, list: [\"string\", 1], string_list: "
@@ -160,6 +161,20 @@ TEST(ConstantTests, VerifyConstants) {
   EXPECT_EQ(anIntConstant, 42);
   EXPECT_DOUBLE_EQ(aDoubleConstant, 3.14);
   EXPECT_EQ(aBoolConstant, true);
+}
+
+TEST(EqualityTests, Float32ListNaNAndSignedZero) {
+  AllNullableTypes all1;
+  all1.set_a_nullable_float32_array(std::vector<float>{NAN, 0.0f});
+  all1.set_a_nullable_object(
+      flutter::EncodableValue(std::vector<float>{NAN, 0.0f}));
+
+  AllNullableTypes all2;
+  all2.set_a_nullable_float32_array(std::vector<float>{NAN, -0.0f});
+  all2.set_a_nullable_object(
+      flutter::EncodableValue(std::vector<float>{NAN, -0.0f}));
+
+  EXPECT_EQ(all1, all2);
 }
 
 }  // namespace test

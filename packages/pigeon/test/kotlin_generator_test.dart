@@ -287,6 +287,10 @@ void main() {
               name: 'aInt64List',
             ),
             NamedType(
+              type: const TypeDeclaration(baseName: 'Float32List', isNullable: false),
+              name: 'aFloat32List',
+            ),
+            NamedType(
               type: const TypeDeclaration(baseName: 'Float64List', isNullable: false),
               name: 'aFloat64List',
             ),
@@ -319,6 +323,10 @@ void main() {
               name: 'aNullableInt64List',
             ),
             NamedType(
+              type: const TypeDeclaration(baseName: 'Float32List', isNullable: true),
+              name: 'aNullableFloat32List',
+            ),
+            NamedType(
               type: const TypeDeclaration(baseName: 'Float64List', isNullable: true),
               name: 'aNullableFloat64List',
             ),
@@ -341,6 +349,7 @@ void main() {
     expect(code, contains('val aUint8List: ByteArray'));
     expect(code, contains('val aInt32List: IntArray'));
     expect(code, contains('val aInt64List: LongArray'));
+    expect(code, contains('val aFloat32List: FloatArray'));
     expect(code, contains('val aFloat64List: DoubleArray'));
     expect(code, contains('val aNullableBool: Boolean? = null'));
     expect(code, contains('val aNullableInt: Long? = null'));
@@ -349,7 +358,12 @@ void main() {
     expect(code, contains('val aNullableUint8List: ByteArray? = null'));
     expect(code, contains('val aNullableInt32List: IntArray? = null'));
     expect(code, contains('val aNullableInt64List: LongArray? = null'));
+    expect(code, contains('val aNullableFloat32List: FloatArray? = null'));
     expect(code, contains('val aNullableFloat64List: DoubleArray? = null'));
+    expect(code, contains(r'aFloat32List=${aFloat32List.contentToString()}'));
+    expect(code, contains(r'aNullableFloat32List=${aNullableFloat32List?.contentToString()}'));
+    expect(code, contains('if (a is FloatArray && b is FloatArray) {'));
+    expect(code, contains('is FloatArray -> {'));
   });
 
   test('gen one flutter api', () {

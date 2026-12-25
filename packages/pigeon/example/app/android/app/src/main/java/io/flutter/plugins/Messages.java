@@ -76,6 +76,19 @@ public class Messages {
     if (a instanceof long[] && b instanceof long[]) {
       return Arrays.equals((long[]) a, (long[]) b);
     }
+    if (a instanceof float[] && b instanceof float[]) {
+      float[] fa = (float[]) a;
+      float[] fb = (float[]) b;
+      if (fa.length != fb.length) {
+        return false;
+      }
+      for (int i = 0; i < fa.length; i++) {
+        if (!pigeonFloatEquals(fa[i], fb[i])) {
+          return false;
+        }
+      }
+      return true;
+    }
     if (a instanceof double[] && b instanceof double[]) {
       double[] da = (double[]) a;
       double[] db = (double[]) b;
@@ -151,6 +164,14 @@ public class Messages {
     }
     if (value instanceof long[]) {
       return Arrays.hashCode((long[]) value);
+    }
+    if (value instanceof float[]) {
+      float[] fa = (float[]) value;
+      int result = 1;
+      for (float f : fa) {
+        result = 31 * result + pigeonFloatHashCode(f);
+      }
+      return result;
     }
     if (value instanceof double[]) {
       double[] da = (double[]) value;

@@ -982,4 +982,85 @@ void main() {
     expect(code, contains('#define TEST_PACKAGE_DOUBLE_CONST 3.14'));
     expect(code, contains('#define TEST_PACKAGE_BOOL_CONST TRUE'));
   });
+
+  test('Float32List generates float* accessors and FL_VALUE_TYPE_FLOAT32_LIST helpers', () {
+    final root = Root(
+      apis: <Api>[
+        AstHostApi(
+          name: 'Api',
+          methods: <Method>[
+            Method(
+              name: 'echoFloat32',
+              location: ApiLocation.host,
+              parameters: <Parameter>[
+                Parameter(
+                  name: 'value',
+                  type: const TypeDeclaration(baseName: 'Float32List', isNullable: false),
+                ),
+                Parameter(
+                  name: 'nullableValue',
+                  type: const TypeDeclaration(baseName: 'Float32List', isNullable: true),
+                ),
+              ],
+              returnType: const TypeDeclaration(baseName: 'Float32List', isNullable: false),
+            ),
+          ],
+        ),
+      ],
+      classes: <Class>[
+        Class(
+          name: 'Float32Holder',
+          fields: <NamedType>[
+            NamedType(
+              name: 'floats',
+              type: const TypeDeclaration(baseName: 'Float32List', isNullable: false),
+            ),
+            NamedType(
+              name: 'nullableFloats',
+              type: const TypeDeclaration(baseName: 'Float32List', isNullable: true),
+            ),
+          ],
+        ),
+      ],
+      enums: <Enum>[],
+    );
+
+    const generator = GObjectGenerator();
+    final headerSink = StringBuffer();
+    generator.generate(
+      OutputFileOptions<InternalGObjectOptions>(
+        fileType: FileType.header,
+        languageOptions: const InternalGObjectOptions(
+          headerIncludePath: 'foo.h',
+          gobjectHeaderOut: '',
+          gobjectSourceOut: '',
+        ),
+      ),
+      root,
+      headerSink,
+      dartPackageName: DEFAULT_PACKAGE_NAME,
+    );
+    final headerCode = headerSink.toString();
+    expect(headerCode, contains('const float* test_package_float32_holder_get_floats('));
+    expect(headerCode, contains('const float* test_package_float32_holder_get_nullable_floats('));
+
+    final sourceSink = StringBuffer();
+    generator.generate(
+      OutputFileOptions<InternalGObjectOptions>(
+        fileType: FileType.source,
+        languageOptions: const InternalGObjectOptions(
+          headerIncludePath: 'foo.h',
+          gobjectHeaderOut: '',
+          gobjectSourceOut: '',
+        ),
+      ),
+      root,
+      sourceSink,
+      dartPackageName: DEFAULT_PACKAGE_NAME,
+    );
+    final sourceCode = sourceSink.toString();
+    expect(sourceCode, contains('fl_value_new_float32_list('));
+    expect(sourceCode, contains('fl_value_get_float32_list('));
+    expect(sourceCode, contains('case FL_VALUE_TYPE_FLOAT32_LIST:'));
+  });
 }

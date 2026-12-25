@@ -62,6 +62,20 @@ static gboolean G_GNUC_UNUSED flpigeon_deep_equals(FlValue* a, FlValue* b) {
       return fl_value_get_length(a) == fl_value_get_length(b) &&
              memcmp(fl_value_get_int64_list(a), fl_value_get_int64_list(b),
                     fl_value_get_length(a) * sizeof(int64_t)) == 0;
+    case FL_VALUE_TYPE_FLOAT32_LIST: {
+      size_t len = fl_value_get_length(a);
+      if (len != fl_value_get_length(b)) {
+        return FALSE;
+      }
+      const float* a_data = fl_value_get_float32_list(a);
+      const float* b_data = fl_value_get_float32_list(b);
+      for (size_t i = 0; i < len; i++) {
+        if (!flpigeon_equals_double(a_data[i], b_data[i])) {
+          return FALSE;
+        }
+      }
+      return TRUE;
+    }
     case FL_VALUE_TYPE_FLOAT_LIST: {
       size_t len = fl_value_get_length(a);
       if (len != fl_value_get_length(b)) {
@@ -165,6 +179,15 @@ static guint G_GNUC_UNUSED flpigeon_deep_hash(FlValue* value) {
       }
       return result;
     }
+    case FL_VALUE_TYPE_FLOAT32_LIST: {
+      guint result = 1;
+      size_t len = fl_value_get_length(value);
+      const float* data = fl_value_get_float32_list(value);
+      for (size_t i = 0; i < len; i++) {
+        result = result * 31 + flpigeon_hash_double(data[i]);
+      }
+      return result;
+    }
     case FL_VALUE_TYPE_FLOAT_LIST: {
       guint result = 1;
       size_t len = fl_value_get_length(value);
@@ -247,6 +270,19 @@ static gchar* G_GNUC_UNUSED flpigeon_to_string(FlValue* value) {
           g_string_append(str, ", ");
         }
         g_string_append_printf(str, "%" G_GINT64_FORMAT, data[i]);
+      }
+      g_string_append(str, "]");
+      return g_string_free(str, FALSE);
+    }
+    case FL_VALUE_TYPE_FLOAT32_LIST: {
+      GString* str = g_string_new("[");
+      size_t len = fl_value_get_length(value);
+      const float* data = fl_value_get_float32_list(value);
+      for (size_t i = 0; i < len; i++) {
+        if (i > 0) {
+          g_string_append(str, ", ");
+        }
+        g_string_append_printf(str, "%g", data[i]);
       }
       g_string_append(str, "]");
       return g_string_free(str, FALSE);
@@ -413,6 +449,8 @@ struct _CoreTestsPigeonTestAllTypes {
   size_t a4_byte_array_length;
   int64_t* a8_byte_array;
   size_t a8_byte_array_length;
+  float* a_float32_array;
+  size_t a_float32_array_length;
   double* a_float_array;
   size_t a_float_array_length;
   CoreTestsPigeonTestAnEnum an_enum;
@@ -477,6 +515,7 @@ CoreTestsPigeonTestAllTypes* core_tests_pigeon_test_all_types_new(
     const uint8_t* a_byte_array, size_t a_byte_array_length,
     const int32_t* a4_byte_array, size_t a4_byte_array_length,
     const int64_t* a8_byte_array, size_t a8_byte_array_length,
+    const float* a_float32_array, size_t a_float32_array_length,
     const double* a_float_array, size_t a_float_array_length,
     CoreTestsPigeonTestAnEnum an_enum,
     CoreTestsPigeonTestAnotherEnum another_enum, const gchar* a_string,
@@ -502,6 +541,10 @@ CoreTestsPigeonTestAllTypes* core_tests_pigeon_test_all_types_new(
       memcpy(malloc(sizeof(int64_t) * a8_byte_array_length), a8_byte_array,
              sizeof(int64_t) * a8_byte_array_length));
   self->a8_byte_array_length = a8_byte_array_length;
+  self->a_float32_array = static_cast<float*>(
+      memcpy(malloc(sizeof(float) * a_float32_array_length), a_float32_array,
+             sizeof(float) * a_float32_array_length));
+  self->a_float32_array_length = a_float32_array_length;
   self->a_float_array = static_cast<double*>(
       memcpy(malloc(sizeof(double) * a_float_array_length), a_float_array,
              sizeof(double) * a_float_array_length));
@@ -572,6 +615,13 @@ const int64_t* core_tests_pigeon_test_all_types_get_a8_byte_array(
   g_return_val_if_fail(CORE_TESTS_PIGEON_TEST_IS_ALL_TYPES(self), nullptr);
   *length = self->a8_byte_array_length;
   return self->a8_byte_array;
+}
+
+const float* core_tests_pigeon_test_all_types_get_a_float32_array(
+    CoreTestsPigeonTestAllTypes* self, size_t* length) {
+  g_return_val_if_fail(CORE_TESTS_PIGEON_TEST_IS_ALL_TYPES(self), nullptr);
+  *length = self->a_float32_array_length;
+  return self->a_float32_array;
 }
 
 const double* core_tests_pigeon_test_all_types_get_a_float_array(
@@ -720,6 +770,9 @@ static FlValue* core_tests_pigeon_test_all_types_to_list(
   fl_value_append_take(
       values,
       fl_value_new_int64_list(self->a8_byte_array, self->a8_byte_array_length));
+  fl_value_append_take(values,
+                       fl_value_new_float32_list(self->a_float32_array,
+                                                 self->a_float32_array_length));
   fl_value_append_take(
       values,
       fl_value_new_float_list(self->a_float_array, self->a_float_array_length));
@@ -772,60 +825,64 @@ core_tests_pigeon_test_all_types_new_from_list(FlValue* values) {
   const int64_t* a8_byte_array = fl_value_get_int64_list(value6);
   size_t a8_byte_array_length = fl_value_get_length(value6);
   FlValue* value7 = fl_value_get_list_value(values, 7);
-  const double* a_float_array = fl_value_get_float_list(value7);
-  size_t a_float_array_length = fl_value_get_length(value7);
+  const float* a_float32_array = fl_value_get_float32_list(value7);
+  size_t a_float32_array_length = fl_value_get_length(value7);
   FlValue* value8 = fl_value_get_list_value(values, 8);
+  const double* a_float_array = fl_value_get_float_list(value8);
+  size_t a_float_array_length = fl_value_get_length(value8);
+  FlValue* value9 = fl_value_get_list_value(values, 9);
   CoreTestsPigeonTestAnEnum an_enum = static_cast<CoreTestsPigeonTestAnEnum>(
       fl_value_get_int(reinterpret_cast<FlValue*>(
-          const_cast<gpointer>(fl_value_get_custom_value(value8)))));
-  FlValue* value9 = fl_value_get_list_value(values, 9);
+          const_cast<gpointer>(fl_value_get_custom_value(value9)))));
+  FlValue* value10 = fl_value_get_list_value(values, 10);
   CoreTestsPigeonTestAnotherEnum another_enum =
       static_cast<CoreTestsPigeonTestAnotherEnum>(
           fl_value_get_int(reinterpret_cast<FlValue*>(
-              const_cast<gpointer>(fl_value_get_custom_value(value9)))));
-  FlValue* value10 = fl_value_get_list_value(values, 10);
-  const gchar* a_string = fl_value_get_string(value10);
+              const_cast<gpointer>(fl_value_get_custom_value(value10)))));
   FlValue* value11 = fl_value_get_list_value(values, 11);
-  FlValue* an_object = value11;
+  const gchar* a_string = fl_value_get_string(value11);
   FlValue* value12 = fl_value_get_list_value(values, 12);
-  FlValue* list = value12;
+  FlValue* an_object = value12;
   FlValue* value13 = fl_value_get_list_value(values, 13);
-  FlValue* string_list = value13;
+  FlValue* list = value13;
   FlValue* value14 = fl_value_get_list_value(values, 14);
-  FlValue* int_list = value14;
+  FlValue* string_list = value14;
   FlValue* value15 = fl_value_get_list_value(values, 15);
-  FlValue* double_list = value15;
+  FlValue* int_list = value15;
   FlValue* value16 = fl_value_get_list_value(values, 16);
-  FlValue* bool_list = value16;
+  FlValue* double_list = value16;
   FlValue* value17 = fl_value_get_list_value(values, 17);
-  FlValue* enum_list = value17;
+  FlValue* bool_list = value17;
   FlValue* value18 = fl_value_get_list_value(values, 18);
-  FlValue* object_list = value18;
+  FlValue* enum_list = value18;
   FlValue* value19 = fl_value_get_list_value(values, 19);
-  FlValue* list_list = value19;
+  FlValue* object_list = value19;
   FlValue* value20 = fl_value_get_list_value(values, 20);
-  FlValue* map_list = value20;
+  FlValue* list_list = value20;
   FlValue* value21 = fl_value_get_list_value(values, 21);
-  FlValue* map = value21;
+  FlValue* map_list = value21;
   FlValue* value22 = fl_value_get_list_value(values, 22);
-  FlValue* string_map = value22;
+  FlValue* map = value22;
   FlValue* value23 = fl_value_get_list_value(values, 23);
-  FlValue* int_map = value23;
+  FlValue* string_map = value23;
   FlValue* value24 = fl_value_get_list_value(values, 24);
-  FlValue* enum_map = value24;
+  FlValue* int_map = value24;
   FlValue* value25 = fl_value_get_list_value(values, 25);
-  FlValue* object_map = value25;
+  FlValue* enum_map = value25;
   FlValue* value26 = fl_value_get_list_value(values, 26);
-  FlValue* list_map = value26;
+  FlValue* object_map = value26;
   FlValue* value27 = fl_value_get_list_value(values, 27);
-  FlValue* map_map = value27;
+  FlValue* list_map = value27;
+  FlValue* value28 = fl_value_get_list_value(values, 28);
+  FlValue* map_map = value28;
   return core_tests_pigeon_test_all_types_new(
       a_bool, an_int, an_int64, a_double, a_byte_array, a_byte_array_length,
       a4_byte_array, a4_byte_array_length, a8_byte_array, a8_byte_array_length,
-      a_float_array, a_float_array_length, an_enum, another_enum, a_string,
-      an_object, list, string_list, int_list, double_list, bool_list, enum_list,
-      object_list, list_list, map_list, map, string_map, int_map, enum_map,
-      object_map, list_map, map_map);
+      a_float32_array, a_float32_array_length, a_float_array,
+      a_float_array_length, an_enum, another_enum, a_string, an_object, list,
+      string_list, int_list, double_list, bool_list, enum_list, object_list,
+      list_list, map_list, map, string_map, int_map, enum_map, object_map,
+      list_map, map_map);
 }
 
 gboolean core_tests_pigeon_test_all_types_equals(
@@ -882,6 +939,20 @@ gboolean core_tests_pigeon_test_all_types_equals(
     if (memcmp(a->a8_byte_array, b->a8_byte_array,
                a->a8_byte_array_length * sizeof(int64_t)) != 0) {
       return FALSE;
+    }
+  }
+  if (a->a_float32_array != b->a_float32_array) {
+    if (a->a_float32_array == nullptr || b->a_float32_array == nullptr) {
+      return FALSE;
+    }
+    if (a->a_float32_array_length != b->a_float32_array_length) {
+      return FALSE;
+    }
+    for (size_t i = 0; i < a->a_float32_array_length; i++) {
+      if (!flpigeon_equals_double(a->a_float32_array[i],
+                                  b->a_float32_array[i])) {
+        return FALSE;
+      }
     }
   }
   if (a->a_float_array != b->a_float_array) {
@@ -995,6 +1066,15 @@ guint core_tests_pigeon_test_all_types_hash(CoreTestsPigeonTestAllTypes* self) {
     }
   }
   {
+    size_t len = self->a_float32_array_length;
+    const float* data = self->a_float32_array;
+    if (data != nullptr) {
+      for (size_t i = 0; i < len; i++) {
+        result = result * 31 + flpigeon_hash_double(data[i]);
+      }
+    }
+  }
+  {
     size_t len = self->a_float_array_length;
     const double* data = self->a_float_array;
     if (data != nullptr) {
@@ -1079,6 +1159,21 @@ gchar* core_tests_pigeon_test_all_types_to_string(
         g_string_append(str, ", ");
       }
       g_string_append_printf(str, "%" G_GINT64_FORMAT, data[i]);
+    }
+    g_string_append(str, "]");
+  } else {
+    g_string_append(str, "null");
+  }
+  g_string_append(str, ", a_float32_array: ");
+  if (self->a_float32_array != nullptr) {
+    g_string_append(str, "[");
+    size_t len = self->a_float32_array_length;
+    const float* data = self->a_float32_array;
+    for (size_t i = 0; i < len; i++) {
+      if (i > 0) {
+        g_string_append(str, ", ");
+      }
+      g_string_append_printf(str, "%g", data[i]);
     }
     g_string_append(str, "]");
   } else {
@@ -1262,6 +1357,8 @@ struct _CoreTestsPigeonTestAllNullableTypes {
   size_t a_nullable4_byte_array_length;
   int64_t* a_nullable8_byte_array;
   size_t a_nullable8_byte_array_length;
+  float* a_nullable_float32_array;
+  size_t a_nullable_float32_array_length;
   double* a_nullable_float_array;
   size_t a_nullable_float_array_length;
   CoreTestsPigeonTestAnEnum* a_nullable_enum;
@@ -1342,6 +1439,8 @@ core_tests_pigeon_test_all_nullable_types_new(
     const uint8_t* a_nullable_byte_array, size_t a_nullable_byte_array_length,
     const int32_t* a_nullable4_byte_array, size_t a_nullable4_byte_array_length,
     const int64_t* a_nullable8_byte_array, size_t a_nullable8_byte_array_length,
+    const float* a_nullable_float32_array,
+    size_t a_nullable_float32_array_length,
     const double* a_nullable_float_array, size_t a_nullable_float_array_length,
     CoreTestsPigeonTestAnEnum* a_nullable_enum,
     CoreTestsPigeonTestAnotherEnum* another_nullable_enum,
@@ -1408,6 +1507,16 @@ core_tests_pigeon_test_all_nullable_types_new(
   } else {
     self->a_nullable8_byte_array = nullptr;
     self->a_nullable8_byte_array_length = 0;
+  }
+  if (a_nullable_float32_array != nullptr) {
+    self->a_nullable_float32_array = static_cast<float*>(
+        memcpy(malloc(sizeof(float) * a_nullable_float32_array_length),
+               a_nullable_float32_array,
+               sizeof(float) * a_nullable_float32_array_length));
+    self->a_nullable_float32_array_length = a_nullable_float32_array_length;
+  } else {
+    self->a_nullable_float32_array = nullptr;
+    self->a_nullable_float32_array_length = 0;
   }
   if (a_nullable_float_array != nullptr) {
     self->a_nullable_float_array = static_cast<double*>(
@@ -1595,6 +1704,15 @@ core_tests_pigeon_test_all_nullable_types_get_a_nullable8_byte_array(
                        nullptr);
   *length = self->a_nullable8_byte_array_length;
   return self->a_nullable8_byte_array;
+}
+
+const float*
+core_tests_pigeon_test_all_nullable_types_get_a_nullable_float32_array(
+    CoreTestsPigeonTestAllNullableTypes* self, size_t* length) {
+  g_return_val_if_fail(CORE_TESTS_PIGEON_TEST_IS_ALL_NULLABLE_TYPES(self),
+                       nullptr);
+  *length = self->a_nullable_float32_array_length;
+  return self->a_nullable_float32_array;
 }
 
 const double*
@@ -1801,6 +1919,11 @@ static FlValue* core_tests_pigeon_test_all_nullable_types_to_list(
                   ? fl_value_new_int64_list(self->a_nullable8_byte_array,
                                             self->a_nullable8_byte_array_length)
                   : fl_value_new_null());
+  fl_value_append_take(values, self->a_nullable_float32_array != nullptr
+                                   ? fl_value_new_float32_list(
+                                         self->a_nullable_float32_array,
+                                         self->a_nullable_float32_array_length)
+                                   : fl_value_new_null());
   fl_value_append_take(
       values, self->a_nullable_float_array != nullptr
                   ? fl_value_new_float_list(self->a_nullable_float_array,
@@ -1940,141 +2063,149 @@ core_tests_pigeon_test_all_nullable_types_new_from_list(FlValue* values) {
     a_nullable8_byte_array_length = fl_value_get_length(value6);
   }
   FlValue* value7 = fl_value_get_list_value(values, 7);
-  const double* a_nullable_float_array = nullptr;
-  size_t a_nullable_float_array_length = 0;
+  const float* a_nullable_float32_array = nullptr;
+  size_t a_nullable_float32_array_length = 0;
   if (fl_value_get_type(value7) != FL_VALUE_TYPE_NULL) {
-    a_nullable_float_array = fl_value_get_float_list(value7);
-    a_nullable_float_array_length = fl_value_get_length(value7);
+    a_nullable_float32_array = fl_value_get_float32_list(value7);
+    a_nullable_float32_array_length = fl_value_get_length(value7);
   }
   FlValue* value8 = fl_value_get_list_value(values, 8);
-  CoreTestsPigeonTestAnEnum* a_nullable_enum = nullptr;
-  CoreTestsPigeonTestAnEnum a_nullable_enum_value;
+  const double* a_nullable_float_array = nullptr;
+  size_t a_nullable_float_array_length = 0;
   if (fl_value_get_type(value8) != FL_VALUE_TYPE_NULL) {
-    a_nullable_enum_value = static_cast<CoreTestsPigeonTestAnEnum>(
-        fl_value_get_int(reinterpret_cast<FlValue*>(
-            const_cast<gpointer>(fl_value_get_custom_value(value8)))));
-    a_nullable_enum = &a_nullable_enum_value;
+    a_nullable_float_array = fl_value_get_float_list(value8);
+    a_nullable_float_array_length = fl_value_get_length(value8);
   }
   FlValue* value9 = fl_value_get_list_value(values, 9);
-  CoreTestsPigeonTestAnotherEnum* another_nullable_enum = nullptr;
-  CoreTestsPigeonTestAnotherEnum another_nullable_enum_value;
+  CoreTestsPigeonTestAnEnum* a_nullable_enum = nullptr;
+  CoreTestsPigeonTestAnEnum a_nullable_enum_value;
   if (fl_value_get_type(value9) != FL_VALUE_TYPE_NULL) {
-    another_nullable_enum_value = static_cast<CoreTestsPigeonTestAnotherEnum>(
+    a_nullable_enum_value = static_cast<CoreTestsPigeonTestAnEnum>(
         fl_value_get_int(reinterpret_cast<FlValue*>(
             const_cast<gpointer>(fl_value_get_custom_value(value9)))));
-    another_nullable_enum = &another_nullable_enum_value;
+    a_nullable_enum = &a_nullable_enum_value;
   }
   FlValue* value10 = fl_value_get_list_value(values, 10);
-  const gchar* a_nullable_string = nullptr;
+  CoreTestsPigeonTestAnotherEnum* another_nullable_enum = nullptr;
+  CoreTestsPigeonTestAnotherEnum another_nullable_enum_value;
   if (fl_value_get_type(value10) != FL_VALUE_TYPE_NULL) {
-    a_nullable_string = fl_value_get_string(value10);
+    another_nullable_enum_value = static_cast<CoreTestsPigeonTestAnotherEnum>(
+        fl_value_get_int(reinterpret_cast<FlValue*>(
+            const_cast<gpointer>(fl_value_get_custom_value(value10)))));
+    another_nullable_enum = &another_nullable_enum_value;
   }
   FlValue* value11 = fl_value_get_list_value(values, 11);
-  FlValue* a_nullable_object = nullptr;
+  const gchar* a_nullable_string = nullptr;
   if (fl_value_get_type(value11) != FL_VALUE_TYPE_NULL) {
-    a_nullable_object = value11;
+    a_nullable_string = fl_value_get_string(value11);
   }
   FlValue* value12 = fl_value_get_list_value(values, 12);
-  CoreTestsPigeonTestAllNullableTypes* all_nullable_types = nullptr;
+  FlValue* a_nullable_object = nullptr;
   if (fl_value_get_type(value12) != FL_VALUE_TYPE_NULL) {
-    all_nullable_types = CORE_TESTS_PIGEON_TEST_ALL_NULLABLE_TYPES(
-        fl_value_get_custom_value_object(value12));
+    a_nullable_object = value12;
   }
   FlValue* value13 = fl_value_get_list_value(values, 13);
-  FlValue* list = nullptr;
+  CoreTestsPigeonTestAllNullableTypes* all_nullable_types = nullptr;
   if (fl_value_get_type(value13) != FL_VALUE_TYPE_NULL) {
-    list = value13;
+    all_nullable_types = CORE_TESTS_PIGEON_TEST_ALL_NULLABLE_TYPES(
+        fl_value_get_custom_value_object(value13));
   }
   FlValue* value14 = fl_value_get_list_value(values, 14);
-  FlValue* string_list = nullptr;
+  FlValue* list = nullptr;
   if (fl_value_get_type(value14) != FL_VALUE_TYPE_NULL) {
-    string_list = value14;
+    list = value14;
   }
   FlValue* value15 = fl_value_get_list_value(values, 15);
-  FlValue* int_list = nullptr;
+  FlValue* string_list = nullptr;
   if (fl_value_get_type(value15) != FL_VALUE_TYPE_NULL) {
-    int_list = value15;
+    string_list = value15;
   }
   FlValue* value16 = fl_value_get_list_value(values, 16);
-  FlValue* double_list = nullptr;
+  FlValue* int_list = nullptr;
   if (fl_value_get_type(value16) != FL_VALUE_TYPE_NULL) {
-    double_list = value16;
+    int_list = value16;
   }
   FlValue* value17 = fl_value_get_list_value(values, 17);
-  FlValue* bool_list = nullptr;
+  FlValue* double_list = nullptr;
   if (fl_value_get_type(value17) != FL_VALUE_TYPE_NULL) {
-    bool_list = value17;
+    double_list = value17;
   }
   FlValue* value18 = fl_value_get_list_value(values, 18);
-  FlValue* enum_list = nullptr;
+  FlValue* bool_list = nullptr;
   if (fl_value_get_type(value18) != FL_VALUE_TYPE_NULL) {
-    enum_list = value18;
+    bool_list = value18;
   }
   FlValue* value19 = fl_value_get_list_value(values, 19);
-  FlValue* object_list = nullptr;
+  FlValue* enum_list = nullptr;
   if (fl_value_get_type(value19) != FL_VALUE_TYPE_NULL) {
-    object_list = value19;
+    enum_list = value19;
   }
   FlValue* value20 = fl_value_get_list_value(values, 20);
-  FlValue* list_list = nullptr;
+  FlValue* object_list = nullptr;
   if (fl_value_get_type(value20) != FL_VALUE_TYPE_NULL) {
-    list_list = value20;
+    object_list = value20;
   }
   FlValue* value21 = fl_value_get_list_value(values, 21);
-  FlValue* map_list = nullptr;
+  FlValue* list_list = nullptr;
   if (fl_value_get_type(value21) != FL_VALUE_TYPE_NULL) {
-    map_list = value21;
+    list_list = value21;
   }
   FlValue* value22 = fl_value_get_list_value(values, 22);
-  FlValue* recursive_class_list = nullptr;
+  FlValue* map_list = nullptr;
   if (fl_value_get_type(value22) != FL_VALUE_TYPE_NULL) {
-    recursive_class_list = value22;
+    map_list = value22;
   }
   FlValue* value23 = fl_value_get_list_value(values, 23);
-  FlValue* map = nullptr;
+  FlValue* recursive_class_list = nullptr;
   if (fl_value_get_type(value23) != FL_VALUE_TYPE_NULL) {
-    map = value23;
+    recursive_class_list = value23;
   }
   FlValue* value24 = fl_value_get_list_value(values, 24);
-  FlValue* string_map = nullptr;
+  FlValue* map = nullptr;
   if (fl_value_get_type(value24) != FL_VALUE_TYPE_NULL) {
-    string_map = value24;
+    map = value24;
   }
   FlValue* value25 = fl_value_get_list_value(values, 25);
-  FlValue* int_map = nullptr;
+  FlValue* string_map = nullptr;
   if (fl_value_get_type(value25) != FL_VALUE_TYPE_NULL) {
-    int_map = value25;
+    string_map = value25;
   }
   FlValue* value26 = fl_value_get_list_value(values, 26);
-  FlValue* enum_map = nullptr;
+  FlValue* int_map = nullptr;
   if (fl_value_get_type(value26) != FL_VALUE_TYPE_NULL) {
-    enum_map = value26;
+    int_map = value26;
   }
   FlValue* value27 = fl_value_get_list_value(values, 27);
-  FlValue* object_map = nullptr;
+  FlValue* enum_map = nullptr;
   if (fl_value_get_type(value27) != FL_VALUE_TYPE_NULL) {
-    object_map = value27;
+    enum_map = value27;
   }
   FlValue* value28 = fl_value_get_list_value(values, 28);
-  FlValue* list_map = nullptr;
+  FlValue* object_map = nullptr;
   if (fl_value_get_type(value28) != FL_VALUE_TYPE_NULL) {
-    list_map = value28;
+    object_map = value28;
   }
   FlValue* value29 = fl_value_get_list_value(values, 29);
-  FlValue* map_map = nullptr;
+  FlValue* list_map = nullptr;
   if (fl_value_get_type(value29) != FL_VALUE_TYPE_NULL) {
-    map_map = value29;
+    list_map = value29;
   }
   FlValue* value30 = fl_value_get_list_value(values, 30);
-  FlValue* recursive_class_map = nullptr;
+  FlValue* map_map = nullptr;
   if (fl_value_get_type(value30) != FL_VALUE_TYPE_NULL) {
-    recursive_class_map = value30;
+    map_map = value30;
+  }
+  FlValue* value31 = fl_value_get_list_value(values, 31);
+  FlValue* recursive_class_map = nullptr;
+  if (fl_value_get_type(value31) != FL_VALUE_TYPE_NULL) {
+    recursive_class_map = value31;
   }
   return core_tests_pigeon_test_all_nullable_types_new(
       a_nullable_bool, a_nullable_int, a_nullable_int64, a_nullable_double,
       a_nullable_byte_array, a_nullable_byte_array_length,
       a_nullable4_byte_array, a_nullable4_byte_array_length,
       a_nullable8_byte_array, a_nullable8_byte_array_length,
+      a_nullable_float32_array, a_nullable_float32_array_length,
       a_nullable_float_array, a_nullable_float_array_length, a_nullable_enum,
       another_nullable_enum, a_nullable_string, a_nullable_object,
       all_nullable_types, list, string_list, int_list, double_list, bool_list,
@@ -2157,6 +2288,22 @@ gboolean core_tests_pigeon_test_all_nullable_types_equals(
     if (memcmp(a->a_nullable8_byte_array, b->a_nullable8_byte_array,
                a->a_nullable8_byte_array_length * sizeof(int64_t)) != 0) {
       return FALSE;
+    }
+  }
+  if (a->a_nullable_float32_array != b->a_nullable_float32_array) {
+    if (a->a_nullable_float32_array == nullptr ||
+        b->a_nullable_float32_array == nullptr) {
+      return FALSE;
+    }
+    if (a->a_nullable_float32_array_length !=
+        b->a_nullable_float32_array_length) {
+      return FALSE;
+    }
+    for (size_t i = 0; i < a->a_nullable_float32_array_length; i++) {
+      if (!flpigeon_equals_double(a->a_nullable_float32_array[i],
+                                  b->a_nullable_float32_array[i])) {
+        return FALSE;
+      }
     }
   }
   if (a->a_nullable_float_array != b->a_nullable_float_array) {
@@ -2300,6 +2447,15 @@ guint core_tests_pigeon_test_all_nullable_types_hash(
     }
   }
   {
+    size_t len = self->a_nullable_float32_array_length;
+    const float* data = self->a_nullable_float32_array;
+    if (data != nullptr) {
+      for (size_t i = 0; i < len; i++) {
+        result = result * 31 + flpigeon_hash_double(data[i]);
+      }
+    }
+  }
+  {
     size_t len = self->a_nullable_float_array_length;
     const double* data = self->a_nullable_float_array;
     if (data != nullptr) {
@@ -2410,6 +2566,21 @@ gchar* core_tests_pigeon_test_all_nullable_types_to_string(
         g_string_append(str, ", ");
       }
       g_string_append_printf(str, "%" G_GINT64_FORMAT, data[i]);
+    }
+    g_string_append(str, "]");
+  } else {
+    g_string_append(str, "null");
+  }
+  g_string_append(str, ", a_nullable_float32_array: ");
+  if (self->a_nullable_float32_array != nullptr) {
+    g_string_append(str, "[");
+    size_t len = self->a_nullable_float32_array_length;
+    const float* data = self->a_nullable_float32_array;
+    for (size_t i = 0; i < len; i++) {
+      if (i > 0) {
+        g_string_append(str, ", ");
+      }
+      g_string_append_printf(str, "%g", data[i]);
     }
     g_string_append(str, "]");
   } else {
@@ -2627,6 +2798,8 @@ struct _CoreTestsPigeonTestAllNullableTypesWithoutRecursion {
   size_t a_nullable4_byte_array_length;
   int64_t* a_nullable8_byte_array;
   size_t a_nullable8_byte_array_length;
+  float* a_nullable_float32_array;
+  size_t a_nullable_float32_array_length;
   double* a_nullable_float_array;
   size_t a_nullable_float_array_length;
   CoreTestsPigeonTestAnEnum* a_nullable_enum;
@@ -2705,6 +2878,8 @@ core_tests_pigeon_test_all_nullable_types_without_recursion_new(
     const uint8_t* a_nullable_byte_array, size_t a_nullable_byte_array_length,
     const int32_t* a_nullable4_byte_array, size_t a_nullable4_byte_array_length,
     const int64_t* a_nullable8_byte_array, size_t a_nullable8_byte_array_length,
+    const float* a_nullable_float32_array,
+    size_t a_nullable_float32_array_length,
     const double* a_nullable_float_array, size_t a_nullable_float_array_length,
     CoreTestsPigeonTestAnEnum* a_nullable_enum,
     CoreTestsPigeonTestAnotherEnum* another_nullable_enum,
@@ -2770,6 +2945,16 @@ core_tests_pigeon_test_all_nullable_types_without_recursion_new(
   } else {
     self->a_nullable8_byte_array = nullptr;
     self->a_nullable8_byte_array_length = 0;
+  }
+  if (a_nullable_float32_array != nullptr) {
+    self->a_nullable_float32_array = static_cast<float*>(
+        memcpy(malloc(sizeof(float) * a_nullable_float32_array_length),
+               a_nullable_float32_array,
+               sizeof(float) * a_nullable_float32_array_length));
+    self->a_nullable_float32_array_length = a_nullable_float32_array_length;
+  } else {
+    self->a_nullable_float32_array = nullptr;
+    self->a_nullable_float32_array_length = 0;
   }
   if (a_nullable_float_array != nullptr) {
     self->a_nullable_float_array = static_cast<double*>(
@@ -2952,6 +3137,16 @@ core_tests_pigeon_test_all_nullable_types_without_recursion_get_a_nullable8_byte
       nullptr);
   *length = self->a_nullable8_byte_array_length;
   return self->a_nullable8_byte_array;
+}
+
+const float*
+core_tests_pigeon_test_all_nullable_types_without_recursion_get_a_nullable_float32_array(
+    CoreTestsPigeonTestAllNullableTypesWithoutRecursion* self, size_t* length) {
+  g_return_val_if_fail(
+      CORE_TESTS_PIGEON_TEST_IS_ALL_NULLABLE_TYPES_WITHOUT_RECURSION(self),
+      nullptr);
+  *length = self->a_nullable_float32_array_length;
+  return self->a_nullable_float32_array;
 }
 
 const double*
@@ -3174,6 +3369,11 @@ core_tests_pigeon_test_all_nullable_types_without_recursion_to_list(
                   ? fl_value_new_int64_list(self->a_nullable8_byte_array,
                                             self->a_nullable8_byte_array_length)
                   : fl_value_new_null());
+  fl_value_append_take(values, self->a_nullable_float32_array != nullptr
+                                   ? fl_value_new_float32_list(
+                                         self->a_nullable_float32_array,
+                                         self->a_nullable_float32_array_length)
+                                   : fl_value_new_null());
   fl_value_append_take(
       values, self->a_nullable_float_array != nullptr
                   ? fl_value_new_float_list(self->a_nullable_float_array,
@@ -3302,125 +3502,133 @@ core_tests_pigeon_test_all_nullable_types_without_recursion_new_from_list(
     a_nullable8_byte_array_length = fl_value_get_length(value6);
   }
   FlValue* value7 = fl_value_get_list_value(values, 7);
-  const double* a_nullable_float_array = nullptr;
-  size_t a_nullable_float_array_length = 0;
+  const float* a_nullable_float32_array = nullptr;
+  size_t a_nullable_float32_array_length = 0;
   if (fl_value_get_type(value7) != FL_VALUE_TYPE_NULL) {
-    a_nullable_float_array = fl_value_get_float_list(value7);
-    a_nullable_float_array_length = fl_value_get_length(value7);
+    a_nullable_float32_array = fl_value_get_float32_list(value7);
+    a_nullable_float32_array_length = fl_value_get_length(value7);
   }
   FlValue* value8 = fl_value_get_list_value(values, 8);
-  CoreTestsPigeonTestAnEnum* a_nullable_enum = nullptr;
-  CoreTestsPigeonTestAnEnum a_nullable_enum_value;
+  const double* a_nullable_float_array = nullptr;
+  size_t a_nullable_float_array_length = 0;
   if (fl_value_get_type(value8) != FL_VALUE_TYPE_NULL) {
-    a_nullable_enum_value = static_cast<CoreTestsPigeonTestAnEnum>(
-        fl_value_get_int(reinterpret_cast<FlValue*>(
-            const_cast<gpointer>(fl_value_get_custom_value(value8)))));
-    a_nullable_enum = &a_nullable_enum_value;
+    a_nullable_float_array = fl_value_get_float_list(value8);
+    a_nullable_float_array_length = fl_value_get_length(value8);
   }
   FlValue* value9 = fl_value_get_list_value(values, 9);
-  CoreTestsPigeonTestAnotherEnum* another_nullable_enum = nullptr;
-  CoreTestsPigeonTestAnotherEnum another_nullable_enum_value;
+  CoreTestsPigeonTestAnEnum* a_nullable_enum = nullptr;
+  CoreTestsPigeonTestAnEnum a_nullable_enum_value;
   if (fl_value_get_type(value9) != FL_VALUE_TYPE_NULL) {
-    another_nullable_enum_value = static_cast<CoreTestsPigeonTestAnotherEnum>(
+    a_nullable_enum_value = static_cast<CoreTestsPigeonTestAnEnum>(
         fl_value_get_int(reinterpret_cast<FlValue*>(
             const_cast<gpointer>(fl_value_get_custom_value(value9)))));
-    another_nullable_enum = &another_nullable_enum_value;
+    a_nullable_enum = &a_nullable_enum_value;
   }
   FlValue* value10 = fl_value_get_list_value(values, 10);
-  const gchar* a_nullable_string = nullptr;
+  CoreTestsPigeonTestAnotherEnum* another_nullable_enum = nullptr;
+  CoreTestsPigeonTestAnotherEnum another_nullable_enum_value;
   if (fl_value_get_type(value10) != FL_VALUE_TYPE_NULL) {
-    a_nullable_string = fl_value_get_string(value10);
+    another_nullable_enum_value = static_cast<CoreTestsPigeonTestAnotherEnum>(
+        fl_value_get_int(reinterpret_cast<FlValue*>(
+            const_cast<gpointer>(fl_value_get_custom_value(value10)))));
+    another_nullable_enum = &another_nullable_enum_value;
   }
   FlValue* value11 = fl_value_get_list_value(values, 11);
-  FlValue* a_nullable_object = nullptr;
+  const gchar* a_nullable_string = nullptr;
   if (fl_value_get_type(value11) != FL_VALUE_TYPE_NULL) {
-    a_nullable_object = value11;
+    a_nullable_string = fl_value_get_string(value11);
   }
   FlValue* value12 = fl_value_get_list_value(values, 12);
-  FlValue* list = nullptr;
+  FlValue* a_nullable_object = nullptr;
   if (fl_value_get_type(value12) != FL_VALUE_TYPE_NULL) {
-    list = value12;
+    a_nullable_object = value12;
   }
   FlValue* value13 = fl_value_get_list_value(values, 13);
-  FlValue* string_list = nullptr;
+  FlValue* list = nullptr;
   if (fl_value_get_type(value13) != FL_VALUE_TYPE_NULL) {
-    string_list = value13;
+    list = value13;
   }
   FlValue* value14 = fl_value_get_list_value(values, 14);
-  FlValue* int_list = nullptr;
+  FlValue* string_list = nullptr;
   if (fl_value_get_type(value14) != FL_VALUE_TYPE_NULL) {
-    int_list = value14;
+    string_list = value14;
   }
   FlValue* value15 = fl_value_get_list_value(values, 15);
-  FlValue* double_list = nullptr;
+  FlValue* int_list = nullptr;
   if (fl_value_get_type(value15) != FL_VALUE_TYPE_NULL) {
-    double_list = value15;
+    int_list = value15;
   }
   FlValue* value16 = fl_value_get_list_value(values, 16);
-  FlValue* bool_list = nullptr;
+  FlValue* double_list = nullptr;
   if (fl_value_get_type(value16) != FL_VALUE_TYPE_NULL) {
-    bool_list = value16;
+    double_list = value16;
   }
   FlValue* value17 = fl_value_get_list_value(values, 17);
-  FlValue* enum_list = nullptr;
+  FlValue* bool_list = nullptr;
   if (fl_value_get_type(value17) != FL_VALUE_TYPE_NULL) {
-    enum_list = value17;
+    bool_list = value17;
   }
   FlValue* value18 = fl_value_get_list_value(values, 18);
-  FlValue* object_list = nullptr;
+  FlValue* enum_list = nullptr;
   if (fl_value_get_type(value18) != FL_VALUE_TYPE_NULL) {
-    object_list = value18;
+    enum_list = value18;
   }
   FlValue* value19 = fl_value_get_list_value(values, 19);
-  FlValue* list_list = nullptr;
+  FlValue* object_list = nullptr;
   if (fl_value_get_type(value19) != FL_VALUE_TYPE_NULL) {
-    list_list = value19;
+    object_list = value19;
   }
   FlValue* value20 = fl_value_get_list_value(values, 20);
-  FlValue* map_list = nullptr;
+  FlValue* list_list = nullptr;
   if (fl_value_get_type(value20) != FL_VALUE_TYPE_NULL) {
-    map_list = value20;
+    list_list = value20;
   }
   FlValue* value21 = fl_value_get_list_value(values, 21);
-  FlValue* map = nullptr;
+  FlValue* map_list = nullptr;
   if (fl_value_get_type(value21) != FL_VALUE_TYPE_NULL) {
-    map = value21;
+    map_list = value21;
   }
   FlValue* value22 = fl_value_get_list_value(values, 22);
-  FlValue* string_map = nullptr;
+  FlValue* map = nullptr;
   if (fl_value_get_type(value22) != FL_VALUE_TYPE_NULL) {
-    string_map = value22;
+    map = value22;
   }
   FlValue* value23 = fl_value_get_list_value(values, 23);
-  FlValue* int_map = nullptr;
+  FlValue* string_map = nullptr;
   if (fl_value_get_type(value23) != FL_VALUE_TYPE_NULL) {
-    int_map = value23;
+    string_map = value23;
   }
   FlValue* value24 = fl_value_get_list_value(values, 24);
-  FlValue* enum_map = nullptr;
+  FlValue* int_map = nullptr;
   if (fl_value_get_type(value24) != FL_VALUE_TYPE_NULL) {
-    enum_map = value24;
+    int_map = value24;
   }
   FlValue* value25 = fl_value_get_list_value(values, 25);
-  FlValue* object_map = nullptr;
+  FlValue* enum_map = nullptr;
   if (fl_value_get_type(value25) != FL_VALUE_TYPE_NULL) {
-    object_map = value25;
+    enum_map = value25;
   }
   FlValue* value26 = fl_value_get_list_value(values, 26);
-  FlValue* list_map = nullptr;
+  FlValue* object_map = nullptr;
   if (fl_value_get_type(value26) != FL_VALUE_TYPE_NULL) {
-    list_map = value26;
+    object_map = value26;
   }
   FlValue* value27 = fl_value_get_list_value(values, 27);
-  FlValue* map_map = nullptr;
+  FlValue* list_map = nullptr;
   if (fl_value_get_type(value27) != FL_VALUE_TYPE_NULL) {
-    map_map = value27;
+    list_map = value27;
+  }
+  FlValue* value28 = fl_value_get_list_value(values, 28);
+  FlValue* map_map = nullptr;
+  if (fl_value_get_type(value28) != FL_VALUE_TYPE_NULL) {
+    map_map = value28;
   }
   return core_tests_pigeon_test_all_nullable_types_without_recursion_new(
       a_nullable_bool, a_nullable_int, a_nullable_int64, a_nullable_double,
       a_nullable_byte_array, a_nullable_byte_array_length,
       a_nullable4_byte_array, a_nullable4_byte_array_length,
       a_nullable8_byte_array, a_nullable8_byte_array_length,
+      a_nullable_float32_array, a_nullable_float32_array_length,
       a_nullable_float_array, a_nullable_float_array_length, a_nullable_enum,
       another_nullable_enum, a_nullable_string, a_nullable_object, list,
       string_list, int_list, double_list, bool_list, enum_list, object_list,
@@ -3502,6 +3710,22 @@ gboolean core_tests_pigeon_test_all_nullable_types_without_recursion_equals(
     if (memcmp(a->a_nullable8_byte_array, b->a_nullable8_byte_array,
                a->a_nullable8_byte_array_length * sizeof(int64_t)) != 0) {
       return FALSE;
+    }
+  }
+  if (a->a_nullable_float32_array != b->a_nullable_float32_array) {
+    if (a->a_nullable_float32_array == nullptr ||
+        b->a_nullable_float32_array == nullptr) {
+      return FALSE;
+    }
+    if (a->a_nullable_float32_array_length !=
+        b->a_nullable_float32_array_length) {
+      return FALSE;
+    }
+    for (size_t i = 0; i < a->a_nullable_float32_array_length; i++) {
+      if (!flpigeon_equals_double(a->a_nullable_float32_array[i],
+                                  b->a_nullable_float32_array[i])) {
+        return FALSE;
+      }
     }
   }
   if (a->a_nullable_float_array != b->a_nullable_float_array) {
@@ -3636,6 +3860,15 @@ guint core_tests_pigeon_test_all_nullable_types_without_recursion_hash(
     }
   }
   {
+    size_t len = self->a_nullable_float32_array_length;
+    const float* data = self->a_nullable_float32_array;
+    if (data != nullptr) {
+      for (size_t i = 0; i < len; i++) {
+        result = result * 31 + flpigeon_hash_double(data[i]);
+      }
+    }
+  }
+  {
     size_t len = self->a_nullable_float_array_length;
     const double* data = self->a_nullable_float_array;
     if (data != nullptr) {
@@ -3743,6 +3976,21 @@ gchar* core_tests_pigeon_test_all_nullable_types_without_recursion_to_string(
         g_string_append(str, ", ");
       }
       g_string_append_printf(str, "%" G_GINT64_FORMAT, data[i]);
+    }
+    g_string_append(str, "]");
+  } else {
+    g_string_append(str, "null");
+  }
+  g_string_append(str, ", a_nullable_float32_array: ");
+  if (self->a_nullable_float32_array != nullptr) {
+    g_string_append(str, "[");
+    size_t len = self->a_nullable_float32_array_length;
+    const float* data = self->a_nullable_float32_array;
+    for (size_t i = 0; i < len; i++) {
+      if (i > 0) {
+        g_string_append(str, ", ");
+      }
+      g_string_append_printf(str, "%g", data[i]);
     }
     g_string_append(str, "]");
   } else {

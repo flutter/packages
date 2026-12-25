@@ -38,6 +38,8 @@ namespace {
 template <typename T>
 bool PigeonInternalDeepEquals(const T& a, const T& b);
 
+bool PigeonInternalDeepEquals(const float& a, const float& b);
+
 bool PigeonInternalDeepEquals(const double& a, const double& b);
 
 template <typename T>
@@ -101,6 +103,11 @@ bool PigeonInternalDeepEquals(const std::map<K, V>& a,
   return true;
 }
 
+bool PigeonInternalDeepEquals(const float& a, const float& b) {
+  // Normalize -0.0f to 0.0f and handle NaN equality.
+  return (a == b) || (std::isnan(a) && std::isnan(b));
+}
+
 bool PigeonInternalDeepEquals(const double& a, const double& b) {
   // Normalize -0.0 to 0.0 and handle NaN equality.
   return (a == b) || (std::isnan(a) && std::isnan(b));
@@ -137,6 +144,12 @@ bool PigeonInternalDeepEquals(const ::flutter::EncodableValue& a,
   }
   if (const double* da = std::get_if<double>(&a)) {
     return PigeonInternalDeepEquals(*da, std::get<double>(b));
+  } else if (const std::vector<float>* fa =
+                 std::get_if<std::vector<float>>(&a)) {
+    return PigeonInternalDeepEquals(*fa, std::get<std::vector<float>>(b));
+  } else if (const std::vector<double>* da_vec =
+                 std::get_if<std::vector<double>>(&a)) {
+    return PigeonInternalDeepEquals(*da_vec, std::get<std::vector<double>>(b));
   } else if (const ::flutter::EncodableList* la =
                  std::get_if<::flutter::EncodableList>(&a)) {
     return PigeonInternalDeepEquals(*la, std::get<::flutter::EncodableList>(b));
@@ -149,6 +162,8 @@ bool PigeonInternalDeepEquals(const ::flutter::EncodableValue& a,
 
 template <typename T>
 size_t PigeonInternalDeepHash(const T& v);
+
+size_t PigeonInternalDeepHash(const float& v);
 
 size_t PigeonInternalDeepHash(const double& v);
 
@@ -188,6 +203,18 @@ size_t PigeonInternalDeepHash(const std::map<K, V>& v) {
                PigeonInternalDeepHash(kv.second));
   }
   return result;
+}
+
+size_t PigeonInternalDeepHash(const float& v) {
+  if (std::isnan(v)) {
+    // Normalize NaN to a consistent hash.
+    return std::hash<float>()(std::numeric_limits<float>::quiet_NaN());
+  }
+  if (v == 0.0f) {
+    // Normalize -0.0f to 0.0f so they have the same hash code.
+    return std::hash<float>()(0.0f);
+  }
+  return std::hash<float>()(v);
 }
 
 size_t PigeonInternalDeepHash(const double& v) {

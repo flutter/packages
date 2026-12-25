@@ -16,7 +16,7 @@ import 'generator.dart';
 /// The current version of pigeon.
 ///
 /// This must match the version in pubspec.yaml.
-const String pigeonVersion = '31.1.0';
+const String pigeonVersion = '31.2.0';
 
 /// Default plugin package name.
 const String defaultPluginPackageName = 'dev.flutter.pigeon';
@@ -698,6 +698,7 @@ bool isNativeInteropDirectType(TypeDeclaration type) {
     'Uint8List',
     'Int32List',
     'Int64List',
+    'Float32List',
     'Float64List',
   }.contains(type.baseName);
 }
@@ -813,6 +814,7 @@ const List<String> validTypes = <String>[
   'Uint8List',
   'Int32List',
   'Int64List',
+  'Float32List',
   'Float64List',
   'List',
   'Map',

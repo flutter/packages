@@ -33,6 +33,7 @@ class AllTypes {
     required this.aByteArray,
     required this.a4ByteArray,
     required this.a8ByteArray,
+    required this.aFloat32Array,
     required this.aFloatArray,
     this.anEnum = AnEnum.one,
     this.anotherEnum = AnotherEnum.justInCase,
@@ -69,6 +70,7 @@ class AllTypes {
   Uint8List aByteArray;
   Int32List a4ByteArray;
   Int64List a8ByteArray;
+  Float32List aFloat32Array;
   Float64List aFloatArray;
   AnEnum anEnum;
   AnotherEnum anotherEnum;
@@ -109,6 +111,7 @@ class AllNullableTypes {
     this.aNullableByteArray,
     this.aNullable4ByteArray,
     this.aNullable8ByteArray,
+    this.aNullableFloat32Array,
     this.aNullableFloatArray,
     this.aNullableEnum,
     this.anotherNullableEnum,
@@ -148,6 +151,7 @@ class AllNullableTypes {
   Uint8List? aNullableByteArray;
   Int32List? aNullable4ByteArray;
   Int64List? aNullable8ByteArray;
+  Float32List? aNullableFloat32Array;
   Float64List? aNullableFloatArray;
   AnEnum? aNullableEnum;
   AnotherEnum? anotherNullableEnum;
@@ -192,6 +196,7 @@ class AllNullableTypesWithoutRecursion {
     this.aNullableByteArray,
     this.aNullable4ByteArray,
     this.aNullable8ByteArray,
+    this.aNullableFloat32Array,
     this.aNullableFloatArray,
     this.aNullableEnum,
     this.anotherNullableEnum,
@@ -228,6 +233,7 @@ class AllNullableTypesWithoutRecursion {
   Uint8List? aNullableByteArray;
   Int32List? aNullable4ByteArray;
   Int64List? aNullable8ByteArray;
+  Float32List? aNullableFloat32Array;
   Float64List? aNullableFloatArray;
   AnEnum? aNullableEnum;
   AnotherEnum? anotherNullableEnum;

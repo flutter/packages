@@ -83,6 +83,19 @@ enum CoreTestsPigeonInternal {
 
     return innerValue is NSNull
   }
+  static func floatEquals(_ lhs: Float32, _ rhs: Float32) -> Bool {
+    return (lhs.isNaN && rhs.isNaN) || lhs == rhs
+  }
+
+  static func floatHash(_ value: Float32, _ hasher: inout Hasher) {
+    if value.isNaN {
+      hasher.combine(0x7FC0_0000)
+    } else {
+      // Normalize -0.0 to 0.0
+      hasher.combine(value == 0 ? 0 : value)
+    }
+  }
+
   static func doubleEquals(_ lhs: Double, _ rhs: Double) -> Bool {
     return (lhs.isNaN && rhs.isNaN) || lhs == rhs
   }
@@ -110,6 +123,15 @@ enum CoreTestsPigeonInternal {
       return true
 
     case is (Void, Void):
+      return true
+
+    case (let lhsArray, let rhsArray) as ([Float32], [Float32]):
+      guard lhsArray.count == rhsArray.count else { return false }
+      for (index, element) in lhsArray.enumerated() {
+        if !floatEquals(element, rhsArray[index]) {
+          return false
+        }
+      }
       return true
 
     case (let lhsArray, let rhsArray) as ([Double], [Double]):
@@ -148,6 +170,9 @@ enum CoreTestsPigeonInternal {
       }
       return true
 
+    case (let lhs as Float32, let rhs as Float32):
+      return floatEquals(lhs, rhs)
+
     case (let lhs as Double, let rhs as Double):
       return doubleEquals(lhs, rhs)
 
@@ -162,11 +187,17 @@ enum CoreTestsPigeonInternal {
   static func deepHash(value: Any?, hasher: inout Hasher) {
     let cleanValue = nilOrValue(value) as Any?
     if let cleanValue = cleanValue {
-      if let doubleValue = cleanValue as? Double {
+      if let floatValue = cleanValue as? Float32 {
+        floatHash(floatValue, &hasher)
+      } else if let doubleValue = cleanValue as? Double {
         doubleHash(doubleValue, &hasher)
       } else if let valueList = cleanValue as? [Any?] {
         for item in valueList {
           deepHash(value: item, hasher: &hasher)
+        }
+      } else if let valueList = cleanValue as? [Float32] {
+        for item in valueList {
+          floatHash(item, &hasher)
         }
       } else if let valueList = cleanValue as? [Double] {
         for item in valueList {
@@ -256,6 +287,7 @@ struct AllTypes: Hashable, CustomStringConvertible {
   var aByteArray: FlutterStandardTypedData
   var a4ByteArray: FlutterStandardTypedData
   var a8ByteArray: FlutterStandardTypedData
+  var aFloat32Array: FlutterStandardTypedData
   var aFloatArray: FlutterStandardTypedData
   var anEnum: AnEnum
   var anotherEnum: AnotherEnum
@@ -287,27 +319,28 @@ struct AllTypes: Hashable, CustomStringConvertible {
     let aByteArray = pigeonVar_list[4] as! FlutterStandardTypedData
     let a4ByteArray = pigeonVar_list[5] as! FlutterStandardTypedData
     let a8ByteArray = pigeonVar_list[6] as! FlutterStandardTypedData
-    let aFloatArray = pigeonVar_list[7] as! FlutterStandardTypedData
-    let anEnum = pigeonVar_list[8] as! AnEnum
-    let anotherEnum = pigeonVar_list[9] as! AnotherEnum
-    let aString = pigeonVar_list[10] as! String
-    let anObject = pigeonVar_list[11]!
-    let list = pigeonVar_list[12] as! [Any?]
-    let stringList = pigeonVar_list[13] as! [String]
-    let intList = pigeonVar_list[14] as! [Int64]
-    let doubleList = pigeonVar_list[15] as! [Double]
-    let boolList = pigeonVar_list[16] as! [Bool]
-    let enumList = pigeonVar_list[17] as! [AnEnum]
-    let objectList = pigeonVar_list[18] as! [Any]
-    let listList = pigeonVar_list[19] as! [[Any?]]
-    let mapList = pigeonVar_list[20] as! [[AnyHashable?: Any?]]
-    let map = pigeonVar_list[21] as! [AnyHashable?: Any?]
-    let stringMap = pigeonVar_list[22] as! [String: String]
-    let intMap = pigeonVar_list[23] as! [Int64: Int64]
-    let enumMap = pigeonVar_list[24] as? [AnEnum: AnEnum]
-    let objectMap = pigeonVar_list[25] as! [AnyHashable: Any]
-    let listMap = pigeonVar_list[26] as! [Int64: [Any?]]
-    let mapMap = pigeonVar_list[27] as! [Int64: [AnyHashable?: Any?]]
+    let aFloat32Array = pigeonVar_list[7] as! FlutterStandardTypedData
+    let aFloatArray = pigeonVar_list[8] as! FlutterStandardTypedData
+    let anEnum = pigeonVar_list[9] as! AnEnum
+    let anotherEnum = pigeonVar_list[10] as! AnotherEnum
+    let aString = pigeonVar_list[11] as! String
+    let anObject = pigeonVar_list[12]!
+    let list = pigeonVar_list[13] as! [Any?]
+    let stringList = pigeonVar_list[14] as! [String]
+    let intList = pigeonVar_list[15] as! [Int64]
+    let doubleList = pigeonVar_list[16] as! [Double]
+    let boolList = pigeonVar_list[17] as! [Bool]
+    let enumList = pigeonVar_list[18] as! [AnEnum]
+    let objectList = pigeonVar_list[19] as! [Any]
+    let listList = pigeonVar_list[20] as! [[Any?]]
+    let mapList = pigeonVar_list[21] as! [[AnyHashable?: Any?]]
+    let map = pigeonVar_list[22] as! [AnyHashable?: Any?]
+    let stringMap = pigeonVar_list[23] as! [String: String]
+    let intMap = pigeonVar_list[24] as! [Int64: Int64]
+    let enumMap = pigeonVar_list[25] as? [AnEnum: AnEnum]
+    let objectMap = pigeonVar_list[26] as! [AnyHashable: Any]
+    let listMap = pigeonVar_list[27] as! [Int64: [Any?]]
+    let mapMap = pigeonVar_list[28] as! [Int64: [AnyHashable?: Any?]]
 
     return AllTypes(
       aBool: aBool,
@@ -317,6 +350,7 @@ struct AllTypes: Hashable, CustomStringConvertible {
       aByteArray: aByteArray,
       a4ByteArray: a4ByteArray,
       a8ByteArray: a8ByteArray,
+      aFloat32Array: aFloat32Array,
       aFloatArray: aFloatArray,
       anEnum: anEnum,
       anotherEnum: anotherEnum,
@@ -349,6 +383,7 @@ struct AllTypes: Hashable, CustomStringConvertible {
       aByteArray,
       a4ByteArray,
       a8ByteArray,
+      aFloat32Array,
       aFloatArray,
       anEnum,
       anotherEnum,
@@ -383,6 +418,7 @@ struct AllTypes: Hashable, CustomStringConvertible {
       && CoreTestsPigeonInternal.deepEquals(lhs.aByteArray, rhs.aByteArray)
       && CoreTestsPigeonInternal.deepEquals(lhs.a4ByteArray, rhs.a4ByteArray)
       && CoreTestsPigeonInternal.deepEquals(lhs.a8ByteArray, rhs.a8ByteArray)
+      && CoreTestsPigeonInternal.deepEquals(lhs.aFloat32Array, rhs.aFloat32Array)
       && CoreTestsPigeonInternal.deepEquals(lhs.aFloatArray, rhs.aFloatArray)
       && CoreTestsPigeonInternal.deepEquals(lhs.anEnum, rhs.anEnum)
       && CoreTestsPigeonInternal.deepEquals(lhs.anotherEnum, rhs.anotherEnum)
@@ -415,6 +451,7 @@ struct AllTypes: Hashable, CustomStringConvertible {
     CoreTestsPigeonInternal.deepHash(value: aByteArray, hasher: &hasher)
     CoreTestsPigeonInternal.deepHash(value: a4ByteArray, hasher: &hasher)
     CoreTestsPigeonInternal.deepHash(value: a8ByteArray, hasher: &hasher)
+    CoreTestsPigeonInternal.deepHash(value: aFloat32Array, hasher: &hasher)
     CoreTestsPigeonInternal.deepHash(value: aFloatArray, hasher: &hasher)
     CoreTestsPigeonInternal.deepHash(value: anEnum, hasher: &hasher)
     CoreTestsPigeonInternal.deepHash(value: anotherEnum, hasher: &hasher)
@@ -440,7 +477,7 @@ struct AllTypes: Hashable, CustomStringConvertible {
 
   public var description: String {
     return
-      "AllTypes(aBool: \(String(describing: aBool)), anInt: \(String(describing: anInt)), anInt64: \(String(describing: anInt64)), aDouble: \(String(describing: aDouble)), aByteArray: \(String(describing: aByteArray)), a4ByteArray: \(String(describing: a4ByteArray)), a8ByteArray: \(String(describing: a8ByteArray)), aFloatArray: \(String(describing: aFloatArray)), anEnum: \(String(describing: anEnum)), anotherEnum: \(String(describing: anotherEnum)), aString: \(String(describing: aString)), anObject: \(String(describing: anObject)), list: \(String(describing: list)), stringList: \(String(describing: stringList)), intList: \(String(describing: intList)), doubleList: \(String(describing: doubleList)), boolList: \(String(describing: boolList)), enumList: \(String(describing: enumList)), objectList: \(String(describing: objectList)), listList: \(String(describing: listList)), mapList: \(String(describing: mapList)), map: \(String(describing: map)), stringMap: \(String(describing: stringMap)), intMap: \(String(describing: intMap)), enumMap: \(String(describing: enumMap)), objectMap: \(String(describing: objectMap)), listMap: \(String(describing: listMap)), mapMap: \(String(describing: mapMap)))"
+      "AllTypes(aBool: \(String(describing: aBool)), anInt: \(String(describing: anInt)), anInt64: \(String(describing: anInt64)), aDouble: \(String(describing: aDouble)), aByteArray: \(String(describing: aByteArray)), a4ByteArray: \(String(describing: a4ByteArray)), a8ByteArray: \(String(describing: a8ByteArray)), aFloat32Array: \(String(describing: aFloat32Array)), aFloatArray: \(String(describing: aFloatArray)), anEnum: \(String(describing: anEnum)), anotherEnum: \(String(describing: anotherEnum)), aString: \(String(describing: aString)), anObject: \(String(describing: anObject)), list: \(String(describing: list)), stringList: \(String(describing: stringList)), intList: \(String(describing: intList)), doubleList: \(String(describing: doubleList)), boolList: \(String(describing: boolList)), enumList: \(String(describing: enumList)), objectList: \(String(describing: objectList)), listList: \(String(describing: listList)), mapList: \(String(describing: mapList)), map: \(String(describing: map)), stringMap: \(String(describing: stringMap)), intMap: \(String(describing: intMap)), enumMap: \(String(describing: enumMap)), objectMap: \(String(describing: objectMap)), listMap: \(String(describing: listMap)), mapMap: \(String(describing: mapMap)))"
   }
 }
 
@@ -456,6 +493,7 @@ class AllNullableTypes: Hashable, CustomStringConvertible {
     aNullableByteArray: FlutterStandardTypedData? = nil,
     aNullable4ByteArray: FlutterStandardTypedData? = nil,
     aNullable8ByteArray: FlutterStandardTypedData? = nil,
+    aNullableFloat32Array: FlutterStandardTypedData? = nil,
     aNullableFloatArray: FlutterStandardTypedData? = nil,
     aNullableEnum: AnEnum? = nil,
     anotherNullableEnum: AnotherEnum? = nil,
@@ -488,6 +526,7 @@ class AllNullableTypes: Hashable, CustomStringConvertible {
     self.aNullableByteArray = aNullableByteArray
     self.aNullable4ByteArray = aNullable4ByteArray
     self.aNullable8ByteArray = aNullable8ByteArray
+    self.aNullableFloat32Array = aNullableFloat32Array
     self.aNullableFloatArray = aNullableFloatArray
     self.aNullableEnum = aNullableEnum
     self.anotherNullableEnum = anotherNullableEnum
@@ -520,6 +559,7 @@ class AllNullableTypes: Hashable, CustomStringConvertible {
   var aNullableByteArray: FlutterStandardTypedData?
   var aNullable4ByteArray: FlutterStandardTypedData?
   var aNullable8ByteArray: FlutterStandardTypedData?
+  var aNullableFloat32Array: FlutterStandardTypedData?
   var aNullableFloatArray: FlutterStandardTypedData?
   var aNullableEnum: AnEnum?
   var anotherNullableEnum: AnotherEnum?
@@ -554,30 +594,31 @@ class AllNullableTypes: Hashable, CustomStringConvertible {
     let aNullableByteArray: FlutterStandardTypedData? = nilOrValue(pigeonVar_list[4])
     let aNullable4ByteArray: FlutterStandardTypedData? = nilOrValue(pigeonVar_list[5])
     let aNullable8ByteArray: FlutterStandardTypedData? = nilOrValue(pigeonVar_list[6])
-    let aNullableFloatArray: FlutterStandardTypedData? = nilOrValue(pigeonVar_list[7])
-    let aNullableEnum: AnEnum? = nilOrValue(pigeonVar_list[8])
-    let anotherNullableEnum: AnotherEnum? = nilOrValue(pigeonVar_list[9])
-    let aNullableString: String? = nilOrValue(pigeonVar_list[10])
-    let aNullableObject: Any? = pigeonVar_list[11]
-    let allNullableTypes: AllNullableTypes? = nilOrValue(pigeonVar_list[12])
-    let list: [Any?]? = nilOrValue(pigeonVar_list[13])
-    let stringList: [String?]? = nilOrValue(pigeonVar_list[14])
-    let intList: [Int64?]? = nilOrValue(pigeonVar_list[15])
-    let doubleList: [Double?]? = nilOrValue(pigeonVar_list[16])
-    let boolList: [Bool?]? = nilOrValue(pigeonVar_list[17])
-    let enumList: [AnEnum?]? = nilOrValue(pigeonVar_list[18])
-    let objectList: [Any?]? = nilOrValue(pigeonVar_list[19])
-    let listList: [[Any?]?]? = nilOrValue(pigeonVar_list[20])
-    let mapList: [[AnyHashable?: Any?]?]? = nilOrValue(pigeonVar_list[21])
-    let recursiveClassList: [AllNullableTypes?]? = nilOrValue(pigeonVar_list[22])
-    let map: [AnyHashable?: Any?]? = nilOrValue(pigeonVar_list[23])
-    let stringMap: [String?: String?]? = nilOrValue(pigeonVar_list[24])
-    let intMap: [Int64?: Int64?]? = nilOrValue(pigeonVar_list[25])
-    let enumMap: [AnEnum?: AnEnum?]? = pigeonVar_list[26] as? [AnEnum?: AnEnum?]
-    let objectMap: [AnyHashable?: Any?]? = nilOrValue(pigeonVar_list[27])
-    let listMap: [Int64?: [Any?]?]? = nilOrValue(pigeonVar_list[28])
-    let mapMap: [Int64?: [AnyHashable?: Any?]?]? = nilOrValue(pigeonVar_list[29])
-    let recursiveClassMap: [Int64?: AllNullableTypes?]? = nilOrValue(pigeonVar_list[30])
+    let aNullableFloat32Array: FlutterStandardTypedData? = nilOrValue(pigeonVar_list[7])
+    let aNullableFloatArray: FlutterStandardTypedData? = nilOrValue(pigeonVar_list[8])
+    let aNullableEnum: AnEnum? = nilOrValue(pigeonVar_list[9])
+    let anotherNullableEnum: AnotherEnum? = nilOrValue(pigeonVar_list[10])
+    let aNullableString: String? = nilOrValue(pigeonVar_list[11])
+    let aNullableObject: Any? = pigeonVar_list[12]
+    let allNullableTypes: AllNullableTypes? = nilOrValue(pigeonVar_list[13])
+    let list: [Any?]? = nilOrValue(pigeonVar_list[14])
+    let stringList: [String?]? = nilOrValue(pigeonVar_list[15])
+    let intList: [Int64?]? = nilOrValue(pigeonVar_list[16])
+    let doubleList: [Double?]? = nilOrValue(pigeonVar_list[17])
+    let boolList: [Bool?]? = nilOrValue(pigeonVar_list[18])
+    let enumList: [AnEnum?]? = nilOrValue(pigeonVar_list[19])
+    let objectList: [Any?]? = nilOrValue(pigeonVar_list[20])
+    let listList: [[Any?]?]? = nilOrValue(pigeonVar_list[21])
+    let mapList: [[AnyHashable?: Any?]?]? = nilOrValue(pigeonVar_list[22])
+    let recursiveClassList: [AllNullableTypes?]? = nilOrValue(pigeonVar_list[23])
+    let map: [AnyHashable?: Any?]? = nilOrValue(pigeonVar_list[24])
+    let stringMap: [String?: String?]? = nilOrValue(pigeonVar_list[25])
+    let intMap: [Int64?: Int64?]? = nilOrValue(pigeonVar_list[26])
+    let enumMap: [AnEnum?: AnEnum?]? = pigeonVar_list[27] as? [AnEnum?: AnEnum?]
+    let objectMap: [AnyHashable?: Any?]? = nilOrValue(pigeonVar_list[28])
+    let listMap: [Int64?: [Any?]?]? = nilOrValue(pigeonVar_list[29])
+    let mapMap: [Int64?: [AnyHashable?: Any?]?]? = nilOrValue(pigeonVar_list[30])
+    let recursiveClassMap: [Int64?: AllNullableTypes?]? = nilOrValue(pigeonVar_list[31])
 
     return AllNullableTypes(
       aNullableBool: aNullableBool,
@@ -587,6 +628,7 @@ class AllNullableTypes: Hashable, CustomStringConvertible {
       aNullableByteArray: aNullableByteArray,
       aNullable4ByteArray: aNullable4ByteArray,
       aNullable8ByteArray: aNullable8ByteArray,
+      aNullableFloat32Array: aNullableFloat32Array,
       aNullableFloatArray: aNullableFloatArray,
       aNullableEnum: aNullableEnum,
       anotherNullableEnum: anotherNullableEnum,
@@ -622,6 +664,7 @@ class AllNullableTypes: Hashable, CustomStringConvertible {
       aNullableByteArray,
       aNullable4ByteArray,
       aNullable8ByteArray,
+      aNullableFloat32Array,
       aNullableFloatArray,
       aNullableEnum,
       anotherNullableEnum,
@@ -662,6 +705,7 @@ class AllNullableTypes: Hashable, CustomStringConvertible {
       && CoreTestsPigeonInternal.deepEquals(lhs.aNullableByteArray, rhs.aNullableByteArray)
       && CoreTestsPigeonInternal.deepEquals(lhs.aNullable4ByteArray, rhs.aNullable4ByteArray)
       && CoreTestsPigeonInternal.deepEquals(lhs.aNullable8ByteArray, rhs.aNullable8ByteArray)
+      && CoreTestsPigeonInternal.deepEquals(lhs.aNullableFloat32Array, rhs.aNullableFloat32Array)
       && CoreTestsPigeonInternal.deepEquals(lhs.aNullableFloatArray, rhs.aNullableFloatArray)
       && CoreTestsPigeonInternal.deepEquals(lhs.aNullableEnum, rhs.aNullableEnum)
       && CoreTestsPigeonInternal.deepEquals(lhs.anotherNullableEnum, rhs.anotherNullableEnum)
@@ -697,6 +741,7 @@ class AllNullableTypes: Hashable, CustomStringConvertible {
     CoreTestsPigeonInternal.deepHash(value: aNullableByteArray, hasher: &hasher)
     CoreTestsPigeonInternal.deepHash(value: aNullable4ByteArray, hasher: &hasher)
     CoreTestsPigeonInternal.deepHash(value: aNullable8ByteArray, hasher: &hasher)
+    CoreTestsPigeonInternal.deepHash(value: aNullableFloat32Array, hasher: &hasher)
     CoreTestsPigeonInternal.deepHash(value: aNullableFloatArray, hasher: &hasher)
     CoreTestsPigeonInternal.deepHash(value: aNullableEnum, hasher: &hasher)
     CoreTestsPigeonInternal.deepHash(value: anotherNullableEnum, hasher: &hasher)
@@ -725,7 +770,7 @@ class AllNullableTypes: Hashable, CustomStringConvertible {
 
   public var description: String {
     return
-      "AllNullableTypes(aNullableBool: \(String(describing: aNullableBool)), aNullableInt: \(String(describing: aNullableInt)), aNullableInt64: \(String(describing: aNullableInt64)), aNullableDouble: \(String(describing: aNullableDouble)), aNullableByteArray: \(String(describing: aNullableByteArray)), aNullable4ByteArray: \(String(describing: aNullable4ByteArray)), aNullable8ByteArray: \(String(describing: aNullable8ByteArray)), aNullableFloatArray: \(String(describing: aNullableFloatArray)), aNullableEnum: \(String(describing: aNullableEnum)), anotherNullableEnum: \(String(describing: anotherNullableEnum)), aNullableString: \(String(describing: aNullableString)), aNullableObject: \(String(describing: aNullableObject)), allNullableTypes: \(String(describing: allNullableTypes)), list: \(String(describing: list)), stringList: \(String(describing: stringList)), intList: \(String(describing: intList)), doubleList: \(String(describing: doubleList)), boolList: \(String(describing: boolList)), enumList: \(String(describing: enumList)), objectList: \(String(describing: objectList)), listList: \(String(describing: listList)), mapList: \(String(describing: mapList)), recursiveClassList: \(String(describing: recursiveClassList)), map: \(String(describing: map)), stringMap: \(String(describing: stringMap)), intMap: \(String(describing: intMap)), enumMap: \(String(describing: enumMap)), objectMap: \(String(describing: objectMap)), listMap: \(String(describing: listMap)), mapMap: \(String(describing: mapMap)), recursiveClassMap: \(String(describing: recursiveClassMap)))"
+      "AllNullableTypes(aNullableBool: \(String(describing: aNullableBool)), aNullableInt: \(String(describing: aNullableInt)), aNullableInt64: \(String(describing: aNullableInt64)), aNullableDouble: \(String(describing: aNullableDouble)), aNullableByteArray: \(String(describing: aNullableByteArray)), aNullable4ByteArray: \(String(describing: aNullable4ByteArray)), aNullable8ByteArray: \(String(describing: aNullable8ByteArray)), aNullableFloat32Array: \(String(describing: aNullableFloat32Array)), aNullableFloatArray: \(String(describing: aNullableFloatArray)), aNullableEnum: \(String(describing: aNullableEnum)), anotherNullableEnum: \(String(describing: anotherNullableEnum)), aNullableString: \(String(describing: aNullableString)), aNullableObject: \(String(describing: aNullableObject)), allNullableTypes: \(String(describing: allNullableTypes)), list: \(String(describing: list)), stringList: \(String(describing: stringList)), intList: \(String(describing: intList)), doubleList: \(String(describing: doubleList)), boolList: \(String(describing: boolList)), enumList: \(String(describing: enumList)), objectList: \(String(describing: objectList)), listList: \(String(describing: listList)), mapList: \(String(describing: mapList)), recursiveClassList: \(String(describing: recursiveClassList)), map: \(String(describing: map)), stringMap: \(String(describing: stringMap)), intMap: \(String(describing: intMap)), enumMap: \(String(describing: enumMap)), objectMap: \(String(describing: objectMap)), listMap: \(String(describing: listMap)), mapMap: \(String(describing: mapMap)), recursiveClassMap: \(String(describing: recursiveClassMap)))"
   }
 }
 
@@ -742,6 +787,7 @@ struct AllNullableTypesWithoutRecursion: Hashable, CustomStringConvertible {
   var aNullableByteArray: FlutterStandardTypedData? = nil
   var aNullable4ByteArray: FlutterStandardTypedData? = nil
   var aNullable8ByteArray: FlutterStandardTypedData? = nil
+  var aNullableFloat32Array: FlutterStandardTypedData? = nil
   var aNullableFloatArray: FlutterStandardTypedData? = nil
   var aNullableEnum: AnEnum? = nil
   var anotherNullableEnum: AnotherEnum? = nil
@@ -773,27 +819,28 @@ struct AllNullableTypesWithoutRecursion: Hashable, CustomStringConvertible {
     let aNullableByteArray: FlutterStandardTypedData? = nilOrValue(pigeonVar_list[4])
     let aNullable4ByteArray: FlutterStandardTypedData? = nilOrValue(pigeonVar_list[5])
     let aNullable8ByteArray: FlutterStandardTypedData? = nilOrValue(pigeonVar_list[6])
-    let aNullableFloatArray: FlutterStandardTypedData? = nilOrValue(pigeonVar_list[7])
-    let aNullableEnum: AnEnum? = nilOrValue(pigeonVar_list[8])
-    let anotherNullableEnum: AnotherEnum? = nilOrValue(pigeonVar_list[9])
-    let aNullableString: String? = nilOrValue(pigeonVar_list[10])
-    let aNullableObject: Any? = pigeonVar_list[11]
-    let list: [Any?]? = nilOrValue(pigeonVar_list[12])
-    let stringList: [String?]? = nilOrValue(pigeonVar_list[13])
-    let intList: [Int64?]? = nilOrValue(pigeonVar_list[14])
-    let doubleList: [Double?]? = nilOrValue(pigeonVar_list[15])
-    let boolList: [Bool?]? = nilOrValue(pigeonVar_list[16])
-    let enumList: [AnEnum?]? = nilOrValue(pigeonVar_list[17])
-    let objectList: [Any?]? = nilOrValue(pigeonVar_list[18])
-    let listList: [[Any?]?]? = nilOrValue(pigeonVar_list[19])
-    let mapList: [[AnyHashable?: Any?]?]? = nilOrValue(pigeonVar_list[20])
-    let map: [AnyHashable?: Any?]? = nilOrValue(pigeonVar_list[21])
-    let stringMap: [String?: String?]? = nilOrValue(pigeonVar_list[22])
-    let intMap: [Int64?: Int64?]? = nilOrValue(pigeonVar_list[23])
-    let enumMap: [AnEnum?: AnEnum?]? = pigeonVar_list[24] as? [AnEnum?: AnEnum?]
-    let objectMap: [AnyHashable?: Any?]? = nilOrValue(pigeonVar_list[25])
-    let listMap: [Int64?: [Any?]?]? = nilOrValue(pigeonVar_list[26])
-    let mapMap: [Int64?: [AnyHashable?: Any?]?]? = nilOrValue(pigeonVar_list[27])
+    let aNullableFloat32Array: FlutterStandardTypedData? = nilOrValue(pigeonVar_list[7])
+    let aNullableFloatArray: FlutterStandardTypedData? = nilOrValue(pigeonVar_list[8])
+    let aNullableEnum: AnEnum? = nilOrValue(pigeonVar_list[9])
+    let anotherNullableEnum: AnotherEnum? = nilOrValue(pigeonVar_list[10])
+    let aNullableString: String? = nilOrValue(pigeonVar_list[11])
+    let aNullableObject: Any? = pigeonVar_list[12]
+    let list: [Any?]? = nilOrValue(pigeonVar_list[13])
+    let stringList: [String?]? = nilOrValue(pigeonVar_list[14])
+    let intList: [Int64?]? = nilOrValue(pigeonVar_list[15])
+    let doubleList: [Double?]? = nilOrValue(pigeonVar_list[16])
+    let boolList: [Bool?]? = nilOrValue(pigeonVar_list[17])
+    let enumList: [AnEnum?]? = nilOrValue(pigeonVar_list[18])
+    let objectList: [Any?]? = nilOrValue(pigeonVar_list[19])
+    let listList: [[Any?]?]? = nilOrValue(pigeonVar_list[20])
+    let mapList: [[AnyHashable?: Any?]?]? = nilOrValue(pigeonVar_list[21])
+    let map: [AnyHashable?: Any?]? = nilOrValue(pigeonVar_list[22])
+    let stringMap: [String?: String?]? = nilOrValue(pigeonVar_list[23])
+    let intMap: [Int64?: Int64?]? = nilOrValue(pigeonVar_list[24])
+    let enumMap: [AnEnum?: AnEnum?]? = pigeonVar_list[25] as? [AnEnum?: AnEnum?]
+    let objectMap: [AnyHashable?: Any?]? = nilOrValue(pigeonVar_list[26])
+    let listMap: [Int64?: [Any?]?]? = nilOrValue(pigeonVar_list[27])
+    let mapMap: [Int64?: [AnyHashable?: Any?]?]? = nilOrValue(pigeonVar_list[28])
 
     return AllNullableTypesWithoutRecursion(
       aNullableBool: aNullableBool,
@@ -803,6 +850,7 @@ struct AllNullableTypesWithoutRecursion: Hashable, CustomStringConvertible {
       aNullableByteArray: aNullableByteArray,
       aNullable4ByteArray: aNullable4ByteArray,
       aNullable8ByteArray: aNullable8ByteArray,
+      aNullableFloat32Array: aNullableFloat32Array,
       aNullableFloatArray: aNullableFloatArray,
       aNullableEnum: aNullableEnum,
       anotherNullableEnum: anotherNullableEnum,
@@ -835,6 +883,7 @@ struct AllNullableTypesWithoutRecursion: Hashable, CustomStringConvertible {
       aNullableByteArray,
       aNullable4ByteArray,
       aNullable8ByteArray,
+      aNullableFloat32Array,
       aNullableFloatArray,
       aNullableEnum,
       anotherNullableEnum,
@@ -871,6 +920,7 @@ struct AllNullableTypesWithoutRecursion: Hashable, CustomStringConvertible {
       && CoreTestsPigeonInternal.deepEquals(lhs.aNullableByteArray, rhs.aNullableByteArray)
       && CoreTestsPigeonInternal.deepEquals(lhs.aNullable4ByteArray, rhs.aNullable4ByteArray)
       && CoreTestsPigeonInternal.deepEquals(lhs.aNullable8ByteArray, rhs.aNullable8ByteArray)
+      && CoreTestsPigeonInternal.deepEquals(lhs.aNullableFloat32Array, rhs.aNullableFloat32Array)
       && CoreTestsPigeonInternal.deepEquals(lhs.aNullableFloatArray, rhs.aNullableFloatArray)
       && CoreTestsPigeonInternal.deepEquals(lhs.aNullableEnum, rhs.aNullableEnum)
       && CoreTestsPigeonInternal.deepEquals(lhs.anotherNullableEnum, rhs.anotherNullableEnum)
@@ -903,6 +953,7 @@ struct AllNullableTypesWithoutRecursion: Hashable, CustomStringConvertible {
     CoreTestsPigeonInternal.deepHash(value: aNullableByteArray, hasher: &hasher)
     CoreTestsPigeonInternal.deepHash(value: aNullable4ByteArray, hasher: &hasher)
     CoreTestsPigeonInternal.deepHash(value: aNullable8ByteArray, hasher: &hasher)
+    CoreTestsPigeonInternal.deepHash(value: aNullableFloat32Array, hasher: &hasher)
     CoreTestsPigeonInternal.deepHash(value: aNullableFloatArray, hasher: &hasher)
     CoreTestsPigeonInternal.deepHash(value: aNullableEnum, hasher: &hasher)
     CoreTestsPigeonInternal.deepHash(value: anotherNullableEnum, hasher: &hasher)
@@ -928,7 +979,7 @@ struct AllNullableTypesWithoutRecursion: Hashable, CustomStringConvertible {
 
   public var description: String {
     return
-      "AllNullableTypesWithoutRecursion(aNullableBool: \(String(describing: aNullableBool)), aNullableInt: \(String(describing: aNullableInt)), aNullableInt64: \(String(describing: aNullableInt64)), aNullableDouble: \(String(describing: aNullableDouble)), aNullableByteArray: \(String(describing: aNullableByteArray)), aNullable4ByteArray: \(String(describing: aNullable4ByteArray)), aNullable8ByteArray: \(String(describing: aNullable8ByteArray)), aNullableFloatArray: \(String(describing: aNullableFloatArray)), aNullableEnum: \(String(describing: aNullableEnum)), anotherNullableEnum: \(String(describing: anotherNullableEnum)), aNullableString: \(String(describing: aNullableString)), aNullableObject: \(String(describing: aNullableObject)), list: \(String(describing: list)), stringList: \(String(describing: stringList)), intList: \(String(describing: intList)), doubleList: \(String(describing: doubleList)), boolList: \(String(describing: boolList)), enumList: \(String(describing: enumList)), objectList: \(String(describing: objectList)), listList: \(String(describing: listList)), mapList: \(String(describing: mapList)), map: \(String(describing: map)), stringMap: \(String(describing: stringMap)), intMap: \(String(describing: intMap)), enumMap: \(String(describing: enumMap)), objectMap: \(String(describing: objectMap)), listMap: \(String(describing: listMap)), mapMap: \(String(describing: mapMap)))"
+      "AllNullableTypesWithoutRecursion(aNullableBool: \(String(describing: aNullableBool)), aNullableInt: \(String(describing: aNullableInt)), aNullableInt64: \(String(describing: aNullableInt64)), aNullableDouble: \(String(describing: aNullableDouble)), aNullableByteArray: \(String(describing: aNullableByteArray)), aNullable4ByteArray: \(String(describing: aNullable4ByteArray)), aNullable8ByteArray: \(String(describing: aNullable8ByteArray)), aNullableFloat32Array: \(String(describing: aNullableFloat32Array)), aNullableFloatArray: \(String(describing: aNullableFloatArray)), aNullableEnum: \(String(describing: aNullableEnum)), anotherNullableEnum: \(String(describing: anotherNullableEnum)), aNullableString: \(String(describing: aNullableString)), aNullableObject: \(String(describing: aNullableObject)), list: \(String(describing: list)), stringList: \(String(describing: stringList)), intList: \(String(describing: intList)), doubleList: \(String(describing: doubleList)), boolList: \(String(describing: boolList)), enumList: \(String(describing: enumList)), objectList: \(String(describing: objectList)), listList: \(String(describing: listList)), mapList: \(String(describing: mapList)), map: \(String(describing: map)), stringMap: \(String(describing: stringMap)), intMap: \(String(describing: intMap)), enumMap: \(String(describing: enumMap)), objectMap: \(String(describing: objectMap)), listMap: \(String(describing: listMap)), mapMap: \(String(describing: mapMap)))"
   }
 }
 

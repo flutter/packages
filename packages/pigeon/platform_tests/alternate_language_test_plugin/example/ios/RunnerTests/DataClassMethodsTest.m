@@ -32,6 +32,7 @@
                    XCTAssertNil(result.aNullableByteArray);
                    XCTAssertNil(result.aNullable4ByteArray);
                    XCTAssertNil(result.aNullable8ByteArray);
+                   XCTAssertNil(result.aNullableFloat32Array);
                    XCTAssertNil(result.aNullableFloatArray);
                    XCTAssertNil(result.list);
                    XCTAssertNil(result.boolList);
@@ -58,6 +59,8 @@
       typedDataWithInt32:[@"1234" dataUsingEncoding:NSUTF8StringEncoding]];
   everything.aNullable8ByteArray = [FlutterStandardTypedData
       typedDataWithInt64:[@"12345678" dataUsingEncoding:NSUTF8StringEncoding]];
+  everything.aNullableFloat32Array = [FlutterStandardTypedData
+      typedDataWithFloat32:[@"1234" dataUsingEncoding:NSUTF8StringEncoding]];
   everything.aNullableFloatArray = [FlutterStandardTypedData
       typedDataWithFloat64:[@"12345678" dataUsingEncoding:NSUTF8StringEncoding]];
   everything.list = @[ @"string", @1 ];
@@ -93,6 +96,8 @@
                                          everything.aNullable4ByteArray.data);
                    XCTAssertEqualObjects(result.aNullable8ByteArray.data,
                                          everything.aNullable8ByteArray.data);
+                   XCTAssertEqualObjects(result.aNullableFloat32Array.data,
+                                         everything.aNullableFloat32Array.data);
                    XCTAssertEqualObjects(result.aNullableFloatArray.data,
                                          everything.aNullableFloatArray.data);
                    XCTAssertEqualObjects(result.list, everything.list);

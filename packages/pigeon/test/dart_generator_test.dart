@@ -4277,6 +4277,104 @@ name: foobar
       expect(objectsCode, contains('filter.toJni()'));
     },
   );
+
+  test('generates Float32List for regular Dart and native interop', () {
+    final root = Root(
+      apis: <Api>[
+        AstHostApi(
+          name: 'Api',
+          methods: <Method>[
+            Method(
+              name: 'echoFloat32',
+              location: ApiLocation.host,
+              parameters: <Parameter>[
+                Parameter(
+                  name: 'value',
+                  type: const TypeDeclaration(baseName: 'Float32List', isNullable: false),
+                ),
+                Parameter(
+                  name: 'nullableValue',
+                  type: const TypeDeclaration(baseName: 'Float32List', isNullable: true),
+                ),
+              ],
+              returnType: const TypeDeclaration(baseName: 'Float32List', isNullable: false),
+            ),
+          ],
+        ),
+      ],
+      classes: <Class>[
+        Class(
+          name: 'Float32Holder',
+          fields: <NamedType>[
+            NamedType(
+              name: 'floats',
+              type: const TypeDeclaration(baseName: 'Float32List', isNullable: false),
+            ),
+            NamedType(
+              name: 'nullableFloats',
+              type: const TypeDeclaration(baseName: 'Float32List', isNullable: true),
+            ),
+          ],
+        ),
+      ],
+      enums: <Enum>[],
+    );
+
+    const generator = DartGenerator();
+    final mainSink = StringBuffer();
+    generator.generate(
+      const InternalDartOptions(ignoreLints: false, dartOut: 'lib/foo.dart'),
+      root,
+      mainSink,
+      dartPackageName: DEFAULT_PACKAGE_NAME,
+    );
+    final mainCode = mainSink.toString();
+    expect(mainCode, contains("import 'dart:typed_data' show Float32List,"));
+    expect(mainCode, contains('Float32List floats;'));
+    expect(mainCode, contains('Float32List? nullableFloats;'));
+    expect(
+      mainCode,
+      contains('Future<Float32List> echoFloat32(Float32List value, Float32List? nullableValue)'),
+    );
+
+    final testSink = StringBuffer();
+    generator.generateTest(
+      const InternalDartOptions(
+        ignoreLints: false,
+        dartOut: 'lib/foo.dart',
+        testOut: 'test/foo_test.dart',
+      ),
+      root,
+      testSink,
+      dartPackageName: DEFAULT_PACKAGE_NAME,
+      dartOutputPackageName: DEFAULT_PACKAGE_NAME,
+    );
+    expect(testSink.toString(), contains("import 'dart:typed_data' show Float32List,"));
+
+    final interopSink = StringBuffer();
+    generator.generateNativeInterop(
+      const InternalDartOptions(
+        ignoreLints: false,
+        useFfi: true,
+        useJni: true,
+        dartOut: 'lib/foo.dart',
+      ),
+      root,
+      interopSink,
+      dartPackageName: DEFAULT_PACKAGE_NAME,
+    );
+    final interopCode = interopSink.toString();
+    expect(interopCode, contains('Float32List? _jFloatArrayToDart(JFloatArray? array'));
+    expect(interopCode, contains('JFloatArray _float32ListToJni(Float32List value)'));
+    expect(
+      interopCode,
+      contains('static final JClass _floatArrayClass = JFloatArray.type.jClass;'),
+    );
+    expect(interopCode, contains('return _jFloatArrayToDart(value as JFloatArray);'));
+    expect(interopCode, contains('return _float32ListToJni(value) as T;'));
+    expect(interopCode, contains('asFloat32List()'));
+    expect(interopCode, contains('Float32List() => 3'));
+  });
 }
 
 /// Builds a root with a sealed class `Shape`, its subclasses `Circle` (one
