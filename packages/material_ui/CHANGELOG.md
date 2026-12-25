@@ -1,3 +1,7 @@
+## 1.14.1
+
+- Fixes RTL mirroring for `Icons.keyboard_arrow_left` and `Icons.keyboard_arrow_right`, including their outlined, rounded, and sharp variants.
+
 ## 1.14.0
 
 - Adds an interactive example for `Springs`.
