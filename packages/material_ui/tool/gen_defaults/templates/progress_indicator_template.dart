@@ -83,3 +83,51 @@ class _LinearProgressIndicatorDefaultsM3 extends ProgressIndicatorThemeData {
 }
 ''';
 }
+
+class LinearProgressIndicatorTemplateM3E extends TokenTemplateM3E {
+  const LinearProgressIndicatorTemplateM3E();
+
+  @override
+  String get name => 'Linear Progress Indicator';
+
+  @override
+  String get parentFilePath => 'progress_indicator.dart';
+
+  @override
+  String generateContents(String className) =>
+      '''
+class $className extends ProgressIndicatorThemeData {
+  $className(this.context);
+
+  final BuildContext context;
+  late final ColorScheme _colors = Theme.of(context).colorScheme;
+
+  @override
+  Color get color => ${color(TokenProgressIndicator.activeIndicatorColor)};
+
+  @override
+  Color get linearTrackColor => ${color(TokenProgressIndicator.trackColor)};
+
+  @override
+  BorderRadius get borderRadius => const BorderRadius.all(Radius.circular(${TokenProgressIndicatorLinear.trackThickness} / 2));
+
+  @override
+  Color get stopIndicatorColor => ${color(TokenProgressIndicator.stopIndicatorColor)};
+
+  @override
+  double? get stopIndicatorRadius => ${TokenProgressIndicatorLinear.stopIndicatorSize} / 2;
+
+  @override
+  double? get trackGap => ${TokenProgressIndicatorLinear.trackActiveIndicatorSpace};
+
+  @override
+  double get waveAmplitude => ${TokenProgressIndicatorLinear.activeIndicatorWaveAmplitude};
+
+  double get trackThickness => ${TokenProgressIndicatorLinear.trackThickness};
+
+  double get determinateWavelength => ${TokenProgressIndicatorLinear.activeIndicatorWaveWavelength};
+
+  double get indeterminateWavelength => ${TokenProgressIndicatorLinear.indeterminateActiveIndicatorWaveWavelength};
+}
+''';
+}

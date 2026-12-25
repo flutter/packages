@@ -1020,6 +1020,26 @@ void main() {
       );
     });
 
+    test('LinearProgressIndicatorTemplateM3E emits M3E LinearProgressIndicator defaults', () {
+      const template = LinearProgressIndicatorTemplateM3E();
+      expect(template.parentFilePath, 'progress_indicator.dart');
+      expect(template.outputFileName, 'linear_progress_indicator_defaults_m3e.g.dart');
+
+      final String contents = _generateContents(template);
+      expect(
+        contents,
+        contains('class _LinearProgressIndicatorDefaultsM3E extends ProgressIndicatorThemeData'),
+      );
+      expect(contents, contains('Color get color => _colors.primary'));
+      expect(contents, contains('Color get linearTrackColor => _colors.secondaryContainer'));
+      expect(contents, contains('double? get trackGap => 4.0'));
+      expect(contents, contains('double? get stopIndicatorRadius => 4.0 / 2'));
+      expect(contents, contains('double get waveAmplitude => 3.0'));
+      expect(contents, contains('double get trackThickness => 4.0'));
+      expect(contents, contains('double get determinateWavelength => 40.0'));
+      expect(contents, contains('double get indeterminateWavelength => 20.0'));
+    });
+
     test('ProgressIndicatorTemplateM3 emits M3 ProgressIndicator defaults from tokens', () {
       final String contents = _generateContents(const ProgressIndicatorTemplateM3());
       expect(

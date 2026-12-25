@@ -15,9 +15,12 @@ import 'package:flutter/foundation.dart';
 
 import 'color_scheme.dart';
 import 'material.dart';
+import 'motion.dart';
 import 'progress_indicator_theme.dart';
 import 'theme.dart';
+import 'theme_data.dart';
 
+part 'generated/linear_progress_indicator_defaults_m3e.g.dart';
 part 'generated/progress_indicator_defaults_m3.g.dart';
 
 // This value is extracted from
@@ -174,6 +177,11 @@ class _LinearProgressIndicatorPainter extends CustomPainter {
     required this.stopIndicatorColor,
     required this.stopIndicatorRadius,
     required this.trackGap,
+    this.waveAmplitude,
+    this.waveAmplitudeFraction = 1.0,
+    this.wavelength,
+    this.wavePhase = 0.0,
+    this.minWaveThickness = 0.0,
   });
 
   final Color trackColor;
@@ -185,6 +193,23 @@ class _LinearProgressIndicatorPainter extends CustomPainter {
   final Color? stopIndicatorColor;
   final double? stopIndicatorRadius;
   final double? trackGap;
+
+  // When non-null and positive, the indicator is painted as a Material 3
+  // Expressive wavy indicator: the track and the active indicator are round
+  // capped strokes, and the active indicator follows a sine wave of this
+  // amplitude, scaled by waveAmplitudeFraction.
+  final double? waveAmplitude;
+  final double waveAmplitudeFraction;
+  final double? wavelength;
+
+  // The phase of the wave, from 0.0 to 1.0, as a fraction of the wavelength.
+  final double wavePhase;
+
+  // The stroke of a wavy indicator is at least this thick. The amplitude of the
+  // wave is reduced when the indicator isn't high enough for both.
+  final double minWaveThickness;
+
+  bool get _isWavy => waveAmplitude != null && waveAmplitude! > 0 && wavelength != null;
 
   // The indeterminate progress animation displays two lines whose leading (head)
   // and trailing (tail) endpoints are defined by the following four curves.
@@ -213,21 +238,70 @@ class _LinearProgressIndicatorPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final double effectiveTrackGap = trackGap ?? 0.0;
 
+    final isLtr = textDirection == TextDirection.ltr;
+    final double waveThickness = _isWavy
+        ? math.max(math.min(minWaveThickness, size.height), size.height - 2 * waveAmplitude!)
+        : 0.0;
+
+    void drawWavySegment({
+      required double left,
+      required double right,
+      required Paint paint,
+      required bool active,
+    }) {
+      final double centerY = size.height / 2;
+      final double halfThickness = waveThickness / 2;
+      final double start = left + halfThickness;
+      final double end = right - halfThickness;
+      if (end <= start) {
+        canvas.drawCircle(Offset((left + right) / 2, centerY), (right - left) / 2, paint);
+        return;
+      }
+      paint
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = waveThickness
+        ..strokeCap = StrokeCap.round;
+      final double maxAmplitude = math.min(waveAmplitude!, (size.height - waveThickness) / 2);
+      final double amplitude = maxAmplitude * waveAmplitudeFraction;
+      if (!active || amplitude <= 0) {
+        canvas.drawLine(Offset(start, centerY), Offset(end, centerY), paint);
+        return;
+      }
+      final double radiansPerPixel = 2 * math.pi / wavelength!;
+      final double phaseShift = 2 * math.pi * wavePhase;
+      double waveY(double x) {
+        final double distance = isLtr ? x : size.width - x;
+        return centerY + amplitude * math.sin(radiansPerPixel * distance + phaseShift);
+      }
+
+      final path = Path()..moveTo(start, waveY(start));
+      for (double x = start + 1.0; x < end; x += 1.0) {
+        path.lineTo(x, waveY(x));
+      }
+      path.lineTo(end, waveY(end));
+      canvas.drawPath(path, paint);
+    }
+
     void drawLinearIndicator({
       required double startFraction,
       required double endFraction,
       required Color color,
+      bool active = false,
     }) {
       if (endFraction - startFraction <= 0) {
         return;
       }
 
-      final isLtr = textDirection == TextDirection.ltr;
       final double left = (isLtr ? startFraction : 1 - endFraction) * size.width;
       final double right = (isLtr ? endFraction : 1 - startFraction) * size.width;
 
       final rect = Rect.fromLTRB(left, 0, right, size.height);
       final paint = Paint()..color = color;
+
+      if (_isWavy) {
+        drawWavySegment(left: left, right: right, paint: paint, active: active);
+        return;
+      }
 
       if (indicatorBorderRadius != null) {
         final RRect rrect = indicatorBorderRadius!.resolve(textDirection).toRRect(rect);
@@ -239,12 +313,12 @@ class _LinearProgressIndicatorPainter extends CustomPainter {
 
     void drawStopIndicator() {
       // Limit the stop indicator to the height of the indicator.
-      final double maxRadius = size.height / 2;
+      final double maxRadius = _isWavy ? waveThickness / 2 : size.height / 2;
       final double radius = math.min(stopIndicatorRadius!, maxRadius);
       final indicatorPaint = Paint()..color = stopIndicatorColor!;
       final Offset position = switch (textDirection) {
-        TextDirection.rtl => Offset(maxRadius, maxRadius),
-        TextDirection.ltr => Offset(size.width - maxRadius, maxRadius),
+        TextDirection.rtl => Offset(maxRadius, size.height / 2),
+        TextDirection.ltr => Offset(size.width - maxRadius, size.height / 2),
       };
       canvas.drawCircle(position, radius, indicatorPaint);
     }
@@ -282,7 +356,12 @@ class _LinearProgressIndicatorPainter extends CustomPainter {
 
       // Draw the active indicator.
       if (effectiveValue > 0) {
-        drawLinearIndicator(startFraction: 0, endFraction: effectiveValue, color: valueColor);
+        drawLinearIndicator(
+          startFraction: 0,
+          endFraction: effectiveValue,
+          color: valueColor,
+          active: true,
+        );
       }
 
       return;
@@ -311,6 +390,7 @@ class _LinearProgressIndicatorPainter extends CustomPainter {
         startFraction: firstLineTail,
         endFraction: firstLineHead,
         color: valueColor,
+        active: true,
       );
     }
 
@@ -337,6 +417,7 @@ class _LinearProgressIndicatorPainter extends CustomPainter {
         startFraction: secondLineTail,
         endFraction: secondLineHead,
         color: valueColor,
+        active: true,
       );
     }
 
@@ -360,7 +441,12 @@ class _LinearProgressIndicatorPainter extends CustomPainter {
         oldPainter.indicatorBorderRadius != indicatorBorderRadius ||
         oldPainter.stopIndicatorColor != stopIndicatorColor ||
         oldPainter.stopIndicatorRadius != stopIndicatorRadius ||
-        oldPainter.trackGap != trackGap;
+        oldPainter.trackGap != trackGap ||
+        oldPainter.waveAmplitude != waveAmplitude ||
+        oldPainter.waveAmplitudeFraction != waveAmplitudeFraction ||
+        oldPainter.wavelength != wavelength ||
+        oldPainter.wavePhase != wavePhase ||
+        oldPainter.minWaveThickness != minWaveThickness;
   }
 }
 
@@ -418,6 +504,38 @@ class _LinearProgressIndicatorPainter extends CustomPainter {
 ///
 /// See the documentation of [CircularProgressIndicator] for an example on this
 /// topic.
+///
+/// ## Material 3 Expressive
+///
+/// To opt a linear progress indicator into the Material 3 Expressive style,
+/// set [ProgressIndicatorThemeData.variant] to
+/// [StyleVariant.material3Expressive]. The active indicator is then drawn as a
+/// moving wave, with a flat track and a stop indicator at the end of the track.
+/// The wave is flat while a determinate value is at or below 10%, or at or
+/// above 95%.
+///
+/// Use [ProgressIndicatorThemeData.waveAmplitude] to change the height of the
+/// wave, or set it to 0 for a flat indicator. The default height of the
+/// indicator is 4 plus twice the wave amplitude. A smaller [minHeight] reduces
+/// the wave amplitude, and a [minHeight] of 4 or less draws a flat indicator. A
+/// larger [minHeight] draws a thicker indicator. The ends of a wavy indicator
+/// are always fully rounded, so [borderRadius] has no effect on it.
+///
+/// ```dart
+/// ProgressIndicatorTheme(
+///   data: const ProgressIndicatorThemeData(
+///     variant: StyleVariant.material3Expressive,
+///   ),
+///   child: const LinearProgressIndicator(value: 0.5),
+/// )
+/// ```
+///
+/// When [ProgressIndicatorThemeData.variant] is
+/// [StyleVariant.material3Expressive], [year2023] is ignored.
+///
+/// The wave keeps moving while a wavy indicator is visible, including for
+/// determinate values, so `WidgetTester.pumpAndSettle` does not settle while
+/// one is shown.
 ///
 /// See also:
 ///
@@ -565,8 +683,11 @@ class LinearProgressIndicator extends ProgressIndicator {
 }
 
 class _LinearProgressIndicatorState extends State<LinearProgressIndicator>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _internalController;
+  AnimationController? _waveController;
+  AnimationController? _amplitudeController;
+  double? _amplitudeTarget;
 
   @override
   void initState() {
@@ -579,15 +700,88 @@ class _LinearProgressIndicatorState extends State<LinearProgressIndicator>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _updateWaveAnimation();
+  }
+
+  @override
   void didUpdateWidget(LinearProgressIndicator oldWidget) {
     super.didUpdateWidget(oldWidget);
     _updateControllerAnimatingStatus();
+    _updateWaveAnimation();
   }
 
   @override
   void dispose() {
     _internalController.dispose();
+    _waveController?.dispose();
+    _amplitudeController?.dispose();
     super.dispose();
+  }
+
+  bool _isExpressive(BuildContext context) {
+    return Theme.of(context).useMaterial3 &&
+        ProgressIndicatorTheme.variantOf(context) == StyleVariant.material3Expressive;
+  }
+
+  double _waveAmplitude(
+    ProgressIndicatorThemeData indicatorTheme,
+    _LinearProgressIndicatorDefaultsM3E defaults,
+  ) {
+    final double amplitude = math.max(0.0, indicatorTheme.waveAmplitude ?? defaults.waveAmplitude);
+    final double? minHeight = widget.minHeight ?? indicatorTheme.linearMinHeight;
+    if (minHeight == null) {
+      return amplitude;
+    }
+    return math.min(amplitude, math.max(0.0, (minHeight - defaults.trackThickness) / 2));
+  }
+
+  // The wave is flat at the start and at the end of a determinate indicator.
+  double get _targetWaveAmplitudeFraction {
+    final double? value = widget._effectiveValue;
+    if (value == null) {
+      return 1.0;
+    }
+    if (value <= 0.1 || value >= 0.95) {
+      return 0.0;
+    }
+    return 1.0;
+  }
+
+  void _updateWaveAnimation() {
+    final ProgressIndicatorThemeData indicatorTheme = ProgressIndicatorTheme.of(context);
+    final bool wavy =
+        _isExpressive(context) &&
+        _waveAmplitude(indicatorTheme, _LinearProgressIndicatorDefaultsM3E(context)) > 0;
+    if (!wavy) {
+      _waveController?.dispose();
+      _waveController = null;
+      _amplitudeController?.dispose();
+      _amplitudeController = null;
+      _amplitudeTarget = null;
+      return;
+    }
+    _waveController ??= AnimationController(duration: const Duration(seconds: 1), vsync: this)
+      ..repeat();
+    final double target = _targetWaveAmplitudeFraction;
+    if (target == _amplitudeTarget) {
+      return;
+    }
+    _amplitudeTarget = target;
+    final AnimationController? amplitudeController = _amplitudeController;
+    if (amplitudeController == null) {
+      _amplitudeController = AnimationController(
+        duration: Durations.long2,
+        value: target,
+        vsync: this,
+      );
+      return;
+    }
+    amplitudeController.animateTo(
+      target,
+      curve: target > amplitudeController.value ? Easing.standard : Easing.emphasizedAccelerate,
+    );
   }
 
   AnimationController get _controller =>
@@ -606,18 +800,31 @@ class _LinearProgressIndicatorState extends State<LinearProgressIndicator>
 
   Widget _buildIndicator(BuildContext context, double animationValue, TextDirection textDirection) {
     final ProgressIndicatorThemeData indicatorTheme = ProgressIndicatorTheme.of(context);
-    final bool year2023 = widget.year2023 ?? indicatorTheme.year2023 ?? true;
+    final _LinearProgressIndicatorDefaultsM3E? expressiveDefaults = _isExpressive(context)
+        ? _LinearProgressIndicatorDefaultsM3E(context)
+        : null;
+    final bool year2023 =
+        expressiveDefaults == null && (widget.year2023 ?? indicatorTheme.year2023 ?? true);
     final ProgressIndicatorThemeData defaults = switch (Theme.of(context).useMaterial3) {
       true =>
-        year2023
-            ? _LinearProgressIndicatorDefaultsM3Year2023(context)
-            : _LinearProgressIndicatorDefaultsM3(context),
+        expressiveDefaults ??
+            (year2023
+                ? _LinearProgressIndicatorDefaultsM3Year2023(context)
+                : _LinearProgressIndicatorDefaultsM3(context)),
       false => _LinearProgressIndicatorDefaultsM2(context),
     };
+    final double? waveAmplitude = expressiveDefaults == null
+        ? null
+        : _waveAmplitude(indicatorTheme, expressiveDefaults);
     final Color trackColor =
         widget.backgroundColor ?? indicatorTheme.linearTrackColor ?? defaults.linearTrackColor!;
     final double minHeight =
-        widget.minHeight ?? indicatorTheme.linearMinHeight ?? defaults.linearMinHeight!;
+        widget.minHeight ??
+        indicatorTheme.linearMinHeight ??
+        (expressiveDefaults != null
+            ? expressiveDefaults.trackThickness + 2 * waveAmplitude!
+            : defaults.linearMinHeight!);
+    final bool wavy = waveAmplitude != null && waveAmplitude > 0;
     final BorderRadiusGeometry? borderRadius =
         widget.borderRadius ?? indicatorTheme.borderRadius ?? defaults.borderRadius;
     final Color? stopIndicatorColor = !year2023
@@ -647,12 +854,21 @@ class _LinearProgressIndicatorState extends State<LinearProgressIndicator>
           stopIndicatorColor: stopIndicatorColor,
           stopIndicatorRadius: stopIndicatorRadius,
           trackGap: trackGap,
+          waveAmplitude: wavy ? waveAmplitude : null,
+          waveAmplitudeFraction: _amplitudeController?.value ?? 1.0,
+          wavelength: switch (expressiveDefaults) {
+            null => null,
+            _ when widget._effectiveValue == null => expressiveDefaults.indeterminateWavelength,
+            _ => expressiveDefaults.determinateWavelength,
+          },
+          wavePhase: _waveController?.value ?? 0.0,
+          minWaveThickness: expressiveDefaults?.trackThickness ?? 0.0,
         ),
       ),
     );
 
     // Clip is only needed with indeterminate progress indicators
-    if (borderRadius != null && widget._effectiveValue == null) {
+    if (borderRadius != null && widget._effectiveValue == null && !wavy) {
       result = ClipRRect(borderRadius: borderRadius, child: result);
     }
 
@@ -663,12 +879,18 @@ class _LinearProgressIndicatorState extends State<LinearProgressIndicator>
   Widget build(BuildContext context) {
     final TextDirection textDirection = Directionality.of(context);
 
-    if (widget._effectiveValue != null) {
+    final animations = <Listenable>[
+      if (widget._effectiveValue == null) _controller.view,
+      ?_waveController,
+      ?_amplitudeController,
+    ];
+
+    if (animations.isEmpty) {
       return _buildIndicator(context, _controller.value, textDirection);
     }
 
     return AnimatedBuilder(
-      animation: _controller.view,
+      animation: animations.length == 1 ? animations.single : Listenable.merge(animations),
       builder: (BuildContext context, Widget? child) {
         return _buildIndicator(context, _controller.value, textDirection);
       },
