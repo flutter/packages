@@ -1,3 +1,7 @@
+## 1.2.0
+
+* Adds support to provide a file path for security scoped implementations.
+
 ## 1.1.0
 
 * Adds support to disable revoking access to the URL when the entity is garbage collected. See
