@@ -1073,6 +1073,18 @@ class RouteMatchListCodec extends Codec<RouteMatchList, Map<Object?, Object?>> {
   static const String _customCodecName = 'custom';
   static const String _encodedKey = 'encoded';
 
+  /// Whether two encoded match lists describe the same stack of pages.
+  ///
+  /// The extra of the base location is ignored, because popping a route keeps
+  /// the extra it was opened with.
+  static bool isSameStack(Object? a, Object? b) {
+    const equality = DeepCollectionEquality();
+    return a is Map &&
+        b is Map &&
+        a[_locationKey] == b[_locationKey] &&
+        equality.equals(a[_imperativeMatchesKey], b[_imperativeMatchesKey]);
+  }
+
   @override
   final Converter<RouteMatchList, Map<Object?, Object?>> encoder;
 

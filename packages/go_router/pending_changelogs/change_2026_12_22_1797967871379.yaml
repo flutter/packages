@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes the browser back button returning to a route that was already popped.
+version: patch

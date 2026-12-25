@@ -52,6 +52,10 @@ class GoRouterDelegate extends RouterDelegate<RouteMatchList> with ChangeNotifie
 
   final RouteConfiguration _configuration;
 
+  /// Called with the remaining matches each time a route is popped.
+  @internal
+  ValueChanged<RouteMatchList>? onRoutePopped;
+
   @override
   Future<bool> popRoute() async {
     final Iterable<NavigatorState> states = _findCurrentNavigators();
@@ -192,6 +196,7 @@ class GoRouterDelegate extends RouterDelegate<RouteMatchList> with ChangeNotifie
 
     // Unconditionally remove the match from the current configuration
     currentConfiguration = currentConfiguration.remove(match);
+    onRoutePopped?.call(currentConfiguration);
 
     notifyListeners();
 
