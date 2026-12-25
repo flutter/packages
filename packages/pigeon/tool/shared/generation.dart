@@ -234,7 +234,6 @@ Future<int> generateTestPigeons({required String baseDir, bool includeOverflow =
       input: './pigeons/$input.dart',
       appDirectory: '$outputBase/example/',
       dartOut: '$sharedDartOutputBase/lib/src/generated/$input.gen.dart',
-      dartTestOut: input == 'message' ? '$sharedDartOutputBase/test/test_message.gen.dart' : null,
       dartPackageName: 'pigeon_integration_tests',
       suppressVersion: true,
       // Android
@@ -351,7 +350,6 @@ Future<int> runPigeon({
   String? cppSourceOut,
   String? cppNamespace,
   String? dartOut,
-  String? dartTestOut,
   String? gobjectHeaderOut,
   String? gobjectSourceOut,
   String? gobjectModule,
@@ -400,7 +398,6 @@ Future<int> runPigeon({
       appDirectory: appDirectory,
       copyrightHeader: copyrightHeader,
       dartOut: dartOut,
-      dartTestOut: dartTestOut,
       dartOptions: const DartOptions(ignoreLints: false),
       cppHeaderOut: cppHeaderOut,
       cppSourceOut: cppSourceOut,
