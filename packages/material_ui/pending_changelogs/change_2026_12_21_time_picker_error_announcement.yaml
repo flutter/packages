@@ -1,0 +1,3 @@
+changelog: |
+  - Announces the time picker's invalid time error to screen readers in input mode, with a semantics announcement where the platform supports one and a live region otherwise.
+version: patch
