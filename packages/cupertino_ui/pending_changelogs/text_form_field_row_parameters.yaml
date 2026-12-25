@@ -1,0 +1,3 @@
+changelog: |
+  - Adds support for additional `CupertinoTextField` parameters, `forceErrorText`, and `errorBuilder` to `CupertinoTextFormFieldRow`.
+version: minor
