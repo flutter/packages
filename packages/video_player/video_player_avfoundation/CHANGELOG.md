@@ -1,3 +1,7 @@
+## 2.12.7
+
+* Cancels pending asset loads when a player is disposed to prevent stalls when switching network videos.
+
 ## 2.12.6
 
 * Fixes a deprecation warning when building with a macOS 14 or later deployment target.

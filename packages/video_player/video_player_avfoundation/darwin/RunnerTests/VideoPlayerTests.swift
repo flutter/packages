@@ -194,6 +194,21 @@ private let hlsAudioTestURI =
     #expect(!stubDisplayLinkFactory.displayLink.running)
   }
 
+  @Test func disposeCancelsAssetLoading() {
+    let asset = CancellationTrackingAsset(url: URL(fileURLWithPath: "/dev/null"))
+    let item = DefaultAVPlayerItem(playerItem: AVPlayerItem(asset: asset))
+    let player = VideoPlayer(
+      playerItem: item, avFactory: DefaultAVFactory(), viewProvider: StubViewProvider())
+
+    player.dispose()
+
+    #expect(asset.cancelLoadingCallCount == 1)
+
+    player.dispose()
+
+    #expect(asset.cancelLoadingCallCount == 1)
+  }
+
   @Test func deregistersFromPlayer() async throws {
     let videoPlayerPlugin = try createInitializedPlugin()
 
@@ -1026,5 +1041,13 @@ private let hlsAudioTestURI =
         }
       }
     }
+  }
+}
+
+private final class CancellationTrackingAsset: AVURLAsset, @unchecked Sendable {
+  private(set) var cancelLoadingCallCount = 0
+
+  override func cancelLoading() {
+    cancelLoadingCallCount += 1
   }
 }
