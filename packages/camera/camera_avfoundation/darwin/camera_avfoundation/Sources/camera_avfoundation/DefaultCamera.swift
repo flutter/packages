@@ -3,8 +3,13 @@
 // found in the LICENSE file.
 
 import AVFoundation
-import CoreMotion
-import Flutter
+
+#if os(iOS)
+  import CoreMotion
+  import Flutter
+#elseif os(macOS)
+  import FlutterMacOS
+#endif
 
 final class DefaultCamera: NSObject, Camera {
   var dartAPI: CameraEventApi?
@@ -55,8 +60,12 @@ final class DefaultCamera: NSObject, Camera {
   /// Allows for alternate implementations in tests.
   private let videoDimensionsConverter: VideoDimensionsConverter
 
-  private let deviceOrientationProvider: DeviceOrientationProvider
-  private let motionManager = CMMotionManager()
+  #if os(iOS)
+    private let deviceOrientationProvider: DeviceOrientationProvider
+  #endif
+  #if os(iOS)
+    private let motionManager = CMMotionManager()
+  #endif
 
   private(set) var captureDevice: CaptureDevice
   // Setter exposed for tests.
@@ -81,7 +90,7 @@ final class DefaultCamera: NSObject, Camera {
   private var imageStreamHandler: ImageStreamHandler?
 
   private var previewSize: CGSize?
-  var deviceOrientation: UIDeviceOrientation {
+  var deviceOrientation: PlatformDeviceOrientation {
     didSet {
       guard deviceOrientation != oldValue else { return }
       updateOrientation()
@@ -128,7 +137,7 @@ final class DefaultCamera: NSObject, Camera {
   /// `isZeroShutterLagEnabled`, so the requested state is kept here and
   /// reapplied afterwards.
   private var zeroShutterLagRequested: Bool?
-  private var lockedCaptureOrientation = UIDeviceOrientation.unknown
+  private var lockedCaptureOrientation: PlatformDeviceOrientation?
   private var exposureMode = PlatformExposureMode.auto
   private var focusMode = PlatformFocusMode.auto
   private var flashMode: PlatformFlashMode
@@ -179,7 +188,9 @@ final class DefaultCamera: NSObject, Camera {
     assetWriterFactory = configuration.assetWriterFactory
     inputPixelBufferAdaptorFactory = configuration.inputPixelBufferAdaptorFactory
     videoDimensionsConverter = configuration.videoDimensionsConverter
-    deviceOrientationProvider = configuration.deviceOrientationProvider
+    #if os(iOS)
+      deviceOrientationProvider = configuration.deviceOrientationProvider
+    #endif
 
     captureDevice = videoCaptureDeviceFactory(configuration.initialCameraName)
     flashMode = captureDevice.hasFlash ? .auto : .off
@@ -207,7 +218,9 @@ final class DefaultCamera: NSObject, Camera {
 
     videoCaptureSession.addOutput(capturePhotoOutput.avOutput)
 
-    motionManager.startAccelerometerUpdates()
+    #if os(iOS)
+      motionManager.startAccelerometerUpdates()
+    #endif
 
     if configuration.mediaSettings.framesPerSecond != nil {
       // The frame rate can be changed only on a locked for configuration device.
@@ -401,20 +414,22 @@ final class DefaultCamera: NSObject, Camera {
       // Setup the audio output.
       let audioOutput = AVCaptureAudioDataOutput()
 
-      let block = {
-        // Set up options implicit to AVAudioSessionCategoryPlayback to avoid conflicts with other
-        // plugins like video_player.
-        DefaultCamera.upgradeAudioSessionCategory(
-          requestedCategory: .playAndRecord,
-          options: [.defaultToSpeaker, .allowBluetoothA2DP, .allowAirPlay]
-        )
-      }
+      #if os(iOS)
+        let block = {
+          // Set up options implicit to AVAudioSessionCategoryPlayback to avoid conflicts with other
+          // plugins like video_player.
+          DefaultCamera.upgradeAudioSessionCategory(
+            requestedCategory: .playAndRecord,
+            options: [.defaultToSpeaker, .allowBluetoothA2DP, .allowAirPlay]
+          )
+        }
 
-      if !Thread.isMainThread {
-        DispatchQueue.main.sync(execute: block)
-      } else {
-        block()
-      }
+        if !Thread.isMainThread {
+          DispatchQueue.main.sync(execute: block)
+        } else {
+          block()
+        }
+      #endif
 
       if audioCaptureSession.canAddInput(audioInput) {
         audioCaptureSession.addInput(audioInput)
@@ -433,46 +448,48 @@ final class DefaultCamera: NSObject, Camera {
     }
   }
 
-  // This function, although slightly modified, is also in video_player_avfoundation (in ObjC).
-  // Both need to do the same thing and run on the same thread (for example main thread).
-  // Configure application wide audio session manually to prevent overwriting flag
-  // MixWithOthers by capture session.
-  // Only change category if it is considered an upgrade which means it can only enable
-  // ability to play in silent mode or ability to record audio but never disables it,
-  // that could affect other plugins which depend on this global state. Only change
-  // category or options if there is change to prevent unnecessary lags and silence.
-  private static func upgradeAudioSessionCategory(
-    requestedCategory: AVAudioSession.Category,
-    options: AVAudioSession.CategoryOptions
-  ) {
-    let playCategories: Set<AVAudioSession.Category> = [.playback, .playAndRecord]
-    let recordCategories: Set<AVAudioSession.Category> = [.record, .playAndRecord]
-    let requiredCategories: Set<AVAudioSession.Category> = [
-      requestedCategory, AVAudioSession.sharedInstance().category,
-    ]
+  #if os(iOS)
+    // This function, although slightly modified, is also in video_player_avfoundation (in ObjC).
+    // Both need to do the same thing and run on the same thread (for example main thread).
+    // Configure application wide audio session manually to prevent overwriting flag
+    // MixWithOthers by capture session.
+    // Only change category if it is considered an upgrade which means it can only enable
+    // ability to play in silent mode or ability to record audio but never disables it,
+    // that could affect other plugins which depend on this global state. Only change
+    // category or options if there is change to prevent unnecessary lags and silence.
+    private static func upgradeAudioSessionCategory(
+      requestedCategory: AVAudioSession.Category,
+      options: AVAudioSession.CategoryOptions
+    ) {
+      let playCategories: Set<AVAudioSession.Category> = [.playback, .playAndRecord]
+      let recordCategories: Set<AVAudioSession.Category> = [.record, .playAndRecord]
+      let requiredCategories: Set<AVAudioSession.Category> = [
+        requestedCategory, AVAudioSession.sharedInstance().category,
+      ]
 
-    let requiresPlay = !requiredCategories.isDisjoint(with: playCategories)
-    let requiresRecord = !requiredCategories.isDisjoint(with: recordCategories)
+      let requiresPlay = !requiredCategories.isDisjoint(with: playCategories)
+      let requiresRecord = !requiredCategories.isDisjoint(with: recordCategories)
 
-    var finalCategory = requestedCategory
-    if requiresPlay && requiresRecord {
-      finalCategory = .playAndRecord
-    } else if requiresPlay {
-      finalCategory = .playback
-    } else if requiresRecord {
-      finalCategory = .record
+      var finalCategory = requestedCategory
+      if requiresPlay && requiresRecord {
+        finalCategory = .playAndRecord
+      } else if requiresPlay {
+        finalCategory = .playback
+      } else if requiresRecord {
+        finalCategory = .record
+      }
+
+      let finalOptions = AVAudioSession.sharedInstance().categoryOptions.union(options)
+
+      if finalCategory == AVAudioSession.sharedInstance().category
+        && finalOptions == AVAudioSession.sharedInstance().categoryOptions
+      {
+        return
+      }
+
+      try? AVAudioSession.sharedInstance().setCategory(finalCategory, options: finalOptions)
     }
-
-    let finalOptions = AVAudioSession.sharedInstance().categoryOptions.union(options)
-
-    if finalCategory == AVAudioSession.sharedInstance().category
-      && finalOptions == AVAudioSession.sharedInstance().categoryOptions
-    {
-      return
-    }
-
-    try? AVAudioSession.sharedInstance().setCategory(finalCategory, options: finalOptions)
-  }
+  #endif
 
   func reportInitializationState() {
     // Get all the state on the current thread, not the main thread.
@@ -867,75 +884,76 @@ final class DefaultCamera: NSObject, Camera {
   private func updateOrientation() {
     guard !isRecording else { return }
 
-    let orientation =
-      (lockedCaptureOrientation != .unknown)
-      ? lockedCaptureOrientation
-      : deviceOrientation
+    let orientation = lockedCaptureOrientation ?? deviceOrientation
 
     updateOrientation(orientation, forCaptureOutput: capturePhotoOutput)
     updateOrientation(orientation, forCaptureOutput: captureVideoOutput)
   }
 
   private func updateOrientation(
-    _ orientation: UIDeviceOrientation, forCaptureOutput captureOutput: CaptureOutput
+    _ pigeonOrientation: PlatformDeviceOrientation, forCaptureOutput captureOutput: CaptureOutput
   ) {
-    guard let connection = captureOutput.connection(with: .video) else { return }
+    #if os(iOS)
+      let orientation = getUIDeviceOrientation(for: pigeonOrientation)
+      guard let connection = captureOutput.connection(with: .video) else { return }
 
-    if #available(iOS 17.0, *) {
-      let angle = videoRotationAngle(forDeviceOrientation: orientation)
-      if connection.isVideoRotationAngleSupported(angle) {
-        connection.videoRotationAngle = angle
+      if #available(iOS 17.0, *) {
+        let angle = videoRotationAngle(forDeviceOrientation: orientation)
+        if connection.isVideoRotationAngleSupported(angle) {
+          connection.videoRotationAngle = angle
+        }
+      } else if connection.isVideoOrientationSupported {
+        connection.videoOrientation = videoOrientation(forDeviceOrientation: orientation)
       }
-    } else if connection.isVideoOrientationSupported {
-      connection.videoOrientation = videoOrientation(forDeviceOrientation: orientation)
-    }
+    #endif
   }
 
-  /// Matches the `AVCaptureVideoOrientation` mapping.
-  private func videoRotationAngle(forDeviceOrientation deviceOrientation: UIDeviceOrientation)
-    -> CGFloat
-  {
-    switch deviceOrientation {
-    case .portrait:
-      return 90
-    case .landscapeLeft:
-      return 0
-    case .landscapeRight:
-      return 180
-    case .portraitUpsideDown:
-      return 270
-    default:
-      return 90
+  #if os(iOS)
+    /// Matches the `AVCaptureVideoOrientation` mapping.
+    private func videoRotationAngle(forDeviceOrientation deviceOrientation: UIDeviceOrientation)
+      -> CGFloat
+    {
+      switch deviceOrientation {
+      case .portrait:
+        return 90
+      case .landscapeLeft:
+        return 0
+      case .landscapeRight:
+        return 180
+      case .portraitUpsideDown:
+        return 270
+      default:
+        return 90
+      }
     }
-  }
 
-  private func videoOrientation(forDeviceOrientation deviceOrientation: UIDeviceOrientation)
-    -> AVCaptureVideoOrientation
-  {
-    switch deviceOrientation {
-    case .portrait:
-      return .portrait
-    case .landscapeLeft:
-      return .landscapeRight
-    case .landscapeRight:
-      return .landscapeLeft
-    case .portraitUpsideDown:
-      return .portraitUpsideDown
-    default:
-      return .portrait
+    private func videoOrientation(forDeviceOrientation deviceOrientation: UIDeviceOrientation)
+      -> AVCaptureVideoOrientation
+    {
+      switch deviceOrientation {
+      case .portrait:
+        return .portrait
+      case .landscapeLeft:
+        return .landscapeRight
+      case .landscapeRight:
+        return .landscapeLeft
+      case .portraitUpsideDown:
+        return .portraitUpsideDown
+      default:
+        return .portrait
+      }
     }
-  }
+  #endif
 
   func lockCaptureOrientation(_ pigeonOrientation: PlatformDeviceOrientation) {
-    let orientation = getUIDeviceOrientation(for: pigeonOrientation)
-    if lockedCaptureOrientation != orientation {
-      lockedCaptureOrientation = orientation
+    if lockedCaptureOrientation != pigeonOrientation {
+      lockedCaptureOrientation = pigeonOrientation
       updateOrientation()
     }
   }
 
   func unlockCaptureOrientation() {
-    lockedCaptureOrientation = .unknown
+    lockedCaptureOrientation = nil
     updateOrientation()
   }
 
@@ -1018,12 +1036,19 @@ final class DefaultCamera: NSObject, Camera {
       return
     }
 
-    let orientation = UIDevice.current.orientation
-    try? captureDevice.lockForConfiguration()
-    // A nil point resets to the center.
-    let exposurePoint = cgPoint(
-      for: point ?? PlatformPoint(x: 0.5, y: 0.5), withOrientation: orientation)
-    captureDevice.exposurePointOfInterest = exposurePoint
+    #if os(iOS)
+      let orientation = UIDevice.current.orientation
+      try? captureDevice.lockForConfiguration()
+      // A nil point resets to the center.
+      let exposurePoint = cgPoint(
+        for: point ?? PlatformPoint(x: 0.5, y: 0.5), withOrientation: orientation)
+      captureDevice.exposurePointOfInterest = exposurePoint
+    #else
+      try? captureDevice.lockForConfiguration()
+      captureDevice.exposurePointOfInterest = CGPoint(
+        x: point?.x ?? 0.5,
+        y: point?.y ?? 0.5)
+    #endif
     captureDevice.unlockForConfiguration()
     // Retrigger auto exposure
     applyExposureMode()
@@ -1048,13 +1073,20 @@ final class DefaultCamera: NSObject, Camera {
       return
     }
 
-    let orientation = deviceOrientationProvider.orientation
-    try? captureDevice.lockForConfiguration()
-    // A nil point resets to the center.
-    captureDevice.focusPointOfInterest =
-      cgPoint(
-        for: point ?? PlatformPoint(x: 0.5, y: 0.5),
-        withOrientation: orientation)
+    #if os(iOS)
+      let orientation = deviceOrientationProvider.orientation
+      try? captureDevice.lockForConfiguration()
+      // A nil point resets to the center.
+      captureDevice.focusPointOfInterest =
+        cgPoint(
+          for: point ?? PlatformPoint(x: 0.5, y: 0.5),
+          withOrientation: orientation)
+    #else
+      try? captureDevice.lockForConfiguration()
+      captureDevice.focusPointOfInterest = CGPoint(
+        x: point?.x ?? 0.5,
+        y: point?.y ?? 0.5)
+    #endif
 
     captureDevice.unlockForConfiguration()
     // Retrigger auto focus
@@ -1088,32 +1120,34 @@ final class DefaultCamera: NSObject, Camera {
     captureDevice.unlockForConfiguration()
   }
 
-  private func cgPoint(
-    for point: PlatformPoint, withOrientation orientation: UIDeviceOrientation
-  )
-    -> CGPoint
-  {
-    var x = point.x
-    var y = point.y
-    switch orientation {
-    case .portrait:  // 90 ccw
-      y = 1 - point.x
-      x = point.y
-    case .portraitUpsideDown:  // 90 cw
-      x = 1 - point.y
-      y = point.x
-    case .landscapeRight:  // 180
-      x = 1 - point.x
-      y = 1 - point.y
-    case .landscapeLeft:
-      // No rotation required
-      break
-    default:
-      // No rotation required
-      break
+  #if os(iOS)
+    private func cgPoint(
+      for point: PlatformPoint, withOrientation orientation: UIDeviceOrientation
+    )
+      -> CGPoint
+    {
+      var x = point.x
+      var y = point.y
+      switch orientation {
+      case .portrait:  // 90 ccw
+        y = 1 - point.x
+        x = point.y
+      case .portraitUpsideDown:  // 90 cw
+        x = 1 - point.y
+        y = point.x
+      case .landscapeRight:  // 180
+        x = 1 - point.x
+        y = 1 - point.y
+      case .landscapeLeft:
+        // No rotation required
+        break
+      default:
+        // No rotation required
+        break
+      }
+      return CGPoint(x: x, y: y)
     }
-    return CGPoint(x: x, y: y)
-  }
+  #endif
 
   func setZoomLevel(
     _ zoom: CGFloat, withCompletion completion: @escaping (Result<Void, any Error>) -> Void
@@ -1656,6 +1690,8 @@ final class DefaultCamera: NSObject, Camera {
   }
 
   deinit {
-    motionManager.stopAccelerometerUpdates()
+    #if os(iOS)
+      motionManager.stopAccelerometerUpdates()
+    #endif
   }
 }

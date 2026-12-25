@@ -3,7 +3,12 @@
 // found in the LICENSE file.
 
 import AVFoundation
-import Flutter
+
+#if os(iOS)
+  import Flutter
+#elseif os(macOS)
+  import FlutterMacOS
+#endif
 
 public final class CameraPlugin: NSObject, FlutterPlugin {
   private let registry: FlutterTextureRegistry
@@ -27,10 +32,18 @@ public final class CameraPlugin: NSObject, FlutterPlugin {
   private var zeroShutterLagRequested: Bool?
 
   public static func register(with registrar: FlutterPluginRegistrar) {
+    #if os(iOS)
+      let textures = registrar.textures()
+      let messenger = registrar.messenger()
+    #elseif os(macOS)
+      let textures = registrar.textures
+      let messenger = registrar.messenger
+    #endif
+
     let instance = CameraPlugin(
-      registry: registrar.textures(),
-      messenger: registrar.messenger(),
-      globalAPI: CameraGlobalEventApi(binaryMessenger: registrar.messenger()),
+      registry: textures,
+      messenger: messenger,
+      globalAPI: CameraGlobalEventApi(binaryMessenger: messenger),
       deviceDiscoverer: DefaultCameraDeviceDiscoverer(),
       permissionManager: CameraPermissionManager(
         permissionService: DefaultPermissionService()),
@@ -43,7 +56,7 @@ public final class CameraPlugin: NSObject, FlutterPlugin {
       captureSessionQueue: DispatchQueue(label: "io.flutter.camera.captureSessionQueue")
     )
 
-    CameraApiSetup.setUp(binaryMessenger: registrar.messenger(), api: instance)
+    CameraApiSetup.setUp(binaryMessenger: messenger, api: instance)
   }
 
   init(
@@ -72,18 +85,22 @@ public final class CameraPlugin: NSObject, FlutterPlugin {
     captureSessionQueue.setSpecific(
       key: captureSessionQueueSpecificKey, value: captureSessionQueueSpecificValue)
 
-    UIDevice.current.beginGeneratingDeviceOrientationNotifications()
-    NotificationCenter.default.addObserver(
-      forName: UIDevice.orientationDidChangeNotification,
-      object: UIDevice.current,
-      queue: .main
-    ) { [weak self] notification in
-      self?.orientationChanged(notification)
-    }
+    #if os(iOS)
+      UIDevice.current.beginGeneratingDeviceOrientationNotifications()
+      NotificationCenter.default.addObserver(
+        forName: UIDevice.orientationDidChangeNotification,
+        object: UIDevice.current,
+        queue: .main
+      ) { [weak self] notification in
+        self?.orientationChanged(notification)
+      }
+    #endif
   }
 
   public func detachFromEngine(for registrar: FlutterPluginRegistrar) {
-    UIDevice.current.endGeneratingDeviceOrientationNotifications()
+    #if os(iOS)
+      UIDevice.current.endGeneratingDeviceOrientationNotifications()
+    #endif
   }
 
   private static func pigeonErrorFromNSError(_ error: NSError) -> PigeonError {
@@ -93,35 +110,37 @@ public final class CameraPlugin: NSObject, FlutterPlugin {
       details: error.domain)
   }
 
-  func orientationChanged(_ notification: Notification) {
-    guard let device = notification.object as? UIDevice else { return }
-    let orientation = device.orientation
+  #if os(iOS)
+    func orientationChanged(_ notification: Notification) {
+      guard let device = notification.object as? UIDevice else { return }
+      let orientation = device.orientation
 
-    if orientation == .faceUp || orientation == .faceDown {
-      // Do not change when oriented flat.
-      return
-    }
+      if orientation == .faceUp || orientation == .faceDown {
+        // Do not change when oriented flat.
+        return
+      }
 
-    self.captureSessionQueue.async { [weak self] in
-      guard let strongSelf = self else { return }
-      // `Camera.deviceOrientation` must be set on capture session queue.
-      strongSelf.camera?.deviceOrientation = orientation
-      // `CameraPlugin.sendDeviceOrientation` can be called on any queue.
-      strongSelf.sendDeviceOrientation(orientation)
-    }
-  }
-
-  func sendDeviceOrientation(_ orientation: UIDeviceOrientation) {
-    DispatchQueue.main.async { [weak self] in
-      self?.globalEventAPI.deviceOrientationChanged(
-        orientation: getPigeonDeviceOrientation(for: orientation)
-      ) { _ in
-        // Ignore errors; this is essentially a broadcast stream, and
-        // it's fine if the other end doesn't receive the message
-        // (e.g., if it doesn't currently have a listener set up).
+      self.captureSessionQueue.async { [weak self] in
+        guard let strongSelf = self else { return }
+        // `Camera.deviceOrientation` must be set on capture session queue.
+        strongSelf.camera?.deviceOrientation = getPigeonDeviceOrientation(for: orientation)
+        // `CameraPlugin.sendDeviceOrientation` can be called on any queue.
+        strongSelf.sendDeviceOrientation(orientation)
       }
     }
-  }
+
+    func sendDeviceOrientation(_ orientation: UIDeviceOrientation) {
+      DispatchQueue.main.async { [weak self] in
+        self?.globalEventAPI.deviceOrientationChanged(
+          orientation: getPigeonDeviceOrientation(for: orientation)
+        ) { _ in
+          // Ignore errors; this is essentially a broadcast stream, and
+          // it's fine if the other end doesn't receive the message
+          // (e.g., if it doesn't currently have a listener set up).
+        }
+      }
+    }
+  #endif
 }
 
 extension CameraPlugin: CameraApi {
@@ -132,11 +151,26 @@ extension CameraPlugin: CameraApi {
     captureSessionQueue.async { [weak self] in
       guard let strongSelf = self else { return }
 
-      let discoveryDevices: [AVCaptureDevice.DeviceType] = [
-        .builtInWideAngleCamera,
-        .builtInTelephotoCamera,
-        .builtInUltraWideCamera,
-      ]
+      let discoveryDevices: [AVCaptureDevice.DeviceType]
+      #if os(iOS)
+        discoveryDevices = [
+          .builtInWideAngleCamera,
+          .builtInTelephotoCamera,
+          .builtInUltraWideCamera,
+        ]
+      #elseif os(macOS)
+        if #available(macOS 14.0, *) {
+          discoveryDevices = [
+            .builtInWideAngleCamera,
+            .external,
+          ]
+        } else {
+          discoveryDevices = [
+            .builtInWideAngleCamera,
+            .externalUnknown,
+          ]
+        }
+      #endif
 
       let devices = strongSelf.deviceDiscoverer.discoverySession(
         withDeviceTypes: discoveryDevices,
@@ -177,12 +211,14 @@ extension CameraPlugin: CameraApi {
     switch device.deviceType {
     case .builtInWideAngleCamera:
       return .wide
-    case .builtInTelephotoCamera:
-      return .telephoto
-    case .builtInUltraWideCamera:
-      return .ultraWide
-    case .builtInDualWideCamera:
-      return .wide
+    #if os(iOS)
+      case .builtInTelephotoCamera:
+        return .telephoto
+      case .builtInUltraWideCamera:
+        return .ultraWide
+      case .builtInDualWideCamera:
+        return .wide
+    #endif
     default:
       return .unknown
     }
@@ -319,7 +355,9 @@ extension CameraPlugin: CameraApi {
     )
 
     camera.reportInitializationState()
-    sendDeviceOrientation(UIDevice.current.orientation)
+    #if os(iOS)
+      sendDeviceOrientation(UIDevice.current.orientation)
+    #endif
     camera.start()
     completion(.success(()))
   }

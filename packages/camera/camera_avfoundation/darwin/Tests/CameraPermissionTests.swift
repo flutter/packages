@@ -3,10 +3,15 @@
 // found in the LICENSE file.
 
 import AVFoundation
-import Flutter
 import XCTest
 
 @testable import camera_avfoundation
+
+#if os(iOS)
+  import Flutter
+#elseif os(macOS)
+  import FlutterMacOS
+#endif
 
 private final class MockPermissionService: NSObject, PermissionServicing {
   var authorizationStatusStub: ((AVMediaType) -> AVAuthorizationStatus)?

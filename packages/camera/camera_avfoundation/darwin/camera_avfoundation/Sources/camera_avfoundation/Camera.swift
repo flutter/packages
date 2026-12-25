@@ -3,8 +3,12 @@
 // found in the LICENSE file.
 
 import AVFoundation
-import CoreMotion
-import Flutter
+
+#if os(iOS)
+  import Flutter
+#elseif os(macOS)
+  import FlutterMacOS
+#endif
 
 /// A class that manages camera's state and performs camera operations.
 protocol Camera: FlutterTexture, AVCaptureVideoDataOutputSampleBufferDelegate,
@@ -22,7 +26,7 @@ protocol Camera: FlutterTexture, AVCaptureVideoDataOutputSampleBufferDelegate,
   var isPreviewPaused: Bool { get }
   var isStreamingImages: Bool { get }
 
-  var deviceOrientation: UIDeviceOrientation { get set }
+  var deviceOrientation: PlatformDeviceOrientation { get set }
 
   var minimumAvailableZoomFactor: CGFloat { get }
   var maximumAvailableZoomFactor: CGFloat { get }
