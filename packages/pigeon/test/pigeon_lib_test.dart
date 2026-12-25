@@ -147,6 +147,36 @@ void main() {
     expect(opts.kotlinOptions!.useGeneratedAnnotation, isTrue);
   });
 
+  test('Kotlin Java compatibility options round-trip and reach the generator', () {
+    expect(const KotlinOptions().includeJavaCompatibility, isFalse);
+    expect(KotlinOptions.fromMap(<String, Object>{}).includeJavaCompatibility, isFalse);
+    for (final enabled in <bool>[false, true]) {
+      final options = KotlinOptions(includeJavaCompatibility: enabled);
+      expect(KotlinOptions.fromMap(options.toMap()).includeJavaCompatibility, enabled);
+      final KotlinOptions merged = const KotlinOptions(
+        includeJavaCompatibility: true,
+      ).merge(options);
+      expect(merged.includeJavaCompatibility, enabled);
+      final PigeonOptions parsed = Pigeon.parseArgs(<String>[
+        if (enabled)
+          '--kotlin_include_java_compatibility'
+        else
+          '--no-kotlin_include_java_compatibility',
+      ]);
+      expect(parsed.kotlinOptions!.includeJavaCompatibility, enabled);
+      final InternalPigeonOptions internal = InternalPigeonOptions.fromPigeonOptions(
+        PigeonOptions(
+          input: 'input.dart',
+          dartOut: 'lib/messages.dart',
+          kotlinOut: 'Messages.kt',
+          dartPackageName: 'test_package',
+          kotlinOptions: options,
+        ),
+      );
+      expect(internal.kotlinOptions!.includeJavaCompatibility, enabled);
+    }
+  });
+
   test('parse args - kotlin_jni_classpaths', () {
     final PigeonOptions opts = Pigeon.parseArgs(<String>[
       '--kotlin_jni_classpaths',

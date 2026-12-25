@@ -47,6 +47,7 @@ class KotlinOptions {
     this.includeErrorClass = true,
     this.fileSpecificClassNameComponent,
     this.useGeneratedAnnotation = false,
+    this.includeJavaCompatibility = false,
     this.jniClassPaths,
   });
 
@@ -88,6 +89,12 @@ class KotlinOptions {
   /// default.
   final bool useGeneratedAnnotation;
 
+  /// Whether to include additional Java-compatible APIs in generated Kotlin.
+  ///
+  /// Defaults to false. Enables omitted-name overloads on public native
+  /// interop registration and lookup methods.
+  final bool includeJavaCompatibility;
+
   /// Paths to directories or JAR files containing compiled Kotlin/Java classes.
   /// Used for JNIgen to locate class definitions during summarization.
   final List<String>? jniClassPaths;
@@ -105,6 +112,7 @@ class KotlinOptions {
       includeErrorClass: map['includeErrorClass'] as bool? ?? true,
       fileSpecificClassNameComponent: map['fileSpecificClassNameComponent'] as String?,
       useGeneratedAnnotation: map['useGeneratedAnnotation'] as bool? ?? false,
+      includeJavaCompatibility: map['includeJavaCompatibility'] as bool? ?? false,
       jniClassPaths: (map['jniClassPaths'] as List<dynamic>?)?.cast<String>(),
     );
   }
@@ -123,6 +131,7 @@ class KotlinOptions {
       if (fileSpecificClassNameComponent != null)
         'fileSpecificClassNameComponent': fileSpecificClassNameComponent!,
       'useGeneratedAnnotation': useGeneratedAnnotation,
+      'includeJavaCompatibility': includeJavaCompatibility,
       if (jniClassPaths != null) 'jniClassPaths': jniClassPaths!,
     };
     return result;
@@ -149,6 +158,7 @@ class InternalKotlinOptions extends InternalOptions {
     this.configDirectory,
     this.fileSpecificClassNameComponent,
     this.useGeneratedAnnotation = false,
+    this.includeJavaCompatibility = false,
     this.jniClassPaths,
     this.nativeInteropTransport = NativeInteropTransport.hybrid,
   });
@@ -168,6 +178,7 @@ class InternalKotlinOptions extends InternalOptions {
        appDirectory = options.appDirectory,
        configDirectory = options.configDirectory,
        useGeneratedAnnotation = options.useGeneratedAnnotation,
+       includeJavaCompatibility = options.includeJavaCompatibility,
        jniClassPaths = options.jniClassPaths,
        fileSpecificClassNameComponent = toUpperCamelCase(
          (options.useJni
@@ -210,6 +221,12 @@ class InternalKotlinOptions extends InternalOptions {
   /// is false by default since that dependency isn't available in plugins by
   /// default.
   final bool useGeneratedAnnotation;
+
+  /// Whether to include additional Java-compatible APIs in generated Kotlin.
+  ///
+  /// Defaults to false. Enables omitted-name overloads on public native
+  /// interop registration and lookup methods.
+  final bool includeJavaCompatibility;
 
   /// Paths to directories or JAR files containing compiled Kotlin/Java classes.
   final List<String>? jniClassPaths;
@@ -984,6 +1001,9 @@ Returns the instance registered under [name] (or the default instance when
 When no instance is known to belong to that engine, falls back to the most
 recent registration for [name]. Returns null if none is registered.''');
         indent.writeln('@Keep');
+        if (generatorOptions.includeJavaCompatibility) {
+          indent.writeln('@JvmOverloads');
+        }
         indent.writeScoped(
           'fun getInstance($paramName: $paramType, name: String = defaultInstanceName): ${api.name}? {',
           '}',
@@ -1243,6 +1263,9 @@ kotlin.synchronized($registered) {
             ]) {
           _writeNativeInteropHostRegisterDocs(indent, engineSource: source);
           indent.writeln('@Keep');
+          if (generatorOptions.includeJavaCompatibility) {
+            indent.writeln('@JvmOverloads');
+          }
           indent.writeScoped(
             'fun register(api: ${api.name}, $paramName: $paramType, name: String = defaultInstanceName) {',
             '}',
@@ -1259,6 +1282,9 @@ kotlin.synchronized($registered) {
             ]) {
           _writeNativeInteropHostUnregisterDocs(indent, engineSource: source);
           indent.writeln('@Keep');
+          if (generatorOptions.includeJavaCompatibility) {
+            indent.writeln('@JvmOverloads');
+          }
           indent.writeScoped(
             'fun unregister(api: ${api.name}, $paramName: $paramType, name: String = defaultInstanceName) {',
             '}',
