@@ -1,3 +1,10 @@
+## 3.28.0
+
+* Adds support for `PlatformWebViewController.addDocumentStartJavaScript` and
+  `PlatformWebViewController.supportsAddDocumentStartJavaScript`.
+* Introduces `WebKitDocumentStartJavaScriptParams`, a platform-specific extension of
+  `DocumentStartJavaScriptParams` for iOS and macOS that adds support for `forMainFrameOnly`.
+
 ## 3.27.2
 
 * Restores the minimum iOS version to 13 and minimum macOS version to 10.15.
