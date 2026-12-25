@@ -806,6 +806,139 @@ void main() {
     expect(getBackgroundColor(tester, 1), CupertinoColors.activeBlue);
   });
 
+  testWidgets('Disabled segment is semantically disabled and has no tap action', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      boilerplate(
+        child: CupertinoSegmentedControl<int>(
+          groupValue: 0,
+          onValueChanged: (int value) {},
+          disabledChildren: const <int>{1},
+          children: const <int, Widget>{0: Text('Photo'), 1: Text('Video')},
+        ),
+      ),
+    );
+
+    expect(
+      find.semantics.byLabel('Photo'),
+      isSemantics(
+        label: 'Photo',
+        isButton: true,
+        hasEnabledState: true,
+        isEnabled: true,
+        hasTapAction: true,
+      ),
+    );
+
+    expect(
+      find.semantics.byLabel('Video'),
+      isSemantics(
+        label: 'Video',
+        isButton: true,
+        hasEnabledState: true,
+        isEnabled: false,
+        hasTapAction: false,
+      ),
+    );
+  });
+
+  testWidgets('Disabling a CupertinoSegmentedControl segment while pressed does not throw', (
+    WidgetTester tester,
+  ) async {
+    var groupValue = 0;
+    var disabledChildren = const <int>{};
+    late StateSetter setOuterState;
+
+    await tester.pumpWidget(
+      boilerplate(
+        child: StatefulBuilder(
+          builder: (BuildContext context, StateSetter setState) {
+            setOuterState = setState;
+            return CupertinoSegmentedControl<int>(
+              groupValue: groupValue,
+              disabledChildren: disabledChildren,
+              onValueChanged: (int value) {
+                setState(() {
+                  groupValue = value;
+                });
+              },
+              children: const <int, Widget>{0: Text('A'), 1: Text('B'), 2: Text('C')},
+            );
+          },
+        ),
+      ),
+    );
+
+    // Disable an unselected segment while pressed.
+    final TestGesture gesture1 = await tester.startGesture(tester.getCenter(find.text('B')));
+    await tester.pump();
+    setOuterState(() {
+      disabledChildren = const <int>{1};
+    });
+    await tester.pump();
+    await gesture1.up();
+    await tester.pumpAndSettle();
+
+    // Disable an already-selected segment while pressed.
+    final TestGesture gesture2 = await tester.startGesture(tester.getCenter(find.text('A')));
+    await tester.pump();
+    setOuterState(() {
+      disabledChildren = const <int>{0, 1};
+    });
+    await tester.pump();
+    await gesture2.up();
+    await tester.pumpAndSettle();
+
+    // Remaining enabled segments still work.
+    await tester.tap(find.text('C'));
+    await tester.pumpAndSettle();
+    expect(groupValue, 2);
+  });
+
+  testWidgets('Disabling a second pressed segment does not throw or cancel the active press', (
+    WidgetTester tester,
+  ) async {
+    var groupValue = 0;
+    var disabledChildren = const <int>{};
+    late StateSetter setOuterState;
+
+    await tester.pumpWidget(
+      boilerplate(
+        child: StatefulBuilder(
+          builder: (BuildContext context, StateSetter setState) {
+            setOuterState = setState;
+            return CupertinoSegmentedControl<int>(
+              groupValue: groupValue,
+              disabledChildren: disabledChildren,
+              onValueChanged: (int value) {
+                setState(() {
+                  groupValue = value;
+                });
+              },
+              children: const <int, Widget>{0: Text('A'), 1: Text('B'), 2: Text('C')},
+            );
+          },
+        ),
+      ),
+    );
+
+    final TestGesture gesture1 = await tester.startGesture(tester.getCenter(find.text('B')));
+    await tester.pump();
+    final TestGesture gesture2 = await tester.startGesture(tester.getCenter(find.text('A')));
+    await tester.pump();
+
+    setOuterState(() {
+      disabledChildren = const <int>{0};
+    });
+    await tester.pump();
+
+    await gesture2.up();
+    await gesture1.up();
+    await tester.pumpAndSettle();
+    expect(groupValue, 1);
+  });
+
   testWidgets('Segmented control semantics', (WidgetTester tester) async {
     final children = <int, Widget>{};
     children[0] = const Text('Child 1');
