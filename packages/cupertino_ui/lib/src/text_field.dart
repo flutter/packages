@@ -734,9 +734,9 @@ class CupertinoTextField extends StatefulWidget {
 
   /// Disables the text field when false.
   ///
-  /// Text fields in disabled states have a light grey background and don't
-  /// respond to touch events including the [prefix], [suffix] and the clear
-  /// button.
+  /// Text fields in disabled states don't respond to touch events including the
+  /// [prefix], [suffix] and the clear button. With the default [decoration],
+  /// they also have a light grey background.
   ///
   /// Defaults to true.
   final bool enabled;
@@ -1773,7 +1773,6 @@ class _CupertinoTextFieldState extends State<CupertinoTextField>
           ignoring: !enabled,
           child: Container(
             decoration: effectiveDecoration,
-            color: !enabled && effectiveDecoration == null ? disabledColor : null,
             child: _selectionGestureDetectorBuilder.buildGestureDetector(
               behavior: HitTestBehavior.translucent,
               child: Align(

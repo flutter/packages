@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes `CupertinoTextField` turning grey and resetting its `prefix` and `suffix` when disabled without a `decoration`.
+version: patch
