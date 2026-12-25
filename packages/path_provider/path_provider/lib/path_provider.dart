@@ -69,7 +69,7 @@ Future<Directory> getTemporaryDirectory() async {
 ///
 /// Example implementations:
 /// - `NSApplicationSupportDirectory` on iOS and macOS.
-/// - The Flutter engine's `PathUtils.getFilesDir` API on Android.
+/// - `Context.getFilesDir` on Android.
 ///
 /// Throws a [MissingPlatformDirectoryException] if the system is unable to
 /// provide the directory.
@@ -86,7 +86,7 @@ Future<Directory> getApplicationSupportDirectory() async {
 /// backed up, and not visible to the user, such as sqlite.db.
 ///
 /// Example implementations:
-/// - `NSApplicationSupportDirectory` on iOS and macOS.
+/// - `NSLibraryDirectory` on iOS and macOS.
 ///
 /// Throws an [UnsupportedError] if this is not supported on the current
 /// platform. For example, this is unlikely to ever be supported on Android,
@@ -111,7 +111,7 @@ Future<Directory> getLibraryDirectory() async {
 ///
 /// Example implementations:
 /// - `NSDocumentDirectory` on iOS and macOS.
-/// - The Flutter engine's `PathUtils.getDataDirectory` API on Android.
+/// - `Context.getDir` on Android.
 ///
 /// Throws a [MissingPlatformDirectoryException] if the system is unable to
 /// provide the directory.

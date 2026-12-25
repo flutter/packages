@@ -1,3 +1,7 @@
+## 2.2.4
+
+* Documents the platform APIs that each method is built on in the README.
+
 ## 2.2.3
 
 * Updates example code to use `material_ui`.
