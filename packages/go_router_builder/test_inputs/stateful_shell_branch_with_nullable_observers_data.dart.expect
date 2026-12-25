@@ -1,0 +1,2 @@
+RouteBase get $branchWithNullableObserversData =>
+    StatefulShellBranchData.$branch();

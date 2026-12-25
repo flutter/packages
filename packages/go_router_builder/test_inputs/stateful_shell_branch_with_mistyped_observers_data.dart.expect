@@ -1,0 +1,10 @@
+RouteBase get $statefulShellBranchWithMistypedObserversData =>
+    StatefulShellBranchData.$branch(
+      initialLocation:
+          StatefulShellBranchWithMistypedObserversData.$initialLocation,
+    );
+
+
+
+
+

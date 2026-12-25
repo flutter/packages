@@ -1,0 +1,3 @@
+RouteBase get $branchWithWrongContainerObserversData =>
+    StatefulShellBranchData.$branch();
+    
