@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes `GappedSliderTrackShape` painting a sliver of the secondary track past the thumb when the thumb is near the end of the track.
+version: patch
