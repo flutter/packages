@@ -1000,11 +1000,20 @@ class _DropSliderValueIndicatorPathPainter {
 ///    sliders in a widget subtree.
 class HandleThumbShape extends SliderComponentShape {
   /// Create a slider thumb that draws a bar.
-  const HandleThumbShape();
+  const HandleThumbShape({this.preferredSize});
+
+  /// The size the slider uses to lay out this thumb.
+  ///
+  /// The painted size of the thumb comes from [SliderThemeData.thumbSize].
+  /// Set this to the largest height that [SliderThemeData.thumbSize] resolves
+  /// to, so that the slider is tall enough to fit the thumb.
+  ///
+  /// If null, the preferred size is 4 pixels wide and 44 pixels tall.
+  final Size? preferredSize;
 
   @override
   Size getPreferredSize(bool isEnabled, bool isDiscrete) {
-    return const Size(4.0, 44.0);
+    return preferredSize ?? const Size(4.0, 44.0);
   }
 
   @override
@@ -1051,7 +1060,8 @@ class HandleThumbShape extends SliderComponentShape {
 /// inactive track uses the [SliderThemeData.inactiveTrackColor].
 ///
 /// The track shape uses circular corner radius for the edge corners and a corner radius
-/// of 2 pixels for the inside corners.
+/// of 2 pixels for the inside corners. Use [trackCornerRadius] to set a smaller corner
+/// radius for the edge corners.
 ///
 /// Between the active and inactive tracks there is a gap of size [SliderThemeData.trackGap].
 /// If the [SliderThemeData.thumbShape] is [HandleThumbShape] and the thumb is pressed, the thumb's
@@ -1070,7 +1080,17 @@ class HandleThumbShape extends SliderComponentShape {
 ///    sliders in a widget subtree.
 class GappedSliderTrackShape extends SliderTrackShape with BaseSliderTrackShape {
   /// Create a slider track that draws two rectangles with rounded outer edges.
-  const GappedSliderTrackShape();
+  const GappedSliderTrackShape({this.trackCornerRadius})
+    : assert(trackCornerRadius == null || trackCornerRadius >= 0);
+
+  /// The corner radius of the outer edges of the track.
+  ///
+  /// The thumb, the first and last tick marks, and the stop indicator are inset
+  /// from the ends of the track by this radius.
+  ///
+  /// If null, or if larger than half of the track height, the radius is half of
+  /// the track height, which makes the outer edges fully rounded.
+  final double? trackCornerRadius;
 
   @override
   void paint(
@@ -1134,15 +1154,19 @@ class GappedSliderTrackShape extends SliderTrackShape with BaseSliderTrackShape 
       isDiscrete: isDiscrete,
     );
 
-    final trackCornerRadius = Radius.circular(trackRect.shortestSide / 2);
+    final double maxTrackCornerRadius = trackCornerRadius ?? double.infinity;
+    final double trackEndInset = math.min(maxTrackCornerRadius, sliderTheme.trackHeight! / 2);
+    final outerCornerRadius = Radius.circular(
+      math.min(maxTrackCornerRadius, trackRect.shortestSide / 2),
+    );
     const trackInsideCornerRadius = Radius.circular(2.0);
 
     final trackRRect = RRect.fromRectAndCorners(
       trackRect,
-      topLeft: trackCornerRadius,
-      bottomLeft: trackCornerRadius,
-      topRight: trackCornerRadius,
-      bottomRight: trackCornerRadius,
+      topLeft: outerCornerRadius,
+      bottomLeft: outerCornerRadius,
+      topRight: outerCornerRadius,
+      bottomRight: outerCornerRadius,
     );
 
     final leftRRect = RRect.fromLTRBAndCorners(
@@ -1150,8 +1174,8 @@ class GappedSliderTrackShape extends SliderTrackShape with BaseSliderTrackShape 
       trackRect.top,
       math.max(trackRect.left, thumbCenter.dx - trackGap),
       trackRect.bottom,
-      topLeft: trackCornerRadius,
-      bottomLeft: trackCornerRadius,
+      topLeft: outerCornerRadius,
+      bottomLeft: outerCornerRadius,
       topRight: trackInsideCornerRadius,
       bottomRight: trackInsideCornerRadius,
     );
@@ -1161,8 +1185,8 @@ class GappedSliderTrackShape extends SliderTrackShape with BaseSliderTrackShape 
       trackRect.top,
       trackRect.right,
       trackRect.bottom,
-      topRight: trackCornerRadius,
-      bottomRight: trackCornerRadius,
+      topRight: outerCornerRadius,
+      bottomRight: outerCornerRadius,
       topLeft: trackInsideCornerRadius,
       bottomLeft: trackInsideCornerRadius,
     );
@@ -1170,9 +1194,8 @@ class GappedSliderTrackShape extends SliderTrackShape with BaseSliderTrackShape 
     context.canvas
       ..save()
       ..clipRRect(trackRRect);
-    final bool drawLeftTrack = thumbCenter.dx > (leftRRect.left + (sliderTheme.trackHeight! / 2));
-    final bool drawRightTrack =
-        thumbCenter.dx < (rightRRect.right - (sliderTheme.trackHeight! / 2));
+    final bool drawLeftTrack = thumbCenter.dx > (leftRRect.left + trackEndInset);
+    final bool drawRightTrack = thumbCenter.dx < (rightRRect.right - trackEndInset);
     if (drawLeftTrack) {
       context.canvas.drawRRect(leftRRect, leftTrackPaint);
     }
@@ -1204,8 +1227,8 @@ class GappedSliderTrackShape extends SliderTrackShape with BaseSliderTrackShape 
             trackRect.bottom,
             topLeft: trackInsideCornerRadius,
             bottomLeft: trackInsideCornerRadius,
-            topRight: trackCornerRadius,
-            bottomRight: trackCornerRadius,
+            topRight: outerCornerRadius,
+            bottomRight: outerCornerRadius,
           ),
           secondaryTrackPaint,
         );
@@ -1216,8 +1239,8 @@ class GappedSliderTrackShape extends SliderTrackShape with BaseSliderTrackShape 
             trackRect.top,
             thumbCenter.dx - trackGap,
             trackRect.bottom,
-            topLeft: trackCornerRadius,
-            bottomLeft: trackCornerRadius,
+            topLeft: outerCornerRadius,
+            bottomLeft: outerCornerRadius,
             topRight: trackInsideCornerRadius,
             bottomRight: trackInsideCornerRadius,
           ),
@@ -1228,11 +1251,10 @@ class GappedSliderTrackShape extends SliderTrackShape with BaseSliderTrackShape 
     context.canvas.restore();
 
     const stopIndicatorRadius = 2.0;
-    final double stopIndicatorTrailingSpace = sliderTheme.trackHeight! / 2;
     final stopIndicatorOffset = Offset(
       (textDirection == TextDirection.ltr)
-          ? trackRect.centerRight.dx - stopIndicatorTrailingSpace
-          : trackRect.centerLeft.dx + stopIndicatorTrailingSpace,
+          ? trackRect.centerRight.dx - trackEndInset
+          : trackRect.centerLeft.dx + trackEndInset,
       trackRect.center.dy,
     );
 

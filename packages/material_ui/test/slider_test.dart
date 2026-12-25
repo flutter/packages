@@ -5926,6 +5926,281 @@ void main() {
     expect(value.value, 0.0);
     await gesture.up();
   });
+
+  group('Material 3 Expressive', () {
+    Widget buildSlider({
+      StyleVariant? variant = StyleVariant.material3Expressive,
+      SliderSizeVariant? sizeVariant,
+      double? trackHeight,
+      bool? year2023,
+      bool useMaterial3 = true,
+      double value = 0.5,
+      int? divisions,
+      bool enabled = true,
+      TextDirection textDirection = TextDirection.ltr,
+      SliderTickMarkShape? tickMarkShape,
+      ValueChanged<double>? onChanged,
+    }) {
+      return MaterialApp(
+        theme: ThemeData(useMaterial3: useMaterial3),
+        home: Directionality(
+          textDirection: textDirection,
+          child: Material(
+            child: Center(
+              child: SliderTheme(
+                data: SliderThemeData(
+                  variant: variant,
+                  sizeVariant: sizeVariant,
+                  trackHeight: trackHeight,
+                  tickMarkShape: tickMarkShape,
+                ),
+                child: Slider(
+                  year2023: year2023,
+                  value: value,
+                  divisions: divisions,
+                  onChanged: enabled ? onChanged ?? (double value) {} : null,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    // The slider is 800 wide, and the overlay insets the track by 24.
+    const trackLeft = 24.0;
+    const trackRight = 776.0;
+
+    RRect paintedHandle(WidgetTester tester, {required double height}) {
+      late RRect handle;
+      expect(
+        Material.of(tester.element(find.byType(Slider))),
+        paints..something((Symbol method, List<dynamic> arguments) {
+          if (method != #drawRRect) {
+            return false;
+          }
+          final rrect = arguments[0] as RRect;
+          if (rrect.height != height || rrect.width > 4.0) {
+            return false;
+          }
+          handle = rrect;
+          return true;
+        }),
+      );
+      return handle;
+    }
+
+    PaintPattern paintsTrack({required double height, required double cornerRadius}) {
+      return paints..something((Symbol method, List<dynamic> arguments) {
+        if (method != #drawRRect) {
+          return false;
+        }
+        final rrect = arguments[0] as RRect;
+        return rrect.height == height && rrect.tlRadiusX == cornerRadius;
+      });
+    }
+
+    const sizes = <SliderSizeVariant, (double, double, double)>{
+      SliderSizeVariant.xSmall: (16.0, 8.0, 48.0),
+      SliderSizeVariant.small: (24.0, 8.0, 48.0),
+      SliderSizeVariant.medium: (40.0, 12.0, 48.0),
+      SliderSizeVariant.large: (56.0, 16.0, 68.0),
+      SliderSizeVariant.xLarge: (96.0, 28.0, 108.0),
+    };
+
+    for (final MapEntry<SliderSizeVariant, (double, double, double)> entry in sizes.entries) {
+      testWidgets('Slider uses Material 3 Expressive ${entry.key.name} defaults', (
+        WidgetTester tester,
+      ) async {
+        final (double trackHeight, double cornerRadius, double sliderHeight) = entry.value;
+        await tester.pumpWidget(buildSlider(sizeVariant: entry.key));
+
+        expect(
+          tester
+              .renderObject<RenderBox>(find.byType(Slider))
+              .getMaxIntrinsicHeight(double.infinity),
+          sliderHeight,
+        );
+        final MaterialInkController material = Material.of(tester.element(find.byType(Slider)));
+        expect(material, paintsTrack(height: trackHeight, cornerRadius: cornerRadius));
+      });
+    }
+
+    const cornersAndHandles = <SliderSizeVariant, (double, double)>{
+      SliderSizeVariant.xSmall: (8.0, 44.0),
+      SliderSizeVariant.small: (8.0, 44.0),
+      SliderSizeVariant.medium: (12.0, 44.0),
+      SliderSizeVariant.large: (16.0, 68.0),
+      SliderSizeVariant.xLarge: (28.0, 108.0),
+    };
+
+    for (final MapEntry<SliderSizeVariant, (double, double)> entry in cornersAndHandles.entries) {
+      final (double cornerRadius, double handleHeight) = entry.value;
+
+      testWidgets('The ${entry.key.name} handle stops at the corner of the track', (
+        WidgetTester tester,
+      ) async {
+        await tester.pumpWidget(buildSlider(sizeVariant: entry.key, value: 0.0));
+        expect(
+          paintedHandle(tester, height: handleHeight).center.dx,
+          moreOrLessEquals(trackLeft + cornerRadius),
+        );
+
+        await tester.pumpWidget(buildSlider(sizeVariant: entry.key, value: 1.0));
+        await tester.pumpAndSettle();
+        expect(
+          paintedHandle(tester, height: handleHeight).center.dx,
+          moreOrLessEquals(trackRight - cornerRadius),
+        );
+      });
+
+      for (final TextDirection textDirection in TextDirection.values) {
+        testWidgets('The ${entry.key.name} stop indicator is centered on the corner '
+            '(${textDirection.name})', (WidgetTester tester) async {
+          await tester.pumpWidget(
+            buildSlider(sizeVariant: entry.key, textDirection: textDirection),
+          );
+          expect(
+            Material.of(tester.element(find.byType(Slider))),
+            paints..circle(
+              x: switch (textDirection) {
+                TextDirection.ltr => trackRight - cornerRadius,
+                TextDirection.rtl => trackLeft + cornerRadius,
+              },
+              y: 300.0,
+              radius: 2.0,
+            ),
+          );
+        });
+      }
+
+      testWidgets('The ${entry.key.name} tick marks and taps line up with the corner', (
+        WidgetTester tester,
+      ) async {
+        const divisions = 4;
+        final tickCenters = <Offset>[];
+        double? tapped;
+        await tester.pumpWidget(
+          buildSlider(
+            sizeVariant: entry.key,
+            divisions: divisions,
+            tickMarkShape: _PositionRecordingTickMarkShape(tickCenters),
+            onChanged: (double value) => tapped = value,
+          ),
+        );
+        expect(tickCenters, hasLength(divisions + 1));
+        expect(tickCenters.first.dx, moreOrLessEquals(trackLeft + cornerRadius));
+        expect(tickCenters.last.dx, moreOrLessEquals(trackRight - cornerRadius));
+
+        final double midpoint = (tickCenters[0].dx + tickCenters[1].dx) / 2;
+        await tester.tapAt(Offset(midpoint - 0.05, 300.0));
+        expect(tapped, 0.0);
+        await tester.tapAt(Offset(midpoint + 0.05, 300.0));
+        expect(tapped, 0.25);
+      });
+    }
+
+    testWidgets('Material 3 Expressive Slider defaults to xSmall', (WidgetTester tester) async {
+      await tester.pumpWidget(buildSlider());
+
+      expect(
+        tester.renderObject<RenderBox>(find.byType(Slider)).getMaxIntrinsicHeight(double.infinity),
+        48.0,
+      );
+      final MaterialInkController material = Material.of(tester.element(find.byType(Slider)));
+      expect(material, paintsTrack(height: 16.0, cornerRadius: 8.0));
+    });
+
+    testWidgets('SliderThemeData.trackHeight overrides the size variant default', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        buildSlider(sizeVariant: SliderSizeVariant.xLarge, trackHeight: 30.0),
+      );
+
+      final MaterialInkController material = Material.of(tester.element(find.byType(Slider)));
+      expect(material, paintsTrack(height: 30.0, cornerRadius: 15.0));
+    });
+
+    testWidgets('Material 3 Expressive Slider uses the disabled colors', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(buildSlider(sizeVariant: SliderSizeVariant.medium, enabled: false));
+
+      final ColorScheme colors = Theme.of(tester.element(find.byType(Slider))).colorScheme;
+      expect(
+        Material.of(tester.element(find.byType(Slider))),
+        paints
+          ..rrect(color: colors.onSurface.withValues(alpha: 0.38))
+          ..rrect(color: colors.onSurface.withValues(alpha: 0.12))
+          ..circle()
+          ..rrect(color: colors.onSurface.withValues(alpha: 0.38)),
+      );
+    });
+
+    testWidgets('Material 3 Expressive Slider narrows the handle when pressed', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(buildSlider(sizeVariant: SliderSizeVariant.large));
+      expect(paintedHandle(tester, height: 68.0).width, 4.0);
+
+      final TestGesture gesture = await tester.startGesture(tester.getCenter(find.byType(Slider)));
+      await tester.pumpAndSettle();
+      expect(paintedHandle(tester, height: 68.0).width, 2.0);
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(paintedHandle(tester, height: 68.0).width, 4.0);
+    });
+
+    testWidgets('Material 3 Expressive Slider ignores year2023', (WidgetTester tester) async {
+      await tester.pumpWidget(buildSlider(sizeVariant: SliderSizeVariant.medium, year2023: true));
+
+      final MaterialInkController material = Material.of(tester.element(find.byType(Slider)));
+      expect(material, paintsTrack(height: 40.0, cornerRadius: 12.0));
+    });
+
+    testWidgets('Slider ignores sizeVariant without the Material 3 Expressive variant', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(buildSlider(variant: null, sizeVariant: SliderSizeVariant.xLarge));
+
+      expect(
+        tester.renderObject<RenderBox>(find.byType(Slider)).getMaxIntrinsicHeight(double.infinity),
+        48.0,
+      );
+      final MaterialInkController material = Material.of(tester.element(find.byType(Slider)));
+      expect(material, isNot(paintsTrack(height: 96.0, cornerRadius: 28.0)));
+    });
+
+    testWidgets('Slider ignores the Material 3 Expressive variant when useMaterial3 is false', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        buildSlider(sizeVariant: SliderSizeVariant.xLarge, useMaterial3: false),
+      );
+
+      expect(
+        tester.renderObject<RenderBox>(find.byType(Slider)).getMaxIntrinsicHeight(double.infinity),
+        48.0,
+      );
+      final MaterialInkController material = Material.of(tester.element(find.byType(Slider)));
+      expect(material, isNot(paintsTrack(height: 96.0, cornerRadius: 28.0)));
+    });
+
+    test('HandleThumbShape uses preferredSize for layout', () {
+      expect(const HandleThumbShape().getPreferredSize(true, false), const Size(4.0, 44.0));
+      expect(
+        const HandleThumbShape(preferredSize: Size(4.0, 108.0)).getPreferredSize(true, false),
+        const Size(4.0, 108.0),
+      );
+    });
+
+    test('GappedSliderTrackShape trackCornerRadius defaults to null', () {
+      expect(const GappedSliderTrackShape().trackCornerRadius, isNull);
+      expect(const GappedSliderTrackShape(trackCornerRadius: 12.0).trackCornerRadius, 12.0);
+    });
+  });
 }
 
 /// Pumps a [Slider] whose tick mark centers are recorded, and returns the
