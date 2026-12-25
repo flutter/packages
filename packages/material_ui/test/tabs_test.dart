@@ -5272,6 +5272,74 @@ void main() {
     },
   );
 
+  // Regression test for https://github.com/flutter/flutter/issues/199221.
+  testWidgets('Tab indicator color is adjusted when the material color depends on MediaQuery', (
+    WidgetTester tester,
+  ) async {
+    const indicatorColor = Color(0xff123456);
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(400, 800);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (BuildContext context) {
+            final bool matchIndicator =
+                MediaQuery.sizeOf(context).width >= 600 ||
+                MediaQuery.highContrastOf(context) ||
+                MediaQuery.platformBrightnessOf(context) == Brightness.dark;
+            // The nested Theme keeps MaterialApp's own theme updates from reaching the TabBar.
+            return Theme(
+              data: Theme.of(context).copyWith(),
+              child: DefaultTabController(
+                length: 2,
+                child: Material(
+                  color: matchIndicator ? indicatorColor : Colors.black,
+                  // Const, so that it only rebuilds when its dependencies change.
+                  child: const TabBar(
+                    indicatorColor: indicatorColor,
+                    indicatorSize: TabBarIndicatorSize.tab,
+                    dividerHeight: 0,
+                    tabs: <Widget>[
+                      Tab(text: 'One'),
+                      Tab(text: 'Two'),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    final Finder tabBar = find.byType(TabBar);
+    expect(tabBar, paints..line(color: indicatorColor));
+
+    tester.view.physicalSize = const Size(800, 400);
+    await tester.pumpAndSettle();
+    expect(tabBar, paints..line(color: Colors.white));
+
+    tester.view.physicalSize = const Size(400, 800);
+    await tester.pumpAndSettle();
+    expect(tabBar, paints..line(color: indicatorColor));
+
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+      highContrast: true,
+    );
+    await tester.pumpAndSettle();
+    expect(tabBar, paints..line(color: Colors.white));
+
+    tester.platformDispatcher.clearAccessibilityFeaturesTestValue();
+    await tester.pumpAndSettle();
+    expect(tabBar, paints..line(color: indicatorColor));
+
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    await tester.pumpAndSettle();
+    expect(tabBar, paints..line(color: Colors.white));
+  });
+
   group('Tab feedback', () {
     late FeedbackTester feedback;
 
@@ -10031,5 +10099,43 @@ void main() {
       greaterThan(initialPaintCount),
       reason: 'Indicator should repaint when switching tabs',
     );
+  });
+
+  // Regression test for https://github.com/flutter/flutter/issues/199221.
+  testWidgets('TabBar does not rebuild when MediaQuery viewInsets change', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DefaultTabController(
+          length: 2,
+          child: Scaffold(
+            appBar: AppBar(
+              bottom: const TabBar(
+                tabs: <Widget>[
+                  Tab(text: 'One'),
+                  Tab(text: 'Two'),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    var builds = 0;
+    debugOnRebuildDirtyWidget = (Element element, bool builtOnce) {
+      if (element.widget is TabBar) {
+        builds++;
+      }
+    };
+    addTearDown(tester.view.resetViewInsets);
+    for (var i = 1; i <= 10; i++) {
+      tester.view.viewInsets = FakeViewPadding(bottom: 30.0 * i);
+      await tester.pump();
+    }
+    debugOnRebuildDirtyWidget = null;
+
+    expect(builds, 0);
   });
 }

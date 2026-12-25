@@ -1138,6 +1138,11 @@ class _BottomNavigationBarState extends State<BottomNavigationBar> with TickerPr
       BottomNavigationBarType.shifting => _backgroundColor,
     };
 
+    final Widget tiles = DefaultTextStyle.merge(
+      overflow: TextOverflow.ellipsis,
+      child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: _createTiles(layout)),
+    );
+
     return Semantics(
       explicitChildNodes: true,
       child: _Bar(
@@ -1158,16 +1163,10 @@ class _BottomNavigationBarState extends State<BottomNavigationBar> with TickerPr
               type: MaterialType.transparency,
               child: Padding(
                 padding: EdgeInsets.only(bottom: additionalBottomPadding),
-                child: MediaQuery.removePadding(
-                  context: context,
-                  removeBottom: true,
-                  child: DefaultTextStyle.merge(
-                    overflow: TextOverflow.ellipsis,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: _createTiles(layout),
-                    ),
-                  ),
+                // The Builder keeps the bar itself from depending on all of MediaQuery.
+                child: Builder(
+                  builder: (BuildContext context) =>
+                      MediaQuery.removePadding(context: context, removeBottom: true, child: tiles),
                 ),
               ),
             ),

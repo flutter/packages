@@ -1696,6 +1696,12 @@ class _TabBarState extends State<TabBar> {
     // TODO(xu-baolin): Remove automatic adjustment to white color indicator
     // with a better long-term solution.
     // https://github.com/flutter/flutter/pull/68171#pullrequestreview-517753917
+    //
+    // Material.maybeOf doesn't register a dependency, so depend on the MediaQuery
+    // values that the material's color is likely to be based on.
+    MediaQuery.sizeOf(context);
+    MediaQuery.highContrastOf(context);
+    MediaQuery.platformBrightnessOf(context);
     if (widget.automaticIndicatorColorAdjustment &&
         color.value == Material.maybeOf(context)?.color?.value) {
       color = Colors.white;
@@ -2282,10 +2288,13 @@ class _TabBarState extends State<TabBar> {
 
     return Material(
       type: MaterialType.transparency,
-      child: MediaQuery(
-        data: MediaQuery.of(context)
-            .copyWith(textScaler: widget.textScaler ?? tabBarTheme.textScaler),
-        child: tabBar,
+      // The Builder keeps the TabBar itself from depending on all of MediaQuery.
+      child: Builder(
+        builder: (BuildContext context) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: widget.textScaler ?? tabBarTheme.textScaler),
+          child: tabBar,
+        ),
       ),
     );
   }
