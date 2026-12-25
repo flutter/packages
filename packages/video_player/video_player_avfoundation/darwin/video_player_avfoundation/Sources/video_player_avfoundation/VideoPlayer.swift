@@ -127,8 +127,6 @@ class VideoPlayer: NSObject {
   /// A block that will be called when dispose is called.
   var onDisposed: (() -> Void)?
 
-  /// The pixel buffer source associated with this video player.
-  let pixelBufferSource: PixelBufferSource
   /// The view provider, to obtain view information from.
   let viewProvider: ViewProvider
   /// The preferred transform for the video. It can be used to handle the rotation of the video.
@@ -177,21 +175,6 @@ class VideoPlayer: NSObject {
       player.allowsExternalPlayback = true
       player.usesExternalPlaybackWhileExternalScreenIsActive = true
     #endif
-
-    // Configure output. AVVideoColorPropertiesKey must be declared on the output settings (not on
-    // pixel buffer attributes, where AVFoundation silently ignores it) so that HDR sources are
-    // tone-mapped to BT.709 SDR for the Flutter texture.
-    // See https://github.com/flutter/flutter/issues/91241
-    let outputSettings: [String: Any] = [
-      AVVideoColorPropertiesKey: [
-        AVVideoColorPrimariesKey: AVVideoColorPrimaries_ITU_R_709_2,
-        AVVideoTransferFunctionKey: AVVideoTransferFunction_ITU_R_709_2,
-        AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_709_2,
-      ],
-      kCVPixelBufferPixelFormatTypeKey as String: NSNumber(value: kCVPixelFormatType_32BGRA),
-      kCVPixelBufferIOSurfacePropertiesKey as String: [:],
-    ]
-    pixelBufferSource = avFactory.videoOutput(outputSettings: outputSettings)
 
     super.init()
 
@@ -587,6 +570,10 @@ class VideoPlayer: NSObject {
     return videoComposition
   }
 
+  /// Called once when the player item first reaches `.readyToPlay`, before initialization is
+  /// reported. Subclasses can override this to attach outputs or perform item setup.
+  func playerItemDidBecomeReady(_ item: AVPlayerItem) {}
+
   private func reportStatus(playerItem item: AVPlayerItem) async {
     assert(
       eventListener != nil,
@@ -596,7 +583,7 @@ class VideoPlayer: NSObject {
       sendFailedToLoadVideoEvent()
     case .readyToPlay:
       if !isInitialized {
-        item.add(pixelBufferSource.videoOutput)
+        playerItemDidBecomeReady(item)
         await reportInitialized()
         if disposed { return }
         updatePlayingState()
