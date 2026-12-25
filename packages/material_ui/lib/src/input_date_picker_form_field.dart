@@ -53,6 +53,8 @@ class InputDatePickerFormField extends StatefulWidget {
     required DateTime lastDate,
     this.onDateSubmitted,
     this.onDateSaved,
+    this.onDateOrEmptySubmitted,
+    this.onDateOrEmptySaved,
     this.selectableDayPredicate,
     this.errorFormatText,
     this.errorInvalidText,
@@ -98,12 +100,42 @@ class InputDatePickerFormField extends StatefulWidget {
   /// An optional method to call when the user indicates they are done editing
   /// the text in the field. Will only be called if the input represents a valid
   /// [DateTime].
+  ///
+  /// To also be notified when the user submits an empty field, use
+  /// [onDateOrEmptySubmitted].
   final ValueChanged<DateTime>? onDateSubmitted;
 
   /// An optional method to call with the final date when the form is
   /// saved via [FormState.save]. Will only be called if the input represents
   /// a valid [DateTime].
+  ///
+  /// To also be notified when the form is saved with an empty field, use
+  /// [onDateOrEmptySaved].
   final ValueChanged<DateTime>? onDateSaved;
+
+  /// An optional method to call when the user indicates they are done editing
+  /// the text in the field.
+  ///
+  /// It is called with the entered date if the input represents a valid
+  /// [DateTime], or with null if the field is empty and [acceptEmptyDate] is
+  /// true, so that the app can tell when the user clears the date. It is not
+  /// called for any other input.
+  ///
+  /// When the input represents a valid [DateTime], it is called after
+  /// [onDateSubmitted].
+  final ValueChanged<DateTime?>? onDateOrEmptySubmitted;
+
+  /// An optional method to call with the final date when the form is saved via
+  /// [FormState.save].
+  ///
+  /// It is called with the entered date if the input represents a valid
+  /// [DateTime], or with null if the field is empty and [acceptEmptyDate] is
+  /// true, so that the app can tell when the user clears the date. It is not
+  /// called for any other input.
+  ///
+  /// When the input represents a valid [DateTime], it is called after
+  /// [onDateSaved].
+  final ValueChanged<DateTime?>? onDateOrEmptySaved;
 
   /// Function to provide full control over which [DateTime] can be selected.
   final SelectableDayPredicate? selectableDayPredicate;
@@ -141,7 +173,9 @@ class InputDatePickerFormField extends StatefulWidget {
   ///
   /// Defaults to false.
   ///
-  /// If true, [errorFormatText] is not shown when the date input field is empty.
+  /// If true, [errorFormatText] is not shown when the date input field is empty,
+  /// and an empty field is reported as null to [onDateOrEmptySubmitted] and
+  /// [onDateOrEmptySaved].
   final bool acceptEmptyDate;
 
   /// {@macro flutter.widgets.Focus.focusNode}
@@ -224,8 +258,12 @@ class _InputDatePickerFormFieldState extends State<InputDatePickerFormField> {
         (widget.selectableDayPredicate == null || widget.selectableDayPredicate!(date));
   }
 
+  bool _isAcceptedEmptyText(String? text) {
+    return (text == null || text.isEmpty) && widget.acceptEmptyDate;
+  }
+
   String? _validateDate(String? text) {
-    if ((text == null || text.isEmpty) && widget.acceptEmptyDate) {
+    if (_isAcceptedEmptyText(text)) {
       return null;
     }
     final DateTime? date = _parseDate(text);
@@ -237,21 +275,34 @@ class _InputDatePickerFormFieldState extends State<InputDatePickerFormField> {
     return null;
   }
 
-  void _updateDate(String? text, ValueChanged<DateTime>? callback) {
+  void _updateDate(
+    String? text,
+    ValueChanged<DateTime>? onDate,
+    ValueChanged<DateTime?>? onDateOrEmpty,
+  ) {
+    if (_isAcceptedEmptyText(text)) {
+      // Forget the previous date so that it isn't restored into the field the
+      // next time the dependencies change.
+      _selectedDate = null;
+      _inputText = '';
+      onDateOrEmpty?.call(null);
+      return;
+    }
     final DateTime? date = _parseDate(text);
-    if (_isValidAcceptableDate(date)) {
+    if (date != null && _isValidAcceptableDate(date)) {
       _selectedDate = date;
       _inputText = text;
-      callback?.call(_selectedDate!);
+      onDate?.call(date);
+      onDateOrEmpty?.call(date);
     }
   }
 
   void _handleSaved(String? text) {
-    _updateDate(text, widget.onDateSaved);
+    _updateDate(text, widget.onDateSaved, widget.onDateOrEmptySaved);
   }
 
   void _handleSubmitted(String text) {
-    _updateDate(text, widget.onDateSubmitted);
+    _updateDate(text, widget.onDateSubmitted, widget.onDateOrEmptySubmitted);
   }
 
   @override

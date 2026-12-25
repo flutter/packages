@@ -1,0 +1,4 @@
+changelog: |
+  - Adds `InputDatePickerFormField.onDateOrEmptySubmitted` and `InputDatePickerFormField.onDateOrEmptySaved`, which are also called with null when the field is empty and `acceptEmptyDate` is true, so that apps can tell when the user clears the date.
+  - Fixes `InputDatePickerFormField` filling a cleared field with the previous date when its dependencies, such as the theme, change after the empty field was submitted or saved with `acceptEmptyDate` set to true.
+version: minor
