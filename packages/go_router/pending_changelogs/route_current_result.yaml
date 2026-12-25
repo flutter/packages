@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes `GoRouter.push` returning null instead of `Route.currentResult` when a route is popped without an explicit result.
+version: patch
