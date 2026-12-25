@@ -69,6 +69,26 @@ void main() {
       verify(mockLoader.contentComplete());
     });
 
+    testWidgets('release does not create an IMAAdsLoader', (WidgetTester tester) async {
+      final IOSAdDisplayContainer container = await _pumpAdDisplayContainer(tester);
+
+      ima.PigeonOverrides.iMASettings_new = () => MockIMASettings();
+      ima.PigeonOverrides.iMAAdsLoader_new = ({ima.IMASettings? settings}) {
+        fail('IMAAdsLoader should not be initialized by release');
+      };
+
+      final loader = IOSAdsLoader(
+        IOSAdsLoaderCreationParams(
+          container: container,
+          settings: IOSImaSettings(const PlatformImaSettingsCreationParams()),
+          onAdsLoaded: (PlatformOnAdsLoadedData data) {},
+          onAdsLoadError: (AdsLoadErrorData data) {},
+        ),
+      );
+
+      await loader.release();
+    });
+
     testWidgets('requestAds', (WidgetTester tester) async {
       final IOSAdDisplayContainer container = await _pumpAdDisplayContainer(tester);
 

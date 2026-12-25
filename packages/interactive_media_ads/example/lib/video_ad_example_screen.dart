@@ -34,7 +34,7 @@ class VideoAdExampleScreen extends StatefulWidget {
 
 class _VideoAdExampleScreenState extends State<VideoAdExampleScreen> with WidgetsBindingObserver {
   // The AdsLoader instance exposes the request ads method.
-  late final AdsLoader _adsLoader;
+  AdsLoader? _adsLoader;
 
   // AdsManager exposes methods to control ad playback and listen to ad events.
   AdsManager? _adsManager;
@@ -124,7 +124,7 @@ class _VideoAdExampleScreenState extends State<VideoAdExampleScreen> with Widget
           )
           ..addListener(() {
             if (_contentVideoController.value.isCompleted) {
-              _adsLoader.contentComplete();
+              _adsLoader?.contentComplete();
               setState(() {});
             }
           })
@@ -157,7 +157,7 @@ class _VideoAdExampleScreenState extends State<VideoAdExampleScreen> with Widget
   }
 
   Future<void> _requestAds(AdDisplayContainer container) {
-    return _adsLoader.requestAds(
+    return _adsLoader!.requestAds(
       AdsRequest(adTagUrl: widget.adTagUrl, contentProgressProvider: _contentProgressProvider),
     );
   }
@@ -205,6 +205,7 @@ class _VideoAdExampleScreenState extends State<VideoAdExampleScreen> with Widget
     _contentProgressTimer?.cancel();
     _contentVideoController.dispose();
     _adsManager?.destroy();
+    _adsLoader?.release();
     WidgetsBinding.instance.removeObserver(this);
   }
 

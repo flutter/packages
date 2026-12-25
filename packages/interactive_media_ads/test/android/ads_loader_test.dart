@@ -146,6 +146,26 @@ void main() {
       ]);
     });
 
+    testWidgets('release', (WidgetTester tester) async {
+      final AndroidAdDisplayContainer container = await _pumpAdDisplayContainer(tester);
+
+      final mockAdsLoader = MockAdsLoader();
+      _mockImaSdkFactoryInstance(adsLoader: mockAdsLoader);
+
+      final adsLoader = AndroidAdsLoader(
+        AndroidAdsLoaderCreationParams(
+          container: container,
+          settings: AndroidImaSettings(const PlatformImaSettingsCreationParams()),
+          onAdsLoaded: (PlatformOnAdsLoadedData data) {},
+          onAdsLoadError: (AdsLoadErrorData data) {},
+        ),
+      );
+
+      await adsLoader.release();
+
+      verify(mockAdsLoader.release());
+    });
+
     testWidgets('requestAds with adsResponse', (WidgetTester tester) async {
       final AndroidAdDisplayContainer container = await _pumpAdDisplayContainer(tester);
 

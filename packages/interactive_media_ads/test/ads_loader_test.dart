@@ -26,6 +26,23 @@ void main() {
     await loader.contentComplete();
   });
 
+  test('release', () async {
+    final adsLoader = TestPlatformAdsLoader(
+      PlatformAdsLoaderCreationParams(
+        container: createTestAdDisplayContainer(),
+        settings: TestImaSettings(const PlatformImaSettingsCreationParams()),
+        onAdsLoaded: (PlatformOnAdsLoadedData data) {},
+        onAdsLoadError: (AdsLoadErrorData data) {},
+      ),
+      onContentComplete: () async {},
+      onRequestAds: (PlatformAdsRequest request) async {},
+      onRelease: expectAsync0(() async {}),
+    );
+
+    final loader = AdsLoader.fromPlatform(adsLoader);
+    await loader.release();
+  });
+
   test('requestAds', () async {
     final platformRequest = PlatformAdsRequest.withAdTagUrl(
       adTagUrl: 'adTagUrl',
