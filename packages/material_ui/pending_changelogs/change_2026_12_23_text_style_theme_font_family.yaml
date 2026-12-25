@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes `AppBar`, `SliverAppBar`, chip and `ButtonStyleButton` (such as `ElevatedButton`, `FilledButton`, `OutlinedButton` and `TextButton`) text styles that don't specify a `fontFamily` being rendered with the platform's default font instead of the theme's font, such as `ThemeData.fontFamily`. These text styles, whether they are provided by the widget or its component theme, now use the font family of the component's default text style.
+version: minor

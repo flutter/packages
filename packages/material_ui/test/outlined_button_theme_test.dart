@@ -750,6 +750,48 @@ void main() {
       expect(row.spacing, 12);
     });
   });
+
+  testWidgets(
+    'OutlinedButtonThemeData.style.textStyle uses ThemeData.fontFamily when it does not specify one',
+    (WidgetTester tester) async {
+      // Regression test for https://github.com/flutter/flutter/issues/162748.
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(
+            fontFamily: 'ThemeFont',
+            outlinedButtonTheme: OutlinedButtonThemeData(
+              style: OutlinedButton.styleFrom(textStyle: const TextStyle(fontSize: 20.0)),
+            ),
+          ),
+          home: Scaffold(
+            body: Column(
+              children: <Widget>[
+                OutlinedButton(onPressed: () {}, child: const Text('Themed')),
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    textStyle: const TextStyle(fontFamily: 'LocalFont'),
+                  ),
+                  onPressed: () {},
+                  child: const Text('Local'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      TextStyle textStyleOf(String text) {
+        return tester
+            .widget<RichText>(find.descendant(of: find.text(text), matching: find.byType(RichText)))
+            .text
+            .style!;
+      }
+
+      expect(textStyleOf('Themed').fontFamily, 'ThemeFont');
+      expect(textStyleOf('Themed').fontSize, 20.0);
+      expect(textStyleOf('Local').fontFamily, 'LocalFont');
+    },
+  );
 }
 
 void _onPressed() {}

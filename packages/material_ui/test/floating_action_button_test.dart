@@ -1769,7 +1769,11 @@ void main() {
       final ThemeData theme = Theme.of(tester.element(find.byType(FloatingActionButton)));
       expect(
         getMaterial(tester).textStyle,
-        textStyle.copyWith(color: theme.colorScheme.onPrimaryContainer),
+        textStyle.copyWith(
+          color: theme.colorScheme.onPrimaryContainer,
+          // The theme's font family is used because textStyle doesn't specify one.
+          fontFamily: theme.textTheme.labelLarge!.fontFamily,
+        ),
       );
     });
 

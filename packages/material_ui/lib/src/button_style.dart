@@ -254,6 +254,11 @@ class ButtonStyle with Diagnosticable {
   ///
   /// The color of the [textStyle] is typically not used directly, the
   /// [foregroundColor] is used instead.
+  ///
+  /// If the resolved text style doesn't specify a [TextStyle.fontFamily] and
+  /// its [TextStyle.inherit] is true, buttons such as [ElevatedButton] use the
+  /// font family of their default text style, such as the one set by
+  /// [ThemeData.fontFamily].
   final WidgetStateProperty<TextStyle?>? textStyle;
 
   /// The button's background fill color.

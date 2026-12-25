@@ -31,6 +31,7 @@ import 'icons.dart';
 import 'material.dart';
 import 'scaffold.dart';
 import 'tabs.dart';
+import 'text_style_font_family.dart';
 import 'text_theme.dart';
 import 'theme.dart';
 
@@ -716,6 +717,10 @@ class AppBar extends StatefulWidget implements PreferredSizeWidget {
   /// [ThemeData.appBarTheme] is used. If that is also null, the default
   /// value is a copy of the overall theme's [TextTheme.bodyMedium]
   /// [TextStyle], with color set to the app bar's [foregroundColor].
+  ///
+  /// If the text style doesn't specify a [TextStyle.fontFamily] and its
+  /// [TextStyle.inherit] is true, the font family of the default value, such
+  /// as the one set by [ThemeData.fontFamily], is used.
   /// {@endtemplate}
   ///
   /// See also:
@@ -732,6 +737,10 @@ class AppBar extends StatefulWidget implements PreferredSizeWidget {
   /// [ThemeData.appBarTheme] is used. If that is also null, the default
   /// value is a copy of the overall theme's [TextTheme.titleLarge]
   /// [TextStyle], with color set to the app bar's [foregroundColor].
+  ///
+  /// If the text style doesn't specify a [TextStyle.fontFamily] and its
+  /// [TextStyle.inherit] is true, the font family of the default value, such
+  /// as the one set by [ThemeData.fontFamily], is used.
   /// {@endtemplate}
   ///
   /// See also:
@@ -1006,13 +1015,17 @@ class _AppBarState extends State<AppBar> {
         widget.actionsPadding ?? appBarTheme.actionsPadding ?? defaults.actionsPadding!;
 
     TextStyle? toolbarTextStyle =
-        widget.toolbarTextStyle ??
-        appBarTheme.toolbarTextStyle ??
+        fillDefaultFontFamily(
+          widget.toolbarTextStyle ?? appBarTheme.toolbarTextStyle,
+          defaults.toolbarTextStyle,
+        ) ??
         defaults.toolbarTextStyle?.copyWith(color: foregroundColor);
 
     TextStyle? titleTextStyle =
-        widget.titleTextStyle ??
-        appBarTheme.titleTextStyle ??
+        fillDefaultFontFamily(
+          widget.titleTextStyle ?? appBarTheme.titleTextStyle,
+          defaults.titleTextStyle,
+        ) ??
         defaults.titleTextStyle?.copyWith(color: foregroundColor);
 
     if (widget.toolbarOpacity != 1.0) {
@@ -2327,8 +2340,10 @@ class _ScrollUnderFlexibleSpace extends StatelessWidget {
     );
 
     final TextStyle? expandedTextStyle =
-        titleTextStyle ??
-        appBarTheme.titleTextStyle ??
+        fillDefaultFontFamily(
+          titleTextStyle ?? appBarTheme.titleTextStyle,
+          config.expandedTextStyle,
+        ) ??
         config.expandedTextStyle?.copyWith(
           color: foregroundColor ?? appBarTheme.foregroundColor ?? defaults.foregroundColor,
         );

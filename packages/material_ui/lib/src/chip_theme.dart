@@ -376,6 +376,10 @@ class ChipThemeData with Diagnosticable {
   /// This only has an effect on label widgets that respect the
   /// [DefaultTextStyle], such as [Text].
   ///
+  /// If this style doesn't specify a [TextStyle.fontFamily] and its
+  /// [TextStyle.inherit] is true, the font family of the chip's default label
+  /// style, such as the one set by [ThemeData.fontFamily], is used.
+  ///
   /// This property applies to [ActionChip], [Chip],
   /// [FilterChip], [InputChip], [RawChip].
   final TextStyle? labelStyle;
