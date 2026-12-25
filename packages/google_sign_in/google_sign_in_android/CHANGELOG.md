@@ -1,3 +1,7 @@
+## 7.2.21
+
+* Fixes a `Reply already submitted` crash when Credential Manager delivers multiple callbacks for a single sign-in request.
+
 ## 7.2.20
 
 * Bumps com.google.android.gms:play-services-auth from 21.6.0 to 22.0.0.
