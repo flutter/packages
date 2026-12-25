@@ -3,6 +3,7 @@
 // found in the LICENSE file.
 
 import AVFoundation
+import ObjectiveC
 
 /// Protocol for abstracting access to an AVPlayerItemVideoOutput, to enable unit testing.
 protocol PixelBufferSource {
@@ -31,6 +32,13 @@ protocol WrappedAVAsset: AnyObject {
   /// Wraps the underlying asset's load(_:isolation:) method.
   func load<T>(_ property: AVAsyncProperty<AVAsset, T>, isolation: isolated (any Actor)?)
     async throws -> T
+
+  /// Attaches and strongly retains a `VideoCacheResourceLoaderDelegate` for the lifetime of the asset.
+  func setResourceLoaderDelegate(_ delegate: VideoCacheResourceLoaderDelegate)
+}
+
+extension WrappedAVAsset {
+  func setResourceLoaderDelegate(_ delegate: VideoCacheResourceLoaderDelegate) {}
 }
 
 /// Protocol for abstracting access to an AVPlayerItem, to enable unit testing.
@@ -108,7 +116,10 @@ class DefaultAVFactory: WrappedAVObjectFactory {
 }
 
 class DefaultAVAsset: WrappedAVAsset {
+  private static var resourceLoaderDelegateAssociationKey: UInt8 = 0
+
   let avAsset: AVAsset
+  private(set) var resourceLoaderDelegate: VideoCacheResourceLoaderDelegate?
 
   init(asset: AVAsset) {
     self.avAsset = asset
@@ -118,6 +129,21 @@ class DefaultAVAsset: WrappedAVAsset {
     async throws -> T
   {
     return try await avAsset.load(property, isolation: isolation)
+  }
+
+  func setResourceLoaderDelegate(_ delegate: VideoCacheResourceLoaderDelegate) {
+    resourceLoaderDelegate = delegate
+    if let urlAsset = avAsset as? AVURLAsset {
+      urlAsset.resourceLoader.setDelegate(delegate, queue: delegate.loaderQueue)
+      // AVAssetResourceLoader holds only a weak reference to its delegate. Retain it via
+      // associated object on the AVURLAsset so ARC keeps it alive as long as the asset exists.
+      objc_setAssociatedObject(
+        urlAsset,
+        &DefaultAVAsset.resourceLoaderDelegateAssociationKey,
+        delegate,
+        .OBJC_ASSOCIATION_RETAIN_NONATOMIC
+      )
+    }
   }
 }
 

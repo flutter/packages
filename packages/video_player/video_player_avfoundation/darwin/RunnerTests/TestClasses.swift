@@ -195,6 +195,9 @@ final class StubAVFactory: WrappedAVObjectFactory {
   let playerItem: WrappedAVPlayerItem
   let pixelBufferSource: PixelBufferSource?
   private(set) var lastOutputSettings: [String: Any]?
+  private(set) var lastAssetURL: URL?
+  private(set) var playerCreatedCount = 0
+  private(set) var videoOutputCreatedCount = 0
   #if os(iOS)
     var audioSession: WrappedAVAudioSession
   #endif
@@ -217,6 +220,7 @@ final class StubAVFactory: WrappedAVObjectFactory {
   }
 
   func urlAsset(with url: URL, options: [String: Any]?) -> WrappedAVAsset {
+    lastAssetURL = url
     return playerItem.asset
   }
 
@@ -225,10 +229,12 @@ final class StubAVFactory: WrappedAVObjectFactory {
   }
 
   func player(with playerItem: WrappedAVPlayerItem) -> AVPlayer {
+    playerCreatedCount += 1
     return self.player
   }
 
   func videoOutput(outputSettings: [String: Any]) -> PixelBufferSource {
+    videoOutputCreatedCount += 1
     lastOutputSettings = outputSettings
     return pixelBufferSource ?? TestPixelBufferSource()
   }
@@ -287,4 +293,135 @@ final class StubTexture: NSObject, FlutterTexture {
   func copyPixelBuffer() -> Unmanaged<CVPixelBuffer>? {
     return nil
   }
+}
+
+final class MockContentInformationRequest: ContentInformationRequestHandling {
+  var contentType: String?
+  var contentLength: Int64 = 0
+  var isByteRangeAccessSupported: Bool = false
+}
+
+final class MockDataRequest: DataRequestHandling {
+  let requestedOffset: Int64
+  let requestedLength: Int
+  var currentOffset: Int64
+  let requestsAllDataToEndOfResource: Bool
+  private(set) var receivedData = Data()
+
+  init(
+    requestedOffset: Int64,
+    requestedLength: Int,
+    requestsAllDataToEndOfResource: Bool = false
+  ) {
+    self.requestedOffset = requestedOffset
+    self.requestedLength = requestedLength
+    self.currentOffset = requestedOffset
+    self.requestsAllDataToEndOfResource = requestsAllDataToEndOfResource
+  }
+
+  func respond(with data: Data) {
+    receivedData.append(data)
+    currentOffset += Int64(data.count)
+  }
+}
+
+final class MockResourceLoadingRequest: ResourceLoadingRequestHandling {
+  var requestIdentifier: ObjectIdentifier {
+    return ObjectIdentifier(self)
+  }
+  let contentInfoHandler: ContentInformationRequestHandling?
+  let dataRequestHandler: DataRequestHandling?
+  var isCancelled: Bool = false
+  private(set) var didFinishLoading = false
+  private(set) var finishError: Error?
+  var onFinish: (() -> Void)?
+
+  init(
+    contentInfo: ContentInformationRequestHandling? = nil,
+    dataRequest: DataRequestHandling? = nil
+  ) {
+    self.contentInfoHandler = contentInfo
+    self.dataRequestHandler = dataRequest
+  }
+
+  func finishLoading() {
+    didFinishLoading = true
+    onFinish?()
+  }
+
+  func finishLoading(with error: Error?) {
+    didFinishLoading = true
+    finishError = error
+    onFinish?()
+  }
+}
+
+/// Thread-safe `URLProtocol` mock for intercepting `URLSession` requests in unit tests.
+final class MockURLProtocol: URLProtocol {
+  private static let lock = NSLock()
+  nonisolated(unsafe) private static var handlers:
+    [String: @Sendable (URLRequest) throws -> (HTTPURLResponse, Data)] = [:]
+  nonisolated(unsafe) private static var recordedRequestsByHost: [String: [URLRequest]] = [:]
+
+  static func registerHandler(
+    forHost host: String,
+    handler: @escaping @Sendable (URLRequest) throws -> (HTTPURLResponse, Data)
+  ) {
+    lock.lock()
+    defer { lock.unlock() }
+    handlers[host] = handler
+    recordedRequestsByHost[host] = []
+  }
+
+  static func unregisterHandler(forHost host: String) {
+    lock.lock()
+    defer { lock.unlock() }
+    handlers.removeValue(forKey: host)
+    recordedRequestsByHost.removeValue(forKey: host)
+  }
+
+  static func recordedRequests(forHost host: String) -> [URLRequest] {
+    lock.lock()
+    defer { lock.unlock() }
+    return recordedRequestsByHost[host] ?? []
+  }
+
+  override class func canInit(with request: URLRequest) -> Bool {
+    return true
+  }
+
+  override class func canonicalRequest(for request: URLRequest) -> URLRequest {
+    return request
+  }
+
+  override func startLoading() {
+    guard let host = request.url?.host else {
+      client?.urlProtocol(
+        self, didFailWithError: NSError(domain: NSURLErrorDomain, code: NSURLErrorBadURL))
+      return
+    }
+    let handler: (@Sendable (URLRequest) throws -> (HTTPURLResponse, Data))? = {
+      MockURLProtocol.lock.lock()
+      defer { MockURLProtocol.lock.unlock() }
+      MockURLProtocol.recordedRequestsByHost[host, default: []].append(request)
+      return MockURLProtocol.handlers[host]
+    }()
+
+    guard let handler else {
+      client?.urlProtocol(
+        self, didFailWithError: NSError(domain: NSURLErrorDomain, code: NSURLErrorCannotFindHost))
+      return
+    }
+
+    do {
+      let (response, data) = try handler(request)
+      client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+      client?.urlProtocol(self, didLoad: data)
+      client?.urlProtocolDidFinishLoading(self)
+    } catch {
+      client?.urlProtocol(self, didFailWithError: error)
+    }
+  }
+
+  override func stopLoading() {}
 }
