@@ -276,6 +276,11 @@ class WebViewController {
   /// Adding a new JavaScript channel only takes effect after the next page is
   /// loaded.
   ///
+  /// The channel is available to JavaScript in every frame of the page,
+  /// including iframes from other origins, such as ads. Treat received
+  /// messages as untrusted input, and don't assume they come from your own
+  /// page.
+  ///
   /// A channel [name] cannot be the same for multiple channels.
   Future<void> addJavaScriptChannel(
     String name, {
