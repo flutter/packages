@@ -1,0 +1,3 @@
+changelog: |
+  - Documents how to use `CupertinoButton` in the `leading` and `trailing` widgets of `CupertinoNavigationBar` and `CupertinoSliverNavigationBar`, and corrects the documented default of `CupertinoButton.padding`.
+version: patch

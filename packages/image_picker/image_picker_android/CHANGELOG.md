@@ -1,7 +1,12 @@
-## 0.8.13+26
+## 0.8.13+27
 
 * Requests the rear camera for photo and video capture on supported stock
   camera apps.
+
+## 0.8.13+26
+
+* Grants URI permissions explicitly on the photo and video capture intents, as
+  Android 18 requires for apps that target API level 38.
 
 ## 0.8.13+25
 

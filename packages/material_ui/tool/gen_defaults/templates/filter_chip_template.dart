@@ -6,13 +6,17 @@ import '../data/filter_chip.dart';
 import 'template.dart';
 
 class FilterChipTemplateM3 extends TokenTemplateM3 {
-  const FilterChipTemplateM3();
+  const FilterChipTemplateM3(this.name);
 
   @override
-  String get name => 'Filter Chip';
+  final String name;
 
   @override
-  String get parentFilePath => 'filter_chip.dart';
+  String get parentFilePath => switch (name) {
+    'Choice Chip' => 'choice_chip.dart',
+    'Filter Chip' => 'filter_chip.dart',
+    _ => throw UnsupportedError('Unsupported filter chip template name: $name'),
+  };
 
   // TODO(QuncCccccc): Replace these values if padding tokens become available.
   static const double _defaultPadding = 8.0;
