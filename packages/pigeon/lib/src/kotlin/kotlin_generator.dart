@@ -1208,7 +1208,7 @@ kotlin.synchronized($registered) {
           returnType: method.returnType,
           parameters: method.parameters,
           isAsynchronous: method.isAsynchronous,
-          isAsynchronousCallback: method.isAsynchronousCallback,
+          isAsynchronousCallback: method.isStream && method.isAsynchronousCallback,
           isStream: method.isStream,
           classNamePrefix: generatorOptions.fileSpecificClassNameComponent ?? '',
           useJni: true,

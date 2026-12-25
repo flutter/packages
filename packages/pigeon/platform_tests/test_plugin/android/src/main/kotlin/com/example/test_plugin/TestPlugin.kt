@@ -16,8 +16,10 @@ import io.flutter.embedding.engine.plugins.FlutterPlugin.FlutterPluginBinding
 import java.lang.ref.WeakReference
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
+import kotlin.coroutines.Continuation
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlin.coroutines.suspendCoroutine
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -944,6 +946,45 @@ class NativeInteropIntegrationTests(
     private val binding: FlutterPluginBinding? = null
 ) : NativeInteropHostIntegrationCoreApi {
   private val label = "instance-${nextLabelId.getAndIncrement()}"
+
+  override suspend fun noopCallback() {}
+
+  override suspend fun echoCallbackInt(value: Long): Long = value
+
+  override suspend fun echoCallbackIgnoringDuplicateCompletion(value: Long): Long = value
+
+  override suspend fun echoCallbackNullableString(value: String?): String? = value
+
+  override suspend fun echoCallbackAllTypes(value: NativeInteropAllTypes): NativeInteropAllTypes =
+      value
+
+  override suspend fun throwCallbackError() {
+    throw NativeInteropTestsError("code", "message", "details")
+  }
+
+  override suspend fun callbackEnteredOnMainThread(): Boolean {
+    val enteredOnMainThread = Looper.myLooper() == Looper.getMainLooper()
+    return suspendCoroutine { continuation ->
+      Thread { continuation.resume(enteredOnMainThread) }.start()
+    }
+  }
+
+  private val callbackEntries = mutableListOf<Continuation<Long>>()
+
+  override suspend fun callbackEntryIndex(): Long = suspendCoroutine { continuation ->
+    val entries =
+        synchronized(callbackEntries) {
+          callbackEntries.add(continuation)
+          if (callbackEntries.size != 3) return@suspendCoroutine
+          callbackEntries.toList().also { callbackEntries.clear() }
+        }
+    Thread {
+          for (index in entries.indices.reversed()) {
+            entries[index].resume(index.toLong())
+          }
+        }
+        .start()
+  }
 
   override fun engineLabel(): String = label
 

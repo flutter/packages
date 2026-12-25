@@ -2389,6 +2389,35 @@ void main() {
     expect(code, contains('fun doit(callback: (Result<Long?>) -> Unit'));
   });
 
+  test('non-stream @asyncCallback host method uses suspend under useJni', () {
+    final root = Root(
+      apis: <Api>[
+        AstHostApi(
+          name: 'Api',
+          methods: <Method>[
+            Method(
+              name: 'doit',
+              location: ApiLocation.host,
+              returnType: const TypeDeclaration(baseName: 'int', isNullable: true),
+              isAsynchronous: true,
+              isAsynchronousCallback: true,
+              parameters: <Parameter>[],
+            ),
+          ],
+        ),
+      ],
+      classes: <Class>[],
+      enums: <Enum>[],
+    );
+    final sink = StringBuffer();
+    const kotlinOptions = InternalKotlinOptions(kotlinOut: '', useJni: true);
+    const generator = KotlinGenerator();
+    generator.generate(kotlinOptions, root, sink, dartPackageName: DEFAULT_PACKAGE_NAME);
+    final code = sink.toString();
+    expect(code, contains('suspend fun doit(): Long?'));
+    expect(code, isNot(contains('callback: (Result<Long?>) -> Unit')));
+  });
+
   test('async method with TaskQueue generates CoroutineScope(Dispatchers.Unconfined)', () {
     final root = Root(
       apis: <Api>[
