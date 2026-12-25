@@ -711,8 +711,16 @@ class _Paths {
     ryRaw ??= rxRaw;
 
     if (rxRaw != null && rxRaw != '') {
-      final double rx = parserState.parseDoubleWithUnits(rxRaw, percentageRef: vw)!;
-      final double ry = parserState.parseDoubleWithUnits(ryRaw, percentageRef: vh)!;
+      // Radii larger than half of the rect size are clamped, per
+      // https://www.w3.org/TR/SVG2/shapes.html#RectElement.
+      final double rx = math.min(
+        parserState.parseDoubleWithUnits(rxRaw, percentageRef: vw)!,
+        w / 2,
+      );
+      final double ry = math.min(
+        parserState.parseDoubleWithUnits(ryRaw, percentageRef: vh)!,
+        h / 2,
+      );
       return PathBuilder(
         parserState._currentAttributes.fillRule,
       ).addRRect(Rect.fromLTWH(x, y, w, h), rx, ry).toPath();
