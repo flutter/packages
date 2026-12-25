@@ -3146,6 +3146,44 @@ void main() {
     expect(find.text('Dialog2'), findsOneWidget);
   });
 
+  // Regression test for https://github.com/flutter/flutter/issues/199391.
+  testWidgets('showDialog closes in AnimationStyle.reverseDuration', (WidgetTester tester) async {
+    Future<void> openAndDismiss(AnimationStyle animationStyle) async {
+      showDialog<void>(
+        context: tester.element(find.text('home')),
+        animationStyle: animationStyle,
+        builder: (BuildContext context) => const AlertDialog(content: Text('dialog')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('dialog'), findsOneWidget);
+
+      await tester.tapAt(const Offset(5.0, 5.0));
+      await tester.pump();
+    }
+
+    await tester.pumpWidget(const MaterialApp(home: Text('home')));
+
+    await openAndDismiss(
+      const AnimationStyle(
+        duration: Duration(milliseconds: 200),
+        reverseDuration: Duration(seconds: 3),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 2900));
+    expect(find.text('dialog'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump();
+    expect(find.text('dialog'), findsNothing);
+
+    // Without a reverseDuration, the dialog closes in the forward duration.
+    await openAndDismiss(const AnimationStyle(duration: Duration(seconds: 1)));
+    await tester.pump(const Duration(milliseconds: 900));
+    expect(find.text('dialog'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump();
+    expect(find.text('dialog'), findsNothing);
+  });
+
   testWidgets('Applies AnimationStyle to showAdaptiveDialog', (WidgetTester tester) async {
     const animationStyle = AnimationStyle(duration: Duration(seconds: 1), curve: Curves.easeInOut);
 
