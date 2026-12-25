@@ -40,6 +40,26 @@ class UnknownMapIDError extends Error {
   }
 }
 
+/// Platform-specific options for a Google Map on iOS.
+@immutable
+final class GoogleMapsFlutterIOSMapOptions extends PlatformMapOptions {
+  /// Creates iOS map options.
+  const GoogleMapsFlutterIOSMapOptions({
+    this.markerPositionAnimationsEnabled = true,
+    this.markerRotationAnimationsEnabled = true,
+  });
+
+  /// Whether marker position updates should use native iOS implicit animations.
+  ///
+  /// Defaults to `true`. Set to `false` to move markers immediately.
+  final bool markerPositionAnimationsEnabled;
+
+  /// Whether marker rotation updates should use native iOS implicit animations.
+  ///
+  /// Defaults to `true`. Set to `false` to rotate markers immediately.
+  final bool markerRotationAnimationsEnabled;
+}
+
 /// An implementation of [GoogleMapsFlutterPlatform] for iOS.
 class GoogleMapsFlutterIOS extends GoogleMapsFlutterPlatform {
   /// Creates a new Android maps implementation instance.
@@ -212,6 +232,19 @@ class GoogleMapsFlutterIOS extends GoogleMapsFlutterPlatform {
     return _hostApi(
       mapId,
     ).updateMapConfiguration(_platformMapConfigurationFromMapConfiguration(configuration));
+  }
+
+  @override
+  Future<void> setPlatformOptions(PlatformMapOptions options, {required int mapId}) {
+    if (options is GoogleMapsFlutterIOSMapOptions) {
+      return _hostApi(mapId).setMarkerUpdateAnimationConfiguration(
+        PlatformMarkerUpdateAnimationConfiguration(
+          positionAnimationsEnabled: options.markerPositionAnimationsEnabled,
+          rotationAnimationsEnabled: options.markerRotationAnimationsEnabled,
+        ),
+      );
+    }
+    return Future<void>.value();
   }
 
   @override

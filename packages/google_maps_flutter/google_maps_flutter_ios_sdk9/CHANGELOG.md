@@ -1,3 +1,8 @@
+## 2.20.0
+
+* Adds `GoogleMapsFlutterIOSMapOptions` to control implicit marker position
+  and rotation animations independently.
+
 ## 2.19.1
 
 * Updates README to reflect that this is now the default endorsed iOS implementation.

@@ -260,6 +260,46 @@ void main() {
     expect(passedConfig.padding, isNull);
   });
 
+  test('GoogleMapsFlutterIOSMapOptions defaults to enabled animations', () {
+    const configuration = GoogleMapsFlutterIOSMapOptions();
+
+    expect(configuration.markerPositionAnimationsEnabled, true);
+    expect(configuration.markerRotationAnimationsEnabled, true);
+  });
+
+  for (final options in const <GoogleMapsFlutterIOSMapOptions>[
+    GoogleMapsFlutterIOSMapOptions(markerPositionAnimationsEnabled: false),
+    GoogleMapsFlutterIOSMapOptions(markerRotationAnimationsEnabled: false),
+    GoogleMapsFlutterIOSMapOptions(
+      markerPositionAnimationsEnabled: false,
+      markerRotationAnimationsEnabled: false,
+    ),
+  ]) {
+    test('setPlatformOptions passes position=${options.markerPositionAnimationsEnabled} '
+        'and rotation=${options.markerRotationAnimationsEnabled}', () async {
+      const mapId = 1;
+      final (GoogleMapsFlutterIOS maps, MockMapsApi api) = setUpMockMap(mapId: mapId);
+
+      await maps.setPlatformOptions(options, mapId: mapId);
+
+      final VerificationResult verification = verify(
+        api.setMarkerUpdateAnimationConfiguration(captureAny),
+      );
+      final configuration =
+          verification.captured.single as PlatformMarkerUpdateAnimationConfiguration;
+      expect(configuration.positionAnimationsEnabled, options.markerPositionAnimationsEnabled);
+      expect(configuration.rotationAnimationsEnabled, options.markerRotationAnimationsEnabled);
+    });
+  }
+
+  test('setPlatformOptions ignores other configuration types', () async {
+    const mapId = 1;
+    final (GoogleMapsFlutterIOS maps, MockMapsApi api) = setUpMockMap(mapId: mapId);
+
+    await expectLater(maps.setPlatformOptions(const PlatformMapOptions(), mapId: mapId), completes);
+    verifyNever(api.setMarkerUpdateAnimationConfiguration(any));
+  });
+
   test('updateMapOptions passes expected arguments', () async {
     const mapId = 1;
     final (GoogleMapsFlutterIOS maps, MockMapsApi api) = setUpMockMap(mapId: mapId);

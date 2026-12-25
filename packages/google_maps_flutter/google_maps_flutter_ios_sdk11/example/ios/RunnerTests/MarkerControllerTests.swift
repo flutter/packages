@@ -3,6 +3,7 @@
 // found in the LICENSE file.
 
 import GoogleMaps
+import QuartzCore
 import Testing
 
 @testable import google_maps_flutter_ios_sdk11
@@ -35,6 +36,31 @@ import Testing
 
   func placeholderBitmap() -> PlatformBitmap {
     return PlatformBitmapDefaultMarker(hue: 0)
+  }
+
+  func platformMarker(
+    collisionBehavior: PlatformMarkerCollisionBehavior?
+  ) -> PlatformMarker {
+    return PlatformMarker(
+      alpha: 1.0,
+      anchor: PlatformPoint(x: 0, y: 0),
+      consumeTapEvents: true,
+      draggable: true,
+      flat: true,
+      icon: placeholderBitmap(),
+      infoWindow: PlatformInfoWindow(
+        title: "info title",
+        snippet: "info snippet",
+        anchor: PlatformPoint(x: 0, y: 0)
+      ),
+      position: PlatformLatLng(latitude: 0, longitude: 0),
+      rotation: 0,
+      visible: true,
+      zIndex: 0,
+      markerId: "marker",
+      clusterManagerId: nil,
+      collisionBehavior: collisionBehavior
+    )
   }
 
   @Test func setsMarkerNumericProperties() throws {
@@ -244,32 +270,42 @@ import Testing
     let collisionBehavior = PlatformMarkerCollisionBehavior.requiredAndHidesOptional
     MarkerController.update(
       marker,
-      from: PlatformMarker(
-        alpha: 1.0,
-        anchor: PlatformPoint(x: 0, y: 0),
-        consumeTapEvents: true,
-        draggable: true,
-        flat: true,
-        icon: placeholderBitmap(),
-        infoWindow: PlatformInfoWindow(
-          title: "info title",
-          snippet: "info snippet",
-          anchor: PlatformPoint(x: 0, y: 0)
-        ),
-        position: PlatformLatLng(latitude: 0, longitude: 0),
-        rotation: 0,
-        visible: true,
-        zIndex: 0,
-        markerId: "marker",
-        clusterManagerId: nil,
-        collisionBehavior: collisionBehavior
-      ),
+      from: platformMarker(collisionBehavior: collisionBehavior),
       mapView: MarkerControllerTests.mapView(),
       assetProvider: TestAssetProvider(),
       screenScale: 1,
+      markerUpdateAnimationConfiguration: PlatformMarkerUpdateAnimationConfiguration(
+        positionAnimationsEnabled: true,
+        rotationAnimationsEnabled: true
+      ),
       usingOpacityForVisibility: false
     )
     #expect(marker.hasSetMap)
+  }
+
+  @Test(arguments: [true, false], [true, false])
+  func updateMarkerRespectsAnimationOptions(
+    positionAnimationsEnabled: Bool,
+    rotationAnimationsEnabled: Bool
+  ) {
+    let marker = MarkerUpdateAnimationValidatingMarker()
+    MarkerController.update(
+      marker,
+      from: platformMarker(collisionBehavior: nil),
+      mapView: MarkerControllerTests.mapView(),
+      assetProvider: TestAssetProvider(),
+      screenScale: 1,
+      markerUpdateAnimationConfiguration: PlatformMarkerUpdateAnimationConfiguration(
+        positionAnimationsEnabled: positionAnimationsEnabled,
+        rotationAnimationsEnabled: rotationAnimationsEnabled
+      ),
+      usingOpacityForVisibility: false
+    )
+
+    #expect(marker.hasSetPosition)
+    #expect(positionAnimationsEnabled == !marker.wereActionsDisabledWhenSettingPosition)
+    #expect(marker.hasSetRotation)
+    #expect(rotationAnimationsEnabled == !marker.wereActionsDisabledWhenSettingRotation)
   }
 
   @Test func assetProviderIsRetained() {
@@ -289,6 +325,31 @@ import Testing
     }
     #expect(markerController != nil)
     #expect(weakAssetProvider != nil)
+  }
+}
+
+class MarkerUpdateAnimationValidatingMarker: GMSMarker {
+  var hasSetPosition = false
+  var wereActionsDisabledWhenSettingPosition = false
+  var hasSetRotation = false
+  var wereActionsDisabledWhenSettingRotation = false
+
+  override var position: CLLocationCoordinate2D {
+    get { super.position }
+    set {
+      wereActionsDisabledWhenSettingPosition = CATransaction.disableActions()
+      hasSetPosition = true
+      super.position = newValue
+    }
+  }
+
+  override var rotation: CLLocationDegrees {
+    get { super.rotation }
+    set {
+      wereActionsDisabledWhenSettingRotation = CATransaction.disableActions()
+      hasSetRotation = true
+      super.rotation = newValue
+    }
   }
 }
 
