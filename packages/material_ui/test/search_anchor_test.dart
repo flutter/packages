@@ -4770,6 +4770,46 @@ void main() {
     expect(size.height, 300.0);
     expect(size.width, 400.0);
   });
+
+  // Regression test for https://github.com/flutter/flutter/issues/199144.
+  testWidgets('SearchAnchor does not rebuild when MediaQuery viewInsets change', (
+    WidgetTester tester,
+  ) async {
+    var builds = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          appBar: AppBar(
+            actions: <Widget>[
+              SearchAnchor(
+                builder: (BuildContext context, SearchController controller) {
+                  builds++;
+                  return const Icon(Icons.search);
+                },
+                suggestionsBuilder: (BuildContext context, SearchController controller) {
+                  return const <Widget>[];
+                },
+              ),
+            ],
+          ),
+          body: const TextField(),
+        ),
+      ),
+    );
+    builds = 0;
+
+    addTearDown(tester.view.resetViewInsets);
+    for (var i = 1; i <= 10; i++) {
+      tester.view.viewInsets = FakeViewPadding(bottom: 30.0 * i);
+      await tester.pump();
+    }
+    expect(builds, 0);
+
+    addTearDown(tester.view.resetPhysicalSize);
+    tester.view.physicalSize = tester.view.physicalSize / 2;
+    await tester.pump();
+    expect(builds, 1);
+  });
 }
 
 Future<void> checkSearchBarDefaults(

@@ -2236,7 +2236,7 @@ class _SliverAppBarState extends State<SliverAppBar> with TickerProviderStateMix
           useDefaultSemanticsOrder: widget.useDefaultSemanticsOrder,
           clipBehavior: widget.clipBehavior,
           variant: widget._variant,
-          accessibleNavigation: MediaQuery.of(context).accessibleNavigation,
+          accessibleNavigation: MediaQuery.accessibleNavigationOf(context),
           actionsPadding: widget.actionsPadding,
         ),
       ),
