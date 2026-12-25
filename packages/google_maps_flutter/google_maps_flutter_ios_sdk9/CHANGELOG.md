@@ -1,3 +1,7 @@
+## 2.20.0
+
+* Adds support for configuring the color displayed behind unloaded map tiles.
+
 ## 2.19.1
 
 * Updates README to reflect that this is now the default endorsed iOS implementation.
