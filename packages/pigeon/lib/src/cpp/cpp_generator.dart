@@ -836,7 +836,12 @@ $friendLines
         indent.writeln('inline constexpr const char* ${constant.name} = "$escaped";');
       } else {
         final String cppType = _baseCppTypeForBuiltinDartType(constant.type) ?? 'auto';
-        indent.writeln('inline constexpr $cppType ${constant.name} = ${constant.value};');
+        // `-9223372036854775808` is the negation of a literal that is too large
+        // for `long long`.
+        final value = type == 'int' && constant.value == -9223372036854775808
+            ? '(-9223372036854775807LL - 1)'
+            : constant.value.toString();
+        indent.writeln('inline constexpr $cppType ${constant.name} = $value;');
       }
     }
   }
