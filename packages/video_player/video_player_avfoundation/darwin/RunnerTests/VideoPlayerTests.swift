@@ -379,6 +379,56 @@ private let hlsAudioTestURI =
     #expect(player.player.preventsDisplaySleepDuringVideoPlayback == true)
   }
 
+  @Test func reportsOnlyChangesInPlayingState() async {
+    let stubAVFactory = StubAVFactory()
+    let player = VideoPlayer(
+      playerItem: StubPlayerItem(),
+      avFactory: stubAVFactory,
+      viewProvider: StubViewProvider())
+    let listener = StubEventListener()
+    await player.setEventListener(listener)
+
+    // Pausing a player that isn't playing still notifies rate observers, but
+    // doesn't change the playing state, so it must not be reported.
+    player.player.pause()
+    player.player.pause()
+    await withCheckedContinuation { continuation in
+      listener.onSetPlaying = { playing in
+        if playing {
+          listener.onSetPlaying = nil
+          continuation.resume()
+        }
+      }
+      player.player.play()
+    }
+
+    #expect(listener.playingStates == [true])
+  }
+
+  @Test func reportsPlayingStateFromTheTimeOfTheChange() async {
+    let player = VideoPlayer(
+      playerItem: StubPlayerItem(),
+      avFactory: StubAVFactory(),
+      viewProvider: StubViewProvider())
+    let listener = StubEventListener()
+    await player.setEventListener(listener)
+
+    // Both changes happen before either is reported, so each report must use
+    // the rate from its own notification, not the current one.
+    await withCheckedContinuation { continuation in
+      listener.onSetPlaying = { playing in
+        if !playing {
+          listener.onSetPlaying = nil
+          continuation.resume()
+        }
+      }
+      player.player.play()
+      player.player.pause()
+    }
+
+    #expect(listener.playingStates == [true, false])
+  }
+
   #if os(iOS)
     @Test func externalPlaybackIsEnabledForAirPlay() {
       let stubAVFactory = StubAVFactory(player: AVPlayer())
