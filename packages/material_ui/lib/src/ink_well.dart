@@ -20,6 +20,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import 'debug.dart';
+import 'focus_ring_theme.dart';
 import 'ink_highlight.dart';
 import 'material.dart';
 import 'material_state.dart';
@@ -1420,6 +1421,22 @@ class _InkResponseState extends State<_InkResponseStateWidget>
     updateHighlight(_HighlightType.hover, value: _hovering);
   }
 
+  bool get _canShowFocusRing => switch (FocusManager.instance.highlightMode) {
+    FocusHighlightMode.touch => false,
+    FocusHighlightMode.traditional => switch (MediaQuery.maybeNavigationModeOf(context)) {
+      NavigationMode.traditional || null => enabled,
+      NavigationMode.directional => true,
+    },
+  };
+
+  Rect? _resolveCustomFocusRect() {
+    final RenderObject? renderObject = context.findRenderObject();
+    if (renderObject is RenderBox && renderObject.hasSize) {
+      return widget.getRectCallback?.call(renderObject)?.call();
+    }
+    return null;
+  }
+
   bool get _canRequestFocus => switch (MediaQuery.maybeNavigationModeOf(context)) {
     NavigationMode.traditional || null => enabled && widget.canRequestFocus,
     NavigationMode.directional => true,
@@ -1510,13 +1527,71 @@ class _InkResponseState extends State<_InkResponseStateWidget>
                   onTertiaryTapCancel: _tertiaryEnabled ? handleTertiaryTapCancel : null,
                   behavior: HitTestBehavior.opaque,
                   excludeFromSemantics: true,
-                  child: widget.child,
+                  child: theme.showFocusRing
+                      ? _FocusRingHost(
+                          canShowFocusRing: _canShowFocusRing,
+                          shape: widget.highlightShape,
+                          borderRadius: widget.borderRadius,
+                          customBorder: widget.customBorder,
+                          radius: widget.radius,
+                          rectResolver: _resolveCustomFocusRect,
+                          child: widget.child,
+                        )
+                      : widget.child,
                 ),
               ),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _FocusRingHost extends StatelessWidget {
+  const _FocusRingHost({
+    required this.canShowFocusRing,
+    required this.shape,
+    required this.borderRadius,
+    required this.customBorder,
+    required this.radius,
+    required this.rectResolver,
+    required this.child,
+  });
+
+  final bool canShowFocusRing;
+  final BoxShape shape;
+  final BorderRadius? borderRadius;
+  final ShapeBorder? customBorder;
+  final double? radius;
+  final FocusRingRectResolver rectResolver;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool visible = canShowFocusRing && (Focus.maybeOf(context)?.hasPrimaryFocus ?? false);
+    final FocusRingScope? scope = FocusRingScope.maybeOf(context);
+    final bool useWidgetBounds = scope?.useWidgetBounds ?? false;
+    final ({Color outerColor, Color innerColor}) colors = resolveFocusRingColors(context);
+    Widget? effectiveChild = child;
+    if (scope != null && effectiveChild != null) {
+      effectiveChild = FocusRingScope.reset(child: effectiveChild);
+    }
+    return CustomPaint(
+      foregroundPainter: FocusRingPainter(
+        visible: visible,
+        outerColor: colors.outerColor,
+        innerColor: colors.innerColor,
+        shape: useWidgetBounds ? BoxShape.rectangle : shape,
+        borderRadius: useWidgetBounds ? null : borderRadius,
+        customBorder: useWidgetBounds ? null : customBorder,
+        radius: useWidgetBounds ? null : radius,
+        outset: scope?.outset ?? false,
+        borderInset: scope?.borderInset ?? 0.0,
+        textDirection: Directionality.maybeOf(context),
+        rectResolver: useWidgetBounds ? null : rectResolver,
+      ),
+      child: effectiveChild,
     );
   }
 }

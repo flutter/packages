@@ -14,6 +14,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 
 import 'color_scheme.dart';
+import 'focus_ring_theme.dart';
 import 'ink_well.dart';
 import 'material.dart';
 import 'material_localizations.dart';
@@ -982,17 +983,15 @@ class _RailDestinationState extends State<_RailDestination> {
           children: <Widget>[
             Material(
               type: MaterialType.transparency,
-              child: _IndicatorInkWell(
-                onTap: widget.disabled ? null : widget.onTap,
-                borderRadius: BorderRadius.all(Radius.circular(widget.minWidth / 2.0)),
-                customBorder: widget.indicatorShape,
-                splashColor: effectiveSplashColor,
-                hoverColor: effectiveHoverColor,
-                useMaterial3: material3,
+              child: _buildDestinationInkWell(
+                context: context,
+                material3: material3,
+                effectiveSplashColor: effectiveSplashColor,
+                effectiveHoverColor: effectiveHoverColor,
                 indicatorOffset: indicatorOffset,
                 applyXOffset: applyXOffset,
                 textDirection: textDirection,
-                child: content,
+                content: content,
               ),
             ),
             if (!kIsWeb) Semantics(label: widget.indexLabel),
@@ -1000,6 +999,36 @@ class _RailDestinationState extends State<_RailDestination> {
         ),
       ),
     );
+  }
+
+  Widget _buildDestinationInkWell({
+    required BuildContext context,
+    required bool material3,
+    required Color effectiveSplashColor,
+    required Color effectiveHoverColor,
+    required Offset indicatorOffset,
+    required bool applyXOffset,
+    required TextDirection textDirection,
+    required Widget content,
+  }) {
+    final Widget inkWell = _IndicatorInkWell(
+      onTap: widget.disabled ? null : widget.onTap,
+      borderRadius: BorderRadius.all(Radius.circular(widget.minWidth / 2.0)),
+      customBorder: widget.indicatorShape,
+      splashColor: effectiveSplashColor,
+      hoverColor: effectiveHoverColor,
+      useMaterial3: material3,
+      indicatorOffset: indicatorOffset,
+      applyXOffset: applyXOffset,
+      textDirection: textDirection,
+      child: content,
+    );
+    // Only Material 3 uses the 32dp indicator pill rect; Material 2 already
+    // highlights the full destination with its own rounded borderRadius.
+    if (Theme.of(context).showFocusRing && material3) {
+      return FocusRingScope.rectangle(child: inkWell);
+    }
+    return inkWell;
   }
 }
 
