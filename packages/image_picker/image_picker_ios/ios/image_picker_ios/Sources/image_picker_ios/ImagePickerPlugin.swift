@@ -140,8 +140,39 @@ public final class ImagePickerPlugin: NSObject, FlutterPlugin, ImagePickerApi,
     pickerViewController.delegate = self
     pickerViewController.presentationController?.delegate = self
     callContext = context
+    observeDismissal(of: pickerViewController, for: context)
 
     showPhotoLibrary(withPHPicker: pickerViewController)
+  }
+
+  /// Sends an empty result for `context` if `picker` closes without reporting a result.
+  ///
+  /// This covers the picker being swiped away while it is still animating in, when
+  /// neither the picker delegate nor `presentationControllerDidDismiss(_:)` is called.
+  func observeDismissal(
+    of picker: PHPickerViewController, for context: ImagePickerMethodCallContext
+  ) {
+    let observer = PickerDismissalObserverView()
+    observer.onRemovedFromWindow = { [weak self, weak context] in
+      // A later pick call replaces `callContext`, and the call that was replaced has
+      // already been answered, so only answer the call this picker was shown for.
+      guard let self, let context, self.callContext === context else {
+        return
+      }
+      self.sendCallResult(withSavedPathList: nil)
+    }
+    picker.view.addSubview(observer)
+  }
+
+  /// Dismisses a picker that has reported its result.
+  ///
+  /// The picked files are copied after the picker is dismissed, so its dismissal observer
+  /// is stopped first to keep it from answering the call with an empty result.
+  func dismissPickerWithResult(_ picker: PHPickerViewController) {
+    for case let observer as PickerDismissalObserverView in picker.view.subviews {
+      observer.onRemovedFromWindow = nil
+    }
+    picker.dismiss(animated: true, completion: nil)
   }
 
   @available(iOS 14, *)
@@ -477,7 +508,7 @@ public final class ImagePickerPlugin: NSObject, FlutterPlugin, ImagePickerApi,
   /// Processes picker results. Exposed for tests that cannot construct PHPickerResult.
   @available(iOS 14, *)
   func processPickerResults(_ results: [PickerItem], from picker: PHPickerViewController) {
-    picker.dismiss(animated: true, completion: nil)
+    dismissPickerWithResult(picker)
     if results.isEmpty {
       sendCallResult(withSavedPathList: nil)
       return
