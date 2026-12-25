@@ -8122,20 +8122,38 @@ void main() {
     expect(decoration.color!.value, backgroundColor.value);
   });
 
-  // Regression test for https://github.com/flutter/flutter/issues/78097.
-  testWidgets('still gets disabled background color when decoration is null', (
+  // Regression test for https://github.com/flutter/flutter/issues/199342.
+  testWidgets('Disabled widget without a decoration has no background', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
-      const CupertinoApp(home: Center(child: CupertinoTextField(decoration: null, enabled: false))),
+      const CupertinoApp(home: Center(child: CupertinoTextField.borderless(enabled: false))),
     );
 
-    final Color disabledColor = tester
-        .widget<ColoredBox>(
-          find.descendant(of: find.byType(CupertinoTextField), matching: find.byType(ColoredBox)),
-        )
-        .color;
-    expect(disabledColor, isSameColorAs(const Color(0xFFFAFAFA)));
+    expect(find.byType(CupertinoTextField), isNot(paints..rect()));
+  });
+
+  // Regression test for https://github.com/flutter/flutter/issues/199342.
+  testWidgets('Disabling a widget without a decoration keeps the state of its suffix', (
+    WidgetTester tester,
+  ) async {
+    Widget buildTextField({required bool enabled}) {
+      return CupertinoApp(
+        home: Center(
+          child: CupertinoTextField.borderless(
+            enabled: enabled,
+            suffix: CupertinoButton(onPressed: () {}, child: const Text('Show')),
+          ),
+        ),
+      );
+    }
+
+    await tester.pumpWidget(buildTextField(enabled: true));
+    final State<CupertinoButton> suffixState = tester.state(find.byType(CupertinoButton));
+
+    await tester.pumpWidget(buildTextField(enabled: false));
+
+    expect(tester.state(find.byType(CupertinoButton)), same(suffixState));
   });
 
   testWidgets('autofill info has placeholder text', (WidgetTester tester) async {
