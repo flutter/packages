@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes `InkWell` and `InkResponse` hover and focus highlights using the opacity of the other state's `overlayColor` when both hovered and focused. A hovered `MenuItemButton`, which also takes focus on hover, now paints its focus highlight at the focus opacity, so it looks slightly darker.
+version: patch
