@@ -2786,6 +2786,37 @@ void main() {
     );
     expect(tester.getSize(find.byType(CupertinoTimerPicker)), Size.zero);
   });
+
+  testWidgets('CupertinoTimerPicker does not crash when pickerTextStyle has no fontSize', (
+    WidgetTester tester,
+  ) async {
+    double? hourFontSize() {
+      final RenderParagraph paragraph = tester.renderObject<RenderParagraph>(find.text('0').first);
+      return paragraph.text.style?.fontSize;
+    }
+
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: Center(child: CupertinoTimerPicker(onTimerDurationChanged: (_) {})),
+      ),
+    );
+    final double? defaultFontSize = hourFontSize();
+    expect(defaultFontSize, isNotNull);
+
+    await tester.pumpWidget(
+      CupertinoApp(
+        theme: const CupertinoThemeData(
+          textTheme: CupertinoTextThemeData(
+            pickerTextStyle: TextStyle(color: CupertinoColors.systemRed),
+          ),
+        ),
+        home: Center(child: CupertinoTimerPicker(onTimerDurationChanged: (_) {})),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(hourFontSize(), defaultFontSize);
+  });
 }
 
 Widget _buildPicker({

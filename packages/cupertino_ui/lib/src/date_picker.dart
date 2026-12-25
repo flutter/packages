@@ -49,6 +49,9 @@ const double _kTimerPickerHalfColumnPadding = 4;
 // corresponding unit label.
 const double _kTimerPickerLabelPadSize = 6;
 const double _kTimerPickerLabelFontSize = 17.0;
+// The font size of the default [CupertinoTextThemeData.pickerTextStyle], used
+// when the theme's pickerTextStyle doesn't set one.
+const double _kTimerPickerDefaultFontSize = 21.0;
 
 // The width of each column of the countdown time picker.
 const double _kTimerPickerColumnIntrinsicWidth = 106;
@@ -2744,7 +2747,7 @@ class _CupertinoTimerPickerState extends State<CupertinoTimerPicker> {
     final TextStyle textStyle = CupertinoTheme.of(context).textTheme.pickerTextStyle;
     return textStyle.copyWith(
       color: CupertinoDynamicColor.maybeResolve(textStyle.color, context),
-      fontSize: textStyle.fontSize! * magnification,
+      fontSize: (textStyle.fontSize ?? _kTimerPickerDefaultFontSize) * magnification,
     );
   }
 
