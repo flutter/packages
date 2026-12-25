@@ -8,6 +8,8 @@ import XCTest
 @testable import camera_avfoundation
 
 final class CameraSetFlashModeTests: XCTestCase {
+  private let lockError = NSError(
+    domain: "test", code: 123, userInfo: [NSLocalizedDescriptionKey: "Mock lock error"])
   private func createCamera() -> (Camera, MockCaptureDevice, MockCapturePhotoOutput) {
     let mockDevice = MockCaptureDevice()
     let mockCapturePhotoOutput = MockCapturePhotoOutput()
@@ -159,6 +161,53 @@ final class CameraSetFlashModeTests: XCTestCase {
         XCTAssertEqual(error.message, "Device does not support this specific flash mode")
       default:
         XCTFail("Expected failure")
+      }
+      expectation.fulfill()
+    }
+
+    waitForExpectations(timeout: 30)
+  }
+
+  func testSetFlashModeWithTorchMode_returnsError_ifLockForConfigurationFails() {
+    let (camera, mockDevice, _) = createCamera()
+    mockDevice.hasTorch = true
+    mockDevice.isTorchAvailable = true
+    mockDevice.lockForConfigurationStub = { throw self.lockError }
+    mockDevice.setTorchModeStub = { _ in
+      XCTFail("Torch mode must not be set without a configuration lock")
+    }
+
+    let expectation = expectation(description: "Call completed")
+    camera.setFlashMode(.torch) { result in
+      switch result {
+      case .failure(let error as PigeonError):
+        XCTAssertEqual(error.code, "Error 123")
+      default:
+        XCTFail("Expected PigeonError")
+      }
+      expectation.fulfill()
+    }
+
+    waitForExpectations(timeout: 30)
+  }
+
+  func testSetFlashModeWithNonTorchMode_returnsError_ifLockForConfigurationFails() {
+    let (camera, mockDevice, mockCapturePhotoOutput) = createCamera()
+    mockCapturePhotoOutput.supportedFlashModes = [.auto]
+    mockDevice.hasFlash = true
+    mockDevice.getTorchModeStub = { .on }
+    mockDevice.lockForConfigurationStub = { throw self.lockError }
+    mockDevice.setTorchModeStub = { _ in
+      XCTFail("Torch mode must not be set without a configuration lock")
+    }
+
+    let expectation = expectation(description: "Call completed")
+    camera.setFlashMode(.auto) { result in
+      switch result {
+      case .failure(let error as PigeonError):
+        XCTAssertEqual(error.code, "Error 123")
+      default:
+        XCTFail("Expected PigeonError")
       }
       expectation.fulfill()
     }

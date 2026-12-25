@@ -433,8 +433,12 @@ extension CameraPlugin: CameraApi {
     mode: PlatformExposureMode, completion: @escaping (Result<Void, any Error>) -> Void
   ) {
     captureSessionQueue.async { [weak self] in
-      self?.camera?.setExposureMode(mode)
-      completion(.success(()))
+      do {
+        try self?.camera?.setExposureMode(mode)
+        completion(.success(()))
+      } catch let error as NSError {
+        completion(.failure(CameraPlugin.pigeonErrorFromNSError(error)))
+      }
     }
   }
 
@@ -468,8 +472,12 @@ extension CameraPlugin: CameraApi {
 
   func setExposureOffset(offset: Double, completion: @escaping (Result<Void, any Error>) -> Void) {
     captureSessionQueue.async { [weak self] in
-      self?.camera?.setExposureOffset(offset)
-      completion(.success(()))
+      do {
+        try self?.camera?.setExposureOffset(offset)
+        completion(.success(()))
+      } catch let error as NSError {
+        completion(.failure(CameraPlugin.pigeonErrorFromNSError(error)))
+      }
     }
   }
 
@@ -477,8 +485,12 @@ extension CameraPlugin: CameraApi {
     mode: PlatformFocusMode, completion: @escaping (Result<Void, any Error>) -> Void
   ) {
     captureSessionQueue.async { [weak self] in
-      self?.camera?.setFocusMode(mode)
-      completion(.success(()))
+      do {
+        try self?.camera?.setFocusMode(mode)
+        completion(.success(()))
+      } catch let error as NSError {
+        completion(.failure(CameraPlugin.pigeonErrorFromNSError(error)))
+      }
     }
   }
 
