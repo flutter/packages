@@ -1,0 +1,3 @@
+changelog: |
+  - Adds `RouteMetadata` and optional metadata parameters to the typed route helpers.
+version: minor
