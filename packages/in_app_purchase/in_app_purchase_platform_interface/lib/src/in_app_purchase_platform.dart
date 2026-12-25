@@ -134,7 +134,7 @@ abstract class InAppPurchasePlatform extends PlatformInterface {
   /// error, then call [completePurchase] to finish the purchasing process.
   ///
   /// This method does return whether or not the purchase request was initially
-  /// sent succesfully.
+  /// sent successfully.
   ///
   /// See also:
   ///
