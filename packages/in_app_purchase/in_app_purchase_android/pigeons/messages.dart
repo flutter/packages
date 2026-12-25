@@ -66,11 +66,17 @@ class PlatformOneTimePurchaseOfferDetails {
     required this.priceAmountMicros,
     required this.formattedPrice,
     required this.priceCurrencyCode,
+    required this.offerId,
+    required this.purchaseOptionId,
+    required this.offerToken,
   });
 
   final int priceAmountMicros;
   final String formattedPrice;
   final String priceCurrencyCode;
+  final String? offerId;
+  final String? purchaseOptionId;
+  final String? offerToken;
 }
 
 /// Pigeon version of Java ProductDetails.

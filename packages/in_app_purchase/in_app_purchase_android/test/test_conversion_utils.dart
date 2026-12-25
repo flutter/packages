@@ -55,6 +55,10 @@ PlatformProductDetails convertToPigeonProductDetails(ProductDetailsWrapper detai
     oneTimePurchaseOfferDetails: _convertToPigeonOneTimePurchaseOfferDetails(
       details.oneTimePurchaseOfferDetails,
     ),
+    oneTimePurchaseOfferDetailsList: details.oneTimePurchaseOfferDetailsList
+        ?.map(_convertToPigeonOneTimePurchaseOfferDetails)
+        .whereType<PlatformOneTimePurchaseOfferDetails>()
+        .toList(),
     subscriptionOfferDetails: details.subscriptionOfferDetails
         ?.map(convertToPigeonSubscriptionOfferDetails)
         .toList(),
@@ -94,6 +98,9 @@ PlatformOneTimePurchaseOfferDetails? _convertToPigeonOneTimePurchaseOfferDetails
     priceAmountMicros: offer.priceAmountMicros,
     formattedPrice: offer.formattedPrice,
     priceCurrencyCode: offer.priceCurrencyCode,
+    offerId: offer.offerId,
+    purchaseOptionId: offer.purchaseOptionId,
+    offerToken: offer.offerToken,
   );
 }
 
