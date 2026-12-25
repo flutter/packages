@@ -1,3 +1,9 @@
+## 31.2.0
+
+* Adds support for declaring data class fields with a primary constructor, such as
+  `class Point({required final double latitude})`. Primary constructors on API classes, and
+  primary constructor bodies or initializer lists on data classes, are reported as errors.
+
 ## 31.1.0
 
 * Adds Native Interop (`useJni` / `useFfi`) support for `@HostApi` `Stream<T>` methods in Dart, Kotlin, and Swift (both `Flow<T>` / `AsyncThrowingStream<T, Error>` and `@asyncCallback` event sinks).
