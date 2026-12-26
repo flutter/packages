@@ -92,6 +92,23 @@ Here is a list of all permission error codes that can be thrown:
 
 - `AudioAccessRestricted`: iOS only for now. Thrown when audio access is restricted and users cannot grant permission (parental control).
 
+### Managing captured files on Android and iOS
+
+By default, `CameraController.takePicture()` and
+`CameraController.stopVideoRecording()` return an `XFile` in temporary storage.
+The system can remove these files, but repeated captures can also use a
+significant amount of storage before it does.
+
+To keep a capture, copy the returned `XFile` to a permanent location with
+`await capture.saveTo(destinationPath)` before deleting the temporary file.
+If the copy fails, keep the original so you can retry.
+
+Once your app has finished reading or uploading a capture and no longer needs
+the temporary file, delete only that file with `await File(capture.path).delete()`
+from `dart:io`. Other files in the temporary directory may still be in use.
+If the system removes the file first, catch `PathNotFoundException` from
+`delete()` and treat cleanup as complete. Let other file system errors propagate.
+
 ### Example
 
 Here is a small example flutter app displaying a full screen camera preview.
