@@ -904,6 +904,321 @@ a: reduced-web-test-set
       expect(output, containsAllInOrder(<Matcher>[contains('is not a valid YAML map.')]));
     });
 
+    test('dart-define forwards repeated defines (including commas) to flutter test', () async {
+      final RepositoryPackage package = createFakePackage(
+        'a',
+        packagesDir,
+        isFlutter: true,
+        extraFiles: <String>['test/empty_test.dart'],
+      );
+
+      await runCapturingPrint(runner, <String>[
+        'dart-test',
+        '--dart-define=foo=bar',
+        '--dart-define=list=one,two',
+      ]);
+
+      expect(
+        processRunner.recordedCalls,
+        orderedEquals(<ProcessCall>[
+          ProcessCall(getFlutterCommand(mockPlatform), const <String>[
+            'test',
+            '--color',
+            '--dart-define=foo=bar',
+            '--dart-define=list=one,two',
+          ], package.path),
+        ]),
+      );
+    });
+
+    test('dart-define fails for non-Flutter packages', () async {
+      createFakePackage('a', packagesDir, extraFiles: <String>['test/empty_test.dart']);
+
+      Error? commandError;
+      final List<String> output = await runCapturingPrint(runner, <String>[
+        'dart-test',
+        '--dart-define=foo=bar',
+      ], errorHandler: (Error e) => commandError = e);
+
+      expect(commandError, isA<ToolExit>());
+      expect(
+        output,
+        containsAllInOrder(<Matcher>[
+          contains('--dart-define is not supported for non-Flutter packages.'),
+        ]),
+      );
+      expect(processRunner.recordedCalls, isEmpty);
+    });
+
+    test('package-test-paths runs only exact matching packages and skips others', () async {
+      final RepositoryPackage packageA = createFakePackage(
+        'a',
+        packagesDir,
+        isFlutter: true,
+        extraFiles: <String>[
+          'test/l10n/a_test.dart',
+          'test/special_test.dart',
+          'test/other_test.dart',
+          'example/test/empty_test.dart',
+        ],
+      );
+      // Non-Flutter package is skipped when unconfigured even with --dart-define.
+      createFakePackage('b', packagesDir, extraFiles: <String>['test/empty_test.dart']);
+
+      final File pathsFile = packagesDir.fileSystem.file('paths.yaml');
+      pathsFile.writeAsStringSync('''
+a:
+  - test/l10n/
+  - test/special_test.dart
+''');
+      final File tagsFile = packagesDir.fileSystem.file('tags.yaml');
+      tagsFile.writeAsStringSync('''
+a: reduced-web-test-set
+''');
+
+      final List<String> output = await runCapturingPrint(runner, <String>[
+        'dart-test',
+        '--package-test-paths=${pathsFile.path}',
+        '--package-tags=${tagsFile.path}',
+        '--dart-define=intl4x.brittle_i18n_testing=true',
+      ]);
+
+      expect(
+        processRunner.recordedCalls,
+        orderedEquals(<ProcessCall>[
+          ProcessCall(getFlutterCommand(mockPlatform), const <String>[
+            'test',
+            '--color',
+            '--tags=reduced-web-test-set',
+            '--dart-define=intl4x.brittle_i18n_testing=true',
+            'test/l10n',
+            'test/special_test.dart',
+          ], packageA.path),
+        ]),
+      );
+      expect(
+        output,
+        containsAllInOrder(<Matcher>[
+          contains('a - ran'),
+          contains('a/example - skipped'),
+          contains('b - skipped'),
+        ]),
+      );
+    });
+
+    test('package-test-paths skips all packages when config file is empty', () async {
+      createFakePackage(
+        'a',
+        packagesDir,
+        isFlutter: true,
+        extraFiles: <String>['test/empty_test.dart'],
+      );
+      final File pathsFile = packagesDir.fileSystem.file('paths.yaml');
+      pathsFile.writeAsStringSync('# comment only\n');
+
+      await runCapturingPrint(runner, <String>[
+        'dart-test',
+        '--package-test-paths=${pathsFile.path}',
+      ]);
+
+      expect(processRunner.recordedCalls, isEmpty);
+    });
+
+    test('package-test-paths fails when a configured path does not exist', () async {
+      createFakePackage(
+        'a',
+        packagesDir,
+        isFlutter: true,
+        extraFiles: <String>['test/empty_test.dart'],
+      );
+      final File pathsFile = packagesDir.fileSystem.file('paths.yaml');
+      pathsFile.writeAsStringSync('''
+a:
+  - test/missing_test.dart
+''');
+
+      Error? commandError;
+      final List<String> output = await runCapturingPrint(runner, <String>[
+        'dart-test',
+        '--package-test-paths=${pathsFile.path}',
+      ], errorHandler: (Error e) => commandError = e);
+
+      expect(commandError, isA<ToolExit>());
+      expect(
+        output,
+        containsAllInOrder(<Matcher>[
+          contains('Configured test path "test/missing_test.dart" does not exist in a.'),
+        ]),
+      );
+      expect(processRunner.recordedCalls, isEmpty);
+    });
+
+    test('exclude-package-test-paths excludes matching files and directories exactly', () async {
+      final RepositoryPackage packageA = createFakePackage(
+        'a',
+        packagesDir,
+        isFlutter: true,
+        extraFiles: <String>[
+          'test/a_test.dart',
+          'test/helper.dart',
+          'test/l10n/foo_test.dart',
+          'test/l10n/nested/bar_test.dart',
+          'test/l10n_extra/keep_test.dart',
+          'test/skip_me_test.dart',
+          'test/z_test.dart',
+          'example/test/l10n/keep_example_test.dart',
+        ],
+      );
+      final RepositoryPackage packageB = createFakePackage(
+        'b',
+        packagesDir,
+        isFlutter: true,
+        extraFiles: <String>['test/b_test.dart'],
+      );
+
+      final File pathsFile = packagesDir.fileSystem.file('paths.yaml');
+      pathsFile.writeAsStringSync('''
+a:
+  - test/l10n
+  - test/skip_me_test.dart
+''');
+
+      await runCapturingPrint(runner, <String>[
+        'dart-test',
+        '--exclude-package-test-paths=${pathsFile.path}',
+      ]);
+
+      expect(
+        processRunner.recordedCalls,
+        orderedEquals(<ProcessCall>[
+          ProcessCall(getFlutterCommand(mockPlatform), const <String>[
+            'test',
+            '--color',
+            'test/a_test.dart',
+            'test/l10n_extra/keep_test.dart',
+            'test/z_test.dart',
+          ], packageA.path),
+          ProcessCall(getFlutterCommand(mockPlatform), const <String>[
+            'test',
+            '--color',
+          ], getExampleDir(packageA).path),
+          ProcessCall(getFlutterCommand(mockPlatform), const <String>[
+            'test',
+            '--color',
+          ], packageB.path),
+        ]),
+      );
+    });
+
+    test('exclude-package-test-paths skips package when all tests are excluded', () async {
+      createFakePackage(
+        'a',
+        packagesDir,
+        isFlutter: true,
+        extraFiles: <String>['test/l10n/only_test.dart'],
+      );
+      final File pathsFile = packagesDir.fileSystem.file('paths.yaml');
+      pathsFile.writeAsStringSync('''
+a:
+  - test/l10n
+''');
+
+      final List<String> output = await runCapturingPrint(runner, <String>[
+        'dart-test',
+        '--exclude-package-test-paths=${pathsFile.path}',
+      ]);
+
+      expect(processRunner.recordedCalls, isEmpty);
+      expect(
+        output,
+        containsAllInOrder(<Matcher>[
+          contains('SKIPPING: All tests were excluded by --exclude-package-test-paths.'),
+        ]),
+      );
+    });
+
+    test('exclude-package-test-paths fails when a configured path does not exist', () async {
+      createFakePackage(
+        'a',
+        packagesDir,
+        isFlutter: true,
+        extraFiles: <String>['test/a_test.dart'],
+      );
+      final File pathsFile = packagesDir.fileSystem.file('paths.yaml');
+      pathsFile.writeAsStringSync('''
+a:
+  - test/l10n
+''');
+
+      Error? commandError;
+      final List<String> output = await runCapturingPrint(runner, <String>[
+        'dart-test',
+        '--exclude-package-test-paths=${pathsFile.path}',
+      ], errorHandler: (Error e) => commandError = e);
+
+      expect(commandError, isA<ToolExit>());
+      expect(
+        output,
+        containsAllInOrder(<Matcher>[
+          contains('Configured test path "test/l10n" does not exist in a.'),
+        ]),
+      );
+    });
+
+    test('package-test-paths and exclude-package-test-paths are mutually exclusive', () async {
+      final File pathsFile = packagesDir.fileSystem.file('paths.yaml');
+      pathsFile.writeAsStringSync('a:\n  - test/l10n\n');
+
+      Error? commandError;
+      final List<String> output = await runCapturingPrint(runner, <String>[
+        'dart-test',
+        '--package-test-paths=${pathsFile.path}',
+        '--exclude-package-test-paths=${pathsFile.path}',
+      ], errorHandler: (Error e) => commandError = e);
+
+      expect(commandError, isA<ToolExit>());
+      expect(
+        output,
+        containsAllInOrder(<Matcher>[
+          contains(
+            'Only one of --package-test-paths and --exclude-package-test-paths may be specified.',
+          ),
+        ]),
+      );
+    });
+
+    test('package-test-paths rejects invalid config files and paths', () async {
+      final cases = <String, String>{
+        'missing file': '',
+        'not a map': '- test/a_test.dart',
+        'not a list': 'a: test/a_test.dart',
+        'non-string element': 'a:\n  - 123',
+        'absolute path': 'a:\n  - /test/a_test.dart',
+        'backslash path': 'a:\n  - test\\\\a_test.dart',
+        'outside test dir': 'a:\n  - lib/a.dart',
+        'parent traversal': 'a:\n  - test/../lib/a.dart',
+      };
+
+      for (final MapEntry<String, String> entry in cases.entries) {
+        final String filePath;
+        if (entry.key == 'missing file') {
+          filePath = 'does_not_exist.yaml';
+        } else {
+          final File file = packagesDir.fileSystem.file(
+            'bad_${entry.key.replaceAll(' ', '_')}.yaml',
+          );
+          file.writeAsStringSync(entry.value);
+          filePath = file.path;
+        }
+        Error? commandError;
+        await runCapturingPrint(runner, <String>[
+          'dart-test',
+          '--package-test-paths=$filePath',
+        ], errorHandler: (Error e) => commandError = e);
+        expect(commandError, isA<ToolExit>(), reason: entry.key);
+      }
+    });
+
     group('file filtering', () {
       test('runs command for changes to Dart source', () async {
         createFakePackage('package_a', packagesDir);
