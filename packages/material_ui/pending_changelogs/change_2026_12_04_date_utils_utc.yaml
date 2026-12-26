@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes `DateUtils.dateOnly`, `DateUtils.datesOnly`, `DateUtils.addDaysToDate` and `DateUtils.addMonthsToMonthDate` returning a local date for a UTC date. They now return a UTC date for a UTC date.
+version: patch
