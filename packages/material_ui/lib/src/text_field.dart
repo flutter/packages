@@ -1224,12 +1224,29 @@ class _TextFieldState extends State<TextField>
     final MaterialLocalizations localizations = MaterialLocalizations.of(context);
     final ThemeData themeData = Theme.of(context);
     final InputDecorationThemeData decorationTheme = InputDecorationTheme.of(context);
+    // IgnorePointer in build() only blocks pointers, so the decoration's widgets
+    // also have to leave focus traversal when the field is disabled. The field's
+    // own focus node is left alone, for directional navigation.
+    final bool excludeDecorationFocus = !_isEnabled && (widget.ignorePointers ?? true);
+    Widget? excludeFocusIfDisabled(Widget? child) {
+      return child == null ? null : ExcludeFocus(excluding: excludeDecorationFocus, child: child);
+    }
+
     final InputDecoration effectiveDecoration = (widget.decoration ?? const InputDecoration())
         .applyDefaults(decorationTheme)
         .copyWith(
           enabled: _isEnabled,
           hintMaxLines:
               widget.decoration?.hintMaxLines ?? decorationTheme.hintMaxLines ?? widget.maxLines,
+          icon: excludeFocusIfDisabled(widget.decoration?.icon),
+          prefixIcon: excludeFocusIfDisabled(widget.decoration?.prefixIcon),
+          prefix: excludeFocusIfDisabled(widget.decoration?.prefix),
+          suffix: excludeFocusIfDisabled(widget.decoration?.suffix),
+          suffixIcon: excludeFocusIfDisabled(widget.decoration?.suffixIcon),
+          label: excludeFocusIfDisabled(widget.decoration?.label),
+          helper: excludeFocusIfDisabled(widget.decoration?.helper),
+          error: excludeFocusIfDisabled(widget.decoration?.error),
+          counter: excludeFocusIfDisabled(widget.decoration?.counter),
         );
 
     // No need to build anything if counter or counterText were given directly.
@@ -1252,7 +1269,11 @@ class _TextFieldState extends State<TextField>
       );
       // If buildCounter returns null, don't add a counter widget to the field.
       if (builtCounter != null) {
-        counter = Semantics(container: true, liveRegion: isFocused, child: builtCounter);
+        counter = Semantics(
+          container: true,
+          liveRegion: isFocused,
+          child: excludeFocusIfDisabled(builtCounter),
+        );
       }
       return effectiveDecoration.copyWith(counter: counter);
     }

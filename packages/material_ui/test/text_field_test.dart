@@ -28,6 +28,7 @@ import 'process_text_utils.dart';
 import 'semantics_tester.dart';
 
 void main() {
+  final navigationModes = ValueVariant<NavigationMode>(NavigationMode.values.toSet());
   TestWidgetsFlutterBinding.ensureInitialized();
   final mockClipboard = MockClipboard();
 
@@ -19407,6 +19408,54 @@ void main() {
     },
     skip: kIsWeb, // [intended] SystemContextMenu is not supported on web.
   );
+
+  testWidgets('The keyboard cannot reach the decoration of a disabled TextField', (
+    WidgetTester tester,
+  ) async {
+    var presses = 0;
+    final focusNode = FocusNode();
+    addTearDown(focusNode.dispose);
+    final NavigationMode navigationMode = navigationModes.currentValue!;
+
+    Widget buildFrame({bool? ignorePointers}) {
+      return MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(navigationMode: navigationMode),
+          child: Material(
+            child: TextField(
+              enabled: false,
+              ignorePointers: ignorePointers,
+              focusNode: focusNode,
+              decoration: InputDecoration(
+                suffixIcon: IconButton(onPressed: () => presses += 1, icon: const Icon(Icons.add)),
+                helper: TextButton(onPressed: () => presses += 1, child: const Text('Help')),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    Future<void> tabAndPressEnter() async {
+      for (var i = 0; i < 3; i += 1) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+      }
+    }
+
+    await tester.pumpWidget(buildFrame());
+    await tabAndPressEnter();
+    expect(presses, 0);
+    // The field itself stays reachable with directional navigation.
+    expect(focusNode.hasFocus, navigationMode == NavigationMode.directional);
+
+    // A field that still takes taps keeps keyboard access too.
+    await tester.pumpWidget(buildFrame(ignorePointers: false));
+    await tabAndPressEnter();
+    expect(presses, greaterThan(0));
+  }, variant: navigationModes);
 }
 
 /// A Simple widget for testing the obscure text.
