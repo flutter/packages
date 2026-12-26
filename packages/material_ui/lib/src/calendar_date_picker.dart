@@ -1397,20 +1397,16 @@ class _DayState extends State<_Day> {
 
     Widget dayWidget = Ink(
       decoration: decoration,
-      child: Center(
-        // Scales down only to fit the width.
-        child: OverflowBox(
-          maxHeight: .infinity,
-          child: FittedBox(
-            fit: .scaleDown,
-            child: ExcludeSemantics(
-              child: Text(
-                localizations.formatDecimal(widget.day.day),
-                style: widget.dayBuilder == null
-                    ? dayStyle?.apply(color: dayForegroundColor)
-                    : null,
-                maxLines: 1,
-              ),
+      // Scales down only to fit the width.
+      child: OverflowBox(
+        maxHeight: .infinity,
+        child: FittedBox(
+          fit: .scaleDown,
+          child: ExcludeSemantics(
+            child: Text(
+              localizations.formatDecimal(widget.day.day),
+              style: widget.dayBuilder == null ? dayStyle?.apply(color: dayForegroundColor) : null,
+              maxLines: 1,
             ),
           ),
         ),
