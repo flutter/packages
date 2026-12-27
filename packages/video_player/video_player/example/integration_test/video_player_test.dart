@@ -351,4 +351,38 @@ void main() {
       expect(controller.value.position, pausedPosition);
     });
   });
+
+  group('precaching', () {
+    testWidgets('can precache, play, cancelPrecache, and clearCache end-to-end', (
+      WidgetTester tester,
+    ) async {
+      final Uri networkUri = Uri.parse(getUrlForAssetAsNetworkSource(_videoAssetKey));
+      const cacheKey = 'integration_test_butterfly';
+
+      final precacheController = VideoPlayerController.networkUrl(networkUri, cacheKey: cacheKey);
+      addTearDown(precacheController.dispose);
+
+      final bool supported = precacheController.isPrecacheSupportAvailable();
+      if (!supported) {
+        return;
+      }
+
+      await precacheController.precache(maxCacheBytes: 256 * 1024);
+      await precacheController.cancelPrecache();
+
+      final playbackController = VideoPlayerController.networkUrl(networkUri, cacheKey: cacheKey);
+      addTearDown(playbackController.dispose);
+
+      await playbackController.initialize();
+      expect(playbackController.value.isInitialized, isTrue);
+
+      await playbackController.setVolume(0);
+      await playbackController.play();
+      await tester.pumpAndSettle(_playDuration);
+      expect(playbackController.value.isPlaying, isTrue);
+
+      await playbackController.pause();
+      await playbackController.clearCache();
+    }, skip: kIsWeb);
+  });
 }

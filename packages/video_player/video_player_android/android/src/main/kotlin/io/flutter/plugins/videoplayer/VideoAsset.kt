@@ -58,16 +58,20 @@ protected constructor(@JvmField protected val assetUrl: String?) {
      * @param remoteUrl remote asset, i.e. typically beginning with `https://` or similar.
      * @param streamingFormat which streaming format, provided as a hint if able.
      * @param httpHeaders HTTP headers to set for a request.
+     * @param userAgent optional user agent header.
+     * @param cacheKey optional stable key for disk pre-caching and playback lookup.
      * @return the asset.
      */
+    @JvmOverloads
     fun fromRemoteUrl(
         remoteUrl: String?,
         streamingFormat: StreamingFormat,
         httpHeaders: Map<String, String>,
-        userAgent: String?
+        userAgent: String?,
+        cacheKey: String? = null
     ): VideoAsset {
       return HttpVideoAsset(
-          remoteUrl, streamingFormat, HashMap<String, String>(httpHeaders), userAgent)
+          remoteUrl, streamingFormat, HashMap<String, String>(httpHeaders), userAgent, cacheKey)
     }
 
     /**

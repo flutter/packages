@@ -21,10 +21,25 @@ class PlatformVideoViewCreationParams {
 }
 
 class CreationOptions {
-  CreationOptions({required this.uri, required this.httpHeaders});
+  CreationOptions({required this.uri, required this.httpHeaders, this.cacheKey});
 
   String uri;
   Map<String, String> httpHeaders;
+  String? cacheKey;
+}
+
+class PrecacheOptions {
+  PrecacheOptions({
+    required this.uri,
+    required this.httpHeaders,
+    this.cacheKey,
+    this.maxCacheBytes,
+  });
+
+  String uri;
+  Map<String, String> httpHeaders;
+  String? cacheKey;
+  int? maxCacheBytes;
 }
 
 class TexturePlayerIds {
@@ -160,6 +175,13 @@ abstract class AVFoundationVideoPlayerApi {
   void setMixWithOthers(bool mixWithOthers);
   @SwiftFunction('fileURLForAsset(name:package:)')
   String? getAssetUrl(String asset, String? package);
+  @async
+  @SwiftFunction('precache(options:)')
+  void precache(PrecacheOptions options);
+  @SwiftFunction('cancelPrecache(uri:cacheKey:)')
+  void cancelPrecache(String uri, String? cacheKey);
+  @async
+  void clearCache();
 }
 
 @HostApi()

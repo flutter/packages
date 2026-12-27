@@ -58,11 +58,12 @@ class MockAVFoundationVideoPlayerApi extends _i1.Mock implements _i2.AVFoundatio
   ) as _i4.Future<void>);
 
   @override
-  _i4.Future<int> createForPlatformView(_i2.CreationOptions? params) => (super.noSuchMethod(
-    Invocation.method(#createForPlatformView, [params]),
-    returnValue: _i4.Future<int>.value(0),
-    returnValueForMissingStub: _i4.Future<int>.value(0),
-  ) as _i4.Future<int>);
+  _i4.Future<int> createForPlatformView(_i2.CreationOptions? creationOptions) =>
+      (super.noSuchMethod(
+        Invocation.method(#createForPlatformView, [creationOptions]),
+        returnValue: _i4.Future<int>.value(0),
+        returnValueForMissingStub: _i4.Future<int>.value(0),
+      ) as _i4.Future<int>);
 
   @override
   _i4.Future<_i2.TexturePlayerIds> createForTextureView(
@@ -90,6 +91,27 @@ class MockAVFoundationVideoPlayerApi extends _i1.Mock implements _i2.AVFoundatio
     returnValue: _i4.Future<String?>.value(),
     returnValueForMissingStub: _i4.Future<String?>.value(),
   ) as _i4.Future<String?>);
+
+  @override
+  _i4.Future<void> precache(_i2.PrecacheOptions? options) => (super.noSuchMethod(
+    Invocation.method(#precache, [options]),
+    returnValue: _i4.Future<void>.value(),
+    returnValueForMissingStub: _i4.Future<void>.value(),
+  ) as _i4.Future<void>);
+
+  @override
+  _i4.Future<void> cancelPrecache(String? uri, String? cacheKey) => (super.noSuchMethod(
+    Invocation.method(#cancelPrecache, [uri, cacheKey]),
+    returnValue: _i4.Future<void>.value(),
+    returnValueForMissingStub: _i4.Future<void>.value(),
+  ) as _i4.Future<void>);
+
+  @override
+  _i4.Future<void> clearCache() => (super.noSuchMethod(
+    Invocation.method(#clearCache, []),
+    returnValue: _i4.Future<void>.value(),
+    returnValueForMissingStub: _i4.Future<void>.value(),
+  ) as _i4.Future<void>);
 }
 
 /// A class which mocks [VideoPlayerInstanceApi].

@@ -146,3 +146,25 @@ You can set the video view type of your controller (instance of `VideoPlayerCont
 If set to `VideoViewType.platformView`, platform views will be used instead of texture view on supported platforms.
 
 The relative performance of the different view types may vary by platform, and on some platforms the use of platform views may have correctness issues in certain circumstances due to limitations of Flutter's platform view system.
+
+### Pre-caching network videos
+
+You can pre-cache the initial bytes of upcoming network videos to disk before playback starts (for example, in a vertical video feed) without allocating a native player or hardware decoder:
+
+<?code-excerpt "precaching_feed_demo.dart (precaching-example)"?>
+```dart
+/// Pre-caches the initial bytes of a network video to disk without allocating
+/// a native player or hardware decoder.
+Future<void> precacheVideo(Uri url, {String? cacheKey, int maxCacheBytes = 2 * 1024 * 1024}) async {
+  final controller = VideoPlayerController.networkUrl(url, cacheKey: cacheKey);
+  try {
+    if (controller.isPrecacheSupportAvailable()) {
+      await controller.precache(maxCacheBytes: maxCacheBytes);
+    }
+  } finally {
+    await controller.dispose();
+  }
+}
+```
+
+When a separate `VideoPlayerController.networkUrl` is later initialized with the same URL (or optional `cacheKey`), the native platform reads the cached prefix directly from disk. Call `cancelPrecache()` to abort an in-flight pre-cache or `clearCache()` to evict cached video data.

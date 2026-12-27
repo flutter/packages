@@ -651,5 +651,116 @@ void main() {
         verifyNever(api.selectVideoTrack(any));
       });
     });
+
+    group('precaching', () {
+      test('isPrecacheSupportAvailable returns true', () {
+        final (AVFoundationVideoPlayer player, _, _) = setUpMockPlayer(playerId: 1, textureId: 101);
+
+        expect(player.isPrecacheSupportAvailable(), isTrue);
+      });
+
+      test('create forwards cacheKey in CreationOptions', () async {
+        final (AVFoundationVideoPlayer player, MockAVFoundationVideoPlayerApi api, _) =
+            setUpMockPlayer(playerId: 1, textureId: 101);
+        when(api.createForTextureView(any))
+            .thenAnswer((_) async => TexturePlayerIds(playerId: 2, textureId: 102));
+
+        await player.create(
+          DataSource(
+            sourceType: DataSourceType.network,
+            uri: 'https://example.com/video.mp4?token=abc',
+            httpHeaders: <String, String>{'Authorization': 'Bearer token'},
+            cacheKey: 'stable-video-key',
+          ),
+        );
+
+        final VerificationResult verification = verify(api.createForTextureView(captureAny));
+        final creationOptions = verification.captured.single as CreationOptions;
+        expect(creationOptions.uri, 'https://example.com/video.mp4?token=abc');
+        expect(creationOptions.httpHeaders, <String, String>{'Authorization': 'Bearer token'});
+        expect(creationOptions.cacheKey, 'stable-video-key');
+      });
+
+      test('precache forwards PrecacheOptions to host api', () async {
+        final (AVFoundationVideoPlayer player, MockAVFoundationVideoPlayerApi api, _) =
+            setUpMockPlayer(playerId: 1, textureId: 101);
+        when(api.precache(any)).thenAnswer((_) async {});
+
+        await player.precache(
+          DataSource(
+            sourceType: DataSourceType.network,
+            uri: 'https://example.com/feed.mp4?sig=123',
+            httpHeaders: <String, String>{'X-Custom': 'value'},
+            cacheKey: 'feed-key-1',
+          ),
+          maxCacheBytes: 1024 * 1024,
+        );
+
+        final VerificationResult verification = verify(api.precache(captureAny));
+        final options = verification.captured.single as PrecacheOptions;
+        expect(options.uri, 'https://example.com/feed.mp4?sig=123');
+        expect(options.httpHeaders, <String, String>{'X-Custom': 'value'});
+        expect(options.cacheKey, 'feed-key-1');
+        expect(options.maxCacheBytes, 1024 * 1024);
+      });
+
+      test('precache throws ArgumentError for non-network data source', () {
+        final (AVFoundationVideoPlayer player, _, _) = setUpMockPlayer(playerId: 1, textureId: 101);
+
+        expect(
+          () => player.precache(DataSource(sourceType: DataSourceType.asset, asset: 'foo.mp4')),
+          throwsArgumentError,
+        );
+      });
+
+      test('precache throws ArgumentError for non-positive maxCacheBytes', () {
+        final (AVFoundationVideoPlayer player, _, _) = setUpMockPlayer(playerId: 1, textureId: 101);
+
+        expect(
+          () => player.precache(
+            DataSource(sourceType: DataSourceType.network, uri: 'https://example.com/video.mp4'),
+            maxCacheBytes: 0,
+          ),
+          throwsArgumentError,
+        );
+      });
+
+      test('cancelPrecache forwards uri and cacheKey to host api', () async {
+        final (AVFoundationVideoPlayer player, MockAVFoundationVideoPlayerApi api, _) =
+            setUpMockPlayer(playerId: 1, textureId: 101);
+        when(api.cancelPrecache(any, any)).thenAnswer((_) async {});
+
+        await player.cancelPrecache(
+          DataSource(
+            sourceType: DataSourceType.network,
+            uri: 'https://example.com/feed.mp4',
+            cacheKey: 'feed-key-1',
+          ),
+        );
+
+        verify(api.cancelPrecache('https://example.com/feed.mp4', 'feed-key-1'));
+      });
+
+      test('cancelPrecache throws ArgumentError for non-network data source', () {
+        final (AVFoundationVideoPlayer player, _, _) = setUpMockPlayer(playerId: 1, textureId: 101);
+
+        expect(
+          () => player.cancelPrecache(
+            DataSource(sourceType: DataSourceType.file, uri: 'file:///tmp/video.mp4'),
+          ),
+          throwsArgumentError,
+        );
+      });
+
+      test('clearCache delegates to host api', () async {
+        final (AVFoundationVideoPlayer player, MockAVFoundationVideoPlayerApi api, _) =
+            setUpMockPlayer(playerId: 1, textureId: 101);
+        when(api.clearCache()).thenAnswer((_) async {});
+
+        await player.clearCache();
+
+        verify(api.clearCache());
+      });
+    });
   });
 }

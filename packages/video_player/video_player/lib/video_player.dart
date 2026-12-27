@@ -398,6 +398,7 @@ class VideoPlayerController extends ValueNotifier<VideoPlayerValue> {
        dataSourceType = platform_interface.DataSourceType.asset,
        formatHint = null,
        httpHeaders = const <String, String>{},
+       cacheKey = null,
        super(
          VideoPlayerValue(
            duration: Duration.zero,
@@ -430,6 +431,7 @@ class VideoPlayerController extends ValueNotifier<VideoPlayerValue> {
   }) : _closedCaptionFileFuture = closedCaptionFile,
        dataSourceType = platform_interface.DataSourceType.network,
        package = null,
+       cacheKey = null,
        super(
          VideoPlayerValue(
            duration: Duration.zero,
@@ -440,13 +442,17 @@ class VideoPlayerController extends ValueNotifier<VideoPlayerValue> {
 
   /// Constructs a [VideoPlayerController] playing a network video.
   ///
-  /// The URI for the video is given by the [dataSource] argument.
+  /// The URI for the video is given by the [url] argument.
   ///
   /// **Android only**: The [formatHint] option allows the caller to override
   /// the video format detection code.
   ///
   /// [httpHeaders] option allows to specify HTTP headers
   /// for the request to the [dataSource].
+  ///
+  /// The optional [cacheKey] overrides the default URL-based key used by the
+  /// native disk cache, which is useful when signed CDN URLs rotate query
+  /// parameters for the same underlying video.
   VideoPlayerController.networkUrl(
     Uri url, {
     this.formatHint,
@@ -454,6 +460,7 @@ class VideoPlayerController extends ValueNotifier<VideoPlayerValue> {
     this.videoPlayerOptions,
     this.httpHeaders = const <String, String>{},
     this.viewType = platform_interface.VideoViewType.textureView,
+    this.cacheKey,
   }) : _closedCaptionFileFuture = closedCaptionFile,
        dataSource = url.toString(),
        dataSourceType = platform_interface.DataSourceType.network,
@@ -481,6 +488,7 @@ class VideoPlayerController extends ValueNotifier<VideoPlayerValue> {
        dataSourceType = platform_interface.DataSourceType.file,
        package = null,
        formatHint = null,
+       cacheKey = null,
        super(
          VideoPlayerValue(
            duration: Duration.zero,
@@ -508,6 +516,7 @@ class VideoPlayerController extends ValueNotifier<VideoPlayerValue> {
        package = null,
        formatHint = null,
        httpHeaders = const <String, String>{},
+       cacheKey = null,
        super(
          VideoPlayerValue(
            duration: Duration.zero,
@@ -544,6 +553,13 @@ class VideoPlayerController extends ValueNotifier<VideoPlayerValue> {
   /// Platforms that do not support the request view type will ignore this.
   final platform_interface.VideoViewType viewType;
 
+  /// An optional cache key used to identify this network video in the native
+  /// disk cache.
+  ///
+  /// When null, the platform defaults to using [dataSource] as the cache key.
+  /// Only set for [VideoPlayerController.networkUrl].
+  final String? cacheKey;
+
   Future<ClosedCaptionFile>? _closedCaptionFileFuture;
   ClosedCaptionFile? _closedCaptionFile;
   List<Caption>? _sortedCaptions;
@@ -564,6 +580,36 @@ class VideoPlayerController extends ValueNotifier<VideoPlayerValue> {
   @visibleForTesting
   int get playerId => _playerId;
 
+  platform_interface.DataSource _buildDataSource() {
+    switch (dataSourceType) {
+      case platform_interface.DataSourceType.asset:
+        return platform_interface.DataSource(
+          sourceType: platform_interface.DataSourceType.asset,
+          asset: dataSource,
+          package: package,
+        );
+      case platform_interface.DataSourceType.network:
+        return platform_interface.DataSource(
+          sourceType: platform_interface.DataSourceType.network,
+          uri: dataSource,
+          formatHint: formatHint,
+          httpHeaders: httpHeaders,
+          cacheKey: cacheKey,
+        );
+      case platform_interface.DataSourceType.file:
+        return platform_interface.DataSource(
+          sourceType: platform_interface.DataSourceType.file,
+          uri: dataSource,
+          httpHeaders: httpHeaders,
+        );
+      case platform_interface.DataSourceType.contentUri:
+        return platform_interface.DataSource(
+          sourceType: platform_interface.DataSourceType.contentUri,
+          uri: dataSource,
+        );
+    }
+  }
+
   /// Attempts to open the given [dataSource] and load metadata about the video.
   Future<void> initialize() async {
     final bool allowBackgroundPlayback = videoPlayerOptions?.allowBackgroundPlayback ?? false;
@@ -573,33 +619,7 @@ class VideoPlayerController extends ValueNotifier<VideoPlayerValue> {
     _lifeCycleObserver?.initialize();
     _creatingCompleter = Completer<void>();
 
-    final platform_interface.DataSource dataSourceDescription;
-    switch (dataSourceType) {
-      case platform_interface.DataSourceType.asset:
-        dataSourceDescription = platform_interface.DataSource(
-          sourceType: platform_interface.DataSourceType.asset,
-          asset: dataSource,
-          package: package,
-        );
-      case platform_interface.DataSourceType.network:
-        dataSourceDescription = platform_interface.DataSource(
-          sourceType: platform_interface.DataSourceType.network,
-          uri: dataSource,
-          formatHint: formatHint,
-          httpHeaders: httpHeaders,
-        );
-      case platform_interface.DataSourceType.file:
-        dataSourceDescription = platform_interface.DataSource(
-          sourceType: platform_interface.DataSourceType.file,
-          uri: dataSource,
-          httpHeaders: httpHeaders,
-        );
-      case platform_interface.DataSourceType.contentUri:
-        dataSourceDescription = platform_interface.DataSource(
-          sourceType: platform_interface.DataSourceType.contentUri,
-          uri: dataSource,
-        );
-    }
+    final platform_interface.DataSource dataSourceDescription = _buildDataSource();
 
     final creationOptions = platform_interface.VideoCreationOptions(
       dataSource: dataSourceDescription,
@@ -1127,6 +1147,55 @@ class VideoPlayerController extends ValueNotifier<VideoPlayerValue> {
   /// to avoid [UnimplementedError] exceptions on unsupported platforms.
   bool isVideoTrackSupportAvailable() {
     return _videoPlayerPlatform.isVideoTrackSupportAvailable();
+  }
+
+  /// Pre-caches up to [maxCacheBytes] of this controller's network video to
+  /// disk without initializing a native player or allocating hardware decoders.
+  ///
+  /// Throws an [UnsupportedError] if [dataSourceType] is not
+  /// [DataSourceType.network], or an [ArgumentError] if [maxCacheBytes] is
+  /// provided and not greater than 0.
+  Future<void> precache({int? maxCacheBytes}) async {
+    if (_isDisposed) {
+      return;
+    }
+    if (dataSourceType != platform_interface.DataSourceType.network) {
+      throw UnsupportedError('precache() is only supported for network data sources.');
+    }
+    if (maxCacheBytes != null && maxCacheBytes <= 0) {
+      throw ArgumentError.value(maxCacheBytes, 'maxCacheBytes', 'Must be greater than 0.');
+    }
+    await _videoPlayerPlatform.precache(_buildDataSource(), maxCacheBytes: maxCacheBytes);
+  }
+
+  /// Cancels an active pre-cache operation for this controller's network video.
+  ///
+  /// Does nothing if this controller is disposed or [dataSourceType] is not
+  /// [DataSourceType.network].
+  Future<void> cancelPrecache() async {
+    if (_isDisposed || dataSourceType != platform_interface.DataSourceType.network) {
+      return;
+    }
+    await _videoPlayerPlatform.cancelPrecache(_buildDataSource());
+  }
+
+  /// Clears all cached video data stored by the platform plugin.
+  ///
+  /// Does nothing if this controller is disposed.
+  Future<void> clearCache() async {
+    if (_isDisposed) {
+      return;
+    }
+    await _videoPlayerPlatform.clearCache();
+  }
+
+  /// Returns whether video pre-caching is supported on the current platform.
+  ///
+  /// Use this to check before calling [precache], [cancelPrecache], or
+  /// [clearCache] to avoid [UnimplementedError] exceptions on unsupported
+  /// platforms.
+  bool isPrecacheSupportAvailable() {
+    return _videoPlayerPlatform.isPrecacheSupportAvailable();
   }
 }
 

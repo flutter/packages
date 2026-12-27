@@ -66,6 +66,7 @@ public final class VideoPlayerPlugin: NSObject, FlutterPlugin, AVFoundationVideo
   private let avFactory: WrappedAVObjectFactory
   private let viewProvider: ViewProvider
   private let assetProvider: AssetProvider
+  private let cacheManager: VideoCacheProviding
   private var nextPlayerIdentifier: Int64 = 1
   private(set) var playersByIdentifier: [Int64: VideoPlayer] = [:]
 
@@ -115,7 +116,8 @@ public final class VideoPlayerPlugin: NSObject, FlutterPlugin, AVFoundationVideo
     binaryMessenger: FlutterBinaryMessenger,
     textureRegistry: FlutterTextureRegistry,
     viewProvider: ViewProvider,
-    assetProvider: AssetProvider
+    assetProvider: AssetProvider,
+    cacheManager: VideoCacheProviding = VideoCacheManager.shared
   ) {
     self.binaryMessenger = binaryMessenger
     self.textureRegistry = textureRegistry
@@ -123,6 +125,7 @@ public final class VideoPlayerPlugin: NSObject, FlutterPlugin, AVFoundationVideo
     self.viewProvider = viewProvider
     self.displayLinkFactory = displayLinkFactory
     self.avFactory = avFactory
+    self.cacheManager = cacheManager
     super.init()
   }
 
@@ -264,6 +267,18 @@ public final class VideoPlayerPlugin: NSObject, FlutterPlugin, AVFoundationVideo
     return URL(fileURLWithPath: validPath).absoluteString
   }
 
+  func precache(options: PrecacheOptions) async throws {
+    try await cacheManager.precache(options: options)
+  }
+
+  func cancelPrecache(uri: String, cacheKey: String?) throws {
+    cacheManager.cancelPrecache(uri: uri, cacheKey: cacheKey)
+  }
+
+  func clearCache() async throws {
+    await cacheManager.clearCache()
+  }
+
   // MARK: - Private
 
   @MainActor private func configurePlayer(
@@ -304,6 +319,33 @@ public final class VideoPlayerPlugin: NSObject, FlutterPlugin, AVFoundationVideo
     guard let url = URL(string: options.uri) else {
       throw PigeonError(code: "video_player", message: "Invalid URI", details: nil)
     }
+
+    let scheme = url.scheme?.lowercased()
+    if scheme == "http" || scheme == "https" {
+      if VideoCacheManager.isHLSURL(url) {
+        // Bypass custom-scheme wrapping for HLS streams; use cached local .movpkg if available.
+        if let localHLSURL = cacheManager.cachedHLSAssetURL(
+          forURI: options.uri, cacheKey: options.cacheKey)
+        {
+          let asset = avFactory.urlAsset(with: localHLSURL, options: nil)
+          return avFactory.playerItem(with: asset)
+        }
+        let asset = avFactory.urlAsset(with: url, options: itemOptions)
+        return avFactory.playerItem(with: asset)
+      }
+
+      if let cacheURL = VideoCacheResourceLoaderDelegate.cacheURL(from: url) {
+        let delegate = cacheManager.makeResourceLoaderDelegate(
+          originalURL: url,
+          cacheKey: options.cacheKey,
+          httpHeaders: headers
+        )
+        let asset = avFactory.urlAsset(with: cacheURL, options: itemOptions)
+        asset.setResourceLoaderDelegate(delegate)
+        return avFactory.playerItem(with: asset)
+      }
+    }
+
     let asset = avFactory.urlAsset(with: url, options: itemOptions)
     return avFactory.playerItem(with: asset)
   }

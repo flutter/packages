@@ -78,6 +78,21 @@ class FakeController extends ValueNotifier<VideoPlayerValue> implements VideoPla
   VideoFormat? get formatHint => null;
 
   @override
+  String? get cacheKey => null;
+
+  @override
+  Future<void> precache({int? maxCacheBytes}) async {}
+
+  @override
+  Future<void> cancelPrecache() async {}
+
+  @override
+  Future<void> clearCache() async {}
+
+  @override
+  bool isPrecacheSupportAvailable() => false;
+
+  @override
   Future<ClosedCaptionFile> get closedCaptionFile => _loadClosedCaption();
 
   @override
@@ -2051,10 +2066,162 @@ void main() {
 
     test('selectVideoTrack does nothing when not initialized', () async {
       final controller = VideoPlayerController.networkUrl(_localhostUri);
+      addTearDown(controller.dispose);
 
       await controller.selectVideoTrack(null);
 
       expect(fakeVideoPlayerPlatform.calls, isNot(contains('selectVideoTrack')));
+    });
+  });
+
+  group('precache', () {
+    test('precache delegates to platform without creating a player', () async {
+      final controller = VideoPlayerController.networkUrl(
+        _localhostUri,
+        formatHint: VideoFormat.hls,
+        httpHeaders: const <String, String>{'Authorization': 'Bearer token'},
+        cacheKey: 'k1',
+      );
+      addTearDown(controller.dispose);
+
+      await controller.precache(maxCacheBytes: 1024);
+
+      expect(fakeVideoPlayerPlatform.calls, <String>['init', 'precache']);
+      expect(fakeVideoPlayerPlatform.calls, isNot(contains('createWithOptions')));
+      expect(controller.playerId, VideoPlayerController.kUninitializedPlayerId);
+      expect(fakeVideoPlayerPlatform.precachedDataSources, hasLength(1));
+      final DataSource precachedSource = fakeVideoPlayerPlatform.precachedDataSources.single;
+      expect(precachedSource.sourceType, DataSourceType.network);
+      expect(precachedSource.uri, _localhost);
+      expect(precachedSource.formatHint, VideoFormat.hls);
+      expect(precachedSource.httpHeaders, const <String, String>{'Authorization': 'Bearer token'});
+      expect(precachedSource.cacheKey, 'k1');
+      expect(fakeVideoPlayerPlatform.precachedMaxCacheBytes, <int?>[1024]);
+    });
+
+    test(
+      'dispose on precache-only controller does not call platform dispose or clearCache',
+      () async {
+        final controller = VideoPlayerController.networkUrl(_localhostUri, cacheKey: 'k1');
+
+        await controller.precache(maxCacheBytes: 2048);
+        await controller.dispose();
+
+        expect(fakeVideoPlayerPlatform.calls, <String>['init', 'precache']);
+        expect(fakeVideoPlayerPlatform.calls, isNot(contains('dispose')));
+        expect(fakeVideoPlayerPlatform.calls, isNot(contains('clearCache')));
+      },
+    );
+
+    test('precache throws UnsupportedError for non-network sources', () async {
+      final assetController = VideoPlayerController.asset('assets/video.mp4');
+      addTearDown(assetController.dispose);
+      await expectLater(assetController.precache, throwsUnsupportedError);
+
+      final fileController = VideoPlayerController.file(File('video.mp4'));
+      addTearDown(fileController.dispose);
+      await expectLater(fileController.precache, throwsUnsupportedError);
+    });
+
+    testWidgets('precache throws UnsupportedError for contentUri source', (
+      WidgetTester tester,
+    ) async {
+      final contentUriController = VideoPlayerController.contentUri(
+        Uri.parse('content://media/external/video/1'),
+      );
+      addTearDown(contentUriController.dispose);
+      await expectLater(contentUriController.precache, throwsUnsupportedError);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+    test('precache throws ArgumentError when maxCacheBytes is non-positive', () async {
+      final controller = VideoPlayerController.networkUrl(_localhostUri);
+      addTearDown(controller.dispose);
+
+      await expectLater(() => controller.precache(maxCacheBytes: 0), throwsArgumentError);
+      await expectLater(() => controller.precache(maxCacheBytes: -10), throwsArgumentError);
+      expect(fakeVideoPlayerPlatform.calls, isNot(contains('precache')));
+    });
+
+    test('cancelPrecache delegates to platform for network controllers', () async {
+      final controller = VideoPlayerController.networkUrl(_localhostUri, cacheKey: 'k2');
+      addTearDown(controller.dispose);
+
+      await controller.cancelPrecache();
+
+      expect(fakeVideoPlayerPlatform.calls, contains('cancelPrecache'));
+      expect(fakeVideoPlayerPlatform.cancelledPrecacheDataSources, hasLength(1));
+      expect(fakeVideoPlayerPlatform.cancelledPrecacheDataSources.single.uri, _localhost);
+      expect(fakeVideoPlayerPlatform.cancelledPrecacheDataSources.single.cacheKey, 'k2');
+    });
+
+    test('cancelPrecache does nothing for non-network controllers', () async {
+      final assetController = VideoPlayerController.asset('assets/video.mp4');
+      addTearDown(assetController.dispose);
+
+      await assetController.cancelPrecache();
+
+      expect(fakeVideoPlayerPlatform.calls, isNot(contains('cancelPrecache')));
+    });
+
+    test('clearCache delegates to platform', () async {
+      final controller = VideoPlayerController.networkUrl(_localhostUri);
+      addTearDown(controller.dispose);
+
+      await controller.clearCache();
+
+      expect(fakeVideoPlayerPlatform.calls, contains('clearCache'));
+    });
+
+    test('precache, cancelPrecache, and clearCache do nothing when disposed', () async {
+      final controller = VideoPlayerController.networkUrl(_localhostUri);
+      await controller.dispose();
+
+      await controller.precache(maxCacheBytes: 1024);
+      await controller.cancelPrecache();
+      await controller.clearCache();
+
+      expect(fakeVideoPlayerPlatform.calls, isNot(contains('precache')));
+      expect(fakeVideoPlayerPlatform.calls, isNot(contains('cancelPrecache')));
+      expect(fakeVideoPlayerPlatform.calls, isNot(contains('clearCache')));
+    });
+
+    test('isPrecacheSupportAvailable forwards platform support flag', () {
+      final controller = VideoPlayerController.networkUrl(_localhostUri);
+      addTearDown(controller.dispose);
+
+      fakeVideoPlayerPlatform.precacheSupported = true;
+      expect(controller.isPrecacheSupportAvailable(), isTrue);
+
+      fakeVideoPlayerPlatform.precacheSupported = false;
+      expect(controller.isPrecacheSupportAvailable(), isFalse);
+    });
+
+    test('separate controller initialized later passes matching uri and cacheKey', () async {
+      final precacheController = VideoPlayerController.networkUrl(
+        _localhostUri,
+        cacheKey: 'shared_key',
+      );
+      await precacheController.precache(maxCacheBytes: 4096);
+      await precacheController.dispose();
+
+      final playbackController = VideoPlayerController.networkUrl(
+        _localhostUri,
+        cacheKey: 'shared_key',
+      );
+      addTearDown(playbackController.dispose);
+      await playbackController.initialize();
+
+      expect(fakeVideoPlayerPlatform.precachedDataSources, hasLength(1));
+      expect(fakeVideoPlayerPlatform.dataSources, hasLength(1));
+      expect(
+        fakeVideoPlayerPlatform.dataSources.single.uri,
+        fakeVideoPlayerPlatform.precachedDataSources.single.uri,
+      );
+      expect(fakeVideoPlayerPlatform.dataSources.single.cacheKey, 'shared_key');
+      expect(
+        fakeVideoPlayerPlatform.dataSources.single.cacheKey,
+        fakeVideoPlayerPlatform.precachedDataSources.single.cacheKey,
+      );
     });
   });
 }
@@ -2261,4 +2428,35 @@ class FakeVideoPlayerPlatform extends VideoPlayerPlatform {
   }
 
   final Map<int, String> selectedAudioTrackIds = <int, String>{};
+
+  final List<DataSource> precachedDataSources = <DataSource>[];
+  final List<int?> precachedMaxCacheBytes = <int?>[];
+  final List<DataSource> cancelledPrecacheDataSources = <DataSource>[];
+  bool precacheSupported = true;
+  Completer<void>? precacheCompleter;
+
+  @override
+  Future<void> precache(DataSource dataSource, {int? maxCacheBytes}) async {
+    calls.add('precache');
+    precachedDataSources.add(dataSource);
+    precachedMaxCacheBytes.add(maxCacheBytes);
+    await precacheCompleter?.future;
+  }
+
+  @override
+  Future<void> cancelPrecache(DataSource dataSource) async {
+    calls.add('cancelPrecache');
+    cancelledPrecacheDataSources.add(dataSource);
+  }
+
+  @override
+  Future<void> clearCache() async {
+    calls.add('clearCache');
+  }
+
+  @override
+  bool isPrecacheSupportAvailable() {
+    calls.add('isPrecacheSupportAvailable');
+    return precacheSupported;
+  }
 }
