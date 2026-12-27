@@ -19429,6 +19429,7 @@ void main() {
               decoration: InputDecoration(
                 suffixIcon: IconButton(onPressed: () => presses += 1, icon: const Icon(Icons.add)),
                 helper: TextButton(onPressed: () => presses += 1, child: const Text('Help')),
+                hint: TextButton(onPressed: () => presses += 1, child: const Text('Hint')),
               ),
             ),
           ),

@@ -1244,6 +1244,7 @@ class _TextFieldState extends State<TextField>
           suffix: excludeFocusIfDisabled(widget.decoration?.suffix),
           suffixIcon: excludeFocusIfDisabled(widget.decoration?.suffixIcon),
           label: excludeFocusIfDisabled(widget.decoration?.label),
+          hint: excludeFocusIfDisabled(widget.decoration?.hint),
           helper: excludeFocusIfDisabled(widget.decoration?.helper),
           error: excludeFocusIfDisabled(widget.decoration?.error),
           counter: excludeFocusIfDisabled(widget.decoration?.counter),
