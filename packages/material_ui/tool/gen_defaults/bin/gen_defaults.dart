@@ -84,6 +84,7 @@ Future<void> main(List<String> args) async {
   const CardTemplateM3('Outlined Card').generateFile(verbose: verbose);
   const CheckboxTemplateM3().generateFile(verbose: verbose);
   const ChipTemplateM3().generateFile(verbose: verbose);
+  const CircularProgressIndicatorTemplateM3E().generateFile(verbose: verbose);
   const ColorSchemeTemplateM3().generateFile(verbose: verbose);
   const DatePickerTemplateM3().generateFile(verbose: verbose);
   const DialogTemplateM3().generateFile(verbose: verbose);

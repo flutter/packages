@@ -1,0 +1,5 @@
+changelog: |
+  - Adds `CircularProgressIndicator.wavy`, the Material 3 Expressive wavy circular progress indicator, with the `waveAmplitude`, `wavelength` and `waveSpeed` properties.
+  - Adds `ProgressIndicatorThemeData.circularWaveAmplitude`, `ProgressIndicatorThemeData.circularWavelength` and `ProgressIndicatorThemeData.circularWaveSpeed` to customize the wave.
+  - Adds an example of the wavy circular progress indicator.
+version: minor

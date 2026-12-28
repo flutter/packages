@@ -50,6 +50,9 @@ class ProgressIndicatorThemeData with Diagnosticable {
     this.constraints,
     this.trackGap,
     this.circularTrackPadding,
+    this.circularWaveAmplitude,
+    this.circularWavelength,
+    this.circularWaveSpeed,
     @Deprecated(
       'Set this flag to false to opt into the 2024 progress indicator appearance. Defaults to true. '
       'In the future, this flag will default to false. Use ProgressIndicatorThemeData to customize individual properties. '
@@ -123,6 +126,15 @@ class ProgressIndicatorThemeData with Diagnosticable {
   /// Overrides the padding of the [CircularProgressIndicator].
   final EdgeInsetsGeometry? circularTrackPadding;
 
+  /// Overrides the default value of [CircularProgressIndicator.waveAmplitude].
+  final double? circularWaveAmplitude;
+
+  /// Overrides the default value of [CircularProgressIndicator.wavelength].
+  final double? circularWavelength;
+
+  /// Overrides the default value of [CircularProgressIndicator.waveSpeed].
+  final double? circularWaveSpeed;
+
   /// Overrides the [CircularProgressIndicator.year2023] and
   /// [LinearProgressIndicator.year2023] properties.
   ///
@@ -169,6 +181,9 @@ class ProgressIndicatorThemeData with Diagnosticable {
     BoxConstraints? constraints,
     double? trackGap,
     EdgeInsetsGeometry? circularTrackPadding,
+    double? circularWaveAmplitude,
+    double? circularWavelength,
+    double? circularWaveSpeed,
     bool? year2023,
     AnimationController? controller,
   }) {
@@ -187,6 +202,9 @@ class ProgressIndicatorThemeData with Diagnosticable {
       constraints: constraints ?? this.constraints,
       trackGap: trackGap ?? this.trackGap,
       circularTrackPadding: circularTrackPadding ?? this.circularTrackPadding,
+      circularWaveAmplitude: circularWaveAmplitude ?? this.circularWaveAmplitude,
+      circularWavelength: circularWavelength ?? this.circularWavelength,
+      circularWaveSpeed: circularWaveSpeed ?? this.circularWaveSpeed,
       year2023: year2023 ?? this.year2023,
       controller: controller ?? this.controller,
     );
@@ -222,9 +240,21 @@ class ProgressIndicatorThemeData with Diagnosticable {
         b?.circularTrackPadding,
         t,
       ),
+      circularWaveAmplitude: _lerpWave(a?.circularWaveAmplitude, b?.circularWaveAmplitude, t),
+      circularWavelength: _lerpWave(a?.circularWavelength, b?.circularWavelength, t),
+      circularWaveSpeed: _lerpWave(a?.circularWaveSpeed, b?.circularWaveSpeed, t),
       year2023: t < 0.5 ? a?.year2023 : b?.year2023,
       controller: t < 0.5 ? a?.controller : b?.controller,
     );
+  }
+
+  // A null wave property means the default of the indicator, not zero, so it
+  // is switched at the midpoint instead of being interpolated.
+  static double? _lerpWave(double? a, double? b, double t) {
+    if (a == null || b == null) {
+      return t < 0.5 ? a : b;
+    }
+    return lerpDouble(a, b, t);
   }
 
   @override
@@ -243,6 +273,9 @@ class ProgressIndicatorThemeData with Diagnosticable {
     constraints,
     trackGap,
     circularTrackPadding,
+    circularWaveAmplitude,
+    circularWavelength,
+    circularWaveSpeed,
     year2023,
     controller,
   );
@@ -270,6 +303,9 @@ class ProgressIndicatorThemeData with Diagnosticable {
         other.constraints == constraints &&
         other.trackGap == trackGap &&
         other.circularTrackPadding == circularTrackPadding &&
+        other.circularWaveAmplitude == circularWaveAmplitude &&
+        other.circularWavelength == circularWavelength &&
+        other.circularWaveSpeed == circularWaveSpeed &&
         other.year2023 == year2023 &&
         other.controller == controller;
   }
@@ -303,6 +339,11 @@ class ProgressIndicatorThemeData with Diagnosticable {
         defaultValue: null,
       ),
     );
+    properties.add(
+      DoubleProperty('circularWaveAmplitude', circularWaveAmplitude, defaultValue: null),
+    );
+    properties.add(DoubleProperty('circularWavelength', circularWavelength, defaultValue: null));
+    properties.add(DoubleProperty('circularWaveSpeed', circularWaveSpeed, defaultValue: null));
     properties.add(DiagnosticsProperty<bool>('year2023', year2023, defaultValue: null));
     properties.add(
       DiagnosticsProperty<AnimationController>('controller', controller, defaultValue: null),
