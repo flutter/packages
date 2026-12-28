@@ -2955,7 +2955,7 @@ class HostIntegrationCoreApiSetup {
         let args = message as! [Any?]
         let enumMapArg: [AnEnum?: AnEnum?]? = args[0] as? [AnEnum?: AnEnum?]
         do {
-          let result = try api.echoNullable(enumMap: enumMapArg!)
+          let result = try api.echoNullable(enumMap: enumMapArg)
           reply(wrapResult(result))
         } catch {
           reply(wrapError(error))
@@ -3035,7 +3035,7 @@ class HostIntegrationCoreApiSetup {
         let args = message as! [Any?]
         let enumMapArg: [AnEnum: AnEnum]? = args[0] as? [AnEnum: AnEnum]
         do {
-          let result = try api.echoNullableNonNull(enumMap: enumMapArg!)
+          let result = try api.echoNullableNonNull(enumMap: enumMapArg)
           reply(wrapResult(result))
         } catch {
           reply(wrapError(error))
@@ -3953,7 +3953,7 @@ class HostIntegrationCoreApiSetup {
         let enumMapArg: [AnEnum?: AnEnum?]? = args[0] as? [AnEnum?: AnEnum?]
         Task { @MainActor in
           do {
-            let result = try await api.echoAsyncNullable(enumMap: enumMapArg!)
+            let result = try await api.echoAsyncNullable(enumMap: enumMapArg)
             reply(wrapResult(result))
           } catch {
             reply(wrapError(error))
@@ -5040,7 +5040,7 @@ class HostIntegrationCoreApiSetup {
         let enumMapArg: [AnEnum?: AnEnum?]? = args[0] as? [AnEnum?: AnEnum?]
         Task { @MainActor in
           do {
-            let result = try await api.callFlutterEchoNullable(enumMap: enumMapArg!)
+            let result = try await api.callFlutterEchoNullable(enumMap: enumMapArg)
             reply(wrapResult(result))
           } catch {
             reply(wrapError(error))
@@ -5128,7 +5128,7 @@ class HostIntegrationCoreApiSetup {
         let enumMapArg: [AnEnum: AnEnum]? = args[0] as? [AnEnum: AnEnum]
         Task { @MainActor in
           do {
-            let result = try await api.callFlutterEchoNullableNonNull(enumMap: enumMapArg!)
+            let result = try await api.callFlutterEchoNullableNonNull(enumMap: enumMapArg)
             reply(wrapResult(result))
           } catch {
             reply(wrapError(error))
@@ -6934,7 +6934,7 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
               throwing: PigeonError(code: code, message: message, details: details))
           } else {
             let result: [AnEnum?: AnEnum?]? = listResponse[0] as? [AnEnum?: AnEnum?]
-            continuation.resume(returning: result!)
+            continuation.resume(returning: result)
           }
         }
       }
@@ -7050,7 +7050,7 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
               throwing: PigeonError(code: code, message: message, details: details))
           } else {
             let result: [AnEnum: AnEnum]? = listResponse[0] as? [AnEnum: AnEnum]
-            continuation.resume(returning: result!)
+            continuation.resume(returning: result)
           }
         }
       }

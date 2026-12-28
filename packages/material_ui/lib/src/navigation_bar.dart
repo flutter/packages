@@ -650,12 +650,7 @@ class _IndicatorInkWell extends InkResponse {
     super.customBorder,
     super.onTap,
     super.child,
-  }) : super(
-         containedInkWell: true,
-         highlightColor: Colors.transparent,
-         // md.comp.navigation-bar.focus.indicator.outline.offset
-         focusRingOffset: -3.0,
-       );
+  }) : super(containedInkWell: true, highlightColor: Colors.transparent);
 
   final GlobalKey iconKey;
   final NavigationDestinationLabelBehavior labelBehavior;

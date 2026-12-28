@@ -1,3 +1,0 @@
-changelog: |
-  - Adds `notifyRootObserver` to `StatefulShellRouteData.$route`.
-version: minor
