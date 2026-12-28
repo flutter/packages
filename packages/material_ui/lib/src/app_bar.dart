@@ -2237,11 +2237,10 @@ class _SliverAppBarState extends State<SliverAppBar> with TickerProviderStateMix
         actionsPadding: widget.actionsPadding,
       ),
     );
-    // [MediaQuery.removePadding] depends on the entire [MediaQuery]. The
-    // [Builder] keeps that dependency off this [State], so unrelated
-    // [MediaQuery] changes do not rebuild the [SliverAppBar].
     return Builder(
       builder: (BuildContext context) {
+        // The provided context is notified to rebuild whenever the MediaQuery data changes.
+        // Wrapping with a Builder reduces the amount of work performed when that happens.
         return MediaQuery.removePadding(context: context, removeBottom: true, child: header);
       },
     );
