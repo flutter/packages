@@ -562,6 +562,7 @@ void main() {
 
       expect(find.text('home'), findsOneWidget);
       expect(tester.takeException(), isNull);
+      expect(locations, isNotEmpty);
       expect(locations, everyElement('/inner'));
     });
   });

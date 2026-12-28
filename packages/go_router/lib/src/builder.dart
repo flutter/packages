@@ -165,7 +165,7 @@ class _ShellNavigatorWrapperKey extends GlobalKey<_CustomNavigatorState> {
   }
 
   @override
-  int get hashCode => navigatorKey.hashCode;
+  int get hashCode => Object.hash(_ShellNavigatorWrapperKey, navigatorKey);
 }
 
 class _CustomNavigator extends StatefulWidget {
