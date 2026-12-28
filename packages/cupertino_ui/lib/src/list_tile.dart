@@ -375,25 +375,31 @@ class _CupertinoListTileState extends State<CupertinoListTile> {
       ),
     );
 
-    if (widget.onTap == null) {
-      return child;
-    }
+    final tappable = widget.onTap != null;
 
+    // The child is wrapped even when there is no onTap, so that the widgets in
+    // the tile keep their state when onTap is added or removed.
     return GestureDetector(
-      onTapDown: (_) => setState(() {
-        _tapped = true;
-      }),
-      onTapCancel: () => setState(() {
-        _tapped = false;
-      }),
-      onTap: () async {
-        await widget.onTap!();
-        if (mounted) {
-          setState(() {
-            _tapped = false;
-          });
-        }
-      },
+      onTapDown: tappable
+          ? (_) => setState(() {
+              _tapped = true;
+            })
+          : null,
+      onTapCancel: tappable
+          ? () => setState(() {
+              _tapped = false;
+            })
+          : null,
+      onTap: tappable
+          ? () async {
+              await widget.onTap!();
+              if (mounted) {
+                setState(() {
+                  _tapped = false;
+                });
+              }
+            }
+          : null,
       behavior: HitTestBehavior.opaque,
       child: child,
     );

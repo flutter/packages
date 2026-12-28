@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes `CupertinoListTile` resetting the state of the widgets in it when `onTap` is added or removed.
+version: patch

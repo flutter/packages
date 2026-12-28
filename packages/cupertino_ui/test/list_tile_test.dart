@@ -181,9 +181,7 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('does not contain GestureDetector if onTap is not provided', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('does not handle taps if onTap is not provided', (WidgetTester tester) async {
     await tester.pumpWidget(
       Directionality(
         textDirection: TextDirection.ltr,
@@ -196,7 +194,10 @@ void main() {
       ),
     );
 
-    expect(find.byType(GestureDetector), findsNothing);
+    final GestureDetector detector = tester.widget(find.byType(GestureDetector));
+    expect(detector.onTapDown, isNull);
+    expect(detector.onTapCancel, isNull);
+    expect(detector.onTap, isNull);
   });
 
   testWidgets('contains GestureDetector if onTap is provided', (WidgetTester tester) async {
@@ -215,6 +216,34 @@ void main() {
     );
 
     expect(find.byType(GestureDetector), findsOneWidget);
+  });
+
+  // Regression test for https://github.com/flutter/flutter/issues/199394.
+  testWidgets('keeps the state of its children when onTap is added or removed', (
+    WidgetTester tester,
+  ) async {
+    Widget buildTile({required bool tappable}) {
+      return CupertinoApp(
+        home: Center(
+          child: CupertinoListTile(
+            title: const CupertinoTextField(),
+            onTap: tappable ? () {} : null,
+          ),
+        ),
+      );
+    }
+
+    await tester.pumpWidget(buildTile(tappable: true));
+    await tester.enterText(find.byType(CupertinoTextField), 'text');
+    final EditableTextState state = tester.state(find.byType(EditableText));
+    expect(state.widget.focusNode.hasFocus, isTrue);
+
+    for (final tappable in <bool>[false, true]) {
+      await tester.pumpWidget(buildTile(tappable: tappable));
+      expect(tester.state(find.byType(EditableText)), same(state));
+      expect(find.text('text'), findsOneWidget);
+      expect(state.widget.focusNode.hasFocus, isTrue);
+    }
   });
 
   testWidgets('resets the background color when navigated back', (WidgetTester tester) async {
