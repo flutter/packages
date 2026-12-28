@@ -100,4 +100,10 @@ abstract base class PlatformScopedStorageXFile extends PlatformXFile {
 
   /// Whether the resource represented by this reference can be read.
   Future<bool> canRead();
+
+  /// Whether the resource represented by this reference can be modified or
+  /// written to.
+  Future<bool> canWrite() async {
+    throw UnsupportedError('`canWrite` is not implemented on the current platform.');
+  }
 }
