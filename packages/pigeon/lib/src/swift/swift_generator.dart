@@ -1445,12 +1445,14 @@ private enum $codec {
     indent.newln();
     // Generate Reader
     if (generatorOptions.strictConcurrency) {
-      indent.format('''
-        #if compiler(>=6.2)
-          private nonisolated class $readerName: FlutterStandardReader {}
-        #else
-          private class $readerName: FlutterStandardReader {}
-        #endif''');
+      _writeCompilerGuardedNonisolatedTypeDeclaration(
+        indent,
+        strictConcurrency: true,
+        writeDeclaration: ({required bool nonisolatedType}) {
+          final isolation = nonisolatedType ? 'nonisolated ' : '';
+          indent.writeln('private ${isolation}class $readerName: FlutterStandardReader {}');
+        },
+      );
       if (enumeratedTypes.isNotEmpty) {
         indent.newln();
         indent.writeScoped('extension $readerName {', '}', () {
@@ -1474,12 +1476,14 @@ private enum $codec {
     // Generate Writer
     indent.newln();
     if (generatorOptions.strictConcurrency) {
-      indent.format('''
-        #if compiler(>=6.2)
-          private nonisolated class $writerName: FlutterStandardWriter {}
-        #else
-          private class $writerName: FlutterStandardWriter {}
-        #endif''');
+      _writeCompilerGuardedNonisolatedTypeDeclaration(
+        indent,
+        strictConcurrency: true,
+        writeDeclaration: ({required bool nonisolatedType}) {
+          final isolation = nonisolatedType ? 'nonisolated ' : '';
+          indent.writeln('private ${isolation}class $writerName: FlutterStandardWriter {}');
+        },
+      );
       if (enumeratedTypes.isNotEmpty) {
         indent.newln();
         indent.writeScoped('extension $writerName {', '}', () {
@@ -1534,6 +1538,28 @@ private enum $codec {
       }
     });
     indent.newln();
+  }
+
+  // Guards a type declaration behind `#if compiler(>=6.2)` so Swift 6.2+ can
+  // apply `nonisolated` to the type itself (opting out of
+  // `-default-isolation MainActor`) while older compilers still parse it.
+  void _writeCompilerGuardedNonisolatedTypeDeclaration(
+    Indent indent, {
+    required bool strictConcurrency,
+    required void Function({required bool nonisolatedType}) writeDeclaration,
+  }) {
+    indent
+        .scoped(
+          '#if compiler(>=6.2)',
+          () => writeDeclaration(nonisolatedType: true),
+          mode: strictConcurrency ? .scoped : .skip,
+        )
+        .chained(
+          '#else',
+          () => writeDeclaration(nonisolatedType: false),
+          mode: strictConcurrency ? .scoped : .bodyOnly,
+        )
+        .end('#endif');
   }
 
   void _writeDataClassSignature(
@@ -1684,40 +1710,25 @@ if (wrapped == nil) {
     }
 
     indent.newln();
-    if (generatorOptions.strictConcurrency) {
-      indent.writeln('#if compiler(>=6.2)');
-      indent.nest(1, () {
+    final bool needsCompilerGuardedNonisolatedType = generatorOptions.strictConcurrency;
+    _writeCompilerGuardedNonisolatedTypeDeclaration(
+      indent,
+      strictConcurrency: needsCompilerGuardedNonisolatedType,
+      writeDeclaration: ({required bool nonisolatedType}) {
         _writeDataClassSignature(
           indent,
           overflowClass,
           private: true,
           hashable: false,
           customStringConvertible: false,
-          nonisolatedType: true,
+          nonisolatedType: nonisolatedType,
+          body: needsCompilerGuardedNonisolatedType ? null : writeOverflowMembers,
         );
-      });
-      indent.writeln('#else');
-      indent.nest(1, () {
-        _writeDataClassSignature(
-          indent,
-          overflowClass,
-          private: true,
-          hashable: false,
-          customStringConvertible: false,
-        );
-      });
-      indent.writeln('#endif');
+      },
+    );
+    if (needsCompilerGuardedNonisolatedType) {
       indent.newln();
       indent.writeScoped('extension $_overflowClassName {', '}', writeOverflowMembers);
-    } else {
-      _writeDataClassSignature(
-        indent,
-        overflowClass,
-        private: true,
-        hashable: false,
-        customStringConvertible: false,
-        body: writeOverflowMembers,
-      );
     }
   }
 
@@ -1772,43 +1783,32 @@ if (wrapped == nil) {
     }
 
     indent.newln();
-    if (generatorOptions.strictConcurrency && !generatorOptions.useFfi) {
-      void writeDeclaration({required bool nonisolatedType}) {
+    final bool needsCompilerGuardedNonisolatedType =
+        generatorOptions.strictConcurrency && !generatorOptions.useFfi;
+    _writeCompilerGuardedNonisolatedTypeDeclaration(
+      indent,
+      strictConcurrency: needsCompilerGuardedNonisolatedType,
+      writeDeclaration: ({required bool nonisolatedType}) {
         addDocumentationComments(
           indent,
           classDefinition.documentationComments,
           _docCommentSpec,
           generatorComments: generatedComments,
         );
-        _writeDataClassSignature(indent, classDefinition, nonisolatedType: nonisolatedType);
-      }
-
-      indent.writeln('#if compiler(>=6.2)');
-      indent.nest(1, () {
-        writeDeclaration(nonisolatedType: true);
-      });
-      indent.writeln('#else');
-      indent.nest(1, () {
-        writeDeclaration(nonisolatedType: false);
-      });
-      indent.writeln('#endif');
-      if (!classDefinition.isSealed) {
-        indent.newln();
-        indent.writeScoped('extension ${classDefinition.name} {', '}', writeDataClassMembers);
-      }
-    } else {
-      addDocumentationComments(
-        indent,
-        classDefinition.documentationComments,
-        _docCommentSpec,
-        generatorComments: generatedComments,
-      );
-      _writeDataClassSignature(
-        indent,
-        classDefinition,
-        useFfiTypedData: generatorOptions.useFfi,
-        body: classDefinition.isSealed ? null : writeDataClassMembers,
-      );
+        _writeDataClassSignature(
+          indent,
+          classDefinition,
+          useFfiTypedData: generatorOptions.useFfi,
+          nonisolatedType: nonisolatedType,
+          body: (needsCompilerGuardedNonisolatedType || classDefinition.isSealed)
+              ? null
+              : writeDataClassMembers,
+        );
+      },
+    );
+    if (needsCompilerGuardedNonisolatedType && !classDefinition.isSealed) {
+      indent.newln();
+      indent.writeScoped('extension ${classDefinition.name} {', '}', writeDataClassMembers);
     }
     if (generatorOptions.useFfi) {
       _writeFfiBridgeClass(
@@ -3686,15 +3686,11 @@ if (wrapped == nil) {
         );
       }
 
-      indent.writeln('#if compiler(>=6.2)');
-      indent.nest(1, () {
-        writeReaderDeclaration(nonisolatedType: true);
-      });
-      indent.writeln('#else');
-      indent.nest(1, () {
-        writeReaderDeclaration(nonisolatedType: false);
-      });
-      indent.writeln('#endif');
+      _writeCompilerGuardedNonisolatedTypeDeclaration(
+        indent,
+        strictConcurrency: true,
+        writeDeclaration: writeReaderDeclaration,
+      );
       indent.newln();
       indent.writeScoped('extension $proxyApiReaderName {', '}', () {
         indent.writeScoped(
@@ -3725,15 +3721,11 @@ if (wrapped == nil) {
         );
       }
 
-      indent.writeln('#if compiler(>=6.2)');
-      indent.nest(1, () {
-        writeWriterDeclaration(nonisolatedType: true);
-      });
-      indent.writeln('#else');
-      indent.nest(1, () {
-        writeWriterDeclaration(nonisolatedType: false);
-      });
-      indent.writeln('#endif');
+      _writeCompilerGuardedNonisolatedTypeDeclaration(
+        indent,
+        strictConcurrency: true,
+        writeDeclaration: writeWriterDeclaration,
+      );
       indent.newln();
       indent.writeScoped('extension $proxyApiWriterName {', '}', () {
         indent.writeScoped(
@@ -3760,15 +3752,11 @@ if (wrapped == nil) {
         );
       }
 
-      indent.writeln('#if compiler(>=6.2)');
-      indent.nest(1, () {
-        writeReaderWriterDeclaration(nonisolatedType: true);
-      });
-      indent.writeln('#else');
-      indent.nest(1, () {
-        writeReaderWriterDeclaration(nonisolatedType: false);
-      });
-      indent.writeln('#endif');
+      _writeCompilerGuardedNonisolatedTypeDeclaration(
+        indent,
+        strictConcurrency: true,
+        writeDeclaration: writeReaderWriterDeclaration,
+      );
       indent.newln();
       indent.writeScoped('extension $readerWriterName {', '}', () {
         indent.format('''
@@ -5334,18 +5322,11 @@ ${nonisolated}static let dataFrameKind: Int64 = $streamDataFrameKind
 ${nonisolated}static let errorFrameKind: Int64 = $streamErrorFrameKind
 ${nonisolated}static let doneFrameKind: Int64 = $streamDoneFrameKind
 ''');
-        indent
-            .scoped(
-              '#if compiler(>=6.2)',
-              () => writeRegistryStructs(nonisolatedType: true),
-              mode: strictConcurrency ? .scoped : .skip,
-            )
-            .chained(
-              '#else',
-              () => writeRegistryStructs(nonisolatedType: false),
-              mode: strictConcurrency ? .scoped : .bodyOnly,
-            )
-            .end('#endif');
+        _writeCompilerGuardedNonisolatedTypeDeclaration(
+          indent,
+          strictConcurrency: strictConcurrency,
+          writeDeclaration: writeRegistryStructs,
+        );
         final registryInit = strictConcurrency ? '\nnonisolated init() {}\n' : '';
         indent.format('''
 
