@@ -1598,7 +1598,7 @@ class StreamHostTestApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.StreamHostTestApi.streamNumbers\(channelSuffix)",
       codec: codec,
       onListen: api.map { api in
-        { @MainActor (request: [Any?]) in
+        { @MainActor request in
           let countArg = request[2] as! Int64
           let startArg = request[3] as! Int64
           return api.streamNumbers(count: countArg, start: startArg)
@@ -1611,7 +1611,7 @@ class StreamHostTestApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.StreamHostTestApi.streamPlatformEvents\(channelSuffix)",
       codec: codec,
       onListen: api.map { api in
-        { @MainActor (_: [Any?]) in
+        { @MainActor _ in
           return api.streamPlatformEvents()
         }
       }
@@ -1622,7 +1622,7 @@ class StreamHostTestApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.StreamHostTestApi.streamNullableInts\(channelSuffix)",
       codec: codec,
       onListen: api.map { api in
-        { @MainActor (_: [Any?]) in
+        { @MainActor _ in
           return api.streamNullableInts()
         }
       }
@@ -1633,7 +1633,7 @@ class StreamHostTestApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.StreamHostTestApi.streamError\(channelSuffix)",
       codec: codec,
       onListen: api.map { api in
-        { @MainActor (request: [Any?]) in
+        { @MainActor request in
           let customErrorArg = request[2] as! Bool
           return api.streamError(customError: customErrorArg)
         }
@@ -1645,7 +1645,7 @@ class StreamHostTestApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.StreamHostTestApi.streamNullableEnumMap\(channelSuffix)",
       codec: codec,
       onListen: api.map { api in
-        { @MainActor (request: [Any?]) in
+        { @MainActor request in
           let filterArg: [EventEnum?: String?]? = request[2] as? [EventEnum?: String?]
           return api.streamNullableEnumMap(filter: filterArg)
         }
@@ -1657,7 +1657,7 @@ class StreamHostTestApiSetup {
         "dev.flutter.pigeon.pigeon_integration_tests.StreamHostTestApi.streamViaCallback\(channelSuffix)",
       codec: codec,
       onListen: api.map { api in
-        { @MainActor (request: [Any?], sink: EventChannelTestsPigeonEventSink<String>) in
+        { @MainActor request, sink in
           let prefixArg = request[2] as! String
           let countArg = request[3] as! Int64
           return api.streamViaCallback(prefix: prefixArg, count: countArg, sink: sink)

@@ -669,7 +669,7 @@ class EventStreamHostApiSetup {
         "dev.flutter.pigeon.pigeon_example_package.EventStreamHostApi.streamEvents\(channelSuffix)",
       codec: codec,
       onListen: api.map { api in
-        { @MainActor (_: [Any?]) in
+        { @MainActor _ in
           return api.streamEvents()
         }
       }

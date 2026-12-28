@@ -2139,6 +2139,8 @@ void main() {
           contains('@MainActor func handler(message: Any?, reply: @escaping FlutterReply) {'),
         );
         expect(code, contains('controlChannel.setMessageHandler(handler)'));
+        expect(code, contains('{ @MainActor _ in'));
+        expect(code, contains('{ @MainActor _, sink in'));
 
         final optOutSink = StringBuffer();
         generator.generate(
@@ -2159,6 +2161,8 @@ void main() {
         );
         expect(optOutCode, contains('controlChannel.setMessageHandler { message, reply in'));
         expect(optOutCode, contains('fileprivate func attachCancel(_ cancel: (() -> Void)?)'));
+        expect(optOutCode, contains('{ _ in'));
+        expect(optOutCode, contains('{ _, sink in'));
         expect(optOutCode, isNot(contains('nonisolated')));
         expect(optOutCode, isNot(contains('@MainActor func streamInts')));
         expect(optOutCode, isNot(contains('@MainActor func handler')));

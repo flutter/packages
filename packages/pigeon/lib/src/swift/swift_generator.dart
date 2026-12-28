@@ -5730,15 +5730,16 @@ final class ${prefix}PigeonEventSink<ReturnType>: @unchecked Sendable {
       returnType: returnType,
       swiftFunction: swiftFunction,
     );
-    final String returnTypeString = _nullSafeSwiftTypeForDartType(returnType);
     final requestParam = components.arguments.isEmpty ? '_' : 'request';
     final mainActor = generatorOptions.strictConcurrency ? '@MainActor ' : '';
     final setUpCall = isAsynchronousCallback
         ? 'streamRegistry.setUpCallbackChannel('
         : 'streamRegistry.setUpStreamChannel(';
+    // Omit parentheses and parameter types because Swift 5 parses `(` after
+    // `@MainActor` (even with whitespace) as an attribute argument list.
     final closureHeader = isAsynchronousCallback
-        ? '{ $mainActor($requestParam: [Any?], sink: ${_classNamePrefix}PigeonEventSink<$returnTypeString>) in'
-        : '{ $mainActor($requestParam: [Any?]) in';
+        ? '{ $mainActor$requestParam, sink in'
+        : '{ $mainActor$requestParam in';
     addDocumentationComments(indent, documentationComments, _docCommentSpec);
     indent.writeScoped(setUpCall, ')', () {
       indent.writeln('binaryMessenger: binaryMessenger,');
