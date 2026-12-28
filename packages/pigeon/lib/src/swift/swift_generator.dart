@@ -24,6 +24,8 @@ const String _overflowClassName = '${classNamePrefix}CodecOverflow';
 
 const String _sendableReplyName = '${classNamePrefix}SendableReply';
 
+const String _sendableBoxName = '${classNamePrefix}SendableBox';
+
 extension on Root {
   /// Whether any ProxyApi has an asynchronous host method.
   bool get _hasAsyncProxyApiHostMethod => apis.whereType<AstProxyApi>().any(
@@ -3625,11 +3627,13 @@ if (wrapped == nil) {
           indent.format('''
               ${unsupportedPlatforms != null ? '#if $unsupportedPlatforms' : ''}
               if ${availability != null ? '#$availability, ' : ''}let instance = value as? $className {
-                nonisolated(unsafe) let instance = instance
-                nonisolated(unsafe) let pigeonRegistrar = pigeonRegistrar
+                let boxedInstance = $_sendableBoxName(instance)
+                let boxedRegistrar = $_sendableBoxName(pigeonRegistrar)
                 let identifier = MainActor.assumeIsolated {
+                  let instance = boxedInstance.value
+                  let pigeonRegistrar = boxedRegistrar.value
                   pigeonRegistrar.apiDelegate.pigeonApi${api.name}(pigeonRegistrar).pigeonNewInstance(
-                  pigeonInstance: instance
+                    pigeonInstance: instance
                   ) { _ in }
                   return pigeonRegistrar.instanceManager.identifierWithStrongReference(forInstance: instance as AnyObject)!
                 }
@@ -3669,6 +3673,20 @@ if (wrapped == nil) {
     }
 
     if (generatorOptions.strictConcurrency) {
+      if (allProxyApis.isNotEmpty) {
+        indent.format('''
+
+          /// Wraps a value whose `Sendable` conformance is unknown at generation
+          /// time so crossing into `MainActor.assumeIsolated` does not trigger
+          /// unnecessary `nonisolated(unsafe)` warnings for `Sendable` types.
+          private struct $_sendableBoxName<Value>: @unchecked Sendable {
+            nonisolated(unsafe) let value: Value
+
+            nonisolated init(_ value: Value) {
+              self.value = value
+            }
+          }''');
+      }
       indent.newln();
       void writeReaderDeclaration({required bool nonisolatedType}) {
         final typePrefix = nonisolatedType ? 'private nonisolated ' : 'private ';

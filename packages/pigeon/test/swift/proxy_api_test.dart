@@ -1178,6 +1178,38 @@ void main() {
         expect(code, isNot(contains('onMainThread')));
       });
 
+      test('codec writer boxes instance and registrar to avoid Sendable warnings', () {
+        final sink = StringBuffer();
+        const generator = SwiftGenerator();
+        generator.generate(
+          const InternalSwiftOptions(swiftOut: ''),
+          rootWithAsyncHostMethod(),
+          sink,
+          dartPackageName: DEFAULT_PACKAGE_NAME,
+        );
+
+        final code = sink.toString();
+        expect(
+          code,
+          contains('private struct PigeonInternalSendableBox<Value>: @unchecked Sendable {'),
+        );
+        expect(code, contains('let boxedInstance = PigeonInternalSendableBox(instance)'));
+        expect(code, contains('let boxedRegistrar = PigeonInternalSendableBox(pigeonRegistrar)'));
+        expect(code, isNot(contains('nonisolated(unsafe) let pigeonRegistrar')));
+        // Only `InstanceManager.addDartCreatedInstance` (whose parameter is `AnyObject`)
+        // uses a direct `nonisolated(unsafe) let instance = instance` binding.
+        expect(RegExp(r'nonisolated\(unsafe\) let instance = instance').allMatches(code).length, 1);
+
+        final optOutSink = StringBuffer();
+        generator.generate(
+          const InternalSwiftOptions(swiftOut: '', strictConcurrency: false),
+          rootWithAsyncHostMethod(),
+          optOutSink,
+          dartPackageName: DEFAULT_PACKAGE_NAME,
+        );
+        expect(optOutSink.toString(), isNot(contains('PigeonInternalSendableBox')));
+      });
+
       test('empty open class delegate declares an explicit initializer', () {
         final root = Root(
           apis: <Api>[

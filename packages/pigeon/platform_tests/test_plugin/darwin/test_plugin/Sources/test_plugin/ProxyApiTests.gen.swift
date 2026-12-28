@@ -512,6 +512,17 @@ open class ProxyApiTestsPigeonProxyApiRegistrar {
   }
 }
 
+/// Wraps a value whose `Sendable` conformance is unknown at generation
+/// time so crossing into `MainActor.assumeIsolated` does not trigger
+/// unnecessary `nonisolated(unsafe)` warnings for `Sendable` types.
+private struct PigeonInternalSendableBox<Value>: @unchecked Sendable {
+  nonisolated(unsafe) let value: Value
+
+  nonisolated init(_ value: Value) {
+    self.value = value
+  }
+}
+
 #if compiler(>=6.2)
   private nonisolated class ProxyApiTestsPigeonInternalProxyApiCodecReader:
     ProxyApiTestsPigeonCodecReader
@@ -584,9 +595,11 @@ extension ProxyApiTestsPigeonInternalProxyApiCodecWriter {
     }
 
     if let instance = value as? ProxyApiTestClass {
-      nonisolated(unsafe) let instance = instance
-      nonisolated(unsafe) let pigeonRegistrar = pigeonRegistrar
+      let boxedInstance = PigeonInternalSendableBox(instance)
+      let boxedRegistrar = PigeonInternalSendableBox(pigeonRegistrar)
       let identifier = MainActor.assumeIsolated {
+        let instance = boxedInstance.value
+        let pigeonRegistrar = boxedRegistrar.value
         pigeonRegistrar.apiDelegate.pigeonApiProxyApiTestClass(pigeonRegistrar).pigeonNewInstance(
           pigeonInstance: instance
         ) { _ in }
@@ -599,9 +612,11 @@ extension ProxyApiTestsPigeonInternalProxyApiCodecWriter {
     }
 
     if let instance = value as? ProxyApiSuperClass {
-      nonisolated(unsafe) let instance = instance
-      nonisolated(unsafe) let pigeonRegistrar = pigeonRegistrar
+      let boxedInstance = PigeonInternalSendableBox(instance)
+      let boxedRegistrar = PigeonInternalSendableBox(pigeonRegistrar)
       let identifier = MainActor.assumeIsolated {
+        let instance = boxedInstance.value
+        let pigeonRegistrar = boxedRegistrar.value
         pigeonRegistrar.apiDelegate.pigeonApiProxyApiSuperClass(pigeonRegistrar).pigeonNewInstance(
           pigeonInstance: instance
         ) { _ in }
@@ -614,9 +629,11 @@ extension ProxyApiTestsPigeonInternalProxyApiCodecWriter {
     }
 
     if let instance = value as? ProxyApiInterface {
-      nonisolated(unsafe) let instance = instance
-      nonisolated(unsafe) let pigeonRegistrar = pigeonRegistrar
+      let boxedInstance = PigeonInternalSendableBox(instance)
+      let boxedRegistrar = PigeonInternalSendableBox(pigeonRegistrar)
       let identifier = MainActor.assumeIsolated {
+        let instance = boxedInstance.value
+        let pigeonRegistrar = boxedRegistrar.value
         pigeonRegistrar.apiDelegate.pigeonApiProxyApiInterface(pigeonRegistrar).pigeonNewInstance(
           pigeonInstance: instance
         ) { _ in }
@@ -629,9 +646,11 @@ extension ProxyApiTestsPigeonInternalProxyApiCodecWriter {
     }
 
     if #available(iOS 15.0.0, macOS 10.0.0, *), let instance = value as? ClassWithApiRequirement {
-      nonisolated(unsafe) let instance = instance
-      nonisolated(unsafe) let pigeonRegistrar = pigeonRegistrar
+      let boxedInstance = PigeonInternalSendableBox(instance)
+      let boxedRegistrar = PigeonInternalSendableBox(pigeonRegistrar)
       let identifier = MainActor.assumeIsolated {
+        let instance = boxedInstance.value
+        let pigeonRegistrar = boxedRegistrar.value
         pigeonRegistrar.apiDelegate.pigeonApiClassWithApiRequirement(pigeonRegistrar)
           .pigeonNewInstance(
             pigeonInstance: instance
