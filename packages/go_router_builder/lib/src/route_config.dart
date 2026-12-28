@@ -792,9 +792,33 @@ abstract class RouteBaseConfig {
           if (!element.isStatic || element.displayName != parameterName) {
             return false;
           }
-          if (parameterName.toLowerCase().contains(RegExp('navigatorKey | observers'))) {
+          // $navigatorKey/$parentNavigatorKey must be
+          // GlobalKey<NavigatorState> and $observers must be
+          // List<NavigatorObserver>. Subclasses of the element type are
+          // allowed, but a wrong container, a nullable element, or a
+          // mistyped field is ignored instead of generating invalid code.
+          final (TypeChecker, TypeChecker)? expected = switch (parameterName) {
+            r'$navigatorKey' || r'$parentNavigatorKey' => (
+              const TypeChecker.fromUrl(
+                'package:flutter/widgets.dart#GlobalKey',
+              ),
+              const TypeChecker.fromUrl(
+                'package:flutter/widgets.dart#NavigatorState',
+              ),
+            ),
+            r'$observers' => (
+              const TypeChecker.typeNamed(List, inSdk: true),
+              const TypeChecker.fromUrl(
+                'package:flutter/widgets.dart#NavigatorObserver',
+              ),
+            ),
+            _ => null,
+          };
+          if (expected != null) {
             final DartType type = element.type;
-            if (type is! ParameterizedType) {
+            if (type is! InterfaceType ||
+                type.nullabilitySuffix != NullabilitySuffix.none ||
+                !expected.$1.isExactlyType(type)) {
               return false;
             }
             final List<DartType> typeArguments = type.typeArguments;
@@ -802,7 +826,8 @@ abstract class RouteBaseConfig {
               return false;
             }
             final DartType typeArgument = typeArguments.single;
-            if (typeArgument.toStringNonNullable() != 'NavigatorState') {
+            if (typeArgument.nullabilitySuffix != NullabilitySuffix.none ||
+                !expected.$2.isAssignableFromType(typeArgument)) {
               return false;
             }
           }

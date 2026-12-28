@@ -1,3 +1,9 @@
+## 4.5.6
+
+* Fixes the dead type check for `$navigatorKey`, `$parentNavigatorKey`, and
+  `$observers` fields; mistyped fields are now ignored instead of generating
+  invalid code.
+
 ## 4.5.5
 
 * Fixes `location` for a child route whose path starts with `/`; it is now nested under its parent, as go_router does at runtime.

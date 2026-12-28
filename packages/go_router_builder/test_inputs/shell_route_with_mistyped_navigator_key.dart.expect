@@ -1,0 +1,9 @@
+RouteBase get $shellRouteWithMistypedNavigatorKey => ShellRouteData.$route(
+      factory: $ShellRouteWithMistypedNavigatorKeyExtension._fromState,
+    );
+
+extension $ShellRouteWithMistypedNavigatorKeyExtension
+    on ShellRouteWithMistypedNavigatorKey {
+  static ShellRouteWithMistypedNavigatorKey _fromState(GoRouterState state) =>
+      const ShellRouteWithMistypedNavigatorKey();
+}
