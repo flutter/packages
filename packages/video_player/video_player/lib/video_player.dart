@@ -704,18 +704,23 @@ class VideoPlayerController extends ValueNotifier<VideoPlayerValue> {
       return;
     }
 
-    if (_creatingCompleter != null) {
-      await _creatingCompleter!.future;
-      if (!_isDisposed) {
-        _isDisposed = true;
-        _timer?.cancel();
-        await _eventSubscription?.cancel();
-        await _videoPlayerPlatform.dispose(_playerId);
+    try {
+      if (_creatingCompleter != null) {
+        await _creatingCompleter!.future;
+        if (!_isDisposed) {
+          _isDisposed = true;
+          _timer?.cancel();
+          await _eventSubscription?.cancel();
+          await _videoPlayerPlatform.dispose(_playerId);
+        }
       }
+    } finally {
+      // The platform can fail to dispose the player. A second call to dispose
+      // returns early, so the rest of the cleanup has to happen in this one.
+      _isDisposed = true;
       _lifeCycleObserver?.dispose();
+      super.dispose();
     }
-    _isDisposed = true;
-    super.dispose();
   }
 
   /// Starts playing the video.
@@ -781,6 +786,11 @@ class VideoPlayerController extends ValueNotifier<VideoPlayerValue> {
     }
     if (value.isPlaying) {
       await _videoPlayerPlatform.play(_playerId);
+
+      // The controller can be disposed while the platform handles the call.
+      if (_isDisposed) {
+        return;
+      }
 
       _timer?.cancel();
       _timer = Timer.periodic(const Duration(milliseconds: 100), (Timer timer) async {
