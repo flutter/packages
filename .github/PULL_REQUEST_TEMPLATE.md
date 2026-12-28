@@ -1,4 +1,4 @@
-*Replace this paragraph with a description of what this PR is changing or adding, and why. Consider including before/after screenshots.*
+*Replace this paragraph with a description of what this PR is changing or adding, and why.*
 
 *List which issues are fixed by this PR. You must list at least one issue.*
 
@@ -13,6 +13,7 @@
 - [ ] I [linked to at least one issue that this PR fixes] in the description above.
 - [ ] I followed [the version and CHANGELOG instructions], using [semantic versioning] and the [repository CHANGELOG style], or I have commented below to indicate which documented exception this PR falls under[^1].
 - [ ] I updated/added any relevant documentation (doc comments with `///`).
+- [ ] I added any relevant before/after screenshots or videos to the description above, or this PR makes no visual changes.
 - [ ] I added new tests to check the change I am making, or I have commented below to indicate which [test exemption] this PR falls under[^1].
 - [ ] All existing and new tests are passing.
 

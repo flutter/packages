@@ -8,6 +8,7 @@ import 'package:file/file.dart';
 import 'package:pub_semver/pub_semver.dart';
 
 import 'core.dart';
+import 'file_filters.dart';
 import 'file_utils.dart';
 import 'git_version_finder.dart';
 import 'output_utils.dart';
@@ -110,10 +111,12 @@ abstract class PackageLoopingCommand extends PackageCommand {
   PackageEnumerationEntry? _currentPackageEntry;
 
   /// When running against a merge base, this is called before [initializeRun]
-  /// for every changed file, to see if that file is a file that is guaranteed
+  /// for every changed file inside a packages/ or third_party/packages
+  /// package,to see if that file is a file that is guaranteed
   /// *not* to require running this command.
   ///
-  /// If every changed file returns true, then the command will be skipped.
+  /// If every changed file returns true (and the same is true for
+  /// [shouldIgnoreRepoLevelFile]), then the command will be skipped.
   /// Because this causes tests not to run, subclasses should be very
   /// consevative about what returns true; for anything borderline it is much
   /// better to err on the side of running tests unnecessarily than to risk
@@ -121,7 +124,16 @@ abstract class PackageLoopingCommand extends PackageCommand {
   ///
   /// [path] is a POSIX-style path regardless of the host platforrm, and is
   /// relative to the git repo root.
-  bool shouldIgnoreFile(String path) => false;
+  bool shouldIgnorePackageLevelFile(String path) => false;
+
+  /// Like [shouldIgnorePackageLevelFile], but for files that are not inside a
+  /// packages/ or third_party/packages package.
+  ///
+  /// This is separate to avoid accidentally ignoring repo-level files with a
+  /// rule that was only intended to apply to package files (for example,
+  /// accidentally ignoring Dart repo tooling, or config files that are
+  /// repo-level and affect CI in general).
+  bool shouldIgnoreRepoLevelFile(String path) => false;
 
   /// Called during [run] before any calls to [runForPackage]. This provides an
   /// opportunity to fail early if the command can't be run (e.g., because the
@@ -311,7 +323,7 @@ abstract class PackageLoopingCommand extends PackageCommand {
     }
 
     // Check whether the command needs to run.
-    if (changedFiles.isNotEmpty && changedFiles.every(shouldIgnoreFile)) {
+    if (changedFiles.isNotEmpty && _shouldIgnoreAllFiles(changedFiles)) {
       _printColorized(
         'SKIPPING ALL PACKAGES: No changed files affect this command',
         Styles.DARK_GRAY,
@@ -381,6 +393,31 @@ abstract class PackageLoopingCommand extends PackageCommand {
 
     print('\n');
     _printSuccess('No issues found!');
+    return true;
+  }
+
+  bool _shouldIgnoreAllFiles(Iterable<String> files) {
+    final String packagesDirPath = getRelativePosixPath(packagesDir, from: rootDir);
+    final String thirdPartyPackagesDirPath = getRelativePosixPath(
+      thirdPartyPackagesDir,
+      from: rootDir,
+    );
+    for (final file in files) {
+      if (file.startsWith('$packagesDirPath/') || file.startsWith('$thirdPartyPackagesDirPath/')) {
+        if (!shouldIgnorePackageLevelFile(file)) {
+          return false;
+        }
+      } else {
+        // To avoid mistakes that would cause submarine breakage, do not allow
+        // commands to ignore critical files.
+        if (isRepoLevelCriticalCIFile(file)) {
+          return false;
+        }
+        if (!shouldIgnoreRepoLevelFile(file)) {
+          return false;
+        }
+      }
+    }
     return true;
   }
 

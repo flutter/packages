@@ -287,10 +287,36 @@ typedef _CheckContext = bool Function(BuildContext context);
 /// [Material] itself, below the ink.
 ///
 /// If this is not possible for some reason, e.g. because you are using an
-/// opaque [CustomPaint] widget, alternatively consider using a second
-/// [Material] above the opaque widget but below the [InkResponse] (as an
-/// ancestor to the ink response). The [MaterialType.transparency] material
-/// kind can be used for this purpose.
+/// opaque [CustomPaint] widget, alternatively consider using a second,
+/// transparent [Material] (see [MaterialType.transparency]) that paints on top
+/// of the opaque widget, and make the [InkResponse] a descendant of that
+/// [Material] in the widget tree. The ink effects are then painted on the
+/// second [Material], over the opaque widget.
+///
+/// For the second [Material] to paint on top of the opaque widget, it must
+/// either be a descendant of the opaque widget (for example, the child of a
+/// [DecoratedBox], or of a [CustomPaint] that only uses
+/// [CustomPaint.painter]), or come after the opaque widget in a [Stack]. A
+/// [Stack] also works for opaque widgets that don't take a child:
+///
+/// ```dart
+/// Stack(
+///   children: <Widget>[
+///     const MyOpaqueGraphic(),
+///     Positioned.fill(
+///       child: Material(
+///         type: MaterialType.transparency,
+///         child: InkResponse(onTap: () { /* ... */ }),
+///       ),
+///     ),
+///   ],
+/// )
+/// ```
+///
+/// Wrapping both the opaque widget and the [InkResponse] in the same
+/// [Material], as in `Material(child: InkResponse(child: MyOpaqueGraphic()))`,
+/// doesn't help, because a [Material] paints its ink effects before it paints
+/// its descendants.
 ///
 /// See also:
 ///
@@ -686,7 +712,7 @@ class InkResponse extends StatelessWidget {
   /// {@endtemplate}
   final MaterialStatesController? statesController;
 
-  /// The duration of the animation that animates the hover effect.
+  /// The duration of the animation that animates the hover and focus effects.
   ///
   /// The default is 50ms.
   final Duration? hoverDuration;
@@ -1531,10 +1557,36 @@ class _InkResponseState extends State<_InkResponseStateWidget>
 /// [Material] itself, below the ink.
 ///
 /// If this is not possible for some reason, e.g. because you are using an
-/// opaque [CustomPaint] widget, alternatively consider using a second
-/// [Material] above the opaque widget but below the [InkWell] (as an
-/// ancestor to the ink well). The [MaterialType.transparency] material
-/// kind can be used for this purpose.
+/// opaque [CustomPaint] widget, alternatively consider using a second,
+/// transparent [Material] (see [MaterialType.transparency]) that paints on top
+/// of the opaque widget, and make the [InkWell] a descendant of that
+/// [Material] in the widget tree. The ink effects are then painted on the
+/// second [Material], over the opaque widget.
+///
+/// For the second [Material] to paint on top of the opaque widget, it must
+/// either be a descendant of the opaque widget (for example, the child of a
+/// [DecoratedBox], or of a [CustomPaint] that only uses
+/// [CustomPaint.painter]), or come after the opaque widget in a [Stack]. A
+/// [Stack] also works for opaque widgets that don't take a child:
+///
+/// ```dart
+/// Stack(
+///   children: <Widget>[
+///     const MyOpaqueGraphic(),
+///     Positioned.fill(
+///       child: Material(
+///         type: MaterialType.transparency,
+///         child: InkWell(onTap: () { /* ... */ }),
+///       ),
+///     ),
+///   ],
+/// )
+/// ```
+///
+/// Wrapping both the opaque widget and the [InkWell] in the same [Material],
+/// as in `Material(child: InkWell(child: MyOpaqueGraphic()))`, doesn't help,
+/// because a [Material] paints its ink effects before it paints its
+/// descendants.
 ///
 /// ### InkWell isn't clipping properly
 ///
