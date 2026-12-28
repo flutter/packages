@@ -77,16 +77,22 @@ const Map<MaterialType, BorderRadius?> kMaterialEdges = <MaterialType, BorderRad
   MaterialType.transparency: null,
 };
 
+// Tracks disposed state for InkFeature instances without requiring a private
+// field on classes that `implement InkFeature`.
+//
+// Note: Expando keys are compared by identity, so canonicalized `const`
+// instances share disposed state.
 final Expando<bool> _debugDisposedInkFeatures = Expando<bool>();
+
+// Tracks disposal listeners registered via [InkFeature.addDisposalListener].
+final Expando<List<VoidCallback>> _disposalListeners = Expando<List<VoidCallback>>();
 
 /// An interface for creating [InkSplash]s and [InkHighlight]s on a [Material].
 ///
 /// Typically obtained via [Material.of].
 ///
-/// Custom implementations that delegate to another [MaterialInkController] and
-/// wrap [InkFeature] instances must pass an equal wrapper instance (via
-/// [Object.==] or instance caching such as [Expando]) to [removeInkFeature]
-/// when the feature is disposed.
+/// Custom implementations can call [InkFeature.addDisposalListener] inside
+/// [addInkFeature] to be notified when an [InkFeature] is disposed.
 abstract class MaterialInkController {
   /// The color of the material.
   Color? get color;
@@ -99,15 +105,9 @@ abstract class MaterialInkController {
 
   /// Add an [InkFeature], such as an [InkSplash] or an [InkHighlight].
   ///
-  /// The ink feature will paint as part of this controller until
-  /// [removeInkFeature] is called.
+  /// The ink feature will paint as part of this controller until it is disposed
+  /// (see [InkFeature.addDisposalListener]).
   void addInkFeature(InkFeature feature);
-
-  /// Remove an [InkFeature] previously added via [addInkFeature].
-  ///
-  /// Typically called by [InkFeature.dispose]. Removing an [InkFeature] that
-  /// was never added or was already removed must be a safe no-op.
-  void removeInkFeature(InkFeature feature);
 
   /// Notifies the controller that one of its ink features needs to repaint.
   void markNeedsPaint();
@@ -608,11 +608,11 @@ class _RenderInkFeatures extends RenderProxyBox implements MaterialInkController
     _inkFeatures ??= <InkFeature>[];
     assert(!_inkFeatures!.contains(feature));
     _inkFeatures!.add(feature);
+    InkFeature.addDisposalListener(feature, () => _removeFeature(feature));
     markNeedsPaint();
   }
 
-  @override
-  void removeInkFeature(InkFeature feature) {
+  void _removeFeature(InkFeature feature) {
     if (_inkFeatures?.remove(feature) ?? false) {
       markNeedsPaint();
     }
@@ -710,6 +710,37 @@ abstract class InkFeature {
   /// Called when the ink feature is no longer visible on the material.
   final VoidCallback? onRemoved;
 
+  /// Registers a [listener] to be called when [feature] is disposed.
+  ///
+  /// Custom [MaterialInkController] implementations can call this inside
+  /// [MaterialInkController.addInkFeature] to remove features when they are
+  /// disposed, without adding new instance methods to [MaterialInkController].
+  ///
+  /// Note that listeners are tracked by object identity via [Expando], so
+  /// canonicalized `const` instances share registered listeners.
+  static void addDisposalListener(InkFeature feature, VoidCallback listener) {
+    assert(_debugDisposedInkFeatures[feature] != true);
+    (_disposalListeners[feature] ??= <VoidCallback>[]).add(listener);
+  }
+
+  /// Invokes and clears all listeners registered for [feature] via
+  /// [addDisposalListener].
+  ///
+  /// Called automatically by [InkFeature.dispose]. Calling this when no
+  /// listeners are registered (or calling it more than once) is a safe no-op.
+  /// Classes that `implement InkFeature` directly should call this in their
+  /// `dispose` method.
+  static void notifyDisposed(InkFeature feature) {
+    final List<VoidCallback>? listeners = _disposalListeners[feature];
+    if (listeners == null) {
+      return;
+    }
+    _disposalListeners[feature] = null;
+    for (final VoidCallback listener in listeners) {
+      listener();
+    }
+  }
+
   /// Free up the resources associated with this ink feature.
   @mustCallSuper
   void dispose() {
@@ -719,7 +750,7 @@ abstract class InkFeature {
       return true;
     }());
     assert(debugMaybeDispatchDisposed(this));
-    controller.removeInkFeature(this);
+    notifyDisposed(this);
     onRemoved?.call();
   }
 

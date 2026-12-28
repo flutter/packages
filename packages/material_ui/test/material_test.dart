@@ -1359,10 +1359,36 @@ void main() {
         feature.dispose();
         expect(removedCalls, 1);
         expect((host as dynamic).debugInkFeatures, isEmpty);
-        // Removing again is an idempotent no-op.
-        expect(() => host.removeInkFeature(feature), returnsNormally);
+        // Notifying disposal again is an idempotent no-op.
+        expect(() => InkFeature.notifyDisposed(feature), returnsNormally);
       },
     );
+
+    testWidgets('Legacy MaterialInkController without disposal listener remains supported', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(const Material(child: SizedBox(width: 40, height: 40)));
+
+      final Element element = tester.element(find.byType(SizedBox));
+      final MaterialInkController host = Material.of(element);
+      final referenceBox = element.findRenderObject()! as RenderBox;
+      final legacyController = _LegacyMaterialInkController(host);
+
+      var removedCalls = 0;
+      final feature = _LegacyInkFeature(
+        controller: legacyController,
+        referenceBox: referenceBox,
+        onRemoved: () {
+          removedCalls += 1;
+        },
+      );
+
+      legacyController.addInkFeature(feature);
+      expect(legacyController.addedFeatures, <InkFeature>[feature]);
+
+      feature.dispose();
+      expect(removedCalls, 1);
+    });
 
     testWidgets(
       'Standalone RenderObject MaterialInkController paints InkFeature and skips offstage subtrees',
@@ -1514,7 +1540,7 @@ class _PureImplementedInkFeature implements InkFeature {
 
   @override
   void dispose() {
-    controller.removeInkFeature(this);
+    InkFeature.notifyDisposed(this);
     onRemoved?.call();
   }
 
@@ -1583,8 +1609,6 @@ class _DelegatingMaterialInkController implements MaterialInkController {
   _DelegatingMaterialInkController(this._delegate);
 
   final MaterialInkController _delegate;
-  static final Expando<_ImplementedInkFeatureWrapper> _wrappers =
-      Expando<_ImplementedInkFeatureWrapper>();
 
   final List<InkFeature> activeFeatures = <InkFeature>[];
   int markNeedsPaintCount = 0;
@@ -1598,19 +1622,12 @@ class _DelegatingMaterialInkController implements MaterialInkController {
   @override
   void addInkFeature(InkFeature feature) {
     activeFeatures.add(feature);
-    final _ImplementedInkFeatureWrapper wrapper = _wrappers[feature] ??=
-        _ImplementedInkFeatureWrapper(feature, _delegate);
+    final wrapper = _ImplementedInkFeatureWrapper(feature, _delegate);
     _delegate.addInkFeature(wrapper);
-  }
-
-  @override
-  void removeInkFeature(InkFeature feature) {
-    activeFeatures.remove(feature);
-    final _ImplementedInkFeatureWrapper? wrapper = _wrappers[feature];
-    if (wrapper != null) {
-      _wrappers[feature] = null;
-      _delegate.removeInkFeature(wrapper);
-    }
+    InkFeature.addDisposalListener(feature, () {
+      activeFeatures.remove(feature);
+      InkFeature.notifyDisposed(wrapper);
+    });
   }
 
   @override
@@ -1751,14 +1768,12 @@ class _RenderStandaloneInkSurface extends RenderProxyBox implements MaterialInkC
   @override
   void addInkFeature(InkFeature feature) {
     features.add(feature);
+    InkFeature.addDisposalListener(feature, () {
+      if (features.remove(feature)) {
+        markNeedsPaint();
+      }
+    });
     markNeedsPaint();
-  }
-
-  @override
-  void removeInkFeature(InkFeature feature) {
-    if (features.remove(feature)) {
-      markNeedsPaint();
-    }
   }
 
   @override
@@ -1794,6 +1809,36 @@ class _InkFeature extends InkFeature {
   _InkFeature({required super.controller, required super.referenceBox}) {
     controller.addInkFeature(this);
   }
+
+  @override
+  void paintFeature(Canvas canvas, Matrix4 transform) {}
+}
+
+class _LegacyMaterialInkController implements MaterialInkController {
+  _LegacyMaterialInkController(this._delegate);
+
+  final MaterialInkController _delegate;
+  final List<InkFeature> addedFeatures = <InkFeature>[];
+
+  @override
+  Color? get color => _delegate.color;
+
+  @override
+  TickerProvider get vsync => _delegate.vsync;
+
+  @override
+  void addInkFeature(InkFeature feature) {
+    addedFeatures.add(feature);
+  }
+
+  @override
+  void markNeedsPaint() {
+    _delegate.markNeedsPaint();
+  }
+}
+
+class _LegacyInkFeature extends InkFeature {
+  _LegacyInkFeature({required super.controller, required super.referenceBox, super.onRemoved});
 
   @override
   void paintFeature(Canvas canvas, Matrix4 transform) {}
