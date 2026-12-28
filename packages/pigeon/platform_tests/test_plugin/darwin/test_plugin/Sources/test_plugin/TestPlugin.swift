@@ -3418,7 +3418,7 @@ class StreamHostTestApiImpl: StreamHostTestApi, @unchecked Sendable {
 
   func streamViaCallback(
     prefix: String, count: Int64, sink: EventChannelTestsPigeonEventSink<String>
-  ) -> (() -> Void)? {
+  ) -> (@Sendable () -> Void)? {
     let task = Task.detached {
       for i in 0..<count {
         if Task.isCancelled { return }

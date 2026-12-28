@@ -169,18 +169,20 @@ private nonisolated func nilOrValue<T>(_ value: Any?) -> T? {
 }
 
 private final class EventChannelMessagesPigeonStreamBox<Element>: @unchecked Sendable {
-  let stream: AsyncThrowingStream<Element, Error>
-  init(_ stream: AsyncThrowingStream<Element, Error>) {
+  nonisolated(unsafe) let stream: AsyncThrowingStream<Element, Error>
+  nonisolated init(_ stream: AsyncThrowingStream<Element, Error>) {
     self.stream = stream
   }
 }
 
 private final class EventChannelMessagesPigeonStreamTaskHandle: @unchecked Sendable {
-  private let lock = NSLock()
-  private var task: Task<Void, Never>?
-  private var cancelled = false
+  private nonisolated let lock = NSLock()
+  private nonisolated(unsafe) var task: Task<Void, Never>?
+  private nonisolated(unsafe) var cancelled = false
 
-  func attach(_ task: Task<Void, Never>) {
+  nonisolated init() {}
+
+  nonisolated func attach(_ task: Task<Void, Never>) {
     let shouldCancel = lock.withLock { () -> Bool in
       if cancelled {
         return true
@@ -193,7 +195,7 @@ private final class EventChannelMessagesPigeonStreamTaskHandle: @unchecked Senda
     }
   }
 
-  func cancel() {
+  nonisolated func cancel() {
     let currentTask = lock.withLock { () -> Task<Void, Never>? in
       cancelled = true
       let existing = task
@@ -207,21 +209,21 @@ private final class EventChannelMessagesPigeonStreamTaskHandle: @unchecked Senda
 }
 
 private final class EventChannelMessagesPigeonChannelBox: @unchecked Sendable {
-  private let channel: FlutterBasicMessageChannel
-  private let lock = NSLock()
-  private var closed = false
+  private nonisolated(unsafe) let channel: FlutterBasicMessageChannel
+  private nonisolated let lock = NSLock()
+  private nonisolated(unsafe) var closed = false
 
-  init(_ channel: FlutterBasicMessageChannel) {
+  nonisolated init(_ channel: FlutterBasicMessageChannel) {
     self.channel = channel
   }
 
-  func close() {
+  nonisolated func close() {
     lock.withLock {
       closed = true
     }
   }
 
-  private var isClosed: Bool {
+  private nonisolated var isClosed: Bool {
     lock.withLock { closed }
   }
 
@@ -235,30 +237,44 @@ private final class EventChannelMessagesPigeonChannelBox: @unchecked Sendable {
 }
 
 private final class EventChannelMessagesPigeonStreamRegistry: @unchecked Sendable {
-  static let dataFrameKind: Int64 = 0
-  static let errorFrameKind: Int64 = 1
-  static let doneFrameKind: Int64 = 2
+  nonisolated static let dataFrameKind: Int64 = 0
+  nonisolated static let errorFrameKind: Int64 = 1
+  nonisolated static let doneFrameKind: Int64 = 2
 
-  private struct StreamKey: Hashable {
-    let messengerKey: Int64
-    let channelName: String
-  }
+  #if compiler(>=6.2)
+    private nonisolated struct StreamKey: Hashable {
+      let messengerKey: Int64
+      let channelName: String
+    }
 
-  private struct Entry {
-    let token: UInt64
-    let onCancel: () -> Void
-  }
+    private nonisolated struct Entry {
+      let token: UInt64
+      let onCancel: @Sendable () -> Void
+    }
+  #else
+    private struct StreamKey: Hashable {
+      let messengerKey: Int64
+      let channelName: String
+    }
 
-  private let lock = NSLock()
-  private let messengerKeys = NSMapTable<AnyObject, NSNumber>(
+    private struct Entry {
+      let token: UInt64
+      let onCancel: @Sendable () -> Void
+    }
+  #endif
+
+  private nonisolated let lock = NSLock()
+  private nonisolated(unsafe) let messengerKeys = NSMapTable<AnyObject, NSNumber>(
     keyOptions: [.weakMemory, .objectPointerPersonality],
     valueOptions: [.strongMemory]
   )
-  private var nextMessengerKey: Int64 = 1
-  private var nextToken: UInt64 = 1
-  private var subscriptions: [StreamKey: [Int64: Entry]] = [:]
+  private nonisolated(unsafe) var nextMessengerKey: Int64 = 1
+  private nonisolated(unsafe) var nextToken: UInt64 = 1
+  private nonisolated(unsafe) var subscriptions: [StreamKey: [Int64: Entry]] = [:]
 
-  private func messengerKey(for messenger: FlutterBinaryMessenger) -> Int64 {
+  nonisolated init() {}
+
+  private nonisolated func messengerKey(for messenger: FlutterBinaryMessenger) -> Int64 {
     let obj = messenger as AnyObject
     return lock.withLock {
       if let existing = messengerKeys.object(forKey: obj) {
@@ -272,11 +288,11 @@ private final class EventChannelMessagesPigeonStreamRegistry: @unchecked Sendabl
   }
 
   @discardableResult
-  private func register(
+  private nonisolated func register(
     messengerKey: Int64,
     channelName: String,
     subscriptionId: Int64,
-    onCancel: @escaping () -> Void
+    onCancel: @escaping @Sendable () -> Void
   ) -> UInt64 {
     let key = StreamKey(messengerKey: messengerKey, channelName: channelName)
     let (token, previous) = lock.withLock { () -> (UInt64, Entry?) in
@@ -291,7 +307,7 @@ private final class EventChannelMessagesPigeonStreamRegistry: @unchecked Sendabl
   }
 
   @discardableResult
-  private func remove(
+  private nonisolated func remove(
     messengerKey: Int64,
     channelName: String,
     subscriptionId: Int64,
@@ -314,9 +330,9 @@ private final class EventChannelMessagesPigeonStreamRegistry: @unchecked Sendabl
     return didRemove
   }
 
-  private func cancel(messengerKey: Int64, channelName: String, subscriptionId: Int64) {
+  private nonisolated func cancel(messengerKey: Int64, channelName: String, subscriptionId: Int64) {
     let key = StreamKey(messengerKey: messengerKey, channelName: channelName)
-    let action = lock.withLock { () -> (() -> Void)? in
+    let action = lock.withLock { () -> (@Sendable () -> Void)? in
       let existing = subscriptions[key]?.removeValue(forKey: subscriptionId)?.onCancel
       if subscriptions[key]?.isEmpty == true {
         subscriptions.removeValue(forKey: key)
@@ -326,9 +342,9 @@ private final class EventChannelMessagesPigeonStreamRegistry: @unchecked Sendabl
     action?()
   }
 
-  private func cancelAll(messenger: FlutterBinaryMessenger, channelName: String) {
+  private nonisolated func cancelAll(messenger: FlutterBinaryMessenger, channelName: String) {
     let obj = messenger as AnyObject
-    let actions = lock.withLock { () -> [() -> Void] in
+    let actions = lock.withLock { () -> [@Sendable () -> Void] in
       guard let messengerKey = messengerKeys.object(forKey: obj)?.int64Value else {
         return []
       }
@@ -340,12 +356,12 @@ private final class EventChannelMessagesPigeonStreamRegistry: @unchecked Sendabl
     }
   }
 
-  private func setUpControlChannel(
+  @MainActor private func setUpControlChannel(
     binaryMessenger: FlutterBinaryMessenger,
     channelName: String,
     codec: FlutterStandardMessageCodec,
     onListen: (
-      (
+      @MainActor (
         _ eventsChannel: FlutterBasicMessageChannel,
         _ eventsChannelName: String,
         _ messengerKey: Int64,
@@ -365,7 +381,7 @@ private final class EventChannelMessagesPigeonStreamRegistry: @unchecked Sendabl
     let messengerKey = self.messengerKey(for: binaryMessenger)
     let eventsChannel = FlutterBasicMessageChannel(
       name: eventsChannelName, binaryMessenger: binaryMessenger, codec: codec)
-    controlChannel.setMessageHandler { message, reply in
+    @MainActor func handler(message: Any?, reply: @escaping FlutterReply) {
       let request = message as! [Any?]
       let action = request[0] as! String
       let subscriptionId = request[1] as? Int64 ?? (request[1] as! NSNumber).int64Value
@@ -388,20 +404,21 @@ private final class EventChannelMessagesPigeonStreamRegistry: @unchecked Sendabl
       onListen(eventsChannel, eventsChannelName, messengerKey, subscriptionId, request)
       reply(wrapResult(nil))
     }
+    controlChannel.setMessageHandler(handler)
   }
 
-  func setUpStreamChannel<Element>(
+  @MainActor func setUpStreamChannel<Element>(
     binaryMessenger: FlutterBinaryMessenger,
     channelName: String,
     codec: FlutterStandardMessageCodec,
-    onListen: (([Any?]) -> AsyncThrowingStream<Element, Error>)?
+    onListen: (@MainActor ([Any?]) -> AsyncThrowingStream<Element, Error>)?
   ) {
     setUpControlChannel(
       binaryMessenger: binaryMessenger,
       channelName: channelName,
       codec: codec,
       onListen: onListen.map { handler in
-        { eventsChannel, eventsChannelName, messengerKey, subscriptionId, request in
+        { @MainActor eventsChannel, eventsChannelName, messengerKey, subscriptionId, request in
           self.collectStream(
             eventsChannel: eventsChannel,
             eventsChannelName: eventsChannelName,
@@ -414,7 +431,7 @@ private final class EventChannelMessagesPigeonStreamRegistry: @unchecked Sendabl
     )
   }
 
-  private func collectStream<Element>(
+  @MainActor private func collectStream<Element>(
     eventsChannel: FlutterBasicMessageChannel,
     eventsChannelName: String,
     messengerKey: Int64,
@@ -633,7 +650,7 @@ class EventChannelMessagesPigeonCodec: FlutterStandardMessageCodec, @unchecked S
 
 /// Generated protocol from Pigeon that represents a handler of messages from Flutter.
 protocol EventStreamHostApi {
-  func streamEvents() -> AsyncThrowingStream<PlatformEvent, Error>
+  @MainActor func streamEvents() -> AsyncThrowingStream<PlatformEvent, Error>
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -652,7 +669,7 @@ class EventStreamHostApiSetup {
         "dev.flutter.pigeon.pigeon_example_package.EventStreamHostApi.streamEvents\(channelSuffix)",
       codec: codec,
       onListen: api.map { api in
-        { (_: [Any?]) in
+        { @MainActor (_: [Any?]) in
           return api.streamEvents()
         }
       }

@@ -7200,9 +7200,10 @@ String _getMethodSignature({
     if (isAsynchronousCallback) {
       final sinkParam = 'sink: ${classNamePrefix}PigeonEventSink<$returnTypeString>';
       final params = parameters.isEmpty ? sinkParam : '$parameterSignature, $sinkParam';
-      return 'func $methodName($params) -> (() -> Void)?';
+      final cancelClosure = '(${completionClosureAnnotation.prefix}() -> Void)?';
+      return '${prefix}func $methodName($params) -> $cancelClosure';
     }
-    return 'func ${components.name}($parameterSignature) -> AsyncThrowingStream<$returnTypeString, Error>';
+    return '${prefix}func ${components.name}($parameterSignature) -> AsyncThrowingStream<$returnTypeString, Error>';
   }
 
   if (isAsynchronous && !isAsynchronousCallback) {

@@ -2077,6 +2077,95 @@ void main() {
     });
 
     test(
+      'annotates platform-channel HostApi Stream<T> methods and helpers when strictConcurrency is true',
+      () {
+        final root = Root(
+          apis: <Api>[
+            AstHostApi(
+              name: 'StreamApi',
+              methods: <Method>[
+                Method(
+                  name: 'streamInts',
+                  location: ApiLocation.host,
+                  isStream: true,
+                  returnType: const TypeDeclaration(baseName: 'int', isNullable: false),
+                  parameters: <Parameter>[],
+                ),
+                Method(
+                  name: 'streamCallbacks',
+                  location: ApiLocation.host,
+                  isStream: true,
+                  isAsynchronousCallback: true,
+                  returnType: const TypeDeclaration(baseName: 'String', isNullable: false),
+                  parameters: <Parameter>[],
+                ),
+              ],
+            ),
+          ],
+          classes: <Class>[],
+          enums: <Enum>[],
+          containsHostApi: true,
+        );
+
+        final sink = StringBuffer();
+        const generator = SwiftGenerator();
+        generator.generate(
+          const InternalSwiftOptions(
+            swiftOut: 'Stream.g.swift',
+            fileSpecificClassNameComponent: 'Stream',
+          ),
+          root,
+          sink,
+          dartPackageName: DEFAULT_PACKAGE_NAME,
+        );
+        final code = sink.toString();
+        expect(code, contains('@MainActor func streamInts() -> AsyncThrowingStream<Int64, Error>'));
+        expect(
+          code,
+          contains(
+            '@MainActor func streamCallbacks(sink: StreamPigeonEventSink<String>) -> (@Sendable () -> Void)?',
+          ),
+        );
+        expect(code, contains('private nonisolated struct StreamKey: Hashable'));
+        expect(code, contains('private nonisolated struct Entry'));
+        expect(code, contains('nonisolated init() {}'));
+        expect(code, contains('nonisolated func success(_ value: ReturnType)'));
+        expect(
+          code,
+          contains('fileprivate nonisolated func attachCancel(_ cancel: (@Sendable () -> Void)?)'),
+        );
+        expect(
+          code,
+          contains('@MainActor func handler(message: Any?, reply: @escaping FlutterReply) {'),
+        );
+        expect(code, contains('controlChannel.setMessageHandler(handler)'));
+
+        final optOutSink = StringBuffer();
+        generator.generate(
+          const InternalSwiftOptions(
+            swiftOut: 'Stream.g.swift',
+            fileSpecificClassNameComponent: 'Stream',
+            strictConcurrency: false,
+          ),
+          root,
+          optOutSink,
+          dartPackageName: DEFAULT_PACKAGE_NAME,
+        );
+        final optOutCode = optOutSink.toString();
+        expect(optOutCode, contains('  func streamInts() -> AsyncThrowingStream<Int64, Error>'));
+        expect(
+          optOutCode,
+          contains('  func streamCallbacks(sink: StreamPigeonEventSink<String>) -> (() -> Void)?'),
+        );
+        expect(optOutCode, contains('controlChannel.setMessageHandler { message, reply in'));
+        expect(optOutCode, contains('fileprivate func attachCancel(_ cancel: (() -> Void)?)'));
+        expect(optOutCode, isNot(contains('nonisolated')));
+        expect(optOutCode, isNot(contains('@MainActor func streamInts')));
+        expect(optOutCode, isNot(contains('@MainActor func handler')));
+      },
+    );
+
+    test(
       'omits nonisolated(unsafe) on FFI trackers and PigeonEngineKeys when strictConcurrency is false',
       () {
         final root = Root(
@@ -3075,95 +3164,93 @@ void main() {
   });
 
   group('HostApi Stream<T>', () {
-    test(
-      'generates non-throwing AsyncThrowingStream<T, Error> and @asyncCallback sink handlers',
-      () {
-        final root = Root(
-          apis: <Api>[
-            AstHostApi(
-              name: 'SensorApi',
-              methods: <Method>[
-                Method(
-                  name: 'readings',
-                  location: ApiLocation.host,
-                  isStream: true,
-                  swiftFunction: 'readings(every:)',
-                  parameters: <Parameter>[
-                    Parameter(
-                      name: 'intervalMs',
-                      type: const TypeDeclaration(baseName: 'int', isNullable: false),
-                    ),
-                  ],
-                  returnType: const TypeDeclaration(baseName: 'double', isNullable: false),
-                ),
-                Method(
-                  name: 'rawEvents',
-                  location: ApiLocation.host,
-                  isStream: true,
-                  isAsynchronousCallback: true,
-                  parameters: <Parameter>[],
-                  returnType: const TypeDeclaration(baseName: 'String', isNullable: true),
-                ),
-              ],
-            ),
-          ],
-          classes: <Class>[],
-          enums: <Enum>[],
-          containsHostApi: true,
-        );
-        final sink = StringBuffer();
-        const SwiftGenerator().generate(
-          const InternalSwiftOptions(
-            swiftOut: 'Sensor.g.swift',
-            fileSpecificClassNameComponent: 'Sensor',
+    test('generates non-throwing AsyncThrowingStream<T, Error> and @asyncCallback sink handlers', () {
+      final root = Root(
+        apis: <Api>[
+          AstHostApi(
+            name: 'SensorApi',
+            methods: <Method>[
+              Method(
+                name: 'readings',
+                location: ApiLocation.host,
+                isStream: true,
+                swiftFunction: 'readings(every:)',
+                parameters: <Parameter>[
+                  Parameter(
+                    name: 'intervalMs',
+                    type: const TypeDeclaration(baseName: 'int', isNullable: false),
+                  ),
+                ],
+                returnType: const TypeDeclaration(baseName: 'double', isNullable: false),
+              ),
+              Method(
+                name: 'rawEvents',
+                location: ApiLocation.host,
+                isStream: true,
+                isAsynchronousCallback: true,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration(baseName: 'String', isNullable: true),
+              ),
+            ],
           ),
-          root,
-          sink,
-          dartPackageName: DEFAULT_PACKAGE_NAME,
-        );
-        final code = sink.toString();
-        expect(
-          code,
-          contains('func readings(every intervalMs: Int64) -> AsyncThrowingStream<Double, Error>'),
-        );
-        expect(
-          code,
-          contains('func rawEvents(sink: SensorPigeonEventSink<String?>) -> (() -> Void)?'),
-        );
-        expect(
-          code,
-          contains('private final class SensorPigeonStreamRegistry: @unchecked Sendable'),
-        );
-        expect(
-          code,
-          contains('private final class SensorPigeonStreamBox<Element>: @unchecked Sendable'),
-        );
-        expect(
-          code,
-          contains('private final class SensorPigeonStreamTaskHandle: @unchecked Sendable'),
-        );
-        expect(code, contains('NSMapTable<AnyObject, NSNumber>'));
-        expect(code, contains('static let dataFrameKind: Int64 = 0'));
-        expect(code, contains('static let errorFrameKind: Int64 = 1'));
-        expect(code, contains('static let doneFrameKind: Int64 = 2'));
-        expect(code, contains('class SensorPigeonEventSink<ReturnType>: @unchecked Sendable'));
-        expect(code, contains('func setUpControlChannel('));
-        expect(code, contains('func collectStream<Element>('));
-        expect(code, contains('func listenCallback<Element>('));
-        expect(
-          code,
-          contains('cancelAll(messenger: binaryMessenger, channelName: eventsChannelName)'),
-        );
-        expect(code, contains('let task = Task { @MainActor in'));
-        expect(code, contains('taskHandle.attach(task)'));
-        expect(code, contains('func sendOnMain(_ message: [Any?]) -> Bool'));
-        expect(code, contains('guard !Task.isCancelled, channelBox.sendOnMain('));
-        expect(code, contains('closeAfterSend: true'));
-        expect(code, contains('token: UInt64'));
-        expect(code, contains('guard action == "listen" else {'));
-        expect(code, isNot(contains('isActive(')));
-      },
-    );
+        ],
+        classes: <Class>[],
+        enums: <Enum>[],
+        containsHostApi: true,
+      );
+      final sink = StringBuffer();
+      const SwiftGenerator().generate(
+        const InternalSwiftOptions(
+          swiftOut: 'Sensor.g.swift',
+          fileSpecificClassNameComponent: 'Sensor',
+        ),
+        root,
+        sink,
+        dartPackageName: DEFAULT_PACKAGE_NAME,
+      );
+      final code = sink.toString();
+      expect(
+        code,
+        contains(
+          '@MainActor func readings(every intervalMs: Int64) -> AsyncThrowingStream<Double, Error>',
+        ),
+      );
+      expect(
+        code,
+        contains(
+          '@MainActor func rawEvents(sink: SensorPigeonEventSink<String?>) -> (@Sendable () -> Void)?',
+        ),
+      );
+      expect(code, contains('private final class SensorPigeonStreamRegistry: @unchecked Sendable'));
+      expect(
+        code,
+        contains('private final class SensorPigeonStreamBox<Element>: @unchecked Sendable'),
+      );
+      expect(
+        code,
+        contains('private final class SensorPigeonStreamTaskHandle: @unchecked Sendable'),
+      );
+      expect(code, contains('NSMapTable<AnyObject, NSNumber>'));
+      expect(code, contains('static let dataFrameKind: Int64 = 0'));
+      expect(code, contains('static let errorFrameKind: Int64 = 1'));
+      expect(code, contains('static let doneFrameKind: Int64 = 2'));
+      expect(code, contains('class SensorPigeonEventSink<ReturnType>: @unchecked Sendable'));
+      expect(code, contains('func setUpControlChannel('));
+      expect(code, contains('func collectStream<Element>('));
+      expect(code, contains('func listenCallback<Element>('));
+      expect(
+        code,
+        contains('cancelAll(messenger: binaryMessenger, channelName: eventsChannelName)'),
+      );
+      expect(code, contains('let task = Task { @MainActor in'));
+      expect(code, contains('taskHandle.attach(task)'));
+      expect(code, contains('func sendOnMain(_ message: [Any?]) -> Bool'));
+      expect(code, contains('guard !Task.isCancelled, channelBox.sendOnMain('));
+      expect(code, contains('closeAfterSend: true'));
+      expect(code, contains('token: UInt64'));
+      expect(code, contains('guard action == "listen" else {'));
+      expect(code, isNot(contains('isActive(')));
+    });
 
     test('AsyncThrowingStream-only HostApi omits PigeonEventSink and PigeonMessageBox', () {
       final root = Root(
@@ -3248,12 +3335,16 @@ void main() {
         expect(
           code,
           contains(
-            'func listenEvents(for topic: String, sink: CallbackOnlyPigeonEventSink<String>) -> (() -> Void)?',
+            '@MainActor func listenEvents(for topic: String, sink: CallbackOnlyPigeonEventSink<String>) -> (@Sendable () -> Void)?',
           ),
         );
         expect(code, contains('api.listenEvents(for: topicArg, sink: sink)'));
         expect(code, contains('streamRegistry.setUpCallbackChannel('));
-        expect(code, contains('controlChannel.setMessageHandler { message, reply in'));
+        expect(
+          code,
+          contains('@MainActor func handler(message: Any?, reply: @escaping FlutterReply) {'),
+        );
+        expect(code, contains('controlChannel.setMessageHandler(handler)'));
         expect(code, contains('self.listenCallback('));
         expect(code, isNot(contains('PigeonStreamBox')));
         expect(code, isNot(contains('PigeonStreamTaskHandle')));
@@ -3395,10 +3486,12 @@ void main() {
       final code = sink.toString();
       expect(code, contains('protocol FirstStreamApi {'));
       expect(code, contains('protocol SecondStreamApi {'));
-      expect(code, contains('func watch() -> AsyncThrowingStream<Int64, Error>'));
+      expect(code, contains('@MainActor func watch() -> AsyncThrowingStream<Int64, Error>'));
       expect(
         code,
-        contains('func watch(sink: MultiStreamsPigeonEventSink<String>) -> (() -> Void)?'),
+        contains(
+          '@MainActor func watch(sink: MultiStreamsPigeonEventSink<String>) -> (@Sendable () -> Void)?',
+        ),
       );
       expect(
         code,
