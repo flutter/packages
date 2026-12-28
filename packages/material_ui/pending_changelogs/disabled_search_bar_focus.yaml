@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes the keyboard focusing and pressing the `leading` and `trailing` widgets of a disabled `SearchBar`, and opening the search view of a disabled `SearchAnchor`.
+version: patch

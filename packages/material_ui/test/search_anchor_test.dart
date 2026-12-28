@@ -3664,6 +3664,106 @@ void main() {
     expect(searchBarFinder.hitTestable().tryEvaluate(), false);
   });
 
+  // Regression test for https://github.com/flutter/flutter/issues/199385.
+  testWidgets('A disabled SearchBar excludes its leading and trailing from focus', (
+    WidgetTester tester,
+  ) async {
+    final leadingFocusNode = FocusNode(debugLabel: 'leading');
+    final trailingFocusNode = FocusNode(debugLabel: 'trailing');
+    addTearDown(leadingFocusNode.dispose);
+    addTearDown(trailingFocusNode.dispose);
+    var pressCount = 0;
+
+    Widget buildSearchBar({required bool enabled}) {
+      return MaterialApp(
+        home: Material(
+          child: Center(
+            child: SearchBar(
+              enabled: enabled,
+              leading: IconButton(
+                focusNode: leadingFocusNode,
+                onPressed: () => pressCount += 1,
+                icon: const Icon(Icons.menu),
+              ),
+              trailing: <Widget>[
+                IconButton(
+                  focusNode: trailingFocusNode,
+                  onPressed: () => pressCount += 1,
+                  icon: const Icon(Icons.add),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    await tester.pumpWidget(buildSearchBar(enabled: false));
+    for (var i = 0; i < 3; i += 1) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(leadingFocusNode.hasFocus, isFalse);
+      expect(trailingFocusNode.hasFocus, isFalse);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+    }
+    expect(pressCount, 0);
+
+    // The trailing button can be focused and pressed when the bar is enabled.
+    await tester.pumpWidget(buildSearchBar(enabled: true));
+    trailingFocusNode.requestFocus();
+    await tester.pump();
+    expect(trailingFocusNode.hasFocus, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(pressCount, 1);
+
+    // Disabling the bar removes the focus from the trailing button.
+    await tester.pumpWidget(buildSearchBar(enabled: false));
+    await tester.pump();
+    expect(trailingFocusNode.hasFocus, isFalse);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(pressCount, 1);
+  });
+
+  // Regression test for https://github.com/flutter/flutter/issues/199385.
+  testWidgets('The keyboard does not open the view of a disabled SearchAnchor', (
+    WidgetTester tester,
+  ) async {
+    Widget buildSearchAnchor({required bool enabled}) {
+      return MaterialApp(
+        home: Material(
+          child: Center(
+            child: SearchAnchor(
+              enabled: enabled,
+              builder: (BuildContext context, SearchController controller) {
+                return IconButton(onPressed: controller.openView, icon: const Icon(Icons.search));
+              },
+              suggestionsBuilder: (BuildContext context, SearchController controller) {
+                return <Widget>[];
+              },
+            ),
+          ),
+        ),
+      );
+    }
+
+    await tester.pumpWidget(buildSearchAnchor(enabled: false));
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(findViewContent(), findsNothing);
+
+    await tester.pumpWidget(buildSearchAnchor(enabled: true));
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(findViewContent(), findsOneWidget);
+  });
+
   testWidgets('SearchAnchor respects headerHeight', (WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
