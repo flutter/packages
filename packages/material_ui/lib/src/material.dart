@@ -80,8 +80,8 @@ const Map<MaterialType, BorderRadius?> kMaterialEdges = <MaterialType, BorderRad
 // Tracks disposed state for InkFeature instances without requiring a private
 // field on classes that `implement InkFeature`.
 //
-// Note: Expando keys are compared by identity, so canonicalized `const`
-// instances share disposed state.
+// Expando keys are compared by identity, so canonicalized `const` instances
+// share disposed state.
 final Expando<bool> _debugDisposedInkFeatures = Expando<bool>();
 
 // Tracks disposal listeners registered via [InkFeature.addDisposalListener].
@@ -716,7 +716,7 @@ abstract class InkFeature {
   /// [MaterialInkController.addInkFeature] to remove features when they are
   /// disposed, without adding new instance methods to [MaterialInkController].
   ///
-  /// Note that listeners are tracked by object identity via [Expando], so
+  /// Listeners are tracked by object identity via [Expando], so
   /// canonicalized `const` instances share registered listeners.
   static void addDisposalListener(InkFeature feature, VoidCallback listener) {
     assert(_debugDisposedInkFeatures[feature] != true);
