@@ -3,6 +3,7 @@
 // found in the LICENSE file.
 
 import 'dart:ffi';
+
 import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 

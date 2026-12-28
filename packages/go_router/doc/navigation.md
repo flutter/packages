@@ -29,6 +29,10 @@ the browser history.
 To learn more, see [issue
 #99112](https://github.com/flutter/flutter/issues/99112).
 
+On the web, routes added on top of the stack with `push` do not update the
+browser URL bar by default. See [Web](https://pub.dev/documentation/go_router/latest/topics/Web-topic.html)
+for details and for `GoRouter.optionURLReflectsImperativeAPIs`.
+
 ## Using the Link widget
 You can use a Link widget from the url_launcher package to create a link to destinations in
 your app. This is equivalent to calling `context.go()`, but renders a real link

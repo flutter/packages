@@ -129,9 +129,12 @@ class AnalyzeCommand extends PackageLoopingCommand {
   }
 
   @override
-  bool shouldIgnoreFile(String path) {
+  bool shouldIgnoreRepoLevelFile(String path) => isRepoLevelNonCodeImpactingFile(path);
+
+  @override
+  bool shouldIgnorePackageLevelFile(String path) {
     // Support files don't affect any analysis.
-    if (isRepoLevelNonCodeImpactingFile(path) || isPackageSupportFile(path)) {
+    if (isPackageSupportFile(path)) {
       return true;
     }
 

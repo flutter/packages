@@ -1,6 +1,7 @@
-## NEXT
+## 0.4.0+27
 
-* Updates minimum supported SDK version to Flutter 3.41/Dart 3.11.
+* Bumps com.google.guava:guava from 33.6.0-android to 33.8.0-android.
+* Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
 
 ## 0.4.0+26
 

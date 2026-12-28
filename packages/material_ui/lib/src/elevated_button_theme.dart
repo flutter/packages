@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'button_style.dart';
+import 'style_variant_lookup.dart';
 import 'theme.dart';
 import 'theme_data.dart';
 
@@ -28,7 +29,7 @@ import 'theme_data.dart';
 ///
 ///  * [ElevatedButtonTheme], the theme which is configured with this class.
 ///  * [ElevatedButton.defaultStyleOf], which returns the default [ButtonStyle]
-///    for text buttons.
+///    for elevated buttons.
 ///  * [ElevatedButton.styleFrom], which converts simple values into a
 ///    [ButtonStyle] that's consistent with [ElevatedButton]'s defaults.
 ///  * [WidgetStateProperty.resolve], "resolve" a material state property
@@ -125,7 +126,7 @@ class ElevatedButtonThemeData with Diagnosticable {
 ///  * [ThemeData.elevatedButtonTheme], which can be used to override the default
 ///    [ButtonStyle] for [ElevatedButton]s below the overall [Theme].
 class ElevatedButtonTheme extends InheritedTheme {
-  /// Create a [ElevatedButtonTheme].
+  /// Create an [ElevatedButtonTheme].
   const ElevatedButtonTheme({super.key, required this.data, required super.child});
 
   /// The configuration of this theme.
@@ -167,26 +168,11 @@ class ElevatedButtonTheme extends InheritedTheme {
   /// final StyleVariant variant = ElevatedButtonTheme.variantOf(context);
   /// ```
   static StyleVariant variantOf(BuildContext context) {
-    InheritedElement? element = context
-        .getElementForInheritedWidgetOfExactType<ElevatedButtonTheme>();
-    while (element != null) {
-      // Depend on every theme that is visited, so that a change to any of them
-      // rebuilds the dependent.
-      context.dependOnInheritedElement(element);
-      final StyleVariant? variant = (element.widget as ElevatedButtonTheme).data.variant;
-      if (variant != null) {
-        return variant;
-      }
-      // Calling getElementForInheritedWidgetOfExactType on the element itself
-      // would return the same element, so continue the search from its parent.
-      Element? parent;
-      element.visitAncestorElements((Element ancestor) {
-        parent = ancestor;
-        return false;
-      });
-      element = parent?.getElementForInheritedWidgetOfExactType<ElevatedButtonTheme>();
-    }
-    return Theme.of(context).elevatedButtonTheme.variant ?? StyleVariant.material3;
+    return resolveStyleVariant<ElevatedButtonTheme>(
+      context,
+      inheritedComponentVariant: (ElevatedButtonTheme theme) => theme.data.variant,
+      themeDataComponentVariant: (ThemeData theme) => theme.elevatedButtonTheme.variant,
+    );
   }
 
   @override

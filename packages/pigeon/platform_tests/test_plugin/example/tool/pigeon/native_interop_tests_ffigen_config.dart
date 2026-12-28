@@ -39,6 +39,7 @@ Future<void> main(List<String> args) async {
     'NativeInteropTestsPigeonInternalNull',
     'NativeInteropTestsPigeonTypedData',
     'NativeInteropTestsNumberWrapper',
+    'NativeInteropTestsPigeonStreamCancelHandle',
     'NSURLCredential',
     'NativeInteropHostIntegrationCoreApiSetup',
     'NativeInteropFlutterIntegrationCoreApiBridge',
@@ -46,6 +47,10 @@ Future<void> main(List<String> args) async {
     'NativeInteropReservedNamesHostApiSetup',
     'NativeInteropReservedNamesFlutterApiBridge',
     'NativeInteropReservedNamesFlutterApiRegistrar',
+    'NativeInteropSealedClassHostApiSetup',
+    'NativeInteropSealedClassFlutterApiBridge',
+    'NativeInteropSealedClassFlutterApiRegistrar',
+    'NativeInteropStreamHostApiSetup',
     'NativeInteropUnusedClassBridge',
     'NativeInteropAllTypesBridge',
     'NativeInteropAllNullableTypesBridge',
@@ -56,6 +61,9 @@ Future<void> main(List<String> args) async {
     'NativeInteropEmptySealedClassBridge',
     'NativeInteropSealedClassWrapperBridge',
     'NativeInteropReservedNamesBridge',
+    'NativeInteropShapeBridge',
+    'NativeInteropCircleBridge',
+    'NativeInteropSquareBridge',
     'NativeInteropTestsError',
   };
   final enums = <String>{

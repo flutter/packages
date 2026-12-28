@@ -28,6 +28,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.provider.MediaStore;
 import androidx.annotation.Nullable;
 import java.io.File;
 import java.io.IOException;
@@ -390,6 +391,32 @@ public class ImagePickerDelegateTest {
   }
 
   @Test
+  public void takeImageWithCamera_grantsReadAndWriteUriPermissionsOnIntent() {
+    when(mockPermissionManager.isPermissionGranted(Manifest.permission.CAMERA)).thenReturn(true);
+
+    ImagePickerDelegate delegate = createDelegate();
+    delegate.takeImageWithCamera(
+        DEFAULT_IMAGE_OPTIONS, ResultCompat.asCompatCallback(reply -> null));
+
+    Intent intent = captureLaunchedIntent(ImagePickerDelegate.REQUEST_CODE_TAKE_IMAGE_WITH_CAMERA);
+    assertEquals(MediaStore.ACTION_IMAGE_CAPTURE, intent.getAction());
+    assertGrantsReadAndWriteUriPermissions(intent);
+  }
+
+  @Test
+  public void takeVideoWithCamera_grantsReadAndWriteUriPermissionsOnIntent() {
+    when(mockPermissionManager.isPermissionGranted(Manifest.permission.CAMERA)).thenReturn(true);
+
+    ImagePickerDelegate delegate = createDelegate();
+    delegate.takeVideoWithCamera(
+        DEFAULT_VIDEO_OPTIONS, ResultCompat.asCompatCallback(reply -> null));
+
+    Intent intent = captureLaunchedIntent(ImagePickerDelegate.REQUEST_CODE_TAKE_VIDEO_WITH_CAMERA);
+    assertEquals(MediaStore.ACTION_VIDEO_CAPTURE, intent.getAction());
+    assertGrantsReadAndWriteUriPermissions(intent);
+  }
+
+  @Test
   @Config(sdk = 30)
   public void takeImageWithCamera_whenQueryIntentActivitiesThrows_doesNotCrashAndLogsError() {
     when(mockPermissionManager.isPermissionGranted(Manifest.permission.CAMERA)).thenReturn(true);
@@ -414,9 +441,9 @@ public class ImagePickerDelegateTest {
 
     verify(mockActivity, never()).grantUriPermission(anyString(), any(Uri.class), anyInt());
 
-    verify(mockActivity)
-        .startActivityForResult(
-            any(Intent.class), eq(ImagePickerDelegate.REQUEST_CODE_TAKE_IMAGE_WITH_CAMERA));
+    // The flags on the intent do not depend on the query, so the camera app still gets access.
+    assertGrantsReadAndWriteUriPermissions(
+        captureLaunchedIntent(ImagePickerDelegate.REQUEST_CODE_TAKE_IMAGE_WITH_CAMERA));
   }
 
   @Test
@@ -1099,6 +1126,19 @@ public class ImagePickerDelegateTest {
   private void assertIsAlreadyActiveError(FlutterError error) {
     assertEquals("already_active", error.getCode());
     assertEquals("Image picker is already active", error.getMessage());
+  }
+
+  // Returns the intent that was passed to startActivityForResult with the given request code.
+  private Intent captureLaunchedIntent(int requestCode) {
+    ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
+    verify(mockActivity).startActivityForResult(intentCaptor.capture(), eq(requestCode));
+    return intentCaptor.getValue();
+  }
+
+  private static void assertGrantsReadAndWriteUriPermissions(Intent intent) {
+    final int grantFlags =
+        Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
+    assertEquals(grantFlags, intent.getFlags() & grantFlags);
   }
 
   private void setupMockClipData() {
