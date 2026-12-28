@@ -2160,7 +2160,11 @@ class _WavyCircularProgressIndicatorDrawingCache {
       // dot that shrinks to nothing with it. A round stroke cap can't do that,
       // as it is always as wide as the stroke.
       final double scale = length / (endRadius * 2);
-      final Offset position = metric.getTangentForOffset(tail + endRadius * scale)!.position;
+      final Tangent? tangent = metric.getTangentForOffset(tail + endRadius * scale);
+      if (tangent == null) {
+        return;
+      }
+      final Offset position = tangent.position;
       segment
         ..dotCenter = rotation == 0 ? position : _rotate(position, rotation)
         ..dotRadius = endRadius * scale;
