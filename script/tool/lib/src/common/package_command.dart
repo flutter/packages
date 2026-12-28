@@ -12,6 +12,7 @@ import 'package:path/path.dart' as p;
 import 'package:platform/platform.dart';
 
 import 'core.dart';
+import 'file_filters.dart';
 import 'file_utils.dart';
 import 'git_version_finder.dart';
 import 'output_utils.dart';
@@ -792,25 +793,19 @@ abstract class PackageCommand extends Command<void> {
   }
 
   // Returns true if one or more files changed that have the potential to affect
-  // any packages (e.g., CI script changes).
+  // any package (e.g., CI script changes).
   bool _changesRequireFullTest(List<String> changedFiles) {
+    if (changedFiles.any(isRepoLevelCriticalCIFile)) {
+      return true;
+    }
+    // Some files may apply to all *packages*, but are not expected to affect
+    // all *commands* (as is the case for isRepoLevelCriticalCIFile), so check
+    // for those separately. Files listed here could still be ignored by
+    // individual commands.
     const specialFiles = <String>[
-      '.ci.yaml', // LUCI config.
       '.clang-format', // ObjC and C/C++ formatting options.
       'analysis_options.yaml', // Dart analysis settings.
     ];
-    const specialDirectories = <String>[
-      '.ci/', // Support files for CI.
-      'script/', // This tool.
-    ];
-    // Directory entries must end with / to avoid over-matching, since the
-    // check below is done via string prefixing.
-    assert(specialDirectories.every((String dir) => dir.endsWith('/')));
-
-    return changedFiles.any(
-      (String path) =>
-          specialFiles.contains(path) ||
-          specialDirectories.any((String dir) => path.startsWith(dir)),
-    );
+    return changedFiles.any((String path) => specialFiles.contains(path));
   }
 }
