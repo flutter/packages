@@ -16,6 +16,7 @@ import androidx.credentials.GetCredentialRequest
 import androidx.credentials.GetCredentialResponse
 import androidx.credentials.PasswordCredential
 import androidx.credentials.exceptions.ClearCredentialException
+import androidx.credentials.exceptions.ClearCredentialUnknownException
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.GetCredentialInterruptedException
@@ -1008,6 +1009,36 @@ class GoogleSignInTest {
         .clearCredentialStateAsync(any(), anyOrNull(), any(), callbackCaptor.capture())
 
     callbackCaptor.firstValue.onError(mock<ClearCredentialException>())
+  }
+
+  @Test
+  fun clearCredentialState_repliesOnlyOncePerRequest() {
+    val callbacks = argumentCaptor<CredentialManagerCallback<Void?, ClearCredentialException>>()
+    doNothing()
+        .whenever(mockCredentialManager)
+        .clearCredentialStateAsync(any(), anyOrNull(), any(), callbacks.capture())
+
+    val firstReplies = mutableListOf<Result<Unit>>()
+    plugin.clearCredentialState { firstReplies.add(it) }
+    callbacks.firstValue.onResult(null)
+
+    val secondReplies = mutableListOf<Result<Unit>>()
+    plugin.clearCredentialState { secondReplies.add(it) }
+    // Late deliveries for the first request must not affect the next one.
+    callbacks.firstValue.onError(ClearCredentialUnknownException())
+    callbacks.firstValue.onResult(null)
+    assertTrue(secondReplies.isEmpty())
+
+    callbacks.secondValue.onError(ClearCredentialUnknownException("first error"))
+    callbacks.secondValue.onError(ClearCredentialUnknownException("duplicate error"))
+    callbacks.secondValue.onResult(null)
+
+    assertEquals(1, firstReplies.size)
+    assertTrue(firstReplies.first().isSuccess)
+    assertEquals(1, secondReplies.size)
+    val error = secondReplies.first().exceptionOrNull() as FlutterError
+    assertEquals("Clear Failed", error.code)
+    assertEquals("first error", error.message)
   }
 
   @Test

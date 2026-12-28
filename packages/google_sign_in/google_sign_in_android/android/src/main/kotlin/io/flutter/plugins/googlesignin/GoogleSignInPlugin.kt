@@ -270,11 +270,20 @@ class GoogleSignInPlugin : FlutterPlugin, ActivityAware {
           null,
           Executors.newSingleThreadExecutor(),
           object : CredentialManagerCallback<Void?, ClearCredentialException> {
+            // As in getCredential, only the first callback can reply to Pigeon.
+            private val completed = AtomicBoolean(false)
+
             override fun onResult(result: Void?) {
+              if (completed.getAndSet(true)) {
+                return
+              }
               callback(Result.success(Unit))
             }
 
             override fun onError(e: ClearCredentialException) {
+              if (completed.getAndSet(true)) {
+                return
+              }
               callback(Result.failure(FlutterError("Clear Failed", e.message, null)))
             }
           })

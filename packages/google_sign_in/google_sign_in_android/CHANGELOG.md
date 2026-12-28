@@ -1,6 +1,6 @@
 ## 7.2.21
 
-* Fixes a `Reply already submitted` crash when Credential Manager delivers multiple callbacks for a single sign-in request.
+* Fixes a `Reply already submitted` crash when Credential Manager delivers multiple callbacks for a single sign-in or sign-out request.
 
 ## 7.2.20
 
