@@ -1285,6 +1285,21 @@ void main() {
     );
   });
 
+  testWidgets('LicensePage header does not move when the licenses load on a wide screen', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 900) * tester.view.devicePixelRatio;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(const MaterialApp(home: LicensePage(applicationName: 'MyApp')));
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    final Offset loadingPosition = tester.getTopLeft(find.text('MyApp'));
+
+    await tester.pumpAndSettle();
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(tester.getTopLeft(find.text('MyApp')), loadingPosition);
+  });
+
   testWidgets('Conflicting scrollbars are not applied by ScrollBehavior to _PackageLicensePage', (
     WidgetTester tester,
   ) async {
