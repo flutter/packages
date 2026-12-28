@@ -15,6 +15,47 @@ import 'finders.dart';
 import 'semantics_tester.dart';
 
 void main() {
+  testWidgets('PopupMenuItem adjusts only its default height for visual density', (
+    WidgetTester tester,
+  ) async {
+    const defaults = Key('default');
+    const explicit = Key('explicit');
+    const tall = Key('tall');
+    const custom = Key('custom');
+    for (final (density, expectedHeight) in <(VisualDensity, double)>[
+      (VisualDensity.standard, 48),
+      (VisualDensity.compact, 40),
+      (VisualDensity.comfortable, 44),
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(visualDensity: density),
+          home: Material(
+            child: Center(
+              child: PopupMenuButton<int>(
+                itemBuilder: (BuildContext context) => const <PopupMenuEntry<int>>[
+                  PopupMenuItem<int>(key: defaults, child: Text('Default')),
+                  PopupMenuItem<int>(key: explicit, height: 48, child: Text('Explicit')),
+                  PopupMenuItem<int>(key: tall, child: SizedBox(height: 60)),
+                  _CustomHeightItem(key: custom),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(PopupMenuButton<int>));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.byKey(defaults)).height, expectedHeight);
+      expect(tester.getSize(find.byKey(explicit)).height, 48);
+      expect(tester.getSize(find.byKey(tall)).height, 60);
+      expect(tester.getSize(find.byKey(custom)).height, 52);
+      await tester.tap(find.byKey(defaults));
+      await tester.pumpAndSettle();
+    }
+  });
+
   testWidgets('Navigator.push works within a PopupMenuButton', (WidgetTester tester) async {
     final Key targetKey = UniqueKey();
     await tester.pumpWidget(
@@ -5244,4 +5285,11 @@ TextStyle? _iconStyle(WidgetTester tester, IconData icon) {
       .widget<RichText>(find.descendant(of: find.byIcon(icon), matching: find.byType(RichText)))
       .text
       .style;
+}
+
+class _CustomHeightItem extends PopupMenuItem<int> {
+  const _CustomHeightItem({super.key}) : super(child: const Text('Custom'));
+
+  @override
+  double get height => 52;
 }

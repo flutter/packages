@@ -1,3 +1,7 @@
+## 1.14.1
+
+- Adjusts the default minimum height of `PopupMenuItem` to match the theme’s visual density.
+
 ## 1.14.0
 
 - Adds an interactive example for `Springs`.

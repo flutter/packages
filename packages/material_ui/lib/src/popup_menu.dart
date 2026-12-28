@@ -244,8 +244,8 @@ class _RenderMenuItem extends RenderShiftedBox {
 ///
 /// Typically the [child] of a [PopupMenuItem] is a [Text] widget. More
 /// elaborate menus with icons can use a [ListTile]. By default, a
-/// [PopupMenuItem] is [kMinInteractiveDimension] pixels high. If you use a widget
-/// with a different height, it must be specified in the [height] property.
+/// [PopupMenuItem] has a minimum height of [kMinInteractiveDimension] adjusted
+/// for [ThemeData.visualDensity]. Set [height] to override this minimum.
 ///
 /// <callout-box>
 ///
@@ -286,7 +286,7 @@ class PopupMenuItem<T> extends PopupMenuEntry<T> {
     this.value,
     this.onTap,
     this.enabled = true,
-    this.height = kMinInteractiveDimension,
+    this._height,
     this.padding,
     this.textStyle,
     this.labelTextStyle,
@@ -308,9 +308,12 @@ class PopupMenuItem<T> extends PopupMenuEntry<T> {
 
   /// The minimum height of the menu item.
   ///
-  /// Defaults to [kMinInteractiveDimension] pixels.
+  /// Defaults to [kMinInteractiveDimension] pixels. When no height is supplied,
+  /// the minimum height is adjusted for [ThemeData.visualDensity] during layout.
+  /// An explicit height is used without adjustment.
   @override
-  final double height;
+  double get height => _height ?? kMinInteractiveDimension;
+  final double? _height;
 
   /// The padding of the menu item.
   ///
@@ -438,11 +441,16 @@ class PopupMenuItemState<T, W extends PopupMenuItem<T>> extends State<W> {
             ? _PopupMenuDefaultsM3.menuItemPadding
             : _PopupMenuDefaultsM2.menuItemPadding);
 
+    // Respect both explicit heights and subclasses that override height.
+    final double height = widget.height;
+    final bool useDefaultHeight = widget._height == null && height == kMinInteractiveDimension;
     Widget item = AnimatedDefaultTextStyle(
       style: style,
       duration: kThemeChangeDuration,
       child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: widget.height),
+        constraints: BoxConstraints(
+          minHeight: useDefaultHeight ? height + theme.visualDensity.baseSizeAdjustment.dy : height,
+        ),
         child: Padding(
           padding: padding,
           child: Align(alignment: AlignmentDirectional.centerStart, child: buildChild()),
@@ -499,10 +507,9 @@ class PopupMenuItemState<T, W extends PopupMenuItem<T>> extends State<W> {
 /// To show a popup menu, use the [showMenu] function. To create a button that
 /// shows a popup menu, consider using [PopupMenuButton].
 ///
-/// A [CheckedPopupMenuItem] is kMinInteractiveDimension pixels high, which
-/// matches the default minimum height of a [PopupMenuItem]. The horizontal
-/// layout uses [ListTile]; the checkmark is an [Icons.done] icon, shown in the
-/// [ListTile.leading] position.
+/// A [CheckedPopupMenuItem] has the same default minimum height as a
+/// [PopupMenuItem]. The horizontal layout uses [ListTile]; the checkmark is an
+/// [Icons.done] icon, shown in the [ListTile.leading] position.
 ///
 /// <callout-box>
 ///
