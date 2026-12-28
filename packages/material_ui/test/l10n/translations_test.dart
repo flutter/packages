@@ -645,4 +645,22 @@ void main() {
     expect(localizations.scriptCategory, ScriptCategory.englishLike);
     expect(localizations.timeOfDayFormat(), TimeOfDayFormat.HH_colon_mm);
   });
+
+  // Regression test for https://github.com/flutter/flutter/issues/199514
+  testWidgets('OK button label is not in all caps', (WidgetTester tester) async {
+    final allCaps = <String>[];
+    for (final String language in kMaterialSupportedLanguages) {
+      final MaterialLocalizations localizations = await GlobalMaterialLocalizations.delegate.load(
+        Locale(language),
+      );
+      final String label = localizations.okButtonLabel;
+      // Many scripts have no letter case, and "OK" itself stays.
+      final hasCase = label.toLowerCase() != label.toUpperCase();
+      if (hasCase && label.length > 'OK'.length && label == label.toUpperCase()) {
+        allCaps.add('$language: $label');
+      }
+    }
+
+    expect(allCaps, isEmpty);
+  });
 }

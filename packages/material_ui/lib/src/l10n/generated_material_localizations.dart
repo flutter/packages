@@ -5319,7 +5319,7 @@ class MaterialLocalizationCa extends GlobalMaterialLocalizations {
   String get nextPageTooltip => 'Pàgina següent';
 
   @override
-  String get okButtonLabel => "D'ACORD";
+  String get okButtonLabel => "D'acord";
 
   @override
   String get openAppDrawerTooltip => 'Obre el menú de navegació';
@@ -10034,7 +10034,7 @@ class MaterialLocalizationEs extends GlobalMaterialLocalizations {
   String get nextPageTooltip => 'Página siguiente';
 
   @override
-  String get okButtonLabel => 'ACEPTAR';
+  String get okButtonLabel => 'Aceptar';
 
   @override
   String get openAppDrawerTooltip => 'Abrir el menú de navegación';
@@ -20382,7 +20382,7 @@ class MaterialLocalizationHr extends GlobalMaterialLocalizations {
   String get nextPageTooltip => 'Sljedeća stranica';
 
   @override
-  String get okButtonLabel => 'U REDU';
+  String get okButtonLabel => 'U redu';
 
   @override
   String get openAppDrawerTooltip => 'Otvaranje izbornika za navigaciju';
@@ -21870,7 +21870,7 @@ class MaterialLocalizationId extends GlobalMaterialLocalizations {
   String get nextPageTooltip => 'Halaman berikutnya';
 
   @override
-  String get okButtonLabel => 'OKE';
+  String get okButtonLabel => 'Oke';
 
   @override
   String get openAppDrawerTooltip => 'Buka menu navigasi';
@@ -27326,7 +27326,7 @@ class MaterialLocalizationLt extends GlobalMaterialLocalizations {
   String get nextPageTooltip => 'Kitas puslapis';
 
   @override
-  String get okButtonLabel => 'GERAI';
+  String get okButtonLabel => 'Gerai';
 
   @override
   String get openAppDrawerTooltip => 'Atidaryti naršymo meniu';
@@ -27822,7 +27822,7 @@ class MaterialLocalizationLv extends GlobalMaterialLocalizations {
   String get nextPageTooltip => 'Nākamā lapa';
 
   @override
-  String get okButtonLabel => 'LABI';
+  String get okButtonLabel => 'Labi';
 
   @override
   String get openAppDrawerTooltip => 'Atvērt navigācijas izvēlni';
@@ -37923,7 +37923,7 @@ class MaterialLocalizationSl extends GlobalMaterialLocalizations {
   String get nextPageTooltip => 'Naslednja stran';
 
   @override
-  String get okButtonLabel => 'V REDU';
+  String get okButtonLabel => 'V redu';
 
   @override
   String get openAppDrawerTooltip => 'Odpiranje menija za krmarjenje';
@@ -47249,7 +47249,7 @@ class MaterialLocalizationZu extends GlobalMaterialLocalizations {
   String get nextPageTooltip => 'Ikhasi elilandelayo';
 
   @override
-  String get okButtonLabel => 'KULUNGILE';
+  String get okButtonLabel => 'Kulungile';
 
   @override
   String get openAppDrawerTooltip => 'Vula imenyu yokuzulazula';

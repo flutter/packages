@@ -1,0 +1,3 @@
+changelog: |
+  - `MaterialLocalizations.okButtonLabel` is no longer in all caps in 8 languages. In Spanish it's now "Aceptar", not "ACEPTAR".
+version: patch
