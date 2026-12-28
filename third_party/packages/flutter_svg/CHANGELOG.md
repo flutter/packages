@@ -1,3 +1,7 @@
+## NEXT
+
+* Removes unnecessary Material imports.
+
 ## 2.7.0
 
 * Deprecates `SvgPicture.defaultPlaceholderBuilder`, which is not used, in favor
