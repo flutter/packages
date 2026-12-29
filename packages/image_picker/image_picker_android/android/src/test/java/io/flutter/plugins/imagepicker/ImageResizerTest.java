@@ -76,8 +76,7 @@ public class ImageResizerTest {
   @Test
   public void onResizeImageIfNeeded_whenFormatChanges_namesFileWithEncodedExtension()
       throws IOException {
-    // Decoding reads the content, so JPEG data in a .heic file stands in for a HEIC photo, which is
-    // also encoded as JPEG when it is resized.
+    // The decoder only looks at the content, so a JPEG is enough here.
     File heicFile = new File(externalDirectory, "photo.heic");
     Files.copy(tallJPG.toPath(), heicFile.toPath());
 
@@ -151,7 +150,7 @@ public class ImageResizerTest {
       throws IOException {
     String outputFile =
         resizer.resizeImageIfNeeded(imageFile.getPath(), null, null, /* imageQuality */ 50);
-    // The opaque test PNG decodes without alpha, so it is encoded as JPEG.
+    // The test PNG has no alpha channel.
     assertThat(outputFile, equalTo(externalDirectory.getPath() + "/scaled_pngImage.jpg"));
     assertIsJPEG(outputFile);
   }
@@ -162,7 +161,7 @@ public class ImageResizerTest {
     String outputFile =
         resizer.resizeImageIfNeeded(
             imageFile.getPath(), /* maxWidth */ 50.0, /* maxHeight */ null, /* imageQuality */ 100);
-    // The opaque test PNG decodes without alpha, so it is encoded as JPEG.
+    // The test PNG has no alpha channel.
     assertThat(outputFile, equalTo(externalDirectory.getPath() + "/scaled_pngImage.jpg"));
     assertIsJPEG(outputFile);
   }
@@ -173,7 +172,7 @@ public class ImageResizerTest {
     String outputFile =
         resizer.resizeImageIfNeeded(
             imageFile.getPath(), /* maxWidth */ null, /* maxHeight */ 50.0, /* imageQuality */ 100);
-    // The opaque test PNG decodes without alpha, so it is encoded as JPEG.
+    // The test PNG has no alpha channel.
     assertThat(outputFile, equalTo(externalDirectory.getPath() + "/scaled_pngImage.jpg"));
     assertIsJPEG(outputFile);
   }

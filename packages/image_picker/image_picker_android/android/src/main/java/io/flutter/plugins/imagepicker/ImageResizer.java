@@ -119,15 +119,11 @@ class ImageResizer {
   }
 
   /**
-   * Returns {@code name} with an extension that matches the format the image was encoded in.
-   *
-   * <p>A resized image is always encoded as PNG or JPEG, whatever the format of the picked file.
-   * Without this, a HEIC or WebP image would be saved as JPEG data under its original extension.
+   * Returns {@code name} with the extension of the format that the resized image is encoded in.
    */
   @VisibleForTesting
   static String nameWithEncodedExtension(String name, boolean encodedAsPNG) {
     int dot = name.lastIndexOf('.');
-    // A dot that starts the file name, as in ".hidden", is not an extension.
     boolean hasExtension = dot > name.lastIndexOf('/') + 1;
     String baseName = hasExtension ? name.substring(0, dot) : name;
     String extension = hasExtension ? name.substring(dot + 1).toLowerCase(Locale.ROOT) : "";
