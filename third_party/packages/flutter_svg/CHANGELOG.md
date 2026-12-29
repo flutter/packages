@@ -1,3 +1,8 @@
+## 2.7.0
+
+* Deprecates `SvgPicture.defaultPlaceholderBuilder`, which is not used, in favor
+  of passing `placeholderBuilder` to each `SvgPicture`.
+
 ## 2.6.0
 
 * Adds support for SVG filters (`feGaussianBlur`, `feOffset`, and `feMerge`).

@@ -1,3 +1,29 @@
+## 32.0.0
+
+* **BREAKING CHANGE**: [kotlin, swift] Adds data class default values to the generated data
+  classes when they are `bool`, `int`, `double` or `String` literals or enum values (`Color.red`
+  or `.red`). A nullable field with such a default now gets that value instead of `null` when the
+  argument is omitted. Pass `null` explicitly to keep the previous value.
+* **BREAKING CHANGE**: [dart] Fixes data class default values being dropped when the constructor
+  is declared after the fields. A nullable field in such a class now gets its default value instead
+  of `null` when the argument is omitted. Pass `null` explicitly to keep the previous value.
+* Reports an error when a data class default value names a member that its enum doesn't have.
+* Fixes the parser crashing on a top-level `int` constant of `-9223372036854775808` or one that
+  does not fit in 64 bits. The first is now supported and the second is an error, as is a `double`
+  constant too large to be finite, which generated `Infinity` before.
+
+## 31.1.0
+
+* Adds Native Interop (`useJni` / `useFfi`) support for `@HostApi` `Stream<T>` methods in Dart, Kotlin, and Swift (both `Flow<T>` / `AsyncThrowingStream<T, Error>` and `@asyncCallback` event sinks).
+
+## 31.0.0
+
+* **BREAKING CHANGE**: Removes `@EventChannelApi`, `KotlinEventChannelOptions`, and `SwiftEventChannelOptions` in favor of `Stream<T>` return types on `@HostApi` methods:
+  * Generated Dart streams are now single-subscription `@HostApi` methods (use `.asBroadcastStream()` to share a subscription; replaces top-level broadcast stream functions).
+  * Generated native `*StreamHandler`, `*EventChannel`, and unprefixed `PigeonEventSink` classes are replaced by `Flow<T>` (Kotlin) / `AsyncThrowingStream<T, Error>` (Swift) by default, or `@asyncCallback` with `<FilePrefix>PigeonEventSink<T>` (Kotlin `error(code, message, details)`) and optional cleanup handles (`AutoCloseable?` / `(() -> Void)?`).
+  * See the [Event Channel example](./example/README.md#event-channel-example) and the [migration skill](./skills/pigeon-event-channel-to-stream-migration/SKILL.md) for updated usage and step-by-step migration guidance.
+* Fixes Swift code generation to avoid force-unwrapping nullable `Map` parameters and return values with enum keys or values in `@HostApi` and `@FlutterApi`.
+
 ## 30.0.5
 
 * Renames the `native-interop-migration` agent skill to
