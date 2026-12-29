@@ -57,7 +57,8 @@ class DefaultAssetProvider: AssetProvider {
 
 public class GoogleMapController: NSObject, GMSMapViewDelegate, FlutterPlatformView {
   /// The Google Maps SDK map view managed by this controller.
-  let mapView: GMSMapView
+  // TODO(stuartmorgan): Change to 'let' when removing @MapsSDKObjectOwner.
+  @MapsSDKObjectOwner fileprivate var mapView: GMSMapView
   /// The Pigeon callback API implementation, used to send events to the Dart side.
   let dartCallbackHandler: MapEventDelegate
   /// The main Pigeon API implementation, separate to avoid lifetime extension.
@@ -818,18 +819,7 @@ class MapInspector: MapsInspectorApi {
   }
 
   func tileOverlay(withIdentifier tileOverlayId: String) -> PlatformTileLayer? {
-    guard let controller = controller,
-      let layer = controller.tileOverlaysController.tileOverlay(withIdentifier: tileOverlayId)?
-        .layer
-    else {
-      return nil
-    }
-    return PlatformTileLayer(
-      visible: layer.map != nil,
-      fadeIn: layer.fadeIn,
-      opacity: Double(layer.opacity),
-      zIndex: Int64(layer.zIndex)
-    )
+    return controller?.tileOverlaysController.tileOverlay(withIdentifier: tileOverlayId)
   }
 
   func heatmap(withIdentifier heatmapId: String) -> PlatformHeatmap? {

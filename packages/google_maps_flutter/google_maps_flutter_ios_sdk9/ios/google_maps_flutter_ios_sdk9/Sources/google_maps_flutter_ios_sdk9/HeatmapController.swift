@@ -7,7 +7,8 @@ import GoogleMapsUtils
 
 /// Controller of a single Heatmap on the map.
 class HeatmapController {
-  let heatmapTileLayer: GMUHeatmapTileLayer
+  // TODO(stuartmorgan): Change to 'let' when removing @MapsSDKObjectOwner.
+  @MapsSDKObjectOwner fileprivate var heatmapTileLayer: GMUHeatmapTileLayer
   private weak var mapView: GMSMapView?
 
   init(heatmap: PlatformHeatmap, tileLayer: GMUHeatmapTileLayer, mapView: GMSMapView) {

@@ -6,7 +6,8 @@ import GoogleMaps
 
 /// Defines polygon controllable by Flutter.
 class PolygonController {
-  let polygon: GMSPolygon
+  // TODO(stuartmorgan): Change to 'let' when removing @MapsSDKObjectOwner.
+  @MapsSDKObjectOwner private var polygon: GMSPolygon
   private weak var mapView: GMSMapView?
 
   init(identifier: String, mapView: GMSMapView) {

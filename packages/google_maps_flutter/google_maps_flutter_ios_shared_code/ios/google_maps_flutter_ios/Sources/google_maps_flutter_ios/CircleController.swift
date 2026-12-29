@@ -6,7 +6,8 @@ import GoogleMaps
 
 /// Defines circle controllable by Flutter.
 class CircleController {
-  let circle: GMSCircle
+  // TODO(stuartmorgan): Change to 'let' when removing @MapsSDKObjectOwner.
+  @MapsSDKObjectOwner private var circle: GMSCircle
   private weak var mapView: GMSMapView?
 
   init(circle: PlatformCircle, mapView: GMSMapView) {

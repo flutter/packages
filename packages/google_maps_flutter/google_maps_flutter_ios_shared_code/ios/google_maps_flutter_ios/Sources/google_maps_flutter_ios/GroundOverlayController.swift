@@ -8,7 +8,8 @@ import UIKit
 
 /// Controller of a single ground overlay on the map.
 class GroundOverlayController {
-  let groundOverlay: GMSGroundOverlay
+  // TODO(stuartmorgan): Change to 'let' when removing @MapsSDKObjectOwner.
+  @MapsSDKObjectOwner var groundOverlay: GMSGroundOverlay
   private weak var mapView: GMSMapView?
   let createdWithBounds: Bool
   var zoomLevel: Double?
@@ -17,9 +18,9 @@ class GroundOverlayController {
     groundOverlay: GMSGroundOverlay, identifier: String, mapView: GMSMapView,
     isCreatedWithBounds: Bool
   ) {
+    groundOverlay.userData = [identifier]
     self.groundOverlay = groundOverlay
     self.mapView = mapView
-    self.groundOverlay.userData = [identifier]
     self.createdWithBounds = isCreatedWithBounds
   }
 
