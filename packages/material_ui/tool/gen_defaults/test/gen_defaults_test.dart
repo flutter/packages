@@ -32,6 +32,7 @@ import '../templates/icon_button_template.dart' as icon_button;
 import '../templates/input_chip_template.dart';
 import '../templates/input_decorator_template.dart';
 import '../templates/list_tile_template.dart';
+import '../templates/loading_indicator_template.dart';
 import '../templates/menu_template.dart';
 import '../templates/motion_template.dart';
 import '../templates/navigation_bar_template.dart';
@@ -375,6 +376,38 @@ void main() {
       expect(contents, contains('const MaterialStatePropertyAll<OutlinedBorder>(StadiumBorder())'));
     });
 
+    test('FabTemplateM3E emits M3E floating action button defaults from tokens', () {
+      const template = FabTemplateM3E();
+      expect(template.parentFilePath, 'floating_action_button.dart');
+      expect(template.outputFileName, 'fab_defaults_m3e.g.dart');
+
+      final String contents = _generateContents(template);
+      expect(contents, contains('class _FABDefaultsM3E extends ButtonStyle'));
+      expect(contents, contains('WidgetStatePropertyAll<Color?>(_colors.primaryContainer)'));
+      expect(contents, contains('WidgetState.any: _colors.onPrimaryContainer,'));
+      expect(
+        contents,
+        contains(
+          'final Color? foreground = WidgetStateProperty.resolveAs<Color?>(_foregroundColor, states);',
+        ),
+      );
+      expect(
+        contents,
+        contains('return (foreground ?? _colors.onPrimaryContainer).withValues(alpha: 0.1);'),
+      );
+      expect(
+        contents,
+        contains('return (foreground ?? _colors.onPrimaryContainer).withValues(alpha: 0.08);'),
+      );
+      expect(contents, contains('_FloatingActionButtonType.regular  => const Size(56.0, 56.0)'));
+      expect(contents, contains('_FloatingActionButtonType.small    => const Size(40.0, 40.0)'));
+      expect(contents, contains('_FloatingActionButtonType.large    => const Size(96.0, 96.0)'));
+      expect(contents, contains('WidgetState.hovered: 8.0,'));
+      expect(contents, contains('_textTheme.titleMedium'));
+      expect(contents, contains('static const double extendedIconLabelSpacing = 8.0;'));
+      expect(contents, contains('VisualDensity? get visualDensity => VisualDensity.standard;'));
+    });
+
     test('ButtonTemplateM3E emits M3E ElevatedButton defaults from tokens', () {
       const template = ButtonTemplateM3E('Elevated Button');
       expect(template.name, 'Elevated Button');
@@ -462,8 +495,10 @@ void main() {
       expect(contents, contains('return Colors.transparent;'));
       expect(contents, contains('return _colors.primary;'));
       expect(contents, contains('return _colors.primary.withValues(alpha: 0.08);'));
-      // Text buttons have no selected or unselected tokens, and no outline.
+      // Text buttons have no selected or unselected tokens, so they can't be
+      // toggle buttons. They also have no outline.
       expect(contents, isNot(contains('WidgetState.selected')));
+      expect(contents, isNot(contains('toggleable')));
       expect(contents, isNot(contains('get side')));
     });
 
@@ -729,12 +764,33 @@ void main() {
       expect(contents, contains('TextStyle? get extendedTextStyle => _textTheme.labelLarge'));
     });
 
+    test('FilterChipTemplateM3 emits M3 ChoiceChip defaults from tokens', () {
+      const template = FilterChipTemplateM3('Choice Chip');
+      expect(template.parentFilePath, 'choice_chip.dart');
+
+      final String contents = _generateContents(template);
+      expect(contents, contains('class _ChoiceChipDefaultsM3 extends ChipThemeData'));
+      expect(contents, contains('_colors.onSurface.withOpacity(0.12)'));
+      expect(contents, contains('_colors.surfaceContainerLow'));
+      expect(contents, contains('BorderSide(color: _colors.outlineVariant)'));
+    });
+
     test('FilterChipTemplateM3 emits M3 FilterChip defaults from tokens', () {
-      final String contents = _generateContents(const FilterChipTemplateM3());
+      const template = FilterChipTemplateM3('Filter Chip');
+      expect(template.parentFilePath, 'filter_chip.dart');
+
+      final String contents = _generateContents(template);
       expect(contents, contains('class _FilterChipDefaultsM3 extends ChipThemeData'));
       expect(contents, contains('_colors.onSurface.withOpacity(0.12)'));
       expect(contents, contains('_colors.surfaceContainerLow'));
       expect(contents, contains('BorderSide(color: _colors.outlineVariant)'));
+    });
+
+    test('FilterChipTemplateM3 throws for unknown chip names', () {
+      expect(
+        () => const FilterChipTemplateM3('Unknown Chip').parentFilePath,
+        throwsUnsupportedError,
+      );
     });
 
     test('IconButtonTemplateM3 emits M3 IconButton defaults from tokens', () {
@@ -855,6 +911,28 @@ void main() {
         ),
       );
       expect(contents, contains('Color? get selectedColor => _colors.primary;'));
+    });
+
+    test('LoadingIndicatorTemplateM3E emits M3E LoadingIndicator defaults from tokens', () {
+      const template = LoadingIndicatorTemplateM3E();
+      final String contents = _generateContents(template);
+      expect(template.outputFileName, 'loading_indicator_defaults_m3e.g.dart');
+      expect(
+        contents,
+        contains('class _LoadingIndicatorDefaultsM3E extends LoadingIndicatorThemeData'),
+      );
+      expect(
+        contents,
+        contains('class _ContainedLoadingIndicatorDefaultsM3E extends LoadingIndicatorThemeData'),
+      );
+      expect(contents, contains('containerShape: const StadiumBorder()'));
+      expect(contents, contains('Color? get color => _colors.primary;'));
+      expect(contents, contains('Color? get color => _colors.onPrimaryContainer;'));
+      expect(contents, contains('Color? get containerColor => _colors.primaryContainer;'));
+      expect(contents, contains('BoxConstraints get constraints => const BoxConstraints('));
+      expect(contents, contains('minWidth: 48.0,'));
+      expect(contents, contains('minHeight: 48.0,'));
+      expect(contents, contains('static const double activeIndicatorScale = 38.0 / 48.0;'));
     });
 
     test('MenuTemplateM3 emits M3 Menu defaults from tokens', () {
@@ -1221,6 +1299,35 @@ void main() {
       expect(contents, contains("debugLabel: 'dense bodySmall 2021'"));
       expect(contents, contains('textBaseline: TextBaseline.ideographic'));
       expect(contents, contains('fontWeight: FontWeight.w500'));
+    });
+
+    test('TypographyTemplateM3E emits M3E Typography defaults from tokens', () {
+      const template = TypographyTemplateM3E();
+      final String contents = _generateContents(template);
+      expect(contents, contains('abstract final class _M3ETypography'));
+      expect(contents, contains('static const TextTheme englishLike = TextTheme('));
+      expect(contents, contains('static const TextTheme dense = TextTheme('));
+      expect(contents, contains('static const TextTheme tall = TextTheme('));
+      expect(
+        contents,
+        contains(
+          "displayLarge: TextStyle(debugLabel: 'englishLike displayLarge 2025', inherit: false, "
+          'fontSize: 57.0, fontWeight: FontWeight.w400, letterSpacing: -0.25, height: 1.12, '
+          'textBaseline: TextBaseline.alphabetic, leadingDistribution: TextLeadingDistribution.even)',
+        ),
+      );
+      expect(
+        contents,
+        contains(
+          "displayLargeEmphasized: TextStyle(debugLabel: 'englishLike displayLargeEmphasized 2025', "
+          'inherit: false, fontSize: 57.0, fontWeight: FontWeight.w500, letterSpacing: -0.25, '
+          'height: 1.12, textBaseline: TextBaseline.alphabetic, '
+          'leadingDistribution: TextLeadingDistribution.even)',
+        ),
+      );
+      expect(contents, contains("debugLabel: 'dense bodySmallEmphasized 2025'"));
+      expect(contents, contains("debugLabel: 'tall labelSmallEmphasized 2025'"));
+      expect(contents, isNot(contains('2021')));
     });
 
     test('will run dart format over the generated file', () {

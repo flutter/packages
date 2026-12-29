@@ -188,4 +188,39 @@ void main() {
     );
     expect(tester.getSize(find.byType(TextSelectionToolbarTextButton)), Size.zero);
   });
+
+  testWidgets(
+    'TextSelectionToolbarTextButton keeps Material 3 TextButton defaults when text buttons use Material 3 Expressive',
+    (WidgetTester tester) async {
+      Future<Size> measureButton({required bool expressive}) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(
+              platform: TargetPlatform.macOS,
+              visualDensity: VisualDensity.compact,
+              textButtonTheme: TextButtonThemeData(
+                variant: expressive ? StyleVariant.material3Expressive : null,
+              ),
+            ),
+            home: Scaffold(
+              body: Center(
+                child: TextSelectionToolbarTextButton(
+                  padding: TextSelectionToolbarTextButton.getPadding(0, 1),
+                  onPressed: () {},
+                  child: const Text('Copy'),
+                ),
+              ),
+            ),
+          ),
+        );
+        // Let the theme change animation finish.
+        await tester.pumpAndSettle();
+        return tester.getSize(find.byType(TextSelectionToolbarTextButton));
+      }
+
+      final Size m3Size = await measureButton(expressive: false);
+      expect(m3Size.height, lessThan(48.0));
+      expect(await measureButton(expressive: true), m3Size);
+    },
+  );
 }

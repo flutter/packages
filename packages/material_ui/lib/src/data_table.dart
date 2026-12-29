@@ -2,6 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+/// @docImport 'ink_decoration.dart';
 /// @docImport 'paginated_data_table.dart';
 /// @docImport 'text_theme.dart';
 library;
@@ -937,7 +938,7 @@ class DataTable extends StatelessWidget {
     final DataTableSortIconBuilder? effectiveSortIconBuilder =
         sortIconBuilder ?? dataTableTheme.sortIconBuilder;
 
-    label = Semantics(
+    Widget headingCell = Semantics(
       role: SemanticsRole.columnHeader,
       child: Row(
         textDirection: numeric ? TextDirection.rtl : null,
@@ -971,7 +972,7 @@ class DataTable extends StatelessWidget {
         dataTableTheme.headingRowHeight ??
         themeData.dataTableTheme.headingRowHeight ??
         _headingRowHeight;
-    label = Container(
+    headingCell = Container(
       padding: padding,
       height: effectiveHeadingRowHeight,
       alignment: numeric ? Alignment.centerRight : AlignmentDirectional.centerStart,
@@ -979,20 +980,20 @@ class DataTable extends StatelessWidget {
         style: DefaultTextStyle.of(context).style.merge(effectiveHeadingTextStyle),
         softWrap: false,
         duration: _sortArrowAnimationDuration,
-        child: label,
+        child: headingCell,
       ),
     );
     if (tooltip != null) {
-      label = Tooltip(message: tooltip, child: label);
+      headingCell = Tooltip(message: tooltip, child: headingCell);
     }
 
-    label = InkWell(
+    headingCell = InkWell(
       onTap: onSort,
       overlayColor: overlayColor,
       mouseCursor: mouseCursor,
-      child: label,
+      child: headingCell,
     );
-    return label;
+    return headingCell;
   }
 
   Widget _buildDataCell({
@@ -1015,12 +1016,13 @@ class DataTable extends StatelessWidget {
   }) {
     final ThemeData themeData = Theme.of(context);
     final DataTableThemeData dataTableTheme = DataTableTheme.of(context);
+    var dataCell = label;
     if (showEditIcon) {
       const Widget icon = Icon(Icons.edit, size: 18.0);
-      label = Expanded(child: label);
-      label = Row(
+      dataCell = Expanded(child: dataCell);
+      dataCell = Row(
         textDirection: numeric ? TextDirection.rtl : null,
-        children: <Widget>[label, icon],
+        children: <Widget>[dataCell, icon],
       );
     }
 
@@ -1039,7 +1041,7 @@ class DataTable extends StatelessWidget {
         dataTableTheme.dataRowMaxHeight ??
         themeData.dataTableTheme.dataRowMaxHeight ??
         kMinInteractiveDimension;
-    label = Container(
+    dataCell = Container(
       padding: padding,
       constraints: BoxConstraints(
         minHeight: effectiveDataRowMinHeight,
@@ -1050,7 +1052,7 @@ class DataTable extends StatelessWidget {
         style: DefaultTextStyle.of(context).style
             .merge(effectiveDataTextStyle)
             .copyWith(color: placeholder ? effectiveDataTextStyle.color!.withOpacity(0.6) : null),
-        child: DropdownButtonHideUnderline(child: label),
+        child: DropdownButtonHideUnderline(child: dataCell),
       ),
     );
     if (onTap != null ||
@@ -1058,27 +1060,27 @@ class DataTable extends StatelessWidget {
         onLongPress != null ||
         onTapDown != null ||
         onTapCancel != null) {
-      label = InkWell(
+      dataCell = InkWell(
         onTap: onTap,
         onDoubleTap: onDoubleTap,
         onLongPress: onLongPress,
         onTapCancel: onTapCancel,
         onTapDown: onTapDown,
         overlayColor: overlayColor,
-        child: label,
+        child: dataCell,
       );
     } else if (onSelectChanged != null || onRowLongPress != null || onRowHover != null) {
-      label = TableRowInkWell(
+      dataCell = TableRowInkWell(
         onTap: onSelectChanged,
         onLongPress: onRowLongPress,
         onHover: onRowHover,
         overlayColor: overlayColor,
         mouseCursor: mouseCursor,
         hoverDuration: _rowHighlightDuration,
-        child: label,
+        child: dataCell,
       );
     }
-    return TableCell(child: label);
+    return TableCell(child: dataCell);
   }
 
   @override
@@ -1320,12 +1322,37 @@ class DataTable extends StatelessWidget {
 /// achieve: just put the [TableRowInkWell] as the direct child of the
 /// [Table], and put the other contents of the cell inside it.)
 ///
+/// ## Troubleshooting
+///
+/// ### The ink highlights and splashes aren't visible!
+///
+/// Like other ink responses, [TableRowInkWell] paints its highlights and
+/// splashes on the nearest ancestor [Material], which is painted beneath the
+/// [Table]. A [TableRow.decoration] is painted by the [Table] itself, and
+/// opaque widgets between the [Material] and the [Table] or inside the cells
+/// (such as a [Container] or [DecoratedBox]) also paint above that
+/// [Material]. An opaque color in any of these places covers the ink effects,
+/// including those resolved from [InkResponse.overlayColor].
+///
+/// To keep the ink effects visible, either use a translucent color in the
+/// [TableRow.decoration], or leave the decoration without a color and give
+/// the ancestor [Material] the background color instead. Similarly, [Ink] can
+/// be used instead of an opaque [Container] or [DecoratedBox] (either wrapping
+/// the [Table] or inside the cells) so the decoration paints on the ancestor
+/// [Material] beneath the ink.
+///
+/// Wrapping the [TableRowInkWell] in its own [Material] is not recommended,
+/// because the ink effects would then be clipped to that cell instead of
+/// covering the whole row.
+///
 /// See also:
 ///
 ///  * [DataTable], which makes use of [TableRowInkWell] when
 ///    [DataRow.onSelectChanged] is defined and [DataCell.onTap]
 ///    is not, using a [hoverDuration] of [Duration.zero] so that moving hover
 ///    or focus between cells of the same row does not flicker.
+///  * [Ink], which paints decorations on a [Material] so that ink effects
+///    remain visible on top of them.
 class TableRowInkWell extends InkResponse {
   /// Creates an ink well for a table row.
   const TableRowInkWell({

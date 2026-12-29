@@ -1,5 +1,6 @@
-## NEXT
+## 1.3.2
 
+* Fixes a pattern fill also filling later shapes and text that share its paint.
 * Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
 
 ## 1.3.1

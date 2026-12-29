@@ -51,6 +51,22 @@ void main() {
       expect(await file.openRead().toList(), data);
     });
 
+    test('calling openRead with invalid range throws error on stream', () async {
+      CrossFilePlatform.instance = TestCrossFilePlatform(
+        onCreatePlatformFileSystemXFile: (PlatformFileSystemXFileCreationParams params) =>
+            TestFileSystemXFile(params),
+      );
+      addTearDown(() => CrossFilePlatform.instance = null);
+
+      final file = FileSystemXFile('to/myFile.txt');
+
+      final Stream<Uint8List> stream = file.openRead(-4);
+      await expectLater(stream.drain<void>(), throwsRangeError);
+
+      final Stream<Uint8List> stream2 = file.openRead(1, 1);
+      await expectLater(stream2.drain<void>(), throwsRangeError);
+    });
+
     test('readAsBytes', () async {
       final bytes = Uint8List.fromList(<int>[1, 2, 3]);
       CrossFilePlatform.instance = TestCrossFilePlatform(
@@ -102,18 +118,6 @@ void main() {
       expect(await file.name(), name);
     });
 
-    test('name', () async {
-      const name = 'name';
-      CrossFilePlatform.instance = TestCrossFilePlatform(
-        onCreatePlatformFileSystemXFile: (PlatformFileSystemXFileCreationParams params) =>
-            TestFileSystemXFile(params, onName: () async => name),
-      );
-
-      final file = XFile.fileSystem(path: 'to/myFile.txt');
-
-      expect(await file.name(), name);
-    });
-
     test('writeAsBytes', () async {
       final testBytes = Uint8List.fromList(<int>[0, 1, 2, 3]);
       CrossFilePlatform.instance = TestCrossFilePlatform(
@@ -130,6 +134,64 @@ void main() {
       final file = FileSystemXFile('to/myFile.txt');
 
       await file.writeAsBytes(testBytes);
+    });
+
+    group('calling methods after dispose', () {
+      setUp(() async {
+        CrossFilePlatform.instance = TestCrossFilePlatform(
+          onCreatePlatformFileSystemXFile: (PlatformFileSystemXFileCreationParams params) =>
+              TestFileSystemXFile(params),
+        );
+      });
+
+      test('lastModified throws AssertionError', () async {
+        final file = FileSystemXFile('to/myFile.txt');
+        await file.dispose();
+        await expectLater(file.lastModified(), throwsAssertionError);
+      });
+
+      test('length throws AssertionError', () async {
+        final file = FileSystemXFile('to/myFile.txt');
+        await file.dispose();
+        await expectLater(file.length(), throwsAssertionError);
+      });
+
+      test('calling openRead does not throw', () async {
+        final file = FileSystemXFile('to/myFile.txt');
+        await file.dispose();
+        expect(() => file.openRead(), returnsNormally);
+      });
+
+      test('listening to openRead stream after dispose throws AssertionError', () async {
+        final file = FileSystemXFile('to/myFile.txt');
+        final Stream<Uint8List> stream = file.openRead();
+        await file.dispose();
+        await expectLater(stream.drain<void>(), throwsAssertionError);
+      });
+
+      test('readAsBytes throws AssertionError', () async {
+        final file = FileSystemXFile('to/myFile.txt');
+        await file.dispose();
+        await expectLater(file.readAsBytes(), throwsAssertionError);
+      });
+
+      test('readAsString throws AssertionError', () async {
+        final file = FileSystemXFile('to/myFile.txt');
+        await file.dispose();
+        await expectLater(file.readAsString(), throwsAssertionError);
+      });
+
+      test('name throws AssertionError', () async {
+        final file = FileSystemXFile('to/myFile.txt');
+        await file.dispose();
+        await expectLater(file.name(), throwsAssertionError);
+      });
+
+      test('writeAsBytes throws AssertionError', () async {
+        final file = FileSystemXFile('to/myFile.txt');
+        await file.dispose();
+        await expectLater(file.writeAsBytes(Uint8List(0)), throwsAssertionError);
+      });
     });
   });
 }

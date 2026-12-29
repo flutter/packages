@@ -138,6 +138,7 @@ class InternalPigeonOptions {
               ffiErrorClassName: options.swiftOptions?.errorClassName ?? 'PigeonError',
               jniErrorClassName: options.kotlinOptions?.errorClassName ?? 'FlutterError',
               fileSpecificClassNameComponent: _dartNativeInteropClassNameComponent(options),
+              jniFileSpecificClassNameComponent: _dartJniClassNameComponent(options),
               nativeInteropTransport:
                   // ignore: invalid_use_of_visible_for_testing_member
                   options.nativeInteropTransport ?? NativeInteropTransport.hybrid,
@@ -238,6 +239,17 @@ String? _dartNativeInteropClassNameComponent(PigeonOptions options) {
   return component == null ? null : toUpperCamelCase(component);
 }
 
+String? _dartJniClassNameComponent(PigeonOptions options) {
+  if (!(options.kotlinOptions?.useJni ?? false)) {
+    return null;
+  }
+  final String component =
+      options.kotlinOptions?.fileSpecificClassNameComponent ??
+      options.fileSpecificClassNameComponent ??
+      deduceClassNameComponent(options.kotlinOut);
+  return toUpperCamelCase(component);
+}
+
 File _getFile(String output, {String basePath = ''}) {
   final file = File(path.posix.join(basePath, output));
   file.createSync(recursive: true);
@@ -283,9 +295,18 @@ abstract class GeneratorAdapter {
   List<Error> validate(InternalPigeonOptions options, Root root);
 }
 
-void _errorOnEventChannelApi(List<Error> errors, String generator, Root root) {
-  if (root.containsEventChannel) {
-    errors.add(Error(message: '$generator does not support event channels'));
+void _errorOnStreamMethod(List<Error> errors, String generator, Root root) {
+  for (final Api api in root.apis) {
+    for (final Method method in api.methods) {
+      if (method.isStream) {
+        errors.add(
+          Error(
+            message:
+                '$generator does not support Stream return types (in method "${method.name}" in API "${api.name}")',
+          ),
+        );
+      }
+    }
   }
 }
 
@@ -322,6 +343,7 @@ void _errorOnJniPropertyCollisions(List<Error> errors, Root root) {
     for (final Method method in api.methods) {
       final bool isGetter =
           !method.isAsynchronous &&
+          !method.isStream &&
           method.parameters.isEmpty &&
           !method.returnType.isVoid &&
           RegExp(r'^get[A-Z]').hasMatch(method.name);
@@ -417,14 +439,7 @@ void _errorOnSwiftFfiUnsupportedFeatures(
   Root root,
 ) {
   for (final Api api in root.apis) {
-    if (api is AstEventChannelApi) {
-      errors.add(
-        Error(
-          message:
-              'Swift FFI does not support event channels yet (in API "${api.name}"). $_moveToNonFfiFileSuggestion',
-        ),
-      );
-    } else if (api is AstProxyApi) {
+    if (api is AstProxyApi) {
       errors.add(
         Error(
           message:
@@ -449,6 +464,18 @@ void _errorOnSwiftFfiUnsupportedFeatures(
                   'Parameter "completionHandler" in asynchronous method "${method.name}" in API "${api.name}" conflicts with the completion handler parameter that Swift FFI adds to asynchronous host API methods. Rename the parameter.',
             ),
           );
+        }
+        if (method.isStream) {
+          for (final reserved in const <String>['pigeonOnData', 'pigeonOnError', 'pigeonOnDone']) {
+            if (method.parameters.any((Parameter parameter) => parameter.name == reserved)) {
+              errors.add(
+                Error(
+                  message:
+                      'Parameter "$reserved" in streaming method "${method.name}" in API "${api.name}" conflicts with a callback parameter that Swift FFI adds to streaming host API methods. Rename the parameter.',
+                ),
+              );
+            }
+          }
         }
       }
     }
@@ -481,20 +508,25 @@ const String _moveToNonJniFileSuggestion =
 
 void _errorOnKotlinJniUnsupportedFeatures(List<Error> errors, Root root) {
   for (final Api api in root.apis) {
-    if (api is AstEventChannelApi) {
-      errors.add(
-        Error(
-          message:
-              'Kotlin JNI does not support event channels yet (in API "${api.name}"). $_moveToNonJniFileSuggestion',
-        ),
-      );
-    } else if (api is AstProxyApi) {
+    if (api is AstProxyApi) {
       errors.add(
         Error(
           message:
               'Kotlin JNI does not support ProxyApis yet (in API "${api.name}"). $_moveToNonJniFileSuggestion',
         ),
       );
+    } else if (api is AstHostApi) {
+      for (final Method method in api.methods) {
+        if (method.isStream &&
+            method.parameters.any((Parameter parameter) => parameter.name == 'pigeonCallback')) {
+          errors.add(
+            Error(
+              message:
+                  'Parameter "pigeonCallback" in streaming method "${method.name}" in API "${api.name}" conflicts with the callback parameter that Kotlin JNI adds to streaming host API methods. Rename the parameter.',
+            ),
+          );
+        }
+      }
     }
   }
 }
@@ -687,7 +719,7 @@ class ObjcGeneratorAdapter implements GeneratorAdapter {
   @override
   List<Error> validate(InternalPigeonOptions options, Root root) {
     final errors = <Error>[];
-    _errorOnEventChannelApi(errors, languageString, root);
+    _errorOnStreamMethod(errors, languageString, root);
     _errorOnSealedClass(errors, languageString, root);
     _errorOnInheritedClass(errors, languageString, root);
     return errors;
@@ -721,7 +753,7 @@ class JavaGeneratorAdapter implements GeneratorAdapter {
   @override
   List<Error> validate(InternalPigeonOptions options, Root root) {
     final errors = <Error>[];
-    _errorOnEventChannelApi(errors, languageString, root);
+    _errorOnStreamMethod(errors, languageString, root);
     _errorOnSealedClass(errors, languageString, root);
     _errorOnInheritedClass(errors, languageString, root);
     return errors;
@@ -915,7 +947,7 @@ class CppGeneratorAdapter implements GeneratorAdapter {
   @override
   List<Error> validate(InternalPigeonOptions options, Root root) {
     final errors = <Error>[];
-    _errorOnEventChannelApi(errors, languageString, root);
+    _errorOnStreamMethod(errors, languageString, root);
     _errorOnSealedClass(errors, languageString, root);
     _errorOnInheritedClass(errors, languageString, root);
     return errors;
@@ -968,7 +1000,7 @@ class GObjectGeneratorAdapter implements GeneratorAdapter {
         ),
       );
     }
-    _errorOnEventChannelApi(errors, languageString, root);
+    _errorOnStreamMethod(errors, languageString, root);
     _errorOnSealedClass(errors, languageString, root);
     _errorOnInheritedClass(errors, languageString, root);
 
@@ -1183,8 +1215,6 @@ List<Error> _validateAst(Root root, String source) {
     }
   }
 
-  var containsEventChannelApi = false;
-
   for (final Api api in root.apis) {
     final String? matchingPrefix = _findMatchingPrefixOrNull(
       api.name,
@@ -1194,14 +1224,6 @@ List<Error> _validateAst(Root root, String source) {
       result.add(
         Error(message: 'API name must not begin with "$matchingPrefix" in API "${api.name}"'),
       );
-    }
-    if (api is AstEventChannelApi) {
-      if (containsEventChannelApi) {
-        result.add(
-          Error(message: 'Event Channel methods must all be included in a single EventChannelApi'),
-        );
-      }
-      containsEventChannelApi = true;
     }
     if (api is AstProxyApi) {
       result.addAll(
@@ -1227,14 +1249,34 @@ List<Error> _validateAst(Root root, String source) {
           ),
         );
       }
-      if (api is AstEventChannelApi && method.parameters.isNotEmpty) {
-        result.add(
-          Error(
-            message:
-                'event channel methods must not be contain parameters, in method "${method.name}" in API: "${api.name}"',
-            lineNumber: _calculateLineNumberNullable(source, method.offset),
-          ),
-        );
+      if (method.isStream) {
+        if (api is AstFlutterApi) {
+          result.add(
+            Error(
+              message:
+                  'Stream return types are not supported in @FlutterApi yet, in method "${method.name}" in API: "${api.name}"',
+              lineNumber: _calculateLineNumberNullable(source, method.offset),
+            ),
+          );
+        } else if (api is AstProxyApi) {
+          result.add(
+            Error(
+              message:
+                  'Stream return types are not supported in @ProxyApi, in method "${method.name}" in API: "${api.name}"',
+              lineNumber: _calculateLineNumberNullable(source, method.offset),
+            ),
+          );
+        }
+        if (method.isAsynchronousCallback &&
+            method.parameters.any((Parameter p) => p.name == 'sink')) {
+          result.add(
+            Error(
+              message:
+                  'Parameter "sink" in @asyncCallback stream method "${method.name}" in API: "${api.name}" conflicts with the generated event sink parameter. Rename the parameter.',
+              lineNumber: _calculateLineNumberNullable(source, method.offset),
+            ),
+          );
+        }
       }
       for (final Parameter param in method.parameters) {
         if (param.type.baseName.isEmpty) {
@@ -1617,7 +1659,7 @@ class RootBuilder extends dart_ast_visitor.RecursiveAstVisitor<Object?> {
   final String source;
 
   Class? _currentClass;
-  Map<String, String> _currentClassDefaultValues = <String, String>{};
+  Map<String, dart_ast.Expression> _currentClassDefaultValues = <String, dart_ast.Expression>{};
   Api? _currentApi;
   Map<String, Object>? _pigeonOptions;
 
@@ -1632,7 +1674,7 @@ class RootBuilder extends dart_ast_visitor.RecursiveAstVisitor<Object?> {
     if (_currentClass != null) {
       _classes.add(_currentClass!);
       _currentClass = null;
-      _currentClassDefaultValues = <String, String>{};
+      _currentClassDefaultValues = <String, dart_ast.Expression>{};
     }
   }
 
@@ -1658,7 +1700,6 @@ class RootBuilder extends dart_ast_visitor.RecursiveAstVisitor<Object?> {
     var containsHostApi = false;
     var containsFlutterApi = false;
     var containsProxyApi = false;
-    var containsEventChannel = false;
 
     for (final Api api in _apis) {
       switch (api) {
@@ -1668,10 +1709,8 @@ class RootBuilder extends dart_ast_visitor.RecursiveAstVisitor<Object?> {
           containsFlutterApi = true;
         case AstProxyApi():
           containsProxyApi = true;
-        case AstEventChannelApi():
-          containsEventChannel = true;
       }
-      if (containsEventChannel && containsFlutterApi && containsProxyApi && containsHostApi) {
+      if (containsFlutterApi && containsProxyApi && containsHostApi) {
         break;
       }
     }
@@ -1693,13 +1732,24 @@ class RootBuilder extends dart_ast_visitor.RecursiveAstVisitor<Object?> {
         final int? lineNumber = element.value.isEmpty
             ? null
             : calculateLineNumber(source, element.value.first);
-        totalErrors.add(
-          Error(message: 'Unknown type: ${element.key.baseName}', lineNumber: lineNumber),
-        );
+        if (element.key.baseName == 'Stream') {
+          totalErrors.add(
+            Error(
+              message: 'Stream is only supported as a HostApi method return type.',
+              lineNumber: lineNumber,
+            ),
+          );
+        } else {
+          totalErrors.add(
+            Error(message: 'Unknown type: ${element.key.baseName}', lineNumber: lineNumber),
+          );
+        }
       }
     }
     for (final Class classDefinition in _classes) {
-      classDefinition.fields = _attachAssociatedDefinitions(classDefinition.fields);
+      classDefinition.fields = _attachAssociatedDefinitions(
+        classDefinition.fields,
+      ).map((NamedType field) => _resolveEnumDefaultValue(field, totalErrors)).toList();
       classDefinition.superClass = _attachSuperClass(classDefinition);
     }
 
@@ -1750,7 +1800,6 @@ class RootBuilder extends dart_ast_visitor.RecursiveAstVisitor<Object?> {
       containsHostApi: containsHostApi,
       containsFlutterApi: containsFlutterApi,
       containsProxyApi: containsProxyApi,
-      containsEventChannel: containsEventChannel,
     );
 
     final List<Error> validateErrors = _validateAst(completeRoot, source);
@@ -1829,6 +1878,38 @@ class RootBuilder extends dart_ast_visitor.RecursiveAstVisitor<Object?> {
     }
 
     return type;
+  }
+
+  /// Keeps an [EnumMember] default value of a data class field only when the
+  /// field's type is an enum with that member.
+  ///
+  /// The parser can't tell whether `Type.name` or `.name` names an enum member,
+  /// because the enum may be declared after the class.
+  NamedType _resolveEnumDefaultValue(NamedType field, List<Error> errors) {
+    final Object? value = field.literalDefaultValue;
+    if (value is! EnumMember) {
+      return field;
+    }
+    final Enum? associatedEnum = field.type.associatedEnum;
+    final bool isMember =
+        associatedEnum?.members.any((EnumMember member) => member.name == value.name) ?? false;
+    if (associatedEnum != null && !isMember) {
+      errors.add(
+        Error(
+          message:
+              'Default value "${field.defaultValue}" of field "${field.name}" isn\'t a member of enum "${associatedEnum.name}".',
+          lineNumber: field.offset == null ? null : calculateLineNumber(source, field.offset!),
+        ),
+      );
+    }
+    return NamedType(
+      name: field.name,
+      type: field.type,
+      offset: field.offset,
+      defaultValue: field.defaultValue,
+      literalDefaultValue: isMember ? value : null,
+      documentationComments: field.documentationComments,
+    );
   }
 
   List<T> _attachAssociatedDefinitions<T extends NamedType>(Iterable<T> types) {
@@ -2001,66 +2082,34 @@ class RootBuilder extends dart_ast_visitor.RecursiveAstVisitor<Object?> {
     return null;
   }
 
+  /// The value of a top-level constant's initializer, or null after adding an
+  /// error when it is not a literal Pigeon can generate.
   Object? _evaluateExpression(dart_ast.Expression expression) {
-    if (expression is dart_ast.SimpleStringLiteral) {
-      return expression.value;
-    } else if (expression is dart_ast.IntegerLiteral) {
-      return expression.value!;
-    } else if (expression is dart_ast.DoubleLiteral) {
-      return expression.value;
-    } else if (expression is dart_ast.BooleanLiteral) {
-      return expression.value;
-    } else if (expression is dart_ast.PrefixExpression) {
-      final Object? operandValue = _evaluateExpression(expression.operand);
-      if (operandValue == null) {
+    switch (_readLiteral(expression)) {
+      case _Literal(:final Object value):
+        return value;
+      case final _NotLiteral notLiteral:
+        _errors.add(
+          Error(
+            message: switch (notLiteral) {
+              _StringInterpolation() =>
+                'String interpolation is not supported in Pigeon constants.',
+              _UnsupportedPrefix(
+                :final dart_ast.PrefixExpression prefix,
+                :final Object operandValue,
+              ) =>
+                'Unsupported prefix operator "${prefix.operator.lexeme}" on type "${operandValue.runtimeType}".',
+              _IntOutOfRange(:final dart_ast.Expression expression) =>
+                'The int constant value "$expression" does not fit in 64 bits.',
+              _DoubleOutOfRange(:final dart_ast.Expression expression) =>
+                'The double constant value "$expression" is too large for a double.',
+              _UnsupportedExpression(:final dart_ast.Expression expression) =>
+                'Unsupported expression type ${expression.runtimeType} for constant initializer.',
+            },
+            lineNumber: calculateLineNumber(source, notLiteral.expression.offset),
+          ),
+        );
         return null;
-      }
-      final String operator = expression.operator.lexeme;
-      if (operator == '-') {
-        if (operandValue is int) {
-          return -operandValue;
-        } else if (operandValue is double) {
-          return -operandValue;
-        }
-      } else if (operator == '!') {
-        if (operandValue is bool) {
-          return !operandValue;
-        }
-      }
-      _errors.add(
-        Error(
-          message: 'Unsupported prefix operator "$operator" on type "${operandValue.runtimeType}".',
-          lineNumber: calculateLineNumber(source, expression.offset),
-        ),
-      );
-      return null;
-    } else if (expression is dart_ast.AdjacentStrings) {
-      final buffer = StringBuffer();
-      for (final dart_ast.StringLiteral literal in expression.strings) {
-        final Object? val = _evaluateExpression(literal);
-        if (val is! String) {
-          return null;
-        }
-        buffer.write(val);
-      }
-      return buffer.toString();
-    } else if (expression is dart_ast.StringInterpolation) {
-      _errors.add(
-        Error(
-          message: 'String interpolation is not supported in Pigeon constants.',
-          lineNumber: calculateLineNumber(source, expression.offset),
-        ),
-      );
-      return null;
-    } else {
-      _errors.add(
-        Error(
-          message:
-              'Unsupported expression type ${expression.runtimeType} for constant initializer.',
-          lineNumber: calculateLineNumber(source, expression.offset),
-        ),
-      );
-      return null;
     }
   }
 
@@ -2228,40 +2277,12 @@ class RootBuilder extends dart_ast_visitor.RecursiveAstVisitor<Object?> {
           documentationComments: _documentationCommentsParser(node.documentationComment?.tokens),
         );
       } else if (_hasMetadata(node.metadata, 'EventChannelApi')) {
-        final dart_ast.Annotation annotation = node.metadata.firstWhere(
-          (dart_ast.Annotation element) => element.name.name == 'EventChannelApi',
-        );
-
-        final annotationMap = <String, Object?>{};
-        final dart_ast.ArgumentList? arguments = annotation.arguments;
-        if (arguments != null) {
-          for (final dart_ast.Argument argument in arguments.arguments) {
-            if (argument is dart_ast.NamedArgument) {
-              annotationMap[argument.name.lexeme] = _expressionToMap(argument.argumentExpression);
-            }
-          }
-        }
-
-        SwiftEventChannelOptions? swiftOptions;
-        KotlinEventChannelOptions? kotlinOptions;
-        final swiftOptionsMap = annotationMap['swiftOptions'] as Map<String, Object?>?;
-        if (swiftOptionsMap != null) {
-          swiftOptions = SwiftEventChannelOptions(
-            includeSharedClasses: swiftOptionsMap['includeSharedClasses'] as bool? ?? true,
-          );
-        }
-        final kotlinOptionsMap = annotationMap['kotlinOptions'] as Map<String, Object?>?;
-        if (kotlinOptionsMap != null) {
-          kotlinOptions = KotlinEventChannelOptions(
-            includeSharedClasses: kotlinOptionsMap['includeSharedClasses'] as bool? ?? true,
-          );
-        }
-        _currentApi = AstEventChannelApi(
-          name: node.namePart.typeName.lexeme,
-          methods: <Method>[],
-          swiftOptions: swiftOptions,
-          kotlinOptions: kotlinOptions,
-          documentationComments: _documentationCommentsParser(node.documentationComment?.tokens),
+        _errors.add(
+          Error(
+            message:
+                '@EventChannelApi has been removed (in API "${node.namePart.typeName.lexeme}"). Declare Stream<T> return types on @HostApi() methods instead.',
+            lineNumber: calculateLineNumber(source, node.offset),
+          ),
         );
       }
     } else {
@@ -2275,6 +2296,9 @@ class RootBuilder extends dart_ast_visitor.RecursiveAstVisitor<Object?> {
         isSwiftClass: _hasMetadata(node.metadata, 'SwiftClass'),
         documentationComments: _documentationCommentsParser(node.documentationComment?.tokens),
       );
+      // Fields are usually declared before the constructor, so the defaults
+      // have to be known before the fields are visited.
+      _currentClassDefaultValues = _constructorDefaultValues(node);
     }
 
     node.visitChildren(this);
@@ -2422,24 +2446,83 @@ class RootBuilder extends dart_ast_visitor.RecursiveAstVisitor<Object?> {
           ),
         );
       } else {
+        final String returnTypeName = _getNamedTypeQualifiedName(returnType);
+        final List<TypeDeclaration> returnTypeArgs = _typeAnnotationsToTypeArguments(
+          returnType.typeArguments,
+        );
+        final isStream = returnTypeName == 'Stream';
+        late final TypeDeclaration resolvedReturnType;
+        if (isStream) {
+          final int lineNumber = calculateLineNumber(source, node.offset);
+          if (returnType.question != null) {
+            _errors.add(
+              Error(
+                message:
+                    'Stream return types must not be nullable, in method "${node.name.lexeme}" in API: "${_currentApi!.name}". Use Stream<T?> for nullable events.',
+                lineNumber: lineNumber,
+              ),
+            );
+          }
+          if (hasAsync) {
+            _errors.add(
+              Error(
+                message:
+                    'Stream methods are already asynchronous; remove @async (or use @asyncCallback for callback-based stream sinks), in method "${node.name.lexeme}" in API: "${_currentApi!.name}".',
+                lineNumber: lineNumber,
+              ),
+            );
+          }
+          if (taskQueueArguments != null) {
+            _errors.add(
+              Error(
+                message:
+                    '@TaskQueue is not supported on Stream methods, in method "${node.name.lexeme}" in API: "${_currentApi!.name}".',
+                lineNumber: lineNumber,
+              ),
+            );
+          }
+          if (returnTypeArgs.length != 1) {
+            _errors.add(
+              Error(
+                message:
+                    'Stream return types must specify a single type argument (e.g. Stream<int>), in method "${node.name.lexeme}" in API: "${_currentApi!.name}".',
+                lineNumber: lineNumber,
+              ),
+            );
+            resolvedReturnType = const TypeDeclaration.voidDeclaration();
+          } else if (returnTypeArgs.single.isVoid) {
+            _errors.add(
+              Error(
+                message:
+                    'Stream<void> is not supported, in method "${node.name.lexeme}" in API: "${_currentApi!.name}".',
+                lineNumber: lineNumber,
+              ),
+            );
+            resolvedReturnType = const TypeDeclaration.voidDeclaration();
+          } else {
+            resolvedReturnType = returnTypeArgs.single;
+          }
+        } else {
+          resolvedReturnType = TypeDeclaration(
+            baseName: returnTypeName,
+            typeArguments: returnTypeArgs,
+            isNullable: returnType.question != null,
+          );
+        }
         _currentApi!.methods.add(
           Method(
             name: node.name.lexeme,
-            returnType: TypeDeclaration(
-              baseName: _getNamedTypeQualifiedName(returnType),
-              typeArguments: _typeAnnotationsToTypeArguments(returnType.typeArguments),
-              isNullable: returnType.question != null,
-            ),
+            returnType: resolvedReturnType,
             parameters: arguments,
             isStatic: isStatic,
             location: switch (_currentApi!) {
               AstHostApi() => ApiLocation.host,
               AstProxyApi() => ApiLocation.host,
               AstFlutterApi() => ApiLocation.flutter,
-              AstEventChannelApi() => ApiLocation.host,
             },
-            isAsynchronous: isAsynchronous,
+            isAsynchronous: !isStream && isAsynchronous,
             isAsynchronousCallback: isAsynchronousCallback,
+            isStream: isStream,
             objcSelector: objcSelector,
             swiftFunction: swiftFunction,
             offset: node.offset,
@@ -2541,22 +2624,27 @@ class RootBuilder extends dart_ast_visitor.RecursiveAstVisitor<Object?> {
           _errors.add(
             Error(
               message:
-                  'Initialization isn\'t supported for fields in Pigeon data classes ("$node"), just use nullable types with no initializer (example "int? x;").',
+                  'Initialization isn\'t supported for fields in Pigeon data classes ("$node"), use a constructor parameter default instead (example "MyClass({this.x = 0});") or a nullable type with no initializer (example "int? x;").',
               lineNumber: calculateLineNumber(source, node.offset),
             ),
           );
         } else {
           final dart_ast.TypeArgumentList? typeArguments = type.typeArguments;
           final String name = node.fields.variables[0].name.lexeme;
+          final String typeName = _getNamedTypeQualifiedName(type);
+          final dart_ast.Expression? defaultValue = _currentClassDefaultValues[name];
           final field = NamedType(
             type: TypeDeclaration(
-              baseName: _getNamedTypeQualifiedName(type),
+              baseName: typeName,
               isNullable: type.question != null,
               typeArguments: _typeAnnotationsToTypeArguments(typeArguments),
             ),
             name: name,
             offset: node.offset,
-            defaultValue: _currentClassDefaultValues[name],
+            defaultValue: defaultValue?.toString(),
+            literalDefaultValue: defaultValue == null
+                ? null
+                : _literalDefaultValue(defaultValue, typeName),
             documentationComments: _documentationCommentsParser(node.documentationComment?.tokens),
           );
           _currentClass!.fields.add(field);
@@ -2629,16 +2717,86 @@ class RootBuilder extends dart_ast_visitor.RecursiveAstVisitor<Object?> {
             lineNumber: calculateLineNumber(source, node.offset),
           ),
         );
-      } else {
-        for (final dart_ast.FormalParameter param in node.parameters.parameters) {
-          if (param.name != null && param.defaultClause != null) {
-            _currentClassDefaultValues[param.name!.lexeme] = param.defaultClause!.value.toString();
-          }
-        }
       }
     }
     node.visitChildren(this);
     return null;
+  }
+
+  /// The default values of the data class constructor parameters, by name.
+  static Map<String, dart_ast.Expression> _constructorDefaultValues(
+    dart_ast.ClassDeclaration node,
+  ) {
+    return <String, dart_ast.Expression>{
+      for (final dart_ast.ConstructorDeclaration constructor
+          in node.body.members.whereType<dart_ast.ConstructorDeclaration>())
+        for (final dart_ast.FormalParameter param in constructor.parameters.parameters)
+          if (param.name != null && param.defaultClause != null)
+            param.name!.lexeme: param.defaultClause!.value,
+    };
+  }
+
+  /// The value of a data class field's default value, when it is a literal of
+  /// the field's type or a member of the field's enum.
+  ///
+  /// Other default values are left to the Dart generator, so they don't add
+  /// errors here.
+  static Object? _literalDefaultValue(dart_ast.Expression defaultValue, String typeName) {
+    // The type may be an enum that is declared later in the file, so
+    // `_resolveEnumDefaultValue` checks the member once every enum is parsed.
+    switch (defaultValue) {
+      case dart_ast.PrefixedIdentifier(:final dart_ast.SimpleIdentifier prefix)
+          when prefix.name == typeName:
+        return EnumMember(name: defaultValue.identifier.name);
+      case dart_ast.DotShorthandPropertyAccess(:final dart_ast.SimpleIdentifier propertyName):
+        return EnumMember(name: propertyName.name);
+    }
+    final Object? value = switch (_readLiteral(defaultValue)) {
+      _Literal(:final Object value) => value,
+      _NotLiteral() => null,
+    };
+    return switch (value) {
+      bool() when typeName == 'bool' => value,
+      int() when typeName == 'int' => value,
+      num() when typeName == 'double' => value.toDouble(),
+      String() when typeName == 'String' => value,
+      _ => null,
+    };
+  }
+
+  /// Reads [expression] as a bool, int, double or String literal, with a
+  /// leading `-` or `!` applied. Shared by top-level constants, where anything
+  /// else is an error, and data class default values, where anything else is
+  /// left to the Dart generator.
+  static _LiteralRead _readLiteral(dart_ast.Expression expression) {
+    switch (expression) {
+      case dart_ast.BooleanLiteral(:final bool value):
+        return _Literal(value);
+      case dart_ast.IntegerLiteral(:final int? value):
+        return value == null ? _IntOutOfRange(expression) : _Literal(value);
+      case dart_ast.DoubleLiteral(:final double value):
+        // A literal too large for a double, such as 1e309, reads as infinity,
+        // which Kotlin and Swift have no literal for.
+        return value.isFinite ? _Literal(value) : _DoubleOutOfRange(expression);
+      case dart_ast.StringLiteral(:final String? stringValue):
+        return stringValue == null ? _StringInterpolation(expression) : _Literal(stringValue);
+      case dart_ast.PrefixExpression(:final dart_ast.Expression operand):
+        final String operator = expression.operator.lexeme;
+        // The minimum int only fits once it is negated, so the unnegated
+        // literal has no value and is parsed with its sign.
+        if (operator == '-' && operand is dart_ast.IntegerLiteral && operand.value == null) {
+          final int? value = int.tryParse('-${operand.literal.lexeme.replaceAll('_', '')}');
+          return value == null ? _IntOutOfRange(expression) : _Literal(value);
+        }
+        return switch ((operator, _readLiteral(operand))) {
+          (_, final _NotLiteral notLiteral) => notLiteral,
+          ('-', _Literal(value: final num value)) => _Literal(-value),
+          ('!', _Literal(value: final bool value)) => _Literal(!value),
+          (_, _Literal(:final Object value)) => _UnsupportedPrefix(expression, value),
+        };
+      default:
+        return _UnsupportedExpression(expression);
+    }
   }
 
   static String _getNamedTypeQualifiedName(dart_ast.NamedType node) {
@@ -3015,4 +3173,46 @@ List<Error> _validateDependencies({
   }
 
   return errors;
+}
+
+/// What [RootBuilder._readLiteral] found in an expression.
+sealed class _LiteralRead {
+  const _LiteralRead();
+}
+
+final class _Literal extends _LiteralRead {
+  const _Literal(this.value);
+
+  final Object value;
+}
+
+/// Why an expression is not a literal. [expression] is the part that stopped
+/// the reading, which can be inside the expression that was read.
+sealed class _NotLiteral extends _LiteralRead {
+  const _NotLiteral(this.expression);
+
+  final dart_ast.Expression expression;
+}
+
+final class _StringInterpolation extends _NotLiteral {
+  const _StringInterpolation(super.expression);
+}
+
+final class _UnsupportedPrefix extends _NotLiteral {
+  const _UnsupportedPrefix(this.prefix, this.operandValue) : super(prefix);
+
+  final dart_ast.PrefixExpression prefix;
+  final Object operandValue;
+}
+
+final class _IntOutOfRange extends _NotLiteral {
+  const _IntOutOfRange(super.expression);
+}
+
+final class _DoubleOutOfRange extends _NotLiteral {
+  const _DoubleOutOfRange(super.expression);
+}
+
+final class _UnsupportedExpression extends _NotLiteral {
+  const _UnsupportedExpression(super.expression);
 }
