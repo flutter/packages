@@ -326,7 +326,12 @@ class RouteConfiguration {
   }
 
   /// Finds the routes that matched the given URL.
+  ///
+  /// The `uri` is normalized with [normalizeUri] before matching, so callers
+  /// may pass a location with an empty path, a missing leading slash, or a
+  /// trailing slash.
   RouteMatchList findMatch(Uri uri, {Object? extra}) {
+    uri = normalizeUri(uri);
     final pathParameters = <String, String>{};
     final List<RouteMatchBase> matches = _getLocRouteMatches(uri, pathParameters);
 
