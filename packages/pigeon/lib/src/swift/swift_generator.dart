@@ -115,7 +115,7 @@ class SwiftOptions {
   /// Pigeon may still add concurrency annotations to generated Swift code when
   /// this is disabled, as some concurrency annotations predate this flag and are
   /// crucial to the execution semantics of the Swift code (`@MainActor` on async
-  /// APIs for example), for backward compatibility those annotations are always
+  /// APIs for example); for backward compatibility, those annotations are always
   /// added regardless of this flag.
   ///
   /// To get the full benefit, consider enabling Swift strict concurrency checking
