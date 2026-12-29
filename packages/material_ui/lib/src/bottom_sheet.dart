@@ -1105,6 +1105,8 @@ class ModalBottomSheetRoute<T> extends PopupRoute<T> {
   /// sheet will have no effect at the top edge. If this is undesired, consider
   /// setting [useSafeArea] to true. Alternatively, wrap the [SafeArea] in a
   /// [MediaQuery] that restates an ambient [MediaQueryData] from outside [builder].
+  /// Left and right padding is reduced by the space beside a sheet that is
+  /// narrower than the screen.
   ///
   /// In either case, the bottom sheet extends all the way to the bottom of
   /// the screen, including any system intrusions.
@@ -1208,8 +1210,8 @@ class ModalBottomSheetRoute<T> extends PopupRoute<T> {
   ) {
     final Widget content = DisplayFeatureSubScreen(
       anchorPoint: anchorPoint,
-      child: Builder(
-        builder: (BuildContext context) {
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints subScreenConstraints) {
           final BottomSheetThemeData sheetTheme = Theme.of(context).bottomSheetTheme;
           final BottomSheetThemeData defaults = Theme.of(context).useMaterial3
               ? _BottomSheetDefaultsM3(context)
@@ -1241,9 +1243,30 @@ class ModalBottomSheetRoute<T> extends PopupRoute<T> {
           // adjusted MediaQueryData rather than the root window padding.
           // This ensures that safe areas from the opposite half of a foldable
           // or multi-screen device are not incorrectly subtracted from this sheet.
-          return useSafeArea
-              ? SafeArea(bottom: false, child: sheet)
-              : MediaQuery.removePadding(context: context, removeTop: true, child: sheet);
+          if (useSafeArea) {
+            return SafeArea(bottom: false, child: sheet);
+          }
+
+          // A sheet narrower than the screen is centered, so the space beside it
+          // already avoids part or all of the left and right system intrusions.
+          final double maxWidth =
+              (constraints ?? sheetTheme.constraints ?? defaults.constraints)?.maxWidth ??
+              double.infinity;
+          final MediaQueryData mediaQuery = MediaQuery.of(context);
+          final double availableWidth = math.min(
+            mediaQuery.size.width,
+            subScreenConstraints.maxWidth,
+          );
+          final double sideGap = math.max(0.0, (availableWidth - maxWidth) / 2);
+          return MediaQuery(
+            data: mediaQuery
+                .copyWith(
+                  padding: _reduceHorizontalPadding(mediaQuery.padding, sideGap),
+                  viewPadding: _reduceHorizontalPadding(mediaQuery.viewPadding, sideGap),
+                )
+                .removePadding(removeTop: true),
+            child: sheet,
+          );
         },
       ),
     );
@@ -1254,6 +1277,13 @@ class ModalBottomSheetRoute<T> extends PopupRoute<T> {
     );
 
     return capturedThemes?.wrap(bottomSheet) ?? bottomSheet;
+  }
+
+  static EdgeInsets _reduceHorizontalPadding(EdgeInsets padding, double amount) {
+    return padding.copyWith(
+      left: math.max(0.0, padding.left - amount),
+      right: math.max(0.0, padding.right - amount),
+    );
   }
 
   @override
