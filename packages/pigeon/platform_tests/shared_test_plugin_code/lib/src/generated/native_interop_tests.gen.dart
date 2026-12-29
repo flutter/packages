@@ -360,6 +360,7 @@ class NativeInteropAllTypes {
     required this.aByteArray,
     required this.a4ByteArray,
     required this.a8ByteArray,
+    required this.aFloat32Array,
     required this.aFloatArray,
     this.anEnum = NativeInteropAnEnum.one,
     this.anotherEnum = NativeInteropAnotherEnum.justInCase,
@@ -396,6 +397,8 @@ class NativeInteropAllTypes {
   Int32List a4ByteArray;
 
   Int64List a8ByteArray;
+
+  Float32List aFloat32Array;
 
   Float64List aFloatArray;
 
@@ -448,6 +451,7 @@ class NativeInteropAllTypes {
       aByteArray,
       a4ByteArray,
       a8ByteArray,
+      aFloat32Array,
       aFloatArray,
       anEnum,
       anotherEnum,
@@ -486,28 +490,29 @@ class NativeInteropAllTypes {
       aByteArray: result[4]! as Uint8List,
       a4ByteArray: result[5]! as Int32List,
       a8ByteArray: result[6]! as Int64List,
-      aFloatArray: result[7]! as Float64List,
-      anEnum: result[8]! as NativeInteropAnEnum,
-      anotherEnum: result[9]! as NativeInteropAnotherEnum,
-      aString: result[10]! as String,
-      anObject: result[11]!,
-      list: result[12]! as List<Object?>,
-      stringList: (result[13]! as List<Object?>).cast<String>(),
-      intList: (result[14]! as List<Object?>).cast<int>(),
-      doubleList: (result[15]! as List<Object?>).cast<double>(),
-      boolList: (result[16]! as List<Object?>).cast<bool>(),
-      enumList: (result[17]! as List<Object?>).cast<NativeInteropAnEnum>(),
-      objectList: (result[18]! as List<Object?>).cast<Object>(),
-      listList: (result[19]! as List<Object?>).cast<List<Object?>>(),
-      mapList: (result[20]! as List<Object?>).cast<Map<Object?, Object?>>(),
-      map: result[21]! as Map<Object?, Object?>,
-      stringMap: (result[22]! as Map<Object?, Object?>).cast<String, String>(),
-      intMap: (result[23]! as Map<Object?, Object?>).cast<int, int>(),
-      enumMap: (result[24]! as Map<Object?, Object?>)
+      aFloat32Array: result[7]! as Float32List,
+      aFloatArray: result[8]! as Float64List,
+      anEnum: result[9]! as NativeInteropAnEnum,
+      anotherEnum: result[10]! as NativeInteropAnotherEnum,
+      aString: result[11]! as String,
+      anObject: result[12]!,
+      list: result[13]! as List<Object?>,
+      stringList: (result[14]! as List<Object?>).cast<String>(),
+      intList: (result[15]! as List<Object?>).cast<int>(),
+      doubleList: (result[16]! as List<Object?>).cast<double>(),
+      boolList: (result[17]! as List<Object?>).cast<bool>(),
+      enumList: (result[18]! as List<Object?>).cast<NativeInteropAnEnum>(),
+      objectList: (result[19]! as List<Object?>).cast<Object>(),
+      listList: (result[20]! as List<Object?>).cast<List<Object?>>(),
+      mapList: (result[21]! as List<Object?>).cast<Map<Object?, Object?>>(),
+      map: result[22]! as Map<Object?, Object?>,
+      stringMap: (result[23]! as Map<Object?, Object?>).cast<String, String>(),
+      intMap: (result[24]! as Map<Object?, Object?>).cast<int, int>(),
+      enumMap: (result[25]! as Map<Object?, Object?>)
           .cast<NativeInteropAnEnum, NativeInteropAnEnum>(),
-      objectMap: (result[25]! as Map<Object?, Object?>).cast<Object, Object>(),
-      listMap: (result[26]! as Map<Object?, Object?>).cast<int, List<Object?>>(),
-      mapMap: (result[27]! as Map<Object?, Object?>).cast<int, Map<Object?, Object?>>(),
+      objectMap: (result[26]! as Map<Object?, Object?>).cast<Object, Object>(),
+      listMap: (result[27]! as Map<Object?, Object?>).cast<int, List<Object?>>(),
+      mapMap: (result[28]! as Map<Object?, Object?>).cast<int, Map<Object?, Object?>>(),
     );
   }
 
@@ -527,6 +532,7 @@ class NativeInteropAllTypes {
         _deepEquals(aByteArray, other.aByteArray) &&
         _deepEquals(a4ByteArray, other.a4ByteArray) &&
         _deepEquals(a8ByteArray, other.a8ByteArray) &&
+        _deepEquals(aFloat32Array, other.aFloat32Array) &&
         _deepEquals(aFloatArray, other.aFloatArray) &&
         _deepEquals(anEnum, other.anEnum) &&
         _deepEquals(anotherEnum, other.anotherEnum) &&
@@ -556,7 +562,7 @@ class NativeInteropAllTypes {
 
   @override
   String toString() {
-    return 'NativeInteropAllTypes(aBool: $aBool, anInt: $anInt, anInt64: $anInt64, aDouble: $aDouble, aByteArray: $aByteArray, a4ByteArray: $a4ByteArray, a8ByteArray: $a8ByteArray, aFloatArray: $aFloatArray, anEnum: $anEnum, anotherEnum: $anotherEnum, aString: $aString, anObject: $anObject, list: $list, stringList: $stringList, intList: $intList, doubleList: $doubleList, boolList: $boolList, enumList: $enumList, objectList: $objectList, listList: $listList, mapList: $mapList, map: $map, stringMap: $stringMap, intMap: $intMap, enumMap: $enumMap, objectMap: $objectMap, listMap: $listMap, mapMap: $mapMap)';
+    return 'NativeInteropAllTypes(aBool: $aBool, anInt: $anInt, anInt64: $anInt64, aDouble: $aDouble, aByteArray: $aByteArray, a4ByteArray: $a4ByteArray, a8ByteArray: $a8ByteArray, aFloat32Array: $aFloat32Array, aFloatArray: $aFloatArray, anEnum: $anEnum, anotherEnum: $anotherEnum, aString: $aString, anObject: $anObject, list: $list, stringList: $stringList, intList: $intList, doubleList: $doubleList, boolList: $boolList, enumList: $enumList, objectList: $objectList, listList: $listList, mapList: $mapList, map: $map, stringMap: $stringMap, intMap: $intMap, enumMap: $enumMap, objectMap: $objectMap, listMap: $listMap, mapMap: $mapMap)';
   }
 }
 
@@ -570,6 +576,7 @@ class NativeInteropAllNullableTypes {
     this.aNullableByteArray,
     this.aNullable4ByteArray,
     this.aNullable8ByteArray,
+    this.aNullableFloat32Array,
     this.aNullableFloatArray,
     this.aNullableEnum,
     this.anotherNullableEnum,
@@ -609,6 +616,8 @@ class NativeInteropAllNullableTypes {
   Int32List? aNullable4ByteArray;
 
   Int64List? aNullable8ByteArray;
+
+  Float32List? aNullableFloat32Array;
 
   Float64List? aNullableFloatArray;
 
@@ -667,6 +676,7 @@ class NativeInteropAllNullableTypes {
       aNullableByteArray,
       aNullable4ByteArray,
       aNullable8ByteArray,
+      aNullableFloat32Array,
       aNullableFloatArray,
       aNullableEnum,
       anotherNullableEnum,
@@ -708,31 +718,32 @@ class NativeInteropAllNullableTypes {
       aNullableByteArray: result[4] as Uint8List?,
       aNullable4ByteArray: result[5] as Int32List?,
       aNullable8ByteArray: result[6] as Int64List?,
-      aNullableFloatArray: result[7] as Float64List?,
-      aNullableEnum: result[8] as NativeInteropAnEnum?,
-      anotherNullableEnum: result[9] as NativeInteropAnotherEnum?,
-      aNullableString: result[10] as String?,
-      aNullableObject: result[11],
-      allNullableTypes: result[12] as NativeInteropAllNullableTypes?,
-      list: result[13] as List<Object?>?,
-      stringList: (result[14] as List<Object?>?)?.cast<String?>(),
-      intList: (result[15] as List<Object?>?)?.cast<int?>(),
-      doubleList: (result[16] as List<Object?>?)?.cast<double?>(),
-      boolList: (result[17] as List<Object?>?)?.cast<bool?>(),
-      enumList: (result[18] as List<Object?>?)?.cast<NativeInteropAnEnum?>(),
-      objectList: result[19] as List<Object?>?,
-      listList: (result[20] as List<Object?>?)?.cast<List<Object?>?>(),
-      mapList: (result[21] as List<Object?>?)?.cast<Map<Object?, Object?>?>(),
-      recursiveClassList: (result[22] as List<Object?>?)?.cast<NativeInteropAllNullableTypes?>(),
-      map: result[23] as Map<Object?, Object?>?,
-      stringMap: (result[24] as Map<Object?, Object?>?)?.cast<String?, String?>(),
-      intMap: (result[25] as Map<Object?, Object?>?)?.cast<int?, int?>(),
-      enumMap: (result[26] as Map<Object?, Object?>?)
+      aNullableFloat32Array: result[7] as Float32List?,
+      aNullableFloatArray: result[8] as Float64List?,
+      aNullableEnum: result[9] as NativeInteropAnEnum?,
+      anotherNullableEnum: result[10] as NativeInteropAnotherEnum?,
+      aNullableString: result[11] as String?,
+      aNullableObject: result[12],
+      allNullableTypes: result[13] as NativeInteropAllNullableTypes?,
+      list: result[14] as List<Object?>?,
+      stringList: (result[15] as List<Object?>?)?.cast<String?>(),
+      intList: (result[16] as List<Object?>?)?.cast<int?>(),
+      doubleList: (result[17] as List<Object?>?)?.cast<double?>(),
+      boolList: (result[18] as List<Object?>?)?.cast<bool?>(),
+      enumList: (result[19] as List<Object?>?)?.cast<NativeInteropAnEnum?>(),
+      objectList: result[20] as List<Object?>?,
+      listList: (result[21] as List<Object?>?)?.cast<List<Object?>?>(),
+      mapList: (result[22] as List<Object?>?)?.cast<Map<Object?, Object?>?>(),
+      recursiveClassList: (result[23] as List<Object?>?)?.cast<NativeInteropAllNullableTypes?>(),
+      map: result[24] as Map<Object?, Object?>?,
+      stringMap: (result[25] as Map<Object?, Object?>?)?.cast<String?, String?>(),
+      intMap: (result[26] as Map<Object?, Object?>?)?.cast<int?, int?>(),
+      enumMap: (result[27] as Map<Object?, Object?>?)
           ?.cast<NativeInteropAnEnum?, NativeInteropAnEnum?>(),
-      objectMap: result[27] as Map<Object?, Object?>?,
-      listMap: (result[28] as Map<Object?, Object?>?)?.cast<int?, List<Object?>?>(),
-      mapMap: (result[29] as Map<Object?, Object?>?)?.cast<int?, Map<Object?, Object?>?>(),
-      recursiveClassMap: (result[30] as Map<Object?, Object?>?)
+      objectMap: result[28] as Map<Object?, Object?>?,
+      listMap: (result[29] as Map<Object?, Object?>?)?.cast<int?, List<Object?>?>(),
+      mapMap: (result[30] as Map<Object?, Object?>?)?.cast<int?, Map<Object?, Object?>?>(),
+      recursiveClassMap: (result[31] as Map<Object?, Object?>?)
           ?.cast<int?, NativeInteropAllNullableTypes?>(),
     );
   }
@@ -753,6 +764,7 @@ class NativeInteropAllNullableTypes {
         _deepEquals(aNullableByteArray, other.aNullableByteArray) &&
         _deepEquals(aNullable4ByteArray, other.aNullable4ByteArray) &&
         _deepEquals(aNullable8ByteArray, other.aNullable8ByteArray) &&
+        _deepEquals(aNullableFloat32Array, other.aNullableFloat32Array) &&
         _deepEquals(aNullableFloatArray, other.aNullableFloatArray) &&
         _deepEquals(aNullableEnum, other.aNullableEnum) &&
         _deepEquals(anotherNullableEnum, other.anotherNullableEnum) &&
@@ -785,7 +797,7 @@ class NativeInteropAllNullableTypes {
 
   @override
   String toString() {
-    return 'NativeInteropAllNullableTypes(aNullableBool: $aNullableBool, aNullableInt: $aNullableInt, aNullableInt64: $aNullableInt64, aNullableDouble: $aNullableDouble, aNullableByteArray: $aNullableByteArray, aNullable4ByteArray: $aNullable4ByteArray, aNullable8ByteArray: $aNullable8ByteArray, aNullableFloatArray: $aNullableFloatArray, aNullableEnum: $aNullableEnum, anotherNullableEnum: $anotherNullableEnum, aNullableString: $aNullableString, aNullableObject: $aNullableObject, allNullableTypes: $allNullableTypes, list: $list, stringList: $stringList, intList: $intList, doubleList: $doubleList, boolList: $boolList, enumList: $enumList, objectList: $objectList, listList: $listList, mapList: $mapList, recursiveClassList: $recursiveClassList, map: $map, stringMap: $stringMap, intMap: $intMap, enumMap: $enumMap, objectMap: $objectMap, listMap: $listMap, mapMap: $mapMap, recursiveClassMap: $recursiveClassMap)';
+    return 'NativeInteropAllNullableTypes(aNullableBool: $aNullableBool, aNullableInt: $aNullableInt, aNullableInt64: $aNullableInt64, aNullableDouble: $aNullableDouble, aNullableByteArray: $aNullableByteArray, aNullable4ByteArray: $aNullable4ByteArray, aNullable8ByteArray: $aNullable8ByteArray, aNullableFloat32Array: $aNullableFloat32Array, aNullableFloatArray: $aNullableFloatArray, aNullableEnum: $aNullableEnum, anotherNullableEnum: $anotherNullableEnum, aNullableString: $aNullableString, aNullableObject: $aNullableObject, allNullableTypes: $allNullableTypes, list: $list, stringList: $stringList, intList: $intList, doubleList: $doubleList, boolList: $boolList, enumList: $enumList, objectList: $objectList, listList: $listList, mapList: $mapList, recursiveClassList: $recursiveClassList, map: $map, stringMap: $stringMap, intMap: $intMap, enumMap: $enumMap, objectMap: $objectMap, listMap: $listMap, mapMap: $mapMap, recursiveClassMap: $recursiveClassMap)';
   }
 }
 
@@ -801,6 +813,7 @@ class NativeInteropAllNullableTypesWithoutRecursion {
     this.aNullableByteArray,
     this.aNullable4ByteArray,
     this.aNullable8ByteArray,
+    this.aNullableFloat32Array,
     this.aNullableFloatArray,
     this.aNullableEnum,
     this.anotherNullableEnum,
@@ -838,6 +851,8 @@ class NativeInteropAllNullableTypesWithoutRecursion {
   Int32List? aNullable4ByteArray;
 
   Int64List? aNullable8ByteArray;
+
+  Float32List? aNullableFloat32Array;
 
   Float64List? aNullableFloatArray;
 
@@ -892,6 +907,7 @@ class NativeInteropAllNullableTypesWithoutRecursion {
       aNullableByteArray,
       aNullable4ByteArray,
       aNullable8ByteArray,
+      aNullableFloat32Array,
       aNullableFloatArray,
       aNullableEnum,
       anotherNullableEnum,
@@ -931,29 +947,30 @@ class NativeInteropAllNullableTypesWithoutRecursion {
       aNullableByteArray: result[4] as Uint8List?,
       aNullable4ByteArray: result[5] as Int32List?,
       aNullable8ByteArray: result[6] as Int64List?,
-      aNullableFloatArray: result[7] as Float64List?,
-      aNullableEnum: result[8] as NativeInteropAnEnum?,
-      anotherNullableEnum: result[9] as NativeInteropAnotherEnum?,
-      aNullableString: result[10] as String?,
-      aNullableObject: result[11],
-      type: result[12] as int?,
-      list: result[13] as List<Object?>?,
-      stringList: (result[14] as List<Object?>?)?.cast<String?>(),
-      intList: (result[15] as List<Object?>?)?.cast<int?>(),
-      doubleList: (result[16] as List<Object?>?)?.cast<double?>(),
-      boolList: (result[17] as List<Object?>?)?.cast<bool?>(),
-      enumList: (result[18] as List<Object?>?)?.cast<NativeInteropAnEnum?>(),
-      objectList: result[19] as List<Object?>?,
-      listList: (result[20] as List<Object?>?)?.cast<List<Object?>?>(),
-      mapList: (result[21] as List<Object?>?)?.cast<Map<Object?, Object?>?>(),
-      map: result[22] as Map<Object?, Object?>?,
-      stringMap: (result[23] as Map<Object?, Object?>?)?.cast<String?, String?>(),
-      intMap: (result[24] as Map<Object?, Object?>?)?.cast<int?, int?>(),
-      enumMap: (result[25] as Map<Object?, Object?>?)
+      aNullableFloat32Array: result[7] as Float32List?,
+      aNullableFloatArray: result[8] as Float64List?,
+      aNullableEnum: result[9] as NativeInteropAnEnum?,
+      anotherNullableEnum: result[10] as NativeInteropAnotherEnum?,
+      aNullableString: result[11] as String?,
+      aNullableObject: result[12],
+      type: result[13] as int?,
+      list: result[14] as List<Object?>?,
+      stringList: (result[15] as List<Object?>?)?.cast<String?>(),
+      intList: (result[16] as List<Object?>?)?.cast<int?>(),
+      doubleList: (result[17] as List<Object?>?)?.cast<double?>(),
+      boolList: (result[18] as List<Object?>?)?.cast<bool?>(),
+      enumList: (result[19] as List<Object?>?)?.cast<NativeInteropAnEnum?>(),
+      objectList: result[20] as List<Object?>?,
+      listList: (result[21] as List<Object?>?)?.cast<List<Object?>?>(),
+      mapList: (result[22] as List<Object?>?)?.cast<Map<Object?, Object?>?>(),
+      map: result[23] as Map<Object?, Object?>?,
+      stringMap: (result[24] as Map<Object?, Object?>?)?.cast<String?, String?>(),
+      intMap: (result[25] as Map<Object?, Object?>?)?.cast<int?, int?>(),
+      enumMap: (result[26] as Map<Object?, Object?>?)
           ?.cast<NativeInteropAnEnum?, NativeInteropAnEnum?>(),
-      objectMap: result[26] as Map<Object?, Object?>?,
-      listMap: (result[27] as Map<Object?, Object?>?)?.cast<int?, List<Object?>?>(),
-      mapMap: (result[28] as Map<Object?, Object?>?)?.cast<int?, Map<Object?, Object?>?>(),
+      objectMap: result[27] as Map<Object?, Object?>?,
+      listMap: (result[28] as Map<Object?, Object?>?)?.cast<int?, List<Object?>?>(),
+      mapMap: (result[29] as Map<Object?, Object?>?)?.cast<int?, Map<Object?, Object?>?>(),
     );
   }
 
@@ -974,6 +991,7 @@ class NativeInteropAllNullableTypesWithoutRecursion {
         _deepEquals(aNullableByteArray, other.aNullableByteArray) &&
         _deepEquals(aNullable4ByteArray, other.aNullable4ByteArray) &&
         _deepEquals(aNullable8ByteArray, other.aNullable8ByteArray) &&
+        _deepEquals(aNullableFloat32Array, other.aNullableFloat32Array) &&
         _deepEquals(aNullableFloatArray, other.aNullableFloatArray) &&
         _deepEquals(aNullableEnum, other.aNullableEnum) &&
         _deepEquals(anotherNullableEnum, other.anotherNullableEnum) &&
@@ -1004,7 +1022,7 @@ class NativeInteropAllNullableTypesWithoutRecursion {
 
   @override
   String toString() {
-    return 'NativeInteropAllNullableTypesWithoutRecursion(aNullableBool: $aNullableBool, aNullableInt: $aNullableInt, aNullableInt64: $aNullableInt64, aNullableDouble: $aNullableDouble, aNullableByteArray: $aNullableByteArray, aNullable4ByteArray: $aNullable4ByteArray, aNullable8ByteArray: $aNullable8ByteArray, aNullableFloatArray: $aNullableFloatArray, aNullableEnum: $aNullableEnum, anotherNullableEnum: $anotherNullableEnum, aNullableString: $aNullableString, aNullableObject: $aNullableObject, type: $type, list: $list, stringList: $stringList, intList: $intList, doubleList: $doubleList, boolList: $boolList, enumList: $enumList, objectList: $objectList, listList: $listList, mapList: $mapList, map: $map, stringMap: $stringMap, intMap: $intMap, enumMap: $enumMap, objectMap: $objectMap, listMap: $listMap, mapMap: $mapMap)';
+    return 'NativeInteropAllNullableTypesWithoutRecursion(aNullableBool: $aNullableBool, aNullableInt: $aNullableInt, aNullableInt64: $aNullableInt64, aNullableDouble: $aNullableDouble, aNullableByteArray: $aNullableByteArray, aNullable4ByteArray: $aNullable4ByteArray, aNullable8ByteArray: $aNullable8ByteArray, aNullableFloat32Array: $aNullableFloat32Array, aNullableFloatArray: $aNullableFloatArray, aNullableEnum: $aNullableEnum, anotherNullableEnum: $anotherNullableEnum, aNullableString: $aNullableString, aNullableObject: $aNullableObject, type: $type, list: $list, stringList: $stringList, intList: $intList, doubleList: $doubleList, boolList: $boolList, enumList: $enumList, objectList: $objectList, listList: $listList, mapList: $mapList, map: $map, stringMap: $stringMap, intMap: $intMap, enumMap: $enumMap, objectMap: $objectMap, listMap: $listMap, mapMap: $mapMap)';
   }
 }
 
@@ -1598,6 +1616,8 @@ abstract class NativeInteropHostIntegrationCoreApiForNativeInterop {
 
   Int64List echoInt64List(Int64List aInt64List);
 
+  Float32List echoFloat32List(Float32List aFloat32List);
+
   Float64List echoFloat64List(Float64List aFloat64List);
 
   Object echoObject(Object anObject);
@@ -1708,6 +1728,8 @@ abstract class NativeInteropHostIntegrationCoreApiForNativeInterop {
 
   Int64List? echoNullableInt64List(Int64List? aNullableInt64List);
 
+  Float32List? echoNullableFloat32List(Float32List? aNullableFloat32List);
+
   Float64List? echoNullableFloat64List(Float64List? aNullableFloat64List);
 
   Object? echoNullableObject(Object? aNullableObject);
@@ -1776,6 +1798,8 @@ abstract class NativeInteropHostIntegrationCoreApiForNativeInterop {
 
   Future<Int64List> echoAsyncInt64List(Int64List aInt64List);
 
+  Future<Float32List> echoAsyncFloat32List(Float32List aFloat32List);
+
   Future<Float64List> echoAsyncFloat64List(Float64List aFloat64List);
 
   Future<Object> echoAsyncObject(Object anObject);
@@ -1838,6 +1862,8 @@ abstract class NativeInteropHostIntegrationCoreApiForNativeInterop {
   Future<Int32List?> echoAsyncNullableInt32List(Int32List? aInt32List);
 
   Future<Int64List?> echoAsyncNullableInt64List(Int64List? aInt64List);
+
+  Future<Float32List?> echoAsyncNullableFloat32List(Float32List? aFloat32List);
 
   Future<Float64List?> echoAsyncNullableFloat64List(Float64List? aFloat64List);
 
@@ -1919,6 +1945,8 @@ abstract class NativeInteropHostIntegrationCoreApiForNativeInterop {
 
   Int64List callFlutterEchoInt64List(Int64List list);
 
+  Float32List callFlutterEchoFloat32List(Float32List list);
+
   Float64List callFlutterEchoFloat64List(Float64List list);
 
   List<Object?> callFlutterEchoList(List<Object?> list);
@@ -1980,6 +2008,8 @@ abstract class NativeInteropHostIntegrationCoreApiForNativeInterop {
   Int32List? callFlutterEchoNullableInt32List(Int32List? list);
 
   Int64List? callFlutterEchoNullableInt64List(Int64List? list);
+
+  Float32List? callFlutterEchoNullableFloat32List(Float32List? list);
 
   Float64List? callFlutterEchoNullableFloat64List(Float64List? list);
 
@@ -2060,6 +2090,8 @@ abstract class NativeInteropHostIntegrationCoreApiForNativeInterop {
 
   Future<Int64List> callFlutterEchoAsyncInt64List(Int64List list);
 
+  Future<Float32List> callFlutterEchoAsyncFloat32List(Float32List list);
+
   Future<Float64List> callFlutterEchoAsyncFloat64List(Float64List list);
 
   Future<Object> callFlutterEchoAsyncObject(Object anObject);
@@ -2115,6 +2147,8 @@ abstract class NativeInteropHostIntegrationCoreApiForNativeInterop {
   Future<Int32List?> callFlutterEchoAsyncNullableInt32List(Int32List? list);
 
   Future<Int64List?> callFlutterEchoAsyncNullableInt64List(Int64List? list);
+
+  Future<Float32List?> callFlutterEchoAsyncNullableFloat32List(Float32List? list);
 
   Future<Float64List?> callFlutterEchoAsyncNullableFloat64List(Float64List? list);
 
@@ -2507,6 +2541,28 @@ class NativeInteropHostIntegrationCoreApi {
       isNullValid: false,
     );
     return pigeonVar_replyValue! as Int64List;
+  }
+
+  /// Returns the passed in Float32List.
+  Future<Float32List> echoFloat32List(Float32List aFloat32List) async {
+    if (_nativeInteropApi != null) {
+      return _nativeInteropApi.echoFloat32List(aFloat32List);
+    }
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.pigeon_integration_tests.NativeInteropHostIntegrationCoreApi.echoFloat32List$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[aFloat32List]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as Float32List;
   }
 
   /// Returns the passed in Float64List.
@@ -3514,6 +3570,30 @@ class NativeInteropHostIntegrationCoreApi {
     return pigeonVar_replyValue as Int64List?;
   }
 
+  /// Returns the passed in Float32List.
+  Future<Float32List?> echoNullableFloat32List(Float32List? aNullableFloat32List) async {
+    if (_nativeInteropApi != null) {
+      return _nativeInteropApi.echoNullableFloat32List(aNullableFloat32List);
+    }
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.pigeon_integration_tests.NativeInteropHostIntegrationCoreApi.echoNullableFloat32List$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[
+      aNullableFloat32List,
+    ]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+    return pigeonVar_replyValue as Float32List?;
+  }
+
   /// Returns the passed in Float64List.
   Future<Float64List?> echoNullableFloat64List(Float64List? aNullableFloat64List) async {
     if (_nativeInteropApi != null) {
@@ -4148,6 +4228,28 @@ class NativeInteropHostIntegrationCoreApi {
     return pigeonVar_replyValue! as Int64List;
   }
 
+  /// Returns the passed in Float32List asynchronously.
+  Future<Float32List> echoAsyncFloat32List(Float32List aFloat32List) async {
+    if (_nativeInteropApi != null) {
+      return _nativeInteropApi.echoAsyncFloat32List(aFloat32List);
+    }
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.pigeon_integration_tests.NativeInteropHostIntegrationCoreApi.echoAsyncFloat32List$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[aFloat32List]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as Float32List;
+  }
+
   /// Returns the passed in Float64List asynchronously.
   Future<Float64List> echoAsyncFloat64List(Float64List aFloat64List) async {
     if (_nativeInteropApi != null) {
@@ -4734,6 +4836,28 @@ class NativeInteropHostIntegrationCoreApi {
       isNullValid: true,
     );
     return pigeonVar_replyValue as Int64List?;
+  }
+
+  /// Returns the passed in Float32List asynchronously.
+  Future<Float32List?> echoAsyncNullableFloat32List(Float32List? aFloat32List) async {
+    if (_nativeInteropApi != null) {
+      return _nativeInteropApi.echoAsyncNullableFloat32List(aFloat32List);
+    }
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.pigeon_integration_tests.NativeInteropHostIntegrationCoreApi.echoAsyncNullableFloat32List$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[aFloat32List]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+    return pigeonVar_replyValue as Float32List?;
   }
 
   /// Returns the passed in Float64List asynchronously.
@@ -5376,6 +5500,27 @@ class NativeInteropHostIntegrationCoreApi {
     return pigeonVar_replyValue! as Int64List;
   }
 
+  Future<Float32List> callFlutterEchoFloat32List(Float32List list) async {
+    if (_nativeInteropApi != null) {
+      return _nativeInteropApi.callFlutterEchoFloat32List(list);
+    }
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.pigeon_integration_tests.NativeInteropHostIntegrationCoreApi.callFlutterEchoFloat32List$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[list]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as Float32List;
+  }
+
   Future<Float64List> callFlutterEchoFloat64List(Float64List list) async {
     if (_nativeInteropApi != null) {
       return _nativeInteropApi.callFlutterEchoFloat64List(list);
@@ -5900,6 +6045,27 @@ class NativeInteropHostIntegrationCoreApi {
       isNullValid: true,
     );
     return pigeonVar_replyValue as Int64List?;
+  }
+
+  Future<Float32List?> callFlutterEchoNullableFloat32List(Float32List? list) async {
+    if (_nativeInteropApi != null) {
+      return _nativeInteropApi.callFlutterEchoNullableFloat32List(list);
+    }
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.pigeon_integration_tests.NativeInteropHostIntegrationCoreApi.callFlutterEchoNullableFloat32List$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[list]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+    return pigeonVar_replyValue as Float32List?;
   }
 
   Future<Float64List?> callFlutterEchoNullableFloat64List(Float64List? list) async {
@@ -6521,6 +6687,27 @@ class NativeInteropHostIntegrationCoreApi {
     return pigeonVar_replyValue! as Int64List;
   }
 
+  Future<Float32List> callFlutterEchoAsyncFloat32List(Float32List list) async {
+    if (_nativeInteropApi != null) {
+      return _nativeInteropApi.callFlutterEchoAsyncFloat32List(list);
+    }
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.pigeon_integration_tests.NativeInteropHostIntegrationCoreApi.callFlutterEchoAsyncFloat32List$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[list]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as Float32List;
+  }
+
   Future<Float64List> callFlutterEchoAsyncFloat64List(Float64List list) async {
     if (_nativeInteropApi != null) {
       return _nativeInteropApi.callFlutterEchoAsyncFloat64List(list);
@@ -6978,6 +7165,27 @@ class NativeInteropHostIntegrationCoreApi {
       isNullValid: true,
     );
     return pigeonVar_replyValue as Int64List?;
+  }
+
+  Future<Float32List?> callFlutterEchoAsyncNullableFloat32List(Float32List? list) async {
+    if (_nativeInteropApi != null) {
+      return _nativeInteropApi.callFlutterEchoAsyncNullableFloat32List(list);
+    }
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.pigeon_integration_tests.NativeInteropHostIntegrationCoreApi.callFlutterEchoAsyncNullableFloat32List$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[list]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+    return pigeonVar_replyValue as Float32List?;
   }
 
   Future<Float64List?> callFlutterEchoAsyncNullableFloat64List(Float64List? list) async {
@@ -7841,6 +8049,9 @@ abstract class NativeInteropFlutterIntegrationCoreApi {
   /// Returns the passed int64 list, to test serialization and deserialization.
   Int64List echoInt64List(Int64List list);
 
+  /// Returns the passed float32 list, to test serialization and deserialization.
+  Float32List echoFloat32List(Float32List list);
+
   /// Returns the passed float64 list, to test serialization and deserialization.
   Float64List echoFloat64List(Float64List list);
 
@@ -7924,6 +8135,9 @@ abstract class NativeInteropFlutterIntegrationCoreApi {
 
   /// Returns the passed int64 list, to test serialization and deserialization.
   Int64List? echoNullableInt64List(Int64List? list);
+
+  /// Returns the passed float32 list, to test serialization and deserialization.
+  Float32List? echoNullableFloat32List(Float32List? list);
 
   /// Returns the passed float64 list, to test serialization and deserialization.
   Float64List? echoNullableFloat64List(Float64List? list);
@@ -8019,6 +8233,8 @@ abstract class NativeInteropFlutterIntegrationCoreApi {
 
   Future<Int64List> echoAsyncInt64List(Int64List list);
 
+  Future<Float32List> echoAsyncFloat32List(Float32List list);
+
   Future<Float64List> echoAsyncFloat64List(Float64List list);
 
   Future<Object> echoAsyncObject(Object anObject);
@@ -8068,6 +8284,8 @@ abstract class NativeInteropFlutterIntegrationCoreApi {
   Future<Int32List?> echoAsyncNullableInt32List(Int32List? list);
 
   Future<Int64List?> echoAsyncNullableInt64List(Int64List? list);
+
+  Future<Float32List?> echoAsyncNullableFloat32List(Float32List? list);
 
   Future<Float64List?> echoAsyncNullableFloat64List(Float64List? list);
 
@@ -8549,6 +8767,31 @@ abstract class NativeInteropFlutterIntegrationCoreApi {
           final Int64List arg_list = args[0]! as Int64List;
           try {
             final Int64List output = api.echoInt64List(arg_list);
+            return wrapResponse(result: output);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          } catch (e) {
+            return wrapResponse(
+              error: PlatformException(code: 'error', message: e.toString()),
+            );
+          }
+        });
+      }
+    }
+    {
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
+        'dev.flutter.pigeon.pigeon_integration_tests.NativeInteropFlutterIntegrationCoreApi.echoFloat32List$messageChannelSuffix',
+        pigeonChannelCodec,
+        binaryMessenger: binaryMessenger,
+      );
+      if (api == null) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          final List<Object?> args = message! as List<Object?>;
+          final Float32List arg_list = args[0]! as Float32List;
+          try {
+            final Float32List output = api.echoFloat32List(arg_list);
             return wrapResponse(result: output);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
@@ -9170,6 +9413,31 @@ abstract class NativeInteropFlutterIntegrationCoreApi {
           final Int64List? arg_list = args[0] as Int64List?;
           try {
             final Int64List? output = api.echoNullableInt64List(arg_list);
+            return wrapResponse(result: output);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          } catch (e) {
+            return wrapResponse(
+              error: PlatformException(code: 'error', message: e.toString()),
+            );
+          }
+        });
+      }
+    }
+    {
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
+        'dev.flutter.pigeon.pigeon_integration_tests.NativeInteropFlutterIntegrationCoreApi.echoNullableFloat32List$messageChannelSuffix',
+        pigeonChannelCodec,
+        binaryMessenger: binaryMessenger,
+      );
+      if (api == null) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          final List<Object?> args = message! as List<Object?>;
+          final Float32List? arg_list = args[0] as Float32List?;
+          try {
+            final Float32List? output = api.echoNullableFloat32List(arg_list);
             return wrapResponse(result: output);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
@@ -9933,6 +10201,31 @@ abstract class NativeInteropFlutterIntegrationCoreApi {
     }
     {
       final pigeonVar_channel = BasicMessageChannel<Object?>(
+        'dev.flutter.pigeon.pigeon_integration_tests.NativeInteropFlutterIntegrationCoreApi.echoAsyncFloat32List$messageChannelSuffix',
+        pigeonChannelCodec,
+        binaryMessenger: binaryMessenger,
+      );
+      if (api == null) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          final List<Object?> args = message! as List<Object?>;
+          final Float32List arg_list = args[0]! as Float32List;
+          try {
+            final Float32List output = await api.echoAsyncFloat32List(arg_list);
+            return wrapResponse(result: output);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          } catch (e) {
+            return wrapResponse(
+              error: PlatformException(code: 'error', message: e.toString()),
+            );
+          }
+        });
+      }
+    }
+    {
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
         'dev.flutter.pigeon.pigeon_integration_tests.NativeInteropFlutterIntegrationCoreApi.echoAsyncFloat64List$messageChannelSuffix',
         pigeonChannelCodec,
         binaryMessenger: binaryMessenger,
@@ -10462,6 +10755,31 @@ abstract class NativeInteropFlutterIntegrationCoreApi {
           final Int64List? arg_list = args[0] as Int64List?;
           try {
             final Int64List? output = await api.echoAsyncNullableInt64List(arg_list);
+            return wrapResponse(result: output);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          } catch (e) {
+            return wrapResponse(
+              error: PlatformException(code: 'error', message: e.toString()),
+            );
+          }
+        });
+      }
+    }
+    {
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
+        'dev.flutter.pigeon.pigeon_integration_tests.NativeInteropFlutterIntegrationCoreApi.echoAsyncNullableFloat32List$messageChannelSuffix',
+        pigeonChannelCodec,
+        binaryMessenger: binaryMessenger,
+      );
+      if (api == null) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          final List<Object?> args = message! as List<Object?>;
+          final Float32List? arg_list = args[0] as Float32List?;
+          try {
+            final Float32List? output = await api.echoAsyncNullableFloat32List(arg_list);
             return wrapResponse(result: output);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);

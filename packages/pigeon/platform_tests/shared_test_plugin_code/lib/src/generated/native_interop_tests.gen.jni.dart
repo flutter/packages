@@ -2578,6 +2578,39 @@ extension NativeInteropHostIntegrationCoreApiRegistrar$$Methods
     ).object<jni$_.JLongArray>();
   }
 
+  static final _id_echoFloat32List = NativeInteropHostIntegrationCoreApiRegistrar._class
+      .instanceMethodId(r'echoFloat32List', r'([F)[F');
+
+  static final _echoFloat32List =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>,)>,
+              )
+            >
+          >('globalEnv_CallObjectMethod')
+          .asFunction<
+            jni$_.JniResult Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public fun echoFloat32List(aFloat32List: kotlin.FloatArray): kotlin.FloatArray`
+  /// The returned object must be released after use, by calling the [release] method.
+  jni$_.JFloatArray echoFloat32List(jni$_.JFloatArray fs) {
+    final _$$selfRef = reference;
+    final _$fs = fs.reference;
+    return _echoFloat32List(
+      _$$selfRef.pointer,
+      _id_echoFloat32List.pointer,
+      _$fs.pointer,
+    ).object<jni$_.JFloatArray>();
+  }
+
   static final _id_echoFloat64List = NativeInteropHostIntegrationCoreApiRegistrar._class
       .instanceMethodId(r'echoFloat64List', r'([D)[D');
 
@@ -4000,6 +4033,39 @@ extension NativeInteropHostIntegrationCoreApiRegistrar$$Methods
     ).object<jni$_.JLongArray?>();
   }
 
+  static final _id_echoNullableFloat32List = NativeInteropHostIntegrationCoreApiRegistrar._class
+      .instanceMethodId(r'echoNullableFloat32List', r'([F)[F');
+
+  static final _echoNullableFloat32List =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>,)>,
+              )
+            >
+          >('globalEnv_CallObjectMethod')
+          .asFunction<
+            jni$_.JniResult Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public fun echoNullableFloat32List(aNullableFloat32List: kotlin.FloatArray?): kotlin.FloatArray?`
+  /// The returned object must be released after use, by calling the [release] method.
+  jni$_.JFloatArray? echoNullableFloat32List(jni$_.JFloatArray? fs) {
+    final _$$selfRef = reference;
+    final _$fs = fs?.reference ?? jni$_.jNullReference;
+    return _echoNullableFloat32List(
+      _$$selfRef.pointer,
+      _id_echoNullableFloat32List.pointer,
+      _$fs.pointer,
+    ).object<jni$_.JFloatArray?>();
+  }
+
   static final _id_echoNullableFloat64List = NativeInteropHostIntegrationCoreApiRegistrar._class
       .instanceMethodId(r'echoNullableFloat64List', r'([D)[D');
 
@@ -5087,6 +5153,63 @@ extension NativeInteropHostIntegrationCoreApiRegistrar$$Methods
       $o = $r;
     }
     return $o.as<jni$_.JLongArray>(jni$_.JLongArray.type, releaseOriginal: true);
+  }
+
+  static final _id_echoAsyncFloat32List = NativeInteropHostIntegrationCoreApiRegistrar._class
+      .instanceMethodId(
+        r'echoAsyncFloat32List',
+        r'([FLkotlin/coroutines/Continuation;)Ljava/lang/Object;',
+      );
+
+  static final _echoAsyncFloat32List =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>, jni$_.Pointer<jni$_.Void>)>,
+              )
+            >
+          >('globalEnv_CallObjectMethod')
+          .asFunction<
+            jni$_.JniResult Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public suspend fun echoAsyncFloat32List(aFloat32List: kotlin.FloatArray): kotlin.FloatArray`
+  /// The returned object must be released after use, by calling the [release] method.
+  core$_.Future<jni$_.JFloatArray> echoAsyncFloat32List(jni$_.JFloatArray fs) async {
+    final $p = jni$_.ReceivePort();
+    final _$continuation = jni$_.ProtectedJniExtensions.newPortContinuation($p);
+    final _$$selfRef = reference;
+    final _$fs = fs.reference;
+    final $r = _echoAsyncFloat32List(
+      _$$selfRef.pointer,
+      _id_echoAsyncFloat32List.pointer,
+      _$fs.pointer,
+      _$continuation.pointer,
+    ).object<jni$_.JObject>();
+    _$continuation.release();
+    jni$_.JObject $o;
+    if ($r.isInstanceOf(jni$_.coroutineSingletonsClass)) {
+      $r.release();
+      final $a = await $p.first;
+      $o = jni$_.JObject.fromReference(jni$_.JGlobalReference(jni$_.JObjectPtr.fromAddress($a)));
+      if ($o.isInstanceOf(jni$_.result$Class)) {
+        $o = jni$_.resultValueField.get($o, const jni$_.$JObject$Type$());
+      } else if ($o.isInstanceOf(jni$_.result$FailureClass)) {
+        final $e = jni$_.failureExceptionField.get($o, const jni$_.$JObject$Type$());
+        $o.release();
+        jni$_.Jni.throwException($e.reference.toPointer());
+      }
+    } else {
+      $o = $r;
+    }
+    return $o.as<jni$_.JFloatArray>(jni$_.JFloatArray.type, releaseOriginal: true);
   }
 
   static final _id_echoAsyncFloat64List = NativeInteropHostIntegrationCoreApiRegistrar._class
@@ -6603,6 +6726,66 @@ extension NativeInteropHostIntegrationCoreApiRegistrar$$Methods
     return $o?.as<jni$_.JLongArray>(jni$_.JLongArray.type, releaseOriginal: true);
   }
 
+  static final _id_echoAsyncNullableFloat32List = NativeInteropHostIntegrationCoreApiRegistrar
+      ._class
+      .instanceMethodId(
+        r'echoAsyncNullableFloat32List',
+        r'([FLkotlin/coroutines/Continuation;)Ljava/lang/Object;',
+      );
+
+  static final _echoAsyncNullableFloat32List =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>, jni$_.Pointer<jni$_.Void>)>,
+              )
+            >
+          >('globalEnv_CallObjectMethod')
+          .asFunction<
+            jni$_.JniResult Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public suspend fun echoAsyncNullableFloat32List(aFloat32List: kotlin.FloatArray?): kotlin.FloatArray?`
+  /// The returned object must be released after use, by calling the [release] method.
+  core$_.Future<jni$_.JFloatArray?> echoAsyncNullableFloat32List(jni$_.JFloatArray? fs) async {
+    final $p = jni$_.ReceivePort();
+    final _$continuation = jni$_.ProtectedJniExtensions.newPortContinuation($p);
+    final _$$selfRef = reference;
+    final _$fs = fs?.reference ?? jni$_.jNullReference;
+    final $r = _echoAsyncNullableFloat32List(
+      _$$selfRef.pointer,
+      _id_echoAsyncNullableFloat32List.pointer,
+      _$fs.pointer,
+      _$continuation.pointer,
+    ).object<jni$_.JObject?>();
+    _$continuation.release();
+    jni$_.JObject? $o;
+    if ($r != null && $r.isInstanceOf(jni$_.coroutineSingletonsClass)) {
+      $r.release();
+      final $a = await $p.first;
+      $o = $a == 0
+          ? null
+          : jni$_.JObject.fromReference(jni$_.JGlobalReference(jni$_.JObjectPtr.fromAddress($a)));
+      if ($o != null && $o.isInstanceOf(jni$_.result$Class)) {
+        $o = jni$_.resultValueField.get($o, const jni$_.$JObject$Type$());
+      } else if ($o != null && $o.isInstanceOf(jni$_.result$FailureClass)) {
+        final $e = jni$_.failureExceptionField.get($o, const jni$_.$JObject$Type$());
+        $o.release();
+        jni$_.Jni.throwException($e.reference.toPointer());
+      }
+    } else {
+      $o = $r;
+    }
+    return $o?.as<jni$_.JFloatArray>(jni$_.JFloatArray.type, releaseOriginal: true);
+  }
+
   static final _id_echoAsyncNullableFloat64List = NativeInteropHostIntegrationCoreApiRegistrar
       ._class
       .instanceMethodId(
@@ -7818,6 +8001,39 @@ extension NativeInteropHostIntegrationCoreApiRegistrar$$Methods
     ).object<jni$_.JLongArray>();
   }
 
+  static final _id_callFlutterEchoFloat32List = NativeInteropHostIntegrationCoreApiRegistrar._class
+      .instanceMethodId(r'callFlutterEchoFloat32List', r'([F)[F');
+
+  static final _callFlutterEchoFloat32List =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>,)>,
+              )
+            >
+          >('globalEnv_CallObjectMethod')
+          .asFunction<
+            jni$_.JniResult Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public fun callFlutterEchoFloat32List(list: kotlin.FloatArray): kotlin.FloatArray`
+  /// The returned object must be released after use, by calling the [release] method.
+  jni$_.JFloatArray callFlutterEchoFloat32List(jni$_.JFloatArray fs) {
+    final _$$selfRef = reference;
+    final _$fs = fs.reference;
+    return _callFlutterEchoFloat32List(
+      _$$selfRef.pointer,
+      _id_callFlutterEchoFloat32List.pointer,
+      _$fs.pointer,
+    ).object<jni$_.JFloatArray>();
+  }
+
   static final _id_callFlutterEchoFloat64List = NativeInteropHostIntegrationCoreApiRegistrar._class
       .instanceMethodId(r'callFlutterEchoFloat64List', r'([D)[D');
 
@@ -8615,6 +8831,40 @@ extension NativeInteropHostIntegrationCoreApiRegistrar$$Methods
       _id_callFlutterEchoNullableInt64List.pointer,
       _$js.pointer,
     ).object<jni$_.JLongArray?>();
+  }
+
+  static final _id_callFlutterEchoNullableFloat32List = NativeInteropHostIntegrationCoreApiRegistrar
+      ._class
+      .instanceMethodId(r'callFlutterEchoNullableFloat32List', r'([F)[F');
+
+  static final _callFlutterEchoNullableFloat32List =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>,)>,
+              )
+            >
+          >('globalEnv_CallObjectMethod')
+          .asFunction<
+            jni$_.JniResult Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public fun callFlutterEchoNullableFloat32List(list: kotlin.FloatArray?): kotlin.FloatArray?`
+  /// The returned object must be released after use, by calling the [release] method.
+  jni$_.JFloatArray? callFlutterEchoNullableFloat32List(jni$_.JFloatArray? fs) {
+    final _$$selfRef = reference;
+    final _$fs = fs?.reference ?? jni$_.jNullReference;
+    return _callFlutterEchoNullableFloat32List(
+      _$$selfRef.pointer,
+      _id_callFlutterEchoNullableFloat32List.pointer,
+      _$fs.pointer,
+    ).object<jni$_.JFloatArray?>();
   }
 
   static final _id_callFlutterEchoNullableFloat64List = NativeInteropHostIntegrationCoreApiRegistrar
@@ -9827,6 +10077,64 @@ extension NativeInteropHostIntegrationCoreApiRegistrar$$Methods
       $o = $r;
     }
     return $o.as<jni$_.JLongArray>(jni$_.JLongArray.type, releaseOriginal: true);
+  }
+
+  static final _id_callFlutterEchoAsyncFloat32List = NativeInteropHostIntegrationCoreApiRegistrar
+      ._class
+      .instanceMethodId(
+        r'callFlutterEchoAsyncFloat32List',
+        r'([FLkotlin/coroutines/Continuation;)Ljava/lang/Object;',
+      );
+
+  static final _callFlutterEchoAsyncFloat32List =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>, jni$_.Pointer<jni$_.Void>)>,
+              )
+            >
+          >('globalEnv_CallObjectMethod')
+          .asFunction<
+            jni$_.JniResult Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public suspend fun callFlutterEchoAsyncFloat32List(list: kotlin.FloatArray): kotlin.FloatArray`
+  /// The returned object must be released after use, by calling the [release] method.
+  core$_.Future<jni$_.JFloatArray> callFlutterEchoAsyncFloat32List(jni$_.JFloatArray fs) async {
+    final $p = jni$_.ReceivePort();
+    final _$continuation = jni$_.ProtectedJniExtensions.newPortContinuation($p);
+    final _$$selfRef = reference;
+    final _$fs = fs.reference;
+    final $r = _callFlutterEchoAsyncFloat32List(
+      _$$selfRef.pointer,
+      _id_callFlutterEchoAsyncFloat32List.pointer,
+      _$fs.pointer,
+      _$continuation.pointer,
+    ).object<jni$_.JObject>();
+    _$continuation.release();
+    jni$_.JObject $o;
+    if ($r.isInstanceOf(jni$_.coroutineSingletonsClass)) {
+      $r.release();
+      final $a = await $p.first;
+      $o = jni$_.JObject.fromReference(jni$_.JGlobalReference(jni$_.JObjectPtr.fromAddress($a)));
+      if ($o.isInstanceOf(jni$_.result$Class)) {
+        $o = jni$_.resultValueField.get($o, const jni$_.$JObject$Type$());
+      } else if ($o.isInstanceOf(jni$_.result$FailureClass)) {
+        final $e = jni$_.failureExceptionField.get($o, const jni$_.$JObject$Type$());
+        $o.release();
+        jni$_.Jni.throwException($e.reference.toPointer());
+      }
+    } else {
+      $o = $r;
+    }
+    return $o.as<jni$_.JFloatArray>(jni$_.JFloatArray.type, releaseOriginal: true);
   }
 
   static final _id_callFlutterEchoAsyncFloat64List = NativeInteropHostIntegrationCoreApiRegistrar
@@ -11074,6 +11382,67 @@ extension NativeInteropHostIntegrationCoreApiRegistrar$$Methods
       $o = $r;
     }
     return $o?.as<jni$_.JLongArray>(jni$_.JLongArray.type, releaseOriginal: true);
+  }
+
+  static final _id_callFlutterEchoAsyncNullableFloat32List =
+      NativeInteropHostIntegrationCoreApiRegistrar._class.instanceMethodId(
+        r'callFlutterEchoAsyncNullableFloat32List',
+        r'([FLkotlin/coroutines/Continuation;)Ljava/lang/Object;',
+      );
+
+  static final _callFlutterEchoAsyncNullableFloat32List =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>, jni$_.Pointer<jni$_.Void>)>,
+              )
+            >
+          >('globalEnv_CallObjectMethod')
+          .asFunction<
+            jni$_.JniResult Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public suspend fun callFlutterEchoAsyncNullableFloat32List(list: kotlin.FloatArray?): kotlin.FloatArray?`
+  /// The returned object must be released after use, by calling the [release] method.
+  core$_.Future<jni$_.JFloatArray?> callFlutterEchoAsyncNullableFloat32List(
+    jni$_.JFloatArray? fs,
+  ) async {
+    final $p = jni$_.ReceivePort();
+    final _$continuation = jni$_.ProtectedJniExtensions.newPortContinuation($p);
+    final _$$selfRef = reference;
+    final _$fs = fs?.reference ?? jni$_.jNullReference;
+    final $r = _callFlutterEchoAsyncNullableFloat32List(
+      _$$selfRef.pointer,
+      _id_callFlutterEchoAsyncNullableFloat32List.pointer,
+      _$fs.pointer,
+      _$continuation.pointer,
+    ).object<jni$_.JObject?>();
+    _$continuation.release();
+    jni$_.JObject? $o;
+    if ($r != null && $r.isInstanceOf(jni$_.coroutineSingletonsClass)) {
+      $r.release();
+      final $a = await $p.first;
+      $o = $a == 0
+          ? null
+          : jni$_.JObject.fromReference(jni$_.JGlobalReference(jni$_.JObjectPtr.fromAddress($a)));
+      if ($o != null && $o.isInstanceOf(jni$_.result$Class)) {
+        $o = jni$_.resultValueField.get($o, const jni$_.$JObject$Type$());
+      } else if ($o != null && $o.isInstanceOf(jni$_.result$FailureClass)) {
+        final $e = jni$_.failureExceptionField.get($o, const jni$_.$JObject$Type$());
+        $o.release();
+        jni$_.Jni.throwException($e.reference.toPointer());
+      }
+    } else {
+      $o = $r;
+    }
+    return $o?.as<jni$_.JFloatArray>(jni$_.JFloatArray.type, releaseOriginal: true);
   }
 
   static final _id_callFlutterEchoAsyncNullableFloat64List =
@@ -12644,6 +13013,11 @@ extension type NativeInteropFlutterIntegrationCoreApiBridge._(jni$_.JObject _$th
         return ($r as jni$_.JObject?)?.as(const jni$_.$JObject$Type$()).reference.toPointer() ??
             jni$_.nullptr;
       }
+      if ($d == r'echoFloat32List([F)[F') {
+        final $r = _$impls[$p]!.echoFloat32List(($a![0] as jni$_.JFloatArray));
+        return ($r as jni$_.JObject?)?.as(const jni$_.$JObject$Type$()).reference.toPointer() ??
+            jni$_.nullptr;
+      }
       if ($d == r'echoFloat64List([D)[D') {
         final $r = _$impls[$p]!.echoFloat64List(($a![0] as jni$_.JDoubleArray));
         return ($r as jni$_.JObject?)?.as(const jni$_.$JObject$Type$()).reference.toPointer() ??
@@ -12761,6 +13135,11 @@ extension type NativeInteropFlutterIntegrationCoreApiBridge._(jni$_.JObject _$th
       }
       if ($d == r'echoNullableInt64List([J)[J') {
         final $r = _$impls[$p]!.echoNullableInt64List(($a![0] as jni$_.JLongArray?));
+        return ($r as jni$_.JObject?)?.as(const jni$_.$JObject$Type$()).reference.toPointer() ??
+            jni$_.nullptr;
+      }
+      if ($d == r'echoNullableFloat32List([F)[F') {
+        final $r = _$impls[$p]!.echoNullableFloat32List(($a![0] as jni$_.JFloatArray?));
         return ($r as jni$_.JObject?)?.as(const jni$_.$JObject$Type$()).reference.toPointer() ??
             jni$_.nullptr;
       }
@@ -12955,6 +13334,14 @@ extension type NativeInteropFlutterIntegrationCoreApiBridge._(jni$_.JObject _$th
         return ($r as jni$_.JObject?)?.as(const jni$_.$JObject$Type$()).reference.toPointer() ??
             jni$_.nullptr;
       }
+      if ($d == r'echoAsyncFloat32List([FLkotlin/coroutines/Continuation;)Ljava/lang/Object;') {
+        final _$$contRef = ($a![1] as Continuation).reference;
+        final $r = jni$_.KotlinContinuation.fromReference(
+          _$$contRef,
+        ).resumeWithFuture(_$impls[$p]!.echoAsyncFloat32List(($a![0] as jni$_.JFloatArray)));
+        return ($r as jni$_.JObject?)?.as(const jni$_.$JObject$Type$()).reference.toPointer() ??
+            jni$_.nullptr;
+      }
       if ($d == r'echoAsyncFloat64List([DLkotlin/coroutines/Continuation;)Ljava/lang/Object;') {
         final _$$contRef = ($a![1] as Continuation).reference;
         final $r = jni$_.KotlinContinuation.fromReference(
@@ -13130,6 +13517,15 @@ extension type NativeInteropFlutterIntegrationCoreApiBridge._(jni$_.JObject _$th
         final $r = jni$_.KotlinContinuation.fromReference(
           _$$contRef,
         ).resumeWithFuture(_$impls[$p]!.echoAsyncNullableInt64List(($a![0] as jni$_.JLongArray?)));
+        return ($r as jni$_.JObject?)?.as(const jni$_.$JObject$Type$()).reference.toPointer() ??
+            jni$_.nullptr;
+      }
+      if ($d ==
+          r'echoAsyncNullableFloat32List([FLkotlin/coroutines/Continuation;)Ljava/lang/Object;') {
+        final _$$contRef = ($a![1] as Continuation).reference;
+        final $r = jni$_.KotlinContinuation.fromReference(_$$contRef).resumeWithFuture(
+          _$impls[$p]!.echoAsyncNullableFloat32List(($a![0] as jni$_.JFloatArray?)),
+        );
         return ($r as jni$_.JObject?)?.as(const jni$_.$JObject$Type$()).reference.toPointer() ??
             jni$_.nullptr;
       }
@@ -13818,6 +14214,39 @@ extension NativeInteropFlutterIntegrationCoreApiBridge$$Methods
       _id_echoInt64List.pointer,
       _$js.pointer,
     ).object<jni$_.JLongArray>();
+  }
+
+  static final _id_echoFloat32List = NativeInteropFlutterIntegrationCoreApiBridge._class
+      .instanceMethodId(r'echoFloat32List', r'([F)[F');
+
+  static final _echoFloat32List =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>,)>,
+              )
+            >
+          >('globalEnv_CallObjectMethod')
+          .asFunction<
+            jni$_.JniResult Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public fun echoFloat32List(list: kotlin.FloatArray): kotlin.FloatArray`
+  /// The returned object must be released after use, by calling the [release] method.
+  jni$_.JFloatArray echoFloat32List(jni$_.JFloatArray fs) {
+    final _$$selfRef = reference;
+    final _$fs = fs.reference;
+    return _echoFloat32List(
+      _$$selfRef.pointer,
+      _id_echoFloat32List.pointer,
+      _$fs.pointer,
+    ).object<jni$_.JFloatArray>();
   }
 
   static final _id_echoFloat64List = NativeInteropFlutterIntegrationCoreApiBridge._class
@@ -14601,6 +15030,39 @@ extension NativeInteropFlutterIntegrationCoreApiBridge$$Methods
       _id_echoNullableInt64List.pointer,
       _$js.pointer,
     ).object<jni$_.JLongArray?>();
+  }
+
+  static final _id_echoNullableFloat32List = NativeInteropFlutterIntegrationCoreApiBridge._class
+      .instanceMethodId(r'echoNullableFloat32List', r'([F)[F');
+
+  static final _echoNullableFloat32List =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>,)>,
+              )
+            >
+          >('globalEnv_CallObjectMethod')
+          .asFunction<
+            jni$_.JniResult Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public fun echoNullableFloat32List(list: kotlin.FloatArray?): kotlin.FloatArray?`
+  /// The returned object must be released after use, by calling the [release] method.
+  jni$_.JFloatArray? echoNullableFloat32List(jni$_.JFloatArray? fs) {
+    final _$$selfRef = reference;
+    final _$fs = fs?.reference ?? jni$_.jNullReference;
+    return _echoNullableFloat32List(
+      _$$selfRef.pointer,
+      _id_echoNullableFloat32List.pointer,
+      _$fs.pointer,
+    ).object<jni$_.JFloatArray?>();
   }
 
   static final _id_echoNullableFloat64List = NativeInteropFlutterIntegrationCoreApiBridge._class
@@ -15831,6 +16293,63 @@ extension NativeInteropFlutterIntegrationCoreApiBridge$$Methods
     return $o.as<jni$_.JLongArray>(jni$_.JLongArray.type, releaseOriginal: true);
   }
 
+  static final _id_echoAsyncFloat32List = NativeInteropFlutterIntegrationCoreApiBridge._class
+      .instanceMethodId(
+        r'echoAsyncFloat32List',
+        r'([FLkotlin/coroutines/Continuation;)Ljava/lang/Object;',
+      );
+
+  static final _echoAsyncFloat32List =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>, jni$_.Pointer<jni$_.Void>)>,
+              )
+            >
+          >('globalEnv_CallObjectMethod')
+          .asFunction<
+            jni$_.JniResult Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public suspend fun echoAsyncFloat32List(list: kotlin.FloatArray): kotlin.FloatArray`
+  /// The returned object must be released after use, by calling the [release] method.
+  core$_.Future<jni$_.JFloatArray> echoAsyncFloat32List(jni$_.JFloatArray fs) async {
+    final $p = jni$_.ReceivePort();
+    final _$continuation = jni$_.ProtectedJniExtensions.newPortContinuation($p);
+    final _$$selfRef = reference;
+    final _$fs = fs.reference;
+    final $r = _echoAsyncFloat32List(
+      _$$selfRef.pointer,
+      _id_echoAsyncFloat32List.pointer,
+      _$fs.pointer,
+      _$continuation.pointer,
+    ).object<jni$_.JObject>();
+    _$continuation.release();
+    jni$_.JObject $o;
+    if ($r.isInstanceOf(jni$_.coroutineSingletonsClass)) {
+      $r.release();
+      final $a = await $p.first;
+      $o = jni$_.JObject.fromReference(jni$_.JGlobalReference(jni$_.JObjectPtr.fromAddress($a)));
+      if ($o.isInstanceOf(jni$_.result$Class)) {
+        $o = jni$_.resultValueField.get($o, const jni$_.$JObject$Type$());
+      } else if ($o.isInstanceOf(jni$_.result$FailureClass)) {
+        final $e = jni$_.failureExceptionField.get($o, const jni$_.$JObject$Type$());
+        $o.release();
+        jni$_.Jni.throwException($e.reference.toPointer());
+      }
+    } else {
+      $o = $r;
+    }
+    return $o.as<jni$_.JFloatArray>(jni$_.JFloatArray.type, releaseOriginal: true);
+  }
+
   static final _id_echoAsyncFloat64List = NativeInteropFlutterIntegrationCoreApiBridge._class
       .instanceMethodId(
         r'echoAsyncFloat64List',
@@ -17056,6 +17575,66 @@ extension NativeInteropFlutterIntegrationCoreApiBridge$$Methods
     return $o?.as<jni$_.JLongArray>(jni$_.JLongArray.type, releaseOriginal: true);
   }
 
+  static final _id_echoAsyncNullableFloat32List = NativeInteropFlutterIntegrationCoreApiBridge
+      ._class
+      .instanceMethodId(
+        r'echoAsyncNullableFloat32List',
+        r'([FLkotlin/coroutines/Continuation;)Ljava/lang/Object;',
+      );
+
+  static final _echoAsyncNullableFloat32List =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>, jni$_.Pointer<jni$_.Void>)>,
+              )
+            >
+          >('globalEnv_CallObjectMethod')
+          .asFunction<
+            jni$_.JniResult Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public suspend fun echoAsyncNullableFloat32List(list: kotlin.FloatArray?): kotlin.FloatArray?`
+  /// The returned object must be released after use, by calling the [release] method.
+  core$_.Future<jni$_.JFloatArray?> echoAsyncNullableFloat32List(jni$_.JFloatArray? fs) async {
+    final $p = jni$_.ReceivePort();
+    final _$continuation = jni$_.ProtectedJniExtensions.newPortContinuation($p);
+    final _$$selfRef = reference;
+    final _$fs = fs?.reference ?? jni$_.jNullReference;
+    final $r = _echoAsyncNullableFloat32List(
+      _$$selfRef.pointer,
+      _id_echoAsyncNullableFloat32List.pointer,
+      _$fs.pointer,
+      _$continuation.pointer,
+    ).object<jni$_.JObject?>();
+    _$continuation.release();
+    jni$_.JObject? $o;
+    if ($r != null && $r.isInstanceOf(jni$_.coroutineSingletonsClass)) {
+      $r.release();
+      final $a = await $p.first;
+      $o = $a == 0
+          ? null
+          : jni$_.JObject.fromReference(jni$_.JGlobalReference(jni$_.JObjectPtr.fromAddress($a)));
+      if ($o != null && $o.isInstanceOf(jni$_.result$Class)) {
+        $o = jni$_.resultValueField.get($o, const jni$_.$JObject$Type$());
+      } else if ($o != null && $o.isInstanceOf(jni$_.result$FailureClass)) {
+        final $e = jni$_.failureExceptionField.get($o, const jni$_.$JObject$Type$());
+        $o.release();
+        jni$_.Jni.throwException($e.reference.toPointer());
+      }
+    } else {
+      $o = $r;
+    }
+    return $o?.as<jni$_.JFloatArray>(jni$_.JFloatArray.type, releaseOriginal: true);
+  }
+
   static final _id_echoAsyncNullableFloat64List = NativeInteropFlutterIntegrationCoreApiBridge
       ._class
       .instanceMethodId(
@@ -17913,6 +18492,7 @@ abstract base mixin class $NativeInteropFlutterIntegrationCoreApiBridge {
     required jni$_.JByteArray Function(jni$_.JByteArray bs) echoUint8List,
     required jni$_.JIntArray Function(jni$_.JIntArray is$) echoInt32List,
     required jni$_.JLongArray Function(jni$_.JLongArray js) echoInt64List,
+    required jni$_.JFloatArray Function(jni$_.JFloatArray fs) echoFloat32List,
     required jni$_.JDoubleArray Function(jni$_.JDoubleArray ds) echoFloat64List,
     required jni$_.JByteArray? Function(jni$_.JByteArray bs) echoList,
     required jni$_.JByteArray? Function(jni$_.JByteArray bs) echoEnumList,
@@ -17937,6 +18517,7 @@ abstract base mixin class $NativeInteropFlutterIntegrationCoreApiBridge {
     required jni$_.JByteArray? Function(jni$_.JByteArray? bs) echoNullableUint8List,
     required jni$_.JIntArray? Function(jni$_.JIntArray? is$) echoNullableInt32List,
     required jni$_.JLongArray? Function(jni$_.JLongArray? js) echoNullableInt64List,
+    required jni$_.JFloatArray? Function(jni$_.JFloatArray? fs) echoNullableFloat32List,
     required jni$_.JDoubleArray? Function(jni$_.JDoubleArray? ds) echoNullableFloat64List,
     required jni$_.JByteArray? Function(jni$_.JByteArray bs) echoNullableList,
     required jni$_.JByteArray? Function(jni$_.JByteArray bs) echoNullableEnumList,
@@ -17969,6 +18550,7 @@ abstract base mixin class $NativeInteropFlutterIntegrationCoreApiBridge {
     required core$_.Future<jni$_.JByteArray> Function(jni$_.JByteArray bs) echoAsyncUint8List,
     required core$_.Future<jni$_.JIntArray> Function(jni$_.JIntArray is$) echoAsyncInt32List,
     required core$_.Future<jni$_.JLongArray> Function(jni$_.JLongArray js) echoAsyncInt64List,
+    required core$_.Future<jni$_.JFloatArray> Function(jni$_.JFloatArray fs) echoAsyncFloat32List,
     required core$_.Future<jni$_.JDoubleArray> Function(jni$_.JDoubleArray ds) echoAsyncFloat64List,
     required core$_.Future<jni$_.JByteArray?> Function(jni$_.JByteArray bs) echoAsyncObject,
     required core$_.Future<jni$_.JByteArray?> Function(jni$_.JByteArray bs) echoAsyncList,
@@ -17995,6 +18577,8 @@ abstract base mixin class $NativeInteropFlutterIntegrationCoreApiBridge {
     echoAsyncNullableInt32List,
     required core$_.Future<jni$_.JLongArray?> Function(jni$_.JLongArray? js)
     echoAsyncNullableInt64List,
+    required core$_.Future<jni$_.JFloatArray?> Function(jni$_.JFloatArray? fs)
+    echoAsyncNullableFloat32List,
     required core$_.Future<jni$_.JDoubleArray?> Function(jni$_.JDoubleArray? ds)
     echoAsyncNullableFloat64List,
     required core$_.Future<jni$_.JByteArray?> Function(jni$_.JByteArray bs) echoAsyncNullableObject,
@@ -18046,6 +18630,7 @@ abstract base mixin class $NativeInteropFlutterIntegrationCoreApiBridge {
   jni$_.JByteArray echoUint8List(jni$_.JByteArray bs);
   jni$_.JIntArray echoInt32List(jni$_.JIntArray is$);
   jni$_.JLongArray echoInt64List(jni$_.JLongArray js);
+  jni$_.JFloatArray echoFloat32List(jni$_.JFloatArray fs);
   jni$_.JDoubleArray echoFloat64List(jni$_.JDoubleArray ds);
   jni$_.JByteArray? echoList(jni$_.JByteArray bs);
   jni$_.JByteArray? echoEnumList(jni$_.JByteArray bs);
@@ -18070,6 +18655,7 @@ abstract base mixin class $NativeInteropFlutterIntegrationCoreApiBridge {
   jni$_.JByteArray? echoNullableUint8List(jni$_.JByteArray? bs);
   jni$_.JIntArray? echoNullableInt32List(jni$_.JIntArray? is$);
   jni$_.JLongArray? echoNullableInt64List(jni$_.JLongArray? js);
+  jni$_.JFloatArray? echoNullableFloat32List(jni$_.JFloatArray? fs);
   jni$_.JDoubleArray? echoNullableFloat64List(jni$_.JDoubleArray? ds);
   jni$_.JByteArray? echoNullableList(jni$_.JByteArray bs);
   jni$_.JByteArray? echoNullableEnumList(jni$_.JByteArray bs);
@@ -18103,6 +18689,7 @@ abstract base mixin class $NativeInteropFlutterIntegrationCoreApiBridge {
   core$_.Future<jni$_.JByteArray> echoAsyncUint8List(jni$_.JByteArray bs);
   core$_.Future<jni$_.JIntArray> echoAsyncInt32List(jni$_.JIntArray is$);
   core$_.Future<jni$_.JLongArray> echoAsyncInt64List(jni$_.JLongArray js);
+  core$_.Future<jni$_.JFloatArray> echoAsyncFloat32List(jni$_.JFloatArray fs);
   core$_.Future<jni$_.JDoubleArray> echoAsyncFloat64List(jni$_.JDoubleArray ds);
   core$_.Future<jni$_.JByteArray?> echoAsyncObject(jni$_.JByteArray bs);
   core$_.Future<jni$_.JByteArray?> echoAsyncList(jni$_.JByteArray bs);
@@ -18124,6 +18711,7 @@ abstract base mixin class $NativeInteropFlutterIntegrationCoreApiBridge {
   core$_.Future<jni$_.JByteArray?> echoAsyncNullableUint8List(jni$_.JByteArray? bs);
   core$_.Future<jni$_.JIntArray?> echoAsyncNullableInt32List(jni$_.JIntArray? is$);
   core$_.Future<jni$_.JLongArray?> echoAsyncNullableInt64List(jni$_.JLongArray? js);
+  core$_.Future<jni$_.JFloatArray?> echoAsyncNullableFloat32List(jni$_.JFloatArray? fs);
   core$_.Future<jni$_.JDoubleArray?> echoAsyncNullableFloat64List(jni$_.JDoubleArray? ds);
   core$_.Future<jni$_.JByteArray?> echoAsyncNullableObject(jni$_.JByteArray bs);
   core$_.Future<jni$_.JByteArray?> echoAsyncNullableList(jni$_.JByteArray bs);
@@ -18173,6 +18761,7 @@ final class _$NativeInteropFlutterIntegrationCoreApiBridge
     required jni$_.JByteArray Function(jni$_.JByteArray bs) echoUint8List,
     required jni$_.JIntArray Function(jni$_.JIntArray is$) echoInt32List,
     required jni$_.JLongArray Function(jni$_.JLongArray js) echoInt64List,
+    required jni$_.JFloatArray Function(jni$_.JFloatArray fs) echoFloat32List,
     required jni$_.JDoubleArray Function(jni$_.JDoubleArray ds) echoFloat64List,
     required jni$_.JByteArray? Function(jni$_.JByteArray bs) echoList,
     required jni$_.JByteArray? Function(jni$_.JByteArray bs) echoEnumList,
@@ -18197,6 +18786,7 @@ final class _$NativeInteropFlutterIntegrationCoreApiBridge
     required jni$_.JByteArray? Function(jni$_.JByteArray? bs) echoNullableUint8List,
     required jni$_.JIntArray? Function(jni$_.JIntArray? is$) echoNullableInt32List,
     required jni$_.JLongArray? Function(jni$_.JLongArray? js) echoNullableInt64List,
+    required jni$_.JFloatArray? Function(jni$_.JFloatArray? fs) echoNullableFloat32List,
     required jni$_.JDoubleArray? Function(jni$_.JDoubleArray? ds) echoNullableFloat64List,
     required jni$_.JByteArray? Function(jni$_.JByteArray bs) echoNullableList,
     required jni$_.JByteArray? Function(jni$_.JByteArray bs) echoNullableEnumList,
@@ -18229,6 +18819,7 @@ final class _$NativeInteropFlutterIntegrationCoreApiBridge
     required core$_.Future<jni$_.JByteArray> Function(jni$_.JByteArray bs) echoAsyncUint8List,
     required core$_.Future<jni$_.JIntArray> Function(jni$_.JIntArray is$) echoAsyncInt32List,
     required core$_.Future<jni$_.JLongArray> Function(jni$_.JLongArray js) echoAsyncInt64List,
+    required core$_.Future<jni$_.JFloatArray> Function(jni$_.JFloatArray fs) echoAsyncFloat32List,
     required core$_.Future<jni$_.JDoubleArray> Function(jni$_.JDoubleArray ds) echoAsyncFloat64List,
     required core$_.Future<jni$_.JByteArray?> Function(jni$_.JByteArray bs) echoAsyncObject,
     required core$_.Future<jni$_.JByteArray?> Function(jni$_.JByteArray bs) echoAsyncList,
@@ -18255,6 +18846,8 @@ final class _$NativeInteropFlutterIntegrationCoreApiBridge
     echoAsyncNullableInt32List,
     required core$_.Future<jni$_.JLongArray?> Function(jni$_.JLongArray? js)
     echoAsyncNullableInt64List,
+    required core$_.Future<jni$_.JFloatArray?> Function(jni$_.JFloatArray? fs)
+    echoAsyncNullableFloat32List,
     required core$_.Future<jni$_.JDoubleArray?> Function(jni$_.JDoubleArray? ds)
     echoAsyncNullableFloat64List,
     required core$_.Future<jni$_.JByteArray?> Function(jni$_.JByteArray bs) echoAsyncNullableObject,
@@ -18295,6 +18888,7 @@ final class _$NativeInteropFlutterIntegrationCoreApiBridge
        _echoUint8List = echoUint8List,
        _echoInt32List = echoInt32List,
        _echoInt64List = echoInt64List,
+       _echoFloat32List = echoFloat32List,
        _echoFloat64List = echoFloat64List,
        _echoList = echoList,
        _echoEnumList = echoEnumList,
@@ -18319,6 +18913,7 @@ final class _$NativeInteropFlutterIntegrationCoreApiBridge
        _echoNullableUint8List = echoNullableUint8List,
        _echoNullableInt32List = echoNullableInt32List,
        _echoNullableInt64List = echoNullableInt64List,
+       _echoNullableFloat32List = echoNullableFloat32List,
        _echoNullableFloat64List = echoNullableFloat64List,
        _echoNullableList = echoNullableList,
        _echoNullableEnumList = echoNullableEnumList,
@@ -18350,6 +18945,7 @@ final class _$NativeInteropFlutterIntegrationCoreApiBridge
        _echoAsyncUint8List = echoAsyncUint8List,
        _echoAsyncInt32List = echoAsyncInt32List,
        _echoAsyncInt64List = echoAsyncInt64List,
+       _echoAsyncFloat32List = echoAsyncFloat32List,
        _echoAsyncFloat64List = echoAsyncFloat64List,
        _echoAsyncObject = echoAsyncObject,
        _echoAsyncList = echoAsyncList,
@@ -18371,6 +18967,7 @@ final class _$NativeInteropFlutterIntegrationCoreApiBridge
        _echoAsyncNullableUint8List = echoAsyncNullableUint8List,
        _echoAsyncNullableInt32List = echoAsyncNullableInt32List,
        _echoAsyncNullableInt64List = echoAsyncNullableInt64List,
+       _echoAsyncNullableFloat32List = echoAsyncNullableFloat32List,
        _echoAsyncNullableFloat64List = echoAsyncNullableFloat64List,
        _echoAsyncNullableObject = echoAsyncNullableObject,
        _echoAsyncNullableList = echoAsyncNullableList,
@@ -18416,6 +19013,7 @@ final class _$NativeInteropFlutterIntegrationCoreApiBridge
   final jni$_.JByteArray Function(jni$_.JByteArray bs) _echoUint8List;
   final jni$_.JIntArray Function(jni$_.JIntArray is$) _echoInt32List;
   final jni$_.JLongArray Function(jni$_.JLongArray js) _echoInt64List;
+  final jni$_.JFloatArray Function(jni$_.JFloatArray fs) _echoFloat32List;
   final jni$_.JDoubleArray Function(jni$_.JDoubleArray ds) _echoFloat64List;
   final jni$_.JByteArray? Function(jni$_.JByteArray bs) _echoList;
   final jni$_.JByteArray? Function(jni$_.JByteArray bs) _echoEnumList;
@@ -18440,6 +19038,7 @@ final class _$NativeInteropFlutterIntegrationCoreApiBridge
   final jni$_.JByteArray? Function(jni$_.JByteArray? bs) _echoNullableUint8List;
   final jni$_.JIntArray? Function(jni$_.JIntArray? is$) _echoNullableInt32List;
   final jni$_.JLongArray? Function(jni$_.JLongArray? js) _echoNullableInt64List;
+  final jni$_.JFloatArray? Function(jni$_.JFloatArray? fs) _echoNullableFloat32List;
   final jni$_.JDoubleArray? Function(jni$_.JDoubleArray? ds) _echoNullableFloat64List;
   final jni$_.JByteArray? Function(jni$_.JByteArray bs) _echoNullableList;
   final jni$_.JByteArray? Function(jni$_.JByteArray bs) _echoNullableEnumList;
@@ -18472,6 +19071,7 @@ final class _$NativeInteropFlutterIntegrationCoreApiBridge
   final core$_.Future<jni$_.JByteArray> Function(jni$_.JByteArray bs) _echoAsyncUint8List;
   final core$_.Future<jni$_.JIntArray> Function(jni$_.JIntArray is$) _echoAsyncInt32List;
   final core$_.Future<jni$_.JLongArray> Function(jni$_.JLongArray js) _echoAsyncInt64List;
+  final core$_.Future<jni$_.JFloatArray> Function(jni$_.JFloatArray fs) _echoAsyncFloat32List;
   final core$_.Future<jni$_.JDoubleArray> Function(jni$_.JDoubleArray ds) _echoAsyncFloat64List;
   final core$_.Future<jni$_.JByteArray?> Function(jni$_.JByteArray bs) _echoAsyncObject;
   final core$_.Future<jni$_.JByteArray?> Function(jni$_.JByteArray bs) _echoAsyncList;
@@ -18493,6 +19093,8 @@ final class _$NativeInteropFlutterIntegrationCoreApiBridge
   final core$_.Future<jni$_.JByteArray?> Function(jni$_.JByteArray? bs) _echoAsyncNullableUint8List;
   final core$_.Future<jni$_.JIntArray?> Function(jni$_.JIntArray? is$) _echoAsyncNullableInt32List;
   final core$_.Future<jni$_.JLongArray?> Function(jni$_.JLongArray? js) _echoAsyncNullableInt64List;
+  final core$_.Future<jni$_.JFloatArray?> Function(jni$_.JFloatArray? fs)
+  _echoAsyncNullableFloat32List;
   final core$_.Future<jni$_.JDoubleArray?> Function(jni$_.JDoubleArray? ds)
   _echoAsyncNullableFloat64List;
   final core$_.Future<jni$_.JByteArray?> Function(jni$_.JByteArray bs) _echoAsyncNullableObject;
@@ -18585,6 +19187,10 @@ final class _$NativeInteropFlutterIntegrationCoreApiBridge
 
   jni$_.JLongArray echoInt64List(jni$_.JLongArray js) {
     return _echoInt64List(js);
+  }
+
+  jni$_.JFloatArray echoFloat32List(jni$_.JFloatArray fs) {
+    return _echoFloat32List(fs);
   }
 
   jni$_.JDoubleArray echoFloat64List(jni$_.JDoubleArray ds) {
@@ -18681,6 +19287,10 @@ final class _$NativeInteropFlutterIntegrationCoreApiBridge
 
   jni$_.JLongArray? echoNullableInt64List(jni$_.JLongArray? js) {
     return _echoNullableInt64List(js);
+  }
+
+  jni$_.JFloatArray? echoNullableFloat32List(jni$_.JFloatArray? fs) {
+    return _echoNullableFloat32List(fs);
   }
 
   jni$_.JDoubleArray? echoNullableFloat64List(jni$_.JDoubleArray? ds) {
@@ -18803,6 +19413,10 @@ final class _$NativeInteropFlutterIntegrationCoreApiBridge
     return _echoAsyncInt64List(js);
   }
 
+  core$_.Future<jni$_.JFloatArray> echoAsyncFloat32List(jni$_.JFloatArray fs) {
+    return _echoAsyncFloat32List(fs);
+  }
+
   core$_.Future<jni$_.JDoubleArray> echoAsyncFloat64List(jni$_.JDoubleArray ds) {
     return _echoAsyncFloat64List(ds);
   }
@@ -18885,6 +19499,10 @@ final class _$NativeInteropFlutterIntegrationCoreApiBridge
 
   core$_.Future<jni$_.JLongArray?> echoAsyncNullableInt64List(jni$_.JLongArray? js) {
     return _echoAsyncNullableInt64List(js);
+  }
+
+  core$_.Future<jni$_.JFloatArray?> echoAsyncNullableFloat32List(jni$_.JFloatArray? fs) {
+    return _echoAsyncNullableFloat32List(fs);
   }
 
   core$_.Future<jni$_.JDoubleArray?> echoAsyncNullableFloat64List(jni$_.JDoubleArray? ds) {
@@ -23265,7 +23883,7 @@ extension type NativeInteropAllTypes._(jni$_.JObject _$this) implements jni$_.JO
           as NativeInteropAllTypes$Companion;
 
   static final _id_new$ = _class.constructorId(
-    r'(ZJJD[B[I[J[DLcom/example/test_plugin/NativeInteropAnEnum;Lcom/example/test_plugin/NativeInteropAnotherEnum;Ljava/lang/String;Ljava/lang/Object;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)V',
+    r'(ZJJD[B[I[J[F[DLcom/example/test_plugin/NativeInteropAnEnum;Lcom/example/test_plugin/NativeInteropAnotherEnum;Ljava/lang/String;Ljava/lang/Object;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)V',
   );
 
   static final _new$ =
@@ -23304,6 +23922,7 @@ extension type NativeInteropAllTypes._(jni$_.JObject _$this) implements jni$_.JO
                     jni$_.Pointer<jni$_.Void>,
                     jni$_.Pointer<jni$_.Void>,
                     jni$_.Pointer<jni$_.Void>,
+                    jni$_.Pointer<jni$_.Void>,
                   )
                 >,
               )
@@ -23341,10 +23960,11 @@ extension type NativeInteropAllTypes._(jni$_.JObject _$this) implements jni$_.JO
               jni$_.Pointer<jni$_.Void>,
               jni$_.Pointer<jni$_.Void>,
               jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
             )
           >();
 
-  /// from: `public void <init>(boolean z, long j, long j1, double d, byte[] bs, int[] is, long[] js, double[] ds, com.example.test_plugin.NativeInteropAnEnum nativeInteropAnEnum, com.example.test_plugin.NativeInteropAnotherEnum nativeInteropAnotherEnum, java.lang.String string, java.lang.Object object, java.util.List<? extends java.lang.Object> list, java.util.List<java.lang.String> list1, java.util.List<java.lang.Long> list2, java.util.List<java.lang.Double> list3, java.util.List<java.lang.Boolean> list4, java.util.List<? extends com.example.test_plugin.NativeInteropAnEnum> list5, java.util.List<? extends java.lang.Object> list6, java.util.List<? extends java.util.List> list7, java.util.List<? extends java.util.Map> list8, java.util.Map<java.lang.Object, ? extends java.lang.Object> map, java.util.Map<java.lang.String, java.lang.String> map1, java.util.Map<java.lang.Long, java.lang.Long> map2, java.util.Map<com.example.test_plugin.NativeInteropAnEnum, ? extends com.example.test_plugin.NativeInteropAnEnum> map3, java.util.Map<java.lang.Object, ? extends java.lang.Object> map4, java.util.Map<java.lang.Long, ? extends java.util.List> map5, java.util.Map<java.lang.Long, ? extends java.util.Map> map6)`
+  /// from: `public void <init>(boolean z, long j, long j1, double d, byte[] bs, int[] is, long[] js, float[] fs, double[] ds, com.example.test_plugin.NativeInteropAnEnum nativeInteropAnEnum, com.example.test_plugin.NativeInteropAnotherEnum nativeInteropAnotherEnum, java.lang.String string, java.lang.Object object, java.util.List<? extends java.lang.Object> list, java.util.List<java.lang.String> list1, java.util.List<java.lang.Long> list2, java.util.List<java.lang.Double> list3, java.util.List<java.lang.Boolean> list4, java.util.List<? extends com.example.test_plugin.NativeInteropAnEnum> list5, java.util.List<? extends java.lang.Object> list6, java.util.List<? extends java.util.List> list7, java.util.List<? extends java.util.Map> list8, java.util.Map<java.lang.Object, ? extends java.lang.Object> map, java.util.Map<java.lang.String, java.lang.String> map1, java.util.Map<java.lang.Long, java.lang.Long> map2, java.util.Map<com.example.test_plugin.NativeInteropAnEnum, ? extends com.example.test_plugin.NativeInteropAnEnum> map3, java.util.Map<java.lang.Object, ? extends java.lang.Object> map4, java.util.Map<java.lang.Long, ? extends java.util.List> map5, java.util.Map<java.lang.Long, ? extends java.util.Map> map6)`
   /// The returned object must be released after use, by calling the [release] method.
   factory NativeInteropAllTypes(
     core$_.bool z,
@@ -23354,6 +23974,7 @@ extension type NativeInteropAllTypes._(jni$_.JObject _$this) implements jni$_.JO
     jni$_.JByteArray bs,
     jni$_.JIntArray is$,
     jni$_.JLongArray js,
+    jni$_.JFloatArray fs,
     jni$_.JDoubleArray ds,
     NativeInteropAnEnum nativeInteropAnEnum,
     NativeInteropAnotherEnum nativeInteropAnotherEnum,
@@ -23380,6 +24001,7 @@ extension type NativeInteropAllTypes._(jni$_.JObject _$this) implements jni$_.JO
     final _$bs = bs.reference;
     final _$is$ = is$.reference;
     final _$js = js.reference;
+    final _$fs = fs.reference;
     final _$ds = ds.reference;
     final _$nativeInteropAnEnum = nativeInteropAnEnum.reference;
     final _$nativeInteropAnotherEnum = nativeInteropAnotherEnum.reference;
@@ -23411,6 +24033,7 @@ extension type NativeInteropAllTypes._(jni$_.JObject _$this) implements jni$_.JO
       _$bs.pointer,
       _$is$.pointer,
       _$js.pointer,
+      _$fs.pointer,
       _$ds.pointer,
       _$nativeInteropAnEnum.pointer,
       _$nativeInteropAnotherEnum.pointer,
@@ -23436,7 +24059,7 @@ extension type NativeInteropAllTypes._(jni$_.JObject _$this) implements jni$_.JO
   }
 
   static final _id_new$1 = _class.constructorId(
-    r'(ZJJD[B[I[J[DLcom/example/test_plugin/NativeInteropAnEnum;Lcom/example/test_plugin/NativeInteropAnotherEnum;Ljava/lang/String;Ljava/lang/Object;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V',
+    r'(ZJJD[B[I[J[F[DLcom/example/test_plugin/NativeInteropAnEnum;Lcom/example/test_plugin/NativeInteropAnotherEnum;Ljava/lang/String;Ljava/lang/Object;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V',
   );
 
   static final _new$1 =
@@ -23475,6 +24098,7 @@ extension type NativeInteropAllTypes._(jni$_.JObject _$this) implements jni$_.JO
                     jni$_.Pointer<jni$_.Void>,
                     jni$_.Pointer<jni$_.Void>,
                     jni$_.Pointer<jni$_.Void>,
+                    jni$_.Pointer<jni$_.Void>,
                     jni$_.Int32,
                     jni$_.Pointer<jni$_.Void>,
                   )
@@ -23514,12 +24138,13 @@ extension type NativeInteropAllTypes._(jni$_.JObject _$this) implements jni$_.JO
               jni$_.Pointer<jni$_.Void>,
               jni$_.Pointer<jni$_.Void>,
               jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
               core$_.int,
               jni$_.Pointer<jni$_.Void>,
             )
           >();
 
-  /// from: `synthetic public void <init>(boolean z, long j, long j1, double d, byte[] bs, int[] is, long[] js, double[] ds, com.example.test_plugin.NativeInteropAnEnum nativeInteropAnEnum, com.example.test_plugin.NativeInteropAnotherEnum nativeInteropAnotherEnum, java.lang.String string, java.lang.Object object, java.util.List list, java.util.List list1, java.util.List list2, java.util.List list3, java.util.List list4, java.util.List list5, java.util.List list6, java.util.List list7, java.util.List list8, java.util.Map map, java.util.Map map1, java.util.Map map2, java.util.Map map3, java.util.Map map4, java.util.Map map5, java.util.Map map6, int i, kotlin.jvm.internal.DefaultConstructorMarker defaultConstructorMarker)`
+  /// from: `synthetic public void <init>(boolean z, long j, long j1, double d, byte[] bs, int[] is, long[] js, float[] fs, double[] ds, com.example.test_plugin.NativeInteropAnEnum nativeInteropAnEnum, com.example.test_plugin.NativeInteropAnotherEnum nativeInteropAnotherEnum, java.lang.String string, java.lang.Object object, java.util.List list, java.util.List list1, java.util.List list2, java.util.List list3, java.util.List list4, java.util.List list5, java.util.List list6, java.util.List list7, java.util.List list8, java.util.Map map, java.util.Map map1, java.util.Map map2, java.util.Map map3, java.util.Map map4, java.util.Map map5, java.util.Map map6, int i, kotlin.jvm.internal.DefaultConstructorMarker defaultConstructorMarker)`
   /// The returned object must be released after use, by calling the [release] method.
   factory NativeInteropAllTypes.new$1(
     core$_.bool z,
@@ -23529,6 +24154,7 @@ extension type NativeInteropAllTypes._(jni$_.JObject _$this) implements jni$_.JO
     jni$_.JByteArray? bs,
     jni$_.JIntArray? is$,
     jni$_.JLongArray? js,
+    jni$_.JFloatArray? fs,
     jni$_.JDoubleArray? ds,
     NativeInteropAnEnum? nativeInteropAnEnum,
     NativeInteropAnotherEnum? nativeInteropAnotherEnum,
@@ -23557,6 +24183,7 @@ extension type NativeInteropAllTypes._(jni$_.JObject _$this) implements jni$_.JO
     final _$bs = bs?.reference ?? jni$_.jNullReference;
     final _$is$ = is$?.reference ?? jni$_.jNullReference;
     final _$js = js?.reference ?? jni$_.jNullReference;
+    final _$fs = fs?.reference ?? jni$_.jNullReference;
     final _$ds = ds?.reference ?? jni$_.jNullReference;
     final _$nativeInteropAnEnum = nativeInteropAnEnum?.reference ?? jni$_.jNullReference;
     final _$nativeInteropAnotherEnum = nativeInteropAnotherEnum?.reference ?? jni$_.jNullReference;
@@ -23589,6 +24216,7 @@ extension type NativeInteropAllTypes._(jni$_.JObject _$this) implements jni$_.JO
       _$bs.pointer,
       _$is$.pointer,
       _$js.pointer,
+      _$fs.pointer,
       _$ds.pointer,
       _$nativeInteropAnEnum.pointer,
       _$nativeInteropAnotherEnum.pointer,
@@ -23754,6 +24382,29 @@ extension NativeInteropAllTypes$$Methods on NativeInteropAllTypes {
       _$$selfRef.pointer,
       _id_get$a8ByteArray.pointer,
     ).object<jni$_.JLongArray>();
+  }
+
+  static final _id_get$aFloat32Array = NativeInteropAllTypes._class.instanceMethodId(
+    r'getAFloat32Array',
+    r'()[F',
+  );
+
+  static final _get$aFloat32Array =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)
+            >
+          >('globalEnv_CallObjectMethod')
+          .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
+
+  /// from: `public final float[] getAFloat32Array()`
+  /// The returned object must be released after use, by calling the [release] method.
+  jni$_.JFloatArray get aFloat32Array {
+    final _$$selfRef = reference;
+    return _get$aFloat32Array(
+      _$$selfRef.pointer,
+      _id_get$aFloat32Array.pointer,
+    ).object<jni$_.JFloatArray>();
   }
 
   static final _id_get$aFloatArray = NativeInteropAllTypes._class.instanceMethodId(
@@ -24454,7 +25105,7 @@ extension NativeInteropAllTypes$$Methods on NativeInteropAllTypes {
 
   static final _id_component8 = NativeInteropAllTypes._class.instanceMethodId(
     r'component8',
-    r'()[D',
+    r'()[F',
   );
 
   static final _component8 =
@@ -24465,16 +25116,16 @@ extension NativeInteropAllTypes$$Methods on NativeInteropAllTypes {
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component8(): kotlin.DoubleArray`
+  /// from: `public operator fun component8(): kotlin.FloatArray`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JDoubleArray component8() {
+  jni$_.JFloatArray component8() {
     final _$$selfRef = reference;
-    return _component8(_$$selfRef.pointer, _id_component8.pointer).object<jni$_.JDoubleArray>();
+    return _component8(_$$selfRef.pointer, _id_component8.pointer).object<jni$_.JFloatArray>();
   }
 
   static final _id_component9 = NativeInteropAllTypes._class.instanceMethodId(
     r'component9',
-    r'()Lcom/example/test_plugin/NativeInteropAnEnum;',
+    r'()[D',
   );
 
   static final _component9 =
@@ -24485,16 +25136,16 @@ extension NativeInteropAllTypes$$Methods on NativeInteropAllTypes {
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component9(): com.example.test_plugin.NativeInteropAnEnum`
+  /// from: `public operator fun component9(): kotlin.DoubleArray`
   /// The returned object must be released after use, by calling the [release] method.
-  NativeInteropAnEnum component9() {
+  jni$_.JDoubleArray component9() {
     final _$$selfRef = reference;
-    return _component9(_$$selfRef.pointer, _id_component9.pointer).object<NativeInteropAnEnum>();
+    return _component9(_$$selfRef.pointer, _id_component9.pointer).object<jni$_.JDoubleArray>();
   }
 
   static final _id_component10 = NativeInteropAllTypes._class.instanceMethodId(
     r'component10',
-    r'()Lcom/example/test_plugin/NativeInteropAnotherEnum;',
+    r'()Lcom/example/test_plugin/NativeInteropAnEnum;',
   );
 
   static final _component10 =
@@ -24505,19 +25156,16 @@ extension NativeInteropAllTypes$$Methods on NativeInteropAllTypes {
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component10(): com.example.test_plugin.NativeInteropAnotherEnum`
+  /// from: `public operator fun component10(): com.example.test_plugin.NativeInteropAnEnum`
   /// The returned object must be released after use, by calling the [release] method.
-  NativeInteropAnotherEnum component10() {
+  NativeInteropAnEnum component10() {
     final _$$selfRef = reference;
-    return _component10(
-      _$$selfRef.pointer,
-      _id_component10.pointer,
-    ).object<NativeInteropAnotherEnum>();
+    return _component10(_$$selfRef.pointer, _id_component10.pointer).object<NativeInteropAnEnum>();
   }
 
   static final _id_component11 = NativeInteropAllTypes._class.instanceMethodId(
     r'component11',
-    r'()Ljava/lang/String;',
+    r'()Lcom/example/test_plugin/NativeInteropAnotherEnum;',
   );
 
   static final _component11 =
@@ -24528,16 +25176,19 @@ extension NativeInteropAllTypes$$Methods on NativeInteropAllTypes {
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component11(): kotlin.String`
+  /// from: `public operator fun component11(): com.example.test_plugin.NativeInteropAnotherEnum`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JString component11() {
+  NativeInteropAnotherEnum component11() {
     final _$$selfRef = reference;
-    return _component11(_$$selfRef.pointer, _id_component11.pointer).object<jni$_.JString>();
+    return _component11(
+      _$$selfRef.pointer,
+      _id_component11.pointer,
+    ).object<NativeInteropAnotherEnum>();
   }
 
   static final _id_component12 = NativeInteropAllTypes._class.instanceMethodId(
     r'component12',
-    r'()Ljava/lang/Object;',
+    r'()Ljava/lang/String;',
   );
 
   static final _component12 =
@@ -24548,16 +25199,16 @@ extension NativeInteropAllTypes$$Methods on NativeInteropAllTypes {
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component12(): kotlin.Any`
+  /// from: `public operator fun component12(): kotlin.String`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JObject component12() {
+  jni$_.JString component12() {
     final _$$selfRef = reference;
-    return _component12(_$$selfRef.pointer, _id_component12.pointer).object<jni$_.JObject>();
+    return _component12(_$$selfRef.pointer, _id_component12.pointer).object<jni$_.JString>();
   }
 
   static final _id_component13 = NativeInteropAllTypes._class.instanceMethodId(
     r'component13',
-    r'()Ljava/util/List;',
+    r'()Ljava/lang/Object;',
   );
 
   static final _component13 =
@@ -24568,14 +25219,11 @@ extension NativeInteropAllTypes$$Methods on NativeInteropAllTypes {
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component13(): kotlin.collections.List<kotlin.Any?>`
+  /// from: `public operator fun component13(): kotlin.Any`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JList<jni$_.JObject?> component13() {
+  jni$_.JObject component13() {
     final _$$selfRef = reference;
-    return _component13(
-      _$$selfRef.pointer,
-      _id_component13.pointer,
-    ).object<jni$_.JList<jni$_.JObject?>>();
+    return _component13(_$$selfRef.pointer, _id_component13.pointer).object<jni$_.JObject>();
   }
 
   static final _id_component14 = NativeInteropAllTypes._class.instanceMethodId(
@@ -24591,14 +25239,14 @@ extension NativeInteropAllTypes$$Methods on NativeInteropAllTypes {
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component14(): kotlin.collections.List<kotlin.String>`
+  /// from: `public operator fun component14(): kotlin.collections.List<kotlin.Any?>`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JList<jni$_.JString> component14() {
+  jni$_.JList<jni$_.JObject?> component14() {
     final _$$selfRef = reference;
     return _component14(
       _$$selfRef.pointer,
       _id_component14.pointer,
-    ).object<jni$_.JList<jni$_.JString>>();
+    ).object<jni$_.JList<jni$_.JObject?>>();
   }
 
   static final _id_component15 = NativeInteropAllTypes._class.instanceMethodId(
@@ -24614,14 +25262,14 @@ extension NativeInteropAllTypes$$Methods on NativeInteropAllTypes {
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component15(): kotlin.collections.List<kotlin.Long>`
+  /// from: `public operator fun component15(): kotlin.collections.List<kotlin.String>`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JList<jni$_.JLong> component15() {
+  jni$_.JList<jni$_.JString> component15() {
     final _$$selfRef = reference;
     return _component15(
       _$$selfRef.pointer,
       _id_component15.pointer,
-    ).object<jni$_.JList<jni$_.JLong>>();
+    ).object<jni$_.JList<jni$_.JString>>();
   }
 
   static final _id_component16 = NativeInteropAllTypes._class.instanceMethodId(
@@ -24637,14 +25285,14 @@ extension NativeInteropAllTypes$$Methods on NativeInteropAllTypes {
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component16(): kotlin.collections.List<kotlin.Double>`
+  /// from: `public operator fun component16(): kotlin.collections.List<kotlin.Long>`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JList<jni$_.JDouble> component16() {
+  jni$_.JList<jni$_.JLong> component16() {
     final _$$selfRef = reference;
     return _component16(
       _$$selfRef.pointer,
       _id_component16.pointer,
-    ).object<jni$_.JList<jni$_.JDouble>>();
+    ).object<jni$_.JList<jni$_.JLong>>();
   }
 
   static final _id_component17 = NativeInteropAllTypes._class.instanceMethodId(
@@ -24660,14 +25308,14 @@ extension NativeInteropAllTypes$$Methods on NativeInteropAllTypes {
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component17(): kotlin.collections.List<kotlin.Boolean>`
+  /// from: `public operator fun component17(): kotlin.collections.List<kotlin.Double>`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JList<jni$_.JBoolean> component17() {
+  jni$_.JList<jni$_.JDouble> component17() {
     final _$$selfRef = reference;
     return _component17(
       _$$selfRef.pointer,
       _id_component17.pointer,
-    ).object<jni$_.JList<jni$_.JBoolean>>();
+    ).object<jni$_.JList<jni$_.JDouble>>();
   }
 
   static final _id_component18 = NativeInteropAllTypes._class.instanceMethodId(
@@ -24683,14 +25331,14 @@ extension NativeInteropAllTypes$$Methods on NativeInteropAllTypes {
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component18(): kotlin.collections.List<com.example.test_plugin.NativeInteropAnEnum>`
+  /// from: `public operator fun component18(): kotlin.collections.List<kotlin.Boolean>`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JList<NativeInteropAnEnum> component18() {
+  jni$_.JList<jni$_.JBoolean> component18() {
     final _$$selfRef = reference;
     return _component18(
       _$$selfRef.pointer,
       _id_component18.pointer,
-    ).object<jni$_.JList<NativeInteropAnEnum>>();
+    ).object<jni$_.JList<jni$_.JBoolean>>();
   }
 
   static final _id_component19 = NativeInteropAllTypes._class.instanceMethodId(
@@ -24706,14 +25354,14 @@ extension NativeInteropAllTypes$$Methods on NativeInteropAllTypes {
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component19(): kotlin.collections.List<kotlin.Any>`
+  /// from: `public operator fun component19(): kotlin.collections.List<com.example.test_plugin.NativeInteropAnEnum>`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JList<jni$_.JObject> component19() {
+  jni$_.JList<NativeInteropAnEnum> component19() {
     final _$$selfRef = reference;
     return _component19(
       _$$selfRef.pointer,
       _id_component19.pointer,
-    ).object<jni$_.JList<jni$_.JObject>>();
+    ).object<jni$_.JList<NativeInteropAnEnum>>();
   }
 
   static final _id_component20 = NativeInteropAllTypes._class.instanceMethodId(
@@ -24729,14 +25377,14 @@ extension NativeInteropAllTypes$$Methods on NativeInteropAllTypes {
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component20(): kotlin.collections.List<kotlin.collections.List<kotlin.Any?>>`
+  /// from: `public operator fun component20(): kotlin.collections.List<kotlin.Any>`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JList<jni$_.JList<jni$_.JObject?>> component20() {
+  jni$_.JList<jni$_.JObject> component20() {
     final _$$selfRef = reference;
     return _component20(
       _$$selfRef.pointer,
       _id_component20.pointer,
-    ).object<jni$_.JList<jni$_.JList<jni$_.JObject?>>>();
+    ).object<jni$_.JList<jni$_.JObject>>();
   }
 
   static final _id_component21 = NativeInteropAllTypes._class.instanceMethodId(
@@ -24752,19 +25400,19 @@ extension NativeInteropAllTypes$$Methods on NativeInteropAllTypes {
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component21(): kotlin.collections.List<kotlin.collections.Map<kotlin.Any?, kotlin.Any?>>`
+  /// from: `public operator fun component21(): kotlin.collections.List<kotlin.collections.List<kotlin.Any?>>`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JList<jni$_.JMap<jni$_.JObject?, jni$_.JObject?>> component21() {
+  jni$_.JList<jni$_.JList<jni$_.JObject?>> component21() {
     final _$$selfRef = reference;
     return _component21(
       _$$selfRef.pointer,
       _id_component21.pointer,
-    ).object<jni$_.JList<jni$_.JMap<jni$_.JObject?, jni$_.JObject?>>>();
+    ).object<jni$_.JList<jni$_.JList<jni$_.JObject?>>>();
   }
 
   static final _id_component22 = NativeInteropAllTypes._class.instanceMethodId(
     r'component22',
-    r'()Ljava/util/Map;',
+    r'()Ljava/util/List;',
   );
 
   static final _component22 =
@@ -24775,14 +25423,14 @@ extension NativeInteropAllTypes$$Methods on NativeInteropAllTypes {
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component22(): kotlin.collections.Map<kotlin.Any, kotlin.Any?>`
+  /// from: `public operator fun component22(): kotlin.collections.List<kotlin.collections.Map<kotlin.Any?, kotlin.Any?>>`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JMap<jni$_.JObject, jni$_.JObject?> component22() {
+  jni$_.JList<jni$_.JMap<jni$_.JObject?, jni$_.JObject?>> component22() {
     final _$$selfRef = reference;
     return _component22(
       _$$selfRef.pointer,
       _id_component22.pointer,
-    ).object<jni$_.JMap<jni$_.JObject, jni$_.JObject?>>();
+    ).object<jni$_.JList<jni$_.JMap<jni$_.JObject?, jni$_.JObject?>>>();
   }
 
   static final _id_component23 = NativeInteropAllTypes._class.instanceMethodId(
@@ -24798,14 +25446,14 @@ extension NativeInteropAllTypes$$Methods on NativeInteropAllTypes {
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component23(): kotlin.collections.Map<kotlin.String, kotlin.String>`
+  /// from: `public operator fun component23(): kotlin.collections.Map<kotlin.Any, kotlin.Any?>`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JMap<jni$_.JString, jni$_.JString> component23() {
+  jni$_.JMap<jni$_.JObject, jni$_.JObject?> component23() {
     final _$$selfRef = reference;
     return _component23(
       _$$selfRef.pointer,
       _id_component23.pointer,
-    ).object<jni$_.JMap<jni$_.JString, jni$_.JString>>();
+    ).object<jni$_.JMap<jni$_.JObject, jni$_.JObject?>>();
   }
 
   static final _id_component24 = NativeInteropAllTypes._class.instanceMethodId(
@@ -24821,14 +25469,14 @@ extension NativeInteropAllTypes$$Methods on NativeInteropAllTypes {
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component24(): kotlin.collections.Map<kotlin.Long, kotlin.Long>`
+  /// from: `public operator fun component24(): kotlin.collections.Map<kotlin.String, kotlin.String>`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JMap<jni$_.JLong, jni$_.JLong> component24() {
+  jni$_.JMap<jni$_.JString, jni$_.JString> component24() {
     final _$$selfRef = reference;
     return _component24(
       _$$selfRef.pointer,
       _id_component24.pointer,
-    ).object<jni$_.JMap<jni$_.JLong, jni$_.JLong>>();
+    ).object<jni$_.JMap<jni$_.JString, jni$_.JString>>();
   }
 
   static final _id_component25 = NativeInteropAllTypes._class.instanceMethodId(
@@ -24844,14 +25492,14 @@ extension NativeInteropAllTypes$$Methods on NativeInteropAllTypes {
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component25(): kotlin.collections.Map<com.example.test_plugin.NativeInteropAnEnum, com.example.test_plugin.NativeInteropAnEnum>`
+  /// from: `public operator fun component25(): kotlin.collections.Map<kotlin.Long, kotlin.Long>`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JMap<NativeInteropAnEnum, NativeInteropAnEnum> component25() {
+  jni$_.JMap<jni$_.JLong, jni$_.JLong> component25() {
     final _$$selfRef = reference;
     return _component25(
       _$$selfRef.pointer,
       _id_component25.pointer,
-    ).object<jni$_.JMap<NativeInteropAnEnum, NativeInteropAnEnum>>();
+    ).object<jni$_.JMap<jni$_.JLong, jni$_.JLong>>();
   }
 
   static final _id_component26 = NativeInteropAllTypes._class.instanceMethodId(
@@ -24867,14 +25515,14 @@ extension NativeInteropAllTypes$$Methods on NativeInteropAllTypes {
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component26(): kotlin.collections.Map<kotlin.Any, kotlin.Any>`
+  /// from: `public operator fun component26(): kotlin.collections.Map<com.example.test_plugin.NativeInteropAnEnum, com.example.test_plugin.NativeInteropAnEnum>`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JMap<jni$_.JObject, jni$_.JObject> component26() {
+  jni$_.JMap<NativeInteropAnEnum, NativeInteropAnEnum> component26() {
     final _$$selfRef = reference;
     return _component26(
       _$$selfRef.pointer,
       _id_component26.pointer,
-    ).object<jni$_.JMap<jni$_.JObject, jni$_.JObject>>();
+    ).object<jni$_.JMap<NativeInteropAnEnum, NativeInteropAnEnum>>();
   }
 
   static final _id_component27 = NativeInteropAllTypes._class.instanceMethodId(
@@ -24890,14 +25538,14 @@ extension NativeInteropAllTypes$$Methods on NativeInteropAllTypes {
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component27(): kotlin.collections.Map<kotlin.Long, kotlin.collections.List<kotlin.Any?>>`
+  /// from: `public operator fun component27(): kotlin.collections.Map<kotlin.Any, kotlin.Any>`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JMap<jni$_.JLong, jni$_.JList<jni$_.JObject?>> component27() {
+  jni$_.JMap<jni$_.JObject, jni$_.JObject> component27() {
     final _$$selfRef = reference;
     return _component27(
       _$$selfRef.pointer,
       _id_component27.pointer,
-    ).object<jni$_.JMap<jni$_.JLong, jni$_.JList<jni$_.JObject?>>>();
+    ).object<jni$_.JMap<jni$_.JObject, jni$_.JObject>>();
   }
 
   static final _id_component28 = NativeInteropAllTypes._class.instanceMethodId(
@@ -24913,19 +25561,42 @@ extension NativeInteropAllTypes$$Methods on NativeInteropAllTypes {
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component28(): kotlin.collections.Map<kotlin.Long, kotlin.collections.Map<kotlin.Any?, kotlin.Any?>>`
+  /// from: `public operator fun component28(): kotlin.collections.Map<kotlin.Long, kotlin.collections.List<kotlin.Any?>>`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JMap<jni$_.JLong, jni$_.JMap<jni$_.JObject?, jni$_.JObject?>> component28() {
+  jni$_.JMap<jni$_.JLong, jni$_.JList<jni$_.JObject?>> component28() {
     final _$$selfRef = reference;
     return _component28(
       _$$selfRef.pointer,
       _id_component28.pointer,
+    ).object<jni$_.JMap<jni$_.JLong, jni$_.JList<jni$_.JObject?>>>();
+  }
+
+  static final _id_component29 = NativeInteropAllTypes._class.instanceMethodId(
+    r'component29',
+    r'()Ljava/util/Map;',
+  );
+
+  static final _component29 =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)
+            >
+          >('globalEnv_CallObjectMethod')
+          .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
+
+  /// from: `public operator fun component29(): kotlin.collections.Map<kotlin.Long, kotlin.collections.Map<kotlin.Any?, kotlin.Any?>>`
+  /// The returned object must be released after use, by calling the [release] method.
+  jni$_.JMap<jni$_.JLong, jni$_.JMap<jni$_.JObject?, jni$_.JObject?>> component29() {
+    final _$$selfRef = reference;
+    return _component29(
+      _$$selfRef.pointer,
+      _id_component29.pointer,
     ).object<jni$_.JMap<jni$_.JLong, jni$_.JMap<jni$_.JObject?, jni$_.JObject?>>>();
   }
 
   static final _id_copy = NativeInteropAllTypes._class.instanceMethodId(
     r'copy',
-    r'(ZJJD[B[I[J[DLcom/example/test_plugin/NativeInteropAnEnum;Lcom/example/test_plugin/NativeInteropAnotherEnum;Ljava/lang/String;Ljava/lang/Object;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)Lcom/example/test_plugin/NativeInteropAllTypes;',
+    r'(ZJJD[B[I[J[F[DLcom/example/test_plugin/NativeInteropAnEnum;Lcom/example/test_plugin/NativeInteropAnotherEnum;Ljava/lang/String;Ljava/lang/Object;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)Lcom/example/test_plugin/NativeInteropAllTypes;',
   );
 
   static final _copy =
@@ -24940,6 +25611,7 @@ extension NativeInteropAllTypes$$Methods on NativeInteropAllTypes {
                     jni$_.Int64,
                     jni$_.Int64,
                     jni$_.Double,
+                    jni$_.Pointer<jni$_.Void>,
                     jni$_.Pointer<jni$_.Void>,
                     jni$_.Pointer<jni$_.Void>,
                     jni$_.Pointer<jni$_.Void>,
@@ -25001,10 +25673,11 @@ extension NativeInteropAllTypes$$Methods on NativeInteropAllTypes {
               jni$_.Pointer<jni$_.Void>,
               jni$_.Pointer<jni$_.Void>,
               jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
             )
           >();
 
-  /// from: `public fun copy(aBool: kotlin.Boolean, anInt: kotlin.Long, anInt64: kotlin.Long, aDouble: kotlin.Double, aByteArray: kotlin.ByteArray, a4ByteArray: kotlin.IntArray, a8ByteArray: kotlin.LongArray, aFloatArray: kotlin.DoubleArray, anEnum: com.example.test_plugin.NativeInteropAnEnum, anotherEnum: com.example.test_plugin.NativeInteropAnotherEnum, aString: kotlin.String, anObject: kotlin.Any, list: kotlin.collections.List<kotlin.Any?>, stringList: kotlin.collections.List<kotlin.String>, intList: kotlin.collections.List<kotlin.Long>, doubleList: kotlin.collections.List<kotlin.Double>, boolList: kotlin.collections.List<kotlin.Boolean>, enumList: kotlin.collections.List<com.example.test_plugin.NativeInteropAnEnum>, objectList: kotlin.collections.List<kotlin.Any>, listList: kotlin.collections.List<kotlin.collections.List<kotlin.Any?>>, mapList: kotlin.collections.List<kotlin.collections.Map<kotlin.Any?, kotlin.Any?>>, map: kotlin.collections.Map<kotlin.Any, kotlin.Any?>, stringMap: kotlin.collections.Map<kotlin.String, kotlin.String>, intMap: kotlin.collections.Map<kotlin.Long, kotlin.Long>, enumMap: kotlin.collections.Map<com.example.test_plugin.NativeInteropAnEnum, com.example.test_plugin.NativeInteropAnEnum>, objectMap: kotlin.collections.Map<kotlin.Any, kotlin.Any>, listMap: kotlin.collections.Map<kotlin.Long, kotlin.collections.List<kotlin.Any?>>, mapMap: kotlin.collections.Map<kotlin.Long, kotlin.collections.Map<kotlin.Any?, kotlin.Any?>>): com.example.test_plugin.NativeInteropAllTypes`
+  /// from: `public fun copy(aBool: kotlin.Boolean, anInt: kotlin.Long, anInt64: kotlin.Long, aDouble: kotlin.Double, aByteArray: kotlin.ByteArray, a4ByteArray: kotlin.IntArray, a8ByteArray: kotlin.LongArray, aFloat32Array: kotlin.FloatArray, aFloatArray: kotlin.DoubleArray, anEnum: com.example.test_plugin.NativeInteropAnEnum, anotherEnum: com.example.test_plugin.NativeInteropAnotherEnum, aString: kotlin.String, anObject: kotlin.Any, list: kotlin.collections.List<kotlin.Any?>, stringList: kotlin.collections.List<kotlin.String>, intList: kotlin.collections.List<kotlin.Long>, doubleList: kotlin.collections.List<kotlin.Double>, boolList: kotlin.collections.List<kotlin.Boolean>, enumList: kotlin.collections.List<com.example.test_plugin.NativeInteropAnEnum>, objectList: kotlin.collections.List<kotlin.Any>, listList: kotlin.collections.List<kotlin.collections.List<kotlin.Any?>>, mapList: kotlin.collections.List<kotlin.collections.Map<kotlin.Any?, kotlin.Any?>>, map: kotlin.collections.Map<kotlin.Any, kotlin.Any?>, stringMap: kotlin.collections.Map<kotlin.String, kotlin.String>, intMap: kotlin.collections.Map<kotlin.Long, kotlin.Long>, enumMap: kotlin.collections.Map<com.example.test_plugin.NativeInteropAnEnum, com.example.test_plugin.NativeInteropAnEnum>, objectMap: kotlin.collections.Map<kotlin.Any, kotlin.Any>, listMap: kotlin.collections.Map<kotlin.Long, kotlin.collections.List<kotlin.Any?>>, mapMap: kotlin.collections.Map<kotlin.Long, kotlin.collections.Map<kotlin.Any?, kotlin.Any?>>): com.example.test_plugin.NativeInteropAllTypes`
   /// The returned object must be released after use, by calling the [release] method.
   NativeInteropAllTypes copy(
     core$_.bool z,
@@ -25014,6 +25687,7 @@ extension NativeInteropAllTypes$$Methods on NativeInteropAllTypes {
     jni$_.JByteArray bs,
     jni$_.JIntArray is$,
     jni$_.JLongArray js,
+    jni$_.JFloatArray fs,
     jni$_.JDoubleArray ds,
     NativeInteropAnEnum nativeInteropAnEnum,
     NativeInteropAnotherEnum nativeInteropAnotherEnum,
@@ -25040,6 +25714,7 @@ extension NativeInteropAllTypes$$Methods on NativeInteropAllTypes {
     final _$bs = bs.reference;
     final _$is$ = is$.reference;
     final _$js = js.reference;
+    final _$fs = fs.reference;
     final _$ds = ds.reference;
     final _$nativeInteropAnEnum = nativeInteropAnEnum.reference;
     final _$nativeInteropAnotherEnum = nativeInteropAnotherEnum.reference;
@@ -25071,6 +25746,7 @@ extension NativeInteropAllTypes$$Methods on NativeInteropAllTypes {
       _$bs.pointer,
       _$is$.pointer,
       _$js.pointer,
+      _$fs.pointer,
       _$ds.pointer,
       _$nativeInteropAnEnum.pointer,
       _$nativeInteropAnotherEnum.pointer,
@@ -25221,7 +25897,7 @@ extension type NativeInteropAllNullableTypes._(jni$_.JObject _$this) implements 
           as NativeInteropAllNullableTypes$Companion;
 
   static final _id_new$ = _class.constructorId(
-    r'(Ljava/lang/Boolean;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Double;[B[I[J[DLcom/example/test_plugin/NativeInteropAnEnum;Lcom/example/test_plugin/NativeInteropAnotherEnum;Ljava/lang/String;Ljava/lang/Object;Lcom/example/test_plugin/NativeInteropAllNullableTypes;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)V',
+    r'(Ljava/lang/Boolean;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Double;[B[I[J[F[DLcom/example/test_plugin/NativeInteropAnEnum;Lcom/example/test_plugin/NativeInteropAnotherEnum;Ljava/lang/String;Ljava/lang/Object;Lcom/example/test_plugin/NativeInteropAllNullableTypes;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)V',
   );
 
   static final _new$ =
@@ -25232,6 +25908,7 @@ extension type NativeInteropAllNullableTypes._(jni$_.JObject _$this) implements 
                 jni$_.JMethodIDPtr,
                 jni$_.VarArgs<
                   (
+                    jni$_.Pointer<jni$_.Void>,
                     jni$_.Pointer<jni$_.Void>,
                     jni$_.Pointer<jni$_.Void>,
                     jni$_.Pointer<jni$_.Void>,
@@ -25303,10 +25980,11 @@ extension type NativeInteropAllNullableTypes._(jni$_.JObject _$this) implements 
               jni$_.Pointer<jni$_.Void>,
               jni$_.Pointer<jni$_.Void>,
               jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
             )
           >();
 
-  /// from: `public void <init>(java.lang.Boolean boolean, java.lang.Long long, java.lang.Long long1, java.lang.Double double, byte[] bs, int[] is, long[] js, double[] ds, com.example.test_plugin.NativeInteropAnEnum nativeInteropAnEnum, com.example.test_plugin.NativeInteropAnotherEnum nativeInteropAnotherEnum, java.lang.String string, java.lang.Object object, com.example.test_plugin.NativeInteropAllNullableTypes nativeInteropAllNullableTypes, java.util.List<? extends java.lang.Object> list, java.util.List<java.lang.String> list1, java.util.List<java.lang.Long> list2, java.util.List<java.lang.Double> list3, java.util.List<java.lang.Boolean> list4, java.util.List<? extends com.example.test_plugin.NativeInteropAnEnum> list5, java.util.List<? extends java.lang.Object> list6, java.util.List<? extends java.util.List> list7, java.util.List<? extends java.util.Map> list8, java.util.List<com.example.test_plugin.NativeInteropAllNullableTypes> list9, java.util.Map<java.lang.Object, ? extends java.lang.Object> map, java.util.Map<java.lang.String, java.lang.String> map1, java.util.Map<java.lang.Long, java.lang.Long> map2, java.util.Map<com.example.test_plugin.NativeInteropAnEnum, ? extends com.example.test_plugin.NativeInteropAnEnum> map3, java.util.Map<java.lang.Object, ? extends java.lang.Object> map4, java.util.Map<java.lang.Long, ? extends java.util.List> map5, java.util.Map<java.lang.Long, ? extends java.util.Map> map6, java.util.Map<java.lang.Long, com.example.test_plugin.NativeInteropAllNullableTypes> map7)`
+  /// from: `public void <init>(java.lang.Boolean boolean, java.lang.Long long, java.lang.Long long1, java.lang.Double double, byte[] bs, int[] is, long[] js, float[] fs, double[] ds, com.example.test_plugin.NativeInteropAnEnum nativeInteropAnEnum, com.example.test_plugin.NativeInteropAnotherEnum nativeInteropAnotherEnum, java.lang.String string, java.lang.Object object, com.example.test_plugin.NativeInteropAllNullableTypes nativeInteropAllNullableTypes, java.util.List<? extends java.lang.Object> list, java.util.List<java.lang.String> list1, java.util.List<java.lang.Long> list2, java.util.List<java.lang.Double> list3, java.util.List<java.lang.Boolean> list4, java.util.List<? extends com.example.test_plugin.NativeInteropAnEnum> list5, java.util.List<? extends java.lang.Object> list6, java.util.List<? extends java.util.List> list7, java.util.List<? extends java.util.Map> list8, java.util.List<com.example.test_plugin.NativeInteropAllNullableTypes> list9, java.util.Map<java.lang.Object, ? extends java.lang.Object> map, java.util.Map<java.lang.String, java.lang.String> map1, java.util.Map<java.lang.Long, java.lang.Long> map2, java.util.Map<com.example.test_plugin.NativeInteropAnEnum, ? extends com.example.test_plugin.NativeInteropAnEnum> map3, java.util.Map<java.lang.Object, ? extends java.lang.Object> map4, java.util.Map<java.lang.Long, ? extends java.util.List> map5, java.util.Map<java.lang.Long, ? extends java.util.Map> map6, java.util.Map<java.lang.Long, com.example.test_plugin.NativeInteropAllNullableTypes> map7)`
   /// The returned object must be released after use, by calling the [release] method.
   factory NativeInteropAllNullableTypes(
     jni$_.JBoolean? boolean,
@@ -25316,6 +25994,7 @@ extension type NativeInteropAllNullableTypes._(jni$_.JObject _$this) implements 
     jni$_.JByteArray? bs,
     jni$_.JIntArray? is$,
     jni$_.JLongArray? js,
+    jni$_.JFloatArray? fs,
     jni$_.JDoubleArray? ds,
     NativeInteropAnEnum? nativeInteropAnEnum,
     NativeInteropAnotherEnum? nativeInteropAnotherEnum,
@@ -25349,6 +26028,7 @@ extension type NativeInteropAllNullableTypes._(jni$_.JObject _$this) implements 
     final _$bs = bs?.reference ?? jni$_.jNullReference;
     final _$is$ = is$?.reference ?? jni$_.jNullReference;
     final _$js = js?.reference ?? jni$_.jNullReference;
+    final _$fs = fs?.reference ?? jni$_.jNullReference;
     final _$ds = ds?.reference ?? jni$_.jNullReference;
     final _$nativeInteropAnEnum = nativeInteropAnEnum?.reference ?? jni$_.jNullReference;
     final _$nativeInteropAnotherEnum = nativeInteropAnotherEnum?.reference ?? jni$_.jNullReference;
@@ -25384,6 +26064,7 @@ extension type NativeInteropAllNullableTypes._(jni$_.JObject _$this) implements 
       _$bs.pointer,
       _$is$.pointer,
       _$js.pointer,
+      _$fs.pointer,
       _$ds.pointer,
       _$nativeInteropAnEnum.pointer,
       _$nativeInteropAnotherEnum.pointer,
@@ -25412,7 +26093,7 @@ extension type NativeInteropAllNullableTypes._(jni$_.JObject _$this) implements 
   }
 
   static final _id_new$1 = _class.constructorId(
-    r'(Ljava/lang/Boolean;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Double;[B[I[J[DLcom/example/test_plugin/NativeInteropAnEnum;Lcom/example/test_plugin/NativeInteropAnotherEnum;Ljava/lang/String;Ljava/lang/Object;Lcom/example/test_plugin/NativeInteropAllNullableTypes;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V',
+    r'(Ljava/lang/Boolean;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Double;[B[I[J[F[DLcom/example/test_plugin/NativeInteropAnEnum;Lcom/example/test_plugin/NativeInteropAnotherEnum;Ljava/lang/String;Ljava/lang/Object;Lcom/example/test_plugin/NativeInteropAllNullableTypes;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V',
   );
 
   static final _new$1 =
@@ -25423,6 +26104,7 @@ extension type NativeInteropAllNullableTypes._(jni$_.JObject _$this) implements 
                 jni$_.JMethodIDPtr,
                 jni$_.VarArgs<
                   (
+                    jni$_.Pointer<jni$_.Void>,
                     jni$_.Pointer<jni$_.Void>,
                     jni$_.Pointer<jni$_.Void>,
                     jni$_.Pointer<jni$_.Void>,
@@ -25496,12 +26178,13 @@ extension type NativeInteropAllNullableTypes._(jni$_.JObject _$this) implements 
               jni$_.Pointer<jni$_.Void>,
               jni$_.Pointer<jni$_.Void>,
               jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
               core$_.int,
               jni$_.Pointer<jni$_.Void>,
             )
           >();
 
-  /// from: `synthetic public void <init>(java.lang.Boolean boolean, java.lang.Long long, java.lang.Long long1, java.lang.Double double, byte[] bs, int[] is, long[] js, double[] ds, com.example.test_plugin.NativeInteropAnEnum nativeInteropAnEnum, com.example.test_plugin.NativeInteropAnotherEnum nativeInteropAnotherEnum, java.lang.String string, java.lang.Object object, com.example.test_plugin.NativeInteropAllNullableTypes nativeInteropAllNullableTypes, java.util.List list, java.util.List list1, java.util.List list2, java.util.List list3, java.util.List list4, java.util.List list5, java.util.List list6, java.util.List list7, java.util.List list8, java.util.List list9, java.util.Map map, java.util.Map map1, java.util.Map map2, java.util.Map map3, java.util.Map map4, java.util.Map map5, java.util.Map map6, java.util.Map map7, int i, kotlin.jvm.internal.DefaultConstructorMarker defaultConstructorMarker)`
+  /// from: `synthetic public void <init>(java.lang.Boolean boolean, java.lang.Long long, java.lang.Long long1, java.lang.Double double, byte[] bs, int[] is, long[] js, float[] fs, double[] ds, com.example.test_plugin.NativeInteropAnEnum nativeInteropAnEnum, com.example.test_plugin.NativeInteropAnotherEnum nativeInteropAnotherEnum, java.lang.String string, java.lang.Object object, com.example.test_plugin.NativeInteropAllNullableTypes nativeInteropAllNullableTypes, java.util.List list, java.util.List list1, java.util.List list2, java.util.List list3, java.util.List list4, java.util.List list5, java.util.List list6, java.util.List list7, java.util.List list8, java.util.List list9, java.util.Map map, java.util.Map map1, java.util.Map map2, java.util.Map map3, java.util.Map map4, java.util.Map map5, java.util.Map map6, java.util.Map map7, int i, kotlin.jvm.internal.DefaultConstructorMarker defaultConstructorMarker)`
   /// The returned object must be released after use, by calling the [release] method.
   factory NativeInteropAllNullableTypes.new$1(
     jni$_.JBoolean? boolean,
@@ -25511,6 +26194,7 @@ extension type NativeInteropAllNullableTypes._(jni$_.JObject _$this) implements 
     jni$_.JByteArray? bs,
     jni$_.JIntArray? is$,
     jni$_.JLongArray? js,
+    jni$_.JFloatArray? fs,
     jni$_.JDoubleArray? ds,
     NativeInteropAnEnum? nativeInteropAnEnum,
     NativeInteropAnotherEnum? nativeInteropAnotherEnum,
@@ -25546,6 +26230,7 @@ extension type NativeInteropAllNullableTypes._(jni$_.JObject _$this) implements 
     final _$bs = bs?.reference ?? jni$_.jNullReference;
     final _$is$ = is$?.reference ?? jni$_.jNullReference;
     final _$js = js?.reference ?? jni$_.jNullReference;
+    final _$fs = fs?.reference ?? jni$_.jNullReference;
     final _$ds = ds?.reference ?? jni$_.jNullReference;
     final _$nativeInteropAnEnum = nativeInteropAnEnum?.reference ?? jni$_.jNullReference;
     final _$nativeInteropAnotherEnum = nativeInteropAnotherEnum?.reference ?? jni$_.jNullReference;
@@ -25582,6 +26267,7 @@ extension type NativeInteropAllNullableTypes._(jni$_.JObject _$this) implements 
       _$bs.pointer,
       _$is$.pointer,
       _$js.pointer,
+      _$fs.pointer,
       _$ds.pointer,
       _$nativeInteropAnEnum.pointer,
       _$nativeInteropAnotherEnum.pointer,
@@ -25789,6 +26475,27 @@ extension NativeInteropAllNullableTypes$$Methods on NativeInteropAllNullableType
       _$$selfRef.pointer,
       _id_get$aNullable8ByteArray.pointer,
     ).object<jni$_.JLongArray?>();
+  }
+
+  static final _id_get$aNullableFloat32Array = NativeInteropAllNullableTypes._class
+      .instanceMethodId(r'getANullableFloat32Array', r'()[F');
+
+  static final _get$aNullableFloat32Array =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)
+            >
+          >('globalEnv_CallObjectMethod')
+          .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
+
+  /// from: `public final float[] getANullableFloat32Array()`
+  /// The returned object must be released after use, by calling the [release] method.
+  jni$_.JFloatArray? get aNullableFloat32Array {
+    final _$$selfRef = reference;
+    return _get$aNullableFloat32Array(
+      _$$selfRef.pointer,
+      _id_get$aNullableFloat32Array.pointer,
+    ).object<jni$_.JFloatArray?>();
   }
 
   static final _id_get$aNullableFloatArray = NativeInteropAllNullableTypes._class.instanceMethodId(
@@ -26574,7 +27281,7 @@ extension NativeInteropAllNullableTypes$$Methods on NativeInteropAllNullableType
 
   static final _id_component8 = NativeInteropAllNullableTypes._class.instanceMethodId(
     r'component8',
-    r'()[D',
+    r'()[F',
   );
 
   static final _component8 =
@@ -26585,16 +27292,16 @@ extension NativeInteropAllNullableTypes$$Methods on NativeInteropAllNullableType
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component8(): kotlin.DoubleArray?`
+  /// from: `public operator fun component8(): kotlin.FloatArray?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JDoubleArray? component8() {
+  jni$_.JFloatArray? component8() {
     final _$$selfRef = reference;
-    return _component8(_$$selfRef.pointer, _id_component8.pointer).object<jni$_.JDoubleArray?>();
+    return _component8(_$$selfRef.pointer, _id_component8.pointer).object<jni$_.JFloatArray?>();
   }
 
   static final _id_component9 = NativeInteropAllNullableTypes._class.instanceMethodId(
     r'component9',
-    r'()Lcom/example/test_plugin/NativeInteropAnEnum;',
+    r'()[D',
   );
 
   static final _component9 =
@@ -26605,16 +27312,16 @@ extension NativeInteropAllNullableTypes$$Methods on NativeInteropAllNullableType
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component9(): com.example.test_plugin.NativeInteropAnEnum?`
+  /// from: `public operator fun component9(): kotlin.DoubleArray?`
   /// The returned object must be released after use, by calling the [release] method.
-  NativeInteropAnEnum? component9() {
+  jni$_.JDoubleArray? component9() {
     final _$$selfRef = reference;
-    return _component9(_$$selfRef.pointer, _id_component9.pointer).object<NativeInteropAnEnum?>();
+    return _component9(_$$selfRef.pointer, _id_component9.pointer).object<jni$_.JDoubleArray?>();
   }
 
   static final _id_component10 = NativeInteropAllNullableTypes._class.instanceMethodId(
     r'component10',
-    r'()Lcom/example/test_plugin/NativeInteropAnotherEnum;',
+    r'()Lcom/example/test_plugin/NativeInteropAnEnum;',
   );
 
   static final _component10 =
@@ -26625,19 +27332,16 @@ extension NativeInteropAllNullableTypes$$Methods on NativeInteropAllNullableType
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component10(): com.example.test_plugin.NativeInteropAnotherEnum?`
+  /// from: `public operator fun component10(): com.example.test_plugin.NativeInteropAnEnum?`
   /// The returned object must be released after use, by calling the [release] method.
-  NativeInteropAnotherEnum? component10() {
+  NativeInteropAnEnum? component10() {
     final _$$selfRef = reference;
-    return _component10(
-      _$$selfRef.pointer,
-      _id_component10.pointer,
-    ).object<NativeInteropAnotherEnum?>();
+    return _component10(_$$selfRef.pointer, _id_component10.pointer).object<NativeInteropAnEnum?>();
   }
 
   static final _id_component11 = NativeInteropAllNullableTypes._class.instanceMethodId(
     r'component11',
-    r'()Ljava/lang/String;',
+    r'()Lcom/example/test_plugin/NativeInteropAnotherEnum;',
   );
 
   static final _component11 =
@@ -26648,16 +27352,19 @@ extension NativeInteropAllNullableTypes$$Methods on NativeInteropAllNullableType
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component11(): kotlin.String?`
+  /// from: `public operator fun component11(): com.example.test_plugin.NativeInteropAnotherEnum?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JString? component11() {
+  NativeInteropAnotherEnum? component11() {
     final _$$selfRef = reference;
-    return _component11(_$$selfRef.pointer, _id_component11.pointer).object<jni$_.JString?>();
+    return _component11(
+      _$$selfRef.pointer,
+      _id_component11.pointer,
+    ).object<NativeInteropAnotherEnum?>();
   }
 
   static final _id_component12 = NativeInteropAllNullableTypes._class.instanceMethodId(
     r'component12',
-    r'()Ljava/lang/Object;',
+    r'()Ljava/lang/String;',
   );
 
   static final _component12 =
@@ -26668,16 +27375,16 @@ extension NativeInteropAllNullableTypes$$Methods on NativeInteropAllNullableType
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component12(): kotlin.Any?`
+  /// from: `public operator fun component12(): kotlin.String?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JObject? component12() {
+  jni$_.JString? component12() {
     final _$$selfRef = reference;
-    return _component12(_$$selfRef.pointer, _id_component12.pointer).object<jni$_.JObject?>();
+    return _component12(_$$selfRef.pointer, _id_component12.pointer).object<jni$_.JString?>();
   }
 
   static final _id_component13 = NativeInteropAllNullableTypes._class.instanceMethodId(
     r'component13',
-    r'()Lcom/example/test_plugin/NativeInteropAllNullableTypes;',
+    r'()Ljava/lang/Object;',
   );
 
   static final _component13 =
@@ -26688,19 +27395,16 @@ extension NativeInteropAllNullableTypes$$Methods on NativeInteropAllNullableType
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component13(): com.example.test_plugin.NativeInteropAllNullableTypes?`
+  /// from: `public operator fun component13(): kotlin.Any?`
   /// The returned object must be released after use, by calling the [release] method.
-  NativeInteropAllNullableTypes? component13() {
+  jni$_.JObject? component13() {
     final _$$selfRef = reference;
-    return _component13(
-      _$$selfRef.pointer,
-      _id_component13.pointer,
-    ).object<NativeInteropAllNullableTypes?>();
+    return _component13(_$$selfRef.pointer, _id_component13.pointer).object<jni$_.JObject?>();
   }
 
   static final _id_component14 = NativeInteropAllNullableTypes._class.instanceMethodId(
     r'component14',
-    r'()Ljava/util/List;',
+    r'()Lcom/example/test_plugin/NativeInteropAllNullableTypes;',
   );
 
   static final _component14 =
@@ -26711,14 +27415,14 @@ extension NativeInteropAllNullableTypes$$Methods on NativeInteropAllNullableType
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component14(): kotlin.collections.List<kotlin.Any?>?`
+  /// from: `public operator fun component14(): com.example.test_plugin.NativeInteropAllNullableTypes?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JList<jni$_.JObject?>? component14() {
+  NativeInteropAllNullableTypes? component14() {
     final _$$selfRef = reference;
     return _component14(
       _$$selfRef.pointer,
       _id_component14.pointer,
-    ).object<jni$_.JList<jni$_.JObject?>?>();
+    ).object<NativeInteropAllNullableTypes?>();
   }
 
   static final _id_component15 = NativeInteropAllNullableTypes._class.instanceMethodId(
@@ -26734,14 +27438,14 @@ extension NativeInteropAllNullableTypes$$Methods on NativeInteropAllNullableType
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component15(): kotlin.collections.List<kotlin.String?>?`
+  /// from: `public operator fun component15(): kotlin.collections.List<kotlin.Any?>?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JList<jni$_.JString?>? component15() {
+  jni$_.JList<jni$_.JObject?>? component15() {
     final _$$selfRef = reference;
     return _component15(
       _$$selfRef.pointer,
       _id_component15.pointer,
-    ).object<jni$_.JList<jni$_.JString?>?>();
+    ).object<jni$_.JList<jni$_.JObject?>?>();
   }
 
   static final _id_component16 = NativeInteropAllNullableTypes._class.instanceMethodId(
@@ -26757,14 +27461,14 @@ extension NativeInteropAllNullableTypes$$Methods on NativeInteropAllNullableType
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component16(): kotlin.collections.List<kotlin.Long?>?`
+  /// from: `public operator fun component16(): kotlin.collections.List<kotlin.String?>?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JList<jni$_.JLong?>? component16() {
+  jni$_.JList<jni$_.JString?>? component16() {
     final _$$selfRef = reference;
     return _component16(
       _$$selfRef.pointer,
       _id_component16.pointer,
-    ).object<jni$_.JList<jni$_.JLong?>?>();
+    ).object<jni$_.JList<jni$_.JString?>?>();
   }
 
   static final _id_component17 = NativeInteropAllNullableTypes._class.instanceMethodId(
@@ -26780,14 +27484,14 @@ extension NativeInteropAllNullableTypes$$Methods on NativeInteropAllNullableType
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component17(): kotlin.collections.List<kotlin.Double?>?`
+  /// from: `public operator fun component17(): kotlin.collections.List<kotlin.Long?>?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JList<jni$_.JDouble?>? component17() {
+  jni$_.JList<jni$_.JLong?>? component17() {
     final _$$selfRef = reference;
     return _component17(
       _$$selfRef.pointer,
       _id_component17.pointer,
-    ).object<jni$_.JList<jni$_.JDouble?>?>();
+    ).object<jni$_.JList<jni$_.JLong?>?>();
   }
 
   static final _id_component18 = NativeInteropAllNullableTypes._class.instanceMethodId(
@@ -26803,14 +27507,14 @@ extension NativeInteropAllNullableTypes$$Methods on NativeInteropAllNullableType
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component18(): kotlin.collections.List<kotlin.Boolean?>?`
+  /// from: `public operator fun component18(): kotlin.collections.List<kotlin.Double?>?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JList<jni$_.JBoolean?>? component18() {
+  jni$_.JList<jni$_.JDouble?>? component18() {
     final _$$selfRef = reference;
     return _component18(
       _$$selfRef.pointer,
       _id_component18.pointer,
-    ).object<jni$_.JList<jni$_.JBoolean?>?>();
+    ).object<jni$_.JList<jni$_.JDouble?>?>();
   }
 
   static final _id_component19 = NativeInteropAllNullableTypes._class.instanceMethodId(
@@ -26826,14 +27530,14 @@ extension NativeInteropAllNullableTypes$$Methods on NativeInteropAllNullableType
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component19(): kotlin.collections.List<com.example.test_plugin.NativeInteropAnEnum?>?`
+  /// from: `public operator fun component19(): kotlin.collections.List<kotlin.Boolean?>?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JList<NativeInteropAnEnum?>? component19() {
+  jni$_.JList<jni$_.JBoolean?>? component19() {
     final _$$selfRef = reference;
     return _component19(
       _$$selfRef.pointer,
       _id_component19.pointer,
-    ).object<jni$_.JList<NativeInteropAnEnum?>?>();
+    ).object<jni$_.JList<jni$_.JBoolean?>?>();
   }
 
   static final _id_component20 = NativeInteropAllNullableTypes._class.instanceMethodId(
@@ -26849,14 +27553,14 @@ extension NativeInteropAllNullableTypes$$Methods on NativeInteropAllNullableType
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component20(): kotlin.collections.List<kotlin.Any?>?`
+  /// from: `public operator fun component20(): kotlin.collections.List<com.example.test_plugin.NativeInteropAnEnum?>?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JList<jni$_.JObject?>? component20() {
+  jni$_.JList<NativeInteropAnEnum?>? component20() {
     final _$$selfRef = reference;
     return _component20(
       _$$selfRef.pointer,
       _id_component20.pointer,
-    ).object<jni$_.JList<jni$_.JObject?>?>();
+    ).object<jni$_.JList<NativeInteropAnEnum?>?>();
   }
 
   static final _id_component21 = NativeInteropAllNullableTypes._class.instanceMethodId(
@@ -26872,14 +27576,14 @@ extension NativeInteropAllNullableTypes$$Methods on NativeInteropAllNullableType
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component21(): kotlin.collections.List<kotlin.collections.List<kotlin.Any?>?>?`
+  /// from: `public operator fun component21(): kotlin.collections.List<kotlin.Any?>?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JList<jni$_.JList<jni$_.JObject?>?>? component21() {
+  jni$_.JList<jni$_.JObject?>? component21() {
     final _$$selfRef = reference;
     return _component21(
       _$$selfRef.pointer,
       _id_component21.pointer,
-    ).object<jni$_.JList<jni$_.JList<jni$_.JObject?>?>?>();
+    ).object<jni$_.JList<jni$_.JObject?>?>();
   }
 
   static final _id_component22 = NativeInteropAllNullableTypes._class.instanceMethodId(
@@ -26895,14 +27599,14 @@ extension NativeInteropAllNullableTypes$$Methods on NativeInteropAllNullableType
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component22(): kotlin.collections.List<kotlin.collections.Map<kotlin.Any?, kotlin.Any?>?>?`
+  /// from: `public operator fun component22(): kotlin.collections.List<kotlin.collections.List<kotlin.Any?>?>?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JList<jni$_.JMap<jni$_.JObject?, jni$_.JObject?>?>? component22() {
+  jni$_.JList<jni$_.JList<jni$_.JObject?>?>? component22() {
     final _$$selfRef = reference;
     return _component22(
       _$$selfRef.pointer,
       _id_component22.pointer,
-    ).object<jni$_.JList<jni$_.JMap<jni$_.JObject?, jni$_.JObject?>?>?>();
+    ).object<jni$_.JList<jni$_.JList<jni$_.JObject?>?>?>();
   }
 
   static final _id_component23 = NativeInteropAllNullableTypes._class.instanceMethodId(
@@ -26918,19 +27622,19 @@ extension NativeInteropAllNullableTypes$$Methods on NativeInteropAllNullableType
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component23(): kotlin.collections.List<com.example.test_plugin.NativeInteropAllNullableTypes?>?`
+  /// from: `public operator fun component23(): kotlin.collections.List<kotlin.collections.Map<kotlin.Any?, kotlin.Any?>?>?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JList<NativeInteropAllNullableTypes?>? component23() {
+  jni$_.JList<jni$_.JMap<jni$_.JObject?, jni$_.JObject?>?>? component23() {
     final _$$selfRef = reference;
     return _component23(
       _$$selfRef.pointer,
       _id_component23.pointer,
-    ).object<jni$_.JList<NativeInteropAllNullableTypes?>?>();
+    ).object<jni$_.JList<jni$_.JMap<jni$_.JObject?, jni$_.JObject?>?>?>();
   }
 
   static final _id_component24 = NativeInteropAllNullableTypes._class.instanceMethodId(
     r'component24',
-    r'()Ljava/util/Map;',
+    r'()Ljava/util/List;',
   );
 
   static final _component24 =
@@ -26941,14 +27645,14 @@ extension NativeInteropAllNullableTypes$$Methods on NativeInteropAllNullableType
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component24(): kotlin.collections.Map<kotlin.Any, kotlin.Any?>?`
+  /// from: `public operator fun component24(): kotlin.collections.List<com.example.test_plugin.NativeInteropAllNullableTypes?>?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JMap<jni$_.JObject, jni$_.JObject?>? component24() {
+  jni$_.JList<NativeInteropAllNullableTypes?>? component24() {
     final _$$selfRef = reference;
     return _component24(
       _$$selfRef.pointer,
       _id_component24.pointer,
-    ).object<jni$_.JMap<jni$_.JObject, jni$_.JObject?>?>();
+    ).object<jni$_.JList<NativeInteropAllNullableTypes?>?>();
   }
 
   static final _id_component25 = NativeInteropAllNullableTypes._class.instanceMethodId(
@@ -26964,14 +27668,14 @@ extension NativeInteropAllNullableTypes$$Methods on NativeInteropAllNullableType
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component25(): kotlin.collections.Map<kotlin.String?, kotlin.String?>?`
+  /// from: `public operator fun component25(): kotlin.collections.Map<kotlin.Any, kotlin.Any?>?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JMap<jni$_.JString?, jni$_.JString?>? component25() {
+  jni$_.JMap<jni$_.JObject, jni$_.JObject?>? component25() {
     final _$$selfRef = reference;
     return _component25(
       _$$selfRef.pointer,
       _id_component25.pointer,
-    ).object<jni$_.JMap<jni$_.JString?, jni$_.JString?>?>();
+    ).object<jni$_.JMap<jni$_.JObject, jni$_.JObject?>?>();
   }
 
   static final _id_component26 = NativeInteropAllNullableTypes._class.instanceMethodId(
@@ -26987,14 +27691,14 @@ extension NativeInteropAllNullableTypes$$Methods on NativeInteropAllNullableType
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component26(): kotlin.collections.Map<kotlin.Long?, kotlin.Long?>?`
+  /// from: `public operator fun component26(): kotlin.collections.Map<kotlin.String?, kotlin.String?>?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JMap<jni$_.JLong?, jni$_.JLong?>? component26() {
+  jni$_.JMap<jni$_.JString?, jni$_.JString?>? component26() {
     final _$$selfRef = reference;
     return _component26(
       _$$selfRef.pointer,
       _id_component26.pointer,
-    ).object<jni$_.JMap<jni$_.JLong?, jni$_.JLong?>?>();
+    ).object<jni$_.JMap<jni$_.JString?, jni$_.JString?>?>();
   }
 
   static final _id_component27 = NativeInteropAllNullableTypes._class.instanceMethodId(
@@ -27010,14 +27714,14 @@ extension NativeInteropAllNullableTypes$$Methods on NativeInteropAllNullableType
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component27(): kotlin.collections.Map<com.example.test_plugin.NativeInteropAnEnum?, com.example.test_plugin.NativeInteropAnEnum?>?`
+  /// from: `public operator fun component27(): kotlin.collections.Map<kotlin.Long?, kotlin.Long?>?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JMap<NativeInteropAnEnum?, NativeInteropAnEnum?>? component27() {
+  jni$_.JMap<jni$_.JLong?, jni$_.JLong?>? component27() {
     final _$$selfRef = reference;
     return _component27(
       _$$selfRef.pointer,
       _id_component27.pointer,
-    ).object<jni$_.JMap<NativeInteropAnEnum?, NativeInteropAnEnum?>?>();
+    ).object<jni$_.JMap<jni$_.JLong?, jni$_.JLong?>?>();
   }
 
   static final _id_component28 = NativeInteropAllNullableTypes._class.instanceMethodId(
@@ -27033,14 +27737,14 @@ extension NativeInteropAllNullableTypes$$Methods on NativeInteropAllNullableType
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component28(): kotlin.collections.Map<kotlin.Any?, kotlin.Any?>?`
+  /// from: `public operator fun component28(): kotlin.collections.Map<com.example.test_plugin.NativeInteropAnEnum?, com.example.test_plugin.NativeInteropAnEnum?>?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JMap<jni$_.JObject?, jni$_.JObject?>? component28() {
+  jni$_.JMap<NativeInteropAnEnum?, NativeInteropAnEnum?>? component28() {
     final _$$selfRef = reference;
     return _component28(
       _$$selfRef.pointer,
       _id_component28.pointer,
-    ).object<jni$_.JMap<jni$_.JObject?, jni$_.JObject?>?>();
+    ).object<jni$_.JMap<NativeInteropAnEnum?, NativeInteropAnEnum?>?>();
   }
 
   static final _id_component29 = NativeInteropAllNullableTypes._class.instanceMethodId(
@@ -27056,14 +27760,14 @@ extension NativeInteropAllNullableTypes$$Methods on NativeInteropAllNullableType
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component29(): kotlin.collections.Map<kotlin.Long?, kotlin.collections.List<kotlin.Any?>?>?`
+  /// from: `public operator fun component29(): kotlin.collections.Map<kotlin.Any?, kotlin.Any?>?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JMap<jni$_.JLong?, jni$_.JList<jni$_.JObject?>?>? component29() {
+  jni$_.JMap<jni$_.JObject?, jni$_.JObject?>? component29() {
     final _$$selfRef = reference;
     return _component29(
       _$$selfRef.pointer,
       _id_component29.pointer,
-    ).object<jni$_.JMap<jni$_.JLong?, jni$_.JList<jni$_.JObject?>?>?>();
+    ).object<jni$_.JMap<jni$_.JObject?, jni$_.JObject?>?>();
   }
 
   static final _id_component30 = NativeInteropAllNullableTypes._class.instanceMethodId(
@@ -27079,14 +27783,14 @@ extension NativeInteropAllNullableTypes$$Methods on NativeInteropAllNullableType
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component30(): kotlin.collections.Map<kotlin.Long?, kotlin.collections.Map<kotlin.Any?, kotlin.Any?>?>?`
+  /// from: `public operator fun component30(): kotlin.collections.Map<kotlin.Long?, kotlin.collections.List<kotlin.Any?>?>?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JMap<jni$_.JLong?, jni$_.JMap<jni$_.JObject?, jni$_.JObject?>?>? component30() {
+  jni$_.JMap<jni$_.JLong?, jni$_.JList<jni$_.JObject?>?>? component30() {
     final _$$selfRef = reference;
     return _component30(
       _$$selfRef.pointer,
       _id_component30.pointer,
-    ).object<jni$_.JMap<jni$_.JLong?, jni$_.JMap<jni$_.JObject?, jni$_.JObject?>?>?>();
+    ).object<jni$_.JMap<jni$_.JLong?, jni$_.JList<jni$_.JObject?>?>?>();
   }
 
   static final _id_component31 = NativeInteropAllNullableTypes._class.instanceMethodId(
@@ -27102,19 +27806,42 @@ extension NativeInteropAllNullableTypes$$Methods on NativeInteropAllNullableType
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component31(): kotlin.collections.Map<kotlin.Long?, com.example.test_plugin.NativeInteropAllNullableTypes?>?`
+  /// from: `public operator fun component31(): kotlin.collections.Map<kotlin.Long?, kotlin.collections.Map<kotlin.Any?, kotlin.Any?>?>?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JMap<jni$_.JLong?, NativeInteropAllNullableTypes?>? component31() {
+  jni$_.JMap<jni$_.JLong?, jni$_.JMap<jni$_.JObject?, jni$_.JObject?>?>? component31() {
     final _$$selfRef = reference;
     return _component31(
       _$$selfRef.pointer,
       _id_component31.pointer,
+    ).object<jni$_.JMap<jni$_.JLong?, jni$_.JMap<jni$_.JObject?, jni$_.JObject?>?>?>();
+  }
+
+  static final _id_component32 = NativeInteropAllNullableTypes._class.instanceMethodId(
+    r'component32',
+    r'()Ljava/util/Map;',
+  );
+
+  static final _component32 =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)
+            >
+          >('globalEnv_CallObjectMethod')
+          .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
+
+  /// from: `public operator fun component32(): kotlin.collections.Map<kotlin.Long?, com.example.test_plugin.NativeInteropAllNullableTypes?>?`
+  /// The returned object must be released after use, by calling the [release] method.
+  jni$_.JMap<jni$_.JLong?, NativeInteropAllNullableTypes?>? component32() {
+    final _$$selfRef = reference;
+    return _component32(
+      _$$selfRef.pointer,
+      _id_component32.pointer,
     ).object<jni$_.JMap<jni$_.JLong?, NativeInteropAllNullableTypes?>?>();
   }
 
   static final _id_copy = NativeInteropAllNullableTypes._class.instanceMethodId(
     r'copy',
-    r'(Ljava/lang/Boolean;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Double;[B[I[J[DLcom/example/test_plugin/NativeInteropAnEnum;Lcom/example/test_plugin/NativeInteropAnotherEnum;Ljava/lang/String;Ljava/lang/Object;Lcom/example/test_plugin/NativeInteropAllNullableTypes;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)Lcom/example/test_plugin/NativeInteropAllNullableTypes;',
+    r'(Ljava/lang/Boolean;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Double;[B[I[J[F[DLcom/example/test_plugin/NativeInteropAnEnum;Lcom/example/test_plugin/NativeInteropAnotherEnum;Ljava/lang/String;Ljava/lang/Object;Lcom/example/test_plugin/NativeInteropAllNullableTypes;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)Lcom/example/test_plugin/NativeInteropAllNullableTypes;',
   );
 
   static final _copy =
@@ -27125,6 +27852,7 @@ extension NativeInteropAllNullableTypes$$Methods on NativeInteropAllNullableType
                 jni$_.JMethodIDPtr,
                 jni$_.VarArgs<
                   (
+                    jni$_.Pointer<jni$_.Void>,
                     jni$_.Pointer<jni$_.Void>,
                     jni$_.Pointer<jni$_.Void>,
                     jni$_.Pointer<jni$_.Void>,
@@ -27196,10 +27924,11 @@ extension NativeInteropAllNullableTypes$$Methods on NativeInteropAllNullableType
               jni$_.Pointer<jni$_.Void>,
               jni$_.Pointer<jni$_.Void>,
               jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
             )
           >();
 
-  /// from: `public fun copy(aNullableBool: kotlin.Boolean?, aNullableInt: kotlin.Long?, aNullableInt64: kotlin.Long?, aNullableDouble: kotlin.Double?, aNullableByteArray: kotlin.ByteArray?, aNullable4ByteArray: kotlin.IntArray?, aNullable8ByteArray: kotlin.LongArray?, aNullableFloatArray: kotlin.DoubleArray?, aNullableEnum: com.example.test_plugin.NativeInteropAnEnum?, anotherNullableEnum: com.example.test_plugin.NativeInteropAnotherEnum?, aNullableString: kotlin.String?, aNullableObject: kotlin.Any?, allNullableTypes: com.example.test_plugin.NativeInteropAllNullableTypes?, list: kotlin.collections.List<kotlin.Any?>?, stringList: kotlin.collections.List<kotlin.String?>?, intList: kotlin.collections.List<kotlin.Long?>?, doubleList: kotlin.collections.List<kotlin.Double?>?, boolList: kotlin.collections.List<kotlin.Boolean?>?, enumList: kotlin.collections.List<com.example.test_plugin.NativeInteropAnEnum?>?, objectList: kotlin.collections.List<kotlin.Any?>?, listList: kotlin.collections.List<kotlin.collections.List<kotlin.Any?>?>?, mapList: kotlin.collections.List<kotlin.collections.Map<kotlin.Any?, kotlin.Any?>?>?, recursiveClassList: kotlin.collections.List<com.example.test_plugin.NativeInteropAllNullableTypes?>?, map: kotlin.collections.Map<kotlin.Any, kotlin.Any?>?, stringMap: kotlin.collections.Map<kotlin.String?, kotlin.String?>?, intMap: kotlin.collections.Map<kotlin.Long?, kotlin.Long?>?, enumMap: kotlin.collections.Map<com.example.test_plugin.NativeInteropAnEnum?, com.example.test_plugin.NativeInteropAnEnum?>?, objectMap: kotlin.collections.Map<kotlin.Any?, kotlin.Any?>?, listMap: kotlin.collections.Map<kotlin.Long?, kotlin.collections.List<kotlin.Any?>?>?, mapMap: kotlin.collections.Map<kotlin.Long?, kotlin.collections.Map<kotlin.Any?, kotlin.Any?>?>?, recursiveClassMap: kotlin.collections.Map<kotlin.Long?, com.example.test_plugin.NativeInteropAllNullableTypes?>?): com.example.test_plugin.NativeInteropAllNullableTypes`
+  /// from: `public fun copy(aNullableBool: kotlin.Boolean?, aNullableInt: kotlin.Long?, aNullableInt64: kotlin.Long?, aNullableDouble: kotlin.Double?, aNullableByteArray: kotlin.ByteArray?, aNullable4ByteArray: kotlin.IntArray?, aNullable8ByteArray: kotlin.LongArray?, aNullableFloat32Array: kotlin.FloatArray?, aNullableFloatArray: kotlin.DoubleArray?, aNullableEnum: com.example.test_plugin.NativeInteropAnEnum?, anotherNullableEnum: com.example.test_plugin.NativeInteropAnotherEnum?, aNullableString: kotlin.String?, aNullableObject: kotlin.Any?, allNullableTypes: com.example.test_plugin.NativeInteropAllNullableTypes?, list: kotlin.collections.List<kotlin.Any?>?, stringList: kotlin.collections.List<kotlin.String?>?, intList: kotlin.collections.List<kotlin.Long?>?, doubleList: kotlin.collections.List<kotlin.Double?>?, boolList: kotlin.collections.List<kotlin.Boolean?>?, enumList: kotlin.collections.List<com.example.test_plugin.NativeInteropAnEnum?>?, objectList: kotlin.collections.List<kotlin.Any?>?, listList: kotlin.collections.List<kotlin.collections.List<kotlin.Any?>?>?, mapList: kotlin.collections.List<kotlin.collections.Map<kotlin.Any?, kotlin.Any?>?>?, recursiveClassList: kotlin.collections.List<com.example.test_plugin.NativeInteropAllNullableTypes?>?, map: kotlin.collections.Map<kotlin.Any, kotlin.Any?>?, stringMap: kotlin.collections.Map<kotlin.String?, kotlin.String?>?, intMap: kotlin.collections.Map<kotlin.Long?, kotlin.Long?>?, enumMap: kotlin.collections.Map<com.example.test_plugin.NativeInteropAnEnum?, com.example.test_plugin.NativeInteropAnEnum?>?, objectMap: kotlin.collections.Map<kotlin.Any?, kotlin.Any?>?, listMap: kotlin.collections.Map<kotlin.Long?, kotlin.collections.List<kotlin.Any?>?>?, mapMap: kotlin.collections.Map<kotlin.Long?, kotlin.collections.Map<kotlin.Any?, kotlin.Any?>?>?, recursiveClassMap: kotlin.collections.Map<kotlin.Long?, com.example.test_plugin.NativeInteropAllNullableTypes?>?): com.example.test_plugin.NativeInteropAllNullableTypes`
   /// The returned object must be released after use, by calling the [release] method.
   NativeInteropAllNullableTypes copy(
     jni$_.JBoolean? boolean,
@@ -27209,6 +27938,7 @@ extension NativeInteropAllNullableTypes$$Methods on NativeInteropAllNullableType
     jni$_.JByteArray? bs,
     jni$_.JIntArray? is$,
     jni$_.JLongArray? js,
+    jni$_.JFloatArray? fs,
     jni$_.JDoubleArray? ds,
     NativeInteropAnEnum? nativeInteropAnEnum,
     NativeInteropAnotherEnum? nativeInteropAnotherEnum,
@@ -27242,6 +27972,7 @@ extension NativeInteropAllNullableTypes$$Methods on NativeInteropAllNullableType
     final _$bs = bs?.reference ?? jni$_.jNullReference;
     final _$is$ = is$?.reference ?? jni$_.jNullReference;
     final _$js = js?.reference ?? jni$_.jNullReference;
+    final _$fs = fs?.reference ?? jni$_.jNullReference;
     final _$ds = ds?.reference ?? jni$_.jNullReference;
     final _$nativeInteropAnEnum = nativeInteropAnEnum?.reference ?? jni$_.jNullReference;
     final _$nativeInteropAnotherEnum = nativeInteropAnotherEnum?.reference ?? jni$_.jNullReference;
@@ -27277,6 +28008,7 @@ extension NativeInteropAllNullableTypes$$Methods on NativeInteropAllNullableType
       _$bs.pointer,
       _$is$.pointer,
       _$js.pointer,
+      _$fs.pointer,
       _$ds.pointer,
       _$nativeInteropAnEnum.pointer,
       _$nativeInteropAnotherEnum.pointer,
@@ -27434,7 +28166,7 @@ extension type NativeInteropAllNullableTypesWithoutRecursion._(jni$_.JObject _$t
           as NativeInteropAllNullableTypesWithoutRecursion$Companion;
 
   static final _id_new$ = _class.constructorId(
-    r'(Ljava/lang/Boolean;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Double;[B[I[J[DLcom/example/test_plugin/NativeInteropAnEnum;Lcom/example/test_plugin/NativeInteropAnotherEnum;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Long;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)V',
+    r'(Ljava/lang/Boolean;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Double;[B[I[J[F[DLcom/example/test_plugin/NativeInteropAnEnum;Lcom/example/test_plugin/NativeInteropAnotherEnum;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Long;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)V',
   );
 
   static final _new$ =
@@ -27445,6 +28177,7 @@ extension type NativeInteropAllNullableTypesWithoutRecursion._(jni$_.JObject _$t
                 jni$_.JMethodIDPtr,
                 jni$_.VarArgs<
                   (
+                    jni$_.Pointer<jni$_.Void>,
                     jni$_.Pointer<jni$_.Void>,
                     jni$_.Pointer<jni$_.Void>,
                     jni$_.Pointer<jni$_.Void>,
@@ -27512,10 +28245,11 @@ extension type NativeInteropAllNullableTypesWithoutRecursion._(jni$_.JObject _$t
               jni$_.Pointer<jni$_.Void>,
               jni$_.Pointer<jni$_.Void>,
               jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
             )
           >();
 
-  /// from: `public void <init>(java.lang.Boolean boolean, java.lang.Long long, java.lang.Long long1, java.lang.Double double, byte[] bs, int[] is, long[] js, double[] ds, com.example.test_plugin.NativeInteropAnEnum nativeInteropAnEnum, com.example.test_plugin.NativeInteropAnotherEnum nativeInteropAnotherEnum, java.lang.String string, java.lang.Object object, java.lang.Long long2, java.util.List<? extends java.lang.Object> list, java.util.List<java.lang.String> list1, java.util.List<java.lang.Long> list2, java.util.List<java.lang.Double> list3, java.util.List<java.lang.Boolean> list4, java.util.List<? extends com.example.test_plugin.NativeInteropAnEnum> list5, java.util.List<? extends java.lang.Object> list6, java.util.List<? extends java.util.List> list7, java.util.List<? extends java.util.Map> list8, java.util.Map<java.lang.Object, ? extends java.lang.Object> map, java.util.Map<java.lang.String, java.lang.String> map1, java.util.Map<java.lang.Long, java.lang.Long> map2, java.util.Map<com.example.test_plugin.NativeInteropAnEnum, ? extends com.example.test_plugin.NativeInteropAnEnum> map3, java.util.Map<java.lang.Object, ? extends java.lang.Object> map4, java.util.Map<java.lang.Long, ? extends java.util.List> map5, java.util.Map<java.lang.Long, ? extends java.util.Map> map6)`
+  /// from: `public void <init>(java.lang.Boolean boolean, java.lang.Long long, java.lang.Long long1, java.lang.Double double, byte[] bs, int[] is, long[] js, float[] fs, double[] ds, com.example.test_plugin.NativeInteropAnEnum nativeInteropAnEnum, com.example.test_plugin.NativeInteropAnotherEnum nativeInteropAnotherEnum, java.lang.String string, java.lang.Object object, java.lang.Long long2, java.util.List<? extends java.lang.Object> list, java.util.List<java.lang.String> list1, java.util.List<java.lang.Long> list2, java.util.List<java.lang.Double> list3, java.util.List<java.lang.Boolean> list4, java.util.List<? extends com.example.test_plugin.NativeInteropAnEnum> list5, java.util.List<? extends java.lang.Object> list6, java.util.List<? extends java.util.List> list7, java.util.List<? extends java.util.Map> list8, java.util.Map<java.lang.Object, ? extends java.lang.Object> map, java.util.Map<java.lang.String, java.lang.String> map1, java.util.Map<java.lang.Long, java.lang.Long> map2, java.util.Map<com.example.test_plugin.NativeInteropAnEnum, ? extends com.example.test_plugin.NativeInteropAnEnum> map3, java.util.Map<java.lang.Object, ? extends java.lang.Object> map4, java.util.Map<java.lang.Long, ? extends java.util.List> map5, java.util.Map<java.lang.Long, ? extends java.util.Map> map6)`
   /// The returned object must be released after use, by calling the [release] method.
   factory NativeInteropAllNullableTypesWithoutRecursion(
     jni$_.JBoolean? boolean,
@@ -27525,6 +28259,7 @@ extension type NativeInteropAllNullableTypesWithoutRecursion._(jni$_.JObject _$t
     jni$_.JByteArray? bs,
     jni$_.JIntArray? is$,
     jni$_.JLongArray? js,
+    jni$_.JFloatArray? fs,
     jni$_.JDoubleArray? ds,
     NativeInteropAnEnum? nativeInteropAnEnum,
     NativeInteropAnotherEnum? nativeInteropAnotherEnum,
@@ -27556,6 +28291,7 @@ extension type NativeInteropAllNullableTypesWithoutRecursion._(jni$_.JObject _$t
     final _$bs = bs?.reference ?? jni$_.jNullReference;
     final _$is$ = is$?.reference ?? jni$_.jNullReference;
     final _$js = js?.reference ?? jni$_.jNullReference;
+    final _$fs = fs?.reference ?? jni$_.jNullReference;
     final _$ds = ds?.reference ?? jni$_.jNullReference;
     final _$nativeInteropAnEnum = nativeInteropAnEnum?.reference ?? jni$_.jNullReference;
     final _$nativeInteropAnotherEnum = nativeInteropAnotherEnum?.reference ?? jni$_.jNullReference;
@@ -27588,6 +28324,7 @@ extension type NativeInteropAllNullableTypesWithoutRecursion._(jni$_.JObject _$t
       _$bs.pointer,
       _$is$.pointer,
       _$js.pointer,
+      _$fs.pointer,
       _$ds.pointer,
       _$nativeInteropAnEnum.pointer,
       _$nativeInteropAnotherEnum.pointer,
@@ -27614,7 +28351,7 @@ extension type NativeInteropAllNullableTypesWithoutRecursion._(jni$_.JObject _$t
   }
 
   static final _id_new$1 = _class.constructorId(
-    r'(Ljava/lang/Boolean;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Double;[B[I[J[DLcom/example/test_plugin/NativeInteropAnEnum;Lcom/example/test_plugin/NativeInteropAnotherEnum;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Long;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V',
+    r'(Ljava/lang/Boolean;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Double;[B[I[J[F[DLcom/example/test_plugin/NativeInteropAnEnum;Lcom/example/test_plugin/NativeInteropAnotherEnum;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Long;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V',
   );
 
   static final _new$1 =
@@ -27625,6 +28362,7 @@ extension type NativeInteropAllNullableTypesWithoutRecursion._(jni$_.JObject _$t
                 jni$_.JMethodIDPtr,
                 jni$_.VarArgs<
                   (
+                    jni$_.Pointer<jni$_.Void>,
                     jni$_.Pointer<jni$_.Void>,
                     jni$_.Pointer<jni$_.Void>,
                     jni$_.Pointer<jni$_.Void>,
@@ -27694,12 +28432,13 @@ extension type NativeInteropAllNullableTypesWithoutRecursion._(jni$_.JObject _$t
               jni$_.Pointer<jni$_.Void>,
               jni$_.Pointer<jni$_.Void>,
               jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
               core$_.int,
               jni$_.Pointer<jni$_.Void>,
             )
           >();
 
-  /// from: `synthetic public void <init>(java.lang.Boolean boolean, java.lang.Long long, java.lang.Long long1, java.lang.Double double, byte[] bs, int[] is, long[] js, double[] ds, com.example.test_plugin.NativeInteropAnEnum nativeInteropAnEnum, com.example.test_plugin.NativeInteropAnotherEnum nativeInteropAnotherEnum, java.lang.String string, java.lang.Object object, java.lang.Long long2, java.util.List list, java.util.List list1, java.util.List list2, java.util.List list3, java.util.List list4, java.util.List list5, java.util.List list6, java.util.List list7, java.util.List list8, java.util.Map map, java.util.Map map1, java.util.Map map2, java.util.Map map3, java.util.Map map4, java.util.Map map5, java.util.Map map6, int i, kotlin.jvm.internal.DefaultConstructorMarker defaultConstructorMarker)`
+  /// from: `synthetic public void <init>(java.lang.Boolean boolean, java.lang.Long long, java.lang.Long long1, java.lang.Double double, byte[] bs, int[] is, long[] js, float[] fs, double[] ds, com.example.test_plugin.NativeInteropAnEnum nativeInteropAnEnum, com.example.test_plugin.NativeInteropAnotherEnum nativeInteropAnotherEnum, java.lang.String string, java.lang.Object object, java.lang.Long long2, java.util.List list, java.util.List list1, java.util.List list2, java.util.List list3, java.util.List list4, java.util.List list5, java.util.List list6, java.util.List list7, java.util.List list8, java.util.Map map, java.util.Map map1, java.util.Map map2, java.util.Map map3, java.util.Map map4, java.util.Map map5, java.util.Map map6, int i, kotlin.jvm.internal.DefaultConstructorMarker defaultConstructorMarker)`
   /// The returned object must be released after use, by calling the [release] method.
   factory NativeInteropAllNullableTypesWithoutRecursion.new$1(
     jni$_.JBoolean? boolean,
@@ -27709,6 +28448,7 @@ extension type NativeInteropAllNullableTypesWithoutRecursion._(jni$_.JObject _$t
     jni$_.JByteArray? bs,
     jni$_.JIntArray? is$,
     jni$_.JLongArray? js,
+    jni$_.JFloatArray? fs,
     jni$_.JDoubleArray? ds,
     NativeInteropAnEnum? nativeInteropAnEnum,
     NativeInteropAnotherEnum? nativeInteropAnotherEnum,
@@ -27742,6 +28482,7 @@ extension type NativeInteropAllNullableTypesWithoutRecursion._(jni$_.JObject _$t
     final _$bs = bs?.reference ?? jni$_.jNullReference;
     final _$is$ = is$?.reference ?? jni$_.jNullReference;
     final _$js = js?.reference ?? jni$_.jNullReference;
+    final _$fs = fs?.reference ?? jni$_.jNullReference;
     final _$ds = ds?.reference ?? jni$_.jNullReference;
     final _$nativeInteropAnEnum = nativeInteropAnEnum?.reference ?? jni$_.jNullReference;
     final _$nativeInteropAnotherEnum = nativeInteropAnotherEnum?.reference ?? jni$_.jNullReference;
@@ -27775,6 +28516,7 @@ extension type NativeInteropAllNullableTypesWithoutRecursion._(jni$_.JObject _$t
       _$bs.pointer,
       _$is$.pointer,
       _$js.pointer,
+      _$fs.pointer,
       _$ds.pointer,
       _$nativeInteropAnEnum.pointer,
       _$nativeInteropAnotherEnum.pointer,
@@ -27970,6 +28712,27 @@ extension NativeInteropAllNullableTypesWithoutRecursion$$Methods
       _$$selfRef.pointer,
       _id_get$aNullable8ByteArray.pointer,
     ).object<jni$_.JLongArray?>();
+  }
+
+  static final _id_get$aNullableFloat32Array = NativeInteropAllNullableTypesWithoutRecursion._class
+      .instanceMethodId(r'getANullableFloat32Array', r'()[F');
+
+  static final _get$aNullableFloat32Array =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)
+            >
+          >('globalEnv_CallObjectMethod')
+          .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
+
+  /// from: `public final float[] getANullableFloat32Array()`
+  /// The returned object must be released after use, by calling the [release] method.
+  jni$_.JFloatArray? get aNullableFloat32Array {
+    final _$$selfRef = reference;
+    return _get$aNullableFloat32Array(
+      _$$selfRef.pointer,
+      _id_get$aNullableFloat32Array.pointer,
+    ).object<jni$_.JFloatArray?>();
   }
 
   static final _id_get$aNullableFloatArray = NativeInteropAllNullableTypesWithoutRecursion._class
@@ -28650,7 +29413,7 @@ extension NativeInteropAllNullableTypesWithoutRecursion$$Methods
   }
 
   static final _id_component8 = NativeInteropAllNullableTypesWithoutRecursion._class
-      .instanceMethodId(r'component8', r'()[D');
+      .instanceMethodId(r'component8', r'()[F');
 
   static final _component8 =
       jni$_.ProtectedJniExtensions.lookup<
@@ -28660,15 +29423,15 @@ extension NativeInteropAllNullableTypesWithoutRecursion$$Methods
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component8(): kotlin.DoubleArray?`
+  /// from: `public operator fun component8(): kotlin.FloatArray?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JDoubleArray? component8() {
+  jni$_.JFloatArray? component8() {
     final _$$selfRef = reference;
-    return _component8(_$$selfRef.pointer, _id_component8.pointer).object<jni$_.JDoubleArray?>();
+    return _component8(_$$selfRef.pointer, _id_component8.pointer).object<jni$_.JFloatArray?>();
   }
 
   static final _id_component9 = NativeInteropAllNullableTypesWithoutRecursion._class
-      .instanceMethodId(r'component9', r'()Lcom/example/test_plugin/NativeInteropAnEnum;');
+      .instanceMethodId(r'component9', r'()[D');
 
   static final _component9 =
       jni$_.ProtectedJniExtensions.lookup<
@@ -28678,15 +29441,15 @@ extension NativeInteropAllNullableTypesWithoutRecursion$$Methods
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component9(): com.example.test_plugin.NativeInteropAnEnum?`
+  /// from: `public operator fun component9(): kotlin.DoubleArray?`
   /// The returned object must be released after use, by calling the [release] method.
-  NativeInteropAnEnum? component9() {
+  jni$_.JDoubleArray? component9() {
     final _$$selfRef = reference;
-    return _component9(_$$selfRef.pointer, _id_component9.pointer).object<NativeInteropAnEnum?>();
+    return _component9(_$$selfRef.pointer, _id_component9.pointer).object<jni$_.JDoubleArray?>();
   }
 
   static final _id_component10 = NativeInteropAllNullableTypesWithoutRecursion._class
-      .instanceMethodId(r'component10', r'()Lcom/example/test_plugin/NativeInteropAnotherEnum;');
+      .instanceMethodId(r'component10', r'()Lcom/example/test_plugin/NativeInteropAnEnum;');
 
   static final _component10 =
       jni$_.ProtectedJniExtensions.lookup<
@@ -28696,18 +29459,15 @@ extension NativeInteropAllNullableTypesWithoutRecursion$$Methods
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component10(): com.example.test_plugin.NativeInteropAnotherEnum?`
+  /// from: `public operator fun component10(): com.example.test_plugin.NativeInteropAnEnum?`
   /// The returned object must be released after use, by calling the [release] method.
-  NativeInteropAnotherEnum? component10() {
+  NativeInteropAnEnum? component10() {
     final _$$selfRef = reference;
-    return _component10(
-      _$$selfRef.pointer,
-      _id_component10.pointer,
-    ).object<NativeInteropAnotherEnum?>();
+    return _component10(_$$selfRef.pointer, _id_component10.pointer).object<NativeInteropAnEnum?>();
   }
 
   static final _id_component11 = NativeInteropAllNullableTypesWithoutRecursion._class
-      .instanceMethodId(r'component11', r'()Ljava/lang/String;');
+      .instanceMethodId(r'component11', r'()Lcom/example/test_plugin/NativeInteropAnotherEnum;');
 
   static final _component11 =
       jni$_.ProtectedJniExtensions.lookup<
@@ -28717,15 +29477,18 @@ extension NativeInteropAllNullableTypesWithoutRecursion$$Methods
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component11(): kotlin.String?`
+  /// from: `public operator fun component11(): com.example.test_plugin.NativeInteropAnotherEnum?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JString? component11() {
+  NativeInteropAnotherEnum? component11() {
     final _$$selfRef = reference;
-    return _component11(_$$selfRef.pointer, _id_component11.pointer).object<jni$_.JString?>();
+    return _component11(
+      _$$selfRef.pointer,
+      _id_component11.pointer,
+    ).object<NativeInteropAnotherEnum?>();
   }
 
   static final _id_component12 = NativeInteropAllNullableTypesWithoutRecursion._class
-      .instanceMethodId(r'component12', r'()Ljava/lang/Object;');
+      .instanceMethodId(r'component12', r'()Ljava/lang/String;');
 
   static final _component12 =
       jni$_.ProtectedJniExtensions.lookup<
@@ -28735,15 +29498,15 @@ extension NativeInteropAllNullableTypesWithoutRecursion$$Methods
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component12(): kotlin.Any?`
+  /// from: `public operator fun component12(): kotlin.String?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JObject? component12() {
+  jni$_.JString? component12() {
     final _$$selfRef = reference;
-    return _component12(_$$selfRef.pointer, _id_component12.pointer).object<jni$_.JObject?>();
+    return _component12(_$$selfRef.pointer, _id_component12.pointer).object<jni$_.JString?>();
   }
 
   static final _id_component13 = NativeInteropAllNullableTypesWithoutRecursion._class
-      .instanceMethodId(r'component13', r'()Ljava/lang/Long;');
+      .instanceMethodId(r'component13', r'()Ljava/lang/Object;');
 
   static final _component13 =
       jni$_.ProtectedJniExtensions.lookup<
@@ -28753,15 +29516,15 @@ extension NativeInteropAllNullableTypesWithoutRecursion$$Methods
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component13(): kotlin.Long?`
+  /// from: `public operator fun component13(): kotlin.Any?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JLong? component13() {
+  jni$_.JObject? component13() {
     final _$$selfRef = reference;
-    return _component13(_$$selfRef.pointer, _id_component13.pointer).object<jni$_.JLong?>();
+    return _component13(_$$selfRef.pointer, _id_component13.pointer).object<jni$_.JObject?>();
   }
 
   static final _id_component14 = NativeInteropAllNullableTypesWithoutRecursion._class
-      .instanceMethodId(r'component14', r'()Ljava/util/List;');
+      .instanceMethodId(r'component14', r'()Ljava/lang/Long;');
 
   static final _component14 =
       jni$_.ProtectedJniExtensions.lookup<
@@ -28771,14 +29534,11 @@ extension NativeInteropAllNullableTypesWithoutRecursion$$Methods
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component14(): kotlin.collections.List<kotlin.Any?>?`
+  /// from: `public operator fun component14(): kotlin.Long?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JList<jni$_.JObject?>? component14() {
+  jni$_.JLong? component14() {
     final _$$selfRef = reference;
-    return _component14(
-      _$$selfRef.pointer,
-      _id_component14.pointer,
-    ).object<jni$_.JList<jni$_.JObject?>?>();
+    return _component14(_$$selfRef.pointer, _id_component14.pointer).object<jni$_.JLong?>();
   }
 
   static final _id_component15 = NativeInteropAllNullableTypesWithoutRecursion._class
@@ -28792,14 +29552,14 @@ extension NativeInteropAllNullableTypesWithoutRecursion$$Methods
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component15(): kotlin.collections.List<kotlin.String?>?`
+  /// from: `public operator fun component15(): kotlin.collections.List<kotlin.Any?>?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JList<jni$_.JString?>? component15() {
+  jni$_.JList<jni$_.JObject?>? component15() {
     final _$$selfRef = reference;
     return _component15(
       _$$selfRef.pointer,
       _id_component15.pointer,
-    ).object<jni$_.JList<jni$_.JString?>?>();
+    ).object<jni$_.JList<jni$_.JObject?>?>();
   }
 
   static final _id_component16 = NativeInteropAllNullableTypesWithoutRecursion._class
@@ -28813,14 +29573,14 @@ extension NativeInteropAllNullableTypesWithoutRecursion$$Methods
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component16(): kotlin.collections.List<kotlin.Long?>?`
+  /// from: `public operator fun component16(): kotlin.collections.List<kotlin.String?>?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JList<jni$_.JLong?>? component16() {
+  jni$_.JList<jni$_.JString?>? component16() {
     final _$$selfRef = reference;
     return _component16(
       _$$selfRef.pointer,
       _id_component16.pointer,
-    ).object<jni$_.JList<jni$_.JLong?>?>();
+    ).object<jni$_.JList<jni$_.JString?>?>();
   }
 
   static final _id_component17 = NativeInteropAllNullableTypesWithoutRecursion._class
@@ -28834,14 +29594,14 @@ extension NativeInteropAllNullableTypesWithoutRecursion$$Methods
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component17(): kotlin.collections.List<kotlin.Double?>?`
+  /// from: `public operator fun component17(): kotlin.collections.List<kotlin.Long?>?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JList<jni$_.JDouble?>? component17() {
+  jni$_.JList<jni$_.JLong?>? component17() {
     final _$$selfRef = reference;
     return _component17(
       _$$selfRef.pointer,
       _id_component17.pointer,
-    ).object<jni$_.JList<jni$_.JDouble?>?>();
+    ).object<jni$_.JList<jni$_.JLong?>?>();
   }
 
   static final _id_component18 = NativeInteropAllNullableTypesWithoutRecursion._class
@@ -28855,14 +29615,14 @@ extension NativeInteropAllNullableTypesWithoutRecursion$$Methods
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component18(): kotlin.collections.List<kotlin.Boolean?>?`
+  /// from: `public operator fun component18(): kotlin.collections.List<kotlin.Double?>?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JList<jni$_.JBoolean?>? component18() {
+  jni$_.JList<jni$_.JDouble?>? component18() {
     final _$$selfRef = reference;
     return _component18(
       _$$selfRef.pointer,
       _id_component18.pointer,
-    ).object<jni$_.JList<jni$_.JBoolean?>?>();
+    ).object<jni$_.JList<jni$_.JDouble?>?>();
   }
 
   static final _id_component19 = NativeInteropAllNullableTypesWithoutRecursion._class
@@ -28876,14 +29636,14 @@ extension NativeInteropAllNullableTypesWithoutRecursion$$Methods
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component19(): kotlin.collections.List<com.example.test_plugin.NativeInteropAnEnum?>?`
+  /// from: `public operator fun component19(): kotlin.collections.List<kotlin.Boolean?>?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JList<NativeInteropAnEnum?>? component19() {
+  jni$_.JList<jni$_.JBoolean?>? component19() {
     final _$$selfRef = reference;
     return _component19(
       _$$selfRef.pointer,
       _id_component19.pointer,
-    ).object<jni$_.JList<NativeInteropAnEnum?>?>();
+    ).object<jni$_.JList<jni$_.JBoolean?>?>();
   }
 
   static final _id_component20 = NativeInteropAllNullableTypesWithoutRecursion._class
@@ -28897,14 +29657,14 @@ extension NativeInteropAllNullableTypesWithoutRecursion$$Methods
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component20(): kotlin.collections.List<kotlin.Any?>?`
+  /// from: `public operator fun component20(): kotlin.collections.List<com.example.test_plugin.NativeInteropAnEnum?>?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JList<jni$_.JObject?>? component20() {
+  jni$_.JList<NativeInteropAnEnum?>? component20() {
     final _$$selfRef = reference;
     return _component20(
       _$$selfRef.pointer,
       _id_component20.pointer,
-    ).object<jni$_.JList<jni$_.JObject?>?>();
+    ).object<jni$_.JList<NativeInteropAnEnum?>?>();
   }
 
   static final _id_component21 = NativeInteropAllNullableTypesWithoutRecursion._class
@@ -28918,14 +29678,14 @@ extension NativeInteropAllNullableTypesWithoutRecursion$$Methods
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component21(): kotlin.collections.List<kotlin.collections.List<kotlin.Any?>?>?`
+  /// from: `public operator fun component21(): kotlin.collections.List<kotlin.Any?>?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JList<jni$_.JList<jni$_.JObject?>?>? component21() {
+  jni$_.JList<jni$_.JObject?>? component21() {
     final _$$selfRef = reference;
     return _component21(
       _$$selfRef.pointer,
       _id_component21.pointer,
-    ).object<jni$_.JList<jni$_.JList<jni$_.JObject?>?>?>();
+    ).object<jni$_.JList<jni$_.JObject?>?>();
   }
 
   static final _id_component22 = NativeInteropAllNullableTypesWithoutRecursion._class
@@ -28939,18 +29699,18 @@ extension NativeInteropAllNullableTypesWithoutRecursion$$Methods
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component22(): kotlin.collections.List<kotlin.collections.Map<kotlin.Any?, kotlin.Any?>?>?`
+  /// from: `public operator fun component22(): kotlin.collections.List<kotlin.collections.List<kotlin.Any?>?>?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JList<jni$_.JMap<jni$_.JObject?, jni$_.JObject?>?>? component22() {
+  jni$_.JList<jni$_.JList<jni$_.JObject?>?>? component22() {
     final _$$selfRef = reference;
     return _component22(
       _$$selfRef.pointer,
       _id_component22.pointer,
-    ).object<jni$_.JList<jni$_.JMap<jni$_.JObject?, jni$_.JObject?>?>?>();
+    ).object<jni$_.JList<jni$_.JList<jni$_.JObject?>?>?>();
   }
 
   static final _id_component23 = NativeInteropAllNullableTypesWithoutRecursion._class
-      .instanceMethodId(r'component23', r'()Ljava/util/Map;');
+      .instanceMethodId(r'component23', r'()Ljava/util/List;');
 
   static final _component23 =
       jni$_.ProtectedJniExtensions.lookup<
@@ -28960,14 +29720,14 @@ extension NativeInteropAllNullableTypesWithoutRecursion$$Methods
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component23(): kotlin.collections.Map<kotlin.Any, kotlin.Any?>?`
+  /// from: `public operator fun component23(): kotlin.collections.List<kotlin.collections.Map<kotlin.Any?, kotlin.Any?>?>?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JMap<jni$_.JObject, jni$_.JObject?>? component23() {
+  jni$_.JList<jni$_.JMap<jni$_.JObject?, jni$_.JObject?>?>? component23() {
     final _$$selfRef = reference;
     return _component23(
       _$$selfRef.pointer,
       _id_component23.pointer,
-    ).object<jni$_.JMap<jni$_.JObject, jni$_.JObject?>?>();
+    ).object<jni$_.JList<jni$_.JMap<jni$_.JObject?, jni$_.JObject?>?>?>();
   }
 
   static final _id_component24 = NativeInteropAllNullableTypesWithoutRecursion._class
@@ -28981,14 +29741,14 @@ extension NativeInteropAllNullableTypesWithoutRecursion$$Methods
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component24(): kotlin.collections.Map<kotlin.String?, kotlin.String?>?`
+  /// from: `public operator fun component24(): kotlin.collections.Map<kotlin.Any, kotlin.Any?>?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JMap<jni$_.JString?, jni$_.JString?>? component24() {
+  jni$_.JMap<jni$_.JObject, jni$_.JObject?>? component24() {
     final _$$selfRef = reference;
     return _component24(
       _$$selfRef.pointer,
       _id_component24.pointer,
-    ).object<jni$_.JMap<jni$_.JString?, jni$_.JString?>?>();
+    ).object<jni$_.JMap<jni$_.JObject, jni$_.JObject?>?>();
   }
 
   static final _id_component25 = NativeInteropAllNullableTypesWithoutRecursion._class
@@ -29002,14 +29762,14 @@ extension NativeInteropAllNullableTypesWithoutRecursion$$Methods
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component25(): kotlin.collections.Map<kotlin.Long?, kotlin.Long?>?`
+  /// from: `public operator fun component25(): kotlin.collections.Map<kotlin.String?, kotlin.String?>?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JMap<jni$_.JLong?, jni$_.JLong?>? component25() {
+  jni$_.JMap<jni$_.JString?, jni$_.JString?>? component25() {
     final _$$selfRef = reference;
     return _component25(
       _$$selfRef.pointer,
       _id_component25.pointer,
-    ).object<jni$_.JMap<jni$_.JLong?, jni$_.JLong?>?>();
+    ).object<jni$_.JMap<jni$_.JString?, jni$_.JString?>?>();
   }
 
   static final _id_component26 = NativeInteropAllNullableTypesWithoutRecursion._class
@@ -29023,14 +29783,14 @@ extension NativeInteropAllNullableTypesWithoutRecursion$$Methods
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component26(): kotlin.collections.Map<com.example.test_plugin.NativeInteropAnEnum?, com.example.test_plugin.NativeInteropAnEnum?>?`
+  /// from: `public operator fun component26(): kotlin.collections.Map<kotlin.Long?, kotlin.Long?>?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JMap<NativeInteropAnEnum?, NativeInteropAnEnum?>? component26() {
+  jni$_.JMap<jni$_.JLong?, jni$_.JLong?>? component26() {
     final _$$selfRef = reference;
     return _component26(
       _$$selfRef.pointer,
       _id_component26.pointer,
-    ).object<jni$_.JMap<NativeInteropAnEnum?, NativeInteropAnEnum?>?>();
+    ).object<jni$_.JMap<jni$_.JLong?, jni$_.JLong?>?>();
   }
 
   static final _id_component27 = NativeInteropAllNullableTypesWithoutRecursion._class
@@ -29044,14 +29804,14 @@ extension NativeInteropAllNullableTypesWithoutRecursion$$Methods
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component27(): kotlin.collections.Map<kotlin.Any?, kotlin.Any?>?`
+  /// from: `public operator fun component27(): kotlin.collections.Map<com.example.test_plugin.NativeInteropAnEnum?, com.example.test_plugin.NativeInteropAnEnum?>?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JMap<jni$_.JObject?, jni$_.JObject?>? component27() {
+  jni$_.JMap<NativeInteropAnEnum?, NativeInteropAnEnum?>? component27() {
     final _$$selfRef = reference;
     return _component27(
       _$$selfRef.pointer,
       _id_component27.pointer,
-    ).object<jni$_.JMap<jni$_.JObject?, jni$_.JObject?>?>();
+    ).object<jni$_.JMap<NativeInteropAnEnum?, NativeInteropAnEnum?>?>();
   }
 
   static final _id_component28 = NativeInteropAllNullableTypesWithoutRecursion._class
@@ -29065,14 +29825,14 @@ extension NativeInteropAllNullableTypesWithoutRecursion$$Methods
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component28(): kotlin.collections.Map<kotlin.Long?, kotlin.collections.List<kotlin.Any?>?>?`
+  /// from: `public operator fun component28(): kotlin.collections.Map<kotlin.Any?, kotlin.Any?>?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JMap<jni$_.JLong?, jni$_.JList<jni$_.JObject?>?>? component28() {
+  jni$_.JMap<jni$_.JObject?, jni$_.JObject?>? component28() {
     final _$$selfRef = reference;
     return _component28(
       _$$selfRef.pointer,
       _id_component28.pointer,
-    ).object<jni$_.JMap<jni$_.JLong?, jni$_.JList<jni$_.JObject?>?>?>();
+    ).object<jni$_.JMap<jni$_.JObject?, jni$_.JObject?>?>();
   }
 
   static final _id_component29 = NativeInteropAllNullableTypesWithoutRecursion._class
@@ -29086,19 +29846,40 @@ extension NativeInteropAllNullableTypesWithoutRecursion$$Methods
           >('globalEnv_CallObjectMethod')
           .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
 
-  /// from: `public operator fun component29(): kotlin.collections.Map<kotlin.Long?, kotlin.collections.Map<kotlin.Any?, kotlin.Any?>?>?`
+  /// from: `public operator fun component29(): kotlin.collections.Map<kotlin.Long?, kotlin.collections.List<kotlin.Any?>?>?`
   /// The returned object must be released after use, by calling the [release] method.
-  jni$_.JMap<jni$_.JLong?, jni$_.JMap<jni$_.JObject?, jni$_.JObject?>?>? component29() {
+  jni$_.JMap<jni$_.JLong?, jni$_.JList<jni$_.JObject?>?>? component29() {
     final _$$selfRef = reference;
     return _component29(
       _$$selfRef.pointer,
       _id_component29.pointer,
+    ).object<jni$_.JMap<jni$_.JLong?, jni$_.JList<jni$_.JObject?>?>?>();
+  }
+
+  static final _id_component30 = NativeInteropAllNullableTypesWithoutRecursion._class
+      .instanceMethodId(r'component30', r'()Ljava/util/Map;');
+
+  static final _component30 =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)
+            >
+          >('globalEnv_CallObjectMethod')
+          .asFunction<jni$_.JniResult Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)>();
+
+  /// from: `public operator fun component30(): kotlin.collections.Map<kotlin.Long?, kotlin.collections.Map<kotlin.Any?, kotlin.Any?>?>?`
+  /// The returned object must be released after use, by calling the [release] method.
+  jni$_.JMap<jni$_.JLong?, jni$_.JMap<jni$_.JObject?, jni$_.JObject?>?>? component30() {
+    final _$$selfRef = reference;
+    return _component30(
+      _$$selfRef.pointer,
+      _id_component30.pointer,
     ).object<jni$_.JMap<jni$_.JLong?, jni$_.JMap<jni$_.JObject?, jni$_.JObject?>?>?>();
   }
 
   static final _id_copy = NativeInteropAllNullableTypesWithoutRecursion._class.instanceMethodId(
     r'copy',
-    r'(Ljava/lang/Boolean;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Double;[B[I[J[DLcom/example/test_plugin/NativeInteropAnEnum;Lcom/example/test_plugin/NativeInteropAnotherEnum;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Long;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)Lcom/example/test_plugin/NativeInteropAllNullableTypesWithoutRecursion;',
+    r'(Ljava/lang/Boolean;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Double;[B[I[J[F[DLcom/example/test_plugin/NativeInteropAnEnum;Lcom/example/test_plugin/NativeInteropAnotherEnum;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Long;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)Lcom/example/test_plugin/NativeInteropAllNullableTypesWithoutRecursion;',
   );
 
   static final _copy =
@@ -29109,6 +29890,7 @@ extension NativeInteropAllNullableTypesWithoutRecursion$$Methods
                 jni$_.JMethodIDPtr,
                 jni$_.VarArgs<
                   (
+                    jni$_.Pointer<jni$_.Void>,
                     jni$_.Pointer<jni$_.Void>,
                     jni$_.Pointer<jni$_.Void>,
                     jni$_.Pointer<jni$_.Void>,
@@ -29176,10 +29958,11 @@ extension NativeInteropAllNullableTypesWithoutRecursion$$Methods
               jni$_.Pointer<jni$_.Void>,
               jni$_.Pointer<jni$_.Void>,
               jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
             )
           >();
 
-  /// from: `public fun copy(aNullableBool: kotlin.Boolean?, aNullableInt: kotlin.Long?, aNullableInt64: kotlin.Long?, aNullableDouble: kotlin.Double?, aNullableByteArray: kotlin.ByteArray?, aNullable4ByteArray: kotlin.IntArray?, aNullable8ByteArray: kotlin.LongArray?, aNullableFloatArray: kotlin.DoubleArray?, aNullableEnum: com.example.test_plugin.NativeInteropAnEnum?, anotherNullableEnum: com.example.test_plugin.NativeInteropAnotherEnum?, aNullableString: kotlin.String?, aNullableObject: kotlin.Any?, type: kotlin.Long?, list: kotlin.collections.List<kotlin.Any?>?, stringList: kotlin.collections.List<kotlin.String?>?, intList: kotlin.collections.List<kotlin.Long?>?, doubleList: kotlin.collections.List<kotlin.Double?>?, boolList: kotlin.collections.List<kotlin.Boolean?>?, enumList: kotlin.collections.List<com.example.test_plugin.NativeInteropAnEnum?>?, objectList: kotlin.collections.List<kotlin.Any?>?, listList: kotlin.collections.List<kotlin.collections.List<kotlin.Any?>?>?, mapList: kotlin.collections.List<kotlin.collections.Map<kotlin.Any?, kotlin.Any?>?>?, map: kotlin.collections.Map<kotlin.Any, kotlin.Any?>?, stringMap: kotlin.collections.Map<kotlin.String?, kotlin.String?>?, intMap: kotlin.collections.Map<kotlin.Long?, kotlin.Long?>?, enumMap: kotlin.collections.Map<com.example.test_plugin.NativeInteropAnEnum?, com.example.test_plugin.NativeInteropAnEnum?>?, objectMap: kotlin.collections.Map<kotlin.Any?, kotlin.Any?>?, listMap: kotlin.collections.Map<kotlin.Long?, kotlin.collections.List<kotlin.Any?>?>?, mapMap: kotlin.collections.Map<kotlin.Long?, kotlin.collections.Map<kotlin.Any?, kotlin.Any?>?>?): com.example.test_plugin.NativeInteropAllNullableTypesWithoutRecursion`
+  /// from: `public fun copy(aNullableBool: kotlin.Boolean?, aNullableInt: kotlin.Long?, aNullableInt64: kotlin.Long?, aNullableDouble: kotlin.Double?, aNullableByteArray: kotlin.ByteArray?, aNullable4ByteArray: kotlin.IntArray?, aNullable8ByteArray: kotlin.LongArray?, aNullableFloat32Array: kotlin.FloatArray?, aNullableFloatArray: kotlin.DoubleArray?, aNullableEnum: com.example.test_plugin.NativeInteropAnEnum?, anotherNullableEnum: com.example.test_plugin.NativeInteropAnotherEnum?, aNullableString: kotlin.String?, aNullableObject: kotlin.Any?, type: kotlin.Long?, list: kotlin.collections.List<kotlin.Any?>?, stringList: kotlin.collections.List<kotlin.String?>?, intList: kotlin.collections.List<kotlin.Long?>?, doubleList: kotlin.collections.List<kotlin.Double?>?, boolList: kotlin.collections.List<kotlin.Boolean?>?, enumList: kotlin.collections.List<com.example.test_plugin.NativeInteropAnEnum?>?, objectList: kotlin.collections.List<kotlin.Any?>?, listList: kotlin.collections.List<kotlin.collections.List<kotlin.Any?>?>?, mapList: kotlin.collections.List<kotlin.collections.Map<kotlin.Any?, kotlin.Any?>?>?, map: kotlin.collections.Map<kotlin.Any, kotlin.Any?>?, stringMap: kotlin.collections.Map<kotlin.String?, kotlin.String?>?, intMap: kotlin.collections.Map<kotlin.Long?, kotlin.Long?>?, enumMap: kotlin.collections.Map<com.example.test_plugin.NativeInteropAnEnum?, com.example.test_plugin.NativeInteropAnEnum?>?, objectMap: kotlin.collections.Map<kotlin.Any?, kotlin.Any?>?, listMap: kotlin.collections.Map<kotlin.Long?, kotlin.collections.List<kotlin.Any?>?>?, mapMap: kotlin.collections.Map<kotlin.Long?, kotlin.collections.Map<kotlin.Any?, kotlin.Any?>?>?): com.example.test_plugin.NativeInteropAllNullableTypesWithoutRecursion`
   /// The returned object must be released after use, by calling the [release] method.
   NativeInteropAllNullableTypesWithoutRecursion copy(
     jni$_.JBoolean? boolean,
@@ -29189,6 +29972,7 @@ extension NativeInteropAllNullableTypesWithoutRecursion$$Methods
     jni$_.JByteArray? bs,
     jni$_.JIntArray? is$,
     jni$_.JLongArray? js,
+    jni$_.JFloatArray? fs,
     jni$_.JDoubleArray? ds,
     NativeInteropAnEnum? nativeInteropAnEnum,
     NativeInteropAnotherEnum? nativeInteropAnotherEnum,
@@ -29220,6 +30004,7 @@ extension NativeInteropAllNullableTypesWithoutRecursion$$Methods
     final _$bs = bs?.reference ?? jni$_.jNullReference;
     final _$is$ = is$?.reference ?? jni$_.jNullReference;
     final _$js = js?.reference ?? jni$_.jNullReference;
+    final _$fs = fs?.reference ?? jni$_.jNullReference;
     final _$ds = ds?.reference ?? jni$_.jNullReference;
     final _$nativeInteropAnEnum = nativeInteropAnEnum?.reference ?? jni$_.jNullReference;
     final _$nativeInteropAnotherEnum = nativeInteropAnotherEnum?.reference ?? jni$_.jNullReference;
@@ -29252,6 +30037,7 @@ extension NativeInteropAllNullableTypesWithoutRecursion$$Methods
       _$bs.pointer,
       _$is$.pointer,
       _$js.pointer,
+      _$fs.pointer,
       _$ds.pointer,
       _$nativeInteropAnEnum.pointer,
       _$nativeInteropAnotherEnum.pointer,
