@@ -60,7 +60,16 @@ final class DefaultCamera: NSObject, Camera {
 
   private(set) var captureDevice: CaptureDevice
   // Setter exposed for tests.
-  var captureVideoOutput: CaptureVideoDataOutput
+  var captureVideoOutput: CaptureVideoDataOutput {
+    didSet {
+      // Writing a property of the output through this protocol-typed property also calls didSet,
+      // as setting `videoFormat` does, and by then the connection may already be rotated. Only a
+      // different output brings a new connection whose initial angle has to be read again.
+      if captureVideoOutput.avOutput !== oldValue.avOutput {
+        portraitVideoRotationAngle = nil
+      }
+    }
+  }
   // Setter exposed for tests.
   var capturePhotoOutput: CapturePhotoOutput
   private var captureVideoInput: CaptureInput
@@ -129,6 +138,11 @@ final class DefaultCamera: NSObject, Camera {
   /// reapplied afterwards.
   private var zeroShutterLagRequested: Bool?
   private var lockedCaptureOrientation = UIDeviceOrientation.unknown
+  /// The orientation last applied to the capture connections.
+  private var appliedCaptureOrientation: UIDeviceOrientation?
+  /// The `videoRotationAngle` that makes frames from the current camera upright in portrait, or
+  /// `nil` until it has been read from the video connection. See `portraitRotationAngle()`.
+  private var portraitVideoRotationAngle: CGFloat?
   private var exposureMode = PlatformExposureMode.auto
   private var focusMode = PlatformFocusMode.auto
   private var flashMode: PlatformFlashMode
@@ -746,6 +760,10 @@ final class DefaultCamera: NSObject, Camera {
     }
 
     isRecording = false
+    // Frames are no longer written, so the current orientation can be applied now. Do it here on
+    // the capture session queue rather than in the `finishWriting` completion handler, which
+    // AVAssetWriter calls on a queue of its own.
+    updateOrientation()
 
     // When `isRecording` is true `startWriting` was already called so `videoWriter.status`
     // is always either `.writing` or `.failed` and `finishWriting` does not throw exceptions so
@@ -754,7 +772,6 @@ final class DefaultCamera: NSObject, Camera {
       guard let strongSelf = self else { return }
 
       if strongSelf.videoWriter?.status == .completed {
-        strongSelf.updateOrientation()
         completion(.success(strongSelf.videoRecordingPath!))
         strongSelf.videoRecordingPath = nil
       } else {
@@ -872,6 +889,7 @@ final class DefaultCamera: NSObject, Camera {
       ? lockedCaptureOrientation
       : deviceOrientation
 
+    appliedCaptureOrientation = orientation
     updateOrientation(orientation, forCaptureOutput: capturePhotoOutput)
     updateOrientation(orientation, forCaptureOutput: captureVideoOutput)
   }
@@ -891,22 +909,92 @@ final class DefaultCamera: NSObject, Camera {
     }
   }
 
-  /// Matches the `AVCaptureVideoOrientation` mapping.
+  /// Returns the `videoRotationAngle` that makes frames from the current camera upright for
+  /// `deviceOrientation`, matching what the `AVCaptureVideoOrientation` mapping does.
+  @available(iOS 17.0, *)
   private func videoRotationAngle(forDeviceOrientation deviceOrientation: UIDeviceOrientation)
     -> CGFloat
   {
+    return DefaultCamera.videoRotationAngle(
+      forDeviceOrientation: deviceOrientation,
+      portraitAngle: portraitRotationAngle(),
+      isFrontFacing: captureDevice.position == .front)
+  }
+
+  /// Returns the `videoRotationAngle` that makes frames upright for `deviceOrientation` on a camera
+  /// that takes `portraitAngle` for portrait.
+  ///
+  /// The angle is relative to the camera's sensor, so the same orientation can take different
+  /// angles on different cameras. Turning the device turns the angle one way on back cameras and
+  /// the other way on front cameras.
+  static func videoRotationAngle(
+    forDeviceOrientation deviceOrientation: UIDeviceOrientation,
+    portraitAngle: CGFloat,
+    isFrontFacing: Bool
+  ) -> CGFloat {
+    let turnFromPortrait: CGFloat
     switch deviceOrientation {
-    case .portrait:
-      return 90
     case .landscapeLeft:
-      return 0
+      turnFromPortrait = -90
     case .landscapeRight:
-      return 180
+      turnFromPortrait = 90
     case .portraitUpsideDown:
-      return 270
+      turnFromPortrait = 180
     default:
+      // Portrait, and orientations without a video equivalent.
+      turnFromPortrait = 0
+    }
+    let angle = portraitAngle + (isFrontFacing ? -turnFromPortrait : turnFromPortrait)
+    return normalizedRotationAngle(angle)
+  }
+
+  /// Returns the `videoRotationAngle` that makes frames from the current camera upright in
+  /// portrait.
+  ///
+  /// AVFoundation sets up a new video data output connection to deliver frames in landscape, a
+  /// quarter turn short of portrait. That takes 0 degrees on most cameras, but cameras with a
+  /// differently mounted sensor need another angle (270 degrees on the iPhone 17 Pro front camera),
+  /// so the angle is read from the connection before it is first rotated.
+  @available(iOS 17.0, *)
+  private func portraitRotationAngle() -> CGFloat {
+    if let angle = portraitVideoRotationAngle {
+      return angle
+    }
+    guard let connection = captureVideoOutput.connection(with: .video) else {
       return 90
     }
+    let angle = DefaultCamera.portraitRotationAngle(
+      forInitialAngle: connection.videoRotationAngle)
+    portraitVideoRotationAngle = angle
+    return angle
+  }
+
+  /// Rotates a new video connection of the current camera to the orientation last applied to the
+  /// old one.
+  ///
+  /// The new camera can take a different angle for the same orientation, so the orientation is
+  /// mapped again instead of copying the old connection's angle.
+  @available(iOS 17.0, *)
+  func rotateNewVideoConnection(_ connection: CaptureConnection) {
+    portraitVideoRotationAngle = DefaultCamera.portraitRotationAngle(
+      forInitialAngle: connection.videoRotationAngle)
+    guard let orientation = appliedCaptureOrientation else { return }
+    let angle = videoRotationAngle(forDeviceOrientation: orientation)
+    if connection.isVideoRotationAngleSupported(angle) {
+      connection.videoRotationAngle = angle
+    }
+  }
+
+  /// Returns the portrait angle for a camera whose new video data output connection has
+  /// `initialAngle`.
+  static func portraitRotationAngle(forInitialAngle initialAngle: CGFloat) -> CGFloat {
+    return normalizedRotationAngle(initialAngle + 90)
+  }
+
+  /// Returns `angle` in degrees, normalized to `0..<360`.
+  private static func normalizedRotationAngle(_ angle: CGFloat) -> CGFloat {
+    let remainder = angle.truncatingRemainder(dividingBy: 360)
+    return remainder < 0 ? remainder + 360 : remainder
   }
 
   private func videoOrientation(forDeviceOrientation deviceOrientation: UIDeviceOrientation)
@@ -1290,15 +1378,10 @@ final class DefaultCamera: NSObject, Camera {
     }
 
     // Keep the same orientation the old connections had.
-    if let oldConnection = oldConnection {
-      if #available(iOS 17.0, *) {
-        let angle = oldConnection.videoRotationAngle
-        if newConnection.isVideoRotationAngleSupported(angle) {
-          newConnection.videoRotationAngle = angle
-        }
-      } else if newConnection.isVideoOrientationSupported {
-        newConnection.videoOrientation = oldConnection.videoOrientation
-      }
+    if #available(iOS 17.0, *) {
+      rotateNewVideoConnection(newConnection)
+    } else if let oldConnection = oldConnection, newConnection.isVideoOrientationSupported {
+      newConnection.videoOrientation = oldConnection.videoOrientation
     }
 
     // Add the new connections to the session.

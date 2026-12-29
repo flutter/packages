@@ -1,5 +1,8 @@
-## NEXT
+## 0.11.1+1
 
+* Fixes the orientation of the camera preview, photos and videos on iOS 17 and later for cameras
+  whose sensor is mounted differently, such as the iPhone 17 Pro front camera, and for front
+  cameras in landscape.
 * Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
 
 ## 0.11.1

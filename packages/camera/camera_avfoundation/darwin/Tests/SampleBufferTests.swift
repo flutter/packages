@@ -63,7 +63,7 @@ private class FakeMediaSettingsAVWrapper: FLTCamMediaSettingsAVWrapper {
 
 /// Includes test cases related to sample buffer handling for Camera class.
 final class CameraSampleBufferTests: XCTestCase {
-  private func createCamera() -> (
+  private func createCamera(captureSessionQueue: DispatchQueue? = nil) -> (
     DefaultCamera,
     MockAssetWriter,
     MockAssetWriterInputPixelBufferAdaptor,
@@ -74,6 +74,9 @@ final class CameraSampleBufferTests: XCTestCase {
     let input = MockAssetWriterInput()
 
     let configuration = CameraTestUtils.createTestCameraConfiguration()
+    if let captureSessionQueue = captureSessionQueue {
+      configuration.captureSessionQueue = captureSessionQueue
+    }
     configuration.mediaSettings = PlatformMediaSettings(
       resolutionPreset: .medium,
       framesPerSecond: nil,
@@ -300,6 +303,54 @@ final class CameraSampleBufferTests: XCTestCase {
     })
 
     XCTAssert(completionCalled, "Completion was not called.")
+  }
+
+  func testStopVideoRecordingUpdatesOrientationOnCaptureSessionQueue() {
+    let captureSessionQueue = DispatchQueue(label: "testing")
+    captureSessionQueue.setSpecific(
+      key: captureSessionQueueSpecificKey, value: captureSessionQueueSpecificValue)
+    let (camera, writerMock, _, _) = createCamera(captureSessionQueue: captureSessionQueue)
+
+    let videoConnection = MockCaptureConnection()
+    videoConnection.isVideoRotationAngleSupported = true
+    videoConnection.isVideoOrientationSupported = true
+    let videoOutput = MockCaptureVideoDataOutput()
+    videoOutput.connectionWithMediaTypeStub = { _ in videoConnection }
+    camera.captureVideoOutput = videoOutput
+
+    var status = AVAssetWriter.Status.unknown
+    writerMock.startWritingStub = {
+      status = .writing
+      return true
+    }
+    writerMock.statusStub = {
+      return status
+    }
+    writerMock.finishWritingStub = { handler in
+      status = .completed
+      // AVAssetWriter calls the completion handler on a queue of its own.
+      DispatchQueue.global().async { handler() }
+    }
+
+    let orientationUpdated = expectation(description: "Orientation was updated.")
+    orientationUpdated.assertForOverFulfill = false
+    let checkQueue = {
+      XCTAssertEqual(
+        DispatchQueue.getSpecific(key: captureSessionQueueSpecificKey),
+        captureSessionQueueSpecificValue,
+        "Orientation must be updated on the capture session queue.")
+      orientationUpdated.fulfill()
+    }
+    videoConnection.setVideoRotationAngleStub = { _ in checkQueue() }
+    videoConnection.setVideoOrientationStub = { _ in checkQueue() }
+
+    camera.startVideoRecording(completion: { _ in }, messengerForStreaming: nil)
+    // The plugin calls stopVideoRecording on the capture session queue.
+    captureSessionQueue.sync {
+      camera.stopVideoRecording(completion: { _ in })
+    }
+
+    waitForExpectations(timeout: 1.0, handler: nil)
   }
 
   func testStartWritingShouldNotBeCalledBetweenSampleCreationAndAppending() {
