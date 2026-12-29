@@ -3756,19 +3756,19 @@ static func deepEquals(_ lhs: Any?, _ rhs: Any?) -> Bool {
   case is (Void, Void):
     return true
 
-  case (let lhsArray, let rhsArray) as ([Float32], [Float32]):
+  case (let lhsArray, let rhsArray) as ([Double], [Double]):
     guard lhsArray.count == rhsArray.count else { return false }
     for (index, element) in lhsArray.enumerated() {
-      if !floatEquals(element, rhsArray[index]) {
+      if !doubleEquals(element, rhsArray[index]) {
         return false
       }
     }
     return true
 
-  case (let lhsArray, let rhsArray) as ([Double], [Double]):
+  case (let lhsArray, let rhsArray) as ([Float32], [Float32]):
     guard lhsArray.count == rhsArray.count else { return false }
     for (index, element) in lhsArray.enumerated() {
-      if !doubleEquals(element, rhsArray[index]) {
+      if !floatEquals(element, rhsArray[index]) {
         return false
       }
     }
@@ -3801,11 +3801,11 @@ static func deepEquals(_ lhs: Any?, _ rhs: Any?) -> Bool {
     }
     return true
 
-  case (let lhs as Float32, let rhs as Float32):
-    return floatEquals(lhs, rhs)
-
   case (let lhs as Double, let rhs as Double):
     return doubleEquals(lhs, rhs)
+
+  case (let lhs as Float32, let rhs as Float32):
+    return floatEquals(lhs, rhs)
 
   case (let lhsHashable, let rhsHashable) as (AnyHashable, AnyHashable):
     return lhsHashable == rhsHashable
@@ -3818,21 +3818,21 @@ static func deepEquals(_ lhs: Any?, _ rhs: Any?) -> Bool {
 static func deepHash(value: Any?, hasher: inout Hasher) {
   let cleanValue = nilOrValue(value) as Any?
   if let cleanValue = cleanValue {
-    if let floatValue = cleanValue as? Float32 {
-      floatHash(floatValue, &hasher)
-    } else if let doubleValue = cleanValue as? Double {
+    if let doubleValue = cleanValue as? Double {
       doubleHash(doubleValue, &hasher)
-    } else if let valueList = cleanValue as? [Any?] {
+    } else if let floatValue = cleanValue as? Float32 {
+      floatHash(floatValue, &hasher)
+    } else if let valueList = cleanValue as? [Double] {
       for item in valueList {
-        deepHash(value: item, hasher: &hasher)
+        doubleHash(item, &hasher)
       }
     } else if let valueList = cleanValue as? [Float32] {
       for item in valueList {
         floatHash(item, &hasher)
       }
-    } else if let valueList = cleanValue as? [Double] {
+    } else if let valueList = cleanValue as? [Any?] {
       for item in valueList {
-        doubleHash(item, &hasher)
+        deepHash(value: item, hasher: &hasher)
       }
     } else if let valueDict = cleanValue as? [AnyHashable: Any?] {
       var result = 0

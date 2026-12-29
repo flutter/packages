@@ -3309,7 +3309,20 @@ void main() {
     expect(code, contains('static func floatHash(_ value: Float32, _ hasher: inout Hasher)'));
     expect(code, contains('case (let lhsArray, let rhsArray) as ([Float32], [Float32]):'));
     expect(code, contains('case (let lhs as Float32, let rhs as Float32):'));
-    expect(code, contains('else if let valueList = cleanValue as? [Float32]'));
+    expect(
+      code,
+      stringContainsInOrder(<String>[
+        'as ([Double], [Double])',
+        'as ([Float32], [Float32])',
+        'case (let lhs as Double, let rhs as Double)',
+        'case (let lhs as Float32, let rhs as Float32)',
+        'cleanValue as? Double',
+        'cleanValue as? Float32',
+        'cleanValue as? [Double]',
+        'cleanValue as? [Float32]',
+        'cleanValue as? [Any?]',
+      ]),
+    );
     expect(code, contains('static let typeFloat32List: UInt8 = 14'));
   });
 }

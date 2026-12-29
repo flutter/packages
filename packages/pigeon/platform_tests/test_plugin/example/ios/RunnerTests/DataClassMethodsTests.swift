@@ -37,6 +37,29 @@ struct DataClassMethodsTests {
   )
 
   @Test
+  func float32EqualityAndHashing() {
+    let values: [(Any, Any)] = [
+      (Float32.nan, -Float32.nan),
+      (Float32.zero, -Float32.zero),
+      ([Float32.nan, 0], [-Float32.nan, -0.0]),
+    ]
+    for (left, right) in values {
+      let lhs = AllNullableTypes(aNullableObject: left)
+      let rhs = AllNullableTypes(aNullableObject: right)
+      #expect(lhs == rhs)
+      #expect(lhs.hashValue == rhs.hashValue)
+    }
+  }
+
+  @Test
+  func numberPrecision() {
+    let first = NSNumber(value: 16_777_216)
+    let second = NSNumber(value: 16_777_217)
+    #expect(AllNullableTypes(aNullableObject: first) != AllNullableTypes(aNullableObject: second))
+    #expect(AllNullableTypes(aNullableObject: [first]) != AllNullableTypes(aNullableObject: [second]))
+  }
+
+  @Test
   func allNull() async throws {
     let everything = AllNullableTypes()
     let binaryMessenger = EchoBinaryMessenger(codec: CoreTestsPigeonCodec.shared)
