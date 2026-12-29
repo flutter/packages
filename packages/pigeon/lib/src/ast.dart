@@ -112,15 +112,11 @@ class AstHostApi extends Api {
     required super.name,
     required super.methods,
     super.documentationComments = const <String>[],
-    this.dartHostTestHandler,
   });
-
-  /// The name of the Dart test interface to generate to help with testing.
-  String? dartHostTestHandler;
 
   @override
   String toString() {
-    return '(HostApi name:$name methods:$methods documentationComments:$documentationComments dartHostTestHandler:$dartHostTestHandler)';
+    return '(HostApi name:$name methods:$methods documentationComments:$documentationComments)';
   }
 }
 

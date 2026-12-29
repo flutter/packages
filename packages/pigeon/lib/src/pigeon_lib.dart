@@ -107,27 +107,7 @@ class ConfigurePigeon {
 /// with [asyncCallback]).
 class HostApi {
   /// Parametric constructor for [HostApi].
-  const HostApi({
-    @Deprecated('Mock/fake the generated Dart API instead.') this.dartHostTestHandler,
-  });
-
-  /// The name of an interface generated for tests. Implement this
-  /// interface and invoke `[name of this handler].setup` to receive
-  /// calls from your real [HostApi] class in Dart instead of the host
-  /// platform code, as is typical.
-  ///
-  /// When using this, you must specify the `--out_test_dart` argument
-  /// to specify where to generate the test file.
-  ///
-  /// Prefer to use a mock of the real [HostApi] with a mocking library for unit
-  /// tests. Generating this Dart handler is sometimes useful in integration
-  /// testing.
-  ///
-  /// `Stream<T>` methods are omitted from the generated test handler.
-  ///
-  /// Defaults to `null` in which case no handler will be generated.
-  @Deprecated('Mock/fake the generated Dart API instead.')
-  final String? dartHostTestHandler;
+  const HostApi();
 }
 
 /// Metadata to annotate a pigeon API implemented by Flutter.
@@ -240,7 +220,6 @@ class PigeonOptions {
     this.appDirectory,
     this.configDirectory,
     this.dartOut,
-    @Deprecated('Mock/fake the generated Dart API instead.') this.dartTestOut,
     this.objcHeaderOut,
     this.objcSourceOut,
     this.objcOptions,
@@ -278,10 +257,6 @@ class PigeonOptions {
 
   /// Path to the Dart file that will be generated.
   final String? dartOut;
-
-  /// Path to the Dart file that will be generated for test support classes.
-  @Deprecated('Mock/fake the generated Dart API instead.')
-  final String? dartTestOut;
 
   /// Path to the ".h" Objective-C file will be generated.
   final String? objcHeaderOut;
@@ -384,7 +359,6 @@ class PigeonOptions {
       appDirectory: map['appDirectory'] as String?,
       configDirectory: map['configDirectory'] as String?,
       dartOut: map['dartOut'] as String?,
-      dartTestOut: map['dartTestOut'] as String?,
       objcHeaderOut: map['objcHeaderOut'] as String?,
       objcSourceOut: map['objcSourceOut'] as String?,
       objcOptions: map.containsKey('objcOptions')
@@ -437,7 +411,6 @@ class PigeonOptions {
       if (appDirectory != null) 'appDirectory': appDirectory!,
       if (configDirectory != null) 'configDirectory': configDirectory!,
       if (dartOut != null) 'dartOut': dartOut!,
-      if (dartTestOut != null) 'dartTestOut': dartTestOut!,
       if (objcHeaderOut != null) 'objcHeaderOut': objcHeaderOut!,
       if (objcSourceOut != null) 'objcSourceOut': objcSourceOut!,
       if (objcOptions != null) 'objcOptions': objcOptions!.toMap(),
@@ -558,12 +531,6 @@ ${_argParser.usage}''';
       help:
           'Path to generated Dart source file (.dart). '
           'Required if one_language is not specified.',
-    )
-    ..addOption(
-      'dart_test_out',
-      help:
-          'Path to generated library for Dart tests, when using '
-          '@HostApi(dartHostTestHandler:).',
     )
     ..addOption('objc_source_out', help: 'Path to generated Objective-C source file (.m).')
     ..addOption('java_out', help: 'Path to generated Java file (.java).')
@@ -726,7 +693,6 @@ ${_argParser.usage}''';
       appDirectory: results['app_directory'] as String?,
       configDirectory: results['config_dir'] as String?,
       dartOut: results['dart_out'] as String?,
-      dartTestOut: results['dart_test_out'] as String?,
       objcHeaderOut: results['objc_header_out'] as String?,
       objcSourceOut: results['objc_source_out'] as String?,
       objcOptions: ObjcOptions(
@@ -832,7 +798,6 @@ ${_argParser.usage}''';
           const JnigenConfigGeneratorAdapter(),
           const CppGeneratorAdapter(),
           const GObjectGeneratorAdapter(),
-          const DartTestGeneratorAdapter(),
           const ObjcGeneratorAdapter(),
           const AstGeneratorAdapter(),
         ];

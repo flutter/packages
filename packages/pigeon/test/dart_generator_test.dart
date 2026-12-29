@@ -2,9 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'dart:io' show Directory, File;
-
-import 'package:path/path.dart' as path;
 import 'package:pigeon/src/ast.dart';
 import 'package:pigeon/src/dart/dart_generator.dart';
 import 'package:pigeon/src/generator_tools.dart';
@@ -774,106 +771,6 @@ void main() {
     );
     final code = sink.toString();
     expect(code, matches('pigeonVar_sendFuture = pigeonVar_channel.send[(]null[)]'));
-  });
-
-  test('mock Dart handler', () {
-    final root = Root(
-      apis: <Api>[
-        AstHostApi(
-          name: 'Api',
-          dartHostTestHandler: 'ApiMock',
-          methods: <Method>[
-            Method(
-              name: 'doSomething',
-              location: ApiLocation.host,
-              parameters: <Parameter>[
-                Parameter(
-                  type: TypeDeclaration(
-                    baseName: 'Input',
-                    isNullable: false,
-                    associatedClass: emptyClass,
-                  ),
-                  name: '',
-                ),
-              ],
-              returnType: TypeDeclaration(
-                baseName: 'Output',
-                isNullable: false,
-                associatedClass: emptyClass,
-              ),
-            ),
-            Method(
-              name: 'voidReturner',
-              location: ApiLocation.host,
-              parameters: <Parameter>[
-                Parameter(
-                  type: TypeDeclaration(
-                    baseName: 'Input',
-                    isNullable: false,
-                    associatedClass: emptyClass,
-                  ),
-                  name: '',
-                ),
-              ],
-              returnType: const TypeDeclaration.voidDeclaration(),
-            ),
-          ],
-        ),
-      ],
-      classes: <Class>[
-        Class(
-          name: 'Input',
-          fields: <NamedType>[
-            NamedType(
-              type: const TypeDeclaration(baseName: 'String', isNullable: true),
-              name: 'input',
-            ),
-          ],
-        ),
-        Class(
-          name: 'Output',
-          fields: <NamedType>[
-            NamedType(
-              type: const TypeDeclaration(baseName: 'String', isNullable: true),
-              name: 'output',
-            ),
-          ],
-        ),
-      ],
-      enums: <Enum>[],
-    );
-    final mainCodeSink = StringBuffer();
-    final testCodeSink = StringBuffer();
-    const generator = DartGenerator();
-    generator.generate(
-      const InternalDartOptions(ignoreLints: false),
-      root,
-      mainCodeSink,
-      dartPackageName: DEFAULT_PACKAGE_NAME,
-    );
-    final mainCode = mainCodeSink.toString();
-    expect(mainCode, isNot(contains(r"import 'fo\'o.dart';")));
-    expect(mainCode, contains('class Api {'));
-    expect(mainCode, isNot(contains('abstract class ApiMock')));
-    expect(mainCode, isNot(contains('.ApiMock.doSomething')));
-    expect(mainCode, isNot(contains("'${Keys.result}': output")));
-    expect(mainCode, isNot(contains('return <Object>[];')));
-
-    const testGenerator = DartGenerator();
-    testGenerator.generateTest(
-      const InternalDartOptions(dartOut: "fo'o.dart", testOut: 'test.dart', ignoreLints: false),
-      root,
-      testCodeSink,
-      dartPackageName: DEFAULT_PACKAGE_NAME,
-      dartOutputPackageName: DEFAULT_PACKAGE_NAME,
-    );
-    final testCode = testCodeSink.toString();
-    expect(testCode, contains(r"import 'fo\'o.dart';"));
-    expect(testCode, isNot(contains('class Api {')));
-    expect(testCode, contains('abstract class ApiMock'));
-    expect(testCode, isNot(contains('.ApiMock.doSomething')));
-    expect(testCode, contains('output'));
-    expect(testCode, contains('return <Object?>[output];'));
   });
 
   test('gen one async Flutter Api', () {
@@ -1659,39 +1556,6 @@ void main() {
     expect(code, contains('api.doit(foo: arg_foo)'));
   });
 
-  test('uses output package name for imports', () {
-    const overriddenPackageName = 'custom_name';
-    const outputPackageName = 'some_output_package';
-    assert(outputPackageName != DEFAULT_PACKAGE_NAME);
-    final Directory tempDir = Directory.systemTemp.createTempSync('pigeon');
-    try {
-      final foo = Directory(path.join(tempDir.path, 'lib', 'foo'));
-      foo.createSync(recursive: true);
-      final pubspecFile = File(path.join(tempDir.path, 'pubspec.yaml'));
-      pubspecFile.writeAsStringSync('''
-name: foobar
-''');
-      final root = Root(classes: <Class>[], apis: <Api>[], enums: <Enum>[]);
-      final sink = StringBuffer();
-      const testGenerator = DartGenerator();
-      testGenerator.generateTest(
-        InternalDartOptions(
-          dartOut: path.join(foo.path, 'bar.dart'),
-          testOut: path.join(tempDir.path, 'test', 'bar_test.dart'),
-          ignoreLints: false,
-        ),
-        root,
-        sink,
-        dartPackageName: overriddenPackageName,
-        dartOutputPackageName: outputPackageName,
-      );
-      final code = sink.toString();
-      expect(code, contains("import 'package:$outputPackageName/foo/bar.dart';"));
-    } finally {
-      tempDir.deleteSync(recursive: true);
-    }
-  });
-
   test('transfers documentation comments', () {
     final comments = <String>[
       ' api comment',
@@ -1836,59 +1700,6 @@ name: foobar
     expect(code, contains('extends StandardMessageCodec'));
   });
 
-  test('host test code handles enums', () {
-    final root = Root(
-      apis: <Api>[
-        AstHostApi(
-          name: 'Api',
-          dartHostTestHandler: 'ApiMock',
-          methods: <Method>[
-            Method(
-              name: 'doit',
-              location: ApiLocation.host,
-              returnType: const TypeDeclaration.voidDeclaration(),
-              parameters: <Parameter>[
-                Parameter(
-                  type: TypeDeclaration(
-                    baseName: 'Enum',
-                    isNullable: false,
-                    associatedEnum: emptyEnum,
-                  ),
-                  name: 'anEnum',
-                ),
-              ],
-            ),
-          ],
-        ),
-      ],
-      classes: <Class>[],
-      enums: <Enum>[
-        Enum(
-          name: 'Enum',
-          members: <EnumMember>[
-            EnumMember(name: 'one'),
-            EnumMember(name: 'two'),
-          ],
-        ),
-      ],
-    );
-    final sink = StringBuffer();
-
-    const testGenerator = DartGenerator();
-    testGenerator.generateTest(
-      const InternalDartOptions(dartOut: 'code.dart', testOut: 'test.dart', ignoreLints: false),
-      root,
-      sink,
-      dartPackageName: DEFAULT_PACKAGE_NAME,
-      dartOutputPackageName: DEFAULT_PACKAGE_NAME,
-    );
-
-    final testCode = sink.toString();
-    expect(testCode, contains('final Enum arg_anEnum = args[0]! as Enum;'));
-    expect(testCode, contains('return value == null ? null : Enum.values[value];'));
-    expect(testCode, contains('writeValue(buffer, value.index);'));
-  });
-
   test('connection error contains channel name', () {
     final root = Root(
       apis: <Api>[
@@ -1918,38 +1729,6 @@ name: foobar
     );
     final code = sink.toString();
     expect(code, contains('\'Unable to establish connection on channel: "\$channelName".\''));
-  });
-
-  test('generate wrapResponse if is generating tests', () {
-    final root = Root(
-      apis: <Api>[
-        AstHostApi(
-          name: 'Api',
-          dartHostTestHandler: 'ApiMock',
-          methods: <Method>[
-            Method(
-              name: 'foo',
-              location: ApiLocation.host,
-              returnType: const TypeDeclaration.voidDeclaration(),
-              parameters: <Parameter>[],
-            ),
-          ],
-        ),
-      ],
-      classes: <Class>[],
-      enums: <Enum>[],
-    );
-
-    final mainCodeSink = StringBuffer();
-    const generator = DartGenerator();
-    generator.generate(
-      const InternalDartOptions(testOut: 'test.dart', ignoreLints: false),
-      root,
-      mainCodeSink,
-      dartPackageName: DEFAULT_PACKAGE_NAME,
-    );
-    final mainCode = mainCodeSink.toString();
-    expect(mainCode, contains('List<Object?> wrapResponse('));
   });
 
   test('writes custom int codec without custom types', () {
@@ -2561,54 +2340,6 @@ name: foobar
       code,
       contains('(NSString? arg_response, NSString? arg_errorOut, ffi_bridge.PigeonError errorOut)'),
     );
-  });
-
-  test('test file does not include native interop code', () {
-    final root = Root(
-      apis: <Api>[
-        AstHostApi(
-          name: 'Api',
-          dartHostTestHandler: 'ApiMock',
-          methods: <Method>[
-            Method(
-              name: 'echo',
-              location: ApiLocation.host,
-              parameters: <Parameter>[
-                Parameter(
-                  name: 'value',
-                  type: const TypeDeclaration(baseName: 'String', isNullable: false),
-                ),
-              ],
-              returnType: const TypeDeclaration(baseName: 'String', isNullable: false),
-            ),
-          ],
-        ),
-      ],
-      classes: <Class>[],
-      enums: <Enum>[],
-    );
-    final sink = StringBuffer();
-    const generator = DartGenerator();
-    generator.generateTest(
-      const InternalDartOptions(
-        ignoreLints: false,
-        useFfi: true,
-        useJni: true,
-        dartOut: 'lib/foo.dart',
-        testOut: 'test/foo_test.dart',
-      ),
-      root,
-      sink,
-      dartPackageName: DEFAULT_PACKAGE_NAME,
-      dartOutputPackageName: DEFAULT_PACKAGE_NAME,
-    );
-    final code = sink.toString();
-
-    expect(code, contains('abstract class ApiMock'));
-    expect(code, isNot(contains('jni_bridge')));
-    expect(code, isNot(contains('ffi_bridge')));
-    expect(code, isNot(contains('JString')));
-    expect(code, isNot(contains('NSString')));
   });
 
   test('native interop codecs skip collections of ProxyApis', () {
@@ -3758,7 +3489,6 @@ name: foobar
       apis: <Api>[
         AstHostApi(
           name: 'SensorApi',
-          dartHostTestHandler: 'TestSensorApi',
           methods: <Method>[
             Method(
               name: 'calibrate',
@@ -3820,22 +3550,6 @@ name: foobar
     expect(code, contains('static const int _errorFrameKind = 1;'));
     expect(code, contains('static const int _doneFrameKind = 2;'));
     expect(code, contains('Object? _extractReplyValueOrThrow('));
-
-    final testSink = StringBuffer();
-    generator.generateTest(
-      const InternalDartOptions(
-        ignoreLints: false,
-        dartOut: 'lib/sensor.g.dart',
-        testOut: 'test/sensor_test.g.dart',
-      ),
-      root,
-      testSink,
-      dartPackageName: DEFAULT_PACKAGE_NAME,
-      dartOutputPackageName: DEFAULT_PACKAGE_NAME,
-    );
-    final testCode = testSink.toString();
-    expect(testCode, contains('void calibrate();'));
-    expect(testCode, isNot(contains('readings')));
   });
 
   test('omits stream router helpers when HostApi has no Stream<T> methods', () {
@@ -3866,43 +3580,6 @@ name: foobar
     final code = sink.toString();
     expect(code, isNot(contains('_PigeonChannelStreamRouter')));
     expect(code, isNot(contains('_pigeonChannelStream')));
-  });
-
-  test('omits _testBinaryMessengerBinding for stream-only dartHostTestHandler', () {
-    final root = Root(
-      apis: <Api>[
-        AstHostApi(
-          name: 'StreamOnlyApi',
-          dartHostTestHandler: 'TestStreamOnlyApi',
-          methods: <Method>[
-            Method(
-              name: 'ticks',
-              location: ApiLocation.host,
-              isStream: true,
-              parameters: <Parameter>[],
-              returnType: const TypeDeclaration(baseName: 'int', isNullable: false),
-            ),
-          ],
-        ),
-      ],
-      classes: <Class>[],
-      enums: <Enum>[],
-    );
-    final testSink = StringBuffer();
-    const DartGenerator().generateTest(
-      const InternalDartOptions(
-        ignoreLints: false,
-        dartOut: 'lib/stream_only.g.dart',
-        testOut: 'test/stream_only_test.g.dart',
-      ),
-      root,
-      testSink,
-      dartPackageName: DEFAULT_PACKAGE_NAME,
-      dartOutputPackageName: DEFAULT_PACKAGE_NAME,
-    );
-    final testCode = testSink.toString();
-    expect(testCode, contains('abstract class TestStreamOnlyApi {'));
-    expect(testCode, isNot(contains('_testBinaryMessengerBinding')));
   });
 
   test('generates multiple @HostApi classes with colliding Stream method names', () {

@@ -82,7 +82,7 @@ dart run pigeon --input pigeons/<your_messages>.dart
    - Legacy `@EventChannelApi` returned a **broadcast** `Stream`.
    - New `@HostApi` `Stream<T>` methods return a **single-subscription** `Stream` (each `.listen()` creates an independent multiplexed native subscription).
    - If multiple Dart widgets/listeners need to share a single native subscription, append `.asBroadcastStream()`.
-4. **Test mocks**: The deprecated `HostApi.dartHostTestHandler` omits `Stream<T>` methods; test stream consumers by injecting a fake/mock `@HostApi` implementation or a fake `BinaryMessenger`.
+4. **Test mocks**: `HostApi.dartHostTestHandler` has been removed (it never supported `Stream<T>` methods); test stream consumers by injecting a fake/mock `@HostApi` implementation or a fake `BinaryMessenger`.
 
 **Before:**
 ```dart

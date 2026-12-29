@@ -50,7 +50,7 @@ class MessageSearchReply {
   MessageRequestState? state;
 }
 
-@HostApi(dartHostTestHandler: 'TestHostApi')
+@HostApi()
 /// This comment is to test api documentation comments.
 ///
 /// This comment also tests multiple line comments.
@@ -70,7 +70,7 @@ class MessageNested {
   MessageSearchRequest? request;
 }
 
-@HostApi(dartHostTestHandler: 'TestNestedApi')
+@HostApi()
 /// This comment is to test api documentation comments.
 abstract class MessageNestedApi {
   /// This comment is to test method documentation comments.

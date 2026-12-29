@@ -1,3 +1,10 @@
+## 32.0.0
+
+* **BREAKING CHANGE**: Removes the deprecated `HostApi.dartHostTestHandler` and
+  `PigeonOptions.dartTestOut`, along with the `--dart_test_out` command line option and
+  `DartOptions.testOutPath`, which only set the path of the same generated test file.
+  Mock or fake the generated Dart API in tests instead.
+
 ## 31.1.0
 
 * Adds Native Interop (`useJni` / `useFfi`) support for `@HostApi` `Stream<T>` methods in Dart, Kotlin, and Swift (both `Flow<T>` / `AsyncThrowingStream<T, Error>` and `@asyncCallback` event sinks).

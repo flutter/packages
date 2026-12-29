@@ -338,12 +338,7 @@ Future<int> _runDartUnitTests({bool ciMode = false}) async {
 
 Future<int> _analyzeFlutterUnitTests(String flutterUnitTestsPath) async {
   final messagePath = '$flutterUnitTestsPath/lib/message.gen.dart';
-  final messageTestPath = '$flutterUnitTestsPath/test/message_test.dart';
-  final int generateTestCode = await runPigeon(
-    input: 'pigeons/message.dart',
-    dartOut: messagePath,
-    dartTestOut: messageTestPath,
-  );
+  final int generateTestCode = await runPigeon(input: 'pigeons/message.dart', dartOut: messagePath);
   if (generateTestCode != 0) {
     return generateTestCode;
   }
@@ -353,9 +348,8 @@ Future<int> _analyzeFlutterUnitTests(String flutterUnitTestsPath) async {
     return analyzeCode;
   }
 
-  // Delete these files that were just generated to help with the analyzer step.
+  // Delete the file that was just generated to help with the analyzer step.
   File(messagePath).deleteSync();
-  File(messageTestPath).deleteSync();
   return 0;
 }
 
