@@ -92,8 +92,10 @@ class PolygonsController {
 
   func didTapPolygon(withIdentifier identifier: String) {
     if hasPolygon(withIdentifier: identifier) {
+      // Avoid extending self lifetime unnecessarily.
+      let delegate = eventDelegate
       Task {
-        try? await eventDelegate?.didTapPolygon(withIdentifier: identifier)
+        try? await delegate?.didTapPolygon(withIdentifier: identifier)
       }
     }
   }

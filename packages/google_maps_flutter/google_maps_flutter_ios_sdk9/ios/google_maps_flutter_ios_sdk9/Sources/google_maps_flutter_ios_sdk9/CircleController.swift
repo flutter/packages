@@ -87,8 +87,10 @@ class CirclesController {
 
   func didTapCircle(withIdentifier identifier: String) {
     if hasCircle(withIdentifier: identifier) {
+      // Avoid extending self lifetime unnecessarily.
+      let delegate = eventDelegate
       Task {
-        try? await eventDelegate?.didTapCircle(withIdentifier: identifier)
+        try? await delegate?.didTapCircle(withIdentifier: identifier)
       }
     }
   }

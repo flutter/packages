@@ -218,16 +218,20 @@ class MarkersController {
 
   func didTapMarker(withIdentifier identifier: String) -> Bool {
     guard let controller = markerIdentifierToController[identifier] else { return false }
+    // Avoid extending self lifetime unnecessarily.
+    let delegate = eventDelegate
     Task {
-      try? await eventDelegate?.didTapMarker(withIdentifier: identifier)
+      try? await delegate?.didTapMarker(withIdentifier: identifier)
     }
     return controller.consumeTapEvents
   }
 
   func didStartDraggingMarker(withIdentifier identifier: String, location: CLLocationCoordinate2D) {
     guard markerIdentifierToController[identifier] != nil else { return }
+    // Avoid extending self lifetime unnecessarily.
+    let delegate = eventDelegate
     Task {
-      try? await eventDelegate?.didStartDragForMarker(
+      try? await delegate?.didStartDragForMarker(
         withIdentifier: identifier,
         at: PlatformLatLng.make(from: location)
       )
@@ -236,8 +240,10 @@ class MarkersController {
 
   func didDragMarker(withIdentifier identifier: String, location: CLLocationCoordinate2D) {
     guard markerIdentifierToController[identifier] != nil else { return }
+    // Avoid extending self lifetime unnecessarily.
+    let delegate = eventDelegate
     Task {
-      try? await eventDelegate?.didDragMarker(
+      try? await delegate?.didDragMarker(
         withIdentifier: identifier,
         at: PlatformLatLng.make(from: location)
       )
@@ -246,8 +252,10 @@ class MarkersController {
 
   func didEndDraggingMarker(withIdentifier identifier: String, location: CLLocationCoordinate2D) {
     guard markerIdentifierToController[identifier] != nil else { return }
+    // Avoid extending self lifetime unnecessarily.
+    let delegate = eventDelegate
     Task {
-      try? await eventDelegate?.didEndDragForMarker(
+      try? await delegate?.didEndDragForMarker(
         withIdentifier: identifier,
         at: PlatformLatLng.make(from: location)
       )
@@ -256,8 +264,10 @@ class MarkersController {
 
   func didTapInfoWindowOfMarker(withIdentifier identifier: String) {
     if markerIdentifierToController[identifier] != nil {
+      // Avoid extending self lifetime unnecessarily.
+      let delegate = eventDelegate
       Task {
-        try? await eventDelegate?.didTapInfoWindowOfMarker(withIdentifier: identifier)
+        try? await delegate?.didTapInfoWindowOfMarker(withIdentifier: identifier)
       }
     }
   }
