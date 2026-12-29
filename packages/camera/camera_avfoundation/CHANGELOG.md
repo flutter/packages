@@ -1,5 +1,8 @@
-## NEXT
+## 0.11.1+1
 
+* Fixes crashes when the capture device cannot be locked for configuration while
+  setting exposure, focus, or flash, or starting a recording with the torch on.
+  The error is now returned to Dart instead.
 * Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
 
 ## 0.11.1

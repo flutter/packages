@@ -694,4 +694,73 @@ final class CameraPluginDelegatingMethodTests: XCTestCase {
 
     XCTAssertTrue(getMinimumExposureOffsetCalled)
   }
+
+  func testSetExposureMode_returnsError_ifCameraThrows() {
+    let (cameraPlugin, mockCamera) = createCameraPlugin()
+    let expectation = expectation(description: "Call completed")
+
+    mockCamera.setExposureModeStub = { _ in
+      throw NSError(
+        domain: "test", code: 123, userInfo: [NSLocalizedDescriptionKey: "Mock lock error"])
+    }
+
+    cameraPlugin.setExposureMode(mode: .locked) { result in
+      switch result {
+      case .failure(let error as PigeonError):
+        XCTAssertEqual(error.code, "Error 123")
+        XCTAssertEqual(error.message, "Mock lock error")
+      default:
+        XCTFail("Expected PigeonError")
+      }
+      expectation.fulfill()
+    }
+
+    waitForExpectations(timeout: 30, handler: nil)
+  }
+
+  func testSetExposureOffset_returnsError_ifCameraThrows() {
+    let (cameraPlugin, mockCamera) = createCameraPlugin()
+    let expectation = expectation(description: "Call completed")
+
+    mockCamera.setExposureOffsetStub = { _ in
+      throw NSError(
+        domain: "test", code: 123, userInfo: [NSLocalizedDescriptionKey: "Mock lock error"])
+    }
+
+    cameraPlugin.setExposureOffset(offset: 1.0) { result in
+      switch result {
+      case .failure(let error as PigeonError):
+        XCTAssertEqual(error.code, "Error 123")
+        XCTAssertEqual(error.message, "Mock lock error")
+      default:
+        XCTFail("Expected PigeonError")
+      }
+      expectation.fulfill()
+    }
+
+    waitForExpectations(timeout: 30, handler: nil)
+  }
+
+  func testSetFocusMode_returnsError_ifCameraThrows() {
+    let (cameraPlugin, mockCamera) = createCameraPlugin()
+    let expectation = expectation(description: "Call completed")
+
+    mockCamera.setFocusModeStub = { _ in
+      throw NSError(
+        domain: "test", code: 123, userInfo: [NSLocalizedDescriptionKey: "Mock lock error"])
+    }
+
+    cameraPlugin.setFocusMode(mode: .locked) { result in
+      switch result {
+      case .failure(let error as PigeonError):
+        XCTAssertEqual(error.code, "Error 123")
+        XCTAssertEqual(error.message, "Mock lock error")
+      default:
+        XCTFail("Expected PigeonError")
+      }
+      expectation.fulfill()
+    }
+
+    waitForExpectations(timeout: 30, handler: nil)
+  }
 }
