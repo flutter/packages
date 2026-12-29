@@ -11,8 +11,6 @@ import com.google.android.gms.maps.GoogleMap
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.clustering.Cluster
-import com.google.maps.android.clustering.ClusterManager
-import com.google.maps.android.clustering.algo.NonHierarchicalDistanceBasedAlgorithm
 import com.google.maps.android.clustering.algo.StaticCluster
 import com.google.maps.android.collections.MarkerManager
 import io.flutter.plugin.common.BinaryMessenger
@@ -181,40 +179,48 @@ class ClusterManagersControllerTest {
   }
 
   @Test
-  fun rebuildClusterIndexRemovesGhostOfMovedMarker() {
-    val algorithm = NonHierarchicalDistanceBasedAlgorithm<MarkerBuilder>()
-    var moved: MarkerBuilder? = null
-    for (i in 0 until 100) {
-      val item = MarkerBuilder("marker-$i", "vehicles", PlatformMarkerType.MARKER)
-      item.position = LatLng(27.0 + i * 0.00001, 85.0 + i * 0.00001)
-      algorithm.addItem(item)
-      if (i == 0) moved = item
-    }
+  fun removeItemRemovesGhostOfMovedMarker() {
+    val clusterManagerId = "vehicles"
+    val items = setupClusterManagerWithMovedMarkerFixture(clusterManagerId)
+    val moved = items.first()
 
-    // Mutate position in place and remove it.
-    moved!!.position = LatLng(-27.0, -85.0)
-    algorithm.removeItem(moved)
+    moved.position = LatLng(-27.0, -85.0)
+    controller.removeItem(moved)
 
-    // The item was removed from the algorithm's items list, but the internal QuadTree still holds
-    // the phantom item because PointQuadTree.remove looked up the mutated coordinates.
-    assertEquals(99, algorithm.items.size)
-    assertEquals(100, algorithm.getClusters(8f).sumOf { it.size })
+    assertEquals(99, controller.getClustersWithClusterManagerId(clusterManagerId).sumOf { it.size })
+  }
 
-    val manager: ClusterManager<MarkerBuilder> = mock()
-    whenever(manager.algorithm).thenReturn(algorithm)
-    whenever(manager.clearItems()).thenAnswer {
-      algorithm.clearItems()
-      null
-    }
-    whenever(manager.addItems(org.mockito.kotlin.any())).thenAnswer { invocation ->
-      algorithm.addItems(invocation.getArgument(0))
-    }
+  @Test
+  fun removeItemsRemovesGhostOfMovedMarker() {
+    val clusterManagerId = "vehicles"
+    val items = setupClusterManagerWithMovedMarkerFixture(clusterManagerId)
+    val moved = items.first()
 
-    ClusterManagersController.rebuildClusterIndex(manager)
+    moved.position = LatLng(-27.0, -85.0)
+    controller.removeItems(clusterManagerId, listOf(moved))
 
-    // Both collection and QuadTree cluster count are now synchronized.
-    assertEquals(99, algorithm.items.size)
-    assertEquals(99, algorithm.getClusters(8f).sumOf { it.size })
+    assertEquals(99, controller.getClustersWithClusterManagerId(clusterManagerId).sumOf { it.size })
+  }
+
+  private fun setupClusterManagerWithMovedMarkerFixture(
+      clusterManagerId: String
+  ): List<MarkerBuilder> {
+    whenever(googleMap.cameraPosition)
+        .thenReturn(CameraPosition.builder().target(LatLng(0.0, 0.0)).zoom(8f).build())
+    controller.addClusterManagers(listOf(PlatformClusterManager(clusterManagerId)))
+
+    // PointQuadTree does not split until it contains more than 50 items, so use 100 items to
+    // ensure a mutated marker ends up orphaned in a different quadrant without rebuilding.
+    val items =
+        (0 until 100).map { i ->
+          MarkerBuilder("marker-$i", clusterManagerId, PlatformMarkerType.MARKER).apply {
+            position = LatLng(27.0 + i * 0.00001, 85.0 + i * 0.00001)
+          }
+        }
+    controller.addItems(clusterManagerId, items)
+    assertEquals(
+        100, controller.getClustersWithClusterManagerId(clusterManagerId).sumOf { it.size })
+    return items
   }
 
   private fun createPlatformMarker(
