@@ -317,6 +317,7 @@ internal class DataClassMethodsTest {
             aByteArray = byteArrayOf(),
             a4ByteArray = intArrayOf(),
             a8ByteArray = longArrayOf(),
+            aFloat32Array = floatArrayOf(),
             aFloatArray = doubleArrayOf(),
             anObject = 0,
             list = listOf(),

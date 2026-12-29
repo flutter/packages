@@ -406,6 +406,7 @@ struct DataClassMethodsTests {
       aByteArray: FlutterStandardTypedData(bytes: Data()),
       a4ByteArray: FlutterStandardTypedData(int32: Data()),
       a8ByteArray: FlutterStandardTypedData(int64: Data()),
+      aFloat32Array: FlutterStandardTypedData(float32: Data()),
       aFloatArray: FlutterStandardTypedData(float64: Data()),
       anObject: 0,
       list: [],
