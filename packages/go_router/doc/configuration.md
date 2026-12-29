@@ -16,6 +16,19 @@ GoRouter(
 );
 ```
 
+Create the `GoRouter` once and reuse it, for example as a top-level `final`
+variable or as a field of a `State` object (and call its `dispose`
+method in `State.dispose`). Do not create it inside a `build` method: every
+rebuild would then create a new router, and the app can lose its current
+navigation state. Because the previous router is never disposed, this can also
+leak resources, such as its listeners on `refreshListenable` or `routingConfig`.
+
+To react to changing state, such as auth state or an `InheritedWidget`, use
+`redirect` instead. It runs again when an `InheritedWidget` it depends on changes,
+or when the `refreshListenable` passed to the `GoRouter` notifies its listeners.
+To change the routes themselves, use `GoRouter.routingConfig`, covered in Dynamic
+RoutingConfig below.
+
 # GoRoute
 To configure a GoRoute, a path template and builder must be provided. Specify a
 path template to handle by providing a `path` parameter, and a builder by

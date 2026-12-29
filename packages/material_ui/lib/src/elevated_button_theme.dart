@@ -9,7 +9,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'button_style.dart';
+import 'style_variant_lookup.dart';
 import 'theme.dart';
+import 'theme_data.dart';
 
 // Examples can assume:
 // late BuildContext context;
@@ -27,7 +29,7 @@ import 'theme.dart';
 ///
 ///  * [ElevatedButtonTheme], the theme which is configured with this class.
 ///  * [ElevatedButton.defaultStyleOf], which returns the default [ButtonStyle]
-///    for text buttons.
+///    for elevated buttons.
 ///  * [ElevatedButton.styleFrom], which converts simple values into a
 ///    [ButtonStyle] that's consistent with [ElevatedButton]'s defaults.
 ///  * [WidgetStateProperty.resolve], "resolve" a material state property
@@ -39,7 +41,7 @@ class ElevatedButtonThemeData with Diagnosticable {
   /// Creates an [ElevatedButtonThemeData].
   ///
   /// The [style] may be null.
-  const ElevatedButtonThemeData({this.style});
+  const ElevatedButtonThemeData({this.style, this.variant});
 
   /// Overrides for [ElevatedButton]'s default style.
   ///
@@ -50,6 +52,31 @@ class ElevatedButtonThemeData with Diagnosticable {
   /// If [style] is null, then this theme doesn't override anything.
   final ButtonStyle? style;
 
+  /// The style variant of Material Design used by [ElevatedButton].
+  ///
+  /// Set this to [StyleVariant.material3Expressive] to opt elevated buttons
+  /// into the Material 3 Expressive style.
+  ///
+  /// If null, the variant is inherited from the closest enclosing
+  /// [ElevatedButtonTheme] that specifies one, and then from
+  /// [ThemeData.elevatedButtonTheme]. If none of them specify a variant,
+  /// [ElevatedButton] uses [StyleVariant.material3]. To keep a subtree on
+  /// Material 3 when an ancestor opts into Material 3 Expressive, set this to
+  /// [StyleVariant.material3].
+  ///
+  /// An enclosing [ElevatedButtonTheme] takes precedence over
+  /// [ThemeData.elevatedButtonTheme], even when a closer [Theme] specifies a
+  /// different variant. This matches [ElevatedButtonTheme.of], which only uses
+  /// [ThemeData.elevatedButtonTheme] when there is no enclosing
+  /// [ElevatedButtonTheme]. To change the variant of a subtree, wrap it in an
+  /// [ElevatedButtonTheme].
+  ///
+  /// See also:
+  ///
+  ///  * [ElevatedButtonTheme.variantOf], which returns the variant that
+  ///    applies at a given location.
+  final StyleVariant? variant;
+
   /// Linearly interpolate between two elevated button themes.
   static ElevatedButtonThemeData? lerp(
     ElevatedButtonThemeData? a,
@@ -59,11 +86,14 @@ class ElevatedButtonThemeData with Diagnosticable {
     if (identical(a, b)) {
       return a;
     }
-    return ElevatedButtonThemeData(style: ButtonStyle.lerp(a?.style, b?.style, t));
+    return ElevatedButtonThemeData(
+      style: ButtonStyle.lerp(a?.style, b?.style, t),
+      variant: t < 0.5 ? a?.variant : b?.variant,
+    );
   }
 
   @override
-  int get hashCode => style.hashCode;
+  int get hashCode => Object.hash(style, variant);
 
   @override
   bool operator ==(Object other) {
@@ -73,13 +103,14 @@ class ElevatedButtonThemeData with Diagnosticable {
     if (other.runtimeType != runtimeType) {
       return false;
     }
-    return other is ElevatedButtonThemeData && other.style == style;
+    return other is ElevatedButtonThemeData && other.style == style && other.variant == variant;
   }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties.add(DiagnosticsProperty<ButtonStyle>('style', style, defaultValue: null));
+    properties.add(EnumProperty<StyleVariant>('variant', variant, defaultValue: null));
   }
 }
 
@@ -95,7 +126,7 @@ class ElevatedButtonThemeData with Diagnosticable {
 ///  * [ThemeData.elevatedButtonTheme], which can be used to override the default
 ///    [ButtonStyle] for [ElevatedButton]s below the overall [Theme].
 class ElevatedButtonTheme extends InheritedTheme {
-  /// Create a [ElevatedButtonTheme].
+  /// Create an [ElevatedButtonTheme].
   const ElevatedButtonTheme({super.key, required this.data, required super.child});
 
   /// The configuration of this theme.
@@ -106,6 +137,10 @@ class ElevatedButtonTheme extends InheritedTheme {
   /// If there is no enclosing [ElevatedButtonTheme] widget, then
   /// [ThemeData.elevatedButtonTheme] is used.
   ///
+  /// The returned [ElevatedButtonThemeData.variant] is the value specified by
+  /// that theme, which can be null even when an ancestor specifies a variant.
+  /// Use [variantOf] to get the variant that applies at the given [context].
+  ///
   /// Typical usage is as follows:
   ///
   /// ```dart
@@ -115,6 +150,29 @@ class ElevatedButtonTheme extends InheritedTheme {
     final ElevatedButtonTheme? buttonTheme = context
         .dependOnInheritedWidgetOfExactType<ElevatedButtonTheme>();
     return buttonTheme?.data ?? Theme.of(context).elevatedButtonTheme;
+  }
+
+  /// Returns the [StyleVariant] that [ElevatedButton]s use at the given
+  /// [context].
+  ///
+  /// The closest enclosing [ElevatedButtonTheme] whose
+  /// [ElevatedButtonThemeData.variant] is non-null determines the variant, so
+  /// an [ElevatedButtonTheme] that doesn't specify a variant inherits it from
+  /// its ancestors. If none of the enclosing [ElevatedButtonTheme]s specify a
+  /// variant, the variant of [ThemeData.elevatedButtonTheme] is used. If that
+  /// is also null, [StyleVariant.material3] is returned.
+  ///
+  /// Typical usage is as follows:
+  ///
+  /// ```dart
+  /// final StyleVariant variant = ElevatedButtonTheme.variantOf(context);
+  /// ```
+  static StyleVariant variantOf(BuildContext context) {
+    return resolveStyleVariant<ElevatedButtonTheme>(
+      context,
+      inheritedComponentVariant: (ElevatedButtonTheme theme) => theme.data.variant,
+      themeDataComponentVariant: (ThemeData theme) => theme.elevatedButtonTheme.variant,
+    );
   }
 
   @override

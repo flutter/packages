@@ -192,8 +192,8 @@ class _TweenCurve extends Curve {
 
   @override
   double transformInternal(double t) {
-    t = curve.transform(t);
-    return ui.lerpDouble(begin, end, t)!;
+    final double transformedT = curve.transform(t);
+    return ui.lerpDouble(begin, end, transformedT)!;
   }
 
   @override
@@ -298,12 +298,15 @@ class MenuAnchor extends StatefulWidget {
   /// The [childFocusNode] attribute is the optional [FocusNode] also associated
   /// to the [child] or [builder] widget that opens the menu.
   ///
-  /// The focus node should be attached to the widget that should receive focus
-  /// if keyboard focus traversal moves the focus off of the submenu with the
-  /// arrow keys.
+  /// The focus node should be attached to the widget that opens the menu. When
+  /// a top-level menu opens, this node receives focus. When the menu is closed
+  /// by pressing the escape key or selecting a menu item, focus returns to this
+  /// node.
   ///
-  /// If not supplied, then keyboard traversal from the menu back to the
-  /// controlling button when the menu is open is disabled.
+  /// The arrow keys do not move focus from a top-level menu back to this node.
+  ///
+  /// If null, focus is not moved to the widget that opens the menu when the
+  /// menu opens.
   final FocusNode? childFocusNode;
 
   /// The [MenuStyle] that defines the visual attributes of the menu bar.
@@ -687,6 +690,24 @@ class _MenuAnchorState extends State<MenuAnchor> with SingleTickerProviderStateM
     }
 
     _animationController.forward();
+
+    if (isSubmenu || widget.childFocusNode != null) {
+      return;
+    }
+
+    final FocusScopeNode scope = FocusScope.of(context);
+    final BuildContext? focusedContext = scope.focusedChild?.context;
+    final bool isAnchorFocused = focusedContext != null && _maybeOf(focusedContext)?._root == this;
+    if (isAnchorFocused) {
+      return;
+    }
+
+    final FocusNode? initialFocus = FocusManager.instance.primaryFocus;
+    SchedulerBinding.instance.addPostFrameCallback((Duration _) {
+      if (mounted && !isClosingOrClosed && FocusManager.instance.primaryFocus == initialFocus) {
+        scope.setFirstFocus(_menuScopeNode);
+      }
+    });
   }
 
   void _handleMenuCloseRequest(VoidCallback hideOverlay) {
@@ -2264,7 +2285,7 @@ class _SubmenuButtonState extends State<SubmenuButton> {
             }
           }
 
-          child = MergeSemantics(
+          Widget result = MergeSemantics(
             child: Semantics(
               expanded: _enabled && _animationStatus.isForwardOrCompleted,
               child: TextButton(
@@ -2286,20 +2307,24 @@ class _SubmenuButtonState extends State<SubmenuButton> {
           );
 
           if (!_enabled) {
-            return child;
+            return result;
           }
 
-          child = MouseRegion(onHover: handlePointerHover, onExit: handlePointerExit, child: child);
+          result = MouseRegion(
+            onHover: handlePointerHover,
+            onExit: handlePointerExit,
+            child: result,
+          );
 
           if (_platformSupportsAccelerators) {
             return MenuAcceleratorCallbackBinding(
               onInvoke: toggleShowMenu,
               hasSubmenu: true,
-              child: child,
+              child: result,
             );
           }
 
-          return child;
+          return result;
         },
         menuChildren: widget.menuChildren,
         child: widget.child,
@@ -2622,21 +2647,12 @@ class _LocalizedShortcutLabeler {
         ],
       ];
       String? shortcutTrigger;
-      final int logicalKeyId = trigger.keyId;
       if (_shortcutGraphicEquivalents.containsKey(trigger)) {
         shortcutTrigger = _shortcutGraphicEquivalents[trigger];
       } else {
         // Otherwise, look it up, and if we don't have a translation for it,
         // then fall back to the key label.
-        shortcutTrigger = _getLocalizedName(trigger, localizations);
-        if (shortcutTrigger == null && logicalKeyId & LogicalKeyboardKey.planeMask == 0x0) {
-          // If the trigger is a Unicode-character-producing key, then use the
-          // character.
-          shortcutTrigger = String.fromCharCode(logicalKeyId & LogicalKeyboardKey.valueMask)
-              .toUpperCase();
-        }
-        // Fall back to the key label if all else fails.
-        shortcutTrigger ??= trigger.keyLabel;
+        shortcutTrigger = _getLocalizedName(trigger, localizations) ?? trigger.keyLabel;
       }
       return <String>[
         ...modifiers,
@@ -3426,6 +3442,7 @@ class _MenuLayout extends SingleChildLayoutDelegate {
     required this.reservedPadding,
     required this.heightFactor,
     required this.mediaQueryData,
+    required this.followsLayerLink,
   });
 
   // Rectangle of underlying button, relative to the overlay's dimensions.
@@ -3467,6 +3484,12 @@ class _MenuLayout extends SingleChildLayoutDelegate {
   // view insets such as the software keyboard.
   final MediaQueryData mediaQueryData;
 
+  // Whether the menu follows the anchor with a LayerLink. If so, the layout is
+  // relative to the bottom left corner of the anchor rather than to the
+  // overlay, so the padding, view insets, and display features of the overlay
+  // are not applied to it.
+  final bool followsLayerLink;
+
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
     return BoxConstraints.loose(_availableRect(constraints.biggest).size);
@@ -3484,6 +3507,17 @@ class _MenuLayout extends SingleChildLayoutDelegate {
     final ui.Offset finalPosition = _positionChild(childSizeEstimate, overlayRect);
 
     if (menuPosition != null) {
+      // A positioned menu grows out of its position. If the menu sits above the
+      // position when fully open, grow upward by keeping its bottom edge at the
+      // position during the animation.
+      final double positionY = anchorRect.top + menuPosition!.dy;
+      final bool growsUp =
+          childHeightEstimate > 0 &&
+          finalPosition.dy + childHeightEstimate <= positionY + precisionErrorTolerance;
+      if (growsUp) {
+        final double dy = childHeightEstimate - childSize.height;
+        return Offset(finalPosition.dx, finalPosition.dy + dy);
+      }
       return finalPosition;
     }
 
@@ -3501,9 +3535,11 @@ class _MenuLayout extends SingleChildLayoutDelegate {
 
   Rect _availableRect(Size size) {
     // Use one set of bounds for both menu sizing and edge positioning.
-    final Rect safeAreaRect = mediaQueryData.padding.deflateRect(
-      mediaQueryData.viewInsets.deflateRect(Offset.zero & size),
-    );
+    final Rect safeAreaRect = followsLayerLink
+        ? Offset.zero & size
+        : mediaQueryData.padding.deflateRect(
+            mediaQueryData.viewInsets.deflateRect(Offset.zero & size),
+          );
     final Rect reservedRect = reservedPadding.resolve(textDirection).deflateRect(safeAreaRect);
     return Rect.fromLTRB(
       reservedRect.left,
@@ -3516,6 +3552,10 @@ class _MenuLayout extends SingleChildLayoutDelegate {
   ui.Offset _positionChild(ui.Size childSize, ui.Rect overlayRect) {
     double x;
     double y;
+    // The rectangle that the menu is attached to, and the offset from it. If
+    // the menu doesn't fit, it is moved to the other side of this rectangle.
+    final Rect attachmentRect;
+    final Offset attachmentOffset;
     if (menuPosition == null) {
       Offset desiredPosition = alignment.resolve(textDirection).withinRect(anchorRect);
       final Offset directionalOffset;
@@ -3536,17 +3576,30 @@ class _MenuLayout extends SingleChildLayoutDelegate {
         case TextDirection.ltr:
           break;
       }
+      attachmentRect = anchorRect;
+      attachmentOffset = alignmentOffset;
     } else {
       final Offset adjustedPosition = menuPosition! + anchorRect.topLeft;
       x = adjustedPosition.dx;
       y = adjustedPosition.dy;
+      // A menu opened at a position is attached to that position rather than
+      // to the bounds of the anchor, and the alignmentOffset doesn't apply to
+      // it. For example, a context menu that doesn't fit below the pointer
+      // opens above the pointer, rather than above the whole anchor.
+      attachmentRect = adjustedPosition & Size.zero;
+      attachmentOffset = Offset.zero;
     }
 
-    final Iterable<Rect> subScreens = DisplayFeatureSubScreen.subScreensInBounds(
-      overlayRect,
-      avoidBounds,
-    );
-    final Rect allowedRect = _closestScreen(subScreens, anchorRect.center);
+    final Rect allowedRect;
+    if (followsLayerLink) {
+      allowedRect = overlayRect;
+    } else {
+      final Iterable<Rect> subScreens = DisplayFeatureSubScreen.subScreensInBounds(
+        overlayRect,
+        avoidBounds,
+      );
+      allowedRect = _closestScreen(subScreens, attachmentRect.center);
+    }
     bool offLeftSide(double x) => x < allowedRect.left;
     bool offRightSide(double x) => x + childSize.width > allowedRect.right;
     bool offTop(double y) => y < allowedRect.top;
@@ -3555,7 +3608,9 @@ class _MenuLayout extends SingleChildLayoutDelegate {
     // edge of the screen by the button padding. If the menu is off of the screen,
     // move the menu to the other side of the button first, and then if it
     // doesn't fit there, then just move it over as much as needed to make it
-    // fit.
+    // fit. Both edges are checked on the other side, because the attachment
+    // rectangle can be outside of allowedRect, for example when a menu is opened
+    // at a position inside the padding or behind the keyboard.
     if (childSize.width >= allowedRect.width) {
       // It just doesn't fit, so put as much on the screen as possible.
       x = allowedRect.left;
@@ -3566,8 +3621,8 @@ class _MenuLayout extends SingleChildLayoutDelegate {
         if (parentOrientation != orientation) {
           x = allowedRect.left;
         } else {
-          final double newX = anchorRect.right + alignmentOffset.dx;
-          if (!offRightSide(newX)) {
+          final double newX = attachmentRect.right + attachmentOffset.dx;
+          if (!offLeftSide(newX) && !offRightSide(newX)) {
             x = newX;
           } else {
             x = allowedRect.left;
@@ -3577,8 +3632,8 @@ class _MenuLayout extends SingleChildLayoutDelegate {
         if (parentOrientation != orientation) {
           x = allowedRect.right - childSize.width;
         } else {
-          final double newX = anchorRect.left - childSize.width - alignmentOffset.dx;
-          if (!offLeftSide(newX)) {
+          final double newX = attachmentRect.left - childSize.width - attachmentOffset.dx;
+          if (!offLeftSide(newX) && !offRightSide(newX)) {
             x = newX;
           } else {
             x = allowedRect.right - childSize.width;
@@ -3591,18 +3646,18 @@ class _MenuLayout extends SingleChildLayoutDelegate {
       y = allowedRect.top;
     } else {
       if (offTop(y)) {
-        final double newY = anchorRect.bottom;
-        if (!offBottom(newY)) {
+        final double newY = attachmentRect.bottom;
+        if (!offTop(newY) && !offBottom(newY)) {
           y = newY;
         } else {
           y = allowedRect.top;
         }
       } else if (offBottom(y)) {
-        final double newY = anchorRect.top - childSize.height;
-        if (!offTop(newY)) {
+        final double newY = attachmentRect.top - childSize.height;
+        if (!offTop(newY) && !offBottom(newY)) {
           // Only move the menu up if its parent is horizontal (MenuAnchor/MenuBar).
           if (parentOrientation == Axis.horizontal) {
-            y = newY - alignmentOffset.dy;
+            y = newY - attachmentOffset.dy;
           } else {
             y = newY;
           }
@@ -3628,6 +3683,7 @@ class _MenuLayout extends SingleChildLayoutDelegate {
         heightFactor != oldDelegate.heightFactor ||
         mediaQueryData.padding != oldDelegate.mediaQueryData.padding ||
         mediaQueryData.viewInsets != oldDelegate.mediaQueryData.viewInsets ||
+        followsLayerLink != oldDelegate.followsLayerLink ||
         !setEquals(avoidBounds, oldDelegate.avoidBounds);
   }
 
@@ -3964,15 +4020,15 @@ class _Submenu extends StatelessWidget {
       child: MouseRegion(
         cursor: mouseCursor,
         hitTestBehavior: HitTestBehavior.deferToChild,
-        child: FocusScope(
-          node: anchor._menuScopeNode,
-          skipTraversal: true,
-          child: Actions(
-            actions: <Type, Action<Intent>>{
-              DismissIntent: DismissMenuAction(controller: anchor._menuController),
-            },
-            child: Shortcuts(
-              shortcuts: _kMenuTraversalShortcuts,
+        child: Actions(
+          actions: <Type, Action<Intent>>{
+            DismissIntent: DismissMenuAction(controller: anchor._menuController),
+          },
+          child: Shortcuts(
+            shortcuts: _kMenuTraversalShortcuts,
+            child: FocusScope(
+              node: anchor._menuScopeNode,
+              skipTraversal: true,
               child: FadeTransition(
                 opacity: fadeAnimation,
                 alwaysIncludeSemantics: true,
@@ -4013,6 +4069,7 @@ class _Submenu extends StatelessWidget {
                 reservedPadding: reservedPadding,
                 heightFactor: heightAnimation.value,
                 mediaQueryData: mediaQuery,
+                followsLayerLink: layerLink != null,
               ),
               child: menuPanel,
             );

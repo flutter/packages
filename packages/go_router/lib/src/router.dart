@@ -138,6 +138,13 @@ class RoutingConfig {
 /// The `routes` list specifies the top-level routes for the app. It must not be
 /// empty and must contain an [GoRoute] to match `/`.
 ///
+/// Create the router once, for example in a top-level variable or in a
+/// [State] object (and call [dispose] in [State.dispose]), and reuse it
+/// across rebuilds. Do not create it in a `build` method, because each
+/// rebuild would create a new router and the app can lose its current
+/// navigation state. The previous router would also never be disposed, which
+/// can leak its listeners and resources.
+///
 /// See the [Get
 /// started](https://github.com/flutter/packages/blob/main/packages/go_router/example/lib/main.dart)
 /// example, which shows an app with a simple route configuration.
@@ -155,6 +162,16 @@ class RoutingConfig {
 /// used during the redirection (which is how `of` methods are usually
 /// implemented), a re-evaluation will be triggered when the [InheritedWidget]
 /// changes.
+///
+/// To re-run redirects when app state changes without a navigation, such as
+/// when the user signs out, pass a `refreshListenable`. Each time it notifies
+/// its listeners, the current location is processed again: [RoutingConfig.onEnter]
+/// is called, and if it allows the navigation, [RoutingConfig.redirect] and
+/// [RouteBase.redirect] are called again. GoRouter does not dispose the
+/// `refreshListenable`. Calling [refresh] triggers the same re-evaluation
+/// manually. See
+/// [Redirection](https://pub.dev/documentation/go_router/latest/topics/Redirection-topic.html)
+/// for an example.
 ///
 /// To handle exceptions, use one of `onException`, `errorBuilder`, or
 /// `errorPageBuilder`. The `onException` is called when an exception is thrown.
@@ -187,6 +204,19 @@ class GoRouter implements RouterConfig<RouteMatchList> {
   /// and an error page builder.
   ///
   /// The `routes` must not be null and must contain an [GoRouter] to match `/`.
+  ///
+  /// {@template go_router.GoRouter.refreshListenable}
+  /// If `refreshListenable` is provided, GoRouter processes the current location
+  /// again each time it notifies its listeners, so `onEnter` and the redirect
+  /// callbacks run again. GoRouter does not dispose it. See also [refresh],
+  /// which triggers the same re-evaluation manually.
+  /// {@endtemplate}
+  ///
+  /// Create the router once, for example in a top-level variable or in a
+  /// [State] object (and call [dispose] in [State.dispose]), and reuse it
+  /// across rebuilds. Do not create it in a `build` method, because each
+  /// rebuild would create a new router and the app can lose its current
+  /// navigation state.
   factory GoRouter({
     required List<RouteBase> routes,
     OnEnter? onEnter,
@@ -235,7 +265,15 @@ class GoRouter implements RouterConfig<RouteMatchList> {
 
   /// Creates a [GoRouter] with a dynamic [RoutingConfig].
   ///
+  /// As with the default constructor, create the router once outside `build`
+  /// and reuse it across rebuilds. If a [State] object owns the router, call
+  /// [dispose] in [State.dispose]. The router listens to `routingConfig` until
+  /// [dispose] is called, so recreating it on rebuild can leak listeners as
+  /// well as lose the current navigation state.
+  ///
   /// See [routing_config.dart](https://github.com/flutter/packages/blob/main/packages/go_router/example/lib/routing_config.dart).
+  ///
+  /// {@macro go_router.GoRouter.refreshListenable}
   GoRouter.routingConfig({
     required this._routingConfig,
     Codec<Object?, Object?>? extraCodec,
@@ -284,9 +322,25 @@ class GoRouter implements RouterConfig<RouteMatchList> {
     final ParserExceptionHandler? parserExceptionHandler;
     if (onException != null) {
       parserExceptionHandler = (BuildContext context, RouteMatchList routeMatchList) {
-        onException(context, configuration.buildTopLevelGoRouterState(routeMatchList), this);
-        // Avoid updating GoRouterDelegate if onException is provided.
-        return routerDelegate.currentConfiguration;
+        final GoRouterState state = configuration.buildTopLevelGoRouterState(routeMatchList);
+        if (configuration.topOnEnter == null) {
+          onException(context, state, this);
+        } else {
+          // With onEnter, parser completion crosses an async boundary. Invoking
+          // onException before the parser returns can start a re-entrant
+          // navigation before Flutter's Router captures the outer transaction,
+          // allowing the outer result to overwrite the recovery navigation.
+          scheduleMicrotask(() {
+            if (context.mounted) {
+              onException(context, state, this);
+            }
+          });
+        }
+
+        // Preserve any committed route or error configuration. If none exists,
+        // let the parser's error result establish a valid configuration.
+        final RouteMatchList current = routerDelegate.currentConfiguration;
+        return current.isNotEmpty || current.isError ? current : routeMatchList;
       };
     } else {
       parserExceptionHandler = null;
@@ -350,7 +404,9 @@ class GoRouter implements RouterConfig<RouteMatchList> {
   /// against setting this value to true, as the URL of the top-most [GoRoute]
   /// is not always deeplink-able.
   ///
-  /// This option only affects web platform.
+  /// This option is not limited to the web. It changes the location GoRouter
+  /// reports on all platforms, which also affects how relative locations such
+  /// as `./details` are resolved.
   static bool optionURLReflectsImperativeAPIs = false;
 
   /// The route configuration used in go_router.
