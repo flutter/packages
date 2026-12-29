@@ -13797,36 +13797,59 @@ abstract final class Icons {
   );
 
   /// <i class="material-icons md-36">keyboard_arrow_left</i> &#x2014; material icon named "keyboard arrow left".
-  static const IconData keyboard_arrow_left = IconData(0xe354, fontFamily: 'MaterialIcons');
+  static const IconData keyboard_arrow_left = IconData(
+    0xe354,
+    fontFamily: 'MaterialIcons',
+    matchTextDirection: true,
+  );
 
   /// <i class="material-icons-sharp md-36">keyboard_arrow_left</i> &#x2014; material icon named "keyboard arrow left" (sharp).
-  static const IconData keyboard_arrow_left_sharp = IconData(0xea4d, fontFamily: 'MaterialIcons');
+  static const IconData keyboard_arrow_left_sharp = IconData(
+    0xea4d,
+    fontFamily: 'MaterialIcons',
+    matchTextDirection: true,
+  );
 
   /// <i class="material-icons-round md-36">keyboard_arrow_left</i> &#x2014; material icon named "keyboard arrow left" (round).
-  static const IconData keyboard_arrow_left_rounded = IconData(0xf82c, fontFamily: 'MaterialIcons');
+  static const IconData keyboard_arrow_left_rounded = IconData(
+    0xf82c,
+    fontFamily: 'MaterialIcons',
+    matchTextDirection: true,
+  );
 
   /// <i class="material-icons-outlined md-36">keyboard_arrow_left</i> &#x2014; material icon named "keyboard arrow left" (outlined).
   static const IconData keyboard_arrow_left_outlined = IconData(
     0xf13e,
     fontFamily: 'MaterialIcons',
+    matchTextDirection: true,
   );
 
   /// <i class="material-icons md-36">keyboard_arrow_right</i> &#x2014; material icon named "keyboard arrow right".
-  static const IconData keyboard_arrow_right = IconData(0xe355, fontFamily: 'MaterialIcons');
+  static const IconData keyboard_arrow_right = IconData(
+    0xe355,
+    fontFamily: 'MaterialIcons',
+    matchTextDirection: true,
+  );
 
   /// <i class="material-icons-sharp md-36">keyboard_arrow_right</i> &#x2014; material icon named "keyboard arrow right" (sharp).
-  static const IconData keyboard_arrow_right_sharp = IconData(0xea4e, fontFamily: 'MaterialIcons');
+  static const IconData keyboard_arrow_right_sharp = IconData(
+    0xea4e,
+    fontFamily: 'MaterialIcons',
+    matchTextDirection: true,
+  );
 
   /// <i class="material-icons-round md-36">keyboard_arrow_right</i> &#x2014; material icon named "keyboard arrow right" (round).
   static const IconData keyboard_arrow_right_rounded = IconData(
     0xf82d,
     fontFamily: 'MaterialIcons',
+    matchTextDirection: true,
   );
 
   /// <i class="material-icons-outlined md-36">keyboard_arrow_right</i> &#x2014; material icon named "keyboard arrow right" (outlined).
   static const IconData keyboard_arrow_right_outlined = IconData(
     0xf13f,
     fontFamily: 'MaterialIcons',
+    matchTextDirection: true,
   );
 
   /// <i class="material-icons md-36">keyboard_arrow_up</i> &#x2014; material icon named "keyboard arrow up".

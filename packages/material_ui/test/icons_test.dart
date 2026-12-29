@@ -34,6 +34,16 @@ void main() {
     expect(Icons.arrow_back_outlined.matchTextDirection, true);
     expect(Icons.arrow_back_sharp.matchTextDirection, true);
 
+    expect(Icons.keyboard_arrow_left.matchTextDirection, true);
+    expect(Icons.keyboard_arrow_left_rounded.matchTextDirection, true);
+    expect(Icons.keyboard_arrow_left_outlined.matchTextDirection, true);
+    expect(Icons.keyboard_arrow_left_sharp.matchTextDirection, true);
+
+    expect(Icons.keyboard_arrow_right.matchTextDirection, true);
+    expect(Icons.keyboard_arrow_right_rounded.matchTextDirection, true);
+    expect(Icons.keyboard_arrow_right_outlined.matchTextDirection, true);
+    expect(Icons.keyboard_arrow_right_sharp.matchTextDirection, true);
+
     expect(Icons.access_time.matchTextDirection, false);
     expect(Icons.access_time_rounded.matchTextDirection, false);
     expect(Icons.access_time_outlined.matchTextDirection, false);
