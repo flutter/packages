@@ -771,7 +771,8 @@ private class ProxyApiTestsPigeonCodecReaderWriter: FlutterStandardReaderWriter 
 }
 
 class ProxyApiTestsPigeonCodec: FlutterStandardMessageCodec, @unchecked Sendable {
-  static let shared = ProxyApiTestsPigeonCodec(readerWriter: ProxyApiTestsPigeonCodecReaderWriter())
+  nonisolated static let shared = ProxyApiTestsPigeonCodec(
+    readerWriter: ProxyApiTestsPigeonCodecReaderWriter())
 
   nonisolated override init() {
     super.init()

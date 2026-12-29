@@ -15,11 +15,19 @@ import Foundation
   #error("Unsupported platform.")
 #endif
 
-public let aStringConstant: String = "stringConstantValue"
-public let aStringConstantWithEscapes: String = "string\\'\\\"\\$ConstantValue"
-public let anIntConstant: Int64 = 42
-public let aDoubleConstant: Double = 3.14
-public let aBoolConstant: Bool = true
+#if compiler(>=6.2)
+  public nonisolated let aStringConstant: String = "stringConstantValue"
+  public nonisolated let aStringConstantWithEscapes: String = "string\\'\\\"\\$ConstantValue"
+  public nonisolated let anIntConstant: Int64 = 42
+  public nonisolated let aDoubleConstant: Double = 3.14
+  public nonisolated let aBoolConstant: Bool = true
+#else
+  public let aStringConstant: String = "stringConstantValue"
+  public let aStringConstantWithEscapes: String = "string\\'\\\"\\$ConstantValue"
+  public let anIntConstant: Int64 = 42
+  public let aDoubleConstant: Double = 3.14
+  public let aBoolConstant: Bool = true
+#endif
 
 /// Error class for passing custom error details to Dart side.
 final class PigeonError: Error {
@@ -1445,7 +1453,8 @@ private class CoreTestsPigeonCodecReaderWriter: FlutterStandardReaderWriter {
 }
 
 class CoreTestsPigeonCodec: FlutterStandardMessageCodec, @unchecked Sendable {
-  static let shared = CoreTestsPigeonCodec(readerWriter: CoreTestsPigeonCodecReaderWriter())
+  nonisolated static let shared = CoreTestsPigeonCodec(
+    readerWriter: CoreTestsPigeonCodecReaderWriter())
 
   nonisolated override init() {
     super.init()
@@ -1784,7 +1793,7 @@ protocol HostIntegrationCoreApi: Sendable {
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
 class HostIntegrationCoreApiSetup {
-  static var codec: FlutterStandardMessageCodec { CoreTestsPigeonCodec.shared }
+  nonisolated static var codec: FlutterStandardMessageCodec { CoreTestsPigeonCodec.shared }
   /// Sets up an instance of `HostIntegrationCoreApi` to handle messages through the `binaryMessenger`.
   @MainActor static func setUp(
     binaryMessenger: FlutterBinaryMessenger, api: HostIntegrationCoreApi?,
@@ -7320,7 +7329,7 @@ protocol HostCallbackCoreApi: Sendable {
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
 class HostCallbackCoreApiSetup {
-  static var codec: FlutterStandardMessageCodec { CoreTestsPigeonCodec.shared }
+  nonisolated static var codec: FlutterStandardMessageCodec { CoreTestsPigeonCodec.shared }
   /// Sets up an instance of `HostCallbackCoreApi` to handle messages through the `binaryMessenger`.
   @MainActor static func setUp(
     binaryMessenger: FlutterBinaryMessenger, api: HostCallbackCoreApi?,
@@ -7494,7 +7503,7 @@ protocol HostTrivialApi {
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
 class HostTrivialApiSetup {
-  static var codec: FlutterStandardMessageCodec { CoreTestsPigeonCodec.shared }
+  nonisolated static var codec: FlutterStandardMessageCodec { CoreTestsPigeonCodec.shared }
   /// Sets up an instance of `HostTrivialApi` to handle messages through the `binaryMessenger`.
   @MainActor static func setUp(
     binaryMessenger: FlutterBinaryMessenger, api: HostTrivialApi?, messageChannelSuffix: String = ""
@@ -7528,7 +7537,7 @@ protocol HostSmallApi {
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
 class HostSmallApiSetup {
-  static var codec: FlutterStandardMessageCodec { CoreTestsPigeonCodec.shared }
+  nonisolated static var codec: FlutterStandardMessageCodec { CoreTestsPigeonCodec.shared }
   /// Sets up an instance of `HostSmallApi` to handle messages through the `binaryMessenger`.
   @MainActor static func setUp(
     binaryMessenger: FlutterBinaryMessenger, api: HostSmallApi?, messageChannelSuffix: String = ""

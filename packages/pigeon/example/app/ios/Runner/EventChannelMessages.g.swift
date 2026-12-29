@@ -640,7 +640,7 @@ private class EventChannelMessagesPigeonCodecReaderWriter: FlutterStandardReader
 }
 
 class EventChannelMessagesPigeonCodec: FlutterStandardMessageCodec, @unchecked Sendable {
-  static let shared = EventChannelMessagesPigeonCodec(
+  nonisolated static let shared = EventChannelMessagesPigeonCodec(
     readerWriter: EventChannelMessagesPigeonCodecReaderWriter())
 
   nonisolated override init() {
@@ -656,7 +656,9 @@ protocol EventStreamHostApi {
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
 class EventStreamHostApiSetup {
   private static let streamRegistry = EventChannelMessagesPigeonStreamRegistry()
-  static var codec: FlutterStandardMessageCodec { EventChannelMessagesPigeonCodec.shared }
+  nonisolated static var codec: FlutterStandardMessageCodec {
+    EventChannelMessagesPigeonCodec.shared
+  }
   /// Sets up an instance of `EventStreamHostApi` to handle messages through the `binaryMessenger`.
   @MainActor static func setUp(
     binaryMessenger: FlutterBinaryMessenger, api: EventStreamHostApi?,

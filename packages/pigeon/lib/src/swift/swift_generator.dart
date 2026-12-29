@@ -422,12 +422,19 @@ class SwiftGenerator extends StructuredGenerator<InternalSwiftOptions> {
       return;
     }
     indent.newln();
-    for (final Constant constant in root.constants) {
-      addDocumentationComments(indent, constant.documentationComments, _docCommentSpec);
-      final String swiftType = _swiftTypeForDartType(constant.type);
-      final String formattedValue = _formatSwiftValue(constant.type.baseName, constant.value);
-      indent.writeln('public let ${constant.name}: $swiftType = $formattedValue');
-    }
+    _writeCompilerGuardedNonisolatedTypeDeclaration(
+      indent,
+      strictConcurrency: generatorOptions.strictConcurrency && !generatorOptions.useFfi,
+      writeDeclaration: ({required bool nonisolatedType}) {
+        final nonisolated = nonisolatedType ? 'nonisolated ' : '';
+        for (final Constant constant in root.constants) {
+          addDocumentationComments(indent, constant.documentationComments, _docCommentSpec);
+          final String swiftType = _swiftTypeForDartType(constant.type);
+          final String formattedValue = _formatSwiftValue(constant.type.baseName, constant.value);
+          indent.writeln('public ${nonisolated}let ${constant.name}: $swiftType = $formattedValue');
+        }
+      },
+    );
   }
 
   String _formatSwiftValue(String type, Object value) {
@@ -1550,7 +1557,9 @@ private enum $codec {
     // Generate Codec
     indent.write('class $codecName: FlutterStandardMessageCodec, @unchecked Sendable ');
     indent.addScoped('{', '}', () {
-      indent.writeln('static let shared = $codecName(readerWriter: $readerWriterName())');
+      indent.writeln(
+        '${nonisolated}static let shared = $codecName(readerWriter: $readerWriterName())',
+      );
       if (generatorOptions.strictConcurrency) {
         indent.newln();
         indent.writeScoped('nonisolated override init() {', '}', () {
@@ -1561,9 +1570,9 @@ private enum $codec {
     indent.newln();
   }
 
-  // Guards a type declaration behind `#if compiler(>=6.2)` so Swift 6.2+ can
-  // apply `nonisolated` to the type itself (opting out of
-  // `-default-isolation MainActor`) while older compilers still parse it.
+  // Guards a declaration behind `#if compiler(>=6.2)` so Swift 6.2+ can apply
+  // `nonisolated` (opting out of `-default-isolation MainActor`) while older
+  // compilers still parse it.
   void _writeCompilerGuardedNonisolatedTypeDeclaration(
     Indent indent, {
     required bool strictConcurrency,
@@ -3378,8 +3387,9 @@ if (wrapped == nil) {
           'private static let streamRegistry = ${_classNamePrefix}PigeonStreamRegistry()',
         );
       }
+      final nonisolated = generatorOptions.strictConcurrency ? 'nonisolated ' : '';
       indent.writeln(
-        'static var codec: FlutterStandardMessageCodec { ${_getMessageCodecName(generatorOptions)}.shared }',
+        '${nonisolated}static var codec: FlutterStandardMessageCodec { ${_getMessageCodecName(generatorOptions)}.shared }',
       );
       indent.writeln(
         '$_docCommentPrefix Sets up an instance of `$apiName` to handle messages through the `binaryMessenger`.',

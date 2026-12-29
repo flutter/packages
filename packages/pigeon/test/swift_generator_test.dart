@@ -2568,6 +2568,108 @@ void main() {
     );
 
     test(
+      'marks constants, codec shared, and setup codec nonisolated when strictConcurrency is true',
+      () {
+        final root = Root(
+          apis: <Api>[
+            AstHostApi(
+              name: 'MyApi',
+              methods: <Method>[
+                Method(
+                  name: 'ping',
+                  location: ApiLocation.host,
+                  parameters: <Parameter>[],
+                  returnType: const TypeDeclaration.voidDeclaration(),
+                ),
+              ],
+            ),
+          ],
+          classes: <Class>[],
+          enums: <Enum>[],
+          constants: <Constant>[
+            Constant(
+              name: 'greeting',
+              type: const TypeDeclaration(baseName: 'String', isNullable: false),
+              value: 'hi',
+              documentationComments: <String>[' A greeting.'],
+            ),
+          ],
+        );
+
+        const generator = SwiftGenerator();
+        final strictSink = StringBuffer();
+        generator.generate(
+          const InternalSwiftOptions(swiftOut: '', fileSpecificClassNameComponent: 'Test'),
+          root,
+          strictSink,
+          dartPackageName: DEFAULT_PACKAGE_NAME,
+        );
+        final strictCode = strictSink.toString();
+        expect(
+          strictCode,
+          contains(
+            '#if compiler(>=6.2)\n'
+            '  /// A greeting.\n'
+            '  public nonisolated let greeting: String = "hi"\n'
+            '#else\n'
+            '  /// A greeting.\n'
+            '  public let greeting: String = "hi"\n'
+            '#endif',
+          ),
+        );
+        expect(
+          strictCode,
+          contains(
+            'nonisolated static let shared = TestPigeonCodec(readerWriter: TestPigeonCodecReaderWriter())',
+          ),
+        );
+        expect(
+          strictCode,
+          contains(
+            'nonisolated static var codec: FlutterStandardMessageCodec { TestPigeonCodec.shared }',
+          ),
+        );
+
+        final optOutSink = StringBuffer();
+        generator.generate(
+          const InternalSwiftOptions(
+            swiftOut: '',
+            fileSpecificClassNameComponent: 'Test',
+            strictConcurrency: false,
+          ),
+          root,
+          optOutSink,
+          dartPackageName: DEFAULT_PACKAGE_NAME,
+        );
+        final optOutCode = optOutSink.toString();
+        expect(optOutCode, isNot(contains('#if compiler(>=6.2)')));
+        expect(optOutCode, isNot(contains('nonisolated')));
+        expect(optOutCode, contains('\npublic let greeting: String = "hi"\n'));
+        expect(
+          optOutCode,
+          contains(
+            '  static let shared = TestPigeonCodec(readerWriter: TestPigeonCodecReaderWriter())',
+          ),
+        );
+        expect(
+          optOutCode,
+          contains('  static var codec: FlutterStandardMessageCodec { TestPigeonCodec.shared }'),
+        );
+
+        final ffiSink = StringBuffer();
+        generator.generate(
+          const InternalSwiftOptions(swiftOut: '', useFfi: true),
+          Root(apis: <Api>[], classes: <Class>[], enums: <Enum>[], constants: root.constants),
+          ffiSink,
+          dartPackageName: DEFAULT_PACKAGE_NAME,
+        );
+        final ffiCode = ffiSink.toString();
+        expect(ffiCode, isNot(contains('#if compiler(>=6.2)')));
+        expect(ffiCode, contains('\npublic let greeting: String = "hi"\n'));
+      },
+    );
+
+    test(
       'guards nonisolated ProxyApi codec classes with #if compiler(>=6.2) when strictConcurrency is true',
       () {
         final root = Root(

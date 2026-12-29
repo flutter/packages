@@ -14,10 +14,17 @@ import Foundation
   #error("Unsupported platform.")
 #endif
 
-public let aStringConstant: String = "stringConstantValue"
-public let anIntConstant: Int64 = 42
-public let aDoubleConstant: Double = 3.14
-public let aBoolConstant: Bool = true
+#if compiler(>=6.2)
+  public nonisolated let aStringConstant: String = "stringConstantValue"
+  public nonisolated let anIntConstant: Int64 = 42
+  public nonisolated let aDoubleConstant: Double = 3.14
+  public nonisolated let aBoolConstant: Bool = true
+#else
+  public let aStringConstant: String = "stringConstantValue"
+  public let anIntConstant: Int64 = 42
+  public let aDoubleConstant: Double = 3.14
+  public let aBoolConstant: Bool = true
+#endif
 
 /// Error class for passing custom error details to Dart side.
 final class PigeonError: Error {
@@ -354,7 +361,8 @@ private class MessagesPigeonCodecReaderWriter: FlutterStandardReaderWriter {
 }
 
 class MessagesPigeonCodec: FlutterStandardMessageCodec, @unchecked Sendable {
-  static let shared = MessagesPigeonCodec(readerWriter: MessagesPigeonCodecReaderWriter())
+  nonisolated static let shared = MessagesPigeonCodec(
+    readerWriter: MessagesPigeonCodecReaderWriter())
 
   nonisolated override init() {
     super.init()
@@ -370,7 +378,7 @@ protocol ExampleHostApi {
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
 class ExampleHostApiSetup {
-  static var codec: FlutterStandardMessageCodec { MessagesPigeonCodec.shared }
+  nonisolated static var codec: FlutterStandardMessageCodec { MessagesPigeonCodec.shared }
   /// Sets up an instance of `ExampleHostApi` to handle messages through the `binaryMessenger`.
   @MainActor static func setUp(
     binaryMessenger: FlutterBinaryMessenger, api: ExampleHostApi?, messageChannelSuffix: String = ""
