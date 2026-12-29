@@ -1,6 +1,8 @@
 ## 32.0.0
 
-* **Breaking Change** [swift] Adds Swift strict concurrency annotations to platform-channel-based APIs by default.
+* **BREAKING CHANGE**: [swift] Enables Swift strict concurrency annotations for platform-channel-based APIs by default:
+  * Adds concurrency annotations (such as `@MainActor` and `@Sendable`) to generated platform-channel APIs.
+  * Requires Swift compiler >= 5.10.
   * Set `SwiftOptions.strictConcurrency` to `false` (or pass `--no-swift_strict_concurrency`) to opt out.
 
 ## 31.1.0

@@ -119,7 +119,7 @@ the threading model for handling HostApi methods can be selected with the
 
 ### Swift Concurrency
 
-By default, Pigeon generates Swift code with strict concurrency annotations (such as `@MainActor` and `@Sendable`), controlled by `SwiftOptions(strictConcurrency: true)`.
+By default, Pigeon generates Swift code with strict concurrency annotations (such as `@MainActor` and `@Sendable`), controlled by `SwiftOptions(strictConcurrency: true)` (pass `--no-swift_strict_concurrency` to opt out). Strict concurrency is not yet fully supported when `useFfi` is `true`.
 
 This flag does not instruct Pigeon to emit `Sendable` conformance on generated data classes or structs. The Swift compiler can automatically infer `Sendable` conformance for structs whose stored properties are all `Sendable`. In the case where the compiler cannot prove a generated struct or class is `Sendable` (for example, if it contains an `Object?` (`Any?`) field or uses `@SwiftClass`), you can use an extension to declare that the Pigeon-generated data class or struct is `Sendable`:
 

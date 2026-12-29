@@ -80,7 +80,7 @@ class SwiftOptions {
   /// concurrency annotations (such as `@Sendable` or `@MainActor`) that allows
   /// the Swift compiler to catch data races in the client plugin's Swift code.
   ///
-  /// Consider disabling this flag when [useFfi] is true since it is not yet supported.
+  /// Consider disabling this flag when [useFfi] is true since it is not yet fully supported.
   ///
   /// Pigeon may still add concurrency annotations to generated Swift code when
   /// this is disabled, as some concurrency annotations predate this flag and are
@@ -6015,7 +6015,7 @@ final class ${prefix}PigeonEventSink<ReturnType>: @unchecked Sendable {
           final swiftApiDelegateName = '${hostProxyApiPrefix}Delegate${api.name}';
           // Calling into dart using the Flutter binaryMessenger can only happen on the main thread.
           indent.format('''
-            $mainActor func pigeonApi${api.name}(_ registrar: ${proxyApiRegistrarName(generatorOptions)}) -> $hostApiName {
+            ${mainActor}func pigeonApi${api.name}(_ registrar: ${proxyApiRegistrarName(generatorOptions)}) -> $hostApiName {
               return $hostApiName(pigeonRegistrar: registrar, delegate: $swiftApiDelegateName())
             }''');
         }
@@ -7112,9 +7112,10 @@ enum _ActorIsolation {
 enum _CompletionClosureAnnotation {
   none(''),
   sendable('@Sendable '),
-  // With the "approachable concurrency" (the default in Swift 6.0+), @MainActor implies
-  // @Sendable. Explicitly add @Sendable even when @MainActor in case the feature flag
-  // is not on or the target is compiled with an old compiler.
+  // With `GlobalActorIsolatedTypesUsability` (SE-0434, default in Swift 6.0
+  // language mode), `@MainActor` function types are implicitly `@Sendable`.
+  // Keep `@Sendable` explicit for targets in Swift 5 mode without that flag
+  // (or older compilers).
   mainActor('@Sendable @MainActor ');
 
   const _CompletionClosureAnnotation(this.prefix);
