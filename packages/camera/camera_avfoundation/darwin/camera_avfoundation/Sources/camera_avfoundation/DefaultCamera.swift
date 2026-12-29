@@ -715,8 +715,8 @@ final class DefaultCamera: NSObject, Camera {
     if flashMode == .torch {
       do {
         try captureDevice.lockForConfiguration()
-      } catch let error as NSError {
-        reportErrorMessage(error.description)
+      } catch {
+        reportErrorMessage(error.localizedDescription)
         return false
       }
       captureDevice.torchMode = .on
@@ -987,7 +987,6 @@ final class DefaultCamera: NSObject, Camera {
     do {
       try applyExposureMode()
     } catch {
-      // Keep the stored mode in sync with the device, which was not changed.
       exposureMode = previousMode
       throw error
     }
@@ -1053,7 +1052,6 @@ final class DefaultCamera: NSObject, Camera {
     do {
       try applyFocusMode()
     } catch {
-      // Keep the stored mode in sync with the device, which was not changed.
       focusMode = previousMode
       throw error
     }

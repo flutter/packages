@@ -210,8 +210,7 @@ final class CameraSetFocusModeTests: XCTestCase {
     mockDevice.lockForConfigurationStub = { throw self.lockError }
     XCTAssertThrowsError(try camera.setFocusMode(.locked))
 
-    // Setting the focus point re-applies the stored focus mode, which must still
-    // be the default auto mode rather than the mode that failed to apply.
+    // Setting the focus point re-applies the stored focus mode.
     mockDevice.lockForConfigurationStub = nil
     var appliedMode: AVCaptureDevice.FocusMode?
     mockDevice.setFocusModeStub = { mode in appliedMode = mode }

@@ -200,8 +200,7 @@ final class CameraExposureTests: XCTestCase {
     mockDevice.lockForConfigurationStub = { throw self.lockError }
     XCTAssertThrowsError(try camera.setExposureMode(.locked))
 
-    // Setting the exposure point re-applies the stored exposure mode, which must
-    // still be the default auto mode rather than the mode that failed to apply.
+    // Setting the exposure point re-applies the stored exposure mode.
     mockDevice.lockForConfigurationStub = nil
     var appliedMode: AVCaptureDevice.ExposureMode?
     mockDevice.setExposureModeStub = { mode in appliedMode = mode }
