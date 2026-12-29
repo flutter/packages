@@ -1026,7 +1026,7 @@ private final class MockStreamHostTestApi: StreamHostTestApi, @unchecked Sendabl
     prefix: String,
     count: Int64,
     sink: EventChannelTestsPigeonEventSink<String>
-  ) -> (() -> Void)? {
+  ) -> (@Sendable () -> Void)? {
     capturedSink = sink
     onCallbackListen?()
     if prefix == "sync-done" {

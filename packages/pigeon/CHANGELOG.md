@@ -1,3 +1,10 @@
+## 32.0.0
+
+* **BREAKING CHANGE**: [swift] Enables Swift strict concurrency annotations for platform-channel-based APIs by default:
+  * Adds concurrency annotations (such as `@MainActor` and `@Sendable`) to generated platform-channel APIs.
+  * Requires Swift compiler >= 5.10.
+  * Set `SwiftOptions.strictConcurrency` to `false` (or pass `--no-swift_strict_concurrency`) to opt out.
+
 ## 31.1.0
 
 * Adds Native Interop (`useJni` / `useFfi`) support for `@HostApi` `Stream<T>` methods in Dart, Kotlin, and Swift (both `Flow<T>` / `AsyncThrowingStream<T, Error>` and `@asyncCallback` event sinks).

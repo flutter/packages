@@ -186,7 +186,7 @@ targets: [
       .product(name: "FlutterFramework", package: "FlutterFramework"),
     ]
   ),
-]
+],
 ```
 
 #### Standalone Applications & Example Apps
