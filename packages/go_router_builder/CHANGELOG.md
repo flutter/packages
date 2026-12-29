@@ -1,6 +1,10 @@
+## 4.5.6
+
+* Detects `onExit` methods inherited through mixins and base classes.
+
 ## 4.5.5
 
-* Detects onExit methods inherited through mixins and base classes.
+* Fixes `location` for a child route whose path starts with `/`; it is now nested under its parent, as go_router does at runtime.
 
 ## 4.5.4
 

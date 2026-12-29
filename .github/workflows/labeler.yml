@@ -250,18 +250,35 @@ jobs:
           fi
 
           # 3. Validate the PR description against .github/PULL_REQUEST_TEMPLATE.md.
-          TEMPLATE=$(gh api "repos/$REPO/contents/.github/PULL_REQUEST_TEMPLATE.md" \
-            -H "Accept: application/vnd.github.raw" | tr -d '\r')
-          CHECKLIST_MARKDOWN=$(sed -n '/^## Pre-Review Checklist/,$p' <<<"$TEMPLATE")
-          EXPECTED_ITEMS=()
-          while IFS= read -r line; do
-            EXPECTED_ITEMS+=("$line")
-          done < <(grep -E '^-[[:space:]]*\[ \][[:space:]]+' <<<"$TEMPLATE" |
-            sed -E 's/^-[[:space:]]*\[ \][[:space:]]+//; s/[[:space:]]*$//')
+          #
+          # Contributors fill out the template that was on main when they opened
+          # the PR, so the checklist from that version is accepted as well as the
+          # current one. Otherwise every template change would move all open PRs
+          # back to draft the next time they are updated.
+          TEMPLATE_PATH=".github/PULL_REQUEST_TEMPLATE.md"
+          fetch_template() {
+            gh api "repos/$REPO/contents/$TEMPLATE_PATH?ref=$1" \
+              -H "Accept: application/vnd.github.raw" | tr -d '\r'
+          }
 
-          if [ "${#EXPECTED_ITEMS[@]}" -eq 0 ]; then
-            echo "::error::Failed to parse checklist items from .github/PULL_REQUEST_TEMPLATE.md."
+          CURRENT_TEMPLATE=$(fetch_template main)
+
+          # Find the last commit on main that changed the template before the PR was
+          # opened. It's empty if the PR predates the template, in which case only the
+          # current template is used. API errors fail the step rather than risk moving a
+          # valid PR to draft.
+          CREATED_AT=$(jq -r '.created_at' "$RUNNER_TEMP/pr.json")
+          if ! CREATION_TEMPLATE_SHA=$(gh api "repos/$REPO/commits?sha=main&path=$TEMPLATE_PATH&until=$CREATED_AT&per_page=1" \
+              --jq '.[0].sha // empty'); then
+            echo "::error::Failed to look up the commit that last changed $TEMPLATE_PATH before $CREATED_AT."
             exit 1
+          fi
+          CREATION_TEMPLATE=""
+          if [ -n "$CREATION_TEMPLATE_SHA" ]; then
+            if ! CREATION_TEMPLATE=$(fetch_template "$CREATION_TEMPLATE_SHA"); then
+              echo "::error::Failed to fetch $TEMPLATE_PATH at $CREATION_TEMPLATE_SHA."
+              exit 1
+            fi
           fi
 
           # Normalize checklist text so minor formatting differences (e.g. resolved
@@ -313,20 +330,51 @@ jobs:
               normalize_stream
           )
 
-          TOTAL_COUNT="${#EXPECTED_ITEMS[@]}"
-          MISSING_ITEMS=()
-          UNCHECKED_ITEMS=()
+          # Checks the PR description against the checklist in the template given
+          # as $1, setting TOTAL_COUNT, MISSING_ITEMS, and UNCHECKED_ITEMS.
+          check_checklist() {
+            local template="$1"
+            local expected_items=()
+            local line item
+            while IFS= read -r line; do
+              expected_items+=("$line")
+            done < <(grep -E '^-[[:space:]]*\[ \][[:space:]]+' <<<"$template" |
+              sed -E 's/^-[[:space:]]*\[ \][[:space:]]+//; s/[[:space:]]*$//')
 
-          for item in "${EXPECTED_ITEMS[@]}"; do
-            if matches_item "$NORMALIZED_CHECKED" "$item"; then
-              continue
-            elif matches_item "$NORMALIZED_UNCHECKED" "$item"; then
-              UNCHECKED_ITEMS+=("$item")
-            else
-              MISSING_ITEMS+=("$item")
+            if [ "${#expected_items[@]}" -eq 0 ]; then
+              echo "::error::Failed to parse checklist items from $TEMPLATE_PATH."
+              exit 1
             fi
-          done
 
+            TOTAL_COUNT="${#expected_items[@]}"
+            MISSING_ITEMS=()
+            UNCHECKED_ITEMS=()
+            for item in "${expected_items[@]}"; do
+              if matches_item "$NORMALIZED_CHECKED" "$item"; then
+                continue
+              elif matches_item "$NORMALIZED_UNCHECKED" "$item"; then
+                UNCHECKED_ITEMS+=("$item")
+              else
+                MISSING_ITEMS+=("$item")
+              fi
+            done
+          }
+
+          # Accept the checklist from the template as of when the PR was opened.
+          # Otherwise, check against the current template, which is also the one
+          # problems are reported against so that contributors update to it.
+          CHECKLIST_PASSED=false
+          if [ -n "$CREATION_TEMPLATE" ] && [ "$CREATION_TEMPLATE" != "$CURRENT_TEMPLATE" ]; then
+            check_checklist "$CREATION_TEMPLATE"
+            if [ "${#MISSING_ITEMS[@]}" -eq 0 ] && [ "${#UNCHECKED_ITEMS[@]}" -eq 0 ]; then
+              CHECKLIST_PASSED=true
+            fi
+          fi
+          if [ "$CHECKLIST_PASSED" = false ]; then
+            check_checklist "$CURRENT_TEMPLATE"
+          fi
+
+          CHECKLIST_MARKDOWN=$(sed -n '/^## Pre-Review Checklist/,$p' <<<"$CURRENT_TEMPLATE")
           MISSING_COUNT="${#MISSING_ITEMS[@]}"
           UNCHECKED_COUNT="${#UNCHECKED_ITEMS[@]}"
 
@@ -344,7 +392,7 @@ jobs:
 
           PLACEHOLDERS=()
           if grep -Fq "*Replace this paragraph with a description of what this PR is changing or adding" <<<"$BODY"; then
-            PLACEHOLDERS+=("*Replace this paragraph with a description of what this PR is changing or adding, and why. Consider including before/after screenshots.*")
+            PLACEHOLDERS+=("*Replace this paragraph with a description of what this PR is changing or adding, and why.*")
           fi
           if grep -Fq "*List which issues are fixed by this PR. You must list at least one issue.*" <<<"$BODY"; then
             PLACEHOLDERS+=("*List which issues are fixed by this PR. You must list at least one issue.*")
@@ -352,6 +400,16 @@ jobs:
           if [ "${#PLACEHOLDERS[@]}" -gt 0 ]; then
             PLACEHOLDER_LIST=$(printf '  - `%s`\n' "${PLACEHOLDERS[@]}")
             REASONS+=("$(printf -- '- **Unreplaced placeholder text:** Please replace the template placeholder text at the top of the PR description with your actual description and linked issue(s):\n%s' "$PLACEHOLDER_LIST")")
+          fi
+
+          # Note: For simplicity, this only checks that the title starts with a
+          # bracketed tag. It does not check that the bracketed tag contains a
+          # real package name. This catches the most common mistake: no
+          # bracketed tag at all.
+          TITLE=$(jq -r '.title // ""' "$RUNNER_TEMP/pr.json")
+          TITLE_TAG_PATTERN='^[[:space:]]*\[[^]]+\]'
+          if ! [[ "$TITLE" =~ $TITLE_TAG_PATTERN ]]; then
+            REASONS+=('- **Missing package name in title:** The PR title must start with the name of the package surrounded by square brackets, e.g. `[shared_preferences] Fix a bug`.')
           fi
 
           if [ "${#REASONS[@]}" -eq 0 ]; then
@@ -373,7 +431,7 @@ jobs:
           # 5. Post or update the nudge comment.
           MARKER="<!-- pr-template-check -->"
           REASONS_TEXT=$(printf '%s\n' "${REASONS[@]}")
-          COMMENT_BODY=$(printf '%s\n\nHi @%s, thank you for your contribution!\n\nThis pull request has been converted to a **draft** because it does not appear to follow our [pull request template](https://github.com/flutter/packages/blob/main/.github/PULL_REQUEST_TEMPLATE.md):\n\n%s\n\n### How to fix this\n\n1. Click the **`...`** menu in the top-right corner of your PR description above and select **Edit**.\n2. Address the issues listed above. Make sure every item in the **Pre-Review Checklist** is present without modifications and checked off (`- [x]`).\n3. Save your changes, then click the **"Ready for review"** button at the bottom of the PR.\n\n<details>\n<summary>Click here for the raw Markdown of the Pre-Review Checklist to copy and paste</summary>\n\n````markdown\n%s\n````\n\n</details>\n' \
+          COMMENT_BODY=$(printf '%s\n\nHi @%s, thank you for your contribution!\n\nThis pull request has been converted to a **draft** because its title or description does not appear to follow our [pull request template](https://github.com/flutter/packages/blob/main/.github/PULL_REQUEST_TEMPLATE.md):\n\n%s\n\n### How to fix this\n\n1. Edit the PR title and/or description to address the issues listed above. To edit the title, click **Edit** next to it at the top of the PR. To edit the description, click the **`...`** menu in the top-right corner of the description and select **Edit**.\n2. Make sure every item in the **Pre-Review Checklist** is present without modifications and checked off (`- [x]`).\n3. Save your changes, then click the **"Ready for review"** button at the bottom of the PR.\n\n<details>\n<summary>Click here for the raw Markdown of the Pre-Review Checklist to copy and paste</summary>\n\n````markdown\n%s\n````\n\n</details>\n' \
             "$MARKER" "$AUTHOR" "$REASONS_TEXT" "$CHECKLIST_MARKDOWN")
 
           EXISTING_COMMENT_ID=$(gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments" |

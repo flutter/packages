@@ -19,12 +19,11 @@ typedef TreeViewRowBuilder<T> = TreeRow Function(TreeViewNode<T> node);
 ///
 /// Used by [TreeView.treeRowBuilder] to build rows on demand for the
 /// tree.
-typedef TreeViewNodeBuilder<T> =
-    Widget Function(
-      BuildContext context,
-      TreeViewNode<T> node,
-      AnimationStyle toggleAnimationStyle,
-    );
+typedef TreeViewNodeBuilder<T> = Widget Function(
+  BuildContext context,
+  TreeViewNode<T> node,
+  AnimationStyle toggleAnimationStyle,
+);
 
 /// The position of a [TreeRow] in a [TreeViewport] in relation
 /// to other children of the viewport.

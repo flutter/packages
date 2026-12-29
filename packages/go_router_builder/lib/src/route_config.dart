@@ -12,7 +12,6 @@ import 'package:analyzer/dart/element/type.dart';
 import 'package:build/build.dart';
 import 'package:collection/collection.dart';
 import 'package:meta/meta.dart';
-import 'package:path/path.dart' as p;
 import 'package:source_gen/source_gen.dart';
 import 'package:source_helper/source_helper.dart';
 
@@ -218,7 +217,7 @@ mixin _GoRouteMixin on RouteBaseConfig {
       config = config.parent;
     }
 
-    return p.url.joinAll(pathSegments.reversed);
+    return joinRoutePaths(pathSegments.reversed);
   }
 
   late final Set<String> _pathParams = pathParametersFromPattern(_basePathForLocation);
@@ -923,10 +922,10 @@ bool _hasOverriddenOnExit(InterfaceElement routeDataClass, String baseClassName)
   final baseClassChecker = TypeChecker.fromUrl(
     'package:go_router/src/route_data.dart#$baseClassName',
   );
-  final InterfaceElement? baseClassElement = routeDataClass.allSupertypes
-      .firstWhereOrNull(baseClassChecker.isExactlyType)
-      ?.element;
-  final MethodElement? defaultOnExit = baseClassElement?.thisType.lookUpMethod(
+  final InterfaceType? baseClassType = routeDataClass.allSupertypes.firstWhereOrNull(
+    baseClassChecker.isExactlyType,
+  );
+  final MethodElement? defaultOnExit = baseClassType?.lookUpMethod(
     'onExit',
     library,
     concrete: true,

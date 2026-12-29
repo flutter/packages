@@ -3,8 +3,8 @@
 // found in the LICENSE file.
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart';
 
 void main() {
@@ -137,48 +137,49 @@ void main() {
       },
     );
 
-    testWidgets('Warns when pinned rows fully consume viewport height and there are unpinned rows', (
-      WidgetTester tester,
-    ) async {
-      // Regression test for https://github.com/flutter/flutter/issues/136833
-      final log = <String>[];
-      final DebugPrintCallback oldDebugPrint = debugPrint;
-      debugPrint = (String? message, {int? wrapWidth}) {
-        log.add(message!);
-      };
+    testWidgets(
+      'Warns when pinned rows fully consume viewport height and there are unpinned rows',
+      (WidgetTester tester) async {
+        // Regression test for https://github.com/flutter/flutter/issues/136833
+        final log = <String>[];
+        final DebugPrintCallback oldDebugPrint = debugPrint;
+        debugPrint = (String? message, {int? wrapWidth}) {
+          log.add(message!);
+        };
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SizedBox(
-              width: 400,
-              height: 200,
-              child: TableView.builder(
-                columnCount: 5,
-                rowCount: 3,
-                pinnedRowCount: 2,
-                columnBuilder: (int index) => const TableSpan(extent: FixedTableSpanExtent(100)),
-                rowBuilder: (int index) => const TableSpan(extent: FixedTableSpanExtent(100)),
-                cellBuilder: (BuildContext context, TableVicinity vicinity) =>
-                    const TableViewCell(child: SizedBox.shrink()),
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SizedBox(
+                width: 400,
+                height: 200,
+                child: TableView.builder(
+                  columnCount: 5,
+                  rowCount: 3,
+                  pinnedRowCount: 2,
+                  columnBuilder: (int index) => const TableSpan(extent: FixedTableSpanExtent(100)),
+                  rowBuilder: (int index) => const TableSpan(extent: FixedTableSpanExtent(100)),
+                  cellBuilder: (BuildContext context, TableVicinity vicinity) =>
+                      const TableViewCell(child: SizedBox.shrink()),
+                ),
               ),
             ),
           ),
-        ),
-      );
+        );
 
-      // Pinned rows extent = 200 (2 * 100), viewport height = 200.
-      // There is 1 unpinned row (rowCount: 3, pinnedRowCount: 2).
-      // Since the pinned rows take up the entire viewport height, the
-      // unpinned row will never be visible during scrolling.
-      expect(
-        log,
-        contains(
-          'TableView has pinned rows that fully consume the viewport height. Unpinned rows will not be visible.',
-        ),
-      );
-      debugPrint = oldDebugPrint;
-    });
+        // Pinned rows extent = 200 (2 * 100), viewport height = 200.
+        // There is 1 unpinned row (rowCount: 3, pinnedRowCount: 2).
+        // Since the pinned rows take up the entire viewport height, the
+        // unpinned row will never be visible during scrolling.
+        expect(
+          log,
+          contains(
+            'TableView has pinned rows that fully consume the viewport height. Unpinned rows will not be visible.',
+          ),
+        );
+        debugPrint = oldDebugPrint;
+      },
+    );
 
     testWidgets('Does not warn when all columns are pinned even if they consume viewport', (
       WidgetTester tester,

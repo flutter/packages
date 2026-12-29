@@ -2,7 +2,9 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import '../data/color_role.dart';
 import '../data/extended_fab.dart';
+import '../data/extended_fab_small.dart';
 import '../data/fab.dart';
 import '../data/fab_large.dart';
 import '../data/fab_primary_container.dart';
@@ -82,6 +84,159 @@ class $className extends FloatingActionButtonThemeData {
 
   @override EdgeInsetsGeometry? get extendedPadding => EdgeInsetsDirectional.only(start: hasChild && _isExtended ? ${number(TokenExtendedFab.leadingSpace)} : ${number(TokenExtendedFab.trailingSpace)}, end: ${number(TokenExtendedFab.trailingSpace)});
   @override TextStyle? get extendedTextStyle => ${textStyle(TokenExtendedFab.labelText, '_textTheme')};
+}
+''';
+}
+
+class FabTemplateM3E extends TokenTemplateM3E {
+  const FabTemplateM3E();
+
+  @override
+  String get name => 'FAB';
+
+  @override
+  String get parentFilePath => 'floating_action_button.dart';
+
+  @override
+  String get className => '_FABDefaultsM3E';
+
+  String _size(double width, double height) => 'const Size(${number(width)}, ${number(height)})';
+
+  // The state layer follows the effective foreground color, resolved for the
+  // current states, if one was specified on the widget or in the theme.
+  String _stateLayer(TokenColorRole role, double opacity) =>
+      '(foreground ?? ${color(role)}).withValues(alpha: ${number(opacity)})';
+
+  @override
+  String generateContents(String className) =>
+      '''
+class $className extends ButtonStyle {
+  $className(this.context, this.type, this._foregroundColor)
+    : super(
+        animationDuration: kThemeChangeDuration,
+        enableFeedback: true,
+        alignment: Alignment.center,
+      );
+
+  final BuildContext context;
+  final _FloatingActionButtonType type;
+  final Color? _foregroundColor;
+  late final ColorScheme _colors = Theme.of(context).colorScheme;
+  late final TextTheme _textTheme = Theme.of(context).textTheme;
+
+  bool get _isExtended => type == _FloatingActionButtonType.extended;
+
+  /// The space between the icon and the label of an extended floating action
+  /// button.
+  static const double extendedIconLabelSpacing = ${number(TokenExtendedFabSmall.iconLabelSpace)};
+
+  @override
+  WidgetStateProperty<TextStyle?> get textStyle =>
+      WidgetStatePropertyAll<TextStyle?>(${textStyle(TokenExtendedFabSmall.labelText, '_textTheme')});
+
+  @override
+  WidgetStateProperty<Color?>? get backgroundColor =>
+      WidgetStatePropertyAll<Color?>(${color(TokenFabPrimaryContainer.containerColor)});
+
+  @override
+  WidgetStateProperty<Color?>? get foregroundColor =>
+      WidgetStateProperty<Color?>.fromMap(<WidgetStatesConstraint, Color?>{
+        WidgetState.pressed: ${color(TokenFabPrimaryContainer.pressedIconColor)},
+        WidgetState.hovered: ${color(TokenFabPrimaryContainer.hoveredIconColor)},
+        WidgetState.focused: ${color(TokenFabPrimaryContainer.focusedIconColor)},
+        WidgetState.any: ${color(TokenFabPrimaryContainer.iconColor)},
+      });
+
+  @override
+  WidgetStateProperty<Color?>? get overlayColor =>
+      WidgetStateProperty.resolveWith((Set<WidgetState> states) {
+        final Color? foreground = WidgetStateProperty.resolveAs<Color?>(_foregroundColor, states);
+        if (states.contains(WidgetState.pressed)) {
+          return ${_stateLayer(TokenFabPrimaryContainer.pressedStateLayerColor, TokenFabPrimaryContainer.pressedStateLayerOpacity)};
+        }
+        if (states.contains(WidgetState.hovered)) {
+          return ${_stateLayer(TokenFabPrimaryContainer.hoveredStateLayerColor, TokenFabPrimaryContainer.hoveredStateLayerOpacity)};
+        }
+        if (states.contains(WidgetState.focused)) {
+          return ${_stateLayer(TokenFabPrimaryContainer.focusedStateLayerColor, TokenFabPrimaryContainer.focusedStateLayerOpacity)};
+        }
+        return null;
+      });
+
+  @override
+  WidgetStateProperty<Color>? get shadowColor =>
+      WidgetStatePropertyAll<Color>(${color(TokenFabPrimaryContainer.containerShadowColor)});
+
+  @override
+  WidgetStateProperty<Color>? get surfaceTintColor =>
+      const WidgetStatePropertyAll<Color>(Colors.transparent);
+
+  @override
+  WidgetStateProperty<double>? get elevation =>
+      const WidgetStateProperty<double>.fromMap(<WidgetStatesConstraint, double>{
+        // There is no disabled elevation token, so a disabled floating action
+        // button keeps its resting elevation.
+        WidgetState.disabled: ${number(TokenFabPrimaryContainer.containerElevation)},
+        WidgetState.pressed: ${number(TokenFabPrimaryContainer.pressedContainerElevation)},
+        WidgetState.hovered: ${number(TokenFabPrimaryContainer.hoveredContainerElevation)},
+        WidgetState.focused: ${number(TokenFabPrimaryContainer.focusedContainerElevation)},
+        WidgetState.any: ${number(TokenFabPrimaryContainer.containerElevation)},
+      });
+
+  @override
+  WidgetStateProperty<EdgeInsetsGeometry>? get padding =>
+      WidgetStatePropertyAll<EdgeInsetsGeometry>(
+        _isExtended
+            ? const EdgeInsetsDirectional.only(
+                start: ${number(TokenExtendedFabSmall.leadingSpace)},
+                end: ${number(TokenExtendedFabSmall.trailingSpace)},
+              )
+            : EdgeInsets.zero,
+      );
+
+  @override
+  WidgetStateProperty<Size>? get minimumSize => WidgetStatePropertyAll<Size>(switch (type) {
+    _FloatingActionButtonType.regular  => ${_size(TokenFab.containerWidth, TokenFab.containerHeight)},
+    _FloatingActionButtonType.small    => ${_size(TokenFabSmall.containerWidth, TokenFabSmall.containerHeight)},
+    _FloatingActionButtonType.large    => ${_size(TokenFabLarge.containerWidth, TokenFabLarge.containerHeight)},
+    _FloatingActionButtonType.extended => ${_size(0, TokenExtendedFabSmall.containerHeight)},
+  });
+
+  @override
+  WidgetStateProperty<Size>? get maximumSize => WidgetStatePropertyAll<Size>(switch (type) {
+    _FloatingActionButtonType.regular  => ${_size(TokenFab.containerWidth, TokenFab.containerHeight)},
+    _FloatingActionButtonType.small    => ${_size(TokenFabSmall.containerWidth, TokenFabSmall.containerHeight)},
+    _FloatingActionButtonType.large    => ${_size(TokenFabLarge.containerWidth, TokenFabLarge.containerHeight)},
+    _FloatingActionButtonType.extended => const Size.fromHeight(${number(TokenExtendedFabSmall.containerHeight)}),
+  });
+
+  @override
+  WidgetStateProperty<double>? get iconSize => WidgetStatePropertyAll<double>(switch (type) {
+    _FloatingActionButtonType.regular  => ${number(TokenFab.iconSize)},
+    _FloatingActionButtonType.small    => ${number(TokenFabSmall.iconSize)},
+    _FloatingActionButtonType.large    => ${number(TokenFabLarge.iconSize)},
+    _FloatingActionButtonType.extended => ${number(TokenExtendedFabSmall.iconSize)},
+  });
+
+  @override
+  WidgetStateProperty<OutlinedBorder>? get shape => WidgetStatePropertyAll<OutlinedBorder>(switch (type) {
+    _FloatingActionButtonType.regular  => ${shape(TokenFab.containerShape)},
+    _FloatingActionButtonType.small    => ${shape(TokenFabSmall.containerShape)},
+    _FloatingActionButtonType.large    => ${shape(TokenFabLarge.containerShape)},
+    _FloatingActionButtonType.extended => ${shape(TokenExtendedFabSmall.containerShape)},
+  });
+
+  @override
+  WidgetStateProperty<MouseCursor?>? get mouseCursor => WidgetStateMouseCursor.adaptiveClickable;
+
+  @override
+  VisualDensity? get visualDensity => VisualDensity.standard;
+
+  @override
+  MaterialTapTargetSize? get tapTargetSize => Theme.of(context).materialTapTargetSize;
+
+  @override
+  InteractiveInkFeatureFactory? get splashFactory => Theme.of(context).splashFactory;
 }
 ''';
 }
