@@ -9,6 +9,7 @@ import androidx.annotation.VisibleForTesting
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import io.flutter.plugins.videoplayer.ExoPlayerEventListener
@@ -59,7 +60,9 @@ constructor(
         options: VideoPlayerOptions
     ): PlatformViewVideoPlayer {
       return PlatformViewVideoPlayer(events, asset.mediaItem, options) {
-        val builder = ExoPlayer.Builder(context)
+        val builder =
+            ExoPlayer.Builder(
+                context, DefaultRenderersFactory(context).setEnableDecoderFallback(true))
         val backBufferDurationMs = options.backBufferDurationMs
         if (backBufferDurationMs != null) {
           require(backBufferDurationMs >= 0) { "backBufferDurationMs must be at least 0" }
