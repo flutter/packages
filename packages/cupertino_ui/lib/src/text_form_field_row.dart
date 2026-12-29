@@ -190,6 +190,7 @@ class CupertinoTextFormFieldRow extends FormField<String> {
        assert(maxLength == null || maxLength > 0),
        super(
          initialValue: controller?.text ?? initialValue ?? '',
+         enabled: enabled ?? true,
          builder: (FormFieldState<String> field) {
            final state = field as _CupertinoTextFormFieldRowState;
 

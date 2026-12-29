@@ -48,15 +48,67 @@ class ReadinessChecker {
       if (!await _checkDependencies(workspaceRoot)) {
         isReady = false;
       }
-      if (!await _activateFlutterPluginTools(workspaceRoot)) {
-        isReady = false;
-      }
     }
+
+    // Only emulator work needs the Android CLI, so a missing or old CLI is a
+    // warning rather than a readiness failure.
+    _log('6. Checking the Android CLI (needed only to run on an emulator)...');
+    await _checkAndroidCli();
 
     if (isReady) {
       _log('Environment is fully ready!');
     }
     return isReady;
+  }
+
+  /// Checks that the Android CLI is on the PATH and is version 1.1 or newer.
+  ///
+  /// Version 1.1 added the `android install --install-options`,
+  /// `android screen capture --device`, and `android input` commands that the
+  /// run-on-emulator skill uses.
+  ///
+  /// Returns `true` if it is, `false` otherwise.
+  Future<bool> checkAndroidCli() async {
+    _log('Checking the Android CLI...');
+    return _checkAndroidCli();
+  }
+
+  Future<bool> _checkAndroidCli() async {
+    const installHint = 'Install it from https://developer.android.com/tools/agents.';
+    if (!_processManager.canRun('android')) {
+      _log("Warning: The Android CLI ('android') is not on the PATH. $installHint");
+      return false;
+    }
+    final ProcessResult result;
+    try {
+      result = await _processManager.run(<String>['android', '--version']);
+    } on ProcessException catch (e) {
+      _log('Warning: Failed to run `android --version`. $installHint');
+      _log(e.toString());
+      return false;
+    }
+    // Search every line, since the CLI can print notices (e.g., that an update
+    // is available) around the version.
+    final RegExpMatch? match = RegExp(
+      r'^(\d+)\.(\d+)\S*$',
+      multiLine: true,
+    ).firstMatch(result.stdout as String);
+    if (result.exitCode != 0 || match == null) {
+      _log('Warning: `android --version` did not print a version. $installHint');
+      return false;
+    }
+    final String version = match.group(0)!;
+    final int major = int.parse(match.group(1)!);
+    final int minor = int.parse(match.group(2)!);
+    if (major < 1 || (major == 1 && minor < 1)) {
+      _log(
+        'Warning: Android CLI $version is older than 1.1, which the '
+        'run-on-emulator skill requires. Run `android update`.',
+      );
+      return false;
+    }
+    _log('Android CLI $version is installed.');
+    return true;
   }
 
   Future<bool> _checkSymlinks(String workspaceRoot) async {
@@ -183,31 +235,6 @@ class ReadinessChecker {
       return false;
     }
     _log('Dependencies are resolved and ready.');
-    return true;
-  }
-
-  Future<bool> _activateFlutterPluginTools(String workspaceRoot) async {
-    _log('6. Activating flutter_plugin_tools...');
-    final String? repoRoot = _findRepoRoot(workspaceRoot);
-    if (repoRoot == null) {
-      _log('Error: Failed to find repository root (no .git directory found).');
-      return false;
-    }
-    final ProcessResult activateResult = await _processManager.run([
-      'dart',
-      'pub',
-      'global',
-      'activate',
-      '--source',
-      'path',
-      _fileSystem.path.join(repoRoot, 'script', 'tool'),
-    ], workingDirectory: workspaceRoot);
-    if (activateResult.exitCode != 0) {
-      _log('Error: Failed to globally activate flutter_plugin_tools.');
-      _log(activateResult.stderr);
-      return false;
-    }
-    _log('flutter_plugin_tools activated successfully.');
     return true;
   }
 

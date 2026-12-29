@@ -37,31 +37,17 @@ class MockFoundationFFI extends _i1.Mock implements _i3.FoundationFFI {
     _i3.NSSearchPathDirectory? directory,
     int? domainMask,
     bool? expandTilde,
-  ) =>
-      (super.noSuchMethod(
-            Invocation.method(#NSSearchPathForDirectoriesInDomains, [
-              directory,
-              domainMask,
-              expandTilde,
-            ]),
-            returnValue: _FakeObjCObject_0(
-              this,
-              Invocation.method(#NSSearchPathForDirectoriesInDomains, [
-                directory,
-                domainMask,
-                expandTilde,
-              ]),
-            ),
-            returnValueForMissingStub: _FakeObjCObject_0(
-              this,
-              Invocation.method(#NSSearchPathForDirectoriesInDomains, [
-                directory,
-                domainMask,
-                expandTilde,
-              ]),
-            ),
-          )
-          as _i2.NSArray);
+  ) => (super.noSuchMethod(
+    Invocation.method(#NSSearchPathForDirectoriesInDomains, [directory, domainMask, expandTilde]),
+    returnValue: _FakeObjCObject_0(
+      this,
+      Invocation.method(#NSSearchPathForDirectoriesInDomains, [directory, domainMask, expandTilde]),
+    ),
+    returnValueForMissingStub: _FakeObjCObject_0(
+      this,
+      Invocation.method(#NSSearchPathForDirectoriesInDomains, [directory, domainMask, expandTilde]),
+    ),
+  ) as _i2.NSArray);
 }
 
 /// A class which mocks [ObjCObject].
@@ -69,16 +55,11 @@ class MockFoundationFFI extends _i1.Mock implements _i3.FoundationFFI {
 /// See the documentation for Mockito's code generation for more information.
 class MockObjCObject extends _i1.Mock implements _i2.ObjCObject {
   @override
-  _i2.ObjCObjectRef get ref =>
-      (super.noSuchMethod(
-            Invocation.getter(#ref),
-            returnValue: _i4.dummyValue<_i2.ObjCObjectRef>(this, Invocation.getter(#ref)),
-            returnValueForMissingStub: _i4.dummyValue<_i2.ObjCObjectRef>(
-              this,
-              Invocation.getter(#ref),
-            ),
-          )
-          as _i2.ObjCObjectRef);
+  _i2.ObjCObjectRef get ref => (super.noSuchMethod(
+    Invocation.getter(#ref),
+    returnValue: _i4.dummyValue<_i2.ObjCObjectRef>(this, Invocation.getter(#ref)),
+    returnValueForMissingStub: _i4.dummyValue<_i2.ObjCObjectRef>(this, Invocation.getter(#ref)),
+  ) as _i2.ObjCObjectRef);
 }
 
 /// A class which mocks [PathProviderPlatformProvider].
@@ -87,20 +68,16 @@ class MockObjCObject extends _i1.Mock implements _i2.ObjCObject {
 class MockPathProviderPlatformProvider extends _i1.Mock
     implements _i5.PathProviderPlatformProvider {
   @override
-  bool get isIOS =>
-      (super.noSuchMethod(
-            Invocation.getter(#isIOS),
-            returnValue: false,
-            returnValueForMissingStub: false,
-          )
-          as bool);
+  bool get isIOS => (super.noSuchMethod(
+    Invocation.getter(#isIOS),
+    returnValue: false,
+    returnValueForMissingStub: false,
+  ) as bool);
 
   @override
-  bool get isMacOS =>
-      (super.noSuchMethod(
-            Invocation.getter(#isMacOS),
-            returnValue: false,
-            returnValueForMissingStub: false,
-          )
-          as bool);
+  bool get isMacOS => (super.noSuchMethod(
+    Invocation.getter(#isMacOS),
+    returnValue: false,
+    returnValueForMissingStub: false,
+  ) as bool);
 }

@@ -1,8 +1,12 @@
+## 0.8.13+27
+
+* Fixes the file extension of resized images, which are encoded as JPEG or PNG
+  but kept the extension of the picked file, such as `.heic`.
+
 ## 0.8.13+26
 
-* Fixes the file extension of resized images. A resized HEIC, WebP or other image is
-  encoded as JPEG or PNG, and its file name now ends in `.jpg` or `.png` instead of
-  keeping the extension of the picked file.
+* Grants URI permissions explicitly on the photo and video capture intents, as
+  Android 18 requires for apps that target API level 38.
 
 ## 0.8.13+25
 

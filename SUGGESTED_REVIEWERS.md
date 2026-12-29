@@ -30,7 +30,7 @@ reviewed by someone else.
   - @elliette
 
 `file_selector`:
-  - **Cross-platform**: @loic-sharma
+  - **Cross-platform**: @loic-sharma, @bparrishMines
   - **Android**: @mboetger
   - **iOS**: @louisehsu, @cbracken
   - **Linux**: @robert-ancell
@@ -39,7 +39,7 @@ reviewed by someone else.
   - **Windows**: @flutter/windows-reviewers
 
 `flutter_lints`:
-  - @loic-sharma
+  - @loic-sharma, @bparrishMines
 
 `flutter_plugin_android_lifecycle`:
   - @camsim99
@@ -48,7 +48,7 @@ reviewed by someone else.
   - @domesticmouse
 
 `flutter_template_images`:
-  - @loic-sharma
+  - @loic-sharma, @bkonyi
 
 `go_router / go_router_builder`:
   - @Piinks
@@ -92,7 +92,7 @@ reviewed by someone else.
   - **iOS**: @louisehsu, @cbracken
 
 `local_auth`:
-  - **Cross-platform**: @loic-sharma
+  - **Cross-platform**: @loic-sharma, @qunccccccc
   - **Android**: @mboetger
   - **iOS/macOS**: @louisehsu, @cbracken
   - **Windows**: @flutter/windows-reviewers

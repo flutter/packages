@@ -274,6 +274,67 @@ void main() {
     });
   });
 
+  group('Android CLI', () {
+    test('passes when the Android CLI is 1.1 or newer', () async {
+      processManager.runMock['android --version'] = ProcessResult(0, 0, '1.1.16717390\n', '');
+
+      expect(await checker.checkAndroidCli(), isTrue);
+      expect(printLogs, contains('Android CLI 1.1.16717390 is installed.'));
+    });
+
+    test('finds the version when the Android CLI prints other lines', () async {
+      processManager.runMock['android --version'] = ProcessResult(
+        0,
+        0,
+        'A new version of Android CLI is available (1.2.3).\n1.1.16717390\n',
+        '',
+      );
+
+      expect(await checker.checkAndroidCli(), isTrue);
+      expect(printLogs, contains('Android CLI 1.1.16717390 is installed.'));
+    });
+
+    test('fails when `android --version` exits with an error', () async {
+      processManager.runMock['android --version'] = ProcessResult(0, 1, '1.1.16717390\n', '');
+
+      expect(await checker.checkAndroidCli(), isFalse);
+      expect(printLogs.any((line) => line.contains('did not print a version')), isTrue);
+    });
+
+    test('fails when the Android CLI is not on the PATH', () async {
+      processManager.canRunMock['android'] = false;
+
+      expect(await checker.checkAndroidCli(), isFalse);
+      expect(printLogs.any((line) => line.contains('is not on the PATH')), isTrue);
+    });
+
+    test('fails when the Android CLI is older than 1.1', () async {
+      processManager.runMock['android --version'] = ProcessResult(0, 0, '1.0.123\n', '');
+
+      expect(await checker.checkAndroidCli(), isFalse);
+      expect(printLogs.any((line) => line.contains('older than 1.1')), isTrue);
+    });
+
+    test('fails when the Android CLI prints no version', () async {
+      processManager.runMock['android --version'] = ProcessResult(0, 0, '', '');
+
+      expect(await checker.checkAndroidCli(), isFalse);
+      expect(printLogs.any((line) => line.contains('did not print a version')), isTrue);
+    });
+
+    test('a missing Android CLI does not fail readiness', () async {
+      fileSystem
+          .directory(fileSystem.path.join(workspaceRoot, '.agents', 'skills'))
+          .createSync(recursive: true);
+      processManager.runMock['git status --porcelain'] = ProcessResult(0, 0, '', '');
+      processManager.canRunMock['android'] = false;
+
+      expect(await runChecker(), isTrue);
+      expect(printLogs.any((line) => line.contains('is not on the PATH')), isTrue);
+      expect(printLogs, contains('Environment is fully ready!'));
+    });
+  });
+
   group('findPackageDir', () {
     test('correctly resolves package root from check.dart path', () {
       final String scriptPath = p.joinAll(<String>[
