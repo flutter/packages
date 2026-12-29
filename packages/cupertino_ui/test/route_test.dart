@@ -2139,6 +2139,27 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
+  testWidgets('showCupertinoModalPopup localizes its barrier label', (WidgetTester tester) async {
+    // Regression test for https://github.com/flutter/flutter/issues/199563
+    await tester.pumpWidget(
+      const CupertinoApp(
+        locale: Locale('es'),
+        localizationsDelegates: GlobalCupertinoLocalizations.delegates,
+        supportedLocales: <Locale>[Locale('es')],
+        home: SizedBox(),
+      ),
+    );
+
+    showCupertinoModalPopup<void>(
+      context: tester.element(find.byType(SizedBox)),
+      semanticsDismissible: true,
+      builder: (BuildContext context) => const Text('popup'),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.semantics.byLabel('Cerrar'), findsOne);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   testWidgets('showCupertinoModalPopup passes RouteSettings to PopupRoute', (
     WidgetTester tester,
   ) async {
