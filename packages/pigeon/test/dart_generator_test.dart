@@ -4279,6 +4279,14 @@ name: foobar
   );
 
   test('generates Float32List for regular Dart and native interop', () {
+    const nullableFloats = TypeDeclaration(baseName: 'Float32List', isNullable: true);
+    Method nullableEcho(ApiLocation location) => Method(
+      name: 'echoNullableFloat32',
+      location: location,
+      parameters: <Parameter>[Parameter(name: 'value', type: nullableFloats)],
+      returnType: nullableFloats,
+    );
+
     final root = Root(
       apis: <Api>[
         AstHostApi(
@@ -4299,8 +4307,10 @@ name: foobar
               ],
               returnType: const TypeDeclaration(baseName: 'Float32List', isNullable: false),
             ),
+            nullableEcho(ApiLocation.host),
           ],
         ),
+        AstFlutterApi(name: 'FlutterApi', methods: <Method>[nullableEcho(ApiLocation.flutter)]),
       ],
       classes: <Class>[
         Class(
@@ -4351,19 +4361,24 @@ name: foobar
     );
     expect(testSink.toString(), contains("import 'dart:typed_data' show Float32List,"));
 
-    final interopSink = StringBuffer();
-    generator.generateNativeInterop(
-      const InternalDartOptions(
-        ignoreLints: false,
-        useFfi: true,
-        useJni: true,
-        dartOut: 'lib/foo.dart',
-      ),
-      root,
-      interopSink,
-      dartPackageName: DEFAULT_PACKAGE_NAME,
-    );
-    final interopCode = interopSink.toString();
+    String generateInterop(NativeInteropTransport transport) {
+      final sink = StringBuffer();
+      generator.generateNativeInterop(
+        InternalDartOptions(
+          ignoreLints: false,
+          useFfi: true,
+          useJni: true,
+          dartOut: 'lib/foo.dart',
+          nativeInteropTransport: transport,
+        ),
+        root,
+        sink,
+        dartPackageName: DEFAULT_PACKAGE_NAME,
+      );
+      return sink.toString();
+    }
+
+    final String interopCode = generateInterop(NativeInteropTransport.hybrid);
     expect(interopCode, contains('Float32List? _jFloatArrayToDart(JFloatArray? array'));
     expect(interopCode, contains('JFloatArray _float32ListToJni(Float32List value)'));
     expect(
@@ -4374,6 +4389,20 @@ name: foobar
     expect(interopCode, contains('return _float32ListToJni(value) as T;'));
     expect(interopCode, contains('asFloat32List()'));
     expect(interopCode, contains('Float32List() => 3'));
+    expect(interopCode, contains('return _jFloatArrayToDart(pigeonVar_res, release: true);'));
+    expect(interopCode, contains('JFloatArray? echoNullableFloat32(JFloatArray? arg_value)'));
+    expect(
+      interopCode,
+      contains(
+        'pigeonVar_dartApi.echoNullableFloat32(_PigeonFfiBuffers.toUint8List(arg_value)?.buffer.asFloat32List())',
+      ),
+    );
+    expect(interopCode, contains('return response == null ? null : _typedDataToNSData(response);'));
+
+    final String objectsCode = generateInterop(NativeInteropTransport.objects);
+    expect(objectsCode, contains('_PigeonFfiCodec.readTypedData(arg_value) as Float32List?'));
+    expect(objectsCode, contains('_jFloatArrayToDart(arg_value, release: true)'));
+    expect(objectsCode, contains('_PigeonJniCodec.writeValue<JFloatArray?>(response)'));
   });
 }
 
