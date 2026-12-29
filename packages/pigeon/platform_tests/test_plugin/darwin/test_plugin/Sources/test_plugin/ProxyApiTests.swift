@@ -234,7 +234,7 @@ extension TestPlugin {
 
   func echoAsyncObject(
     pigeonApi: PigeonApiProxyApiTestClass, pigeonInstance: ProxyApiTestClass, anObject: Any,
-    completion: @escaping (Result<Any, Error>) -> Void
+    completion: @escaping @Sendable (Result<Any, Error>) -> Void
   ) {
     completion(.success(anObject))
   }
@@ -993,7 +993,7 @@ class ProxyApiTestClassDelegate: PigeonApiDelegateProxyApiTestClass {
 
   func echoAsyncObject(
     pigeonApi: PigeonApiProxyApiTestClass, pigeonInstance: ProxyApiTestClass, anObject: Any,
-    completion: @escaping (Result<Any, Error>) -> Void
+    completion: @escaping @Sendable (Result<Any, Error>) -> Void
   ) {
     completion(.success(anObject))
   }

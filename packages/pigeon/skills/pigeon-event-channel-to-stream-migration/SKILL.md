@@ -22,7 +22,7 @@ Before editing the Pigeon schema, decide which native style fits each stream met
 | Style | Pigeon Annotation | Kotlin Signature | Swift Signature | Best For |
 |---|---|---|---|---|
 | **Structured Concurrency (default)** | *(none)* | `fun foo(...): Flow<T>` | `func foo(...) -> AsyncThrowingStream<T, Error>` | Coroutine/async producers, timers, `callbackFlow`, new code |
-| **Callback Event Sink** | `@asyncCallback` | `fun foo(..., sink: <Prefix>PigeonEventSink<T>): AutoCloseable?` | `func foo(..., sink: <Prefix>PigeonEventSink<T>) -> (() -> Void)?` | Minimal-diff migration from existing listener/delegate `StreamHandler`s |
+| **Callback Event Sink** | `@asyncCallback` | `fun foo(..., sink: <Prefix>PigeonEventSink<T>): AutoCloseable?` | `func foo(..., sink: <Prefix>PigeonEventSink<T>) -> (@Sendable () -> Void)?` | Minimal-diff migration from existing listener/delegate `StreamHandler`s |
 
 > [!TIP]
 > If the existing native code is heavily callback- or delegate-driven (e.g., Android `SensorEventListener` or iOS `CLLocationManagerDelegate`), starting with `@asyncCallback` is usually a clean 1:1 migration from `onListen`/`onCancel` without needing `kotlinx-coroutines` on Android.
@@ -169,7 +169,7 @@ func streamInts(count: Int64) -> AsyncThrowingStream<Int64, Error> {
 ```swift
 func streamEvents(
   sink: MessagesPigeonEventSink<PlatformEvent>
-) -> (() -> Void)? {
+) -> (@Sendable () -> Void)? {
   let token = sdk.observe(
     onEvent: { sink.success($0) },
     onError: { sink.error(code: "ERR_CODE", message: $0.localizedDescription) },
@@ -182,7 +182,7 @@ func streamEvents(
 ```
 - **File-prefixed sink name**: `<FilePrefix>PigeonEventSink<T>` (defaulting to the PascalCase output filename).
 - **Thread safety**: On platform channels, `success`, `error`, and `endOfStream` dispatch to `DispatchQueue.main` when called off-main and ignore calls after termination/cancellation. Under Native Interop (`useFfi: true`), `<FilePrefix>PigeonEventSink` invokes async FFI callbacks directly from any thread without `DispatchQueue.main` marshalling.
-- **Cleanup closure**: The returned `(() -> Void)?` closure is guaranteed to run at most once when the stream terminates via Dart cancel, teardown (`setUp(..., api: nil)` on platform channels, or `unregister(...)` under `useFfi: true`), `sink.endOfStream()`, or `sink.error(...)`.
+- **Cleanup closure**: The returned `(@Sendable () -> Void)?` closure (`(() -> Void)?` when `useFfi: true` or `strictConcurrency: false`) is guaranteed to run at most once when the stream terminates via Dart cancel, teardown (`setUp(..., api: nil)` on platform channels, or `unregister(...)` under `useFfi: true`), `sink.endOfStream()`, or `sink.error(...)`.
 
 ---
 

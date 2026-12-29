@@ -8,6 +8,62 @@ import Testing
 
 @testable import test_plugin
 
+private nonisolated func isCurrentThreadMain() -> Bool {
+  Thread.isMainThread
+}
+
+private final class ReleaseHolder: @unchecked Sendable {
+  nonisolated(unsafe) var value: NSObject?
+
+  nonisolated init(_ value: NSObject) {
+    self.value = value
+  }
+}
+
+private final class LockedFlag: @unchecked Sendable {
+  private let lock = NSLock()
+  private var value = false
+
+  nonisolated func set() {
+    lock.lock()
+    defer { lock.unlock() }
+    value = true
+  }
+
+  nonisolated func get() -> Bool {
+    lock.lock()
+    defer { lock.unlock() }
+    return value
+  }
+}
+
+private final class SendObservingBinaryMessenger: NSObject, FlutterBinaryMessenger,
+  @unchecked Sendable
+{
+  var onSend: (@Sendable (String, Data?) -> Void)?
+
+  func send(onChannel channel: String, message: Data?) {
+    onSend?(channel, message)
+  }
+
+  func send(
+    onChannel channel: String,
+    message: Data?,
+    binaryReply callback: FlutterBinaryReply? = nil
+  ) {
+    onSend?(channel, message)
+  }
+
+  func setMessageHandlerOnChannel(
+    _ channel: String,
+    binaryMessageHandler handler: FlutterBinaryMessageHandler? = nil
+  ) -> FlutterBinaryMessengerConnection {
+    return 0
+  }
+
+  func cleanUpConnection(_ connection: FlutterBinaryMessengerConnection) {}
+}
+
 @MainActor
 struct InstanceManagerTests {
   @Test
@@ -158,6 +214,76 @@ struct InstanceManagerTests {
     #expect(
       objc_getAssociatedObject(object!, ProxyApiTestsPigeonInternalFinalizer.associatedObjectKey)
         == nil)
+  }
+
+  @Test
+  func registrarFinalizerDispatchesRemoveStrongReferenceOnMainThreadWhenReleasedOffMain()
+    async throws
+  {
+    let binaryMessenger = SendObservingBinaryMessenger()
+    let registrar = ProxyApiTestsPigeonProxyApiRegistrar(
+      binaryMessenger: binaryMessenger, apiDelegate: ProxyApiDelegate())
+    defer { try? registrar.instanceManager.removeAllObjects() }
+
+    weak var weakObject: NSObject?
+    let (identifier, holder): (Int64, ReleaseHolder) = try autoreleasepool {
+      let object = NSObject()
+      weakObject = object
+      let id = registrar.instanceManager.addHostCreatedInstance(object)
+      let _: NSObject? = try registrar.instanceManager.removeInstance(withIdentifier: id)
+      return (id, ReleaseHolder(object))
+    }
+    #expect(weakObject != nil)
+
+    let (channel, sentOnMainThread, data) = await withCheckedContinuation {
+      (continuation: CheckedContinuation<(String, Bool, Data?), Never>) in
+      binaryMessenger.onSend = { channel, data in
+        continuation.resume(returning: (channel, isCurrentThreadMain(), data))
+      }
+      DispatchQueue.global().async {
+        #expect(!isCurrentThreadMain())
+        holder.value = nil
+      }
+    }
+
+    #expect(
+      channel
+        == "dev.flutter.pigeon.pigeon_integration_tests.PigeonInternalInstanceManager.removeStrongReference"
+    )
+    #expect(sentOnMainThread)
+    let args = try #require(FlutterStandardMessageCodec.sharedInstance().decode(data) as? [Int64])
+    #expect(args == [identifier])
+  }
+
+  @Test
+  func registrarFinalizerSkipsRemoveStrongReferenceAfterRegistrarDeallocated() async throws {
+    let binaryMessenger = SendObservingBinaryMessenger()
+    let sent = LockedFlag()
+    binaryMessenger.onSend = { _, _ in
+      sent.set()
+    }
+    var registrar: ProxyApiTestsPigeonProxyApiRegistrar? = ProxyApiTestsPigeonProxyApiRegistrar(
+      binaryMessenger: binaryMessenger, apiDelegate: ProxyApiDelegate())
+    weak var weakRegistrar = registrar
+
+    try autoreleasepool {
+      let object = NSObject()
+      let id = registrar!.instanceManager.addHostCreatedInstance(object)
+      let _: NSObject? = try registrar!.instanceManager.removeInstance(withIdentifier: id)
+    }
+
+    // `object` deallocated above and queued `DispatchQueue.main.async` on the finalizer delegate;
+    // tear down and release `registrar` before that queued block drains.
+    registrar!.tearDown()
+    registrar = nil
+    #expect(weakRegistrar == nil)
+
+    await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+      DispatchQueue.main.async {
+        continuation.resume()
+      }
+    }
+    #expect(!sent.get())
   }
 }
 

@@ -256,6 +256,12 @@ abstract class Api {
     expect(opts.swiftOptions?.appDirectory, equals('./app/'));
     expect(opts.swiftOptions?.appleSdkPath, equals('/path/to/sdk'));
     expect(opts.swiftOptions?.appleSdkTriple, equals('arm64-apple-ios'));
+
+    expect(
+      Pigeon.parseArgs(<String>['--swift_strict_concurrency']).swiftOptions?.strictConcurrency,
+      isTrue,
+    );
+    expect(Pigeon.parseArgs(<String>[]).swiftOptions?.strictConcurrency, isTrue);
   });
 
   test('parse args - java options', () {

@@ -68,7 +68,8 @@ per-subscription cancellation:
 * **`@asyncCallback` (Callback Event Sink)**: Generates a `<FilePrefix>PigeonEventSink<T>`
   (`success`, `error`, `endOfStream`) parameter—prefixed with `fileSpecificClassNameComponent`
   (which defaults to the output filename, e.g., `MessagesPigeonEventSink<T>`)—and returns an
-  optional cleanup handle (`AutoCloseable?` in Kotlin, `(() -> Void)?` in Swift) that runs
+  optional cleanup handle (`AutoCloseable?` in Kotlin, `(@Sendable () -> Void)?` in Swift, or
+  `(() -> Void)?` when `useFfi: true` or `strictConcurrency: false`) that runs
   once when the stream is cancelled, torn down, completed, or errored — useful when bridging
   callback- or listener-based platform SDKs.
 
