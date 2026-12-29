@@ -945,6 +945,9 @@ class _InkResponseState extends State<_InkResponseStateWidget>
   bool get _anyChildInkResponsePressed => _activeChildren.isNotEmpty;
 
   void activateOnIntent(Intent? intent) {
+    if (!enabled) {
+      return;
+    }
     _activationTimer?.cancel();
     _activationTimer = null;
     _startNewSplash(context: context);
