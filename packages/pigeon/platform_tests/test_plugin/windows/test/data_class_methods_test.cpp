@@ -175,6 +175,7 @@ TEST(EqualityTests, Float32ListNaNAndSignedZero) {
       flutter::EncodableValue(std::vector<float>{NAN, -0.0f}));
 
   EXPECT_EQ(all1, all2);
+  EXPECT_EQ(all1.Hash(), all2.Hash());
 }
 
 }  // namespace test
