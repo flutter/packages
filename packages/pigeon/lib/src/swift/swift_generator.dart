@@ -2319,8 +2319,11 @@ if (wrapped == nil) {
     // constants and `binaryMessenger` is only accessed on `@MainActor`, so the
     // generated class is safe to pass across isolation domains. `@unchecked Sendable`
     // is used on the concrete class instead of `@MainActor` (which would isolate
-    // `init` and any client extensions) or `: Sendable` on the protocol (which
-    // would force client test mocks to be `Sendable`).
+    // `init` and any client extensions under default `nonisolated` isolation) or
+    // `: Sendable` on the protocol (which would force client test mocks to be
+    // `Sendable`). Under `-default-isolation MainActor`, `init` and unannotated
+    // extensions remain `@MainActor`-isolated, and Swift 6 warns if a subclass of
+    // this non-`final` class omits `@unchecked Sendable`.
     final sendable = generatorOptions.strictConcurrency ? ', @unchecked Sendable' : '';
     indent.write('class ${api.name}: ${api.name}Protocol$sendable ');
     indent.addScoped('{', '}', () {

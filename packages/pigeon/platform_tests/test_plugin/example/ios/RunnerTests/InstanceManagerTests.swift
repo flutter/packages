@@ -264,7 +264,7 @@ struct InstanceManagerTests {
     }
     var registrar: ProxyApiTestsPigeonProxyApiRegistrar? = ProxyApiTestsPigeonProxyApiRegistrar(
       binaryMessenger: binaryMessenger, apiDelegate: ProxyApiDelegate())
-    weak var weakRegistrar = registrar
+    weak let weakRegistrar = registrar
 
     try autoreleasepool {
       let object = NSObject()
