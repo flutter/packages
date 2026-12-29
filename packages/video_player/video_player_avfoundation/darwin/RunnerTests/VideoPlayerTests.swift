@@ -578,7 +578,7 @@ private let hlsAudioTestURI =
 
     let item = try #require(player.player.currentItem)
     // Platform view players render directly through AVPlayerLayer and must not attach
-    // a BT.709 AVPlayerItemVideoOutput, which breaks rotated HDR playback on AVPlayerLayer.
+    // a BT.709 AVPlayerItemVideoOutput, which blows out Dolby Vision playback on AVPlayerLayer.
     #expect(item.outputs.isEmpty)
   }
 
