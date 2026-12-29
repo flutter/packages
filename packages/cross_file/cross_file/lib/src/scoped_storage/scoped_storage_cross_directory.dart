@@ -88,4 +88,11 @@ base class ScopedStorageXDirectory extends XDirectory {
     assert(debugAssertNotDisposed());
     return platform.canRead();
   }
+
+  /// Whether the entities in this directory represented by this reference can
+  /// be modified or written to.
+  Future<bool> canWrite() async {
+    assert(debugAssertNotDisposed());
+    return platform.canWrite();
+  }
 }

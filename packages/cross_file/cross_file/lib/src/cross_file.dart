@@ -2,6 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -13,6 +14,13 @@ import 'file_system/file_system_cross_file.dart';
 import 'scoped_storage/scoped_storage_cross_file.dart';
 
 /// A reference to a data resource.
+///
+/// See also:
+///
+/// * [FileSystemXFile], the `XFile` implementation for a local data resource
+///   on the file system.
+/// * [ScopedStorageXFile], the `XFile` implementation for a data resource
+///   within a device's scoped storage.
 abstract base class XFile extends XEntity {
   /// Constructs a [XFile] from a specific platform implementation.
   @internal
@@ -25,8 +33,8 @@ abstract base class XFile extends XEntity {
     return FileSystemXFile(path);
   }
 
-  /// Instantiates a [ScopedStorageXFile] as a reference to a local data
-  /// resource within a device's scoped storage.
+  /// Instantiates a [ScopedStorageXFile] as a reference to a data resource
+  /// within a device's scoped storage.
   factory XFile.scopedStorage({required String uri}) {
     return ScopedStorageXFile(uri: uri);
   }
@@ -53,11 +61,11 @@ abstract base class XFile extends XEntity {
 
   /// Creates a new independent Stream for the contents of this resource.
   ///
-  /// If `start` is present, the file will be read from byte-offset `start`.
+  /// If `start` is present, the resource will be read from byte-offset `start`.
   /// Otherwise from the beginning (index 0).
   ///
   /// If end is present, only bytes up to byte-index `end` will be read.
-  /// Otherwise, until `end` of file.
+  /// Otherwise, until `end` of resource.
   ///
   /// Platforms may throw an exception if there is an error opening or reading
   /// the resource.
@@ -92,13 +100,45 @@ abstract base class XFile extends XEntity {
     return platform.readAsString(encoding: encoding);
   }
 
-  /// The name of the resource represented by this object or null if the file
-  /// doesn't exist or information is not available.
+  /// The name of the resource represented by this object or null if the
+  /// resource doesn't exist or information is not available.
   ///
-  /// If the file is identified by a path, only the base name of the file will
-  /// be included in the name.
+  /// If the resource is identified by a path, only the base name of the
+  /// resource will be included in the name.
   Future<String?> name() async {
     assert(debugAssertNotDisposed());
     return platform.name();
+  }
+
+  /// Creates a new independent [StreamSink] for the resource.
+  ///
+  /// This overwrites the contents of the resource.
+  ///
+  /// If an error occurs while opening or writing to the resource, the
+  /// [Future]s returned by [StreamSink.done] and [StreamSink.close] will
+  /// complete with an error.
+  StreamSink<Uint8List> openWrite() {
+    assert(debugAssertNotDisposed());
+    return platform.openWrite(const PlatformOpenWriteParams());
+  }
+
+  /// Writes a string to a resource.
+  ///
+  /// This overwrites the contents of the resource.
+  ///
+  /// Platforms may throw an exception if there is an error opening or writing
+  /// to the resource.
+  Future<void> writeAsString(String contents, {Encoding encoding = utf8}) async {
+    assert(debugAssertNotDisposed());
+    return platform.writeAsString(PlatformWriteAsStringParams(contents, encoding: encoding));
+  }
+
+  /// Deletes the resource.
+  ///
+  /// Platforms may throw an exception if there is an error deleting the
+  /// resource.
+  Future<void> delete() async {
+    assert(debugAssertNotDisposed());
+    return platform.delete(const PlatformFileDeleteParams());
   }
 }

@@ -208,6 +208,9 @@ base class WebScopedStorageXFile extends PlatformScopedStorageXFile
   }
 
   @override
+  Future<bool> canWrite() async => false;
+
+  @override
   Future<void> dispose() async {
     if (!_isDisposed) {
       _isDisposed = true;

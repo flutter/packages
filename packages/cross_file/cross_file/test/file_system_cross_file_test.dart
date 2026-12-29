@@ -2,6 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -133,7 +134,57 @@ void main() {
 
       final file = FileSystemXFile('to/myFile.txt');
 
-      await file.writeAsBytes(testBytes);
+      await expectLater(file.writeAsBytes(testBytes), completes);
+    });
+
+    test('writeAsString', () async {
+      const testString = 'Hello, World!';
+      CrossFilePlatform.instance = TestCrossFilePlatform(
+        onCreatePlatformFileSystemXFile: (PlatformFileSystemXFileCreationParams params) =>
+            TestFileSystemXFile(
+              params,
+              onWriteAsString: expectAsync1((PlatformWriteAsStringParams writeParams) async {
+                expect(writeParams.contents, testString);
+                expect(writeParams.encoding, utf8);
+              }),
+            ),
+      );
+
+      final file = FileSystemXFile('to/myFile.txt');
+
+      await file.writeAsString(testString);
+    });
+
+    test('openWrite', () async {
+      final StreamSink<Uint8List> mockSink = StreamController<Uint8List>().sink;
+
+      CrossFilePlatform.instance = TestCrossFilePlatform(
+        onCreatePlatformFileSystemXFile: (PlatformFileSystemXFileCreationParams params) =>
+            TestFileSystemXFile(
+              params,
+              onOpenWrite: expectAsync1((PlatformOpenWriteParams params) {
+                return mockSink;
+              }),
+            ),
+      );
+
+      final file = FileSystemXFile('to/myFile.txt');
+
+      expect(file.openWrite(), mockSink);
+    });
+
+    test('delete', () async {
+      CrossFilePlatform.instance = TestCrossFilePlatform(
+        onCreatePlatformFileSystemXFile: (PlatformFileSystemXFileCreationParams params) =>
+            TestFileSystemXFile(
+              params,
+              onDelete: expectAsync1((PlatformFileDeleteParams params) async {}),
+            ),
+      );
+
+      final file = FileSystemXFile('to/myFile.txt');
+
+      await expectLater(file.delete(), completes);
     });
 
     group('calling methods after dispose', () {
@@ -191,6 +242,24 @@ void main() {
         final file = FileSystemXFile('to/myFile.txt');
         await file.dispose();
         await expectLater(file.writeAsBytes(Uint8List(0)), throwsAssertionError);
+      });
+
+      test('openWrite throws AssertionError', () async {
+        final file = FileSystemXFile('to/myFile.txt');
+        await file.dispose();
+        expect(() => file.openWrite(), throwsAssertionError);
+      });
+
+      test('writeAsString throws AssertionError', () async {
+        final file = FileSystemXFile('to/myFile.txt');
+        await file.dispose();
+        await expectLater(file.writeAsString(''), throwsAssertionError);
+      });
+
+      test('delete throws AssertionError', () async {
+        final file = FileSystemXFile('to/myFile.txt');
+        await file.dispose();
+        await expectLater(file.delete(), throwsAssertionError);
       });
     });
   });

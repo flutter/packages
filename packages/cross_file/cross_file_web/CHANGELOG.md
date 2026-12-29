@@ -1,3 +1,7 @@
+## 1.2.0
+
+* Adds implementation for `PlatformScopedStorageXFile.canWrite` that always returns false.
+
 ## 1.1.1
 
 * Detaches the Finalizer callback when a blob-backed `PlatformScopedStorageXFile` (created via

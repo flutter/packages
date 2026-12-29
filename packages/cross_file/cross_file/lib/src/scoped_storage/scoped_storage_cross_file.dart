@@ -89,4 +89,11 @@ base class ScopedStorageXFile extends XFile {
     assert(debugAssertNotDisposed());
     return platform.canRead();
   }
+
+  /// Whether the resource represented by this reference can be modified or
+  /// written to.
+  Future<bool> canWrite() async {
+    assert(debugAssertNotDisposed());
+    return platform.canWrite();
+  }
 }

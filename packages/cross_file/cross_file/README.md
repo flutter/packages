@@ -55,7 +55,11 @@ try {
   if (await file.exists()) {
     final String fileContent = await file.readAsString();
     debugPrint('Content of the file: $fileContent');
+  } else {
+    debugPrint('${file.uri} does not exist');
   }
+} on Exception {
+  debugPrint('Failed to read from ${file.uri}');
 } finally {
   await file.dispose();
 }
@@ -120,6 +124,10 @@ try {
       ?.startAccessingSecurityScopedResource();
 
   debugPrint(await file.readAsString());
+} on Exception {
+  if (file != null) {
+    debugPrint('Failed to read from ${file.uri}');
+  }
 } finally {
   await file?.dispose();
 }
