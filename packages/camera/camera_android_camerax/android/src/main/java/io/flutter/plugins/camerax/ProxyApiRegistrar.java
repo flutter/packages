@@ -225,6 +225,18 @@ public class ProxyApiRegistrar extends CameraXLibraryPigeonProxyApiRegistrar {
 
   @NonNull
   @Override
+  public PigeonApiTransformationInfo getPigeonApiTransformationInfo() {
+    return new TransformationInfoProxyApi(this);
+  }
+
+  @NonNull
+  @Override
+  public PigeonApiTransformationInfoListener getPigeonApiTransformationInfoListener() {
+    return new TransformationInfoListenerProxyApi(this);
+  }
+
+  @NonNull
+  @Override
   public PigeonApiPreview getPigeonApiPreview() {
     if (previewProxyApi == null) {
       previewProxyApi = new PreviewProxyApi(this);
@@ -248,6 +260,24 @@ public class ProxyApiRegistrar extends CameraXLibraryPigeonProxyApiRegistrar {
   @Override
   public PigeonApiVideoRecordEventListener getPigeonApiVideoRecordEventListener() {
     return new VideoRecordEventListenerProxyApi(this);
+  }
+
+  @NonNull
+  @Override
+  public PigeonApiRecordingStats getPigeonApiRecordingStats() {
+    return new RecordingStatsProxyApi(this);
+  }
+
+  @NonNull
+  @Override
+  public PigeonApiVideoRecordEvent getPigeonApiVideoRecordEvent() {
+    return new VideoRecordEventProxyApi(this);
+  }
+
+  @NonNull
+  @Override
+  public PigeonApiVideoRecordEventFinalize getPigeonApiVideoRecordEventFinalize() {
+    return new VideoRecordEventFinalizeProxyApi(this);
   }
 
   @NonNull

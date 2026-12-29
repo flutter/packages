@@ -48,6 +48,7 @@ class CheckboxThemeData with Diagnosticable {
     this.visualDensity,
     this.shape,
     this.side,
+    this.markInsets,
   });
 
   /// {@macro material_ui.checkbox.mouseCursor}
@@ -102,6 +103,9 @@ class CheckboxThemeData with Diagnosticable {
   /// If specified, overrides the default value of [Checkbox.side].
   final BorderSide? side;
 
+  /// {@macro material_ui.checkbox.markInsets}
+  final EdgeInsets? markInsets;
+
   /// Creates a copy of this object but with the given fields replaced with the
   /// new values.
   CheckboxThemeData copyWith({
@@ -114,6 +118,7 @@ class CheckboxThemeData with Diagnosticable {
     VisualDensity? visualDensity,
     OutlinedBorder? shape,
     BorderSide? side,
+    EdgeInsets? markInsets,
   }) {
     return CheckboxThemeData(
       mouseCursor: mouseCursor ?? this.mouseCursor,
@@ -125,6 +130,7 @@ class CheckboxThemeData with Diagnosticable {
       visualDensity: visualDensity ?? this.visualDensity,
       shape: shape ?? this.shape,
       side: side ?? this.side,
+      markInsets: markInsets ?? this.markInsets,
     );
   }
 
@@ -150,6 +156,7 @@ class CheckboxThemeData with Diagnosticable {
       visualDensity: t < 0.5 ? a?.visualDensity : b?.visualDensity,
       shape: ShapeBorder.lerp(a?.shape, b?.shape, t) as OutlinedBorder?,
       side: _lerpSides(a?.side, b?.side, t),
+      markInsets: EdgeInsets.lerp(a?.markInsets, b?.markInsets, t),
     );
   }
 
@@ -164,6 +171,7 @@ class CheckboxThemeData with Diagnosticable {
     visualDensity,
     shape,
     side,
+    markInsets,
   );
 
   @override
@@ -183,7 +191,8 @@ class CheckboxThemeData with Diagnosticable {
         other.materialTapTargetSize == materialTapTargetSize &&
         other.visualDensity == visualDensity &&
         other.shape == shape &&
-        other.side == side;
+        other.side == side &&
+        other.markInsets == markInsets;
   }
 
   @override
@@ -226,6 +235,7 @@ class CheckboxThemeData with Diagnosticable {
     );
     properties.add(DiagnosticsProperty<OutlinedBorder>('shape', shape, defaultValue: null));
     properties.add(DiagnosticsProperty<BorderSide>('side', side, defaultValue: null));
+    properties.add(DiagnosticsProperty<EdgeInsets>('markInsets', markInsets, defaultValue: null));
   }
 
   // Special case because BorderSide.lerp() doesn't support null arguments
@@ -233,16 +243,14 @@ class CheckboxThemeData with Diagnosticable {
     if (a == null && b == null) {
       return null;
     }
-    if (a is WidgetStateBorderSide) {
-      a = a.resolve(const <WidgetState>{});
-    }
-    if (b is WidgetStateBorderSide) {
-      b = b.resolve(const <WidgetState>{});
-    }
-    a ??= BorderSide(width: 0, color: b!.color.withAlpha(0));
-    b ??= BorderSide(width: 0, color: a.color.withAlpha(0));
+    final BorderSide? resolvedA = a is WidgetStateBorderSide ? a.resolve(const <WidgetState>{}) : a;
+    final BorderSide? resolvedB = b is WidgetStateBorderSide ? b.resolve(const <WidgetState>{}) : b;
+    final BorderSide effectiveA =
+        resolvedA ?? BorderSide(width: 0, color: resolvedB!.color.withAlpha(0));
+    final BorderSide effectiveB =
+        resolvedB ?? BorderSide(width: 0, color: effectiveA.color.withAlpha(0));
 
-    return BorderSide.lerp(a, b, t);
+    return BorderSide.lerp(effectiveA, effectiveB, t);
   }
 }
 

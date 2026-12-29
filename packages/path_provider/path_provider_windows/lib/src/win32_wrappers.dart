@@ -53,8 +53,12 @@ final DynamicLibrary _dllShell32 = DynamicLibrary.open('shell32.dll');
 
 // https://learn.microsoft.com/windows/win32/api/shlobj_core/nf-shlobj_core-shgetknownfolderpath
 typedef _FFITypeSHGetKnownFolderPath = HRESULT Function(Pointer<GUID>, DWORD, HANDLE, PWSTR);
-typedef FFITypeSHGetKnownFolderPathDart =
-    int Function(Pointer<GUID>, int, int, Pointer<Pointer<Utf16>>);
+typedef FFITypeSHGetKnownFolderPathDart = int Function(
+  Pointer<GUID>,
+  int,
+  int,
+  Pointer<Pointer<Utf16>>,
+);
 // ignore: non_constant_identifier_names
 final FFITypeSHGetKnownFolderPathDart SHGetKnownFolderPath = _dllShell32
     .lookupFunction<_FFITypeSHGetKnownFolderPath, FFITypeSHGetKnownFolderPathDart>(
@@ -93,8 +97,12 @@ final FFITypeGetModuleFileNameW GetModuleFileName = _dllKernel32
 
 // https://learn.microsoft.com/windows/win32/api/winver/nf-winver-verqueryvaluew
 typedef _FFITypeVerQueryValueW = BOOL Function(LPCVOID, LPCWSTR, LPVOID, PUINT);
-typedef FFITypeVerQueryValueW =
-    int Function(Pointer<NativeType>, Pointer<Utf16>, Pointer<NativeType>, Pointer<Uint32>);
+typedef FFITypeVerQueryValueW = int Function(
+  Pointer<NativeType>,
+  Pointer<Utf16>,
+  Pointer<NativeType>,
+  Pointer<Uint32>,
+);
 // ignore: non_constant_identifier_names
 final FFITypeVerQueryValueW VerQueryValue = _dllVersion
     .lookupFunction<_FFITypeVerQueryValueW, FFITypeVerQueryValueW>('VerQueryValueW');

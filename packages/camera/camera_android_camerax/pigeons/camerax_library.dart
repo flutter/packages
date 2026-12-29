@@ -152,13 +152,30 @@ enum VideoQuality {
   highest,
 }
 
+/// RecordingStats provides recording statistics such as duration and bytes recorded.
+///
+/// See https://developer.android.com/reference/androidx/camera/video/RecordingStats.
+@ProxyApi(
+  kotlinOptions: KotlinProxyApiOptions(fullClassName: 'androidx.camera.video.RecordingStats'),
+)
+abstract class RecordingStats {
+  /// The recorded duration in nanoseconds.
+  late int recordedDurationNanos;
+
+  /// The number of bytes recorded.
+  late int numBytesRecorded;
+}
+
 /// VideoRecordEvent is used to report video recording events and status.
 ///
 /// See https://developer.android.com/reference/androidx/camera/video/VideoRecordEvent.
 @ProxyApi(
   kotlinOptions: KotlinProxyApiOptions(fullClassName: 'androidx.camera.video.VideoRecordEvent'),
 )
-abstract class VideoRecordEvent {}
+abstract class VideoRecordEvent {
+  /// The recording statistics for this event.
+  RecordingStats getRecordingStats();
+}
 
 /// Indicates the start of recording.
 ///
@@ -170,6 +187,16 @@ abstract class VideoRecordEvent {}
 )
 abstract class VideoRecordEventStart extends VideoRecordEvent {}
 
+/// Indicates recording status updates.
+///
+/// See https://developer.android.com/reference/androidx/camera/video/VideoRecordEvent.Status.
+@ProxyApi(
+  kotlinOptions: KotlinProxyApiOptions(
+    fullClassName: 'androidx.camera.video.VideoRecordEvent.Status',
+  ),
+)
+abstract class VideoRecordEventStatus extends VideoRecordEvent {}
+
 /// Indicates the finalization of recording.
 ///
 /// See https://developer.android.com/reference/androidx/camera/video/VideoRecordEvent.Finalize.
@@ -178,7 +205,17 @@ abstract class VideoRecordEventStart extends VideoRecordEvent {}
     fullClassName: 'androidx.camera.video.VideoRecordEvent.Finalize',
   ),
 )
-abstract class VideoRecordEventFinalize extends VideoRecordEvent {}
+abstract class VideoRecordEventFinalize extends VideoRecordEvent {
+  /// The error code of the finalization.
+  ///
+  /// See https://developer.android.com/reference/androidx/camera/video/VideoRecordEvent.Finalize#getError().
+  late int error;
+
+  /// Whether the recording finalized with an error.
+  ///
+  /// See https://developer.android.com/reference/androidx/camera/video/VideoRecordEvent.Finalize#hasError().
+  late bool hasError;
+}
 
 /// A MeteringPoint is used to specify a region which can then be converted to
 /// sensor coordinate system for focus and metering purpose.
@@ -398,10 +435,17 @@ abstract class Preview extends UseCase {
   /// 2. Sets this method with the created `SurfaceProvider`.
   /// 3. Returns the texture id of the `TextureEntry` that provided the
   /// `SurfaceProducer`.
-  int setSurfaceProvider(SystemServicesManager systemServicesManager);
+  ///
+  /// If [transformationInfoListener] is provided, it is set on every
+  /// `SurfaceRequest` that the created `SurfaceProvider` receives.
+  int setSurfaceProvider(
+    SystemServicesManager systemServicesManager,
+    TransformationInfoListener? transformationInfoListener,
+  );
 
-  /// Releases the `SurfaceProducer` created in `setSurfaceProvider` if one was
-  /// created.
+  /// Releases the `SurfaceProducer` created with this `Preview`.
+  ///
+  /// Throws if it has already been released.
   void releaseSurfaceProvider();
 
   /// Gets selected resolution information of the `Preview`.
@@ -413,6 +457,48 @@ abstract class Preview extends UseCase {
   /// Returns whether or not the preview's surface producer handles correctly
   /// rotating the camera preview automatically.
   bool surfaceProducerHandlesCropAndRotation();
+
+  /// Returns whether or not CameraX mirroring is turned off for this
+  /// `Preview`, in which case CameraX does not mirror the preview buffers it
+  /// copies (like for stream sharing), even for front cameras.
+  bool isMirroringDisabled();
+}
+
+/// Transformation associated with the preview output.
+///
+/// See https://developer.android.com/reference/androidx/camera/core/SurfaceRequest.TransformationInfo.
+@ProxyApi(
+  kotlinOptions: KotlinProxyApiOptions(
+    fullClassName: 'androidx.camera.core.SurfaceRequest.TransformationInfo',
+  ),
+)
+abstract class TransformationInfo {
+  /// The clockwise rotation in degrees that needs to be applied to the preview
+  /// buffer to reach the target rotation of the `Preview`.
+  late int rotationDegrees;
+
+  /// Whether or not the `Surface` contains the camera transform.
+  late bool hasCameraTransform;
+
+  /// Whether or not the buffer should be mirrored across the vertical axis
+  /// after [rotationDegrees] is applied.
+  late bool isMirroring;
+}
+
+/// Listener that receives updates of the [TransformationInfo] associated with
+/// a preview `SurfaceRequest`.
+///
+/// See https://developer.android.com/reference/androidx/camera/core/SurfaceRequest.TransformationInfoListener.
+@ProxyApi(
+  kotlinOptions: KotlinProxyApiOptions(
+    fullClassName: 'androidx.camera.core.SurfaceRequest.TransformationInfoListener',
+  ),
+)
+abstract class TransformationInfoListener {
+  TransformationInfoListener();
+
+  /// Called when the [TransformationInfo] becomes available or is updated.
+  late void Function(TransformationInfo transformationInfo) onTransformationInfoUpdate;
 }
 
 /// A use case that provides camera stream suitable for video application.

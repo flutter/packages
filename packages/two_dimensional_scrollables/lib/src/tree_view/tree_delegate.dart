@@ -19,12 +19,11 @@ typedef TreeViewRowBuilder<T> = TreeRow Function(TreeViewNode<T> node);
 ///
 /// Used by [TreeView.treeRowBuilder] to build rows on demand for the
 /// tree.
-typedef TreeViewNodeBuilder<T> =
-    Widget Function(
-      BuildContext context,
-      TreeViewNode<T> node,
-      AnimationStyle toggleAnimationStyle,
-    );
+typedef TreeViewNodeBuilder<T> = Widget Function(
+  BuildContext context,
+  TreeViewNode<T> node,
+  AnimationStyle toggleAnimationStyle,
+);
 
 /// The position of a [TreeRow] in a [TreeViewport] in relation
 /// to other children of the viewport.
@@ -95,9 +94,8 @@ class TreeRowBuilderDelegate extends TwoDimensionalChildBuilderDelegate with Tre
     required int rowCount,
     super.addAutomaticKeepAlives,
     required TwoDimensionalIndexedWidgetBuilder nodeBuilder,
-    required TreeVicinityToRowBuilder rowBuilder,
+    required this._rowBuilder,
   }) : assert(rowCount >= 0),
-       _rowBuilder = rowBuilder,
        super(
          builder: nodeBuilder,
          // No maxXIndex, since we do not know the max depth.

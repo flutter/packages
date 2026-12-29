@@ -2,6 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -80,49 +81,8 @@ void main() {
     expect(merged, equals(onlyHeadlineSmallAndTitleLarge));
   });
 
-  test('TextTheme apply', () {
-    // The `displayColor` is applied to [displayLarge], [displayMedium],
-    // [displaySmall], [headlineLarge], [headlineMedium], and [bodySmall]. The
-    // `bodyColor` is applied to the remaining text styles.
-    const displayColor = Color(0x00000001);
-    const bodyColor = Color(0x00000002);
-    const fontFamily = 'fontFamily';
-    const fontFamilyFallback = <String>['font', 'family', 'fallback'];
-    const decorationColor = Color(0x00000003);
-    const TextDecorationStyle decorationStyle = TextDecorationStyle.dashed;
-    final decoration = TextDecoration.combine(<TextDecoration>[
-      TextDecoration.underline,
-      TextDecoration.lineThrough,
-    ]);
-
-    final typography = Typography.material2018();
-    final TextTheme theme = typography.black.apply(
-      fontFamily: fontFamily,
-      fontFamilyFallback: fontFamilyFallback,
-      displayColor: displayColor,
-      bodyColor: bodyColor,
-      decoration: decoration,
-      decorationColor: decorationColor,
-      decorationStyle: decorationStyle,
-    );
-
-    expect(theme.displayLarge!.color, displayColor);
-    expect(theme.displayMedium!.color, displayColor);
-    expect(theme.displaySmall!.color, displayColor);
-    expect(theme.headlineLarge!.color, displayColor);
-    expect(theme.headlineMedium!.color, displayColor);
-    expect(theme.headlineSmall!.color, bodyColor);
-    expect(theme.titleLarge!.color, bodyColor);
-    expect(theme.titleMedium!.color, bodyColor);
-    expect(theme.titleSmall!.color, bodyColor);
-    expect(theme.bodyLarge!.color, bodyColor);
-    expect(theme.bodyMedium!.color, bodyColor);
-    expect(theme.bodySmall!.color, displayColor);
-    expect(theme.labelLarge!.color, bodyColor);
-    expect(theme.labelMedium!.color, bodyColor);
-    expect(theme.labelSmall!.color, bodyColor);
-
-    final themeStyles = <TextStyle>[
+  group('TextTheme apply', () {
+    List<TextStyle> stylesForTheme(TextTheme theme) => [
       theme.displayLarge!,
       theme.displayMedium!,
       theme.displaySmall!,
@@ -139,235 +99,306 @@ void main() {
       theme.labelMedium!,
       theme.labelSmall!,
     ];
-    expect(themeStyles.every((TextStyle style) => style.fontFamily == fontFamily), true);
-    expect(
-      themeStyles.every((TextStyle style) => style.fontFamilyFallback == fontFamilyFallback),
-      true,
-    );
-    expect(themeStyles.every((TextStyle style) => style.decorationColor == decorationColor), true);
-    expect(themeStyles.every((TextStyle style) => style.decorationStyle == decorationStyle), true);
-    expect(themeStyles.every((TextStyle style) => style.decoration == decoration), true);
-  });
 
-  test('TextTheme apply fontFeatures fontVariations', () {
-    const fontFeatures = <FontFeature>[FontFeature.enable('smcp')];
-    const fontVariations = <FontVariation>[FontVariation('wght', 400.0)];
-    final typography = Typography.material2018();
-    final TextTheme theme = typography.black.apply(
-      fontFeatures: fontFeatures,
-      fontVariations: fontVariations,
-    );
+    test('applies custom properties', () {
+      // The `displayColor` is applied to [displayLarge], [displayMedium],
+      // [displaySmall], [headlineLarge], [headlineMedium], and [bodySmall]. The
+      // `bodyColor` is applied to the remaining text styles.
+      const displayColor = Color(0x00000001);
+      const bodyColor = Color(0x00000002);
+      const fontFamily = 'fontFamily';
+      const fontFamilyFallback = <String>['font', 'family', 'fallback'];
+      const decorationColor = Color(0x00000003);
+      const TextDecorationStyle decorationStyle = TextDecorationStyle.dashed;
+      final decoration = TextDecoration.combine(<TextDecoration>[
+        TextDecoration.underline,
+        TextDecoration.lineThrough,
+      ]);
 
-    final themeStyles = <TextStyle>[
-      theme.displayLarge!,
-      theme.displayMedium!,
-      theme.displaySmall!,
-      theme.headlineLarge!,
-      theme.headlineMedium!,
-      theme.headlineSmall!,
-      theme.titleLarge!,
-      theme.titleMedium!,
-      theme.titleSmall!,
-      theme.bodyLarge!,
-      theme.bodyMedium!,
-      theme.bodySmall!,
-      theme.labelLarge!,
-      theme.labelMedium!,
-      theme.labelSmall!,
-    ];
-    for (final style in themeStyles) {
-      expect(style.fontFeatures, fontFeatures);
-      expect(style.fontVariations, fontVariations);
-    }
-  });
+      final typography = Typography.material2018();
+      final TextTheme theme = typography.black.apply(
+        fontFamily: fontFamily,
+        fontFamilyFallback: fontFamilyFallback,
+        displayColor: displayColor,
+        bodyColor: bodyColor,
+        decoration: decoration,
+        decorationColor: decorationColor,
+        decorationStyle: decorationStyle,
+      );
 
-  test('TextTheme apply null fontFeatures fontVariations preserves original', () {
-    const fontFeatures = <FontFeature>[FontFeature.enable('smcp')];
-    const fontVariations = <FontVariation>[FontVariation('wght', 400.0)];
-    final typography = Typography.material2018();
-    final TextTheme baseTheme = typography.black.copyWith(
-      displayLarge: typography.black.displayLarge!.copyWith(
+      expect(theme.displayLarge!.color, displayColor);
+      expect(theme.displayMedium!.color, displayColor);
+      expect(theme.displaySmall!.color, displayColor);
+      expect(theme.headlineLarge!.color, displayColor);
+      expect(theme.headlineMedium!.color, displayColor);
+      expect(theme.headlineSmall!.color, bodyColor);
+      expect(theme.titleLarge!.color, bodyColor);
+      expect(theme.titleMedium!.color, bodyColor);
+      expect(theme.titleSmall!.color, bodyColor);
+      expect(theme.bodyLarge!.color, bodyColor);
+      expect(theme.bodyMedium!.color, bodyColor);
+      expect(theme.bodySmall!.color, displayColor);
+      expect(theme.labelLarge!.color, bodyColor);
+      expect(theme.labelMedium!.color, bodyColor);
+      expect(theme.labelSmall!.color, bodyColor);
+
+      final List<TextStyle> themeStyles = stylesForTheme(theme);
+      expect(themeStyles.every((TextStyle style) => style.fontFamily == fontFamily), true);
+      expect(
+        themeStyles.every((TextStyle style) => style.fontFamilyFallback == fontFamilyFallback),
+        true,
+      );
+      expect(
+        themeStyles.every((TextStyle style) => style.decorationColor == decorationColor),
+        true,
+      );
+      expect(
+        themeStyles.every((TextStyle style) => style.decorationStyle == decorationStyle),
+        true,
+      );
+      expect(themeStyles.every((TextStyle style) => style.decoration == decoration), true);
+    });
+
+    test('applies package fontFamily fontFamilyFallback', () {
+      final typography = Typography.material2018();
+      final TextTheme theme = typography.black.apply(
+        fontFamily: 'fontFamily',
+        fontFamilyFallback: const <String>['fallback'],
+        package: 'package',
+      );
+
+      final List<TextStyle> themeStyles = stylesForTheme(theme);
+      for (final style in themeStyles) {
+        expect(style.fontFamily, 'packages/package/fontFamily');
+        expect(style.fontFamilyFallback, <String>['packages/package/fallback']);
+      }
+    });
+    test('leaves null styles null', () {
+      const bodyColor = Color(0x00000002);
+      final TextTheme theme = const TextTheme(bodyMedium: TextStyle(fontSize: 10.0))
+          .apply(bodyColor: bodyColor, displayColor: bodyColor, fontFamily: 'fontFamily');
+
+      expect(
+        theme,
+        const TextTheme(
+          bodyMedium: TextStyle(fontSize: 10.0, color: bodyColor, fontFamily: 'fontFamily'),
+        ),
+      );
+    });
+
+    test('applies fontFeatures fontVariations', () {
+      const fontFeatures = <FontFeature>[FontFeature.enable('smcp')];
+      const fontVariations = <FontVariation>[FontVariation('wght', 400.0)];
+      final typography = Typography.material2018();
+      final TextTheme theme = typography.black.apply(
         fontFeatures: fontFeatures,
         fontVariations: fontVariations,
-      ),
-    );
-    final TextTheme theme = baseTheme.apply();
+      );
 
-    expect(theme.displayLarge!.fontFeatures, fontFeatures);
-    expect(theme.displayLarge!.fontVariations, fontVariations);
-    expect(theme.displayMedium!.fontFeatures, isNull);
-    expect(theme.displayMedium!.fontVariations, isNull);
-  });
+      final List<TextStyle> themeStyles = stylesForTheme(theme);
+      for (final style in themeStyles) {
+        expect(style.fontFeatures, fontFeatures);
+        expect(style.fontVariations, fontVariations);
+      }
+    });
 
-  test('TextTheme apply fontSizeFactor fontSizeDelta', () {
-    final typography = Typography.material2018();
-    final TextTheme baseTheme = Typography.englishLike2018.merge(typography.black);
-    final TextTheme sizeTheme = baseTheme.apply(fontSizeFactor: 2.0, fontSizeDelta: 5.0);
+    test('null fontFeatures fontVariations preserves original', () {
+      const fontFeatures = <FontFeature>[FontFeature.enable('smcp')];
+      const fontVariations = <FontVariation>[FontVariation('wght', 400.0)];
+      final typography = Typography.material2018();
+      final TextTheme baseTheme = typography.black.copyWith(
+        displayLarge: typography.black.displayLarge!.copyWith(
+          fontFeatures: fontFeatures,
+          fontVariations: fontVariations,
+        ),
+      );
+      final TextTheme theme = baseTheme.apply();
 
-    expect(sizeTheme.displayLarge!.fontSize, baseTheme.displayLarge!.fontSize! * 2.0 + 5.0);
-    expect(sizeTheme.displayMedium!.fontSize, baseTheme.displayMedium!.fontSize! * 2.0 + 5.0);
-    expect(sizeTheme.displaySmall!.fontSize, baseTheme.displaySmall!.fontSize! * 2.0 + 5.0);
-    expect(sizeTheme.headlineLarge!.fontSize, baseTheme.headlineLarge!.fontSize! * 2.0 + 5.0);
-    expect(sizeTheme.headlineMedium!.fontSize, baseTheme.headlineMedium!.fontSize! * 2.0 + 5.0);
-    expect(sizeTheme.headlineSmall!.fontSize, baseTheme.headlineSmall!.fontSize! * 2.0 + 5.0);
-    expect(sizeTheme.titleLarge!.fontSize, baseTheme.titleLarge!.fontSize! * 2.0 + 5.0);
-    expect(sizeTheme.titleMedium!.fontSize, baseTheme.titleMedium!.fontSize! * 2.0 + 5.0);
-    expect(sizeTheme.titleSmall!.fontSize, baseTheme.titleSmall!.fontSize! * 2.0 + 5.0);
-    expect(sizeTheme.bodyLarge!.fontSize, baseTheme.bodyLarge!.fontSize! * 2.0 + 5.0);
-    expect(sizeTheme.bodyMedium!.fontSize, baseTheme.bodyMedium!.fontSize! * 2.0 + 5.0);
-    expect(sizeTheme.bodySmall!.fontSize, baseTheme.bodySmall!.fontSize! * 2.0 + 5.0);
-    expect(sizeTheme.labelLarge!.fontSize, baseTheme.labelLarge!.fontSize! * 2.0 + 5.0);
-    expect(sizeTheme.labelMedium!.fontSize, baseTheme.labelMedium!.fontSize! * 2.0 + 5.0);
-    expect(sizeTheme.labelSmall!.fontSize, baseTheme.labelSmall!.fontSize! * 2.0 + 5.0);
-  });
+      expect(theme.displayLarge!.fontFeatures, fontFeatures);
+      expect(theme.displayLarge!.fontVariations, fontVariations);
+      expect(theme.displayMedium!.fontFeatures, isNull);
+      expect(theme.displayMedium!.fontVariations, isNull);
+    });
 
-  test('TextTheme apply letterSpacingFactor letterSpacingDelta', () {
-    final typography = Typography.material2018();
-    final TextTheme baseTheme = Typography.englishLike2018.merge(typography.black);
-    final TextTheme sizeTheme = baseTheme.apply(letterSpacingFactor: 2.0, letterSpacingDelta: 5.0);
+    test('TextTheme apply fontSizeFactor fontSizeDelta', () {
+      final typography = Typography.material2018();
+      final TextTheme baseTheme = Typography.englishLike2018.merge(typography.black);
+      final TextTheme sizeTheme = baseTheme.apply(fontSizeFactor: 2.0, fontSizeDelta: 5.0);
 
-    expect(
-      sizeTheme.displayLarge!.letterSpacing,
-      baseTheme.displayLarge!.letterSpacing! * 2.0 + 5.0,
-    );
-    expect(
-      sizeTheme.displayMedium!.letterSpacing,
-      baseTheme.displayMedium!.letterSpacing! * 2.0 + 5.0,
-    );
-    expect(
-      sizeTheme.displaySmall!.letterSpacing,
-      baseTheme.displaySmall!.letterSpacing! * 2.0 + 5.0,
-    );
-    expect(
-      sizeTheme.headlineLarge!.letterSpacing,
-      baseTheme.headlineLarge!.letterSpacing! * 2.0 + 5.0,
-    );
-    expect(
-      sizeTheme.headlineMedium!.letterSpacing,
-      baseTheme.headlineMedium!.letterSpacing! * 2.0 + 5.0,
-    );
-    expect(
-      sizeTheme.headlineSmall!.letterSpacing,
-      baseTheme.headlineSmall!.letterSpacing! * 2.0 + 5.0,
-    );
-    expect(sizeTheme.titleLarge!.letterSpacing, baseTheme.titleLarge!.letterSpacing! * 2.0 + 5.0);
-    expect(sizeTheme.titleMedium!.letterSpacing, baseTheme.titleMedium!.letterSpacing! * 2.0 + 5.0);
-    expect(sizeTheme.titleSmall!.letterSpacing, baseTheme.titleSmall!.letterSpacing! * 2.0 + 5.0);
-    expect(sizeTheme.bodyLarge!.letterSpacing, baseTheme.bodyLarge!.letterSpacing! * 2.0 + 5.0);
-    expect(sizeTheme.bodyMedium!.letterSpacing, baseTheme.bodyMedium!.letterSpacing! * 2.0 + 5.0);
-    expect(sizeTheme.bodySmall!.letterSpacing, baseTheme.bodySmall!.letterSpacing! * 2.0 + 5.0);
-    expect(sizeTheme.labelLarge!.letterSpacing, baseTheme.labelLarge!.letterSpacing! * 2.0 + 5.0);
-    expect(sizeTheme.labelMedium!.letterSpacing, baseTheme.labelMedium!.letterSpacing! * 2.0 + 5.0);
-    expect(sizeTheme.labelSmall!.letterSpacing, baseTheme.labelSmall!.letterSpacing! * 2.0 + 5.0);
-  });
+      expect(sizeTheme.displayLarge!.fontSize, baseTheme.displayLarge!.fontSize! * 2.0 + 5.0);
+      expect(sizeTheme.displayMedium!.fontSize, baseTheme.displayMedium!.fontSize! * 2.0 + 5.0);
+      expect(sizeTheme.displaySmall!.fontSize, baseTheme.displaySmall!.fontSize! * 2.0 + 5.0);
+      expect(sizeTheme.headlineLarge!.fontSize, baseTheme.headlineLarge!.fontSize! * 2.0 + 5.0);
+      expect(sizeTheme.headlineMedium!.fontSize, baseTheme.headlineMedium!.fontSize! * 2.0 + 5.0);
+      expect(sizeTheme.headlineSmall!.fontSize, baseTheme.headlineSmall!.fontSize! * 2.0 + 5.0);
+      expect(sizeTheme.titleLarge!.fontSize, baseTheme.titleLarge!.fontSize! * 2.0 + 5.0);
+      expect(sizeTheme.titleMedium!.fontSize, baseTheme.titleMedium!.fontSize! * 2.0 + 5.0);
+      expect(sizeTheme.titleSmall!.fontSize, baseTheme.titleSmall!.fontSize! * 2.0 + 5.0);
+      expect(sizeTheme.bodyLarge!.fontSize, baseTheme.bodyLarge!.fontSize! * 2.0 + 5.0);
+      expect(sizeTheme.bodyMedium!.fontSize, baseTheme.bodyMedium!.fontSize! * 2.0 + 5.0);
+      expect(sizeTheme.bodySmall!.fontSize, baseTheme.bodySmall!.fontSize! * 2.0 + 5.0);
+      expect(sizeTheme.labelLarge!.fontSize, baseTheme.labelLarge!.fontSize! * 2.0 + 5.0);
+      expect(sizeTheme.labelMedium!.fontSize, baseTheme.labelMedium!.fontSize! * 2.0 + 5.0);
+      expect(sizeTheme.labelSmall!.fontSize, baseTheme.labelSmall!.fontSize! * 2.0 + 5.0);
+    });
 
-  test('TextTheme apply wordSpacingFactor wordSpacingDelta', () {
-    final typography = Typography.material2018();
-    final TextTheme baseTheme = Typography.englishLike2018.merge(typography.black);
-    final TextTheme baseThemeWithWordSpacing = baseTheme.copyWith(
-      displayLarge: baseTheme.displayLarge!.copyWith(wordSpacing: 1.0),
-      displayMedium: baseTheme.displayMedium!.copyWith(wordSpacing: 1.0),
-      displaySmall: baseTheme.displaySmall!.copyWith(wordSpacing: 1.0),
-      headlineLarge: baseTheme.headlineLarge!.copyWith(wordSpacing: 1.0),
-      headlineMedium: baseTheme.headlineMedium!.copyWith(wordSpacing: 1.0),
-      headlineSmall: baseTheme.headlineSmall!.copyWith(wordSpacing: 1.0),
-      titleLarge: baseTheme.titleLarge!.copyWith(wordSpacing: 1.0),
-      titleMedium: baseTheme.titleMedium!.copyWith(wordSpacing: 1.0),
-      titleSmall: baseTheme.titleSmall!.copyWith(wordSpacing: 1.0),
-      bodyLarge: baseTheme.bodyLarge!.copyWith(wordSpacing: 1.0),
-      bodyMedium: baseTheme.bodyMedium!.copyWith(wordSpacing: 1.0),
-      bodySmall: baseTheme.bodySmall!.copyWith(wordSpacing: 1.0),
-      labelLarge: baseTheme.labelLarge!.copyWith(wordSpacing: 1.0),
-      labelMedium: baseTheme.labelMedium!.copyWith(wordSpacing: 1.0),
-      labelSmall: baseTheme.labelSmall!.copyWith(wordSpacing: 1.0),
-    );
-    final TextTheme sizeTheme = baseThemeWithWordSpacing.apply(
-      wordSpacingFactor: 2.0,
-      wordSpacingDelta: 5.0,
-    );
+    test('applies letterSpacingFactor letterSpacingDelta', () {
+      final typography = Typography.material2018();
+      final TextTheme baseTheme = Typography.englishLike2018.merge(typography.black);
+      final TextTheme sizeTheme = baseTheme.apply(
+        letterSpacingFactor: 2.0,
+        letterSpacingDelta: 5.0,
+      );
 
-    expect(
-      sizeTheme.displayLarge!.wordSpacing,
-      baseThemeWithWordSpacing.displayLarge!.wordSpacing! * 2.0 + 5.0,
-    );
-    expect(
-      sizeTheme.displayMedium!.wordSpacing,
-      baseThemeWithWordSpacing.displayMedium!.wordSpacing! * 2.0 + 5.0,
-    );
-    expect(
-      sizeTheme.displaySmall!.wordSpacing,
-      baseThemeWithWordSpacing.displaySmall!.wordSpacing! * 2.0 + 5.0,
-    );
-    expect(
-      sizeTheme.headlineLarge!.wordSpacing,
-      baseThemeWithWordSpacing.headlineLarge!.wordSpacing! * 2.0 + 5.0,
-    );
-    expect(
-      sizeTheme.headlineMedium!.wordSpacing,
-      baseThemeWithWordSpacing.headlineMedium!.wordSpacing! * 2.0 + 5.0,
-    );
-    expect(
-      sizeTheme.headlineSmall!.wordSpacing,
-      baseThemeWithWordSpacing.headlineSmall!.wordSpacing! * 2.0 + 5.0,
-    );
-    expect(
-      sizeTheme.titleLarge!.wordSpacing,
-      baseThemeWithWordSpacing.titleLarge!.wordSpacing! * 2.0 + 5.0,
-    );
-    expect(
-      sizeTheme.titleMedium!.wordSpacing,
-      baseThemeWithWordSpacing.titleMedium!.wordSpacing! * 2.0 + 5.0,
-    );
-    expect(
-      sizeTheme.titleSmall!.wordSpacing,
-      baseThemeWithWordSpacing.titleSmall!.wordSpacing! * 2.0 + 5.0,
-    );
-    expect(
-      sizeTheme.bodyLarge!.wordSpacing,
-      baseThemeWithWordSpacing.bodyLarge!.wordSpacing! * 2.0 + 5.0,
-    );
-    expect(
-      sizeTheme.bodyMedium!.wordSpacing,
-      baseThemeWithWordSpacing.bodyMedium!.wordSpacing! * 2.0 + 5.0,
-    );
-    expect(
-      sizeTheme.bodySmall!.wordSpacing,
-      baseThemeWithWordSpacing.bodySmall!.wordSpacing! * 2.0 + 5.0,
-    );
-    expect(
-      sizeTheme.labelLarge!.wordSpacing,
-      baseThemeWithWordSpacing.labelLarge!.wordSpacing! * 2.0 + 5.0,
-    );
-    expect(
-      sizeTheme.labelMedium!.wordSpacing,
-      baseThemeWithWordSpacing.labelMedium!.wordSpacing! * 2.0 + 5.0,
-    );
-    expect(
-      sizeTheme.labelSmall!.wordSpacing,
-      baseThemeWithWordSpacing.labelSmall!.wordSpacing! * 2.0 + 5.0,
-    );
-  });
+      expect(
+        sizeTheme.displayLarge!.letterSpacing,
+        baseTheme.displayLarge!.letterSpacing! * 2.0 + 5.0,
+      );
+      expect(
+        sizeTheme.displayMedium!.letterSpacing,
+        baseTheme.displayMedium!.letterSpacing! * 2.0 + 5.0,
+      );
+      expect(
+        sizeTheme.displaySmall!.letterSpacing,
+        baseTheme.displaySmall!.letterSpacing! * 2.0 + 5.0,
+      );
+      expect(
+        sizeTheme.headlineLarge!.letterSpacing,
+        baseTheme.headlineLarge!.letterSpacing! * 2.0 + 5.0,
+      );
+      expect(
+        sizeTheme.headlineMedium!.letterSpacing,
+        baseTheme.headlineMedium!.letterSpacing! * 2.0 + 5.0,
+      );
+      expect(
+        sizeTheme.headlineSmall!.letterSpacing,
+        baseTheme.headlineSmall!.letterSpacing! * 2.0 + 5.0,
+      );
+      expect(sizeTheme.titleLarge!.letterSpacing, baseTheme.titleLarge!.letterSpacing! * 2.0 + 5.0);
+      expect(
+        sizeTheme.titleMedium!.letterSpacing,
+        baseTheme.titleMedium!.letterSpacing! * 2.0 + 5.0,
+      );
+      expect(sizeTheme.titleSmall!.letterSpacing, baseTheme.titleSmall!.letterSpacing! * 2.0 + 5.0);
+      expect(sizeTheme.bodyLarge!.letterSpacing, baseTheme.bodyLarge!.letterSpacing! * 2.0 + 5.0);
+      expect(sizeTheme.bodyMedium!.letterSpacing, baseTheme.bodyMedium!.letterSpacing! * 2.0 + 5.0);
+      expect(sizeTheme.bodySmall!.letterSpacing, baseTheme.bodySmall!.letterSpacing! * 2.0 + 5.0);
+      expect(sizeTheme.labelLarge!.letterSpacing, baseTheme.labelLarge!.letterSpacing! * 2.0 + 5.0);
+      expect(
+        sizeTheme.labelMedium!.letterSpacing,
+        baseTheme.labelMedium!.letterSpacing! * 2.0 + 5.0,
+      );
+      expect(sizeTheme.labelSmall!.letterSpacing, baseTheme.labelSmall!.letterSpacing! * 2.0 + 5.0);
+    });
 
-  test('TextTheme apply heightFactor heightDelta', () {
-    final typography = Typography.material2021();
-    final TextTheme baseTheme = Typography.englishLike2021.merge(typography.black);
-    final TextTheme sizeTheme = baseTheme.apply(heightFactor: 2.0, heightDelta: 5.0);
+    test('applies wordSpacingFactor wordSpacingDelta', () {
+      final typography = Typography.material2018();
+      final TextTheme baseTheme = Typography.englishLike2018.merge(typography.black);
+      final TextTheme baseThemeWithWordSpacing = baseTheme.copyWith(
+        displayLarge: baseTheme.displayLarge!.copyWith(wordSpacing: 1.0),
+        displayMedium: baseTheme.displayMedium!.copyWith(wordSpacing: 1.0),
+        displaySmall: baseTheme.displaySmall!.copyWith(wordSpacing: 1.0),
+        headlineLarge: baseTheme.headlineLarge!.copyWith(wordSpacing: 1.0),
+        headlineMedium: baseTheme.headlineMedium!.copyWith(wordSpacing: 1.0),
+        headlineSmall: baseTheme.headlineSmall!.copyWith(wordSpacing: 1.0),
+        titleLarge: baseTheme.titleLarge!.copyWith(wordSpacing: 1.0),
+        titleMedium: baseTheme.titleMedium!.copyWith(wordSpacing: 1.0),
+        titleSmall: baseTheme.titleSmall!.copyWith(wordSpacing: 1.0),
+        bodyLarge: baseTheme.bodyLarge!.copyWith(wordSpacing: 1.0),
+        bodyMedium: baseTheme.bodyMedium!.copyWith(wordSpacing: 1.0),
+        bodySmall: baseTheme.bodySmall!.copyWith(wordSpacing: 1.0),
+        labelLarge: baseTheme.labelLarge!.copyWith(wordSpacing: 1.0),
+        labelMedium: baseTheme.labelMedium!.copyWith(wordSpacing: 1.0),
+        labelSmall: baseTheme.labelSmall!.copyWith(wordSpacing: 1.0),
+      );
+      final TextTheme sizeTheme = baseThemeWithWordSpacing.apply(
+        wordSpacingFactor: 2.0,
+        wordSpacingDelta: 5.0,
+      );
 
-    expect(sizeTheme.displayLarge!.height, baseTheme.displayLarge!.height! * 2.0 + 5.0);
-    expect(sizeTheme.displayMedium!.height, baseTheme.displayMedium!.height! * 2.0 + 5.0);
-    expect(sizeTheme.displaySmall!.height, baseTheme.displaySmall!.height! * 2.0 + 5.0);
-    expect(sizeTheme.headlineLarge!.height, baseTheme.headlineLarge!.height! * 2.0 + 5.0);
-    expect(sizeTheme.headlineMedium!.height, baseTheme.headlineMedium!.height! * 2.0 + 5.0);
-    expect(sizeTheme.headlineSmall!.height, baseTheme.headlineSmall!.height! * 2.0 + 5.0);
-    expect(sizeTheme.titleLarge!.height, baseTheme.titleLarge!.height! * 2.0 + 5.0);
-    expect(sizeTheme.titleMedium!.height, baseTheme.titleMedium!.height! * 2.0 + 5.0);
-    expect(sizeTheme.titleSmall!.height, baseTheme.titleSmall!.height! * 2.0 + 5.0);
-    expect(sizeTheme.bodyLarge!.height, baseTheme.bodyLarge!.height! * 2.0 + 5.0);
-    expect(sizeTheme.bodyMedium!.height, baseTheme.bodyMedium!.height! * 2.0 + 5.0);
-    expect(sizeTheme.bodySmall!.height, baseTheme.bodySmall!.height! * 2.0 + 5.0);
-    expect(sizeTheme.labelLarge!.height, baseTheme.labelLarge!.height! * 2.0 + 5.0);
-    expect(sizeTheme.labelMedium!.height, baseTheme.labelMedium!.height! * 2.0 + 5.0);
-    expect(sizeTheme.labelSmall!.height, baseTheme.labelSmall!.height! * 2.0 + 5.0);
+      expect(
+        sizeTheme.displayLarge!.wordSpacing,
+        baseThemeWithWordSpacing.displayLarge!.wordSpacing! * 2.0 + 5.0,
+      );
+      expect(
+        sizeTheme.displayMedium!.wordSpacing,
+        baseThemeWithWordSpacing.displayMedium!.wordSpacing! * 2.0 + 5.0,
+      );
+      expect(
+        sizeTheme.displaySmall!.wordSpacing,
+        baseThemeWithWordSpacing.displaySmall!.wordSpacing! * 2.0 + 5.0,
+      );
+      expect(
+        sizeTheme.headlineLarge!.wordSpacing,
+        baseThemeWithWordSpacing.headlineLarge!.wordSpacing! * 2.0 + 5.0,
+      );
+      expect(
+        sizeTheme.headlineMedium!.wordSpacing,
+        baseThemeWithWordSpacing.headlineMedium!.wordSpacing! * 2.0 + 5.0,
+      );
+      expect(
+        sizeTheme.headlineSmall!.wordSpacing,
+        baseThemeWithWordSpacing.headlineSmall!.wordSpacing! * 2.0 + 5.0,
+      );
+      expect(
+        sizeTheme.titleLarge!.wordSpacing,
+        baseThemeWithWordSpacing.titleLarge!.wordSpacing! * 2.0 + 5.0,
+      );
+      expect(
+        sizeTheme.titleMedium!.wordSpacing,
+        baseThemeWithWordSpacing.titleMedium!.wordSpacing! * 2.0 + 5.0,
+      );
+      expect(
+        sizeTheme.titleSmall!.wordSpacing,
+        baseThemeWithWordSpacing.titleSmall!.wordSpacing! * 2.0 + 5.0,
+      );
+      expect(
+        sizeTheme.bodyLarge!.wordSpacing,
+        baseThemeWithWordSpacing.bodyLarge!.wordSpacing! * 2.0 + 5.0,
+      );
+      expect(
+        sizeTheme.bodyMedium!.wordSpacing,
+        baseThemeWithWordSpacing.bodyMedium!.wordSpacing! * 2.0 + 5.0,
+      );
+      expect(
+        sizeTheme.bodySmall!.wordSpacing,
+        baseThemeWithWordSpacing.bodySmall!.wordSpacing! * 2.0 + 5.0,
+      );
+      expect(
+        sizeTheme.labelLarge!.wordSpacing,
+        baseThemeWithWordSpacing.labelLarge!.wordSpacing! * 2.0 + 5.0,
+      );
+      expect(
+        sizeTheme.labelMedium!.wordSpacing,
+        baseThemeWithWordSpacing.labelMedium!.wordSpacing! * 2.0 + 5.0,
+      );
+      expect(
+        sizeTheme.labelSmall!.wordSpacing,
+        baseThemeWithWordSpacing.labelSmall!.wordSpacing! * 2.0 + 5.0,
+      );
+    });
+
+    test('applies heightFactor heightDelta', () {
+      final typography = Typography.material2021();
+      final TextTheme baseTheme = Typography.englishLike2021.merge(typography.black);
+      final TextTheme sizeTheme = baseTheme.apply(heightFactor: 2.0, heightDelta: 5.0);
+
+      expect(sizeTheme.displayLarge!.height, baseTheme.displayLarge!.height! * 2.0 + 5.0);
+      expect(sizeTheme.displayMedium!.height, baseTheme.displayMedium!.height! * 2.0 + 5.0);
+      expect(sizeTheme.displaySmall!.height, baseTheme.displaySmall!.height! * 2.0 + 5.0);
+      expect(sizeTheme.headlineLarge!.height, baseTheme.headlineLarge!.height! * 2.0 + 5.0);
+      expect(sizeTheme.headlineMedium!.height, baseTheme.headlineMedium!.height! * 2.0 + 5.0);
+      expect(sizeTheme.headlineSmall!.height, baseTheme.headlineSmall!.height! * 2.0 + 5.0);
+      expect(sizeTheme.titleLarge!.height, baseTheme.titleLarge!.height! * 2.0 + 5.0);
+      expect(sizeTheme.titleMedium!.height, baseTheme.titleMedium!.height! * 2.0 + 5.0);
+      expect(sizeTheme.titleSmall!.height, baseTheme.titleSmall!.height! * 2.0 + 5.0);
+      expect(sizeTheme.bodyLarge!.height, baseTheme.bodyLarge!.height! * 2.0 + 5.0);
+      expect(sizeTheme.bodyMedium!.height, baseTheme.bodyMedium!.height! * 2.0 + 5.0);
+      expect(sizeTheme.bodySmall!.height, baseTheme.bodySmall!.height! * 2.0 + 5.0);
+      expect(sizeTheme.labelLarge!.height, baseTheme.labelLarge!.height! * 2.0 + 5.0);
+      expect(sizeTheme.labelMedium!.height, baseTheme.labelMedium!.height! * 2.0 + 5.0);
+      expect(sizeTheme.labelSmall!.height, baseTheme.labelSmall!.height! * 2.0 + 5.0);
+    });
   });
 
   test('TextTheme lerp with second parameter null', () {
@@ -493,4 +524,238 @@ void main() {
 
     expect(actualTextTheme, equals(expectedTextTheme));
   });
+
+  test('Default TextTheme debugFillProperties', () {
+    final builder = DiagnosticPropertiesBuilder();
+    ThemeData.fallback().textTheme.debugFillProperties(builder);
+
+    final List<String> nonDefaultPropertyNames = builder.properties
+        .where((DiagnosticsNode node) => !node.isFiltered(DiagnosticLevel.info))
+        .map((DiagnosticsNode node) => node.name!)
+        .toList();
+
+    expect(nonDefaultPropertyNames, isEmpty);
+  });
+
+  test('Custom TextTheme debugFillProperties', () {
+    final builder = DiagnosticPropertiesBuilder();
+    const TextTheme(
+      displayLarge: TextStyle(fontSize: 40.0),
+      bodyMedium: TextStyle(color: Color(0xFF123456)),
+    ).debugFillProperties(builder);
+
+    final List<String> nonDefaultPropertyNames = builder.properties
+        .where((DiagnosticsNode node) => !node.isFiltered(DiagnosticLevel.info))
+        .map((DiagnosticsNode node) => node.name!)
+        .toList();
+
+    expect(nonDefaultPropertyNames, <String>['displayLarge', 'bodyMedium']);
+  });
+
+  test('TextTheme debugFillProperties does not report styles that match the default', () {
+    final builder = DiagnosticPropertiesBuilder();
+    TextTheme(
+      displayLarge: ThemeData.fallback().textTheme.displayLarge,
+      bodyMedium: const TextStyle(color: Color(0xFF123456)),
+    ).debugFillProperties(builder);
+
+    final List<String> nonDefaultPropertyNames = builder.properties
+        .where((DiagnosticsNode node) => !node.isFiltered(DiagnosticLevel.info))
+        .map((DiagnosticsNode node) => node.name!)
+        .toList();
+
+    expect(nonDefaultPropertyNames, <String>['bodyMedium']);
+  });
+
+  group('TextTheme emphasized styles', () {
+    // A text theme where every emphasized style is distinct from its baseline
+    // style and from every other style.
+    TextTheme distinctTheme({double offset = 0.0}) {
+      var size = offset;
+      TextStyle next() => TextStyle(fontSize: ++size);
+      return TextTheme(
+        displayLarge: next(),
+        displayMedium: next(),
+        displaySmall: next(),
+        headlineLarge: next(),
+        headlineMedium: next(),
+        headlineSmall: next(),
+        titleLarge: next(),
+        titleMedium: next(),
+        titleSmall: next(),
+        bodyLarge: next(),
+        bodyMedium: next(),
+        bodySmall: next(),
+        labelLarge: next(),
+        labelMedium: next(),
+        labelSmall: next(),
+        displayLargeEmphasized: next(),
+        displayMediumEmphasized: next(),
+        displaySmallEmphasized: next(),
+        headlineLargeEmphasized: next(),
+        headlineMediumEmphasized: next(),
+        headlineSmallEmphasized: next(),
+        titleLargeEmphasized: next(),
+        titleMediumEmphasized: next(),
+        titleSmallEmphasized: next(),
+        bodyLargeEmphasized: next(),
+        bodyMediumEmphasized: next(),
+        bodySmallEmphasized: next(),
+        labelLargeEmphasized: next(),
+        labelMediumEmphasized: next(),
+        labelSmallEmphasized: next(),
+      );
+    }
+
+    test('default to null', () {
+      expect(_emphasizedStyles(const TextTheme()), everyElement(isNull));
+      expect(_emphasizedStyles(Typography.material2021().black), everyElement(isNull));
+    });
+
+    test('copyWith replaces each emphasized style', () {
+      final TextTheme source = distinctTheme(offset: 100.0);
+      final TextTheme copy = const TextTheme().copyWith(
+        displayLargeEmphasized: source.displayLargeEmphasized,
+        displayMediumEmphasized: source.displayMediumEmphasized,
+        displaySmallEmphasized: source.displaySmallEmphasized,
+        headlineLargeEmphasized: source.headlineLargeEmphasized,
+        headlineMediumEmphasized: source.headlineMediumEmphasized,
+        headlineSmallEmphasized: source.headlineSmallEmphasized,
+        titleLargeEmphasized: source.titleLargeEmphasized,
+        titleMediumEmphasized: source.titleMediumEmphasized,
+        titleSmallEmphasized: source.titleSmallEmphasized,
+        bodyLargeEmphasized: source.bodyLargeEmphasized,
+        bodyMediumEmphasized: source.bodyMediumEmphasized,
+        bodySmallEmphasized: source.bodySmallEmphasized,
+        labelLargeEmphasized: source.labelLargeEmphasized,
+        labelMediumEmphasized: source.labelMediumEmphasized,
+        labelSmallEmphasized: source.labelSmallEmphasized,
+      );
+      expect(_emphasizedStyles(copy), _emphasizedStyles(source));
+      expect(_baselineStyles(copy), everyElement(isNull));
+
+      // Emphasized styles are preserved when not overridden.
+      expect(source.copyWith(), source);
+    });
+
+    test('merge merges each emphasized style', () {
+      final TextTheme base = distinctTheme();
+      const color = Color(0xFF123456);
+      const other = TextTheme(
+        titleMediumEmphasized: TextStyle(color: color),
+        labelSmallEmphasized: TextStyle(color: color),
+      );
+      final TextTheme merged = base.merge(other);
+      expect(merged.titleMediumEmphasized, base.titleMediumEmphasized!.copyWith(color: color));
+      expect(merged.labelSmallEmphasized, base.labelSmallEmphasized!.copyWith(color: color));
+      expect(merged.bodyMediumEmphasized, base.bodyMediumEmphasized);
+
+      // Null emphasized styles take the other theme's style.
+      final TextTheme fromEmpty = const TextTheme().merge(base);
+      expect(_emphasizedStyles(fromEmpty), _emphasizedStyles(base));
+    });
+
+    test('apply uses the same color as the baseline style', () {
+      const displayColor = Color(0x00000001);
+      const bodyColor = Color(0x00000002);
+      final TextTheme applied = distinctTheme().apply(
+        displayColor: displayColor,
+        bodyColor: bodyColor,
+        fontFamily: 'fontFamily',
+        fontSizeFactor: 2.0,
+      );
+
+      final List<TextStyle?> baseline = _baselineStyles(applied);
+      final List<TextStyle?> emphasized = _emphasizedStyles(applied);
+      for (var i = 0; i < baseline.length; i++) {
+        expect(emphasized[i]!.color, baseline[i]!.color);
+        expect(emphasized[i]!.fontFamily, 'fontFamily');
+      }
+      expect(applied.displayLargeEmphasized!.color, displayColor);
+      expect(applied.bodySmallEmphasized!.color, displayColor);
+      expect(applied.bodyLargeEmphasized!.color, bodyColor);
+      expect(applied.labelSmallEmphasized!.color, bodyColor);
+      expect(applied.displayLargeEmphasized!.fontSize, 32.0);
+
+      // Null emphasized styles stay null.
+      expect(
+        _emphasizedStyles(const TextTheme().apply(bodyColor: bodyColor)),
+        everyElement(isNull),
+      );
+    });
+
+    test('lerp interpolates each emphasized style', () {
+      final TextTheme a = distinctTheme();
+      final TextTheme b = distinctTheme(offset: 100.0);
+      final TextTheme lerped = TextTheme.lerp(a, b, 0.25);
+
+      final List<TextStyle?> aStyles = _emphasizedStyles(a);
+      final List<TextStyle?> bStyles = _emphasizedStyles(b);
+      final List<TextStyle?> lerpedStyles = _emphasizedStyles(lerped);
+      for (var i = 0; i < lerpedStyles.length; i++) {
+        expect(lerpedStyles[i], TextStyle.lerp(aStyles[i], bStyles[i], 0.25));
+      }
+    });
+
+    test('equality and hashCode account for emphasized styles', () {
+      final TextTheme theme = distinctTheme();
+      expect(theme, distinctTheme());
+      expect(theme.hashCode, distinctTheme().hashCode);
+
+      final TextTheme changed = theme.copyWith(
+        labelSmallEmphasized: theme.labelSmallEmphasized!.copyWith(color: const Color(0xFF123456)),
+      );
+      expect(changed, isNot(theme));
+      expect(changed.hashCode, isNot(theme.hashCode));
+    });
+
+    test('debugFillProperties reports emphasized styles', () {
+      final builder = DiagnosticPropertiesBuilder();
+      const TextTheme(titleMediumEmphasized: TextStyle(fontSize: 16.0))
+          .debugFillProperties(builder);
+
+      final List<String> nonDefaultPropertyNames = builder.properties
+          .where((DiagnosticsNode node) => !node.isFiltered(DiagnosticLevel.info))
+          .map((DiagnosticsNode node) => node.name!)
+          .toList();
+
+      expect(nonDefaultPropertyNames, <String>['titleMediumEmphasized']);
+    });
+  });
 }
+
+List<TextStyle?> _baselineStyles(TextTheme theme) => <TextStyle?>[
+  theme.displayLarge,
+  theme.displayMedium,
+  theme.displaySmall,
+  theme.headlineLarge,
+  theme.headlineMedium,
+  theme.headlineSmall,
+  theme.titleLarge,
+  theme.titleMedium,
+  theme.titleSmall,
+  theme.bodyLarge,
+  theme.bodyMedium,
+  theme.bodySmall,
+  theme.labelLarge,
+  theme.labelMedium,
+  theme.labelSmall,
+];
+
+List<TextStyle?> _emphasizedStyles(TextTheme theme) => <TextStyle?>[
+  theme.displayLargeEmphasized,
+  theme.displayMediumEmphasized,
+  theme.displaySmallEmphasized,
+  theme.headlineLargeEmphasized,
+  theme.headlineMediumEmphasized,
+  theme.headlineSmallEmphasized,
+  theme.titleLargeEmphasized,
+  theme.titleMediumEmphasized,
+  theme.titleSmallEmphasized,
+  theme.bodyLargeEmphasized,
+  theme.bodyMediumEmphasized,
+  theme.bodySmallEmphasized,
+  theme.labelLargeEmphasized,
+  theme.labelMediumEmphasized,
+  theme.labelSmallEmphasized,
+];

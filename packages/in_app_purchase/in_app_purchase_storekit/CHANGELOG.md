@@ -1,3 +1,18 @@
+## 0.4.17+1
+
+* Fixes StoreKit 2 promotional offers being ignored before iOS 17.4 and macOS 14.4.
+* Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
+* Removes unnecessary Material imports.
+
+## 0.4.17
+
+* Uses `Product.purchase(confirmIn:options:)` for StoreKit 2 purchases when a view controller,
+  window scene, or window is available. Fixes purchases never completing on iOS 27 and iPadOS 27.
+
+## 0.4.16
+
+* Adds `SK2Transaction.currentEntitlements()` to query active subscriptions and non-consumable entitlements.
+
 ## 0.4.15
 
 * Exposes `sk2Transaction` on `SK2PurchaseDetails`.

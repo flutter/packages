@@ -1,0 +1,3 @@
+changelog: |
+  - Updates localized strings from the translation console and adds Central Kurdish (`ckb`) and Tajik (`tg`) support.
+version: minor

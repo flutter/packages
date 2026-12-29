@@ -15,6 +15,7 @@ import 'package:meta/meta.dart' as meta;
 
 import 'configuration.dart';
 import 'match.dart';
+import 'misc/active_branch_scope.dart';
 import 'path_utils.dart';
 import 'router.dart';
 import 'state.dart';
@@ -370,8 +371,7 @@ class GoRoute extends RouteBase {
   /// does not satisfy the regular expression, route matching continues with
   /// other route candidates.
   ///
-  /// The regular expression is interpreted as a Dart [RegExp] pattern and must
-  /// not contain nested parentheses.
+  /// The regular expression is interpreted as a Dart [RegExp] pattern.
   ///
   /// The query parameter are also capture during the route parsing and stored
   /// in [GoRouterState].
@@ -1434,28 +1434,18 @@ class StatefulNavigationShellState extends State<StatefulNavigationShell> with R
   RouteMatchList? _matchListForBranch(int index) =>
       _branchState[route.branches[index].navigatorKey]?.location.value;
 
-  /// Creates a RouteMatchList scoped to the Navigators of this shell and its
-  /// descendants. Matches after this shell in ancestor lists are removed, and
-  /// the retained URI is kept consistent with the remaining matches.
+  /// Creates a RouteMatchList scoped to the current shell route's Navigators
+  /// and its descendants, removing other matches and their location metadata.
   RouteMatchList _scopedMatchList(RouteMatchList matchList) {
-    final ({bool foundShell, RouteMatchBase? nextMatch}) scope = _findMatchAfterShell(
-      matchList.matches,
-    );
-    if (!scope.foundShell || scope.nextMatch == null) {
+    final RouteMatchBase? nextMatch = _findMatchAfterShell(matchList.matches).nextMatch;
+    if (nextMatch == null) {
       return matchList;
     }
-
-    final RouteMatchList scopedMatchList = matchList.remove(scope.nextMatch!);
-    String scopedLocation = scopedMatchList.uri.path;
-    scopedMatchList.visitRouteMatches((RouteMatchBase match) {
-      if (match is RouteMatch && match is! ImperativeRouteMatch) {
-        scopedLocation = match.matchedLocation;
-      }
-      return true;
-    });
-    return scopedMatchList.copyWith(uri: matchList.uri.replace(path: scopedLocation));
+    return matchList.remove(nextMatch);
   }
 
+  /// Finds the match right after this shell route in tree order, continuing
+  /// into enclosing shell routes, and whether this shell route was found.
   ({bool foundShell, RouteMatchBase? nextMatch}) _findMatchAfterShell(
     List<RouteMatchBase> matches,
   ) {
@@ -1470,11 +1460,11 @@ class StatefulNavigationShellState extends State<StatefulNavigationShell> with R
         return (foundShell: true, nextMatch: nextMatch);
       }
 
-      final ({bool foundShell, RouteMatchBase? nextMatch}) nestedScope = _findMatchAfterShell(
+      final ({bool foundShell, RouteMatchBase? nextMatch}) nested = _findMatchAfterShell(
         match.matches,
       );
-      if (nestedScope.foundShell) {
-        return (foundShell: true, nextMatch: nestedScope.nextMatch ?? nextMatch);
+      if (nested.foundShell) {
+        return (foundShell: true, nextMatch: nested.nextMatch ?? nextMatch);
       }
     }
     return (foundShell: false, nextMatch: null);
@@ -1491,9 +1481,12 @@ class StatefulNavigationShellState extends State<StatefulNavigationShell> with R
     final RouteMatchList previousBranchLocation = branchState.location.value;
     branchState.location.value = currentBranchLocation;
     final hasExistingNavigator = branchState.navigator != null;
+    final RouteMatchList navigatorMatchList = shellRouteContext.routeMatchList;
 
     /// Only update the Navigator of the route match list has changed
-    final locationChanged = previousBranchLocation != currentBranchLocation;
+    final bool locationChanged =
+        previousBranchLocation != currentBranchLocation ||
+        branchState.isNavigatorOutdated(navigatorMatchList);
     if (locationChanged || !hasExistingNavigator) {
       branchState.navigator = shellRouteContext._buildNavigatorForCurrentRoute(
         context,
@@ -1501,6 +1494,7 @@ class StatefulNavigationShellState extends State<StatefulNavigationShell> with R
         route.notifyRootObserver,
         branch.restorationScopeId,
       );
+      branchState.navigatorMatchList = navigatorMatchList;
     }
 
     _cleanUpObsoleteBranches();
@@ -1538,6 +1532,7 @@ class StatefulNavigationShellState extends State<StatefulNavigationShell> with R
         final _StatefulShellBranchState branchState = _branchStateFor(branch, false);
         branchState.location.value = matchList;
         branchState.navigator = navigator;
+        branchState.navigatorMatchList = matchList;
       }
     }
   }
@@ -1602,6 +1597,7 @@ class StatefulNavigationShellState extends State<StatefulNavigationShell> with R
         ),
         branch.restorationScopeId,
       );
+      branchState.navigatorMatchList = matchList;
     }
   }
 
@@ -1619,6 +1615,7 @@ class StatefulNavigationShellState extends State<StatefulNavigationShell> with R
   /// the branch (see [StatefulShellBranch.initialLocation]).
   void goBranch(int index, {bool initialLocation = false}) {
     assert(index >= 0 && index < route.branches.length);
+    // A pop in this frame may not yet be reflected in the saved branch state.
     if (index != currentIndex) {
       final RouteMatchList currentBranchLocation = _scopedMatchList(
         _router.routerDelegate.currentConfiguration,
@@ -1663,13 +1660,17 @@ class StatefulNavigationShellState extends State<StatefulNavigationShell> with R
 
   @override
   Widget build(BuildContext context) {
+    // A nested StatefulShellRoute is only active if the branch hosting it is
+    // active as well.
+    final bool isActiveShell = ActiveBranchScope.isActiveBranchOf(context);
     final List<Widget> children = route.branches
-        .map(
-          (StatefulShellBranch branch) => _BranchNavigatorProxy(
+        .mapIndexed(
+          (int index, StatefulShellBranch branch) => _BranchNavigatorProxy(
             key: ValueKey<GlobalKey<NavigatorState>>(branch.navigatorKey),
             branch: branch,
             navigatorForBranch: (StatefulShellBranch branch) =>
                 _branchState[branch.navigatorKey]?.navigator,
+            isActive: isActiveShell && index == currentIndex,
           ),
         )
         .toList();
@@ -1682,7 +1683,39 @@ class _StatefulShellBranchState {
   _StatefulShellBranchState({required this.location});
 
   Widget? navigator;
+
+  /// The match list that [navigator] was built from.
+  ///
+  /// Pages in [navigator] read it through [GoRouterState]. It can include
+  /// routes on ancestor navigators, so it can change while [location] does not.
+  RouteMatchList? navigatorMatchList;
+
   final _RestorableRouteMatchList location;
+
+  /// Whether [navigator] has to be rebuilt to show [matchList].
+  ///
+  /// Pushing a route onto an ancestor navigator keeps the branch pages. They
+  /// are rebuilt when the URI changes or when the top match [navigator] was
+  /// built from is gone, such as a restored imperative route that was popped.
+  bool isNavigatorOutdated(RouteMatchList matchList) {
+    final RouteMatchList? builtMatchList = navigatorMatchList;
+    if (builtMatchList == null || builtMatchList.uri != matchList.uri) {
+      return true;
+    }
+    final RouteMatch? builtTopMatch = builtMatchList.lastOrNull;
+    if (builtTopMatch == null) {
+      return false;
+    }
+    var foundTopMatch = false;
+    matchList.visitRouteMatches((RouteMatchBase match) {
+      if (match == builtTopMatch) {
+        foundTopMatch = true;
+        return false;
+      }
+      return true;
+    });
+    return !foundTopMatch;
+  }
 
   void dispose() {
     location.dispose();
@@ -1740,10 +1773,18 @@ typedef _NavigatorForBranch = Widget? Function(StatefulShellBranch);
 /// important for container implementations that cache child widgets,
 /// such as [TabBarView].
 class _BranchNavigatorProxy extends StatefulWidget {
-  const _BranchNavigatorProxy({super.key, required this.branch, required this.navigatorForBranch});
+  const _BranchNavigatorProxy({
+    super.key,
+    required this.branch,
+    required this.navigatorForBranch,
+    required this.isActive,
+  });
 
   final StatefulShellBranch branch;
   final _NavigatorForBranch navigatorForBranch;
+
+  /// Whether [branch] is the currently active branch.
+  final bool isActive;
 
   @override
   State<StatefulWidget> createState() => _BranchNavigatorProxyState();
@@ -1757,7 +1798,10 @@ class _BranchNavigatorProxyState extends State<_BranchNavigatorProxy>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    return widget.navigatorForBranch(widget.branch) ?? const SizedBox.shrink();
+    return ActiveBranchScope(
+      isActive: widget.isActive,
+      child: widget.navigatorForBranch(widget.branch) ?? const SizedBox.shrink(),
+    );
   }
 
   @override
