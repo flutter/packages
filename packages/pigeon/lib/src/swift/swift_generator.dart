@@ -33,20 +33,31 @@ extension on Root {
   );
 
   /// Whether any HostApi has an asynchronous method.
-  bool get _hasAsyncHostApiMethod => apis.whereType<AstHostApi>().any(
-    (AstHostApi api) => api.methods.any((Method method) => method.isAsynchronous),
-  );
+  bool get _hasAsyncHostApiMethod {
+    assert(_hasValidHostApiStreams, 'Stream methods cannot combine @async or @TaskQueue.');
+    return apis.whereType<AstHostApi>().any(
+      (AstHostApi api) => api.methods.any((Method method) => method.isAsynchronous),
+    );
+  }
 
-  /// Whether any HostApi has a parameterized asynchronous (non-callback,
-  /// non-stream) method on a serial background thread.
-  bool get _hasParameterizedBackgroundAsyncHostApiMethod => apis.whereType<AstHostApi>().any(
-    (AstHostApi api) => api.methods.any(
-      (Method method) =>
-          !method.isStream &&
-          method.isAsynchronous &&
-          !method.isAsynchronousCallback &&
-          method.taskQueueType == TaskQueueType.serialBackgroundThread &&
-          method.parameters.isNotEmpty,
+  /// Whether any HostApi has a parameterized asynchronous (non-callback) method
+  /// on a serial background thread.
+  bool get _hasParameterizedBackgroundAsyncHostApiMethod {
+    assert(_hasValidHostApiStreams, 'Stream methods cannot combine @async or @TaskQueue.');
+    return apis.whereType<AstHostApi>().any(
+      (AstHostApi api) => api.methods.any(
+        (Method method) =>
+            method.isAsynchronous &&
+            !method.isAsynchronousCallback &&
+            method.taskQueueType == TaskQueueType.serialBackgroundThread &&
+            method.parameters.isNotEmpty,
+      ),
+    );
+  }
+
+  bool get _hasValidHostApiStreams => apis.whereType<AstHostApi>().every(
+    (AstHostApi api) => api.methods.every(
+      (Method m) => !m.isStream || (!m.isAsynchronous && m.taskQueueType == TaskQueueType.serial),
     ),
   );
 
@@ -3340,6 +3351,7 @@ if (wrapped == nil) {
       generatorComments: generatedComments,
     );
 
+    assert(root._hasValidHostApiStreams, 'Stream methods cannot combine @async or @TaskQueue.');
     final protocolConstraints = <String>[
       if (generatorOptions.useFfi) 'AnyObject',
       if (generatorOptions.strictConcurrency &&
@@ -5860,6 +5872,10 @@ final class ${prefix}PigeonEventSink<ReturnType>: @unchecked Sendable {
     String Function(List<String> safeArgNames, {required String apiVarName})? onCreateCall,
     bool replyOnMainThread = false,
   }) {
+    assert(
+      !replyOnMainThread || !(isAsynchronous && !isAsynchronousCallback),
+      'replyOnMainThread is only supported for callback-based asynchronous handlers.',
+    );
     final components = _SwiftFunctionComponents(
       name: name,
       parameters: parameters,
