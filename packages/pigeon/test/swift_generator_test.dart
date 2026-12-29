@@ -716,7 +716,13 @@ void main() {
     expect(
       code,
       contains(
-        'Task {\n          do {\n            let result = try await api.doSomething(arg: argArg)\n            reply(wrapResult(result))',
+        'let boxedArgs = PigeonInternalSendableBox(message as! [Any?])\n'
+        '        Task {\n'
+        '          let args = boxedArgs.value\n'
+        '          let argArg = args[0] as! Input\n'
+        '          do {\n'
+        '            let result = try await api.doSomething(arg: argArg)\n'
+        '            reply(wrapResult(result))',
       ),
     );
     expect(code, isNot(contains('Task { @MainActor in')));
@@ -2059,9 +2065,145 @@ void main() {
             '@Sendable nonisolated func handler(message: Any?, reply: @escaping FlutterReply) {',
           ),
         );
-        expect(code, contains('let args = message as! [(any Sendable)?]'));
+        expect(
+          RegExp(
+            r'private struct PigeonInternalSendableBox<Value>: @unchecked Sendable \{',
+          ).allMatches(code).length,
+          1,
+        );
+        expect(code, contains('let boxedArgs = PigeonInternalSendableBox(message as! [Any?])'));
+        expect(
+          code,
+          contains(
+            '        Task {\n'
+            '          let args = boxedArgs.value\n'
+            '          let argArg = args[0] as! String\n',
+          ),
+        );
+        expect(code, isNot(contains('[(any Sendable)?]')));
       },
     );
+
+    test('emits PigeonInternalSendableBox only when needed and once when shared with ProxyApi', () {
+      const generator = SwiftGenerator();
+      final stringParam = Parameter(
+        name: 'arg',
+        type: const TypeDeclaration(baseName: 'String', isNullable: false),
+      );
+
+      final rootNotNeedingBox = Root(
+        apis: <Api>[
+          AstHostApi(
+            name: 'Api',
+            methods: <Method>[
+              Method(
+                name: 'bgAsyncNoArgs',
+                location: ApiLocation.host,
+                isAsynchronous: true,
+                taskQueueType: TaskQueueType.serialBackgroundThread,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration.voidDeclaration(),
+              ),
+              Method(
+                name: 'bgSyncWithArg',
+                location: ApiLocation.host,
+                taskQueueType: TaskQueueType.serialBackgroundThread,
+                parameters: <Parameter>[stringParam],
+                returnType: const TypeDeclaration.voidDeclaration(),
+              ),
+              Method(
+                name: 'bgCallbackWithArg',
+                location: ApiLocation.host,
+                isAsynchronous: true,
+                isAsynchronousCallback: true,
+                taskQueueType: TaskQueueType.serialBackgroundThread,
+                parameters: <Parameter>[stringParam],
+                returnType: const TypeDeclaration.voidDeclaration(),
+              ),
+              Method(
+                name: 'mainAsyncWithArg',
+                location: ApiLocation.host,
+                isAsynchronous: true,
+                parameters: <Parameter>[stringParam],
+                returnType: const TypeDeclaration.voidDeclaration(),
+              ),
+            ],
+          ),
+        ],
+        classes: <Class>[],
+        enums: <Enum>[],
+      );
+      final noBoxSink = StringBuffer();
+      generator.generate(
+        const InternalSwiftOptions(swiftOut: ''),
+        rootNotNeedingBox,
+        noBoxSink,
+        dartPackageName: DEFAULT_PACKAGE_NAME,
+      );
+      expect(noBoxSink.toString(), isNot(contains('PigeonInternalSendableBox')));
+
+      final bgAsyncHostApi = AstHostApi(
+        name: 'BgApi',
+        methods: <Method>[
+          Method(
+            name: 'doWork',
+            location: ApiLocation.host,
+            isAsynchronous: true,
+            taskQueueType: TaskQueueType.serialBackgroundThread,
+            parameters: <Parameter>[
+              Parameter(
+                name: 'count',
+                type: const TypeDeclaration(baseName: 'int', isNullable: true),
+              ),
+              Parameter(
+                name: 'payload',
+                type: const TypeDeclaration(baseName: 'Object', isNullable: true),
+              ),
+            ],
+            returnType: const TypeDeclaration.voidDeclaration(),
+          ),
+        ],
+      );
+
+      final optOutSink = StringBuffer();
+      generator.generate(
+        const InternalSwiftOptions(swiftOut: '', strictConcurrency: false),
+        Root(apis: <Api>[bgAsyncHostApi], classes: <Class>[], enums: <Enum>[]),
+        optOutSink,
+        dartPackageName: DEFAULT_PACKAGE_NAME,
+      );
+      expect(optOutSink.toString(), isNot(contains('PigeonInternalSendableBox')));
+      expect(optOutSink.toString(), contains('let args = message as! [Any?]'));
+
+      final combinedSink = StringBuffer();
+      generator.generate(
+        const InternalSwiftOptions(swiftOut: ''),
+        Root(
+          apis: <Api>[
+            bgAsyncHostApi,
+            AstProxyApi(
+              name: 'Proxy',
+              constructors: <Constructor>[],
+              fields: <ApiField>[],
+              methods: <Method>[],
+            ),
+          ],
+          classes: <Class>[],
+          enums: <Enum>[],
+        ),
+        combinedSink,
+        dartPackageName: DEFAULT_PACKAGE_NAME,
+      );
+      final combinedCode = combinedSink.toString();
+      expect(
+        RegExp(
+          r'private struct PigeonInternalSendableBox<Value>: @unchecked Sendable \{',
+        ).allMatches(combinedCode).length,
+        1,
+      );
+      expect(combinedCode, contains('let countArg: Int64? = nilOrValue(args[0])'));
+      expect(combinedCode, contains('let payloadArg: Any? = args[1]'));
+    });
 
     Root rootWithAsyncHostMethods() {
       return Root(

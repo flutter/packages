@@ -36,6 +36,19 @@ extension on Root {
   bool get _hasAsyncHostApiMethod => apis.whereType<AstHostApi>().any(
     (AstHostApi api) => api.methods.any((Method method) => method.isAsynchronous),
   );
+
+  /// Whether any HostApi has a parameterized asynchronous (non-callback,
+  /// non-stream) method on a serial background thread.
+  bool get _hasParameterizedBackgroundAsyncHostApiMethod => apis.whereType<AstHostApi>().any(
+    (AstHostApi api) => api.methods.any(
+      (Method method) =>
+          !method.isStream &&
+          method.isAsynchronous &&
+          !method.isAsynchronousCallback &&
+          method.taskQueueType == TaskQueueType.serialBackgroundThread &&
+          method.parameters.isNotEmpty,
+    ),
+  );
 }
 
 /// Options that control how Swift code will be generated.
@@ -3675,20 +3688,6 @@ if (wrapped == nil) {
     }
 
     if (generatorOptions.strictConcurrency) {
-      if (allProxyApis.isNotEmpty) {
-        indent.format('''
-
-          /// Wraps a value whose `Sendable` conformance is unknown at generation
-          /// time so crossing into `MainActor.assumeIsolated` does not trigger
-          /// unnecessary `nonisolated(unsafe)` warnings for `Sendable` types.
-          private struct $_sendableBoxName<Value>: @unchecked Sendable {
-            nonisolated(unsafe) let value: Value
-
-            nonisolated init(_ value: Value) {
-              self.value = value
-            }
-          }''');
-      }
       indent.newln();
       void writeReaderDeclaration({required bool nonisolatedType}) {
         final typePrefix = nonisolatedType ? 'private nonisolated ' : 'private ';
@@ -4066,6 +4065,31 @@ ${nonisolated}static func isNullish(_ value: Any?) -> Bool {
         indent.writeln(r'"Stacktrace: \(Thread.callStackSymbols)",');
       });
     });
+  }
+
+  /// Whether generated code needs [_sendableBoxName] to carry values across a
+  /// concurrency boundary.
+  bool _needsSendableBox(InternalSwiftOptions generatorOptions, Root root) {
+    return generatorOptions.strictConcurrency &&
+        (root.apis.any((Api api) => api is AstProxyApi) ||
+            (!generatorOptions.useFfi && root._hasParameterizedBackgroundAsyncHostApiMethod));
+  }
+
+  /// Writes [_sendableBoxName].
+  void _writeSendableBox(Indent indent) {
+    indent.newln();
+    indent.format('''
+/// Wraps a value so it can cross a concurrency boundary without triggering
+/// unnecessary `nonisolated(unsafe)` warnings or relying on marker-protocol
+/// casts (for example, `ProxyApi` values entering `MainActor.assumeIsolated`,
+/// or freshly decoded arguments entering a background `Task`).
+private struct $_sendableBoxName<Value>: @unchecked Sendable {
+  nonisolated(unsafe) let value: Value
+
+  nonisolated init(_ value: Value) {
+    self.value = value
+  }
+}''');
   }
 
   /// Whether any generated message handler passes its `FlutterReply` to a
@@ -4494,6 +4518,9 @@ enum ${_classNamePrefix}PigeonInternalNumberType: Int {
     }
     if (_needsSendableReply(generatorOptions, root)) {
       _writeSendableReply(indent, includeOnMainThread: root._hasAsyncProxyApiHostMethod);
+    }
+    if (_needsSendableBox(generatorOptions, root)) {
+      _writeSendableBox(indent);
     }
     if (root.containsFlutterApi || root.containsProxyApi) {
       _writeCreateConnectionError(generatorOptions, indent);
@@ -5868,37 +5895,43 @@ final class ${prefix}PigeonEventSink<ReturnType>: @unchecked Sendable {
             indent.writeln('let reply = $_sendableReplyName(reply)');
           }
           final bool useAsync = isAsynchronous && !isAsynchronousCallback;
+          final bool boxArgsForTask =
+              generatorOptions.strictConcurrency &&
+              serialBackgroundQueue != null &&
+              useAsync &&
+              components.arguments.isNotEmpty;
           final methodArgument = <String>[];
-          if (components.arguments.isNotEmpty) {
-            if (generatorOptions.strictConcurrency && serialBackgroundQueue != null && useAsync) {
-              // `message` is freshly decoded for this handler invocation and not
-              // accessed after spawning the `Task`, so it is safe to treat its
-              // elements as `Sendable` to cross into the `Task` closure.
-              indent.writeln('let args = message as! [(any Sendable)?]');
+          enumerate(components.arguments, (int index, _SwiftFunctionArgument arg) {
+            final String argName = _getSafeArgumentName(index, arg.namedType);
+            // There is a swift bug with unwrapping maps of nullable Enums;
+            final String enumMapForceUnwrap = _enumMapForceUnwrap(arg.type);
+            if (arg.label == '_') {
+              methodArgument.add('$argName$enumMapForceUnwrap');
             } else {
-              indent.writeln('let args = message as! [Any?]');
+              methodArgument.add('${arg.label ?? arg.name}: $argName$enumMapForceUnwrap');
             }
+          });
+          void writeArgumentUnpacking(String argsExpression) {
+            indent.writeln('let args = $argsExpression');
             enumerate(components.arguments, (int index, _SwiftFunctionArgument arg) {
-              final String argName = _getSafeArgumentName(index, arg.namedType);
-              final argIndex = 'args[$index]';
-              final String fieldType = _swiftTypeForDartType(arg.type);
-              // There is a swift bug with unwrapping maps of nullable Enums;
-              final String enumMapForceUnwrap = _enumMapForceUnwrap(arg.type);
-
               _writeGenericCasting(
                 indent: indent,
-                value: argIndex,
-                variableName: argName,
-                fieldType: fieldType,
+                value: 'args[$index]',
+                variableName: _getSafeArgumentName(index, arg.namedType),
+                fieldType: _swiftTypeForDartType(arg.type),
                 type: arg.type,
               );
-
-              if (arg.label == '_') {
-                methodArgument.add('$argName$enumMapForceUnwrap');
-              } else {
-                methodArgument.add('${arg.label ?? arg.name}: $argName$enumMapForceUnwrap');
-              }
             });
+          }
+
+          if (boxArgsForTask) {
+            // `message` is freshly decoded for this handler invocation and not
+            // accessed after spawning the `Task`. Box it and unpack inside the
+            // `Task` so non-`Sendable` arguments do not rely on a marker-protocol
+            // cast or region-based isolation (SE-0414) to cross into `Task`.
+            indent.writeln('let boxedArgs = $_sendableBoxName(message as! [Any?])');
+          } else if (components.arguments.isNotEmpty) {
+            writeArgumentUnpacking('message as! [Any?]');
           }
           final tryStatement = isAsynchronous ? '' : 'try ';
           final String call;
@@ -5917,6 +5950,9 @@ final class ${prefix}PigeonEventSink<ReturnType>: @unchecked Sendable {
                 ? 'Task { @MainActor in'
                 : 'Task {';
             indent.writeScoped(taskDeclaration, '}', () {
+              if (boxArgsForTask) {
+                writeArgumentUnpacking('boxedArgs.value');
+              }
               indent.write('do ');
               indent.addScoped('{', '}', () {
                 if (returnType.isVoid) {

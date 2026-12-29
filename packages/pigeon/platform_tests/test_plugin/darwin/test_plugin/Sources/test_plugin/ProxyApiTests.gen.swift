@@ -86,6 +86,18 @@ private struct PigeonInternalSendableReply: @unchecked Sendable {
   }
 }
 
+/// Wraps a value so it can cross a concurrency boundary without triggering
+/// unnecessary `nonisolated(unsafe)` warnings or relying on marker-protocol
+/// casts (for example, `ProxyApi` values entering `MainActor.assumeIsolated`,
+/// or freshly decoded arguments entering a background `Task`).
+private struct PigeonInternalSendableBox<Value>: @unchecked Sendable {
+  nonisolated(unsafe) let value: Value
+
+  nonisolated init(_ value: Value) {
+    self.value = value
+  }
+}
+
 private func createConnectionError(withChannelName channelName: String) -> ProxyApiTestsError {
   return ProxyApiTestsError(
     code: "channel-error", message: "Unable to establish connection on channel: '\(channelName)'.",
@@ -509,17 +521,6 @@ open class ProxyApiTestsPigeonProxyApiRegistrar {
     PigeonApiProxyApiSuperClass.setUpMessageHandlers(binaryMessenger: binaryMessenger, api: nil)
     PigeonApiClassWithApiRequirement.setUpMessageHandlers(
       binaryMessenger: binaryMessenger, api: nil)
-  }
-}
-
-/// Wraps a value whose `Sendable` conformance is unknown at generation
-/// time so crossing into `MainActor.assumeIsolated` does not trigger
-/// unnecessary `nonisolated(unsafe)` warnings for `Sendable` types.
-private struct PigeonInternalSendableBox<Value>: @unchecked Sendable {
-  nonisolated(unsafe) let value: Value
-
-  nonisolated init(_ value: Value) {
-    self.value = value
   }
 }
 
