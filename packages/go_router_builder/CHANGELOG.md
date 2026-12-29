@@ -1,3 +1,7 @@
+## 4.6.0
+
+* Forwards `notifyRootObserver` from `TypedShellRoute` and `TypedStatefulShellRoute` into generated `$route` calls. **Requires go_router >= 18.2.0** for `StatefulShellRouteData.$route` to accept this parameter.
+
 ## 4.5.5
 
 * Fixes `location` for a child route whose path starts with `/`; it is now nested under its parent, as go_router does at runtime.
