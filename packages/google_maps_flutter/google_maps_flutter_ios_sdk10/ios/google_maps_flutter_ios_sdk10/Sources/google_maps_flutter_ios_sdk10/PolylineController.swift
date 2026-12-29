@@ -7,7 +7,7 @@ import GoogleMaps
 /// Defines polyline controllable by Flutter.
 class PolylineController {
   // TODO(stuartmorgan): Change to 'let' when removing @MapsSDKObjectOwner.
-  @MapsSDKObjectOwner private var polyline: GMSPolyline
+  @MapsSDKObjectOwner var polyline: GMSPolyline
   private weak var mapView: GMSMapView?
 
   init(identifier: String, mapView: GMSMapView) {

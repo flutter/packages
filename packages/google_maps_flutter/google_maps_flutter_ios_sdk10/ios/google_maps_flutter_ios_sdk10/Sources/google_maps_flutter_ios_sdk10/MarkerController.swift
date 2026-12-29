@@ -9,7 +9,7 @@ import UIKit
 /// Defines marker controllable by Flutter.
 class MarkerController {
   // TODO(stuartmorgan): Change to 'let' when removing @MapsSDKObjectOwner.
-  @MapsSDKObjectOwner fileprivate var marker: GMSMarker
+  @MapsSDKObjectOwner var marker: GMSMarker
   private weak var mapView: GMSMapView?
   private(set) var consumeTapEvents: Bool = false
   var clusterManagerIdentifier: String?

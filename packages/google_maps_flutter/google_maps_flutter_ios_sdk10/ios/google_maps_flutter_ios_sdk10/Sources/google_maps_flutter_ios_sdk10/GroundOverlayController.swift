@@ -9,7 +9,7 @@ import UIKit
 /// Controller of a single ground overlay on the map.
 class GroundOverlayController {
   // TODO(stuartmorgan): Change to 'let' when removing @MapsSDKObjectOwner.
-  @MapsSDKObjectOwner fileprivate var groundOverlay: GMSGroundOverlay
+  @MapsSDKObjectOwner var groundOverlay: GMSGroundOverlay
   private weak var mapView: GMSMapView?
   let createdWithBounds: Bool
   var zoomLevel: Double?
