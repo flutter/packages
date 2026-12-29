@@ -914,8 +914,8 @@ class _InkResponseState extends State<_InkResponseStateWidget>
   bool _hovering = false;
   final Map<_HighlightType, InkHighlight?> _highlights = <_HighlightType, InkHighlight?>{};
   late final Map<Type, Action<Intent>> _actionMap = <Type, Action<Intent>>{
-    ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: activateOnIntent),
-    ButtonActivateIntent: CallbackAction<ButtonActivateIntent>(onInvoke: activateOnIntent),
+    ActivateIntent: _ActivateInkAction<ActivateIntent>(this),
+    ButtonActivateIntent: _ActivateInkAction<ButtonActivateIntent>(this),
   };
   MaterialStatesController? internalStatesController;
 
@@ -945,20 +945,15 @@ class _InkResponseState extends State<_InkResponseStateWidget>
   bool get _anyChildInkResponsePressed => _activeChildren.isNotEmpty;
 
   void activateOnIntent(Intent? intent) {
-    if (!enabled) {
-      return;
-    }
     _activationTimer?.cancel();
     _activationTimer = null;
     _startNewSplash(context: context);
     _currentSplash?.confirm();
     _currentSplash = null;
-    if (widget.onTap != null) {
-      if (widget.enableFeedback) {
-        Feedback.forTap(context);
-      }
-      widget.onTap?.call();
+    if (widget.enableFeedback) {
+      Feedback.forTap(context);
     }
+    widget.onTap?.call();
     // Delay the call to `updateHighlight` to simulate a pressed delay
     // and give MaterialStatesController listeners a chance to react.
     _activationTimer = Timer(_activationDuration, () {
@@ -1522,6 +1517,19 @@ class _InkResponseState extends State<_InkResponseStateWidget>
       ),
     );
   }
+}
+
+class _ActivateInkAction<T extends Intent> extends Action<T> {
+  _ActivateInkAction(this.state);
+
+  final _InkResponseState state;
+
+  // An early return in invoke would still swallow the key.
+  @override
+  bool isEnabled(T intent) => state.widget.onTap != null;
+
+  @override
+  void invoke(T intent) => state.activateOnIntent(intent);
 }
 
 /// A rectangular area of a [Material] that responds to touch.
