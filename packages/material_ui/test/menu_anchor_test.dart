@@ -4135,8 +4135,8 @@ void main() {
         controller.open(position: const Offset(200, 300));
         await tester.pump();
 
-        // The menu is moved up just enough to fit on the screen.
-        expect(tester.getRect(findMenuPanels()), const Rect.fromLTRB(200, 200, 350, 600));
+        // Leave the default 8 pixels of reserved padding at the bottom.
+        expect(tester.getRect(findMenuPanels()), const Rect.fromLTRB(200, 192, 350, 592));
       },
     );
 
@@ -4208,11 +4208,11 @@ void main() {
 
         outerController.open();
         await tester.pump();
-        expect(tester.getRect(find.byKey(innerAnchorKey)), const Rect.fromLTRB(500, 50, 800, 150));
+        expect(tester.getRect(find.byKey(innerAnchorKey)), const Rect.fromLTRB(492, 50, 792, 150));
 
         // Open the inner menu at (750, 100), where it doesn't fit right of the
         // position.
-        controller.open(position: const Offset(250, 50));
+        controller.open(position: const Offset(258, 50));
         await tester.pump();
 
         // The inner menu opens just left of the position, rather than left of
@@ -4235,14 +4235,14 @@ void main() {
       // Open the menu inside the top padding.
       controller.open(position: const Offset(200, 10));
       await tester.pump();
-      // The menu is moved down, just below the top padding.
-      expect(tester.getRect(findMenuPanels()), const Rect.fromLTRB(200, 40, 350, 140));
+      // The reserved padding is in addition to the safe area.
+      expect(tester.getRect(findMenuPanels()), const Rect.fromLTRB(200, 48, 350, 148));
 
       // Open the menu inside the bottom padding.
       controller.open(position: const Offset(200, 590));
       await tester.pump();
       // The menu is moved up, just above the bottom padding.
-      expect(tester.getRect(findMenuPanels()), const Rect.fromLTRB(200, 470, 350, 570));
+      expect(tester.getRect(findMenuPanels()), const Rect.fromLTRB(200, 462, 350, 562));
     });
 
     testWidgets('positioned menus stay above the keyboard when the position is behind it', (
@@ -4261,7 +4261,7 @@ void main() {
       await tester.pump();
 
       // The menu is moved up, just above the keyboard.
-      expect(tester.getRect(findMenuPanels()), const Rect.fromLTRB(200, 300, 350, 400));
+      expect(tester.getRect(findMenuPanels()), const Rect.fromLTRB(200, 292, 350, 392));
     });
 
     // Opens a positioned menu inside another menu, at the given x coordinate
@@ -4324,7 +4324,7 @@ void main() {
         final Rect menuRect = await openPositionedMenuInsideMenu(tester, x: 750);
 
         // The menu is moved left, just left of the right padding.
-        expect(menuRect, const Rect.fromLTRB(550, 100, 700, 200));
+        expect(menuRect, const Rect.fromLTRB(542, 100, 692, 200));
       },
     );
 
@@ -4334,7 +4334,7 @@ void main() {
         final Rect menuRect = await openPositionedMenuInsideMenu(tester, x: 50);
 
         // The menu is moved right, just right of the left padding.
-        expect(menuRect, const Rect.fromLTRB(100, 100, 250, 200));
+        expect(menuRect, const Rect.fromLTRB(108, 100, 258, 200));
       },
     );
 

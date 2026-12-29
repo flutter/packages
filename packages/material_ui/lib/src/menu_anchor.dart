@@ -3500,7 +3500,8 @@ class _MenuLayout extends SingleChildLayoutDelegate {
     // size: The size of the overlay.
     // childSize: The size of the menu, when fully open, as determined by
     // getConstraintsForChild.
-    final Rect overlayRect = _availableRect(size);
+    // A linked menu's origin is the anchor, not the overlay edge.
+    final Rect overlayRect = followsLayerLink ? Offset.zero & size : _availableRect(size);
     final double unconstrainedHeight = heightFactor > 0.01 ? childSize.height / heightFactor : 0;
     final double childHeightEstimate = math.min(unconstrainedHeight, size.height);
     final childSizeEstimate = Size(childSize.width, childHeightEstimate);
