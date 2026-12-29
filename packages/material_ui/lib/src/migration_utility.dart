@@ -2,6 +2,8 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'package:cupertino_ui/cupertino_ui.dart' as modern_cupertino;
+import 'package:flutter/cupertino.dart' as legacy_cupertino;
 import 'package:flutter/material.dart' as legacy;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -45,9 +47,10 @@ import 'package:material_ui/material_ui.dart' as modern; // ignore: prefer_relat
 /// }
 /// ```
 ///
-/// ## Subtree usage
+/// ## Subtree usage (inline widgets only)
 ///
-/// Alternatively, wrap specific legacy package widgets or subtrees:
+/// If legacy widgets do not push routes onto [Navigator] (no dialogs, pickers,
+/// bottom sheets, or popup menus), you can wrap individual subtrees:
 ///
 /// ```dart
 /// import 'package:material_ui/material_ui.dart';
@@ -67,6 +70,18 @@ import 'package:material_ui/material_ui.dart' as modern; // ignore: prefer_relat
 ///   }
 /// }
 /// ```
+///
+/// Note that subtree placement does not provide [legacy.MaterialLocalizations]
+/// to routes pushed onto [Navigator], because [InheritedTheme.capture] only
+/// captures [InheritedTheme] widgets (such as [legacy.Theme]) and not
+/// [Localizations]. Use app-wide placement in [modern.MaterialApp.builder] if
+/// legacy widgets open dialogs, pickers, bottom sheets, or popup menus.
+///
+/// This is a temporary migration utility intended for use only while
+/// dependencies are being migrated to `package:material_ui`, and is marked
+/// `@Deprecated` to indicate it will be removed in a future release. If your
+/// project runs `flutter analyze --fatal-infos`, suppress the diagnostic with
+/// `// ignore: deprecated_member_use`.
 @Deprecated(
   'MaterialUiCompatibilityBridge is a temporary migration utility intended for use only while '
   'dependencies are being migrated to package:material_ui. '
@@ -173,6 +188,63 @@ class MaterialUiCompatibilityBridge extends StatelessWidget {
         labelMedium: textTheme.labelMedium,
         labelSmall: textTheme.labelSmall,
       ),
+      cupertinoOverrideTheme: _mapCupertinoOverrideTheme(modernTheme.cupertinoOverrideTheme),
+    );
+  }
+
+  legacy_cupertino.NoDefaultCupertinoThemeData? _mapCupertinoOverrideTheme(
+    modern_cupertino.NoDefaultCupertinoThemeData? override,
+  ) {
+    if (override == null) {
+      return null;
+    }
+    final modern_cupertino.NoDefaultCupertinoThemeData normalized = override.noDefault();
+    final modern_cupertino.CupertinoTextThemeData? textTheme = normalized.textTheme;
+    return legacy_cupertino.NoDefaultCupertinoThemeData(
+      brightness: normalized.brightness,
+      primaryColor: _mapDynamicColor(normalized.primaryColor),
+      primaryContrastingColor: _mapDynamicColor(normalized.primaryContrastingColor),
+      barBackgroundColor: _mapDynamicColor(normalized.barBackgroundColor),
+      scaffoldBackgroundColor: _mapDynamicColor(normalized.scaffoldBackgroundColor),
+      selectionHandleColor: _mapDynamicColor(normalized.selectionHandleColor),
+      applyThemeToAll: normalized.applyThemeToAll,
+      textTheme: textTheme == null
+          ? null
+          : legacy_cupertino.CupertinoTextThemeData(
+              textStyle: _mapTextStyle(textTheme.textStyle),
+              actionTextStyle: _mapTextStyle(textTheme.actionTextStyle),
+              actionSmallTextStyle: _mapTextStyle(textTheme.actionSmallTextStyle),
+              tabLabelTextStyle: _mapTextStyle(textTheme.tabLabelTextStyle),
+              navTitleTextStyle: _mapTextStyle(textTheme.navTitleTextStyle),
+              navLargeTitleTextStyle: _mapTextStyle(textTheme.navLargeTitleTextStyle),
+              navActionTextStyle: _mapTextStyle(textTheme.navActionTextStyle),
+              pickerTextStyle: _mapTextStyle(textTheme.pickerTextStyle),
+              dateTimePickerTextStyle: _mapTextStyle(textTheme.dateTimePickerTextStyle),
+            ),
+    );
+  }
+
+  Color? _mapDynamicColor(Color? color) {
+    if (color is modern_cupertino.CupertinoDynamicColor) {
+      return legacy_cupertino.CupertinoDynamicColor(
+        color: color.color,
+        darkColor: color.darkColor,
+        highContrastColor: color.highContrastColor,
+        darkHighContrastColor: color.darkHighContrastColor,
+        elevatedColor: color.elevatedColor,
+        darkElevatedColor: color.darkElevatedColor,
+        highContrastElevatedColor: color.highContrastElevatedColor,
+        darkHighContrastElevatedColor: color.darkHighContrastElevatedColor,
+      );
+    }
+    return color;
+  }
+
+  TextStyle _mapTextStyle(TextStyle style) {
+    return style.copyWith(
+      color: _mapDynamicColor(style.color),
+      backgroundColor: _mapDynamicColor(style.backgroundColor),
+      decorationColor: _mapDynamicColor(style.decorationColor),
     );
   }
 }
