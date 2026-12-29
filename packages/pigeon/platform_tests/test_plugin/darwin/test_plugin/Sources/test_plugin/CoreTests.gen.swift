@@ -81,6 +81,19 @@ private struct PigeonInternalSendableReply: @unchecked Sendable {
   }
 }
 
+/// Wraps a value so it can cross a concurrency boundary without triggering
+/// unnecessary `nonisolated(unsafe)` warnings or relying on marker-protocol
+/// casts (for example, `ProxyApi` values and `sendMessage` replies entering
+/// `MainActor.assumeIsolated`, or freshly decoded arguments entering a
+/// background `Task`).
+private struct PigeonInternalSendableBox<Value>: @unchecked Sendable {
+  nonisolated(unsafe) let value: Value
+
+  nonisolated init(_ value: Value) {
+    self.value = value
+  }
+}
+
 private func createConnectionError(withChannelName channelName: String) -> PigeonError {
   return PigeonError(
     code: "channel-error", message: "Unable to establish connection on channel: '\(channelName)'.",
@@ -5363,9 +5376,10 @@ class FlutterCallbackCoreApi: FlutterCallbackCoreApiProtocol, @unchecked Sendabl
       "dev.flutter.pigeon.pigeon_integration_tests.FlutterCallbackCoreApi.noop\(messageChannelSuffix)"
     let channel = FlutterBasicMessageChannel(
       name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage(nil) { (response: any Sendable) in
+    channel.sendMessage(nil) { response in
+      let boxedResponse = PigeonInternalSendableBox(response)
       MainActor.assumeIsolated {
-        guard let listResponse = response as? [Any?] else {
+        guard let listResponse = boxedResponse.value as? [Any?] else {
           completion(.failure(createConnectionError(withChannelName: channelName)))
           return
         }
@@ -5388,9 +5402,10 @@ class FlutterCallbackCoreApi: FlutterCallbackCoreApiProtocol, @unchecked Sendabl
       "dev.flutter.pigeon.pigeon_integration_tests.FlutterCallbackCoreApi.echoString\(messageChannelSuffix)"
     let channel = FlutterBasicMessageChannel(
       name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage([aStringArg] as [Any?]) { (response: any Sendable) in
+    channel.sendMessage([aStringArg] as [Any?]) { response in
+      let boxedResponse = PigeonInternalSendableBox(response)
       MainActor.assumeIsolated {
-        guard let listResponse = response as? [Any?] else {
+        guard let listResponse = boxedResponse.value as? [Any?] else {
           completion(.failure(createConnectionError(withChannelName: channelName)))
           return
         }
@@ -5420,9 +5435,10 @@ class FlutterCallbackCoreApi: FlutterCallbackCoreApiProtocol, @unchecked Sendabl
       "dev.flutter.pigeon.pigeon_integration_tests.FlutterCallbackCoreApi.throwError\(messageChannelSuffix)"
     let channel = FlutterBasicMessageChannel(
       name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage(nil) { (response: any Sendable) in
+    channel.sendMessage(nil) { response in
+      let boxedResponse = PigeonInternalSendableBox(response)
       MainActor.assumeIsolated {
-        guard let listResponse = response as? [Any?] else {
+        guard let listResponse = boxedResponse.value as? [Any?] else {
           completion(.failure(createConnectionError(withChannelName: channelName)))
           return
         }
@@ -5445,9 +5461,10 @@ class FlutterCallbackCoreApi: FlutterCallbackCoreApiProtocol, @unchecked Sendabl
       "dev.flutter.pigeon.pigeon_integration_tests.FlutterCallbackCoreApi.throwErrorFromVoid\(messageChannelSuffix)"
     let channel = FlutterBasicMessageChannel(
       name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage(nil) { (response: any Sendable) in
+    channel.sendMessage(nil) { response in
+      let boxedResponse = PigeonInternalSendableBox(response)
       MainActor.assumeIsolated {
-        guard let listResponse = response as? [Any?] else {
+        guard let listResponse = boxedResponse.value as? [Any?] else {
           completion(.failure(createConnectionError(withChannelName: channelName)))
           return
         }
@@ -5625,9 +5642,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.noop\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage(nil) { (response: any Sendable) in
+      channel.sendMessage(nil) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -5651,9 +5669,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.throwError\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage(nil) { (response: any Sendable) in
+      channel.sendMessage(nil) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -5678,9 +5697,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.throwErrorFromVoid\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage(nil) { (response: any Sendable) in
+      channel.sendMessage(nil) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -5704,9 +5724,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoAllTypes\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([everythingArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([everythingArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -5737,9 +5758,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoAllNullableTypes\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([everythingArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([everythingArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -5770,9 +5792,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
       channel.sendMessage([aNullableBoolArg, aNullableIntArg, aNullableStringArg] as [Any?]) {
-        (response: any Sendable) in
+        response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -5804,9 +5827,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoAllNullableTypesWithoutRecursion\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([everythingArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([everythingArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -5837,9 +5861,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
       channel.sendMessage([aNullableBoolArg, aNullableIntArg, aNullableStringArg] as [Any?]) {
-        (response: any Sendable) in
+        response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -5869,9 +5894,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoBool\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([aBoolArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([aBoolArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -5901,9 +5927,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoInt\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([anIntArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([anIntArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -5933,9 +5960,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoDouble\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([aDoubleArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([aDoubleArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -5965,9 +5993,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoString\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([aStringArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([aStringArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -5998,9 +6027,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoUint8List\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([listArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([listArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -6030,9 +6060,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoList\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([listArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([listArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -6062,9 +6093,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoEnumList\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([enumListArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([enumListArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -6096,9 +6128,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoClassList\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([classListArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([classListArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -6128,9 +6161,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNonNullEnumList\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([enumListArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([enumListArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -6162,9 +6196,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNonNullClassList\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([classListArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([classListArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -6194,9 +6229,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoMap\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([mapArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([mapArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -6228,9 +6264,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoStringMap\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([stringMapArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([stringMapArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -6260,9 +6297,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoIntMap\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([intMapArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([intMapArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -6292,9 +6330,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoEnumMap\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([enumMapArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([enumMapArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -6326,9 +6365,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoClassMap\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([classMapArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([classMapArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -6360,9 +6400,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNonNullStringMap\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([stringMapArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([stringMapArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -6392,9 +6433,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNonNullIntMap\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([intMapArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([intMapArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -6425,9 +6467,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNonNullEnumMap\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([enumMapArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([enumMapArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -6459,9 +6502,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNonNullClassMap\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([classMapArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([classMapArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -6491,9 +6535,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoEnum\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([anEnumArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([anEnumArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -6523,9 +6568,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoAnotherEnum\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([anotherEnumArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([anotherEnumArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -6555,9 +6601,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableBool\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([aBoolArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([aBoolArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -6582,9 +6629,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableInt\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([anIntArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([anIntArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -6609,9 +6657,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableDouble\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([aDoubleArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([aDoubleArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -6636,9 +6685,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableString\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([aStringArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([aStringArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -6665,9 +6715,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableUint8List\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([listArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([listArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -6692,9 +6743,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableList\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([listArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([listArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -6719,9 +6771,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableEnumList\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([enumListArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([enumListArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -6748,9 +6801,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableClassList\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([classListArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([classListArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -6775,9 +6829,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableNonNullEnumList\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([enumListArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([enumListArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -6804,9 +6859,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableNonNullClassList\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([classListArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([classListArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -6833,9 +6889,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableMap\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([mapArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([mapArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -6862,9 +6919,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableStringMap\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([stringMapArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([stringMapArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -6891,9 +6949,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableIntMap\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([intMapArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([intMapArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -6920,9 +6979,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableEnumMap\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([enumMapArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([enumMapArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -6949,9 +7009,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableClassMap\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([classMapArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([classMapArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -6978,9 +7039,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableNonNullStringMap\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([stringMapArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([stringMapArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -7007,9 +7069,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableNonNullIntMap\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([intMapArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([intMapArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -7036,9 +7099,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableNonNullEnumMap\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([enumMapArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([enumMapArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -7065,9 +7129,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableNonNullClassMap\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([classMapArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([classMapArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -7092,9 +7157,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoNullableEnum\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([anEnumArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([anEnumArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -7119,9 +7185,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoAnotherNullableEnum\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([anotherEnumArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([anotherEnumArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -7147,9 +7214,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.noopAsync\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage(nil) { (response: any Sendable) in
+      channel.sendMessage(nil) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -7173,9 +7241,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.echoAsyncString\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([aStringArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([aStringArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -7205,9 +7274,10 @@ class FlutterIntegrationCoreApi: FlutterIntegrationCoreApiProtocol, @unchecked S
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterIntegrationCoreApi.isAsyncFlutterApiOnRoot\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage(nil) { (response: any Sendable) in
+      channel.sendMessage(nil) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -7530,9 +7600,10 @@ class FlutterSmallApi: FlutterSmallApiProtocol, @unchecked Sendable {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterSmallApi.echoWrappedList\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([msgArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([msgArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }
@@ -7561,9 +7632,10 @@ class FlutterSmallApi: FlutterSmallApiProtocol, @unchecked Sendable {
         "dev.flutter.pigeon.pigeon_integration_tests.FlutterSmallApi.echoString\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([aStringArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([aStringArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }

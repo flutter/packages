@@ -79,6 +79,19 @@ private struct PigeonInternalSendableReply: @unchecked Sendable {
   }
 }
 
+/// Wraps a value so it can cross a concurrency boundary without triggering
+/// unnecessary `nonisolated(unsafe)` warnings or relying on marker-protocol
+/// casts (for example, `ProxyApi` values and `sendMessage` replies entering
+/// `MainActor.assumeIsolated`, or freshly decoded arguments entering a
+/// background `Task`).
+private struct PigeonInternalSendableBox<Value>: @unchecked Sendable {
+  nonisolated(unsafe) let value: Value
+
+  nonisolated init(_ value: Value) {
+    self.value = value
+  }
+}
+
 private func createConnectionError(withChannelName channelName: String) -> PigeonError {
   return PigeonError(
     code: "channel-error", message: "Unable to establish connection on channel: '\(channelName)'.",
@@ -443,9 +456,10 @@ class MessageFlutterApi: MessageFlutterApiProtocol, @unchecked Sendable {
         "dev.flutter.pigeon.pigeon_example_package.MessageFlutterApi.flutterMethod\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([aStringArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([aStringArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             continuation.resume(throwing: createConnectionError(withChannelName: channelName))
             return
           }

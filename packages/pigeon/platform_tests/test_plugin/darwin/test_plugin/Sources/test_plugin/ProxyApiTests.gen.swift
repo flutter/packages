@@ -88,8 +88,9 @@ private struct PigeonInternalSendableReply: @unchecked Sendable {
 
 /// Wraps a value so it can cross a concurrency boundary without triggering
 /// unnecessary `nonisolated(unsafe)` warnings or relying on marker-protocol
-/// casts (for example, `ProxyApi` values entering `MainActor.assumeIsolated`,
-/// or freshly decoded arguments entering a background `Task`).
+/// casts (for example, `ProxyApi` values and `sendMessage` replies entering
+/// `MainActor.assumeIsolated`, or freshly decoded arguments entering a
+/// background `Task`).
 private struct PigeonInternalSendableBox<Value>: @unchecked Sendable {
   nonisolated(unsafe) let value: Value
 
@@ -418,9 +419,10 @@ final class ProxyApiTestsPigeonInstanceManager: @unchecked Sendable {
       "dev.flutter.pigeon.pigeon_integration_tests.PigeonInternalInstanceManager.removeStrongReference"
     let channel = FlutterBasicMessageChannel(
       name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage([identifierArg] as [Any?]) { (response: any Sendable) in
+    channel.sendMessage([identifierArg] as [Any?]) { response in
+      let boxedResponse = PigeonInternalSendableBox(response)
       MainActor.assumeIsolated {
-        guard let listResponse = response as? [Any?] else {
+        guard let listResponse = boxedResponse.value as? [Any?] else {
           completion(.failure(createConnectionError(withChannelName: channelName)))
           return
         }
@@ -3169,9 +3171,10 @@ protocol PigeonApiProtocolProxyApiTestClass {
       "dev.flutter.pigeon.pigeon_integration_tests.ProxyApiTestClass.flutterNoop"
     let channel = FlutterBasicMessageChannel(
       name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage([pigeonInstanceArg] as [Any?]) { (response: any Sendable) in
+    channel.sendMessage([pigeonInstanceArg] as [Any?]) { response in
+      let boxedResponse = PigeonInternalSendableBox(response)
       MainActor.assumeIsolated {
-        guard let listResponse = response as? [Any?] else {
+        guard let listResponse = boxedResponse.value as? [Any?] else {
           completion(.failure(createConnectionError(withChannelName: channelName)))
           return
         }
@@ -3215,9 +3218,10 @@ protocol PigeonApiProtocolProxyApiTestClass {
       "dev.flutter.pigeon.pigeon_integration_tests.ProxyApiTestClass.flutterThrowError"
     let channel = FlutterBasicMessageChannel(
       name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage([pigeonInstanceArg] as [Any?]) { (response: any Sendable) in
+    channel.sendMessage([pigeonInstanceArg] as [Any?]) { response in
+      let boxedResponse = PigeonInternalSendableBox(response)
       MainActor.assumeIsolated {
-        guard let listResponse = response as? [Any?] else {
+        guard let listResponse = boxedResponse.value as? [Any?] else {
           completion(.failure(createConnectionError(withChannelName: channelName)))
           return
         }
@@ -3262,9 +3266,10 @@ protocol PigeonApiProtocolProxyApiTestClass {
       "dev.flutter.pigeon.pigeon_integration_tests.ProxyApiTestClass.flutterThrowErrorFromVoid"
     let channel = FlutterBasicMessageChannel(
       name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage([pigeonInstanceArg] as [Any?]) { (response: any Sendable) in
+    channel.sendMessage([pigeonInstanceArg] as [Any?]) { response in
+      let boxedResponse = PigeonInternalSendableBox(response)
       MainActor.assumeIsolated {
-        guard let listResponse = response as? [Any?] else {
+        guard let listResponse = boxedResponse.value as? [Any?] else {
           completion(.failure(createConnectionError(withChannelName: channelName)))
           return
         }
@@ -3308,9 +3313,10 @@ protocol PigeonApiProtocolProxyApiTestClass {
       "dev.flutter.pigeon.pigeon_integration_tests.ProxyApiTestClass.flutterEchoBool"
     let channel = FlutterBasicMessageChannel(
       name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage([pigeonInstanceArg, aBoolArg] as [Any?]) { (response: any Sendable) in
+    channel.sendMessage([pigeonInstanceArg, aBoolArg] as [Any?]) { response in
+      let boxedResponse = PigeonInternalSendableBox(response)
       MainActor.assumeIsolated {
-        guard let listResponse = response as? [Any?] else {
+        guard let listResponse = boxedResponse.value as? [Any?] else {
           completion(.failure(createConnectionError(withChannelName: channelName)))
           return
         }
@@ -3362,9 +3368,10 @@ protocol PigeonApiProtocolProxyApiTestClass {
       "dev.flutter.pigeon.pigeon_integration_tests.ProxyApiTestClass.flutterEchoInt"
     let channel = FlutterBasicMessageChannel(
       name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage([pigeonInstanceArg, anIntArg] as [Any?]) { (response: any Sendable) in
+    channel.sendMessage([pigeonInstanceArg, anIntArg] as [Any?]) { response in
+      let boxedResponse = PigeonInternalSendableBox(response)
       MainActor.assumeIsolated {
-        guard let listResponse = response as? [Any?] else {
+        guard let listResponse = boxedResponse.value as? [Any?] else {
           completion(.failure(createConnectionError(withChannelName: channelName)))
           return
         }
@@ -3416,9 +3423,10 @@ protocol PigeonApiProtocolProxyApiTestClass {
       "dev.flutter.pigeon.pigeon_integration_tests.ProxyApiTestClass.flutterEchoDouble"
     let channel = FlutterBasicMessageChannel(
       name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage([pigeonInstanceArg, aDoubleArg] as [Any?]) { (response: any Sendable) in
+    channel.sendMessage([pigeonInstanceArg, aDoubleArg] as [Any?]) { response in
+      let boxedResponse = PigeonInternalSendableBox(response)
       MainActor.assumeIsolated {
-        guard let listResponse = response as? [Any?] else {
+        guard let listResponse = boxedResponse.value as? [Any?] else {
           completion(.failure(createConnectionError(withChannelName: channelName)))
           return
         }
@@ -3470,9 +3478,10 @@ protocol PigeonApiProtocolProxyApiTestClass {
       "dev.flutter.pigeon.pigeon_integration_tests.ProxyApiTestClass.flutterEchoString"
     let channel = FlutterBasicMessageChannel(
       name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage([pigeonInstanceArg, aStringArg] as [Any?]) { (response: any Sendable) in
+    channel.sendMessage([pigeonInstanceArg, aStringArg] as [Any?]) { response in
+      let boxedResponse = PigeonInternalSendableBox(response)
       MainActor.assumeIsolated {
-        guard let listResponse = response as? [Any?] else {
+        guard let listResponse = boxedResponse.value as? [Any?] else {
           completion(.failure(createConnectionError(withChannelName: channelName)))
           return
         }
@@ -3525,9 +3534,10 @@ protocol PigeonApiProtocolProxyApiTestClass {
       "dev.flutter.pigeon.pigeon_integration_tests.ProxyApiTestClass.flutterEchoUint8List"
     let channel = FlutterBasicMessageChannel(
       name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage([pigeonInstanceArg, aListArg] as [Any?]) { (response: any Sendable) in
+    channel.sendMessage([pigeonInstanceArg, aListArg] as [Any?]) { response in
+      let boxedResponse = PigeonInternalSendableBox(response)
       MainActor.assumeIsolated {
-        guard let listResponse = response as? [Any?] else {
+        guard let listResponse = boxedResponse.value as? [Any?] else {
           completion(.failure(createConnectionError(withChannelName: channelName)))
           return
         }
@@ -3579,9 +3589,10 @@ protocol PigeonApiProtocolProxyApiTestClass {
       "dev.flutter.pigeon.pigeon_integration_tests.ProxyApiTestClass.flutterEchoList"
     let channel = FlutterBasicMessageChannel(
       name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage([pigeonInstanceArg, aListArg] as [Any?]) { (response: any Sendable) in
+    channel.sendMessage([pigeonInstanceArg, aListArg] as [Any?]) { response in
+      let boxedResponse = PigeonInternalSendableBox(response)
       MainActor.assumeIsolated {
-        guard let listResponse = response as? [Any?] else {
+        guard let listResponse = boxedResponse.value as? [Any?] else {
           completion(.failure(createConnectionError(withChannelName: channelName)))
           return
         }
@@ -3635,9 +3646,10 @@ protocol PigeonApiProtocolProxyApiTestClass {
       "dev.flutter.pigeon.pigeon_integration_tests.ProxyApiTestClass.flutterEchoProxyApiList"
     let channel = FlutterBasicMessageChannel(
       name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage([pigeonInstanceArg, aListArg] as [Any?]) { (response: any Sendable) in
+    channel.sendMessage([pigeonInstanceArg, aListArg] as [Any?]) { response in
+      let boxedResponse = PigeonInternalSendableBox(response)
       MainActor.assumeIsolated {
-        guard let listResponse = response as? [Any?] else {
+        guard let listResponse = boxedResponse.value as? [Any?] else {
           completion(.failure(createConnectionError(withChannelName: channelName)))
           return
         }
@@ -3689,9 +3701,10 @@ protocol PigeonApiProtocolProxyApiTestClass {
       "dev.flutter.pigeon.pigeon_integration_tests.ProxyApiTestClass.flutterEchoMap"
     let channel = FlutterBasicMessageChannel(
       name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage([pigeonInstanceArg, aMapArg] as [Any?]) { (response: any Sendable) in
+    channel.sendMessage([pigeonInstanceArg, aMapArg] as [Any?]) { response in
+      let boxedResponse = PigeonInternalSendableBox(response)
       MainActor.assumeIsolated {
-        guard let listResponse = response as? [Any?] else {
+        guard let listResponse = boxedResponse.value as? [Any?] else {
           completion(.failure(createConnectionError(withChannelName: channelName)))
           return
         }
@@ -3747,9 +3760,10 @@ protocol PigeonApiProtocolProxyApiTestClass {
       "dev.flutter.pigeon.pigeon_integration_tests.ProxyApiTestClass.flutterEchoProxyApiMap"
     let channel = FlutterBasicMessageChannel(
       name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage([pigeonInstanceArg, aMapArg] as [Any?]) { (response: any Sendable) in
+    channel.sendMessage([pigeonInstanceArg, aMapArg] as [Any?]) { response in
+      let boxedResponse = PigeonInternalSendableBox(response)
       MainActor.assumeIsolated {
-        guard let listResponse = response as? [Any?] else {
+        guard let listResponse = boxedResponse.value as? [Any?] else {
           completion(.failure(createConnectionError(withChannelName: channelName)))
           return
         }
@@ -3802,9 +3816,10 @@ protocol PigeonApiProtocolProxyApiTestClass {
       "dev.flutter.pigeon.pigeon_integration_tests.ProxyApiTestClass.flutterEchoEnum"
     let channel = FlutterBasicMessageChannel(
       name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage([pigeonInstanceArg, anEnumArg] as [Any?]) { (response: any Sendable) in
+    channel.sendMessage([pigeonInstanceArg, anEnumArg] as [Any?]) { response in
+      let boxedResponse = PigeonInternalSendableBox(response)
       MainActor.assumeIsolated {
-        guard let listResponse = response as? [Any?] else {
+        guard let listResponse = boxedResponse.value as? [Any?] else {
           completion(.failure(createConnectionError(withChannelName: channelName)))
           return
         }
@@ -3857,9 +3872,10 @@ protocol PigeonApiProtocolProxyApiTestClass {
       "dev.flutter.pigeon.pigeon_integration_tests.ProxyApiTestClass.flutterEchoProxyApi"
     let channel = FlutterBasicMessageChannel(
       name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage([pigeonInstanceArg, aProxyApiArg] as [Any?]) { (response: any Sendable) in
+    channel.sendMessage([pigeonInstanceArg, aProxyApiArg] as [Any?]) { response in
+      let boxedResponse = PigeonInternalSendableBox(response)
       MainActor.assumeIsolated {
-        guard let listResponse = response as? [Any?] else {
+        guard let listResponse = boxedResponse.value as? [Any?] else {
           completion(.failure(createConnectionError(withChannelName: channelName)))
           return
         }
@@ -3911,9 +3927,10 @@ protocol PigeonApiProtocolProxyApiTestClass {
       "dev.flutter.pigeon.pigeon_integration_tests.ProxyApiTestClass.flutterEchoNullableBool"
     let channel = FlutterBasicMessageChannel(
       name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage([pigeonInstanceArg, aBoolArg] as [Any?]) { (response: any Sendable) in
+    channel.sendMessage([pigeonInstanceArg, aBoolArg] as [Any?]) { response in
+      let boxedResponse = PigeonInternalSendableBox(response)
       MainActor.assumeIsolated {
-        guard let listResponse = response as? [Any?] else {
+        guard let listResponse = boxedResponse.value as? [Any?] else {
           completion(.failure(createConnectionError(withChannelName: channelName)))
           return
         }
@@ -3958,9 +3975,10 @@ protocol PigeonApiProtocolProxyApiTestClass {
       "dev.flutter.pigeon.pigeon_integration_tests.ProxyApiTestClass.flutterEchoNullableInt"
     let channel = FlutterBasicMessageChannel(
       name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage([pigeonInstanceArg, anIntArg] as [Any?]) { (response: any Sendable) in
+    channel.sendMessage([pigeonInstanceArg, anIntArg] as [Any?]) { response in
+      let boxedResponse = PigeonInternalSendableBox(response)
       MainActor.assumeIsolated {
-        guard let listResponse = response as? [Any?] else {
+        guard let listResponse = boxedResponse.value as? [Any?] else {
           completion(.failure(createConnectionError(withChannelName: channelName)))
           return
         }
@@ -4005,9 +4023,10 @@ protocol PigeonApiProtocolProxyApiTestClass {
       "dev.flutter.pigeon.pigeon_integration_tests.ProxyApiTestClass.flutterEchoNullableDouble"
     let channel = FlutterBasicMessageChannel(
       name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage([pigeonInstanceArg, aDoubleArg] as [Any?]) { (response: any Sendable) in
+    channel.sendMessage([pigeonInstanceArg, aDoubleArg] as [Any?]) { response in
+      let boxedResponse = PigeonInternalSendableBox(response)
       MainActor.assumeIsolated {
-        guard let listResponse = response as? [Any?] else {
+        guard let listResponse = boxedResponse.value as? [Any?] else {
           completion(.failure(createConnectionError(withChannelName: channelName)))
           return
         }
@@ -4052,9 +4071,10 @@ protocol PigeonApiProtocolProxyApiTestClass {
       "dev.flutter.pigeon.pigeon_integration_tests.ProxyApiTestClass.flutterEchoNullableString"
     let channel = FlutterBasicMessageChannel(
       name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage([pigeonInstanceArg, aStringArg] as [Any?]) { (response: any Sendable) in
+    channel.sendMessage([pigeonInstanceArg, aStringArg] as [Any?]) { response in
+      let boxedResponse = PigeonInternalSendableBox(response)
       MainActor.assumeIsolated {
-        guard let listResponse = response as? [Any?] else {
+        guard let listResponse = boxedResponse.value as? [Any?] else {
           completion(.failure(createConnectionError(withChannelName: channelName)))
           return
         }
@@ -4100,9 +4120,10 @@ protocol PigeonApiProtocolProxyApiTestClass {
       "dev.flutter.pigeon.pigeon_integration_tests.ProxyApiTestClass.flutterEchoNullableUint8List"
     let channel = FlutterBasicMessageChannel(
       name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage([pigeonInstanceArg, aListArg] as [Any?]) { (response: any Sendable) in
+    channel.sendMessage([pigeonInstanceArg, aListArg] as [Any?]) { response in
+      let boxedResponse = PigeonInternalSendableBox(response)
       MainActor.assumeIsolated {
-        guard let listResponse = response as? [Any?] else {
+        guard let listResponse = boxedResponse.value as? [Any?] else {
           completion(.failure(createConnectionError(withChannelName: channelName)))
           return
         }
@@ -4147,9 +4168,10 @@ protocol PigeonApiProtocolProxyApiTestClass {
       "dev.flutter.pigeon.pigeon_integration_tests.ProxyApiTestClass.flutterEchoNullableList"
     let channel = FlutterBasicMessageChannel(
       name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage([pigeonInstanceArg, aListArg] as [Any?]) { (response: any Sendable) in
+    channel.sendMessage([pigeonInstanceArg, aListArg] as [Any?]) { response in
+      let boxedResponse = PigeonInternalSendableBox(response)
       MainActor.assumeIsolated {
-        guard let listResponse = response as? [Any?] else {
+        guard let listResponse = boxedResponse.value as? [Any?] else {
           completion(.failure(createConnectionError(withChannelName: channelName)))
           return
         }
@@ -4195,9 +4217,10 @@ protocol PigeonApiProtocolProxyApiTestClass {
       "dev.flutter.pigeon.pigeon_integration_tests.ProxyApiTestClass.flutterEchoNullableMap"
     let channel = FlutterBasicMessageChannel(
       name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage([pigeonInstanceArg, aMapArg] as [Any?]) { (response: any Sendable) in
+    channel.sendMessage([pigeonInstanceArg, aMapArg] as [Any?]) { response in
+      let boxedResponse = PigeonInternalSendableBox(response)
       MainActor.assumeIsolated {
-        guard let listResponse = response as? [Any?] else {
+        guard let listResponse = boxedResponse.value as? [Any?] else {
           completion(.failure(createConnectionError(withChannelName: channelName)))
           return
         }
@@ -4243,9 +4266,10 @@ protocol PigeonApiProtocolProxyApiTestClass {
       "dev.flutter.pigeon.pigeon_integration_tests.ProxyApiTestClass.flutterEchoNullableEnum"
     let channel = FlutterBasicMessageChannel(
       name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage([pigeonInstanceArg, anEnumArg] as [Any?]) { (response: any Sendable) in
+    channel.sendMessage([pigeonInstanceArg, anEnumArg] as [Any?]) { response in
+      let boxedResponse = PigeonInternalSendableBox(response)
       MainActor.assumeIsolated {
-        guard let listResponse = response as? [Any?] else {
+        guard let listResponse = boxedResponse.value as? [Any?] else {
           completion(.failure(createConnectionError(withChannelName: channelName)))
           return
         }
@@ -4292,9 +4316,10 @@ protocol PigeonApiProtocolProxyApiTestClass {
       "dev.flutter.pigeon.pigeon_integration_tests.ProxyApiTestClass.flutterEchoNullableProxyApi"
     let channel = FlutterBasicMessageChannel(
       name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage([pigeonInstanceArg, aProxyApiArg] as [Any?]) { (response: any Sendable) in
+    channel.sendMessage([pigeonInstanceArg, aProxyApiArg] as [Any?]) { response in
+      let boxedResponse = PigeonInternalSendableBox(response)
       MainActor.assumeIsolated {
-        guard let listResponse = response as? [Any?] else {
+        guard let listResponse = boxedResponse.value as? [Any?] else {
           completion(.failure(createConnectionError(withChannelName: channelName)))
           return
         }
@@ -4340,9 +4365,10 @@ protocol PigeonApiProtocolProxyApiTestClass {
       "dev.flutter.pigeon.pigeon_integration_tests.ProxyApiTestClass.flutterNoopAsync"
     let channel = FlutterBasicMessageChannel(
       name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage([pigeonInstanceArg] as [Any?]) { (response: any Sendable) in
+    channel.sendMessage([pigeonInstanceArg] as [Any?]) { response in
+      let boxedResponse = PigeonInternalSendableBox(response)
       MainActor.assumeIsolated {
-        guard let listResponse = response as? [Any?] else {
+        guard let listResponse = boxedResponse.value as? [Any?] else {
           completion(.failure(createConnectionError(withChannelName: channelName)))
           return
         }
@@ -4386,9 +4412,10 @@ protocol PigeonApiProtocolProxyApiTestClass {
       "dev.flutter.pigeon.pigeon_integration_tests.ProxyApiTestClass.flutterEchoAsyncString"
     let channel = FlutterBasicMessageChannel(
       name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage([pigeonInstanceArg, aStringArg] as [Any?]) { (response: any Sendable) in
+    channel.sendMessage([pigeonInstanceArg, aStringArg] as [Any?]) { response in
+      let boxedResponse = PigeonInternalSendableBox(response)
       MainActor.assumeIsolated {
-        guard let listResponse = response as? [Any?] else {
+        guard let listResponse = boxedResponse.value as? [Any?] else {
           completion(.failure(createConnectionError(withChannelName: channelName)))
           return
         }
@@ -4505,9 +4532,10 @@ protocol PigeonApiProtocolProxyApiSuperClass {
         "dev.flutter.pigeon.pigeon_integration_tests.ProxyApiSuperClass.pigeon_newInstance"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([pigeonIdentifierArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([pigeonIdentifierArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             completion(.failure(createConnectionError(withChannelName: channelName)))
             return
           }
@@ -4569,9 +4597,10 @@ protocol PigeonApiProtocolProxyApiInterface {
         "dev.flutter.pigeon.pigeon_integration_tests.ProxyApiInterface.pigeon_newInstance"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([pigeonIdentifierArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([pigeonIdentifierArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             completion(.failure(createConnectionError(withChannelName: channelName)))
             return
           }
@@ -4614,9 +4643,10 @@ protocol PigeonApiProtocolProxyApiInterface {
       "dev.flutter.pigeon.pigeon_integration_tests.ProxyApiInterface.anInterfaceMethod"
     let channel = FlutterBasicMessageChannel(
       name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-    channel.sendMessage([pigeonInstanceArg] as [Any?]) { (response: any Sendable) in
+    channel.sendMessage([pigeonInstanceArg] as [Any?]) { response in
+      let boxedResponse = PigeonInternalSendableBox(response)
       MainActor.assumeIsolated {
-        guard let listResponse = response as? [Any?] else {
+        guard let listResponse = boxedResponse.value as? [Any?] else {
           completion(.failure(createConnectionError(withChannelName: channelName)))
           return
         }
@@ -4768,9 +4798,10 @@ protocol PigeonApiProtocolClassWithApiRequirement {
         "dev.flutter.pigeon.pigeon_integration_tests.ClassWithApiRequirement.pigeon_newInstance"
       let channel = FlutterBasicMessageChannel(
         name: channelName, binaryMessenger: binaryMessenger, codec: codec)
-      channel.sendMessage([pigeonIdentifierArg] as [Any?]) { (response: any Sendable) in
+      channel.sendMessage([pigeonIdentifierArg] as [Any?]) { response in
+        let boxedResponse = PigeonInternalSendableBox(response)
         MainActor.assumeIsolated {
-          guard let listResponse = response as? [Any?] else {
+          guard let listResponse = boxedResponse.value as? [Any?] else {
             completion(.failure(createConnectionError(withChannelName: channelName)))
             return
           }

@@ -1290,10 +1290,7 @@ void main() {
     expect(code, contains('let result = listResponse[0] as! Int64'));
     expect(code, contains('continuation.resume(returning: result)'));
     expect(code, contains('func add(x xArg: Int64, y yArg: Int64) async throws -> Int64'));
-    expect(
-      code,
-      contains('channel.sendMessage([xArg, yArg] as [Any?]) { (response: any Sendable) in'),
-    );
+    expect(code, contains('channel.sendMessage([xArg, yArg] as [Any?]) { response in'));
   });
 
   test('non-null return from flutter api treats NSNull as null', () {
@@ -1925,44 +1922,86 @@ void main() {
       expect(sink.toString(), contains('  @MainActor func doWork() throws\n'));
     });
 
-    test('emits (response: any Sendable) on Flutter API sendMessage with strictConcurrency', () {
-      final root = Root(
-        apis: <Api>[
-          AstFlutterApi(
-            name: 'Api',
-            methods: <Method>[
-              Method(
-                name: 'sendMessage',
-                location: ApiLocation.flutter,
-                parameters: <Parameter>[
-                  Parameter(
-                    name: 'arg',
-                    type: const TypeDeclaration(baseName: 'String', isNullable: false),
-                  ),
-                ],
-                returnType: const TypeDeclaration.voidDeclaration(),
-              ),
-            ],
+    test(
+      'boxes response with PigeonInternalSendableBox on Flutter API sendMessage with strictConcurrency',
+      () {
+        final root = Root(
+          apis: <Api>[
+            AstFlutterApi(
+              name: 'Api',
+              methods: <Method>[
+                Method(
+                  name: 'sendMessage',
+                  location: ApiLocation.flutter,
+                  parameters: <Parameter>[
+                    Parameter(
+                      name: 'arg',
+                      type: const TypeDeclaration(baseName: 'String', isNullable: false),
+                    ),
+                  ],
+                  returnType: const TypeDeclaration.voidDeclaration(),
+                ),
+              ],
+            ),
+          ],
+          classes: <Class>[],
+          enums: <Enum>[],
+        );
+
+        final sink = StringBuffer();
+        const generator = SwiftGenerator();
+        generator.generate(
+          const InternalSwiftOptions(swiftOut: ''),
+          root,
+          sink,
+          dartPackageName: DEFAULT_PACKAGE_NAME,
+        );
+
+        final code = sink.toString();
+        expect(
+          RegExp(
+            r'private struct PigeonInternalSendableBox<Value>: @unchecked Sendable \{',
+          ).allMatches(code).length,
+          1,
+        );
+        expect(
+          code,
+          contains(
+            'channel.sendMessage([argArg] as [Any?]) { response in\n'
+            '        let boxedResponse = PigeonInternalSendableBox(response)\n'
+            '        MainActor.assumeIsolated {\n'
+            '          guard let listResponse = boxedResponse.value as? [Any?] else {',
           ),
-        ],
-        classes: <Class>[],
-        enums: <Enum>[],
-      );
+        );
+        expect(code, isNot(contains('any Sendable')));
 
-      final sink = StringBuffer();
-      const generator = SwiftGenerator();
-      generator.generate(
-        const InternalSwiftOptions(swiftOut: ''),
-        root,
-        sink,
-        dartPackageName: DEFAULT_PACKAGE_NAME,
-      );
+        final optOutSink = StringBuffer();
+        generator.generate(
+          const InternalSwiftOptions(swiftOut: '', strictConcurrency: false),
+          root,
+          optOutSink,
+          dartPackageName: DEFAULT_PACKAGE_NAME,
+        );
+        final optOutCode = optOutSink.toString();
+        expect(optOutCode, contains('channel.sendMessage([argArg] as [Any?]) { response in'));
+        expect(optOutCode, contains('guard let listResponse = response as? [Any?] else {'));
+        expect(optOutCode, isNot(contains('PigeonInternalSendableBox')));
+        expect(optOutCode, isNot(contains('MainActor.assumeIsolated')));
 
-      expect(
-        sink.toString(),
-        contains('channel.sendMessage([argArg] as [Any?]) { (response: any Sendable) in'),
-      );
-    });
+        final emptySink = StringBuffer();
+        generator.generate(
+          const InternalSwiftOptions(swiftOut: ''),
+          Root(
+            apis: <Api>[AstFlutterApi(name: 'EmptyApi', methods: <Method>[])],
+            classes: <Class>[],
+            enums: <Enum>[],
+          ),
+          emptySink,
+          dartPackageName: DEFAULT_PACKAGE_NAME,
+        );
+        expect(emptySink.toString(), isNot(contains('PigeonInternalSendableBox')));
+      },
+    );
 
     test('emits typed closure parameters on Host API setMessageHandler with strictConcurrency', () {
       final root = Root(

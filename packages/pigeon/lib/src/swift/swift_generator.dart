@@ -49,6 +49,10 @@ extension on Root {
           method.parameters.isNotEmpty,
     ),
   );
+
+  /// Whether any FlutterApi has a method.
+  bool get _hasFlutterApiMethod =>
+      apis.whereType<AstFlutterApi>().any((AstFlutterApi api) => api.methods.isNotEmpty);
 }
 
 /// Options that control how Swift code will be generated.
@@ -4072,7 +4076,8 @@ ${nonisolated}static func isNullish(_ value: Any?) -> Bool {
   bool _needsSendableBox(InternalSwiftOptions generatorOptions, Root root) {
     return generatorOptions.strictConcurrency &&
         (root.apis.any((Api api) => api is AstProxyApi) ||
-            (!generatorOptions.useFfi && root._hasParameterizedBackgroundAsyncHostApiMethod));
+            (!generatorOptions.useFfi &&
+                (root._hasParameterizedBackgroundAsyncHostApiMethod || root._hasFlutterApiMethod)));
   }
 
   /// Writes [_sendableBoxName].
@@ -4081,8 +4086,9 @@ ${nonisolated}static func isNullish(_ value: Any?) -> Bool {
     indent.format('''
 /// Wraps a value so it can cross a concurrency boundary without triggering
 /// unnecessary `nonisolated(unsafe)` warnings or relying on marker-protocol
-/// casts (for example, `ProxyApi` values entering `MainActor.assumeIsolated`,
-/// or freshly decoded arguments entering a background `Task`).
+/// casts (for example, `ProxyApi` values and `sendMessage` replies entering
+/// `MainActor.assumeIsolated`, or freshly decoded arguments entering a
+/// background `Task`).
 private struct $_sendableBoxName<Value>: @unchecked Sendable {
   nonisolated(unsafe) let value: Value
 
@@ -4698,17 +4704,20 @@ fileprivate enum PigeonEngineKeys {
           );
           indent.write('$channel.sendMessage($sendArgument) ');
 
-          final responseArg = generatorOptions.strictConcurrency
-              ? '(response: any Sendable)'
-              : 'response';
-          indent.addScoped('{ $responseArg in', '}', () {
+          indent.addScoped('{ response in', '}', () {
+            if (generatorOptions.strictConcurrency) {
+              indent.writeln('let boxedResponse = $_sendableBoxName(response)');
+            }
             // Without annotations from the library, Swift assumes completion blocks are @Sendable.
             // Use MainActor.assumeIsolated to workaround this until the Flutter runner API is
             // properly annotated.
+            final responseExpr = generatorOptions.strictConcurrency
+                ? 'boxedResponse.value'
+                : 'response';
             indent
                 .scoped('MainActor.assumeIsolated {', () {
                   indent.writeScoped(
-                    'guard let listResponse = response as? [Any?] else {',
+                    'guard let listResponse = $responseExpr as? [Any?] else {',
                     '}',
                     () {
                       indent.writeln(
