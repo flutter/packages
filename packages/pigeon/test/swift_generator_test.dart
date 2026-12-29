@@ -2307,7 +2307,8 @@ void main() {
       );
 
       final code = sink.toString();
-      expect(code, contains('func handler(_: Any?, reply: @escaping FlutterReply) {'));
+      expect(code, contains('doAsyncChannel.setMessageHandler { _, reply in'));
+      expect(code, isNot(contains('func handler(')));
       expect(code, isNot(contains('PigeonInternalSendableReply')));
     });
 

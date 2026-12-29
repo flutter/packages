@@ -5909,144 +5909,141 @@ final class ${prefix}PigeonEventSink<ReturnType>: @unchecked Sendable {
       });
     }
 
-    final String handlerAnnotation = switch ((
-      generatorOptions.strictConcurrency,
-      serialBackgroundQueue,
-    )) {
-      (true, null) => '@MainActor ',
-      (true, _?) => '@Sendable nonisolated ',
-      (false, _) => '',
-    };
-
     indent.write('if $setHandlerCondition ');
     indent.addScoped('{', '}', () {
       final messageVarName = components.arguments.isNotEmpty ? 'message' : '_';
-      // The parameter types must match `FlutterMessageHandler` exactly, or
-      // `setMessageHandler(handler)` warns about converting a non-Sendable
-      // function value.
-      indent.writeScoped(
-        '${handlerAnnotation}func handler($messageVarName: Any?, reply: @escaping FlutterReply) {',
-        '}',
-        () {
-          if (generatorOptions.strictConcurrency && isAsynchronous) {
-            // `reply` is captured by a `Task` or a `@Sendable` completion below.
-            indent.writeln('let reply = $_sendableReplyName(reply)');
+      final String handlerHeader;
+      if (generatorOptions.strictConcurrency) {
+        final handlerAnnotation = serialBackgroundQueue == null
+            ? '@MainActor '
+            : '@Sendable nonisolated ';
+        // The parameter types must match `FlutterMessageHandler` exactly, or
+        // `setMessageHandler(handler)` warns about converting a non-Sendable
+        // function value.
+        handlerHeader =
+            '${handlerAnnotation}func handler($messageVarName: Any?, reply: @escaping FlutterReply) {';
+      } else {
+        handlerHeader = '$varChannelName.setMessageHandler { $messageVarName, reply in';
+      }
+      indent.writeScoped(handlerHeader, '}', () {
+        if (generatorOptions.strictConcurrency && isAsynchronous) {
+          // `reply` is captured by a `Task` or a `@Sendable` completion below.
+          indent.writeln('let reply = $_sendableReplyName(reply)');
+        }
+        final bool useAsync = isAsynchronous && !isAsynchronousCallback;
+        final bool boxArgsForTask =
+            generatorOptions.strictConcurrency &&
+            serialBackgroundQueue != null &&
+            useAsync &&
+            components.arguments.isNotEmpty;
+        final methodArgument = <String>[];
+        enumerate(components.arguments, (int index, _SwiftFunctionArgument arg) {
+          final String argName = _getSafeArgumentName(index, arg.namedType);
+          // There is a swift bug with unwrapping maps of nullable Enums;
+          final String enumMapForceUnwrap = _enumMapForceUnwrap(arg.type);
+          if (arg.label == '_') {
+            methodArgument.add('$argName$enumMapForceUnwrap');
+          } else {
+            methodArgument.add('${arg.label ?? arg.name}: $argName$enumMapForceUnwrap');
           }
-          final bool useAsync = isAsynchronous && !isAsynchronousCallback;
-          final bool boxArgsForTask =
-              generatorOptions.strictConcurrency &&
-              serialBackgroundQueue != null &&
-              useAsync &&
-              components.arguments.isNotEmpty;
-          final methodArgument = <String>[];
+        });
+        void writeArgumentUnpacking(String argsExpression) {
+          indent.writeln('let args = $argsExpression');
           enumerate(components.arguments, (int index, _SwiftFunctionArgument arg) {
-            final String argName = _getSafeArgumentName(index, arg.namedType);
-            // There is a swift bug with unwrapping maps of nullable Enums;
-            final String enumMapForceUnwrap = _enumMapForceUnwrap(arg.type);
-            if (arg.label == '_') {
-              methodArgument.add('$argName$enumMapForceUnwrap');
-            } else {
-              methodArgument.add('${arg.label ?? arg.name}: $argName$enumMapForceUnwrap');
-            }
+            _writeGenericCasting(
+              indent: indent,
+              value: 'args[$index]',
+              variableName: _getSafeArgumentName(index, arg.namedType),
+              fieldType: _swiftTypeForDartType(arg.type),
+              type: arg.type,
+            );
           });
-          void writeArgumentUnpacking(String argsExpression) {
-            indent.writeln('let args = $argsExpression');
-            enumerate(components.arguments, (int index, _SwiftFunctionArgument arg) {
-              _writeGenericCasting(
-                indent: indent,
-                value: 'args[$index]',
-                variableName: _getSafeArgumentName(index, arg.namedType),
-                fieldType: _swiftTypeForDartType(arg.type),
-                type: arg.type,
-              );
-            });
-          }
+        }
 
-          if (boxArgsForTask) {
-            // `message` is freshly decoded for this handler invocation and not
-            // accessed after spawning the `Task`. Box it and unpack inside the
-            // `Task` so non-`Sendable` arguments do not rely on a marker-protocol
-            // cast or region-based isolation (SE-0414) to cross into `Task`.
-            indent.writeln('let boxedArgs = $_sendableBoxName(message as! [Any?])');
-          } else if (components.arguments.isNotEmpty) {
-            writeArgumentUnpacking('message as! [Any?]');
-          }
-          final tryStatement = isAsynchronous ? '' : 'try ';
-          final String call;
-          if (onCreateCall == null) {
-            // Empty parens are not required when calling a method whose only
-            // argument is a trailing closure.
-            final argumentString = methodArgument.isEmpty && isAsynchronousCallback
-                ? ''
-                : '(${methodArgument.join(', ')})';
-            call = '${tryStatement}api.${components.name}$argumentString';
-          } else {
-            call = onCreateCall(methodArgument, apiVarName: 'api');
-          }
-          if (useAsync) {
-            final taskDeclaration = serialBackgroundQueue == null
-                ? 'Task { @MainActor in'
-                : 'Task {';
-            indent.writeScoped(taskDeclaration, '}', () {
-              if (boxArgsForTask) {
-                writeArgumentUnpacking('boxedArgs.value');
-              }
-              indent.write('do ');
-              indent.addScoped('{', '}', () {
-                if (returnType.isVoid) {
-                  indent.writeln('try await $call');
-                  indent.writeln('reply(wrapResult(nil))');
-                } else {
-                  indent.writeln('let result = try await $call');
-                  indent.writeln('reply(wrapResult(result))');
-                }
-              }, addTrailingNewline: false);
-              indent.addScoped(' catch {', '}', () {
-                indent.writeln('reply(wrapError(error))');
-              });
-            });
-          } else if (isAsynchronous) {
-            final resultName = returnType.isVoid ? 'nil' : 'res';
-            final successVariableInit = returnType.isVoid ? '' : '(let res)';
-            // The completion may be called from any thread, but encoding a
-            // ProxyApi result may first need to send the instance to Dart,
-            // which must happen on the platform thread.
-            final replyFunction = generatorOptions.strictConcurrency && replyOnMainThread
-                ? 'reply.onMainThread'
-                : 'reply';
-            indent.write('$call ');
-
-            indent.addScoped('{ result in', '}', () {
-              indent.write('switch result ');
-              indent.addScoped('{', '}', nestCount: 0, () {
-                indent.writeln('case .success$successVariableInit:');
-                indent.nest(1, () {
-                  indent.writeln('$replyFunction(wrapResult($resultName))');
-                });
-                indent.writeln('case .failure(let error):');
-                indent.nest(1, () {
-                  indent.writeln('$replyFunction(wrapError(error))');
-                });
-              });
-            });
-          } else {
+        if (boxArgsForTask) {
+          // `message` is freshly decoded for this handler invocation and not
+          // accessed after spawning the `Task`. Box it and unpack inside the
+          // `Task` so non-`Sendable` arguments do not rely on a marker-protocol
+          // cast or region-based isolation (SE-0414) to cross into `Task`.
+          indent.writeln('let boxedArgs = $_sendableBoxName(message as! [Any?])');
+        } else if (components.arguments.isNotEmpty) {
+          writeArgumentUnpacking('message as! [Any?]');
+        }
+        final tryStatement = isAsynchronous ? '' : 'try ';
+        final String call;
+        if (onCreateCall == null) {
+          // Empty parens are not required when calling a method whose only
+          // argument is a trailing closure.
+          final argumentString = methodArgument.isEmpty && isAsynchronousCallback
+              ? ''
+              : '(${methodArgument.join(', ')})';
+          call = '${tryStatement}api.${components.name}$argumentString';
+        } else {
+          call = onCreateCall(methodArgument, apiVarName: 'api');
+        }
+        if (useAsync) {
+          final taskDeclaration = serialBackgroundQueue == null ? 'Task { @MainActor in' : 'Task {';
+          indent.writeScoped(taskDeclaration, '}', () {
+            if (boxArgsForTask) {
+              writeArgumentUnpacking('boxedArgs.value');
+            }
             indent.write('do ');
             indent.addScoped('{', '}', () {
               if (returnType.isVoid) {
-                indent.writeln(call);
+                indent.writeln('try await $call');
                 indent.writeln('reply(wrapResult(nil))');
               } else {
-                indent.writeln('let result = $call');
+                indent.writeln('let result = try await $call');
                 indent.writeln('reply(wrapResult(result))');
               }
             }, addTrailingNewline: false);
             indent.addScoped(' catch {', '}', () {
               indent.writeln('reply(wrapError(error))');
             });
-          }
-        },
-      );
-      indent.writeln('$varChannelName.setMessageHandler(handler)');
+          });
+        } else if (isAsynchronous) {
+          final resultName = returnType.isVoid ? 'nil' : 'res';
+          final successVariableInit = returnType.isVoid ? '' : '(let res)';
+          // The completion may be called from any thread, but encoding a
+          // ProxyApi result may first need to send the instance to Dart,
+          // which must happen on the platform thread.
+          final replyFunction = generatorOptions.strictConcurrency && replyOnMainThread
+              ? 'reply.onMainThread'
+              : 'reply';
+          indent.write('$call ');
+
+          indent.addScoped('{ result in', '}', () {
+            indent.write('switch result ');
+            indent.addScoped('{', '}', nestCount: 0, () {
+              indent.writeln('case .success$successVariableInit:');
+              indent.nest(1, () {
+                indent.writeln('$replyFunction(wrapResult($resultName))');
+              });
+              indent.writeln('case .failure(let error):');
+              indent.nest(1, () {
+                indent.writeln('$replyFunction(wrapError(error))');
+              });
+            });
+          });
+        } else {
+          indent.write('do ');
+          indent.addScoped('{', '}', () {
+            if (returnType.isVoid) {
+              indent.writeln(call);
+              indent.writeln('reply(wrapResult(nil))');
+            } else {
+              indent.writeln('let result = $call');
+              indent.writeln('reply(wrapResult(result))');
+            }
+          }, addTrailingNewline: false);
+          indent.addScoped(' catch {', '}', () {
+            indent.writeln('reply(wrapError(error))');
+          });
+        }
+      });
+      if (generatorOptions.strictConcurrency) {
+        indent.writeln('$varChannelName.setMessageHandler(handler)');
+      }
     }, addTrailingNewline: false);
     indent.addScoped(' else {', '}', () {
       indent.writeln('$varChannelName.setMessageHandler(nil)');
@@ -6131,7 +6128,7 @@ final class ${prefix}PigeonEventSink<ReturnType>: @unchecked Sendable {
             // entire `InstanceManager` (and registrar/engine) is torn down, in which
             // case Dart no longer needs to be notified.
             DispatchQueue.main.async { [weak api] in
-              api?.removeStrongReference(identifier: identifier) {_ in }
+              api?.removeStrongReference(identifier: identifier) { _ in }
             }
           }
         }''');
