@@ -296,7 +296,7 @@ class VideoPlayer: NSObject {
           options: [.old, .new]
         ) { [weak self] _, change in
           // Setting the rate notifies observers even when it doesn't change, so
-          // only report when the player starts or stops playing.
+          // only report the playing state when it is actually changed.
           guard let rate = change.newValue else { return }
           let playing = rate > 0
           if let oldRate = change.oldValue, (oldRate > 0) == playing { return }
