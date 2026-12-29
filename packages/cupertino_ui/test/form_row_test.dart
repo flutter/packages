@@ -199,4 +199,120 @@ void main() {
     );
     expect(tester.getSize(find.byType(CupertinoFormRow)), Size.zero);
   });
+
+  testWidgets('Insets its content 20 from both ends on an iPhone 16 Pro, as iOS 18 forms do', (
+    WidgetTester tester,
+  ) async {
+    tester.view
+      ..devicePixelRatio = 3
+      ..physicalSize = const Size(402, 874) * 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      const CupertinoApp(
+        home: Center(
+          child: CupertinoFormRow(prefix: Text('Version'), child: Text('1.0')),
+        ),
+      ),
+    );
+
+    final Rect row = tester.getRect(find.byType(CupertinoFormRow));
+    expect(tester.getRect(find.text('Version')).left - row.left, 20.0);
+    expect(row.right - tester.getRect(find.text('1.0')).right, 20.0);
+  });
+
+  testWidgets('Keeps 8 between the prefix and a child that fills the row', (
+    WidgetTester tester,
+  ) async {
+    const childKey = Key('child');
+    await tester.pumpWidget(
+      const CupertinoApp(
+        home: Center(
+          child: CupertinoFormRow(
+            prefix: Text('Name'),
+            child: SizedBox(key: childKey, width: double.infinity, height: 20.0),
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      tester.getRect(find.byKey(childKey)).left - tester.getRect(find.text('Name')).right,
+      8.0,
+    );
+  });
+
+  final singleLineRows = <String, Widget>{
+    'value': const CupertinoFormRow(prefix: Text('Version'), child: Text('1.0')),
+    'switch': CupertinoFormRow(
+      prefix: const Text('Wi-Fi'),
+      child: CupertinoSwitch(value: true, onChanged: (_) {}),
+    ),
+    'text field': CupertinoTextFormFieldRow(placeholder: 'Email'),
+  };
+  for (final MapEntry<String, Widget>(key: String name, value: Widget row)
+      in singleLineRows.entries) {
+    testWidgets('A $name row is 44 tall, as iOS rows are', (WidgetTester tester) async {
+      await tester.pumpWidget(CupertinoApp(home: ListView(children: <Widget>[row])));
+
+      expect(tester.getSize(find.byWidget(row)).height, 44.0);
+    });
+  }
+
+  testWidgets('Gives its prefix 11 above and below, and centres its child beside it', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: ListView(
+          children: <Widget>[
+            CupertinoFormRow(
+              prefix: const Text('Wi-Fi\nnetwork'),
+              child: CupertinoSwitch(value: true, onChanged: (_) {}),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    final Rect row = tester.getRect(find.byType(CupertinoFormRow));
+    final Rect prefix = tester.getRect(find.text('Wi-Fi\nnetwork'));
+    expect(prefix.top - row.top, 11.0);
+    expect(row.bottom - prefix.bottom, 11.0);
+    expect(tester.getCenter(find.byType(CupertinoSwitch)).dy, row.center.dy);
+  });
+
+  testWidgets('Sets its own height when given its own padding', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: ListView(
+          children: const <Widget>[
+            CupertinoFormRow(padding: EdgeInsets.zero, prefix: Text('Name'), child: Text('Ada')),
+          ],
+        ),
+      ),
+    );
+
+    expect(
+      tester.getSize(find.byType(CupertinoFormRow)).height,
+      tester.getSize(find.text('Name')).height,
+    );
+  });
+
+  testWidgets('Keeps 6 under its error', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: ListView(
+          children: const <Widget>[
+            CupertinoFormRow(prefix: Text('Name'), error: Text('Required'), child: Text('Ada')),
+          ],
+        ),
+      ),
+    );
+
+    expect(
+      tester.getRect(find.byType(CupertinoFormRow)).bottom -
+          tester.getRect(find.text('Required')).bottom,
+      6.0,
+    );
+  });
 }
