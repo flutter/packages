@@ -6,7 +6,7 @@ description: Migrates a Flutter plugin or app from legacy @EventChannelApi defin
 # Skill: Migrating from `@EventChannelApi` to `@HostApi` `Stream<T>` (Pigeon 31.0.0)
 
 ## Overview
-Pigeon 31.0.0 removes `@EventChannelApi`, `KotlinEventChannelOptions`, and `SwiftEventChannelOptions` in favor of `Stream<T>` return types directly on `@HostApi` methods (supported on Dart, Kotlin, and Swift platform channels).
+Pigeon 31.0.0 removes `@EventChannelApi`, `KotlinEventChannelOptions`, and `SwiftEventChannelOptions` in favor of `Stream<T>` return types directly on `@HostApi` methods (supported on Dart, Kotlin, and Swift — platform channels in 31.0.0+, and Native Interop `useJni`/`useFfi` in 31.1.0+).
 
 This skill guides AI agents and developers through migrating an existing Flutter plugin or app from legacy `@EventChannelApi` definitions to `@HostApi` `Stream<T>` methods.
 
@@ -60,7 +60,7 @@ abstract class MyStreamHostApi {
 - **No `@async` or `@TaskQueue`** on `Stream<T>` methods (both cause a generation error).
 - **No nullable `Stream<T>?` or `Stream<void>`** (nullable *element* types like `Stream<int?>` are supported).
 - **No parameter named `sink`** on `@asyncCallback` stream methods (reserved for the generated sink parameter).
-- **Platform-channel Kotlin/Swift/Dart only**: `Stream<T>` is rejected on `@FlutterApi`, `@ProxyApi`, Java, Objective-C, C++, GObject, and Native Interop (`useFfi` / `useJni`). If a file uses `useFfi`/`useJni`, move `Stream<T>` methods into a separate Pigeon file without `useFfi`/`useJni`.
+- **Kotlin/Swift/Dart only**: `Stream<T>` is supported on both platform channels and Native Interop (`useJni` / `useFfi`), and is rejected on `@FlutterApi`, `@ProxyApi`, Java, Objective-C, C++, and GObject.
 
 ---
 
@@ -112,7 +112,8 @@ override fun streamInts(count: Long): Flow<Long> = flow {
   }
 }
 ```
-- Cancellation from Dart or `setUp(..., null)` cancels the collecting coroutine (clean up in `finally` or `awaitClose`).
+- Cancellation from Dart, `setUp(..., null)` (platform channels), or `unregister(...)` (Native Interop `useJni: true`) cancels the collecting coroutine (clean up in `finally` or `awaitClose`).
+- Under Native Interop (`useJni: true`), the returned `Flow<T>` is collected on `Dispatchers.Default` (off-main even when called from the root isolate), so UI work inside it must explicitly dispatch to the main thread.
 - Throw your generated `FlutterError` class to send a terminal `PlatformException` to Dart.
 
 ### Option B: `@asyncCallback` (`<FilePrefix>PigeonEventSink<T>`)
@@ -131,8 +132,8 @@ override fun streamEvents(
 ```
 - **File-prefixed sink name**: The sink type is `<FilePrefix>PigeonEventSink<T>` (using `fileSpecificClassNameComponent`, which defaults to the PascalCase output filename, e.g. `MessagesPigeonEventSink<T>`).
 - **Renamed `error` parameters**: Kotlin's `sink.error(code, message = null, details = null)` replaces the old `(errorCode, errorMessage, errorDetails)` parameter names—update any named arguments.
-- **Thread safety**: `success`, `error`, and `endOfStream` marshal to the main `Looper` automatically and ignore calls after termination/cancellation.
-- **Cleanup handle**: The returned `AutoCloseable?` is guaranteed to run at most once when the stream terminates via Dart cancel, `setUp(..., null)` teardown, `sink.endOfStream()`, or `sink.error(...)`.
+- **Thread safety**: On platform channels, `success`, `error`, and `endOfStream` marshal to the main `Looper` automatically and ignore calls after termination/cancellation. Under Native Interop (`useJni: true`), `<FilePrefix>PigeonEventSink` invokes async JNI callbacks directly from any thread without main-`Looper` marshalling.
+- **Cleanup handle**: The returned `AutoCloseable?` is guaranteed to run at most once when the stream terminates via Dart cancel, teardown (`setUp(..., null)` on platform channels, or `unregister(...)` under `useJni: true`), `sink.endOfStream()`, or `sink.error(...)`.
 
 ---
 
@@ -160,6 +161,8 @@ func streamInts(count: Int64) -> AsyncThrowingStream<Int64, Error> {
   }
 }
 ```
+- Cancellation from Dart, `setUp(..., api: nil)` (platform channels), or `unregister(...)` (Native Interop `useFfi: true`) cancels the stream and its collecting task.
+- Under Native Interop (`useFfi: true`), the returned `AsyncThrowingStream` is collected in a non-`@MainActor` `Task` (off-main even when called from the root isolate), so UI work inside it must explicitly dispatch to `@MainActor` / `DispatchQueue.main`.
 - Call `continuation.finish(throwing: PigeonError(code: ..., message: ..., details: ...))` to send a terminal `PlatformException` to Dart.
 
 ### Option B: `@asyncCallback` (`<FilePrefix>PigeonEventSink<T>`)
@@ -178,8 +181,8 @@ func streamEvents(
 }
 ```
 - **File-prefixed sink name**: `<FilePrefix>PigeonEventSink<T>` (defaulting to the PascalCase output filename).
-- **Thread safety**: `success`, `error`, and `endOfStream` dispatch to `DispatchQueue.main` when called off-main and ignore calls after termination/cancellation.
-- **Cleanup closure**: The returned `(() -> Void)?` closure is guaranteed to run at most once when the stream terminates via Dart cancel, `setUp(..., api: nil)` teardown, `sink.endOfStream()`, or `sink.error(...)`.
+- **Thread safety**: On platform channels, `success`, `error`, and `endOfStream` dispatch to `DispatchQueue.main` when called off-main and ignore calls after termination/cancellation. Under Native Interop (`useFfi: true`), `<FilePrefix>PigeonEventSink` invokes async FFI callbacks directly from any thread without `DispatchQueue.main` marshalling.
+- **Cleanup closure**: The returned `(() -> Void)?` closure is guaranteed to run at most once when the stream terminates via Dart cancel, teardown (`setUp(..., api: nil)` on platform channels, or `unregister(...)` under `useFfi: true`), `sink.endOfStream()`, or `sink.error(...)`.
 
 ---
 
@@ -187,5 +190,5 @@ func streamEvents(
 
 - [ ] No remaining `@EventChannelApi`, `KotlinEventChannelOptions`, `SwiftEventChannelOptions`, `*StreamHandler.register`, or unprefixed `PigeonEventSink` references.
 - [ ] All multi-listener Dart call sites either intentionally open independent subscriptions or use `.asBroadcastStream()`.
-- [ ] Plugin detach calls `setUp(messenger, null)` / `setUp(binaryMessenger: ..., api: nil)` to cancel active streams.
+- [ ] Plugin detach calls `setUp(messenger, null)` / `setUp(binaryMessenger: ..., api: nil)` (or `unregister(...)` under Native Interop `useJni`/`useFfi`) to cancel active streams.
 - [ ] `dart analyze`, Dart unit tests, Android Gradle build/tests, and iOS/macOS Xcode build/tests pass.

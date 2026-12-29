@@ -539,6 +539,32 @@ struct BasicCompileTest {
       NativeInteropHostIntegrationCoreApiSetup.pigeonResolveInstance(
         engineId: originalId, affinityKey: Int64.min, name: name) == nil)
   }
+
+  @Test
+  func secondaryEngineCheckTrackerCancelledTimeoutDoesNotPoisonNextCheck() async throws {
+    let tracker = SecondaryEngineCheckTracker()
+    let receiver = NativeInteropTestsClass()
+
+    tracker.begin()
+    tracker.markRegistrationReady(expected: nil)
+    tracker.report(success: true, receiver: receiver)
+    #expect(await tracker.waitForResult(timeoutNanoseconds: 100_000_000))
+
+    // Let the cancelled timeout task run. If it reports a timeout anyway, that stale failure would
+    // be recorded as the result of the next check, which must not call `begin()` here.
+    try await Task.sleep(nanoseconds: 200_000_000)
+
+    tracker.report(success: true, receiver: receiver)
+    #expect(await tracker.waitForResult(timeoutNanoseconds: 5_000_000_000))
+  }
+
+  @Test
+  func secondaryEngineCheckTrackerReportsTimeoutWhenNoResultArrives() async {
+    let tracker = SecondaryEngineCheckTracker()
+    tracker.begin()
+    tracker.markRegistrationReady(expected: nil)
+    #expect(await tracker.waitForResult(timeoutNanoseconds: 50_000_000) == false)
+  }
 }
 
 @objc
