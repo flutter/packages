@@ -14,10 +14,10 @@ private final class LockedBox<Value>: @unchecked Sendable {
 
   var value: Value {
     get {
-        return lock.withLock { _value }
+      return lock.withLock { _value }
     }
     set {
-        lock.withLock { _value = newValue }
+      lock.withLock { _value = newValue }
     }
   }
 
