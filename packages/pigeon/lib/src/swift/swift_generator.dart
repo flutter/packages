@@ -4081,38 +4081,38 @@ ${nonisolated}static func isNullish(_ value: Any?) -> Bool {
   /// [includeOnMainThread] adds `onMainThread(_:)`, used by asynchronous
   /// ProxyApi host methods whose completion may be called from any thread.
   void _writeSendableReply(Indent indent, {required bool includeOnMainThread}) {
-    final onMainThread = includeOnMainThread
-        ? '''
-
-
-  /// Sends the reply from the main thread.
-  ///
-  /// Encoding a ProxyApi instance that Dart doesn't know about yet first sends
-  /// it to Dart, which must happen on the platform thread and before the reply
-  /// that references it.
-  nonisolated func onMainThread(_ result: Any?) {
-    guard !Thread.isMainThread else { return reply(result) }
-    nonisolated(unsafe) let result = result
-    DispatchQueue.main.async { self.reply(result) }
-  }'''
-        : '';
+    indent.newln();
     indent.format('''
-
 /// Allows a `FlutterReply` to be captured by a `Task` or a `@Sendable` closure.
 ///
 /// `FlutterReply` isn't annotated as `Sendable`, but Flutter documents that it
-/// can be invoked from any thread.
-private struct $_sendableReplyName: @unchecked Sendable {
-  nonisolated(unsafe) let reply: FlutterReply
+/// can be invoked from any thread.''');
+    indent.writeScoped('private struct $_sendableReplyName: @unchecked Sendable {', '}', () {
+      indent.format('''
+nonisolated(unsafe) let reply: FlutterReply
 
-  nonisolated init(_ reply: @escaping FlutterReply) {
-    self.reply = reply
-  }
+nonisolated init(_ reply: @escaping FlutterReply) {
+  self.reply = reply
+}
 
-  nonisolated func callAsFunction(_ result: Any?) {
-    reply(result)
-  }$onMainThread
+nonisolated func callAsFunction(_ result: Any?) {
+  reply(result)
 }''');
+      if (includeOnMainThread) {
+        indent.newln();
+        indent.format('''
+/// Sends the reply from the main thread.
+///
+/// Encoding a ProxyApi instance that Dart doesn't know about yet first sends
+/// it to Dart, which must happen on the platform thread and before the reply
+/// that references it.
+nonisolated func onMainThread(_ result: Any?) {
+  guard !Thread.isMainThread else { return reply(result) }
+  nonisolated(unsafe) let result = result
+  DispatchQueue.main.async { self.reply(result) }
+}''');
+      }
+    });
   }
 
   void _writeNilOrValue(InternalSwiftOptions generatorOptions, Indent indent) {
@@ -5916,8 +5916,7 @@ final class ${prefix}PigeonEventSink<ReturnType>: @unchecked Sendable {
             final taskDeclaration = serialBackgroundQueue == null
                 ? 'Task { @MainActor in'
                 : 'Task {';
-            indent.writeln(taskDeclaration);
-            indent.nest(1, () {
+            indent.writeScoped(taskDeclaration, '}', () {
               indent.write('do ');
               indent.addScoped('{', '}', () {
                 if (returnType.isVoid) {
@@ -5932,7 +5931,6 @@ final class ${prefix}PigeonEventSink<ReturnType>: @unchecked Sendable {
                 indent.writeln('reply(wrapError(error))');
               });
             });
-            indent.writeln('}');
           } else if (isAsynchronous) {
             final resultName = returnType.isVoid ? 'nil' : 'res';
             final successVariableInit = returnType.isVoid ? '' : '(let res)';

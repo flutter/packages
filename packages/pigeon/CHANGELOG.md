@@ -1,9 +1,10 @@
 ## 32.0.0
 
 * **BREAKING CHANGE**: [swift] Enables Swift strict concurrency annotations for platform-channel-based APIs by default:
-  * Adds concurrency annotations (such as `@MainActor` and `@Sendable`) to generated platform-channel APIs.
+  * Adds concurrency annotations and conformances (such as `@MainActor`, `Sendable`, and `@Sendable`) to generated platform-channel APIs.
   * Requires Swift compiler >= 5.10.
   * Set `SwiftOptions.strictConcurrency` to `false` (or pass `--no-swift_strict_concurrency`) to opt out.
+* [swift] Fixes async `ProxyApi` host method replies to dispatch onto the main thread when completed off the main thread with `strictConcurrency` enabled.
 
 ## 31.1.0
 
