@@ -6068,6 +6068,426 @@ void main() {
     );
     expect(providedFocusNode.hasFocus, isTrue);
   });
+
+  group('DropdownMenu.resetOnBlur', () {
+    // A position outside of the text field and of the menu.
+    const outside = Offset(700.0, 550.0);
+
+    Widget buildResetOnBlurTest({
+      bool resetOnBlur = true,
+      TextEditingController? controller,
+      FocusNode? focusNode,
+      TestMenu? initialSelection = TestMenu.mainMenu0,
+      ValueChanged<TestMenu?>? onSelected,
+      bool enableFilter = false,
+      bool enableSearch = true,
+      FocusNode? otherFocusNode,
+    }) {
+      return MaterialApp(
+        home: Scaffold(
+          body: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              DropdownMenu<TestMenu>(
+                resetOnBlur: resetOnBlur,
+                controller: controller,
+                focusNode: focusNode,
+                requestFocusOnTap: true,
+                initialSelection: initialSelection,
+                enableFilter: enableFilter,
+                enableSearch: enableSearch,
+                onSelected: onSelected,
+                dropdownMenuEntries: menuChildren,
+              ),
+              ElevatedButton(
+                focusNode: otherFocusNode,
+                onPressed: () {},
+                child: const Text('Other'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    String textFieldText(WidgetTester tester) {
+      return tester.widget<EditableText>(find.byType(EditableText)).controller.text;
+    }
+
+    FocusNode textFieldFocusNode(WidgetTester tester) {
+      return tester.widget<EditableText>(find.byType(EditableText)).focusNode;
+    }
+
+    testWidgets('defaults to false and keeps the text on blur', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: DropdownMenu<TestMenu>(dropdownMenuEntries: <DropdownMenuEntry<TestMenu>>[]),
+          ),
+        ),
+      );
+      expect(
+        tester.widget<DropdownMenu<TestMenu>>(find.byType(DropdownMenu<TestMenu>)).resetOnBlur,
+        isFalse,
+      );
+
+      await tester.pumpWidget(buildResetOnBlurTest(resetOnBlur: false));
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      await tester.enterText(find.byType(TextField), 'foo');
+      await tester.pump();
+
+      await tester.tapAt(outside);
+      await tester.pumpAndSettle();
+
+      expect(textFieldFocusNode(tester).hasFocus, isFalse);
+      expect(textFieldText(tester), 'foo');
+    }, variant: TargetPlatformVariant.desktop());
+
+    testWidgets('reverts text that does not match any entry on blur', (WidgetTester tester) async {
+      final selected = <TestMenu?>[];
+      await tester.pumpWidget(buildResetOnBlurTest(onSelected: selected.add));
+
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      await tester.enterText(find.byType(TextField), 'foo');
+      await tester.pump();
+      expect(textFieldText(tester), 'foo');
+
+      await tester.tapAt(outside);
+      await tester.pumpAndSettle();
+
+      expect(textFieldFocusNode(tester).hasFocus, isFalse);
+      expect(textFieldText(tester), 'Item 0');
+      expect(selected, isEmpty);
+    }, variant: TargetPlatformVariant.desktop());
+
+    testWidgets('reverts text that matches an entry that was not selected', (
+      WidgetTester tester,
+    ) async {
+      final selected = <TestMenu?>[];
+      await tester.pumpWidget(buildResetOnBlurTest(onSelected: selected.add, enableFilter: true));
+
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      await tester.enterText(find.byType(TextField), 'Item 2');
+      await tester.pump();
+
+      await tester.tapAt(outside);
+      await tester.pumpAndSettle();
+
+      expect(textFieldText(tester), 'Item 0');
+      expect(selected, isEmpty);
+    }, variant: TargetPlatformVariant.desktop());
+
+    testWidgets('reverts text when focus moves to another widget', (WidgetTester tester) async {
+      final otherFocusNode = FocusNode();
+      addTearDown(otherFocusNode.dispose);
+      await tester.pumpWidget(buildResetOnBlurTest(otherFocusNode: otherFocusNode));
+
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      await tester.enterText(find.byType(TextField), 'foo');
+      await tester.pump();
+      // Close the menu, then move the focus.
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(textFieldFocusNode(tester).hasFocus, isTrue);
+      expect(textFieldText(tester), 'foo');
+
+      otherFocusNode.requestFocus();
+      await tester.pump();
+
+      expect(textFieldText(tester), 'Item 0');
+    });
+
+    testWidgets('reverts text when focus moves to another widget while the menu is open', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(buildResetOnBlurTest());
+
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      await tester.enterText(find.byType(TextField), 'foo');
+      await tester.pump();
+      expect(find.byType(MenuItemButton).hitTestable(), findsWidgets);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+
+      expect(textFieldFocusNode(tester).hasFocus, isFalse);
+      expect(textFieldText(tester), 'Item 0');
+    }, variant: TargetPlatformVariant.desktop());
+
+    testWidgets('works with a provided focus node', (WidgetTester tester) async {
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+      await tester.pumpWidget(buildResetOnBlurTest(focusNode: focusNode));
+
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      expect(focusNode.hasFocus, isTrue);
+      await tester.enterText(find.byType(TextField), 'foo');
+      await tester.pump();
+
+      await tester.tapAt(outside);
+      await tester.pumpAndSettle();
+
+      expect(focusNode.hasFocus, isFalse);
+      expect(textFieldText(tester), 'Item 0');
+    }, variant: TargetPlatformVariant.desktop());
+
+    for (final kind in <PointerDeviceKind>[PointerDeviceKind.mouse, PointerDeviceKind.touch]) {
+      testWidgets('selecting an entry with $kind does not revert the text', (
+        WidgetTester tester,
+      ) async {
+        final selected = <TestMenu?>[];
+        final controller = TextEditingController();
+        addTearDown(controller.dispose);
+        final texts = <String>[];
+        controller.addListener(() => texts.add(controller.text));
+        await tester.pumpWidget(
+          buildResetOnBlurTest(
+            controller: controller,
+            onSelected: selected.add,
+            enableFilter: true,
+          ),
+        );
+
+        await tester.tap(find.byType(TextField), kind: kind);
+        await tester.pump();
+        await tester.enterText(find.byType(TextField), 'Item');
+        await tester.pump();
+        texts.clear();
+
+        final TestGesture gesture = await tester.startGesture(
+          tester.getCenter(findMenuItemButton('Item 2')),
+          kind: kind,
+        );
+        await tester.pump();
+        // The text is not reverted while the entry is being pressed, even if
+        // the text field lost focus.
+        expect(textFieldText(tester), 'Item');
+
+        await gesture.up();
+        await tester.pumpAndSettle();
+
+        expect(selected, <TestMenu>[TestMenu.mainMenu2]);
+        expect(textFieldText(tester), 'Item 2');
+        // The previous selection was never displayed.
+        expect(texts, isNot(contains('Item 0')));
+      }, variant: TargetPlatformVariant.all());
+    }
+
+    testWidgets('reverts to the most recently selected entry', (WidgetTester tester) async {
+      await tester.pumpWidget(buildResetOnBlurTest());
+
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      await tester.tap(findMenuItemButton('Item 3'));
+      await tester.pumpAndSettle();
+      expect(textFieldText(tester), 'Item 3');
+
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      await tester.enterText(find.byType(TextField), 'foo');
+      await tester.pump();
+
+      await tester.tapAt(outside);
+      await tester.pumpAndSettle();
+
+      expect(textFieldText(tester), 'Item 3');
+    }, variant: TargetPlatformVariant.desktop());
+
+    testWidgets('pressing Enter selects the highlighted entry', (WidgetTester tester) async {
+      final selected = <TestMenu?>[];
+      await tester.pumpWidget(buildResetOnBlurTest(onSelected: selected.add));
+
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      await tester.enterText(find.byType(TextField), 'Item 4');
+      await tester.pump();
+
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+
+      expect(selected, <TestMenu>[TestMenu.mainMenu4]);
+      expect(textFieldText(tester), 'Item 4');
+
+      await tester.tapAt(outside);
+      await tester.pumpAndSettle();
+
+      expect(textFieldText(tester), 'Item 4');
+    }, variant: TargetPlatformVariant.desktop());
+
+    testWidgets('pressing Enter selects the entry highlighted with the arrow keys', (
+      WidgetTester tester,
+    ) async {
+      final selected = <TestMenu?>[];
+      await tester.pumpWidget(buildResetOnBlurTest(onSelected: selected.add));
+
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      // 'Item 0' is highlighted when the menu opens.
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      expect(textFieldText(tester), 'Menu 1');
+
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+
+      expect(selected, <TestMenu>[TestMenu.mainMenu1]);
+      expect(textFieldText(tester), 'Menu 1');
+    }, variant: TargetPlatformVariant.desktop());
+
+    testWidgets('reverts the entry highlighted with the arrow keys on blur', (
+      WidgetTester tester,
+    ) async {
+      final selected = <TestMenu?>[];
+      await tester.pumpWidget(buildResetOnBlurTest(onSelected: selected.add));
+
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      // 'Item 0' is highlighted when the menu opens.
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      expect(textFieldText(tester), 'Menu 1');
+
+      await tester.tapAt(outside);
+      await tester.pumpAndSettle();
+
+      expect(textFieldText(tester), 'Item 0');
+      expect(selected, isEmpty);
+    }, variant: TargetPlatformVariant.desktop());
+
+    testWidgets('pressing Enter without a highlighted entry reverts the text', (
+      WidgetTester tester,
+    ) async {
+      final selected = <TestMenu?>[];
+      await tester.pumpWidget(buildResetOnBlurTest(onSelected: selected.add));
+
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      await tester.enterText(find.byType(TextField), 'foo');
+      await tester.pump();
+
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+
+      expect(textFieldText(tester), 'Item 0');
+      // onSelected is not called with null.
+      expect(selected, isEmpty);
+    }, variant: TargetPlatformVariant.desktop());
+
+    testWidgets('pressing Enter without a highlighted entry still calls onSelected with null '
+        'when resetOnBlur is false', (WidgetTester tester) async {
+      final selected = <TestMenu?>[];
+      await tester.pumpWidget(buildResetOnBlurTest(resetOnBlur: false, onSelected: selected.add));
+
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      await tester.enterText(find.byType(TextField), 'foo');
+      await tester.pump();
+
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+
+      expect(textFieldText(tester), 'foo');
+      expect(selected, <TestMenu?>[null]);
+    }, variant: TargetPlatformVariant.desktop());
+
+    testWidgets('reverts to an empty text when there is no selection', (WidgetTester tester) async {
+      await tester.pumpWidget(buildResetOnBlurTest(initialSelection: null));
+
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      await tester.enterText(find.byType(TextField), 'foo');
+      await tester.pump();
+
+      await tester.tapAt(outside);
+      await tester.pumpAndSettle();
+
+      expect(textFieldText(tester), isEmpty);
+    }, variant: TargetPlatformVariant.desktop());
+
+    testWidgets('reverts to the text set programmatically before gaining focus', (
+      WidgetTester tester,
+    ) async {
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(buildResetOnBlurTest(controller: controller));
+      expect(textFieldText(tester), 'Item 0');
+
+      // Clear the selection programmatically.
+      controller.clear();
+      await tester.pump();
+
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      await tester.enterText(find.byType(TextField), 'foo');
+      await tester.pump();
+
+      await tester.tapAt(outside);
+      await tester.pumpAndSettle();
+
+      expect(textFieldText(tester), isEmpty);
+    }, variant: TargetPlatformVariant.desktop());
+
+    testWidgets('does not revert the text if the text field regains focus before the menu closes', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(buildResetOnBlurTest());
+
+      await tester.tap(find.byType(TextField), kind: PointerDeviceKind.mouse);
+      await tester.pump();
+      await tester.enterText(find.byType(TextField), 'foo');
+      await tester.pump();
+
+      // Pressing the menu panel unfocuses the text field while the menu is open.
+      final TestGesture gesture = await tester.startGesture(
+        tester.getCenter(findMenuItemButton('Item 2')),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pump();
+      expect(textFieldFocusNode(tester).hasFocus, isFalse);
+      // Cancel the press by moving away from the entry.
+      await gesture.moveTo(outside);
+      await gesture.up();
+      await tester.pump();
+
+      // Focus the text field again, then close the menu.
+      textFieldFocusNode(tester).requestFocus();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+
+      expect(textFieldText(tester), 'foo');
+
+      // The text to restore is still the selected entry.
+      await tester.tapAt(outside);
+      await tester.pumpAndSettle();
+      expect(textFieldText(tester), 'Item 0');
+    }, variant: TargetPlatformVariant.desktop());
+
+    testWidgets('keeps working when the focus node changes', (WidgetTester tester) async {
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+
+      await tester.pumpWidget(buildResetOnBlurTest(focusNode: focusNode));
+      // Switch to an internal focus node.
+      await tester.pumpWidget(buildResetOnBlurTest());
+      expect(textFieldFocusNode(tester), isNot(same(focusNode)));
+
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      await tester.enterText(find.byType(TextField), 'foo');
+      await tester.pump();
+
+      await tester.tapAt(outside);
+      await tester.pumpAndSettle();
+      expect(textFieldText(tester), 'Item 0');
+    }, variant: TargetPlatformVariant.desktop());
+  });
 }
 
 enum TestMenu {
