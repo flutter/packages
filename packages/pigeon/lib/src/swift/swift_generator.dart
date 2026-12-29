@@ -77,10 +77,12 @@ class SwiftOptions {
   /// Whether the generated Swift code should include strict concurrency annotations.
   ///
   /// Defaults to `true`. When enabled, generated Swift code includes strict
-  /// concurrency annotations (such as `@Sendable` or `@MainActor`) that allows
+  /// concurrency annotations (such as `@Sendable` or `@MainActor`) that allow
   /// the Swift compiler to catch data races in the client plugin's Swift code.
   ///
-  /// Consider disabling this flag when [useFfi] is true since it is not yet fully supported.
+  /// Full concurrency annotations are not yet supported when [useFfi] is
+  /// `true`, though internal registration state is still annotated with
+  /// `nonisolated(unsafe)` for Swift 6 when this flag is enabled.
   ///
   /// Pigeon may still add concurrency annotations to generated Swift code when
   /// this is disabled, as some concurrency annotations predate this flag and are

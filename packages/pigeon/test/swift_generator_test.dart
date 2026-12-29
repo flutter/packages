@@ -775,13 +775,13 @@ void main() {
     expect(
       code,
       contains(
-        'func doSomething(arg: Input, completion: @escaping @Sendable (Result<Output, Error>) -> Void)',
+        '@MainActor func doSomething(arg: Input, completion: @escaping @Sendable (Result<Output, Error>) -> Void)',
       ),
     );
     expect(code, contains('api.doSomething(arg: argArg) { result in'));
   });
 
-  test('asyncCallback with strictConcurrency emits @Sendable on completion', () {
+  test('asyncCallback without strictConcurrency omits @MainActor and @Sendable', () {
     final root = Root(
       apis: <Api>[
         AstHostApi(
@@ -811,16 +811,18 @@ void main() {
     );
 
     final sink = StringBuffer();
-    const swiftOptions = InternalSwiftOptions(swiftOut: '');
+    const swiftOptions = InternalSwiftOptions(swiftOut: '', strictConcurrency: false);
     const generator = SwiftGenerator();
     generator.generate(swiftOptions, root, sink, dartPackageName: DEFAULT_PACKAGE_NAME);
     final code = sink.toString();
     expect(
       code,
       contains(
-        '@MainActor func doSomething(arg: Input, completion: @escaping @Sendable (Result<Output, Error>) -> Void)',
+        '  func doSomething(arg: Input, completion: @escaping (Result<Output, Error>) -> Void)',
       ),
     );
+    expect(code, isNot(contains('@MainActor func doSomething')));
+    expect(code, isNot(contains('@Sendable')));
   });
 
   test('asyncCallback on Flutter API with strictConcurrency emits @MainActor on completion', () {
@@ -925,6 +927,49 @@ void main() {
     expect(code, matches(r'@MainActor func doSomething.*Input.*async throws -> Output'));
     expect(code, isNot(contains('if (')));
   });
+
+  test(
+    'flutter api methods use @MainActor for async but not callback without strictConcurrency',
+    () {
+      final root = Root(
+        apis: <Api>[
+          AstFlutterApi(
+            name: 'Api',
+            methods: <Method>[
+              Method(
+                name: 'asyncMethod',
+                location: ApiLocation.flutter,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration.voidDeclaration(),
+                isAsynchronous: true,
+              ),
+              Method(
+                name: 'callbackMethod',
+                location: ApiLocation.flutter,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration.voidDeclaration(),
+                isAsynchronous: true,
+                isAsynchronousCallback: true,
+              ),
+            ],
+          ),
+        ],
+        classes: <Class>[],
+        enums: <Enum>[],
+      );
+      final sink = StringBuffer();
+      const swiftOptions = InternalSwiftOptions(swiftOut: '', strictConcurrency: false);
+      const generator = SwiftGenerator();
+      generator.generate(swiftOptions, root, sink, dartPackageName: DEFAULT_PACKAGE_NAME);
+      final code = sink.toString();
+      expect(code, contains('@MainActor func asyncMethod() async throws'));
+      expect(
+        code,
+        contains('func callbackMethod(completion: @escaping (Result<Void, PigeonError>) -> Void)'),
+      );
+      expect(code, isNot(contains('@MainActor func callbackMethod')));
+    },
+  );
 
   test('gen one enum class', () {
     final anEnum = Enum(
@@ -1957,7 +2002,7 @@ void main() {
     });
 
     test(
-      'emits @Sendable func handler on serialBackgroundThread Host API with strictConcurrency',
+      'emits Sendable protocol and nonisolated handlers on serialBackgroundThread Host API with strictConcurrency',
       () {
         final root = Root(
           apis: <Api>[
@@ -1969,6 +2014,19 @@ void main() {
                   location: ApiLocation.host,
                   taskQueueType: TaskQueueType.serialBackgroundThread,
                   parameters: <Parameter>[],
+                  returnType: const TypeDeclaration.voidDeclaration(),
+                ),
+                Method(
+                  name: 'doAsyncWork',
+                  location: ApiLocation.host,
+                  isAsynchronous: true,
+                  taskQueueType: TaskQueueType.serialBackgroundThread,
+                  parameters: <Parameter>[
+                    Parameter(
+                      name: 'arg',
+                      type: const TypeDeclaration(baseName: 'String', isNullable: false),
+                    ),
+                  ],
                   returnType: const TypeDeclaration.voidDeclaration(),
                 ),
               ],
@@ -1987,10 +2045,21 @@ void main() {
           dartPackageName: DEFAULT_PACKAGE_NAME,
         );
 
+        final code = sink.toString();
+        expect(code, contains('protocol Api: Sendable {'));
+        expect(code, contains('nonisolated func doWork() throws'));
+        expect(code, contains('nonisolated func doAsyncWork(arg: String) async throws'));
         expect(
-          sink.toString(),
+          code,
           contains('@Sendable nonisolated func handler(_: Any?, reply: @escaping FlutterReply) {'),
         );
+        expect(
+          code,
+          contains(
+            '@Sendable nonisolated func handler(message: Any?, reply: @escaping FlutterReply) {',
+          ),
+        );
+        expect(code, contains('let args = message as! [(any Sendable)?]'));
       },
     );
 

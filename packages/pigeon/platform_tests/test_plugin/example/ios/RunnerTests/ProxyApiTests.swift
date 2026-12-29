@@ -3,9 +3,26 @@
 // found in the LICENSE file.
 
 import Flutter
+import Foundation
 import Testing
 
 @testable import test_plugin
+
+private nonisolated func isCurrentThreadMain() -> Bool {
+  Thread.isMainThread
+}
+
+private final class BackgroundNoopAsyncDelegate: ProxyApiTestClassDelegate {
+  override func noopAsync(
+    pigeonApi: PigeonApiProxyApiTestClass, pigeonInstance: ProxyApiTestClass,
+    completion: @escaping @Sendable (Result<Void, Error>) -> Void
+  ) {
+    DispatchQueue.global().async {
+      #expect(!isCurrentThreadMain())
+      completion(.success(()))
+    }
+  }
+}
 
 @MainActor
 struct ProxyApiTests {
@@ -35,5 +52,33 @@ struct ProxyApiTests {
         }
       }
     }
+  }
+
+  @Test
+  func asyncHostHandlerRepliesOnMainThreadWhenCompletedOffMain() async throws {
+    let testObject = ProxyApiTestClass()
+    let binaryMessenger = MockBinaryMessenger<Any>(
+      codec: FlutterStandardMessageCodec.sharedInstance())
+    let registrar = ProxyApiTestsPigeonProxyApiRegistrar(
+      binaryMessenger: binaryMessenger, apiDelegate: ProxyApiDelegate())
+    defer { try? registrar.instanceManager.removeAllObjects() }
+    _ = registrar.instanceManager.addHostCreatedInstance(testObject)
+
+    let api = PigeonApiProxyApiTestClass(
+      pigeonRegistrar: registrar, delegate: BackgroundNoopAsyncDelegate())
+    PigeonApiProxyApiTestClass.setUpMessageHandlers(binaryMessenger: binaryMessenger, api: api)
+
+    let handler = try #require(
+      binaryMessenger.handlers[
+        "dev.flutter.pigeon.pigeon_integration_tests.ProxyApiTestClass.noopAsync"
+      ])
+    let message = registrar.codec.encode([testObject])
+
+    let repliedOnMainThread = await withCheckedContinuation { continuation in
+      handler(message) { _ in
+        continuation.resume(returning: isCurrentThreadMain())
+      }
+    }
+    #expect(repliedOnMainThread)
   }
 }

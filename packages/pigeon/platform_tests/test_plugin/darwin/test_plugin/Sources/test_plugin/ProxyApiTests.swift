@@ -191,7 +191,7 @@ extension TestPlugin {
 
   func noopAsync(
     pigeonApi: PigeonApiProxyApiTestClass, pigeonInstance: ProxyApiTestClass,
-    completion: @escaping (Result<Void, Error>) -> Void
+    completion: @escaping @Sendable (Result<Void, Error>) -> Void
   ) {
     completion(.success(Void()))
   }
@@ -948,7 +948,7 @@ class ProxyApiTestClassDelegate: PigeonApiDelegateProxyApiTestClass {
 
   func noopAsync(
     pigeonApi: PigeonApiProxyApiTestClass, pigeonInstance: ProxyApiTestClass,
-    completion: @escaping (Result<Void, Error>) -> Void
+    completion: @escaping @Sendable (Result<Void, Error>) -> Void
   ) {
     completion(.success(Void()))
   }
