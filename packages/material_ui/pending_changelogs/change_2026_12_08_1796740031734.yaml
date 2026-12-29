@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes `AppBar`, `SliverAppBar` and `DrawerHeader` not being announced as headings by TalkBack and VoiceOver.
+version: patch
