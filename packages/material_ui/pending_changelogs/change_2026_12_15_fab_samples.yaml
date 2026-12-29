@@ -1,0 +1,3 @@
+changelog: |
+  - Documents the Material 3 Expressive `FloatingActionButton` color styles, and updates the `FloatingActionButton` samples to show the Material 3 Expressive sizes, color styles, and extended sizes.
+version: patch

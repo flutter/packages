@@ -8,28 +8,80 @@ import 'package:material_ui_examples/floating_action_button/floating_action_butt
     as example;
 
 void main() {
-  testWidgets('FloatingActionButton variants', (WidgetTester tester) async {
+  Finder fab(String heroTag) {
+    return find.byWidgetPredicate(
+      (Widget widget) =>
+          widget is FloatingActionButton && widget.heroTag == heroTag,
+    );
+  }
+
+  void expectColorStyles(
+    WidgetTester tester,
+    Map<String, (Color, Color)> expectedColors,
+  ) {
+    for (final MapEntry<String, (Color, Color)> entry
+        in expectedColors.entries) {
+      expect(find.text(entry.key), findsOneWidget);
+      final FloatingActionButton button = tester.widget<FloatingActionButton>(
+        fab(entry.key),
+      );
+      expect(button.backgroundColor, entry.value.$1, reason: entry.key);
+      expect(button.foregroundColor, entry.value.$2, reason: entry.key);
+    }
+  }
+
+  testWidgets('Shows the six Material 3 Expressive color styles', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const example.FloatingActionButtonExampleApp());
+    final ColorScheme colorScheme = Theme.of(
+      tester.element(find.byType(FloatingActionButton).first),
+    ).colorScheme;
+
+    expect(find.byType(FloatingActionButton), findsNWidgets(6));
+    expect(find.byType(RawMaterialButton), findsNothing);
+
+    expectColorStyles(tester, <String, (Color, Color)>{
+      'Primary container': (
+        colorScheme.primaryContainer,
+        colorScheme.onPrimaryContainer,
+      ),
+      'Secondary container': (
+        colorScheme.secondaryContainer,
+        colorScheme.onSecondaryContainer,
+      ),
+      'Tertiary container': (
+        colorScheme.tertiaryContainer,
+        colorScheme.onTertiaryContainer,
+      ),
+      'Primary': (colorScheme.primary, colorScheme.onPrimary),
+      'Secondary': (colorScheme.secondary, colorScheme.onSecondary),
+      'Tertiary': (colorScheme.tertiary, colorScheme.onTertiary),
+    });
+  });
+
+  testWidgets('Shows the Material 3 color styles', (WidgetTester tester) async {
     await tester.pumpWidget(const example.FloatingActionButtonExampleApp());
 
-    FloatingActionButton getFAB(Finder finder) {
-      return tester.widget<FloatingActionButton>(finder);
-    }
+    await tester.tap(find.text('Material 3'));
+    await tester.pumpAndSettle();
+    final ColorScheme colorScheme = Theme.of(
+      tester.element(find.byType(FloatingActionButton).first),
+    ).colorScheme;
 
-    final ColorScheme colorScheme = ThemeData().colorScheme;
+    expect(find.byType(FloatingActionButton), findsNWidgets(3));
+    expect(find.byType(RawMaterialButton), findsNWidgets(3));
 
-    // Test the FAB with surface color mapping.
-    FloatingActionButton fab = getFAB(find.byType(FloatingActionButton).at(0));
-    expect(fab.foregroundColor, colorScheme.primary);
-    expect(fab.backgroundColor, colorScheme.surface);
-
-    // Test the FAB with secondary color mapping.
-    fab = getFAB(find.byType(FloatingActionButton).at(1));
-    expect(fab.foregroundColor, colorScheme.onSecondaryContainer);
-    expect(fab.backgroundColor, colorScheme.secondaryContainer);
-
-    // Test the FAB with tertiary color mapping.
-    fab = getFAB(find.byType(FloatingActionButton).at(2));
-    expect(fab.foregroundColor, colorScheme.onTertiaryContainer);
-    expect(fab.backgroundColor, colorScheme.tertiaryContainer);
+    expectColorStyles(tester, <String, (Color, Color)>{
+      'Surface': (colorScheme.surface, colorScheme.primary),
+      'Secondary': (
+        colorScheme.secondaryContainer,
+        colorScheme.onSecondaryContainer,
+      ),
+      'Tertiary': (
+        colorScheme.tertiaryContainer,
+        colorScheme.onTertiaryContainer,
+      ),
+    });
   });
 }

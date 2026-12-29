@@ -18,88 +18,121 @@ class FloatingActionButtonExampleApp extends StatelessWidget {
   }
 }
 
-class FloatingActionButtonExample extends StatelessWidget {
+class FloatingActionButtonExample extends StatefulWidget {
   const FloatingActionButtonExample({super.key});
 
   @override
+  State<FloatingActionButtonExample> createState() =>
+      _FloatingActionButtonExampleState();
+}
+
+class _FloatingActionButtonExampleState
+    extends State<FloatingActionButtonExample> {
+  StyleVariant _variant = StyleVariant.material3Expressive;
+
+  @override
   Widget build(BuildContext context) {
+    final bool isExpressive = _variant == StyleVariant.material3Expressive;
+
     return Scaffold(
       appBar: AppBar(title: const Text('FloatingActionButton Sample')),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: .spaceEvenly,
-          children: <Widget>[
-            Row(
-              mainAxisAlignment: .center,
-              children: <Widget>[
-                const Text('Small'),
-                const SizedBox(width: 16),
-                // An example of the small floating action button.
-                //
-                // https://m3.material.io/components/floating-action-button/specs#669a1be8-7271-48cb-a74d-dd502d73bda4
-                FloatingActionButton.small(
-                  heroTag: 'small',
-                  onPressed: () {
-                    // Add your onPressed code here!
-                  },
-                  child: const Icon(Icons.add),
+      body: ListView(
+        padding: const .all(16),
+        children: <Widget>[
+          Center(
+            child: SegmentedButton<StyleVariant>(
+              segments: const <ButtonSegment<StyleVariant>>[
+                ButtonSegment<StyleVariant>(
+                  value: StyleVariant.material3,
+                  label: Text('Material 3'),
+                ),
+                ButtonSegment<StyleVariant>(
+                  value: StyleVariant.material3Expressive,
+                  label: Text('Expressive'),
                 ),
               ],
+              selected: <StyleVariant>{_variant},
+              onSelectionChanged: (Set<StyleVariant> selection) {
+                setState(() {
+                  _variant = selection.single;
+                });
+              },
             ),
-            Row(
-              mainAxisAlignment: .center,
-              children: <Widget>[
-                const Text('Regular'),
-                const SizedBox(width: 16),
-                // An example of the regular floating action button.
-                //
-                // https://m3.material.io/components/floating-action-button/specs#71504201-7bd1-423d-8bb7-07e0291743e5
-                FloatingActionButton(
-                  heroTag: 'regular',
-                  onPressed: () {
-                    // Add your onPressed code here!
-                  },
-                  child: const Icon(Icons.add),
-                ),
-              ],
+          ),
+          const SizedBox(height: 16),
+          // Opts the floating action buttons below into the selected style.
+          FloatingActionButtonTheme(
+            data: FloatingActionButtonThemeData(variant: _variant),
+            child: Center(
+              child: Column(
+                children: <Widget>[
+                  // The small floating action button is no longer recommended
+                  // in Material 3 Expressive.
+                  if (!isExpressive)
+                    _LabeledFab(
+                      label: 'Small',
+                      fab: FloatingActionButton.small(
+                        heroTag: 'small',
+                        onPressed: () {},
+                        child: const Icon(Icons.add),
+                      ),
+                    ),
+                  _LabeledFab(
+                    label: 'Regular',
+                    fab: FloatingActionButton(
+                      heroTag: 'regular',
+                      onPressed: () {},
+                      child: const Icon(Icons.add),
+                    ),
+                  ),
+                  // The medium floating action button is new in Material 3
+                  // Expressive, and is the recommended size for compact and
+                  // medium windows.
+                  //
+                  // https://m3.material.io/components/floating-action-button/guidelines
+                  if (isExpressive)
+                    _LabeledFab(
+                      label: 'Medium',
+                      fab: FloatingActionButton.medium(
+                        heroTag: 'medium',
+                        onPressed: () {},
+                        child: const Icon(Icons.add),
+                      ),
+                    ),
+                  _LabeledFab(
+                    label: 'Large',
+                    fab: FloatingActionButton.large(
+                      heroTag: 'large',
+                      onPressed: () {},
+                      child: const Icon(Icons.add),
+                    ),
+                  ),
+                ],
+              ),
             ),
-            Row(
-              mainAxisAlignment: .center,
-              children: <Widget>[
-                const Text('Large'),
-                const SizedBox(width: 16),
-                // An example of the large floating action button.
-                //
-                // https://m3.material.io/components/floating-action-button/specs#9d7d3d6a-bab7-47cb-be32-5596fbd660fe
-                FloatingActionButton.large(
-                  heroTag: 'large',
-                  onPressed: () {
-                    // Add your onPressed code here!
-                  },
-                  child: const Icon(Icons.add),
-                ),
-              ],
-            ),
-            Row(
-              mainAxisAlignment: .center,
-              children: <Widget>[
-                const Text('Extended'),
-                const SizedBox(width: 16),
-                // An example of the extended floating action button.
-                //
-                // https://m3.material.io/components/extended-fab/specs#686cb8af-87c9-48e8-a3e1-db9da6f6c69b
-                FloatingActionButton.extended(
-                  heroTag: 'extended',
-                  onPressed: () {
-                    // Add your onPressed code here!
-                  },
-                  label: const Text('Add'),
-                  icon: const Icon(Icons.add),
-                ),
-              ],
-            ),
-          ],
-        ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LabeledFab extends StatelessWidget {
+  const _LabeledFab({required this.label, required this.fab});
+
+  final String label;
+  final Widget fab;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const .symmetric(vertical: 8),
+      child: Row(
+        mainAxisSize: .min,
+        children: <Widget>[
+          SizedBox(width: 128, child: Text(label)),
+          SizedBox(width: 112, child: Center(child: fab)),
+        ],
       ),
     );
   }
