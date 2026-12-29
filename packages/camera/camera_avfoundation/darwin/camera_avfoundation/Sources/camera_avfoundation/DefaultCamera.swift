@@ -3,7 +3,6 @@
 // found in the LICENSE file.
 
 import AVFoundation
-import CoreMotion
 import Flutter
 
 final class DefaultCamera: NSObject, Camera {
@@ -56,7 +55,6 @@ final class DefaultCamera: NSObject, Camera {
   private let videoDimensionsConverter: VideoDimensionsConverter
 
   private let deviceOrientationProvider: DeviceOrientationProvider
-  private let motionManager = CMMotionManager()
 
   private(set) var captureDevice: CaptureDevice
   // Setter exposed for tests.
@@ -81,6 +79,7 @@ final class DefaultCamera: NSObject, Camera {
   private var imageStreamHandler: ImageStreamHandler?
 
   private var previewSize: CGSize?
+  /// The orientation of the app's interface, which the preview and image stream follow.
   var deviceOrientation: UIDeviceOrientation {
     didSet {
       guard deviceOrientation != oldValue else { return }
@@ -206,8 +205,6 @@ final class DefaultCamera: NSObject, Camera {
     videoCaptureSession.addConnection(connection)
 
     videoCaptureSession.addOutput(capturePhotoOutput.avOutput)
-
-    motionManager.startAccelerometerUpdates()
 
     if configuration.mediaSettings.framesPerSecond != nil {
       // The frame rate can be changed only on a locked for configuration device.
@@ -686,6 +683,7 @@ final class DefaultCamera: NSObject, Camera {
     videoAdaptor = inputPixelBufferAdaptorFactory(videoWriterInput, sourcePixelBufferAttributes)
 
     videoWriterInput.expectsMediaDataInRealTime = true
+    videoWriterInput.transform = recordingTransform()
 
     // Add the audio input
     if mediaSettings.enableAudio {
@@ -838,6 +836,7 @@ final class DefaultCamera: NSObject, Camera {
         == captureSessionQueueSpecificValue,
       "save photo delegate references must be updated on the capture session queue")
     inProgressSavePhotoDelegates[settings.uniqueID] = savePhotoDelegate
+    updateOrientation(captureOrientation, forCaptureOutput: capturePhotoOutput)
     capturePhotoOutput.capturePhoto(with: settings, delegate: savePhotoDelegate)
   }
 
@@ -874,6 +873,31 @@ final class DefaultCamera: NSObject, Camera {
 
     updateOrientation(orientation, forCaptureOutput: capturePhotoOutput)
     updateOrientation(orientation, forCaptureOutput: captureVideoOutput)
+  }
+
+  /// The orientation photos and videos are captured in: the locked capture orientation, or else
+  /// the orientation the device is physically held in, which can differ from `deviceOrientation`
+  /// when the interface does not rotate with the device.
+  private var captureOrientation: UIDeviceOrientation {
+    if lockedCaptureOrientation != .unknown {
+      return lockedCaptureOrientation
+    }
+    let physicalOrientation = deviceOrientationProvider.orientation
+    return physicalOrientation == .unknown ? deviceOrientation : physicalOrientation
+  }
+
+  /// Recordings are written from the video data output, whose frames are rotated for the preview,
+  /// so the track transform turns them the rest of the way to `captureOrientation`.
+  private func recordingTransform() -> CGAffineTransform {
+    let previewOrientation =
+      (lockedCaptureOrientation != .unknown) ? lockedCaptureOrientation : deviceOrientation
+    var degrees =
+      videoRotationAngle(forDeviceOrientation: captureOrientation)
+      - videoRotationAngle(forDeviceOrientation: previewOrientation)
+    if captureVideoOutput.connection(with: .video)?.isVideoMirrored == true {
+      degrees = -degrees
+    }
+    return CGAffineTransform(rotationAngle: degrees * .pi / 180)
   }
 
   private func updateOrientation(
@@ -1018,7 +1042,7 @@ final class DefaultCamera: NSObject, Camera {
       return
     }
 
-    let orientation = UIDevice.current.orientation
+    let orientation = deviceOrientation
     try? captureDevice.lockForConfiguration()
     // A nil point resets to the center.
     let exposurePoint = cgPoint(
@@ -1048,7 +1072,7 @@ final class DefaultCamera: NSObject, Camera {
       return
     }
 
-    let orientation = deviceOrientationProvider.orientation
+    let orientation = deviceOrientation
     try? captureDevice.lockForConfiguration()
     // A nil point resets to the center.
     captureDevice.focusPointOfInterest =
@@ -1655,7 +1679,4 @@ final class DefaultCamera: NSObject, Camera {
     }
   }
 
-  deinit {
-    motionManager.stopAccelerometerUpdates()
-  }
 }

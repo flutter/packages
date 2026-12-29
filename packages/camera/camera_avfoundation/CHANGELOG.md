@@ -1,5 +1,11 @@
-## NEXT
+## 0.11.1+1
 
+* Captures photos and videos in the orientation the device is held in, read from the
+  accelerometer, so they are no longer captured in portrait when the device is held in landscape
+  with the rotation lock on or with an interface that does not rotate.
+* Rotates the preview and image stream with the app's interface instead of the device on iOS 16
+  and later, and reports the interface orientation in device orientation events, matching
+  Android.
 * Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
 
 ## 0.11.1

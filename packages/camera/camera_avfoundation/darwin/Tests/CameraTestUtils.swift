@@ -67,6 +67,7 @@ enum CameraTestUtils {
     configuration.videoCaptureSession = videoSessionMock
     configuration.audioCaptureSession = audioSessionMock
     configuration.orientation = .portrait
+    configuration.deviceOrientationProvider = MockDeviceOrientationProvider()
 
     configuration.assetWriterFactory = { _, _ in MockAssetWriter() }
 

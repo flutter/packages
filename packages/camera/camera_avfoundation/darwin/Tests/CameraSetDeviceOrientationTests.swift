@@ -155,4 +155,167 @@ struct CameraSetDeviceOrientationTests {
 
     #expect(setVideoOrientations == [.landscapeRight, .landscapeRight])
   }
+
+  private func createCameraForCapture(physicalOrientation: UIDeviceOrientation) -> (
+    camera: DefaultCamera, photoConnection: MockCaptureConnection,
+    videoConnection: MockCaptureConnection, captureSessionQueue: DispatchQueue,
+    mediaSettingsWrapper: RecordingMediaSettingsAVWrapper
+  ) {
+    let captureSessionQueue = DispatchQueue(label: "capture_session_queue")
+    captureSessionQueue.setSpecific(
+      key: captureSessionQueueSpecificKey, value: captureSessionQueueSpecificValue)
+    let configuration = CameraTestUtils.createTestCameraConfiguration()
+    configuration.captureSessionQueue = captureSessionQueue
+    let mockDeviceOrientationProvider = MockDeviceOrientationProvider()
+    mockDeviceOrientationProvider.orientationStub = { physicalOrientation }
+    configuration.deviceOrientationProvider = mockDeviceOrientationProvider
+    let mediaSettingsWrapper = RecordingMediaSettingsAVWrapper()
+    configuration.mediaSettingsWrapper = mediaSettingsWrapper
+    let camera = CameraTestUtils.createTestCamera(configuration)
+
+    let mockCapturePhotoOutput = MockCapturePhotoOutput()
+    let photoConnection = MockCaptureConnection()
+    photoConnection.isVideoOrientationSupported = true
+    photoConnection.isVideoRotationAngleSupported = true
+    mockCapturePhotoOutput.connectionWithMediaTypeStub = { _ in photoConnection }
+    camera.capturePhotoOutput = mockCapturePhotoOutput
+
+    let mockCaptureVideoDataOutput = MockCaptureVideoDataOutput()
+    let videoConnection = MockCaptureConnection()
+    videoConnection.isVideoOrientationSupported = true
+    videoConnection.isVideoRotationAngleSupported = true
+    mockCaptureVideoDataOutput.connectionWithMediaTypeStub = { _ in videoConnection }
+    camera.captureVideoOutput = mockCaptureVideoDataOutput
+
+    return (camera, photoConnection, videoConnection, captureSessionQueue, mediaSettingsWrapper)
+  }
+
+  /// Returns the photo connection orientation in effect when the photo is captured.
+  private func captureOrientation(
+    of camera: DefaultCamera, photoConnection: MockCaptureConnection,
+    captureSessionQueue: DispatchQueue
+  ) -> AVCaptureVideoOrientation? {
+    var currentOrientation: AVCaptureVideoOrientation?
+    stubOrientationUpdates(on: photoConnection) { currentOrientation = $0 }
+    var orientationAtCapture: AVCaptureVideoOrientation?
+    (camera.capturePhotoOutput as! MockCapturePhotoOutput).capturePhotoWithSettingsStub = {
+      _, _ in
+      orientationAtCapture = currentOrientation
+    }
+    captureSessionQueue.sync {
+      camera.captureToFile { _ in }
+    }
+    return orientationAtCapture
+  }
+
+  @Test func captureToFile_capturesInPhysicalOrientation() {
+    let (camera, photoConnection, _, captureSessionQueue, _) = createCameraForCapture(
+      physicalOrientation: .landscapeLeft)
+    camera.deviceOrientation = .portrait
+
+    #expect(
+      captureOrientation(
+        of: camera, photoConnection: photoConnection, captureSessionQueue: captureSessionQueue)
+        == .landscapeRight)
+  }
+
+  @Test func captureToFile_capturesInLockedOrientation_ifCaptureOrientationIsLocked() {
+    let (camera, photoConnection, _, captureSessionQueue, _) = createCameraForCapture(
+      physicalOrientation: .landscapeLeft)
+    camera.lockCaptureOrientation(PlatformDeviceOrientation.portraitDown)
+
+    #expect(
+      captureOrientation(
+        of: camera, photoConnection: photoConnection, captureSessionQueue: captureSessionQueue)
+        == .portraitUpsideDown)
+  }
+
+  @Test func captureToFile_capturesInDeviceOrientation_ifPhysicalOrientationIsUnknown() {
+    let (camera, photoConnection, _, captureSessionQueue, _) = createCameraForCapture(
+      physicalOrientation: .unknown)
+    camera.deviceOrientation = .landscapeRight
+
+    #expect(
+      captureOrientation(
+        of: camera, photoConnection: photoConnection, captureSessionQueue: captureSessionQueue)
+        == .landscapeLeft)
+  }
+
+  private func expectTransform(_ transform: CGAffineTransform, rotatedBy degrees: CGFloat) {
+    let expected = CGAffineTransform(rotationAngle: degrees * .pi / 180)
+    #expect(abs(transform.a - expected.a) < 1e-9)
+    #expect(abs(transform.b - expected.b) < 1e-9)
+    #expect(abs(transform.c - expected.c) < 1e-9)
+    #expect(abs(transform.d - expected.d) < 1e-9)
+  }
+
+  @Test func startVideoRecording_rotatesRecordingToPhysicalOrientation() {
+    let (camera, _, _, _, mediaSettingsWrapper) = createCameraForCapture(
+      physicalOrientation: .landscapeLeft)
+    camera.deviceOrientation = .portrait
+
+    camera.startVideoRecording(completion: { _ in }, messengerForStreaming: nil)
+
+    expectTransform(mediaSettingsWrapper.videoInput.transform, rotatedBy: -90)
+  }
+
+  @Test func startVideoRecording_rotatesMirroredRecordingTheOtherWay() {
+    let (camera, _, videoConnection, _, mediaSettingsWrapper) = createCameraForCapture(
+      physicalOrientation: .landscapeLeft)
+    videoConnection.isVideoMirrored = true
+    camera.deviceOrientation = .portrait
+
+    camera.startVideoRecording(completion: { _ in }, messengerForStreaming: nil)
+
+    expectTransform(mediaSettingsWrapper.videoInput.transform, rotatedBy: 90)
+  }
+
+  @Test func startVideoRecording_doesNotRotateRecording_ifCaptureOrientationIsLocked() {
+    let (camera, _, _, _, mediaSettingsWrapper) = createCameraForCapture(
+      physicalOrientation: .landscapeLeft)
+    camera.lockCaptureOrientation(PlatformDeviceOrientation.portraitUp)
+
+    camera.startVideoRecording(completion: { _ in }, messengerForStreaming: nil)
+
+    #expect(mediaSettingsWrapper.videoInput.transform == .identity)
+  }
+
+  @Test(arguments: [
+    (0.0, -1.0, 0.0, UIDeviceOrientation.portrait),
+    (0.0, 1.0, 0.0, .portraitUpsideDown),
+    (-1.0, 0.0, 0.0, .landscapeLeft),
+    (1.0, 0.0, 0.0, .landscapeRight),
+    (-0.6, -0.3, 0.2, .landscapeLeft),
+    (0.1, -0.2, -0.9, .unknown),
+  ])
+  func defaultDeviceOrientationProvider_mapsGravityToOrientation(
+    x: Double, y: Double, z: Double, expected: UIDeviceOrientation
+  ) {
+    #expect(DefaultDeviceOrientationProvider.orientation(forGravityX: x, y: y, z: z) == expected)
+  }
+}
+
+/// Keeps the video writer input so that tests can inspect it.
+final class RecordingMediaSettingsAVWrapper: FLTCamMediaSettingsAVWrapper {
+  let videoInput = MockAssetWriterInput()
+
+  override func assetWriterVideoInput(withOutputSettings outputSettings: [String: Any]?)
+    -> AssetWriterInput
+  {
+    return videoInput
+  }
+
+  override func assetWriterAudioInput(withOutputSettings outputSettings: [String: Any]?)
+    -> AssetWriterInput
+  {
+    return MockAssetWriterInput()
+  }
+
+  override func addInput(_ writerInput: AssetWriterInput, to writer: AssetWriter) {}
+
+  override func recommendedVideoSettingsForAssetWriter(
+    withFileType fileType: AVFileType, for output: CaptureVideoDataOutput
+  ) -> [String: Any]? {
+    return [:]
+  }
 }
