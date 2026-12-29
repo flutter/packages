@@ -1,0 +1,3 @@
+changelog: |
+  - Clarifies that `AppBarTheme.iconTheme` is null unless set, and fixes a broken doc comment line on `AppBarTheme`.
+version: patch
