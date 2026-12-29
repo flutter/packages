@@ -312,7 +312,7 @@ class ImagePickerPlugin extends ImagePickerPlatform {
 
   /// Injects the file input element, and clicks on it
   void _injectAndActivate(web.HTMLElement element) {
-    _target.replaceChildren(<JSAny>[].toJS);
+    _target.replaceChildren();
     _target.append(element);
     // TODO(dit): Reimplement this with the showPicker() API, https://github.com/flutter/flutter/issues/130365
     element.click();
