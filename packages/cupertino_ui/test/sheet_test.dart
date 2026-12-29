@@ -2362,6 +2362,109 @@ void main() {
       expect(pageTwoYAfterPage3, lessThan(pageTwoYBeforePage3));
     });
 
+    group('barrier', () {
+      Widget buildApp({double? topGap, bool enableDrag = true}) {
+        return CupertinoApp(
+          home: Builder(
+            builder: (BuildContext context) {
+              return CupertinoPageScaffold(
+                child: Center(
+                  child: CupertinoButton(
+                    onPressed: () {
+                      showCupertinoSheet<void>(
+                        context: context,
+                        topGap: topGap,
+                        enableDrag: enableDrag,
+                        scrollableBuilder: (BuildContext context, ScrollController controller) {
+                          return const CupertinoPageScaffold(child: Text('Page 2'));
+                        },
+                      );
+                    },
+                    child: const Text('Push Page 2'),
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      }
+
+      ModalBarrier lastBarrier(WidgetTester tester) {
+        return tester.widget<ModalBarrier>(find.byType(ModalBarrier).last);
+      }
+
+      testWidgets('a tap above a sheet with a custom topGap dismisses it', (
+        WidgetTester tester,
+      ) async {
+        await tester.pumpWidget(buildApp(topGap: 0.5));
+        await tester.tap(find.text('Push Page 2'));
+        await tester.pumpAndSettle();
+        expect(find.text('Page 2'), findsOneWidget);
+
+        // A tap on the sheet does not dismiss it.
+        await tester.tapAt(const Offset(400.0, 500.0));
+        await tester.pumpAndSettle();
+        expect(find.text('Page 2'), findsOneWidget);
+
+        await tester.tapAt(const Offset(400.0, 20.0));
+        await tester.pumpAndSettle();
+        expect(find.text('Page 2'), findsNothing);
+      });
+
+      testWidgets('a sheet with a custom topGap dims the route below it', (
+        WidgetTester tester,
+      ) async {
+        await tester.pumpWidget(buildApp(topGap: 0.5));
+        await tester.tap(find.text('Push Page 2'));
+        await tester.pumpAndSettle();
+
+        final ModalBarrier barrier = lastBarrier(tester);
+        expect(barrier.dismissible, isTrue);
+        expect(barrier.semanticsLabel, 'Dismiss');
+        expect(
+          barrier.color,
+          isSameColorAs(
+            CupertinoDynamicColor.resolve(
+              kCupertinoModalBarrierColor,
+              tester.element(find.text('Page 2')),
+            ),
+          ),
+        );
+      });
+
+      testWidgets('a tap above a sheet with a custom topGap and enableDrag false does nothing', (
+        WidgetTester tester,
+      ) async {
+        await tester.pumpWidget(buildApp(topGap: 0.5, enableDrag: false));
+        await tester.tap(find.text('Push Page 2'));
+        await tester.pumpAndSettle();
+
+        expect(lastBarrier(tester).dismissible, isFalse);
+        expect(lastBarrier(tester).semanticsLabel, isNull);
+
+        await tester.tapAt(const Offset(400.0, 20.0));
+        await tester.pumpAndSettle();
+        expect(find.text('Page 2'), findsOneWidget);
+      });
+
+      testWidgets('a sheet with the default topGap has a clear barrier that does not dismiss', (
+        WidgetTester tester,
+      ) async {
+        await tester.pumpWidget(buildApp());
+        await tester.tap(find.text('Push Page 2'));
+        await tester.pumpAndSettle();
+
+        final ModalBarrier barrier = lastBarrier(tester);
+        expect(barrier.dismissible, isFalse);
+        expect(barrier.semanticsLabel, isNull);
+        expect(barrier.color, isNull);
+
+        await tester.tapAt(const Offset(400.0, 20.0));
+        await tester.pumpAndSettle();
+        expect(find.text('Page 2'), findsOneWidget);
+      });
+    });
+
     testWidgets('topGap affects drag gesture calculations', (WidgetTester tester) async {
       final GlobalKey scaffoldKey = GlobalKey();
 
