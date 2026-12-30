@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes `ListTile` truncating its title when sized by `IntrinsicWidth` with a trailing widget.
+version: patch

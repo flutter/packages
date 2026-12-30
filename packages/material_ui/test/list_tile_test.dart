@@ -1930,6 +1930,33 @@ void main() {
     expect(tester.getSize(find.byType(ListTile)), const Size(800.0, 60.0));
   });
 
+  testWidgets('ListTile intrinsic widths include the space reserved for trailing', (
+    WidgetTester tester,
+  ) async {
+    Future<void> checkWidths(Widget? trailing, double expectedWidth) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Material(
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              visualDensity: VisualDensity.standard,
+              title: const SizedBox(width: 100.0, height: 20.0),
+              trailing: trailing,
+            ),
+          ),
+        ),
+      );
+
+      final RenderBox tile = tester.renderObject(find.byType(ListTile));
+      expect(tile.getMinIntrinsicWidth(double.infinity), expectedWidth);
+      expect(tile.getMaxIntrinsicWidth(double.infinity), expectedWidth);
+    }
+
+    await checkWidths(null, 100.0);
+    await checkWidths(const SizedBox(width: 24.0), 100.0 + 24.0 + 16.0);
+    await checkWidths(const SizedBox(width: 10.0), 100.0 + 32.0);
+  });
+
   testWidgets('ListTile computeMinIntrinsicHeight respects minTileHeight and padding', (
     WidgetTester tester,
   ) async {

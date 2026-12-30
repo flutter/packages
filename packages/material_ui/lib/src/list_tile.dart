@@ -1473,6 +1473,10 @@ class _RenderListTile extends RenderBox
     return box == null ? 0.0 : box.getMaxIntrinsicWidth(height);
   }
 
+  double _adjustedTrailingWidth(double? width) {
+    return width == null ? 0.0 : math.max(width + _effectiveHorizontalTitleGap, 32.0);
+  }
+
   @override
   double computeMinIntrinsicWidth(double height) {
     final double leadingWidth = leading != null
@@ -1481,7 +1485,7 @@ class _RenderListTile extends RenderBox
         : 0.0;
     return leadingWidth +
         math.max(_minWidth(title, height), _minWidth(subtitle, height)) +
-        _maxWidth(trailing, height);
+        _adjustedTrailingWidth(trailing?.getMaxIntrinsicWidth(height));
   }
 
   @override
@@ -1492,7 +1496,7 @@ class _RenderListTile extends RenderBox
         : 0.0;
     return leadingWidth +
         math.max(_maxWidth(title, height), _maxWidth(subtitle, height)) +
-        _maxWidth(trailing, height);
+        _adjustedTrailingWidth(trailing?.getMaxIntrinsicWidth(height));
   }
 
   // The target tile height to use if _minTileHeight is not specified.
@@ -1604,9 +1608,7 @@ class _RenderListTile extends RenderBox
         ? 0.0
         : math.max(_minLeadingWidth, leadingSize.width) + _effectiveHorizontalTitleGap;
 
-    final double adjustedTrailingWidth = trailingSize == null
-        ? 0.0
-        : math.max(trailingSize.width + _effectiveHorizontalTitleGap, 32.0);
+    final double adjustedTrailingWidth = _adjustedTrailingWidth(trailingSize?.width);
 
     final BoxConstraints textConstraints = looseConstraints.tighten(
       width: tileWidth - titleStart - adjustedTrailingWidth,
