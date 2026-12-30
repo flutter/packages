@@ -8,7 +8,8 @@ import GoogleMapsUtils
 
 /// A controller that manages all of the cluster managers on a map.
 class ClusterManagersController {
-  private var clusterManagerIdentifierToManagers: [String: GMUClusterManager] = [:]
+  private var clusterManagerIdentifierToManagers: [String: MapsSDKObjectOwner<GMUClusterManager>] =
+    [:]
   private weak var eventDelegate: MapEventDelegate?
   private weak var mapView: GMSMapView?
 
@@ -28,32 +29,33 @@ class ClusterManagersController {
     let algorithm = GMUNonHierarchicalDistanceBasedAlgorithm()
     let iconGenerator = GMUDefaultClusterIconGenerator()
     let renderer = GMUDefaultClusterRenderer(mapView: mapView, clusterIconGenerator: iconGenerator)
-    clusterManagerIdentifierToManagers[identifier] = GMUClusterManager(
-      map: mapView,
-      algorithm: algorithm,
-      renderer: renderer
-    )
+    clusterManagerIdentifierToManagers[identifier] = MapsSDKObjectOwner<GMUClusterManager>(
+      wrappedValue: GMUClusterManager(
+        map: mapView,
+        algorithm: algorithm,
+        renderer: renderer
+      ))
   }
 
   func removeClusterManagers(withIdentifiers identifiers: [String]) {
     for identifier in identifiers {
       if let clusterManager = clusterManagerIdentifierToManagers[identifier] {
-        clusterManager.clearItems()
+        clusterManager.wrappedValue.clearItems()
         clusterManagerIdentifierToManagers.removeValue(forKey: identifier)
       }
     }
   }
 
   func clusterManager(withIdentifier identifier: String) -> GMUClusterManager? {
-    return clusterManagerIdentifierToManagers[identifier]
+    return clusterManagerIdentifierToManagers[identifier]?.wrappedValue
   }
 
   func invokeClusteringForEachClusterManager() {
-    clusterManagerIdentifierToManagers.values.forEach({ $0.cluster() })
+    clusterManagerIdentifierToManagers.values.forEach({ $0.wrappedValue.cluster() })
   }
 
   func clusters(withIdentifier identifier: String) throws -> [PlatformCluster] {
-    guard let clusterManager = clusterManagerIdentifierToManagers[identifier] else {
+    guard let clusterManager = clusterManagerIdentifierToManagers[identifier]?.wrappedValue else {
       throw PigeonError(
         code: "Invalid clusterManagerId",
         message: "getClusters called with invalid clusterManagerId",
@@ -73,8 +75,10 @@ class ClusterManagersController {
     guard let clusterManagerId = clusterManagerIdentifier(for: cluster) else { return }
     let platformCluster = PlatformCluster.make(
       from: cluster, clusterManagerIdentifier: clusterManagerId)
+    // Avoid extending self lifetime unnecessarily.
+    let delegate = eventDelegate
     Task {
-      try await eventDelegate?.didTapCluster(platformCluster)
+      try? await delegate?.didTapCluster(platformCluster)
     }
   }
 

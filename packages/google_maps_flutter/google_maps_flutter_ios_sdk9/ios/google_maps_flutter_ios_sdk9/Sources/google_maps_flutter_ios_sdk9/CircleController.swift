@@ -6,7 +6,8 @@ import GoogleMaps
 
 /// Defines circle controllable by Flutter.
 class CircleController {
-  let circle: GMSCircle
+  // TODO(stuartmorgan): Change to 'let' when removing @MapsSDKObjectOwner.
+  @MapsSDKObjectOwner private var circle: GMSCircle
   private weak var mapView: GMSMapView?
 
   init(circle: PlatformCircle, mapView: GMSMapView) {
@@ -86,8 +87,10 @@ class CirclesController {
 
   func didTapCircle(withIdentifier identifier: String) {
     if hasCircle(withIdentifier: identifier) {
+      // Avoid extending self lifetime unnecessarily.
+      let delegate = eventDelegate
       Task {
-        try await eventDelegate?.didTapCircle(withIdentifier: identifier)
+        try? await delegate?.didTapCircle(withIdentifier: identifier)
       }
     }
   }

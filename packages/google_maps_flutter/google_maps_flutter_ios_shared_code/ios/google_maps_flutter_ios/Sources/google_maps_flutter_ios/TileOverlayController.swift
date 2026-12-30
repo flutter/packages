@@ -17,7 +17,8 @@ protocol TileProviderDelegate: AnyObject {
 
 /// Controller of a single tile overlay on the map.
 class TileOverlayController {
-  let layer: GMSTileLayer
+  // TODO(stuartmorgan): Change to 'let' when removing @MapsSDKObjectOwner.
+  @MapsSDKObjectOwner fileprivate var layer: GMSTileLayer
   private weak var mapView: GMSMapView?
 
   init(tileOverlay: PlatformTileOverlay, tileLayer: GMSTileLayer, mapView: GMSMapView) {
@@ -183,7 +184,13 @@ class TileOverlaysController {
     tileOverlayIdentifierToController[identifier]?.clearTileCache()
   }
 
-  func tileOverlay(withIdentifier identifier: String) -> TileOverlayController? {
-    return tileOverlayIdentifierToController[identifier]
+  func tileOverlay(withIdentifier identifier: String) -> PlatformTileLayer? {
+    guard let layer = tileOverlayIdentifierToController[identifier]?.layer else { return nil }
+    return PlatformTileLayer(
+      visible: layer.map != nil,
+      fadeIn: layer.fadeIn,
+      opacity: Double(layer.opacity),
+      zIndex: Int64(layer.zIndex)
+    )
   }
 }

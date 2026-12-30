@@ -6,7 +6,8 @@ import GoogleMaps
 
 /// Defines polyline controllable by Flutter.
 class PolylineController {
-  let polyline: GMSPolyline
+  // TODO(stuartmorgan): Change to 'let' when removing @MapsSDKObjectOwner.
+  @MapsSDKObjectOwner var polyline: GMSPolyline
   private weak var mapView: GMSMapView?
 
   init(identifier: String, mapView: GMSMapView) {
@@ -96,8 +97,10 @@ class PolylinesController {
 
   func didTapPolyline(withIdentifier identifier: String) {
     if hasPolyline(withIdentifier: identifier) {
+      // Avoid extending self lifetime unnecessarily.
+      let delegate = eventDelegate
       Task {
-        try await eventDelegate?.didTapPolyline(withIdentifier: identifier)
+        try? await delegate?.didTapPolyline(withIdentifier: identifier)
       }
     }
   }

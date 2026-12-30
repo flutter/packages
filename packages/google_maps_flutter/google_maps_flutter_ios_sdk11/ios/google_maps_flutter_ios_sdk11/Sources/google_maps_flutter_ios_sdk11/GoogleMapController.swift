@@ -57,7 +57,8 @@ class DefaultAssetProvider: AssetProvider {
 
 public class GoogleMapController: NSObject, GMSMapViewDelegate, FlutterPlatformView {
   /// The Google Maps SDK map view managed by this controller.
-  let mapView: GMSMapView
+  // TODO(stuartmorgan): Change to 'let' when removing @MapsSDKObjectOwner.
+  @MapsSDKObjectOwner fileprivate var mapView: GMSMapView
   /// The Pigeon callback API implementation, used to send events to the Dart side.
   let dartCallbackHandler: MapEventDelegate
   /// The main Pigeon API implementation, separate to avoid lifetime extension.
@@ -248,15 +249,25 @@ public class GoogleMapController: NSObject, GMSMapViewDelegate, FlutterPlatformV
     if isObservingFrame {
       mapView.removeObserver(self, forKeyPath: "frame")
     }
-    MapsApiSetup.setUp(
-      binaryMessenger: callHandler.messenger,
-      api: nil,
-      messageChannelSuffix: callHandler.pigeonSuffix
-    )
-    MapsInspectorApiSetup.setUp(
-      binaryMessenger: inspector.messenger,
-      api: nil,
-      messageChannelSuffix: inspector.pigeonSuffix)
+
+    let mainHandler = callHandler
+    let inspectorHandler = inspector
+    // Unregistering can only happen on the main thread, so do so conditionally on the
+    // messenger still being present when the async code runs; if it's not, then the
+    // engine has shut down, and there is no need to remove handlers.
+    Task { @MainActor in
+      if let messenger = mainHandler.messenger {
+        MapsApiSetup.setUp(
+          binaryMessenger: messenger,
+          api: nil,
+          messageChannelSuffix: mainHandler.pigeonSuffix
+        )
+        MapsInspectorApiSetup.setUp(
+          binaryMessenger: messenger,
+          api: nil,
+          messageChannelSuffix: inspectorHandler.pigeonSuffix)
+      }
+    }
   }
 
   public func view() -> UIView {
@@ -341,22 +352,28 @@ public class GoogleMapController: NSObject, GMSMapViewDelegate, FlutterPlatformV
   // MARK: - GMSMapViewDelegate methods
 
   public func mapView(_ mapView: GMSMapView, willMove gesture: Bool) {
+    // Avoid extending self lifetime unnecessarily.
+    let handler = dartCallbackHandler
     Task {
-      try await dartCallbackHandler.didStartCameraMove()
+      try? await handler.didStartCameraMove()
     }
   }
 
   public func mapView(_ mapView: GMSMapView, didChange position: GMSCameraPosition) {
     if trackCameraPosition {
+      // Avoid extending self lifetime unnecessarily.
+      let handler = dartCallbackHandler
       Task {
-        try await dartCallbackHandler.didMoveCamera(to: PlatformCameraPosition.make(from: position))
+        try? await handler.didMoveCamera(to: PlatformCameraPosition.make(from: position))
       }
     }
   }
 
   public func mapView(_ mapView: GMSMapView, idleAt position: GMSCameraPosition) {
+    // Avoid extending self lifetime unnecessarily.
+    let handler = dartCallbackHandler
     Task {
-      try await dartCallbackHandler.didIdleCamera()
+      try? await handler.didIdleCamera()
     }
   }
 
@@ -413,14 +430,18 @@ public class GoogleMapController: NSObject, GMSMapViewDelegate, FlutterPlatformV
   }
 
   public func mapView(_ mapView: GMSMapView, didTapAt coordinate: CLLocationCoordinate2D) {
+    // Avoid extending self lifetime unnecessarily.
+    let handler = dartCallbackHandler
     Task {
-      try await dartCallbackHandler.didTap(at: PlatformLatLng.make(from: coordinate))
+      try? await handler.didTap(at: PlatformLatLng.make(from: coordinate))
     }
   }
 
   public func mapView(_ mapView: GMSMapView, didLongPressAt coordinate: CLLocationCoordinate2D) {
+    // Avoid extending self lifetime unnecessarily.
+    let handler = dartCallbackHandler
     Task {
-      try await dartCallbackHandler.didLongPress(at: PlatformLatLng.make(from: coordinate))
+      try? await handler.didLongPress(at: PlatformLatLng.make(from: coordinate))
     }
   }
 
@@ -428,8 +449,10 @@ public class GoogleMapController: NSObject, GMSMapViewDelegate, FlutterPlatformV
     _ mapView: GMSMapView, didTapPOIWithPlaceID placeID: String, name: String,
     location: CLLocationCoordinate2D
   ) {
+    // Avoid extending self lifetime unnecessarily.
+    let handler = dartCallbackHandler
     Task {
-      try await dartCallbackHandler.didTapPointOfInterest(withPlaceIdentifier: placeID)
+      try? await handler.didTapPointOfInterest(withPlaceIdentifier: placeID)
     }
   }
 
@@ -520,7 +543,7 @@ public class GoogleMapController: NSObject, GMSMapViewDelegate, FlutterPlatformV
 
 class MapCallHandler: MapsApi {
   weak var controller: GoogleMapController?
-  let messenger: FlutterBinaryMessenger
+  weak var messenger: FlutterBinaryMessenger?
   let pigeonSuffix: String
   var transactionWrapper: MapAnimationCATransactionProtocol
 
@@ -752,7 +775,7 @@ class MapCallHandler: MapsApi {
 
 class MapInspector: MapsInspectorApi {
   weak var controller: GoogleMapController?
-  let messenger: FlutterBinaryMessenger
+  weak var messenger: FlutterBinaryMessenger?
   let pigeonSuffix: String
 
   init(
@@ -796,18 +819,7 @@ class MapInspector: MapsInspectorApi {
   }
 
   func tileOverlay(withIdentifier tileOverlayId: String) -> PlatformTileLayer? {
-    guard let controller = controller,
-      let layer = controller.tileOverlaysController.tileOverlay(withIdentifier: tileOverlayId)?
-        .layer
-    else {
-      return nil
-    }
-    return PlatformTileLayer(
-      visible: layer.map != nil,
-      fadeIn: layer.fadeIn,
-      opacity: Double(layer.opacity),
-      zIndex: Int64(layer.zIndex)
-    )
+    return controller?.tileOverlaysController.tileOverlay(withIdentifier: tileOverlayId)
   }
 
   func heatmap(withIdentifier heatmapId: String) -> PlatformHeatmap? {
