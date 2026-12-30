@@ -120,7 +120,7 @@ class FileUtilsTest {
     shadowContentResolver.registerInputStream(
         uri, ByteArrayInputStream("fileStream".toByteArray(StandardCharsets.UTF_8)))
 
-    val path = checkNotNull(FileUtils.getPathFromCopyOfFileFromUri(context, uri))
+    val path = FileUtils.getPathFromCopyOfFileFromUri(context, uri)
     assertEquals("fileStream", File(path).readText())
   }
 
@@ -131,7 +131,7 @@ class FileUtilsTest {
     shadowContentResolver.registerInputStream(
         uri, ByteArrayInputStream("fileStream".toByteArray(StandardCharsets.UTF_8)))
 
-    val path = checkNotNull(FileUtils.getPathFromCopyOfFileFromUri(context, uri))
+    val path = FileUtils.getPathFromCopyOfFileFromUri(context, uri)
     assertTrue(path.endsWith(".txt"))
   }
 
@@ -141,7 +141,7 @@ class FileUtilsTest {
     Robolectric.buildContentProvider(MockContentProvider::class.java).create("dummy")
     shadowContentResolver.registerInputStream(
         uri, ByteArrayInputStream("fileStream".toByteArray(StandardCharsets.UTF_8)))
-    val path = checkNotNull(FileUtils.getPathFromCopyOfFileFromUri(context, uri))
+    val path = FileUtils.getPathFromCopyOfFileFromUri(context, uri)
     assertTrue(path.endsWith("a.b.png"))
   }
 
@@ -151,7 +151,7 @@ class FileUtilsTest {
     Robolectric.buildContentProvider(MockContentProvider::class.java).create("dummy")
     shadowContentResolver.registerInputStream(
         uri, ByteArrayInputStream("fileStream".toByteArray(StandardCharsets.UTF_8)))
-    val path = checkNotNull(FileUtils.getPathFromCopyOfFileFromUri(context, uri))
+    val path = FileUtils.getPathFromCopyOfFileFromUri(context, uri)
     assertTrue(path.endsWith("abc.png"))
   }
 
@@ -161,7 +161,7 @@ class FileUtilsTest {
     Robolectric.buildContentProvider(MockContentProvider::class.java).create("dummy")
     shadowContentResolver.registerInputStream(
         uri, ByteArrayInputStream("fileStream".toByteArray(StandardCharsets.UTF_8)))
-    val path = checkNotNull(FileUtils.getPathFromCopyOfFileFromUri(context, uri))
+    val path = FileUtils.getPathFromCopyOfFileFromUri(context, uri)
     assertTrue(path.endsWith("c.d.webp"))
   }
 
@@ -171,7 +171,7 @@ class FileUtilsTest {
     Robolectric.buildContentProvider(MockContentProvider::class.java).create("dummy")
     shadowContentResolver.registerInputStream(
         uri, ByteArrayInputStream("fileStream".toByteArray(StandardCharsets.UTF_8)))
-    val path = checkNotNull(FileUtils.getPathFromCopyOfFileFromUri(context, uri))
+    val path = FileUtils.getPathFromCopyOfFileFromUri(context, uri)
     assertTrue(path.endsWith("e.f.g"))
   }
 
@@ -181,7 +181,7 @@ class FileUtilsTest {
     Robolectric.buildContentProvider(MockMaliciousContentProvider::class.java).create("dummy")
     shadowContentResolver.registerInputStream(
         uri, ByteArrayInputStream("fileStream".toByteArray(StandardCharsets.UTF_8)))
-    val path = checkNotNull(FileUtils.getPathFromCopyOfFileFromUri(context, uri))
+    val path = FileUtils.getPathFromCopyOfFileFromUri(context, uri)
     assertTrue(path.endsWith("_bar.png"))
     assertFalse(path.contains(".."))
   }
