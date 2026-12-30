@@ -8,6 +8,7 @@ import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
 
 import 'match.dart';
 import 'path_utils.dart';
@@ -100,6 +101,36 @@ class GoRouteInformationProvider extends RouteInformationProvider
 
   final bool _routerNeglect;
 
+  /// Overrides the [UrlStrategy] used to move through the browser history.
+  @visibleForTesting
+  UrlStrategy? debugUrlStrategy;
+
+  /// Null on platforms without a browser history.
+  UrlStrategy? get _urlStrategy => debugUrlStrategy ?? urlStrategy;
+
+  /// The number of entries to remember, similar to what browsers keep.
+  static const int _maxHistoryEntries = 50;
+
+  /// The browser history entries known to have been created by this provider.
+  ///
+  /// The browser doesn't expose its entries, so this only covers a contiguous
+  /// part of the history around the current entry.
+  final List<RouteInformation> _historyEntries = <RouteInformation>[];
+  int _historyIndex = -1;
+
+  /// The number of routes popped since the last report to the engine, and the
+  /// matches they left behind.
+  int _unreportedPops = 0;
+  RouteMatchList? _poppedMatchList;
+
+  /// The route information of the entry that the browser was asked to go back to,
+  /// or null if it isn't moving.
+  RouteInformation? _goingBackTo;
+
+  /// Reports received while [_goingBackTo] is set. Changing the browser history
+  /// before it arrives would modify the wrong entry.
+  final List<VoidCallback> _delayedReports = <VoidCallback>[];
+
   static WidgetsBinding get _binding => WidgetsBinding.instance;
   static final RouteInformation _kEmptyRouteInformation = RouteInformation(uri: Uri.parse(''));
 
@@ -111,6 +142,8 @@ class GoRouteInformationProvider extends RouteInformationProvider
     // GoRouteInformationParser should always report encoded route match list
     // in the state.
     assert(routeInformation.state != null);
+    final int popCount = _unreportedPops;
+    _unreportedPops = 0;
     final bool replace;
     switch (type) {
       case RouteInformationReportingType.none:
@@ -126,13 +159,109 @@ class GoRouteInformationProvider extends RouteInformationProvider
       case RouteInformationReportingType.navigate:
         replace = false;
     }
+    void report() => _reportToEngine(
+      routeInformation,
+      replace: _routerNeglect || replace,
+      backCount: type == RouteInformationReportingType.none ? popCount : 0,
+    );
+    if (_goingBackTo != null) {
+      _delayedReports.add(report);
+    } else {
+      report();
+    }
+    _value = _valueInEngine = routeInformation;
+  }
+
+  void _reportToEngine(
+    RouteInformation routeInformation, {
+    required bool replace,
+    int backCount = 0,
+  }) {
+    if (!replace && backCount > 0 && _goBack(routeInformation, backCount)) {
+      return;
+    }
     SystemNavigator.selectMultiEntryHistory();
     SystemNavigator.routeInformationUpdated(
       uri: routeInformation.uri,
       state: routeInformation.state,
-      replace: _routerNeglect || replace,
+      replace: replace,
     );
-    _value = _valueInEngine = routeInformation;
+    if (replace && _historyEntries.isNotEmpty) {
+      _historyEntries[_historyIndex] = routeInformation;
+    } else {
+      _addHistoryEntry(routeInformation);
+    }
+  }
+
+  void _addHistoryEntry(RouteInformation routeInformation) {
+    if (_urlStrategy == null) {
+      return;
+    }
+    _historyEntries
+      ..removeRange(_historyIndex + 1, _historyEntries.length)
+      ..add(routeInformation);
+    if (_historyEntries.length > _maxHistoryEntries) {
+      _historyEntries.removeAt(0);
+    }
+    _historyIndex = _historyEntries.length - 1;
+  }
+
+  /// Moves the browser `count` entries back if that entry shows the same pages
+  /// as `routeInformation`.
+  ///
+  /// Returns false if the browser history can't be used, in which case nothing
+  /// has changed.
+  bool _goBack(RouteInformation routeInformation, int count) {
+    final UrlStrategy? strategy = _urlStrategy;
+    final int targetIndex = _historyIndex - count;
+    if (strategy == null ||
+        targetIndex < 0 ||
+        !RouteMatchListCodec.isSameStack(
+          _historyEntries[targetIndex].state,
+          routeInformation.state,
+        )) {
+      return false;
+    }
+    // The web engine stores the reported state under the `state` key. If it
+    // isn't there, the browser is not at the entry this provider expects.
+    final Object? browserState = strategy.getState();
+    if (browserState is! Map ||
+        !const DeepCollectionEquality().equals(
+          browserState['state'],
+          _historyEntries[_historyIndex].state,
+        )) {
+      return false;
+    }
+    _goingBackTo = routeInformation;
+    _historyIndex = targetIndex;
+    strategy.go(-count);
+    return true;
+  }
+
+  /// Called when the browser arrives at the entry requested by [_goBack].
+  ///
+  /// The router already shows the matching pages, so it is not notified.
+  void _didGoBack(RouteInformation arrivedAt, RouteInformation expected) {
+    _goingBackTo = null;
+    if (!const DeepCollectionEquality().equals(arrivedAt.state, expected.state)) {
+      _reportToEngine(expected, replace: true);
+    }
+    final reports = List<VoidCallback>.of(_delayedReports);
+    _delayedReports.clear();
+    for (final report in reports) {
+      if (_goingBackTo != null) {
+        _delayedReports.add(report);
+      } else {
+        report();
+      }
+    }
+  }
+
+  /// Records that a route was popped, leaving `matchList` as the current matches.
+  @internal
+  void handleRoutePopped(RouteMatchList matchList) {
+    _unreportedPops += 1;
+    _poppedMatchList = matchList;
   }
 
   @override
@@ -144,7 +273,14 @@ class GoRouteInformationProvider extends RouteInformationProvider
     super.notifyListeners();
   }
 
-  void _setValue(String location, Object state) {
+  void _setValue(String location, RouteInformationState<Object?> state) {
+    // GoRouter.pop restores the matches left by the pop. Anything else is a new
+    // navigation.
+    if (state.type != NavigatingType.restore ||
+        !identical(state.baseRouteMatchList, _poppedMatchList)) {
+      _unreportedPops = 0;
+    }
+
     Uri uri = Uri.parse(location);
 
     // Check for relative location
@@ -225,6 +361,8 @@ class GoRouteInformationProvider extends RouteInformationProvider
   RouteInformation _valueInEngine;
 
   void _platformReportsNewRouteInformation(RouteInformation routeInformation) {
+    _unreportedPops = 0;
+    _updateHistoryIndex(routeInformation);
     if (_value == routeInformation) {
       return;
     }
@@ -235,6 +373,27 @@ class GoRouteInformationProvider extends RouteInformationProvider
       _valueInEngine = _kEmptyRouteInformation;
     }
     notifyListeners();
+  }
+
+  void _updateHistoryIndex(RouteInformation routeInformation) {
+    if (routeInformation.state == null) {
+      // The user entered a new URL, which adds an entry.
+      _addHistoryEntry(routeInformation);
+      return;
+    }
+    const equality = DeepCollectionEquality();
+    final candidates = <int>[
+      for (final (int index, RouteInformation entry) in _historyEntries.indexed)
+        if (equality.equals(entry.state, routeInformation.state)) index,
+    ];
+    if (candidates.length == 1) {
+      _historyIndex = candidates.single;
+      return;
+    }
+    // The position in the browser history is unknown.
+    _historyEntries.clear();
+    _historyIndex = -1;
+    _addHistoryEntry(routeInformation);
   }
 
   bool _valueHasChanged({required Uri newLocationUri, required Object? newState}) {
@@ -261,6 +420,11 @@ class GoRouteInformationProvider extends RouteInformationProvider
     super.removeListener(listener);
     if (!hasListeners) {
       _binding.removeObserver(this);
+      // Browser history changes are not observed from here on.
+      _historyEntries.clear();
+      _historyIndex = -1;
+      _goingBackTo = null;
+      _delayedReports.clear();
     }
   }
 
@@ -276,6 +440,10 @@ class GoRouteInformationProvider extends RouteInformationProvider
   @override
   Future<bool> didPushRouteInformation(RouteInformation routeInformation) {
     assert(hasListeners);
+    if (_goingBackTo case final RouteInformation expected) {
+      _didGoBack(routeInformation, expected);
+      return SynchronousFuture<bool>(true);
+    }
     _platformReportsNewRouteInformation(routeInformation);
     return SynchronousFuture<bool>(true);
   }

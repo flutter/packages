@@ -33,6 +33,11 @@ On the web, routes added on top of the stack with `push` do not update the
 browser URL bar by default. See [Web](https://pub.dev/documentation/go_router/latest/topics/Web-topic.html)
 for details and for `GoRouter.optionURLReflectsImperativeAPIs`.
 
+Popping a route on the web moves the browser back to the history entry of the
+page underneath, so the browser back button does not return to the popped
+route. If the previous history entry shows a different page, for example after
+opening a deep link, popping adds a new history entry instead.
+
 ## Using the Link widget
 You can use a Link widget from the url_launcher package to create a link to destinations in
 your app. This is equivalent to calling `context.go()`, but renders a real link

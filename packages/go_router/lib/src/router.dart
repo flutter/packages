@@ -371,7 +371,7 @@ class GoRouter implements RouterConfig<RouteMatchList> {
       // allowing the caller to wrap the navigator themselves
       builderWithNav: (BuildContext context, Widget child) =>
           InheritedGoRouter(goRouter: this, child: child),
-    );
+    )..onRoutePopped = routeInformationProvider.handleRoutePopped;
 
     assert(() {
       log('setting initial location $initialLocation');
