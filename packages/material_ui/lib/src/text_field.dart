@@ -11,11 +11,12 @@ library;
 
 import 'dart:ui' as ui show BoxHeightStyle, BoxWidthStyle;
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 
 import 'adaptive_text_selection_toolbar.dart';
 import 'color_scheme.dart';
@@ -378,7 +379,7 @@ class TextField extends StatefulWidget {
 
   /// The configuration for the magnifier of this text field.
   ///
-  /// By default, builds a [CupertinoTextMagnifier] on iOS and [TextMagnifier]
+  /// By default, builds a [cupertino.CupertinoTextMagnifier] on iOS and [TextMagnifier]
   /// on Android, and builds nothing on all other platforms. To suppress the
   /// magnifier, consider passing [TextMagnifierConfiguration.disabled].
   ///
@@ -716,7 +717,7 @@ class TextField extends StatefulWidget {
   /// If this is null it will default to the ambient
   /// [DefaultSelectionStyle.cursorColor]. If that is null, and the
   /// [ThemeData.platform] is [TargetPlatform.iOS] or [TargetPlatform.macOS]
-  /// it will use [CupertinoThemeData.primaryColor]. Otherwise it will use
+  /// it will use [cupertino.CupertinoThemeData.primaryColor]. Otherwise it will use
   /// the value of [ColorScheme.primary] of [ThemeData.colorScheme].
   final Color? cursorColor;
 
@@ -929,7 +930,7 @@ class TextField extends StatefulWidget {
   /// See also:
   ///  * [SpellCheckConfiguration.misspelledTextStyle], the style configured to
   ///    mark misspelled words with.
-  ///  * [CupertinoTextField.cupertinoMisspelledTextStyle], the style configured
+  ///  * [cupertino.CupertinoTextField.cupertinoMisspelledTextStyle], the style configured
   ///    to mark misspelled words with in the Cupertino style.
   static const TextStyle materialMisspelledTextStyle = TextStyle(
     decoration: TextDecoration.underline,
@@ -947,8 +948,8 @@ class TextField extends StatefulWidget {
   ///    [TextField].
   ///  * [SpellCheckConfiguration.spellCheckSuggestionsToolbarBuilder], the
   ///    parameter for which this is the default value for [TextField].
-  ///  * [CupertinoTextField.defaultSpellCheckSuggestionsToolbarBuilder], which
-  ///    is like this but specifies the default for [CupertinoTextField].
+  ///  * [cupertino.CupertinoTextField.defaultSpellCheckSuggestionsToolbarBuilder], which
+  ///    is like this but specifies the default for [cupertino.CupertinoTextField].
   @visibleForTesting
   static Widget defaultSpellCheckSuggestionsToolbarBuilder(
     BuildContext context,
@@ -957,7 +958,7 @@ class TextField extends StatefulWidget {
     switch (defaultTargetPlatform) {
       case TargetPlatform.iOS:
       case TargetPlatform.macOS:
-        return CupertinoSpellCheckSuggestionsToolbar.editableText(
+        return cupertino.CupertinoSpellCheckSuggestionsToolbar.editableText(
           editableTextState: editableTextState,
         );
       case TargetPlatform.android:
@@ -1586,7 +1587,7 @@ class _TextFieldState extends State<TextField>
     switch (defaultTargetPlatform) {
       case TargetPlatform.iOS:
       case TargetPlatform.macOS:
-        spellCheckConfiguration = CupertinoTextField.inferIOSSpellCheckConfiguration(
+        spellCheckConfiguration = cupertino.CupertinoTextField.inferIOSSpellCheckConfiguration(
           widget.spellCheckConfiguration,
         );
       case TargetPlatform.android:
@@ -1611,9 +1612,9 @@ class _TextFieldState extends State<TextField>
 
     switch (theme.platform) {
       case TargetPlatform.iOS:
-        final CupertinoThemeData cupertinoTheme = CupertinoTheme.of(context);
+        final cupertino.CupertinoThemeData cupertinoTheme = cupertino.CupertinoTheme.of(context);
         forcePressEnabled = true;
-        textSelectionControls ??= cupertinoTextSelectionHandleControls;
+        textSelectionControls ??= cupertino.cupertinoTextSelectionHandleControls;
         paintCursorAboveText = true;
         cursorOpacityAnimates ??= true;
         cursorColor = _hasError
@@ -1626,9 +1627,9 @@ class _TextFieldState extends State<TextField>
         autocorrectionTextRectColor = selectionColor;
 
       case TargetPlatform.macOS:
-        final CupertinoThemeData cupertinoTheme = CupertinoTheme.of(context);
+        final cupertino.CupertinoThemeData cupertinoTheme = cupertino.CupertinoTheme.of(context);
         forcePressEnabled = false;
-        textSelectionControls ??= cupertinoDesktopTextSelectionHandleControls;
+        textSelectionControls ??= cupertino.cupertinoDesktopTextSelectionHandleControls;
         paintCursorAboveText = true;
         cursorOpacityAnimates ??= false;
         cursorColor = _hasError
@@ -1754,7 +1755,7 @@ class _TextFieldState extends State<TextField>
           cursorOpacityAnimates: cursorOpacityAnimates,
           cursorOffset: cursorOffset,
           paintCursorAboveText: paintCursorAboveText,
-          backgroundCursorColor: CupertinoColors.inactiveGray,
+          backgroundCursorColor: cupertino.CupertinoColors.inactiveGray,
           scrollPadding: widget.scrollPadding,
           keyboardAppearance: keyboardAppearance,
           enableInteractiveSelection: widget.enableInteractiveSelection,

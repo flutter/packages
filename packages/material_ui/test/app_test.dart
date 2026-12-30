@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -486,7 +486,7 @@ void main() {
             return Column(
               children: <Widget>[
                 Text(MaterialLocalizations.of(context).selectAllButtonLabel),
-                Text(CupertinoLocalizations.of(context).selectAllButtonLabel),
+                Text(cupertino.CupertinoLocalizations.of(context).selectAllButtonLabel),
               ],
             );
           },

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -1169,7 +1169,7 @@ void main() {
       await tester.pumpWidget(buildApp(platform));
       await tester.pumpAndSettle();
 
-      expect(find.byType(CupertinoCheckbox), findsOneWidget);
+      expect(find.byType(cupertino.CupertinoCheckbox), findsOneWidget);
     }
 
     for (final platform in <TargetPlatform>[
@@ -1181,7 +1181,7 @@ void main() {
       await tester.pumpWidget(buildApp(platform));
       await tester.pumpAndSettle();
 
-      expect(find.byType(CupertinoCheckbox), findsNothing);
+      expect(find.byType(cupertino.CupertinoCheckbox), findsNothing);
     }
   });
 

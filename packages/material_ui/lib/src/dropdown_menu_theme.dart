@@ -6,8 +6,8 @@
 /// @docImport 'text_field.dart';
 library;
 
-import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 import 'input_decorator.dart';
 import 'menu_style.dart';

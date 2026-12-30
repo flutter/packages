@@ -4,7 +4,7 @@
 
 import 'dart:ui';
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -1325,8 +1325,8 @@ void main() {
 
     const pageTransitionTheme = PageTransitionsTheme(
       builders: <TargetPlatform, PageTransitionsBuilder>{
-        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.iOS: cupertino.CupertinoPageTransitionsBuilder(),
+        TargetPlatform.macOS: cupertino.CupertinoPageTransitionsBuilder(),
       },
     );
 

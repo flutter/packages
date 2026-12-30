@@ -2,9 +2,10 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart' show SelectionChangedCause, SuggestionSpan;
+import 'package:flutter/widgets.dart';
 
 import 'adaptive_text_selection_toolbar.dart';
 import 'colors.dart';
@@ -27,7 +28,7 @@ const int _kMaxSuggestions = 3;
 ///
 /// See also:
 ///
-///  * [CupertinoSpellCheckSuggestionsToolbar], which is similar but builds an
+///  * [cupertino.CupertinoSpellCheckSuggestionsToolbar], which is similar but builds an
 ///    iOS-style spell check toolbar.
 class SpellCheckSuggestionsToolbar extends StatelessWidget {
   /// Constructs a [SpellCheckSuggestionsToolbar].
@@ -41,7 +42,7 @@ class SpellCheckSuggestionsToolbar extends StatelessWidget {
   /// an [EditableText].
   ///
   /// See also:
-  ///  * [CupertinoSpellCheckSuggestionsToolbar.editableText], which is similar
+  ///  * [cupertino.CupertinoSpellCheckSuggestionsToolbar.editableText], which is similar
   ///    but builds an iOS-style toolbar.
   SpellCheckSuggestionsToolbar.editableText({
     super.key,
@@ -65,7 +66,7 @@ class SpellCheckSuggestionsToolbar extends StatelessWidget {
   ///  * [AdaptiveTextSelectionToolbar.buttonItems], the list of
   ///    [ContextMenuButtonItem]s that are used to build the buttons of the
   ///    text selection toolbar.
-  ///  * [CupertinoSpellCheckSuggestionsToolbar.buttonItems], the list of
+  ///  * [cupertino.CupertinoSpellCheckSuggestionsToolbar.buttonItems], the list of
   ///    [ContextMenuButtonItem]s used to build the Cupertino style spell check
   ///    suggestions toolbar.
   final List<ContextMenuButtonItem> buttonItems;
@@ -184,19 +185,20 @@ class SpellCheckSuggestionsToolbar extends StatelessWidget {
     final MediaQueryData mediaQueryData = MediaQuery.of(context);
     final double softKeyboardViewInsetsBottom = mediaQueryData.viewInsets.bottom;
     final double paddingAbove =
-        mediaQueryData.padding.top + CupertinoTextSelectionToolbar.kToolbarScreenPadding;
+        mediaQueryData.padding.top + cupertino.CupertinoTextSelectionToolbar.kToolbarScreenPadding;
     // Makes up for the Padding.
     final localAdjustment = Offset(
-      CupertinoTextSelectionToolbar.kToolbarScreenPadding,
+      cupertino.CupertinoTextSelectionToolbar.kToolbarScreenPadding,
       paddingAbove,
     );
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        CupertinoTextSelectionToolbar.kToolbarScreenPadding,
+        cupertino.CupertinoTextSelectionToolbar.kToolbarScreenPadding,
         paddingAbove,
-        CupertinoTextSelectionToolbar.kToolbarScreenPadding,
-        CupertinoTextSelectionToolbar.kToolbarScreenPadding + softKeyboardViewInsetsBottom,
+        cupertino.CupertinoTextSelectionToolbar.kToolbarScreenPadding,
+        cupertino.CupertinoTextSelectionToolbar.kToolbarScreenPadding +
+            softKeyboardViewInsetsBottom,
       ),
       child: CustomSingleChildLayout(
         delegate: SpellCheckSuggestionsToolbarLayoutDelegate(anchor: anchor - localAdjustment),

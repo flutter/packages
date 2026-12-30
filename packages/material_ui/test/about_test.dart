@@ -6,7 +6,7 @@ import 'dart:async';
 import 'dart:io' show Platform;
 import 'dart:ui';
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1293,9 +1293,9 @@ void main() {
       case TargetPlatform.linux:
       case TargetPlatform.macOS:
       case TargetPlatform.windows:
-        expect(find.byType(CupertinoScrollbar), findsNothing);
+        expect(find.byType(cupertino.CupertinoScrollbar), findsNothing);
       case TargetPlatform.iOS:
-        expect(find.byType(CupertinoScrollbar), findsOneWidget);
+        expect(find.byType(cupertino.CupertinoScrollbar), findsOneWidget);
       case null:
         break;
     }
@@ -1350,9 +1350,9 @@ void main() {
       case TargetPlatform.linux:
       case TargetPlatform.macOS:
       case TargetPlatform.windows:
-        expect(find.byType(CupertinoScrollbar), findsNothing);
+        expect(find.byType(cupertino.CupertinoScrollbar), findsNothing);
       case TargetPlatform.iOS:
-        expect(find.byType(CupertinoScrollbar), findsOneWidget);
+        expect(find.byType(cupertino.CupertinoScrollbar), findsOneWidget);
       case null:
         break;
     }
@@ -1875,7 +1875,7 @@ void main() {
       );
 
       await tester.pumpAndSettle(const Duration(seconds: 1));
-      expect(find.byType(CupertinoDialogAction), findsWidgets);
+      expect(find.byType(cupertino.CupertinoDialogAction), findsWidgets);
     }
 
     for (final platform in <TargetPlatform>[
@@ -1903,7 +1903,7 @@ void main() {
       );
 
       await tester.pumpAndSettle(const Duration(seconds: 1));
-      expect(find.byType(CupertinoDialogAction), findsNothing);
+      expect(find.byType(cupertino.CupertinoDialogAction), findsNothing);
     }
   });
 
@@ -1929,11 +1929,11 @@ void main() {
       );
 
       await tester.pumpAndSettle(const Duration(seconds: 1));
-      expect(find.byType(CupertinoDialogAction), findsWidgets);
+      expect(find.byType(cupertino.CupertinoDialogAction), findsWidgets);
 
       await tester.tap(find.text('Close'));
       await tester.pumpAndSettle();
-      expect(find.byType(CupertinoAlertDialog), findsNothing);
+      expect(find.byType(cupertino.CupertinoAlertDialog), findsNothing);
     }
 
     for (final platform in <TargetPlatform>[

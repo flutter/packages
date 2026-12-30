@@ -5,7 +5,7 @@
 @Tags(<String>['reduced-test-set'])
 library;
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -83,7 +83,7 @@ void main() {
         magnifierPositioner,
       );
 
-      expect(builtWidget, isA<CupertinoTextMagnifier>());
+      expect(builtWidget, isA<cupertino.CupertinoTextMagnifier>());
     }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
     testWidgets(

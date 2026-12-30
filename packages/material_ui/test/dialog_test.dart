@@ -5,7 +5,7 @@
 import 'dart:async' show unawaited;
 import 'dart:ui';
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -3060,7 +3060,7 @@ void main() {
       await tester.tap(find.text('X'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(CupertinoAlertDialog), findsOneWidget);
+      expect(find.byType(cupertino.CupertinoAlertDialog), findsOneWidget);
 
       await tester.tapAt(const Offset(10.0, 10.0));
       await tester.pumpAndSettle();
@@ -3078,7 +3078,7 @@ void main() {
       await tester.tap(find.text('X'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(CupertinoAlertDialog), findsNothing);
+      expect(find.byType(cupertino.CupertinoAlertDialog), findsNothing);
 
       await tester.tapAt(const Offset(10.0, 10.0));
       await tester.pumpAndSettle();

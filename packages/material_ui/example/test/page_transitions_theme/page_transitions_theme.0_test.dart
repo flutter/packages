@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:material_ui_examples/page_transitions_theme/page_transitions_theme.0.dart'
@@ -28,7 +28,7 @@ void main() {
         case .iOS:
           expect(
             theme.builders[platform],
-            isA<CupertinoPageTransitionsBuilder>(),
+            isA<cupertino.CupertinoPageTransitionsBuilder>(),
           );
         case .linux:
           expect(

@@ -8,7 +8,7 @@ library;
 import 'dart:async' show unawaited;
 import 'dart:ui' as ui;
 
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageRoute;
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -1178,7 +1178,9 @@ void main() {
         tester
             .state<NavigatorState>(find.byType(Navigator))
             .push<void>(
-              CupertinoPageRoute<void>(builder: (BuildContext context) => const Placeholder()),
+              cupertino.CupertinoPageRoute<void>(
+                builder: (BuildContext context) => const Placeholder(),
+              ),
             ),
       );
 

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,14 +12,14 @@ void main() {
     final scaffoldKey = GlobalKey<ScaffoldMessengerState>();
 
     void showSheet(BuildContext context) {
-      showCupertinoSheet<void>(
+      cupertino.showCupertinoSheet<void>(
         context: context,
         pageBuilder: (BuildContext context) {
           return Scaffold(
             body: Column(
               children: <Widget>[
                 const Text('Cupertino Sheet'),
-                CupertinoButton(
+                cupertino.CupertinoButton(
                   onPressed: () {
                     scaffoldKey.currentState?.showSnackBar(
                       const SnackBar(content: Text('SnackBar'), backgroundColor: Colors.red),
@@ -44,7 +44,7 @@ void main() {
                 const Text('Page 1'),
                 Builder(
                   builder: (BuildContext context) {
-                    return CupertinoButton(
+                    return cupertino.CupertinoButton(
                       onPressed: () {
                         showSheet(context);
                       },

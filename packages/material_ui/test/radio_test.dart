@@ -9,7 +9,7 @@ library;
 
 import 'dart:ui';
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -1985,7 +1985,7 @@ void main() {
       await tester.pumpWidget(buildApp(platform));
       await tester.pumpAndSettle();
 
-      expect(find.byType(CupertinoRadio<int>), findsOneWidget);
+      expect(find.byType(cupertino.CupertinoRadio<int>), findsOneWidget);
     }
 
     for (final platform in <TargetPlatform>[
@@ -1997,7 +1997,7 @@ void main() {
       await tester.pumpWidget(buildApp(platform));
       await tester.pumpAndSettle();
 
-      expect(find.byType(CupertinoRadio<int>), findsNothing);
+      expect(find.byType(cupertino.CupertinoRadio<int>), findsNothing);
     }
   });
 

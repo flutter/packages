@@ -7,8 +7,9 @@ library;
 
 import 'dart:ui' show Color, SystemColor, SystemColorPalette, lerpDouble;
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 import 'action_buttons.dart';
 import 'action_icons_theme.dart';
@@ -350,7 +351,7 @@ class ThemeData with Diagnosticable {
     // GENERAL CONFIGURATION
     Iterable<Adaptation<Object>>? adaptations,
     bool? applyElevationOverlayColor,
-    NoDefaultCupertinoThemeData? cupertinoOverrideTheme,
+    cupertino.NoDefaultCupertinoThemeData? cupertinoOverrideTheme,
     Iterable<ThemeExtension<dynamic>>? extensions,
     // TODO(bleroux): Change the parameter type to InputDecorationThemeData.
     Object? inputDecorationTheme,
@@ -463,8 +464,8 @@ class ThemeData with Diagnosticable {
     Color? indicatorColor,
   }) {
     // GENERAL CONFIGURATION
-    final NoDefaultCupertinoThemeData? effectiveCupertinoOverrideTheme = cupertinoOverrideTheme
-        ?.noDefault();
+    final cupertino.NoDefaultCupertinoThemeData? effectiveCupertinoOverrideTheme =
+        cupertinoOverrideTheme?.noDefault();
     extensions ??= <ThemeExtension<dynamic>>[];
     adaptations ??= <Adaptation<Object>>[];
     // TODO(bleroux): Clean this up once the type of `inputDecorationTheme` is changed to `InputDecorationThemeData`
@@ -1076,17 +1077,17 @@ class ThemeData with Diagnosticable {
   ///    the overlay should be applied.
   final bool applyElevationOverlayColor;
 
-  /// Components of the [CupertinoThemeData] to override from the Material
+  /// Components of the [cupertino.CupertinoThemeData] to override from the Material
   /// [ThemeData] adaptation.
   ///
   /// By default, [cupertinoOverrideTheme] is null and Cupertino widgets
-  /// descendant to the Material [Theme] will adhere to a [CupertinoTheme]
+  /// descendant to the Material [Theme] will adhere to a [cupertino.CupertinoTheme]
   /// derived from the Material [ThemeData]. e.g. [ThemeData]'s [ColorScheme]
-  /// will also inform the [CupertinoThemeData]'s `primaryColor` etc.
+  /// will also inform the [cupertino.CupertinoThemeData]'s `primaryColor` etc.
   ///
-  /// This cascading effect for individual attributes of the [CupertinoThemeData]
+  /// This cascading effect for individual attributes of the [cupertino.CupertinoThemeData]
   /// can be overridden using attributes of this [cupertinoOverrideTheme].
-  final NoDefaultCupertinoThemeData? cupertinoOverrideTheme;
+  final cupertino.NoDefaultCupertinoThemeData? cupertinoOverrideTheme;
 
   /// Arbitrary additions to this theme.
   ///
@@ -1631,7 +1632,7 @@ class ThemeData with Diagnosticable {
     // GENERAL CONFIGURATION
     Iterable<Adaptation<Object>>? adaptations,
     bool? applyElevationOverlayColor,
-    NoDefaultCupertinoThemeData? cupertinoOverrideTheme,
+    cupertino.NoDefaultCupertinoThemeData? cupertinoOverrideTheme,
     Iterable<ThemeExtension<dynamic>>? extensions,
     Object? inputDecorationTheme,
     MaterialTapTargetSize? materialTapTargetSize,
@@ -1742,8 +1743,8 @@ class ThemeData with Diagnosticable {
     )
     Color? indicatorColor,
   }) {
-    final NoDefaultCupertinoThemeData? effectiveCupertinoOverrideTheme = cupertinoOverrideTheme
-        ?.noDefault();
+    final cupertino.NoDefaultCupertinoThemeData? effectiveCupertinoOverrideTheme =
+        cupertinoOverrideTheme?.noDefault();
 
     // TODO(bleroux): Clean this up once the type of `inputDecorationTheme` is changed to `InputDecorationThemeData`
     var effectiveInputDecorationTheme = inputDecorationTheme;
@@ -2465,7 +2466,7 @@ class ThemeData with Diagnosticable {
       ),
     );
     properties.add(
-      DiagnosticsProperty<NoDefaultCupertinoThemeData>(
+      DiagnosticsProperty<cupertino.NoDefaultCupertinoThemeData>(
         'cupertinoOverrideTheme',
         cupertinoOverrideTheme,
         defaultValue: defaultData.cupertinoOverrideTheme,
@@ -3112,11 +3113,11 @@ bool _debugIsUsingPredefinedContrastLevel(double contrastLevel) {
       contrastLevel == ContrastLevel.high;
 }
 
-/// A [CupertinoThemeData] that defers unspecified theme attributes to an
+/// A [cupertino.CupertinoThemeData] that defers unspecified theme attributes to an
 /// upstream Material [ThemeData].
 ///
-/// This type of [CupertinoThemeData] is used by the Material [Theme] to
-/// harmonize the [CupertinoTheme] with the material theme's colors and text
+/// This type of [cupertino.CupertinoThemeData] is used by the Material [Theme] to
+/// harmonize the [cupertino.CupertinoTheme] with the material theme's colors and text
 /// styles.
 ///
 /// In the most basic case, [ThemeData]'s `cupertinoOverrideTheme` is null and
@@ -3126,28 +3127,28 @@ bool _debugIsUsingPredefinedContrastLevel(double contrastLevel) {
 /// `cupertinoOverrideTheme`'s construction parameters can be used.
 ///
 /// To completely decouple the Cupertino styling from Material theme derivation,
-/// another [CupertinoTheme] widget can be inserted as a descendant of the
+/// another [cupertino.CupertinoTheme] widget can be inserted as a descendant of the
 /// Material [Theme]. On a [MaterialApp], this can be done using the `builder`
 /// parameter on the constructor.
 ///
 /// See also:
 ///
-///  * [CupertinoThemeData], whose null constructor parameters default to
+///  * [cupertino.CupertinoThemeData], whose null constructor parameters default to
 ///    reasonable iOS styling defaults rather than harmonizing with a Material
 ///    theme.
-///  * [Theme], widget which inserts a [CupertinoTheme] with this
+///  * [Theme], widget which inserts a [cupertino.CupertinoTheme] with this
 ///    [MaterialBasedCupertinoThemeData].
 // This class subclasses CupertinoThemeData rather than composes one because it
 // _is_ a CupertinoThemeData with partially altered behavior. e.g. its textTheme
 // is from the superclass and based on the primaryColor but the primaryColor
 // comes from the Material theme unless overridden.
-class MaterialBasedCupertinoThemeData extends CupertinoThemeData {
+class MaterialBasedCupertinoThemeData extends cupertino.CupertinoThemeData {
   /// Create a [MaterialBasedCupertinoThemeData] based on a Material [ThemeData]
   /// and its `cupertinoOverrideTheme`.
   MaterialBasedCupertinoThemeData({required ThemeData materialTheme})
     : this._(
         materialTheme,
-        (materialTheme.cupertinoOverrideTheme ?? const CupertinoThemeData()).noDefault(),
+        (materialTheme.cupertinoOverrideTheme ?? const cupertino.CupertinoThemeData()).noDefault(),
       );
 
   MaterialBasedCupertinoThemeData._(this._materialTheme, this._cupertinoOverrideTheme)
@@ -3167,7 +3168,7 @@ class MaterialBasedCupertinoThemeData extends CupertinoThemeData {
       );
 
   final ThemeData _materialTheme;
-  final NoDefaultCupertinoThemeData _cupertinoOverrideTheme;
+  final cupertino.NoDefaultCupertinoThemeData _cupertinoOverrideTheme;
 
   @override
   Brightness get brightness => _cupertinoOverrideTheme.brightness ?? _materialTheme.brightness;
@@ -3188,7 +3189,7 @@ class MaterialBasedCupertinoThemeData extends CupertinoThemeData {
   ///
   /// Only the specified override attributes of the [ThemeData]'s
   /// `cupertinoOverrideTheme` and the newly specified parameters are in the
-  /// returned [CupertinoThemeData]. No derived attributes from iOS defaults or
+  /// returned [cupertino.CupertinoThemeData]. No derived attributes from iOS defaults or
   /// from cascaded Material theme attributes are copied.
   ///
   /// This [copyWith] cannot change the base Material [ThemeData]. To change the
@@ -3199,7 +3200,7 @@ class MaterialBasedCupertinoThemeData extends CupertinoThemeData {
     Brightness? brightness,
     Color? primaryColor,
     Color? primaryContrastingColor,
-    CupertinoTextThemeData? textTheme,
+    cupertino.CupertinoTextThemeData? textTheme,
     Color? barBackgroundColor,
     Color? scaffoldBackgroundColor,
     Color? selectionHandleColor,
@@ -3221,12 +3222,12 @@ class MaterialBasedCupertinoThemeData extends CupertinoThemeData {
   }
 
   @override
-  CupertinoThemeData resolveFrom(BuildContext context) {
+  cupertino.CupertinoThemeData resolveFrom(BuildContext context) {
     // Only the cupertino override theme part will be resolved, as well as the
     // default text theme.
     // If the color comes from the material theme it's not resolved.
-    final NoDefaultCupertinoThemeData cupertinoOverrideThemeWithTextTheme = _cupertinoOverrideTheme
-        .copyWith(textTheme: textTheme);
+    final cupertino.NoDefaultCupertinoThemeData cupertinoOverrideThemeWithTextTheme =
+        _cupertinoOverrideTheme.copyWith(textTheme: textTheme);
     return MaterialBasedCupertinoThemeData._(
       _materialTheme,
       cupertinoOverrideThemeWithTextTheme.resolveFrom(context),
@@ -3235,18 +3236,18 @@ class MaterialBasedCupertinoThemeData extends CupertinoThemeData {
 }
 
 /// A class for creating a Material theme with a color scheme based off of the
-/// colors from a [CupertinoThemeData]. This is intended to be used only in the
+/// colors from a [cupertino.CupertinoThemeData]. This is intended to be used only in the
 /// case when a Material widget is unable to find a Material theme in the tree,
 /// but is able to find a Cupertino theme. Most often this will occur when a
-/// Material widget is used inside of a [CupertinoApp].
+/// Material widget is used inside of a [cupertino.CupertinoApp].
 ///
 /// Besides the colors, this theme will use all the defaults from Material's
 /// [ThemeData], so if further customization is needed, it is best to manually
-/// add a Material [Theme] above the [CupertinoApp].
+/// add a Material [Theme] above the [cupertino.CupertinoApp].
 class CupertinoBasedMaterialThemeData {
   /// Creates a Material theme with a color scheme based off of the colors from
-  /// a [CupertinoThemeData].
-  CupertinoBasedMaterialThemeData({required CupertinoThemeData themeData})
+  /// a [cupertino.CupertinoThemeData].
+  CupertinoBasedMaterialThemeData({required cupertino.CupertinoThemeData themeData})
     : materialTheme = ThemeData(
         colorScheme: ColorScheme.fromSeed(
           seedColor: themeData.primaryColor,
@@ -3256,7 +3257,7 @@ class CupertinoBasedMaterialThemeData {
         ),
       );
 
-  /// The Material theme data with colors based on an existing [CupertinoThemeData].
+  /// The Material theme data with colors based on an existing [cupertino.CupertinoThemeData].
   final ThemeData materialTheme;
 }
 

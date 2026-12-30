@@ -4,7 +4,7 @@
 
 import 'dart:ui';
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -43,7 +43,7 @@ void main() {
       );
 
       // Initially, the menu is not shown and there is no selection.
-      expect(find.byType(CupertinoButton), findsNothing);
+      expect(find.byType(cupertino.CupertinoButton), findsNothing);
       expect(controller.selection, const TextSelection(baseOffset: -1, extentOffset: -1));
 
       final Offset midBlah1 = textOffsetToPosition(tester, 2);
@@ -67,7 +67,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(controller.text, 'blah1 blah2');
       expect(controller.selection, const TextSelection(baseOffset: 0, extentOffset: 5));
-      expect(find.byType(CupertinoButton), findsNothing);
+      expect(find.byType(cupertino.CupertinoButton), findsNothing);
 
       // Paste it at the end.
       await gesture.down(textOffsetToPosition(tester, controller.text.length));
@@ -99,7 +99,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(controller.text, ' blah2blah1');
       expect(controller.selection, const TextSelection(baseOffset: 0, extentOffset: 0));
-      expect(find.byType(CupertinoButton), findsNothing);
+      expect(find.byType(cupertino.CupertinoButton), findsNothing);
     },
     variant: const TargetPlatformVariant(<TargetPlatform>{TargetPlatform.macOS}),
     skip: kIsWeb, // [intended] we don't supply the cut/copy/paste buttons on the web.
@@ -119,7 +119,7 @@ void main() {
       );
 
       // Initially, the menu is not shown and there is no selection.
-      expect(find.byType(CupertinoButton), findsNothing);
+      expect(find.byType(cupertino.CupertinoButton), findsNothing);
       expect(controller.selection, const TextSelection(baseOffset: -1, extentOffset: -1));
 
       final Offset midBlah1 = textOffsetToPosition(tester, 2);
@@ -175,7 +175,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(controller.text, 'blah1 blah2');
       expect(controller.selection, const TextSelection(baseOffset: 0, extentOffset: 5));
-      expect(find.byType(CupertinoButton), findsNothing);
+      expect(find.byType(cupertino.CupertinoButton), findsNothing);
 
       // Paste it at the end.
       gesture = await tester.startGesture(
@@ -242,7 +242,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(controller.text, ' blah2blah1');
       expect(controller.selection, const TextSelection(baseOffset: 0, extentOffset: 0));
-      expect(find.byType(CupertinoButton), findsNothing);
+      expect(find.byType(cupertino.CupertinoButton), findsNothing);
     },
     variant: const TargetPlatformVariant(<TargetPlatform>{
       TargetPlatform.linux,
@@ -290,7 +290,7 @@ void main() {
       );
 
       // Initially, the menu is not shown and there is no selection.
-      expect(find.byType(CupertinoButton), findsNothing);
+      expect(find.byType(cupertino.CupertinoButton), findsNothing);
       const invalidSelection = TextSelection(baseOffset: -1, extentOffset: -1);
       expect(controller.selection, invalidSelection);
 
@@ -309,7 +309,7 @@ void main() {
       expect(find.text('Copy'), findsNothing);
       expect(find.text('Cut'), findsNothing);
       expect(find.text('Paste'), findsNothing);
-      expect(find.byType(CupertinoButton), findsNothing);
+      expect(find.byType(cupertino.CupertinoButton), findsNothing);
     },
     variant: TargetPlatformVariant.desktop(),
     skip: kIsWeb, // [intended] we don't supply the cut/copy/paste buttons on the web.
@@ -329,7 +329,7 @@ void main() {
       );
 
       // Initially, the menu is not shown and there is no selection.
-      expect(find.byType(CupertinoButton), findsNothing);
+      expect(find.byType(cupertino.CupertinoButton), findsNothing);
       const invalidSelection = TextSelection(baseOffset: -1, extentOffset: -1);
       expect(controller.selection, invalidSelection);
 
@@ -1195,7 +1195,7 @@ void main() {
       );
 
       // Initially, the menu is not shown and there is no selection.
-      expect(find.byType(CupertinoButton), findsNothing);
+      expect(find.byType(cupertino.CupertinoButton), findsNothing);
       expect(controller.selection, const TextSelection(baseOffset: -1, extentOffset: -1));
 
       final Offset midBlah1 = textOffsetToPosition(tester, 2);

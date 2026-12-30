@@ -10,7 +10,7 @@ library;
 import 'dart:async';
 import 'dart:ui';
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -2790,7 +2790,7 @@ void main() {
       final pageTransitionTheme = PageTransitionsTheme(
         builders: <TargetPlatform, PageTransitionsBuilder>{
           for (final TargetPlatform platform in TargetPlatform.values)
-            platform: const CupertinoPageTransitionsBuilder(),
+            platform: const cupertino.CupertinoPageTransitionsBuilder(),
         },
       );
       return MaterialApp(

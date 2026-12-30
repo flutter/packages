@@ -9,9 +9,10 @@ library;
 
 import 'dart:math' as math;
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 
 import 'color_scheme.dart';
 import 'debug.dart';
@@ -36,7 +37,7 @@ const double _kToolbarContentDistance = 8.0;
 ///
 ///  * [AdaptiveTextSelectionToolbar], which builds the toolbar for the current
 ///    platform.
-///  * [CupertinoTextSelectionToolbar], which is similar, but builds an iOS-
+///  * [cupertino.CupertinoTextSelectionToolbar], which is similar, but builds an iOS-
 ///    style toolbar.
 class TextSelectionToolbar extends StatelessWidget {
   /// Creates an instance of TextSelectionToolbar.
@@ -86,7 +87,7 @@ class TextSelectionToolbar extends StatelessWidget {
     final Offset anchorAbovePadded = anchorAbove - const Offset(0.0, _kToolbarContentDistance);
     final Offset anchorBelowPadded = anchorBelow + const Offset(0.0, kToolbarContentDistanceBelow);
 
-    const double screenPadding = CupertinoTextSelectionToolbar.kToolbarScreenPadding;
+    const double screenPadding = cupertino.CupertinoTextSelectionToolbar.kToolbarScreenPadding;
     final double paddingAbove = MediaQuery.paddingOf(context).top + screenPadding;
     final double availableHeight = anchorAbovePadded.dy - _kToolbarContentDistance - paddingAbove;
     final bool fitsAbove = _kToolbarHeight <= availableHeight;

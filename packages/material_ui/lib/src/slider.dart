@@ -12,12 +12,13 @@ library;
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart' show timeDilation;
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 
 import 'color_scheme.dart';
 import 'colors.dart';
@@ -226,10 +227,10 @@ class Slider extends StatefulWidget {
   /// Material design's
   /// [Cross-platform guidelines](https://material.io/design/platform-guidance/cross-platform-adaptation.html).
   ///
-  /// Creates a [CupertinoSlider] if the target platform is iOS or macOS, creates a
+  /// Creates a [cupertino.CupertinoSlider] if the target platform is iOS or macOS, creates a
   /// Material Design slider otherwise.
   ///
-  /// If a [CupertinoSlider] is created, the following parameters are ignored:
+  /// If a [cupertino.CupertinoSlider] is created, the following parameters are ignored:
   /// [secondaryTrackValue], [label], [inactiveColor], [secondaryActiveColor],
   /// [semanticFormatterCallback], [showValueIndicator].
   ///
@@ -456,7 +457,7 @@ class Slider extends StatefulWidget {
   ///
   /// If that is also null, defaults to [ColorScheme.primary].
   ///
-  /// * [CupertinoSlider] will have a white thumb
+  /// * [cupertino.CupertinoSlider] will have a white thumb
   /// (like the native default iOS slider).
   final Color? thumbColor;
 
@@ -997,11 +998,11 @@ class _SliderState extends State<Slider> with TickerProviderStateMixin {
 
   Widget _buildCupertinoSlider(BuildContext context) {
     // The render box of a slider has a fixed height but takes up the available
-    // width. Wrapping the [CupertinoSlider] in this manner will help maintain
+    // width. Wrapping the [cupertino.CupertinoSlider] in this manner will help maintain
     // the same size.
     return SizedBox(
       width: double.infinity,
-      child: CupertinoSlider(
+      child: cupertino.CupertinoSlider(
         value: widget.value,
         onChanged: widget.onChanged,
         onChangeStart: widget.onChangeStart,
@@ -1010,7 +1011,7 @@ class _SliderState extends State<Slider> with TickerProviderStateMixin {
         max: widget.max,
         divisions: widget.divisions,
         activeColor: widget.activeColor,
-        thumbColor: widget.thumbColor ?? CupertinoColors.white,
+        thumbColor: widget.thumbColor ?? cupertino.CupertinoColors.white,
       ),
     );
   }

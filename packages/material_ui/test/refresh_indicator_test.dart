@@ -4,7 +4,7 @@
 
 import 'dart:async';
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -837,7 +837,7 @@ void main() {
       await tester.fling(find.text('A'), const Offset(0.0, 300.0), 1000.0);
       await tester.pump();
 
-      expect(find.byType(CupertinoActivityIndicator), findsOneWidget);
+      expect(find.byType(cupertino.CupertinoActivityIndicator), findsOneWidget);
       expect(find.byType(RefreshProgressIndicator), findsNothing);
     }
 
@@ -856,7 +856,7 @@ void main() {
         tester.getSemantics(find.byType(RefreshProgressIndicator)),
         matchesSemantics(label: 'Refresh'),
       );
-      expect(find.byType(CupertinoActivityIndicator), findsNothing);
+      expect(find.byType(cupertino.CupertinoActivityIndicator), findsNothing);
     }
   });
 

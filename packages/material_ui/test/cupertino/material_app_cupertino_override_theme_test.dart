@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
   // A color that depends on color vibrancy, accessibility contrast, as well as user
   // interface elevation.
-  const dynamicColor = CupertinoDynamicColor(
+  const dynamicColor = cupertino.CupertinoDynamicColor(
     color: Color(0xFF000000),
     darkColor: Color(0xFF000001),
     elevatedColor: Color(0xFF000002),
@@ -25,23 +25,23 @@ void main() {
   ) async {
     Color? color;
 
-    CupertinoDynamicColor typedColor() => color! as CupertinoDynamicColor;
+    cupertino.CupertinoDynamicColor typedColor() => color! as cupertino.CupertinoDynamicColor;
 
     await tester.pumpWidget(
       MaterialApp(
         theme: ThemeData(
-          cupertinoOverrideTheme: const CupertinoThemeData(
+          cupertinoOverrideTheme: const cupertino.CupertinoThemeData(
             brightness: Brightness.dark,
             primaryColor: dynamicColor,
           ),
         ),
         home: MediaQuery(
           data: const MediaQueryData(),
-          child: CupertinoUserInterfaceLevel(
-            data: CupertinoUserInterfaceLevelData.base,
+          child: cupertino.CupertinoUserInterfaceLevel(
+            data: cupertino.CupertinoUserInterfaceLevelData.base,
             child: Builder(
               builder: (BuildContext context) {
-                color = CupertinoTheme.of(context).primaryColor;
+                color = cupertino.CupertinoTheme.of(context).primaryColor;
                 return const Placeholder();
               },
             ),
@@ -58,18 +58,18 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: ThemeData(
-          cupertinoOverrideTheme: const CupertinoThemeData(
+          cupertinoOverrideTheme: const cupertino.CupertinoThemeData(
             brightness: Brightness.dark,
             primaryColor: dynamicColor,
           ),
         ),
         home: MediaQuery(
           data: const MediaQueryData(platformBrightness: Brightness.dark, highContrast: true),
-          child: CupertinoUserInterfaceLevel(
-            data: CupertinoUserInterfaceLevelData.elevated,
+          child: cupertino.CupertinoUserInterfaceLevel(
+            data: cupertino.CupertinoUserInterfaceLevelData.elevated,
             child: Builder(
               builder: (BuildContext context) {
-                color = CupertinoTheme.of(context).primaryColor;
+                color = cupertino.CupertinoTheme.of(context).primaryColor;
                 return const Placeholder();
               },
             ),
@@ -90,11 +90,11 @@ void main() {
         theme: ThemeData(colorScheme: const ColorScheme.dark(primary: dynamicColor)),
         home: MediaQuery(
           data: const MediaQueryData(platformBrightness: Brightness.dark, highContrast: true),
-          child: CupertinoUserInterfaceLevel(
-            data: CupertinoUserInterfaceLevelData.elevated,
+          child: cupertino.CupertinoUserInterfaceLevel(
+            data: cupertino.CupertinoUserInterfaceLevelData.elevated,
             child: Builder(
               builder: (BuildContext context) {
-                color = CupertinoTheme.of(context).primaryColor;
+                color = cupertino.CupertinoTheme.of(context).primaryColor;
                 return const Placeholder();
               },
             ),

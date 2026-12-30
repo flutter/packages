@@ -4,7 +4,7 @@
 
 import 'dart:ui';
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -3377,11 +3377,11 @@ void main() {
       value = 0.5;
       await tester.pumpWidget(buildFrame(platform));
       expect(find.byType(Slider), findsOneWidget);
-      expect(find.byType(CupertinoSlider), findsOneWidget);
+      expect(find.byType(cupertino.CupertinoSlider), findsOneWidget);
 
       expect(value, 0.5, reason: 'on ${platform.name}');
       final TestGesture gesture = await tester.startGesture(
-        tester.getCenter(find.byType(CupertinoSlider)),
+        tester.getCenter(find.byType(cupertino.CupertinoSlider)),
       );
       // Drag to the right end of the track.
       await gesture.moveBy(const Offset(600.0, 0.0));
@@ -3399,7 +3399,7 @@ void main() {
       await tester.pumpWidget(buildFrame(platform));
       await tester.pumpAndSettle(); // Finish the theme change animation.
       expect(find.byType(Slider), findsOneWidget);
-      expect(find.byType(CupertinoSlider), findsNothing);
+      expect(find.byType(cupertino.CupertinoSlider), findsNothing);
 
       expect(value, 0.5, reason: 'on ${platform.name}');
       final TestGesture gesture = await tester.startGesture(tester.getCenter(find.byType(Slider)));
@@ -3859,7 +3859,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final MaterialInkController material = Material.of(
-      tester.element(find.byType(CupertinoSlider)),
+      tester.element(find.byType(cupertino.CupertinoSlider)),
     );
     expect(
       material,
@@ -3869,7 +3869,7 @@ void main() {
         ..rrect()
         ..rrect()
         ..rrect()
-        ..rrect(color: CupertinoColors.white),
+        ..rrect(color: cupertino.CupertinoColors.white),
     );
   });
 
@@ -3887,7 +3887,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final MaterialInkController material = Material.of(
-      tester.element(find.byType(CupertinoSlider)),
+      tester.element(find.byType(cupertino.CupertinoSlider)),
     );
     expect(
       material,

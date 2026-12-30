@@ -10,11 +10,12 @@ library;
 
 import 'dart:ui' as ui show BoxHeightStyle, BoxWidthStyle;
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/widgets.dart';
 
 import 'adaptive_text_selection_toolbar.dart';
 import 'desktop_text_selection.dart';
@@ -345,7 +346,7 @@ class SelectableText extends StatefulWidget {
   ///
   /// If null then [DefaultSelectionStyle.cursorColor] is used. If that is also
   /// null and [ThemeData.platform] is [TargetPlatform.iOS] or
-  /// [TargetPlatform.macOS], then [CupertinoThemeData.primaryColor] is used.
+  /// [TargetPlatform.macOS], then [cupertino.CupertinoThemeData.primaryColor] is used.
   /// Otherwise [ColorScheme.primary] of [ThemeData.colorScheme] is used.
   final Color? cursorColor;
 
@@ -353,7 +354,7 @@ class SelectableText extends StatefulWidget {
   ///
   /// If this property is null, this widget gets the selection color from the
   /// inherited [DefaultSelectionStyle] (if any); if none, the selection
-  /// color is derived from the [CupertinoThemeData.primaryColor] on
+  /// color is derived from the [cupertino.CupertinoThemeData.primaryColor] on
   /// Apple platforms and [ColorScheme.primary] of [ThemeData.colorScheme] on
   /// other platforms.
   final Color? selectionColor;
@@ -438,7 +439,7 @@ class SelectableText extends StatefulWidget {
 
   /// The configuration for the magnifier used when the text is selected.
   ///
-  /// By default, builds a [CupertinoTextMagnifier] on iOS and [TextMagnifier]
+  /// By default, builds a [cupertino.CupertinoTextMagnifier] on iOS and [TextMagnifier]
   /// on Android, and builds nothing on all other platforms. To suppress the
   /// magnifier, consider passing [TextMagnifierConfiguration.disabled].
   ///
@@ -682,9 +683,9 @@ class _SelectableTextState extends State<SelectableText>
 
     switch (theme.platform) {
       case TargetPlatform.iOS:
-        final CupertinoThemeData cupertinoTheme = CupertinoTheme.of(context);
+        final cupertino.CupertinoThemeData cupertinoTheme = cupertino.CupertinoTheme.of(context);
         forcePressEnabled = true;
-        textSelectionControls ??= cupertinoTextSelectionHandleControls;
+        textSelectionControls ??= cupertino.cupertinoTextSelectionHandleControls;
         paintCursorAboveText = true;
         cursorOpacityAnimates = true;
         cursorColor =
@@ -695,9 +696,9 @@ class _SelectableTextState extends State<SelectableText>
         cursorOffset = Offset(iOSHorizontalOffset / MediaQuery.devicePixelRatioOf(context), 0);
 
       case TargetPlatform.macOS:
-        final CupertinoThemeData cupertinoTheme = CupertinoTheme.of(context);
+        final cupertino.CupertinoThemeData cupertinoTheme = cupertino.CupertinoTheme.of(context);
         forcePressEnabled = false;
-        textSelectionControls ??= cupertinoDesktopTextSelectionHandleControls;
+        textSelectionControls ??= cupertino.cupertinoDesktopTextSelectionHandleControls;
         paintCursorAboveText = true;
         cursorOpacityAnimates = true;
         cursorColor =
@@ -775,7 +776,7 @@ class _SelectableTextState extends State<SelectableText>
         cursorOpacityAnimates: cursorOpacityAnimates,
         cursorOffset: cursorOffset,
         paintCursorAboveText: paintCursorAboveText,
-        backgroundCursorColor: CupertinoColors.inactiveGray,
+        backgroundCursorColor: cupertino.CupertinoColors.inactiveGray,
         enableInteractiveSelection: widget.enableInteractiveSelection,
         magnifierConfiguration:
             widget.magnifierConfiguration ?? TextMagnifier.adaptiveMagnifierConfiguration,

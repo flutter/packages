@@ -4,9 +4,10 @@
 
 import 'dart:async';
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/widgets.dart';
 
 /// A [Magnifier] positioned by rules dictated by the native Android magnifier.
 ///
@@ -38,7 +39,7 @@ class TextMagnifier extends StatefulWidget {
   /// as the user's touch changes.
   const TextMagnifier({super.key, required this.magnifierInfo, this.controller});
 
-  /// A [TextMagnifierConfiguration] that returns a [CupertinoTextMagnifier] on
+  /// A [TextMagnifierConfiguration] that returns a [cupertino.CupertinoTextMagnifier] on
   /// iOS, [TextMagnifier] on Android, and null on all other platforms, and
   /// shows the editing handles only on iOS.
   static TextMagnifierConfiguration adaptiveMagnifierConfiguration = TextMagnifierConfiguration(
@@ -51,7 +52,10 @@ class TextMagnifier extends StatefulWidget {
         ) {
           switch (defaultTargetPlatform) {
             case TargetPlatform.iOS:
-              return CupertinoTextMagnifier(controller: controller, magnifierInfo: magnifierInfo);
+              return cupertino.CupertinoTextMagnifier(
+                controller: controller,
+                magnifierInfo: magnifierInfo,
+              );
             case TargetPlatform.android:
               return TextMagnifier(controller: controller, magnifierInfo: magnifierInfo);
             case TargetPlatform.fuchsia:

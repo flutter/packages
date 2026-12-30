@@ -2,7 +2,8 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
+import 'package:flutter/widgets.dart';
 
 import 'page_transitions_theme.dart';
 import 'theme.dart';
@@ -85,7 +86,7 @@ class MaterialPageRoute<T> extends PageRoute<T> with MaterialRouteTransitionMixi
 ///    by the [MaterialRouteTransitionMixin.buildTransitions].
 ///  * [ZoomPageTransitionsBuilder], which is the default page transition used
 ///    by the [PageTransitionsTheme].
-///  * [CupertinoPageTransitionsBuilder], which is the default page transition
+///  * [cupertino.CupertinoPageTransitionsBuilder], which is the default page transition
 ///    for iOS and macOS.
 mixin MaterialRouteTransitionMixin<T> on PageRoute<T> {
   /// Builds the primary contents of the route.
@@ -119,7 +120,8 @@ mixin MaterialRouteTransitionMixin<T> on PageRoute<T> {
     final PageTransitionsTheme pageTransitionsTheme = Theme.of(context).pageTransitionsTheme;
     return pageTransitionsTheme.builders[platform] ??
         switch (platform) {
-          TargetPlatform.iOS || TargetPlatform.macOS => const CupertinoPageTransitionsBuilder(),
+          TargetPlatform.iOS ||
+          TargetPlatform.macOS => const cupertino.CupertinoPageTransitionsBuilder(),
           TargetPlatform.android ||
           TargetPlatform.fuchsia ||
           TargetPlatform.windows ||

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,7 +16,7 @@ void main() {
           alignment: Alignment.topLeft,
           child: SizedBox.square(
             dimension: 300.0,
-            child: CupertinoPicker(
+            child: cupertino.CupertinoPicker(
               itemExtent: 50.0,
               onSelectedItemChanged: (_) {},
               children: List<Widget>.generate(3, (int index) {
@@ -31,14 +31,14 @@ void main() {
     // CupertinoPicker with light theme.
     await tester.pumpWidget(buildCupertinoPicker(Brightness.light));
     RenderParagraph paragraph = tester.renderObject(find.text('1'));
-    expect(paragraph.text.style!.color, CupertinoColors.label);
+    expect(paragraph.text.style!.color, cupertino.CupertinoColors.label);
     // Text style should not return unresolved color.
     expect(paragraph.text.style!.color.toString().contains('UNRESOLVED'), isFalse);
 
     // CupertinoPicker with dark theme.
     await tester.pumpWidget(buildCupertinoPicker(Brightness.dark));
     paragraph = tester.renderObject(find.text('1'));
-    expect(paragraph.text.style!.color, CupertinoColors.label);
+    expect(paragraph.text.style!.color, cupertino.CupertinoColors.label);
     // Text style should not return unresolved color.
     expect(paragraph.text.style!.color.toString().contains('UNRESOLVED'), isFalse);
   });
@@ -47,8 +47,8 @@ void main() {
     Widget buildDatePicker(Brightness brightness) {
       return MaterialApp(
         theme: ThemeData(brightness: brightness),
-        home: CupertinoDatePicker(
-          mode: CupertinoDatePickerMode.date,
+        home: cupertino.CupertinoDatePicker(
+          mode: cupertino.CupertinoDatePickerMode.date,
           onDateTimeChanged: (DateTime neData) {},
           initialDateTime: DateTime(2018, 10, 10),
         ),
@@ -58,14 +58,14 @@ void main() {
     // CupertinoDatePicker with light theme.
     await tester.pumpWidget(buildDatePicker(Brightness.light));
     RenderParagraph paragraph = tester.renderObject(find.text('October').first);
-    expect(paragraph.text.style!.color, CupertinoColors.label);
+    expect(paragraph.text.style!.color, cupertino.CupertinoColors.label);
     // Text style should not return unresolved color.
     expect(paragraph.text.style!.color.toString().contains('UNRESOLVED'), isFalse);
 
     // CupertinoDatePicker with dark theme.
     await tester.pumpWidget(buildDatePicker(Brightness.dark));
     paragraph = tester.renderObject(find.text('October').first);
-    expect(paragraph.text.style!.color, CupertinoColors.label);
+    expect(paragraph.text.style!.color, cupertino.CupertinoColors.label);
     // Text style should not return unresolved color.
     expect(paragraph.text.style!.color.toString().contains('UNRESOLVED'), isFalse);
   });
@@ -74,8 +74,8 @@ void main() {
     Widget buildTimerPicker(Brightness brightness) {
       return MaterialApp(
         theme: ThemeData(brightness: brightness),
-        home: CupertinoTimerPicker(
-          mode: CupertinoTimerPickerMode.hm,
+        home: cupertino.CupertinoTimerPicker(
+          mode: cupertino.CupertinoTimerPickerMode.hm,
           onTimerDurationChanged: (Duration newDuration) {},
           initialTimerDuration: const Duration(hours: 12, minutes: 30, seconds: 59),
         ),
@@ -85,14 +85,14 @@ void main() {
     // CupertinoTimerPicker with light theme.
     await tester.pumpWidget(buildTimerPicker(Brightness.light));
     RenderParagraph paragraph = tester.renderObject(find.text('hours'));
-    expect(paragraph.text.style!.color, CupertinoColors.label);
+    expect(paragraph.text.style!.color, cupertino.CupertinoColors.label);
     // Text style should not return unresolved color.
     expect(paragraph.text.style!.color.toString().contains('UNRESOLVED'), isFalse);
 
     // CupertinoTimerPicker with light theme.
     await tester.pumpWidget(buildTimerPicker(Brightness.dark));
     paragraph = tester.renderObject(find.text('hours'));
-    expect(paragraph.text.style!.color, CupertinoColors.label);
+    expect(paragraph.text.style!.color, cupertino.CupertinoColors.label);
     // Text style should not return unresolved color.
     expect(paragraph.text.style!.color.toString().contains('UNRESOLVED'), isFalse);
   });

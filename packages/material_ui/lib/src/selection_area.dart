@@ -7,8 +7,9 @@
 /// @docImport 'selectable_text.dart';
 library;
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 
 import 'adaptive_text_selection_toolbar.dart';
 import 'debug.dart';
@@ -65,7 +66,7 @@ class SelectionArea extends StatefulWidget {
 
   /// The configuration for the magnifier in the selection region.
   ///
-  /// By default, builds a [CupertinoTextMagnifier] on iOS and [TextMagnifier]
+  /// By default, builds a [cupertino.CupertinoTextMagnifier] on iOS and [TextMagnifier]
   /// on Android, and builds nothing on all other platforms. To suppress the
   /// magnifier, consider passing [TextMagnifierConfiguration.disabled].
   ///
@@ -140,8 +141,8 @@ class SelectionAreaState extends State<SelectionArea> {
         switch (Theme.of(context).platform) {
           TargetPlatform.android || TargetPlatform.fuchsia => materialTextSelectionHandleControls,
           TargetPlatform.linux || TargetPlatform.windows => desktopTextSelectionHandleControls,
-          TargetPlatform.iOS => cupertinoTextSelectionHandleControls,
-          TargetPlatform.macOS => cupertinoDesktopTextSelectionHandleControls,
+          TargetPlatform.iOS => cupertino.cupertinoTextSelectionHandleControls,
+          TargetPlatform.macOS => cupertino.cupertinoDesktopTextSelectionHandleControls,
         };
     return SelectableRegion(
       key: _selectableRegionKey,

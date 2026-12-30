@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 // #region body
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:material_ui/material_ui.dart';
 
 /// Flutter code sample for [PageTransitionsTheme].
@@ -23,7 +23,7 @@ class PageTransitionsThemeApp extends StatelessWidget {
         // ZoomPageTransitionsBuilder().
         pageTransitionsTheme: const PageTransitionsTheme(
           builders: <TargetPlatform, PageTransitionsBuilder>{
-            .iOS: CupertinoPageTransitionsBuilder(),
+            .iOS: cupertino.CupertinoPageTransitionsBuilder(),
             .linux: OpenUpwardsPageTransitionsBuilder(),
             .macOS: FadeUpwardsPageTransitionsBuilder(),
           },

@@ -11,7 +11,7 @@ library;
 import 'dart:ui' as ui show BoxHeightStyle, BoxWidthStyle, SemanticsInputType;
 import 'dart:ui';
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -147,13 +147,13 @@ void main() {
     );
 
     if (defaultTargetPlatform == TargetPlatform.iOS) {
-      expect(find.byType(CupertinoButton), findsNWidgets(4));
+      expect(find.byType(cupertino.CupertinoButton), findsNWidgets(4));
       expect(find.text('Copy'), findsOneWidget);
       expect(find.text('Look Up'), findsOneWidget);
       expect(find.text('Search Web'), findsOneWidget);
       expect(find.text('Share...'), findsOneWidget);
     } else {
-      expect(find.byType(CupertinoButton), findsNWidgets(1));
+      expect(find.byType(cupertino.CupertinoButton), findsNWidgets(1));
       expect(find.text('Copy'), findsOneWidget);
     }
   }
@@ -2949,7 +2949,7 @@ void main() {
     );
 
     // But don't trigger the toolbar.
-    expect(find.byType(CupertinoButton), findsNothing);
+    expect(find.byType(cupertino.CupertinoButton), findsNothing);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('tap moves cursor to the position tapped (Android)', (WidgetTester tester) async {
@@ -3001,7 +3001,7 @@ void main() {
     );
 
     // No toolbar.
-    expect(find.byType(CupertinoButton), findsNothing);
+    expect(find.byType(cupertino.CupertinoButton), findsNothing);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('two slow taps do not trigger a word selection', (WidgetTester tester) async {
@@ -3028,7 +3028,7 @@ void main() {
     );
 
     // No toolbar.
-    expect(find.byType(CupertinoButton), findsNothing);
+    expect(find.byType(cupertino.CupertinoButton), findsNothing);
   }, variant: TargetPlatformVariant.all(excluding: <TargetPlatform>{TargetPlatform.iOS}));
 
   testWidgets(
@@ -3260,7 +3260,7 @@ void main() {
     expect(controller.selection, const TextSelection.collapsed(offset: 7));
 
     // No toolbar.
-    expect(find.byType(CupertinoButton), findsNothing);
+    expect(find.byType(cupertino.CupertinoButton), findsNothing);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('tap after a double tap select is not affected (macOS)', (WidgetTester tester) async {
@@ -3293,7 +3293,7 @@ void main() {
     expect(controller.selection, const TextSelection.collapsed(offset: 7));
 
     // No toolbar.
-    expect(find.byType(CupertinoButton), findsNothing);
+    expect(find.byType(cupertino.CupertinoButton), findsNothing);
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
   testWidgets(
@@ -3355,7 +3355,7 @@ void main() {
           child: Center(
             child: SelectableText(
               'Atwater Peel Sherbrooke Bonaventure',
-              selectionControls: cupertinoTextSelectionControls,
+              selectionControls: cupertino.cupertinoTextSelectionControls,
             ),
           ),
         ),
@@ -3374,7 +3374,7 @@ void main() {
     expect(controller.selection, const TextSelection(baseOffset: 0, extentOffset: 7));
 
     // Toolbar shows one button (copy).
-    expect(find.byType(CupertinoButton), findsNWidgets(1));
+    expect(find.byType(cupertino.CupertinoButton), findsNWidgets(1));
     expect(find.text('Copy'), findsOneWidget);
   }, variant: TargetPlatformVariant.all());
 
@@ -3518,7 +3518,7 @@ void main() {
       const TextSelection.collapsed(offset: 4, affinity: TextAffinity.upstream),
     );
 
-    expect(find.byType(CupertinoButton), findsNothing);
+    expect(find.byType(cupertino.CupertinoButton), findsNothing);
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
   testWidgets('long press tap cannot initiate a double tap on iOS', (WidgetTester tester) async {
@@ -3549,7 +3549,7 @@ void main() {
     // Move the cursor to the edge of the same word and toggle the toolbar.
     expect(controller.selection, const TextSelection(baseOffset: 0, extentOffset: 7));
 
-    expect(find.byType(CupertinoButton), findsNWidgets(4));
+    expect(find.byType(cupertino.CupertinoButton), findsNWidgets(4));
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets(
@@ -3632,7 +3632,7 @@ void main() {
       // The long pressed word is selected.
       expect(controller.selection, const TextSelection(baseOffset: 13, extentOffset: 23));
       // Word select doesn't trigger a toolbar initially.
-      expect(find.byType(CupertinoButton), findsNothing);
+      expect(find.byType(cupertino.CupertinoButton), findsNothing);
 
       await gesture.moveBy(const Offset(100, 0));
       await tester.pump();
@@ -3640,7 +3640,7 @@ void main() {
       // The selection is now moved with the drag.
       expect(controller.selection, const TextSelection(baseOffset: 13, extentOffset: 35));
       // Still no toolbar.
-      expect(find.byType(CupertinoButton), findsNothing);
+      expect(find.byType(cupertino.CupertinoButton), findsNothing);
 
       // The selection is moved with a backwards drag.
       await gesture.moveBy(const Offset(-200, 0));
@@ -3649,7 +3649,7 @@ void main() {
       // The selection is now moved with the drag.
       expect(controller.selection, const TextSelection(baseOffset: 23, extentOffset: 8));
       // Still no toolbar.
-      expect(find.byType(CupertinoButton), findsNothing);
+      expect(find.byType(cupertino.CupertinoButton), findsNothing);
 
       // The selection is moved with a backwards drag.
       await gesture.moveBy(const Offset(-100, 0));
@@ -3658,7 +3658,7 @@ void main() {
       // The selection is now moved with the drag.
       expect(controller.selection, const TextSelection(baseOffset: 23, extentOffset: 0));
       // Still no toolbar.
-      expect(find.byType(CupertinoButton), findsNothing);
+      expect(find.byType(cupertino.CupertinoButton), findsNothing);
 
       await gesture.up();
       await tester.pump();
@@ -3693,7 +3693,7 @@ void main() {
     // The long pressed word is selected.
     expect(controller.selection, const TextSelection(baseOffset: 0, extentOffset: 7));
     // Cursor move doesn't trigger a toolbar initially.
-    expect(find.byType(CupertinoButton), findsNothing);
+    expect(find.byType(cupertino.CupertinoButton), findsNothing);
 
     await gesture.moveBy(const Offset(50, 0));
     await tester.pump();
@@ -3701,7 +3701,7 @@ void main() {
     // The selection position is now moved with the drag.
     expect(controller.selection, const TextSelection(baseOffset: 0, extentOffset: 8));
     // Still no toolbar.
-    expect(find.byType(CupertinoButton), findsNothing);
+    expect(find.byType(cupertino.CupertinoButton), findsNothing);
 
     await gesture.moveBy(const Offset(50, 0));
     await tester.pump();
@@ -3709,7 +3709,7 @@ void main() {
     // The selection position is now moved with the drag.
     expect(controller.selection, const TextSelection(baseOffset: 0, extentOffset: 12));
     // Still no toolbar.
-    expect(find.byType(CupertinoButton), findsNothing);
+    expect(find.byType(cupertino.CupertinoButton), findsNothing);
 
     await gesture.up();
     await tester.pump();
@@ -4098,7 +4098,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
 
       // First tap moved the cursor and toggled the toolbar.
-      expect(find.byType(CupertinoButton), findsNothing);
+      expect(find.byType(cupertino.CupertinoButton), findsNothing);
       expect(
         controller.selection,
         defaultTargetPlatform == TargetPlatform.iOS
@@ -4271,7 +4271,7 @@ void main() {
 
     await tester.pump();
     // Single taps shouldn't trigger the toolbar.
-    expect(find.byType(CupertinoButton), findsNothing);
+    expect(find.byType(cupertino.CupertinoButton), findsNothing);
 
     // TODO(gspencergoog): Add in TargetPlatform.macOS in the line below when we
     // figure out what global state is leaking.
@@ -5625,7 +5625,7 @@ void main() {
         );
 
         // No context menu shown.
-        expect(find.byType(CupertinoTextSelectionToolbar), findsNothing);
+        expect(find.byType(cupertino.CupertinoTextSelectionToolbar), findsNothing);
         expect(find.byType(SystemContextMenu), findsNothing);
 
         // Double tap to select the first word and show the menu.
@@ -5634,7 +5634,7 @@ void main() {
         await tester.tapAt(textOffsetToPosition(tester, 1));
         await tester.pump(SelectionOverlay.fadeDuration);
 
-        expect(find.byType(CupertinoTextSelectionToolbar), findsOneWidget);
+        expect(find.byType(cupertino.CupertinoTextSelectionToolbar), findsOneWidget);
         expect(find.byType(SystemContextMenu), findsNothing);
       },
       skip: kIsWeb, // [intended] on web the browser handles the context menu.

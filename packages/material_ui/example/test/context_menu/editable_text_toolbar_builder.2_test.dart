@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -52,7 +52,7 @@ void main() {
       switch (defaultTargetPlatform) {
         case .iOS:
           expect(
-            find.byType(CupertinoTextSelectionToolbarButton),
+            find.byType(cupertino.CupertinoTextSelectionToolbarButton),
             findsAtLeastNWidgets(1),
           );
         case .android:
@@ -69,7 +69,7 @@ void main() {
           );
         case .macOS:
           expect(
-            find.byType(CupertinoDesktopTextSelectionToolbarButton),
+            find.byType(cupertino.CupertinoDesktopTextSelectionToolbarButton),
             findsAtLeastNWidgets(1),
           );
       }
@@ -83,11 +83,14 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(AdaptiveTextSelectionToolbar), findsNothing);
-      expect(find.byType(CupertinoTextSelectionToolbarButton), findsNothing);
+      expect(
+        find.byType(cupertino.CupertinoTextSelectionToolbarButton),
+        findsNothing,
+      );
       expect(find.byType(TextSelectionToolbarTextButton), findsNothing);
       expect(find.byType(DesktopTextSelectionToolbarButton), findsNothing);
       expect(
-        find.byType(CupertinoDesktopTextSelectionToolbarButton),
+        find.byType(cupertino.CupertinoDesktopTextSelectionToolbarButton),
         findsNothing,
       );
       expect(find.text('Copy'), findsNothing);

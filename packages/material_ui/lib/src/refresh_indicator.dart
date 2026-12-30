@@ -10,8 +10,9 @@ library;
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart' show clampDouble;
+import 'package:flutter/widgets.dart';
 
 import 'debug.dart';
 import 'material_localizations.dart';
@@ -187,7 +188,7 @@ enum _IndicatorType { material, adaptive, noSpinner }
 ///  * [RefreshIndicatorState], can be used to programmatically show the refresh indicator.
 ///  * [RefreshProgressIndicator], widget used by [RefreshIndicator] to show
 ///    the inner circular progress spinner during refreshes.
-///  * [CupertinoSliverRefreshControl], an iOS equivalent of the pull-to-refresh pattern.
+///  * [cupertino.CupertinoSliverRefreshControl], an iOS equivalent of the pull-to-refresh pattern.
 ///    Must be used as a sliver inside a [CustomScrollView] instead of wrapping
 ///    around a [ScrollView] because it's a part of the scrollable instead of
 ///    being overlaid on top of it.
@@ -226,16 +227,16 @@ class RefreshIndicator extends StatefulWidget {
   ///
   /// When the descendant overscrolls, a different spinning progress indicator
   /// is shown depending on platform. On iOS and macOS,
-  /// [CupertinoActivityIndicator] is shown, but on all other platforms,
+  /// [cupertino.CupertinoActivityIndicator] is shown, but on all other platforms,
   /// [CircularProgressIndicator] appears.
   ///
-  /// If a [CupertinoActivityIndicator] is shown, the following parameters are ignored:
+  /// If a [cupertino.CupertinoActivityIndicator] is shown, the following parameters are ignored:
   /// [backgroundColor], [semanticsLabel], [semanticsValue], [strokeWidth].
   ///
   /// The target platform is based on the current [Theme]: [ThemeData.platform].
   ///
   /// Notably the scrollable widget itself will have slightly different behavior
-  /// from [CupertinoSliverRefreshControl], due to a difference in structure.
+  /// from [cupertino.CupertinoSliverRefreshControl], due to a difference in structure.
   const RefreshIndicator.adaptive({
     super.key,
     this.displacement = 40.0,
@@ -731,7 +732,7 @@ class RefreshIndicatorState extends State<RefreshIndicator>
                           elevation: widget.elevation,
                         );
 
-                        final Widget cupertinoIndicator = CupertinoActivityIndicator(
+                        final Widget cupertinoIndicator = cupertino.CupertinoActivityIndicator(
                           color: widget.color,
                         );
 

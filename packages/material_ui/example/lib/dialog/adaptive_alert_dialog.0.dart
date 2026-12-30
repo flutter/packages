@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 // #region body
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:material_ui/material_ui.dart';
 
 /// Flutter code sample for [AlertDialog].
@@ -43,7 +43,10 @@ class AdaptiveDialogExample extends StatelessWidget {
         return TextButton(onPressed: onPressed, child: child);
       case .iOS:
       case .macOS:
-        return CupertinoDialogAction(onPressed: onPressed, child: child);
+        return cupertino.CupertinoDialogAction(
+          onPressed: onPressed,
+          child: child,
+        );
     }
   }
 
