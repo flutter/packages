@@ -9,6 +9,7 @@ library;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'editable_text_utils.dart' show textOffsetToPosition;
@@ -178,6 +179,122 @@ void main() {
         .toList();
     expect(painted, <bool>[...List<bool>.filled(7, true), false]);
   });
+
+  // Regression test for https://github.com/flutter/flutter/issues/191188.
+  testWidgets(
+    'skips unlaid-out slotted buttons in semantics, paint, and hit-testing when items are empty',
+    (WidgetTester tester) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      try {
+        await tester.pumpWidget(
+          CupertinoApp(
+            home: Center(
+              child: CupertinoTextSelectionToolbar(
+                anchorAbove: const Offset(50.0, 100.0),
+                anchorBelow: const Offset(50.0, 200.0),
+                // Keep non-zero minimum constraints so hitTest still enters
+                // hitTestChildren when performLayout falls back to constraints.smallest.
+                toolbarBuilder:
+                    (BuildContext context, Offset anchorAbove, Offset anchorBelow, Widget child) {
+                      return ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minWidth: double.infinity,
+                          minHeight: 50.0,
+                        ),
+                        child: child,
+                      );
+                    },
+                children: List<Widget>.generate(15, (int i) => const TestBox()),
+              ),
+            ),
+          ),
+        );
+
+        // Navigate to the middle page so both back and next slotted buttons have
+        // shouldPaint == true.
+        await tester.tapAt(tester.getCenter(findOverflowNextButton()));
+        await tester.pumpAndSettle();
+
+        expect(findOverflowBackButton(), findsOneWidget);
+        expect(findOverflowNextButton(), findsOneWidget);
+
+        final RenderBox toolbarItems = tester.renderObject<RenderBox>(
+          findPrivate('_CupertinoTextSelectionToolbarItems'),
+        );
+        final Offset backButtonLocalCenter = toolbarItems.globalToLocal(
+          tester.getCenter(findOverflowBackButton()),
+        );
+        final Offset nextButtonLocalCenter = toolbarItems.globalToLocal(
+          tester.getCenter(findOverflowNextButton()),
+        );
+
+        expect(toolbarItems, paints..line());
+        expect(toolbarItems.hitTest(BoxHitTestResult(), position: backButtonLocalCenter), isTrue);
+        expect(toolbarItems.hitTest(BoxHitTestResult(), position: nextButtonLocalCenter), isTrue);
+
+        final container =
+            toolbarItems as ContainerRenderObjectMixin<RenderBox, ToolbarItemsParentData>;
+        final listChildren = <RenderBox>[];
+        RenderBox? child = container.firstChild;
+        while (child != null) {
+          listChildren.add(child);
+          child = container.childAfter(child);
+        }
+        expect(listChildren, hasLength(15));
+
+        container.removeAll();
+        try {
+          expect(container.firstChild, isNull);
+
+          final slottedChildren = <RenderBox>[];
+          toolbarItems.visitChildren((RenderObject renderChild) {
+            slottedChildren.add(renderChild as RenderBox);
+          });
+          expect(slottedChildren, hasLength(2));
+
+          // Mark slotted children dirty for layout; when firstChild == null,
+          // performLayout returns early without laying them out.
+          for (final slottedChild in slottedChildren) {
+            slottedChild.markNeedsLayout();
+          }
+
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+
+          for (final slottedChild in slottedChildren) {
+            expect(slottedChild.debugNeedsLayout, isTrue);
+            expect((slottedChild.parentData! as ToolbarItemsParentData).shouldPaint, isFalse);
+            expect(toolbarItems.paintsChild(slottedChild), isFalse);
+          }
+
+          final semanticChildren = <RenderObject>[];
+          toolbarItems.visitChildrenForSemantics(semanticChildren.add);
+          expect(semanticChildren, isEmpty);
+
+          expect(toolbarItems, paintsNothing);
+          expect((Offset.zero & toolbarItems.size).contains(backButtonLocalCenter), isTrue);
+          expect((Offset.zero & toolbarItems.size).contains(nextButtonLocalCenter), isTrue);
+          expect(
+            toolbarItems.hitTest(BoxHitTestResult(), position: backButtonLocalCenter),
+            isFalse,
+          );
+          expect(
+            toolbarItems.hitTest(BoxHitTestResult(), position: nextButtonLocalCenter),
+            isFalse,
+          );
+        } finally {
+          container.addAll(listChildren);
+        }
+
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(findOverflowBackButton(), findsOneWidget);
+        expect(findOverflowNextButton(), findsOneWidget);
+      } finally {
+        handle.dispose();
+      }
+    },
+  );
 
   testWidgets('paginates children if they overflow', (WidgetTester tester) async {
     late StateSetter setState;
