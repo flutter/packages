@@ -1181,11 +1181,15 @@ class GappedSliderTrackShape extends SliderTrackShape with BaseSliderTrackShape 
     }
 
     final isLTR = textDirection == TextDirection.ltr;
+    // Like the inactive track, the secondary track is hidden when it would be
+    // too short to paint as a rounded segment. Otherwise a sliver of it peeks
+    // out past the thumb, such as when the thumb is clamped near the track end.
+    final double minSecondaryTrackDistance = math.max(trackGap, sliderTheme.trackHeight! / 2);
     final bool showSecondaryTrack =
         (secondaryOffset != null) &&
         switch (isLTR) {
-          true => secondaryOffset.dx > thumbCenter.dx + trackGap,
-          false => secondaryOffset.dx < thumbCenter.dx - trackGap,
+          true => secondaryOffset.dx - thumbCenter.dx > minSecondaryTrackDistance,
+          false => thumbCenter.dx - secondaryOffset.dx > minSecondaryTrackDistance,
         };
 
     if (showSecondaryTrack) {
