@@ -2274,6 +2274,74 @@ void main() {
     ]);
   });
 
+  testWidgets(
+    'RangeSlider thumbs support showOnScreen and report isHidden when clipped in viewport',
+    (WidgetTester tester) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      final scrollController = ScrollController();
+      addTearDown(scrollController.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              height: 200,
+              child: SingleChildScrollView(
+                controller: scrollController,
+                child: Column(
+                  children: <Widget>[
+                    const SizedBox(height: 300),
+                    RangeSlider(
+                      values: const RangeValues(0.2, 0.8),
+                      divisions: 10,
+                      onChanged: (RangeValues values) {},
+                    ),
+                    const SizedBox(height: 300),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      final SemanticsFinder startThumbFinder = find.semantics.byValue('20%');
+      final SemanticsFinder endThumbFinder = find.semantics.byValue('80%');
+      final SemanticsNode startThumb = startThumbFinder.evaluate().single;
+      final SemanticsNode endThumb = endThumbFinder.evaluate().single;
+
+      // Both thumbs are clipped outside the viewport, so they should be hidden.
+      expect(startThumb.hasFlag(SemanticsFlag.isHidden), isTrue);
+      expect(endThumb.hasFlag(SemanticsFlag.isHidden), isTrue);
+
+      // Initial scroll offset is 0.
+      expect(scrollController.offset, 0.0);
+
+      // Performing showOnScreen on the start thumb should scroll it into view.
+      tester.semantics.showOnScreen(startThumbFinder);
+      await tester.pumpAndSettle();
+
+      expect(scrollController.offset, greaterThan(0.0));
+      expect(startThumb.hasFlag(SemanticsFlag.isHidden), isFalse);
+
+      // Reset scroll offset.
+      scrollController.jumpTo(0.0);
+      await tester.pumpAndSettle();
+      expect(scrollController.offset, 0.0);
+      expect(endThumb.hasFlag(SemanticsFlag.isHidden), isTrue);
+
+      // Performing showOnScreen on the end thumb should also scroll it into view.
+      tester.semantics.showOnScreen(endThumbFinder);
+      await tester.pumpAndSettle();
+
+      expect(scrollController.offset, greaterThan(0.0));
+      expect(endThumb.hasFlag(SemanticsFlag.isHidden), isFalse);
+      handle.dispose();
+    },
+  );
+
   testWidgets('Range Slider implements debugFillProperties', (WidgetTester tester) async {
     final builder = DiagnosticPropertiesBuilder();
 
