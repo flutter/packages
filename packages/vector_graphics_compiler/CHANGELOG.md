@@ -1,3 +1,9 @@
+## 1.3.11
+
+* Fixes gradients not inheriting geometry through `href`.
+* Fixes `href` being ignored on gradients that define their own stops.
+* Fixes chains of gradient `href`s that are defined out of order.
+
 ## 1.3.10
 
 * Updates allowed version range of `xml` to include up to 7.2.0.

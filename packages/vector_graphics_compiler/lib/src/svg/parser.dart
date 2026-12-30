@@ -469,12 +469,8 @@ class _Elements {
   }
 
   static void radialGradient(SvgParser parserState, bool warningsAsErrors) {
+    final SvgAttributes attributes = parserState._currentAttributes;
     final GradientUnitMode? unitMode = parserState.parseGradientUnitMode();
-    final String? rawCx = parserState.attribute('cx', def: '50%');
-    final String? rawCy = parserState.attribute('cy', def: '50%');
-    final String? rawR = parserState.attribute('r', def: '50%');
-    final String? rawFx = parserState.attribute('fx', def: rawCx);
-    final String? rawFy = parserState.attribute('fy', def: rawCy);
     final TileMode? spreadMethod = parserState.parseTileMode();
     final String id = parserState.buildUrlIri();
     final AffineMatrix? originalTransform = parseTransform(
@@ -491,35 +487,35 @@ class _Elements {
       parseStops(parserState, colors, offsets);
     }
 
-    final double cx = parseDecimalOrPercentage(rawCx!);
-    final double cy = parseDecimalOrPercentage(rawCy!);
-    final double r = parseDecimalOrPercentage(rawR!);
-    final double fx = parseDecimalOrPercentage(rawFx!);
-    final double fy = parseDecimalOrPercentage(rawFy!);
-
     parserState._definitions.addGradient(
-      RadialGradient(
-        id: id,
-        center: Point(cx, cy),
-        radius: r,
-        focalPoint: (fx != cx || fy != cy) ? Point(fx, fy) : null,
-        colors: colors,
-        offsets: offsets,
-        unitMode: unitMode,
-        tileMode: spreadMethod,
-        transform: originalTransform,
-      ),
-      parserState._currentAttributes.href,
+      id,
+      _GradientDefinition(attributes, (Map<String, String> geometry) {
+        final double cx = parseDecimalOrPercentage(geometry['cx'] ?? '50%');
+        final double cy = parseDecimalOrPercentage(geometry['cy'] ?? '50%');
+        final double r = parseDecimalOrPercentage(geometry['r'] ?? '50%');
+        final String? rawFx = geometry['fx'];
+        final String? rawFy = geometry['fy'];
+        final double fx = rawFx == null ? cx : parseDecimalOrPercentage(rawFx);
+        final double fy = rawFy == null ? cy : parseDecimalOrPercentage(rawFy);
+        return RadialGradient(
+          id: id,
+          center: Point(cx, cy),
+          radius: r,
+          focalPoint: (fx != cx || fy != cy) ? Point(fx, fy) : null,
+          colors: colors,
+          offsets: offsets,
+          unitMode: unitMode,
+          tileMode: spreadMethod,
+          transform: originalTransform,
+        );
+      }),
     );
     return;
   }
 
   static void linearGradient(SvgParser parserState, bool warningsAsErrors) {
+    final SvgAttributes attributes = parserState._currentAttributes;
     final GradientUnitMode? unitMode = parserState.parseGradientUnitMode();
-    final String x1 = parserState.attribute('x1', def: '0%')!;
-    final String x2 = parserState.attribute('x2', def: '100%')!;
-    final String y1 = parserState.attribute('y1', def: '0%')!;
-    final String y2 = parserState.attribute('y2', def: '0%')!;
     final String id = parserState.buildUrlIri();
     final AffineMatrix? originalTransform = parseTransform(
       parserState.attribute('gradientTransform'),
@@ -536,21 +532,27 @@ class _Elements {
       parseStops(parserState, colors, offsets);
     }
 
-    final fromPoint = Point(parseDecimalOrPercentage(x1), parseDecimalOrPercentage(y1));
-    final toPoint = Point(parseDecimalOrPercentage(x2), parseDecimalOrPercentage(y2));
-
     parserState._definitions.addGradient(
-      LinearGradient(
-        id: id,
-        from: fromPoint,
-        to: toPoint,
-        colors: colors,
-        offsets: offsets,
-        tileMode: spreadMethod,
-        unitMode: unitMode,
-        transform: originalTransform,
+      id,
+      _GradientDefinition(
+        attributes,
+        (Map<String, String> geometry) => LinearGradient(
+          id: id,
+          from: Point(
+            parseDecimalOrPercentage(geometry['x1'] ?? '0%'),
+            parseDecimalOrPercentage(geometry['y1'] ?? '0%'),
+          ),
+          to: Point(
+            parseDecimalOrPercentage(geometry['x2'] ?? '100%'),
+            parseDecimalOrPercentage(geometry['y2'] ?? '0%'),
+          ),
+          colors: colors,
+          offsets: offsets,
+          tileMode: spreadMethod,
+          unitMode: unitMode,
+          transform: originalTransform,
+        ),
       ),
-      parserState._currentAttributes.href,
     );
 
     return;
@@ -1828,13 +1830,23 @@ class SvgParser {
   }
 }
 
+class _GradientDefinition {
+  const _GradientDefinition(this.attributes, this.build);
+
+  final SvgAttributes attributes;
+
+  // Takes the geometry as an argument because defaults must only be applied
+  // after following `href`.
+  final Gradient Function(Map<String, String> geometry) build;
+}
+
 /// A resolver is used by the parser and node tree to handle forward/backwards
 /// references with identifiers.
 class _Resolver {
   /// A default empty identifier.
   static const String emptyUrlIri = 'url(#)';
   final Map<String, AttributedNode> _drawables = <String, AttributedNode>{};
-  final Map<String, Gradient> _shaders = <String, Gradient>{};
+  final Map<String, _GradientDefinition> _gradients = <String, _GradientDefinition>{};
   final Map<String, List<Node>> _clips = <String, List<Node>>{};
   final Map<String, SvgFilter> _filters = <String, SvgFilter>{};
   int _deferredExpansionCount = 0;
@@ -1842,7 +1854,6 @@ class _Resolver {
   bool _sealed = false;
 
   void _seal() {
-    assert(_deferredShaders.isEmpty);
     _sealed = true;
   }
 
@@ -1933,40 +1944,39 @@ class _Resolver {
   /// Retrieve the [Gradeint] defined by [ref].
   T? getGradient<T extends Gradient>(String ref) {
     assert(_sealed);
-    return _shaders[ref] as T?;
+
+    final chain = <String, _GradientDefinition>{};
+    var id = ref;
+    while (!chain.containsKey(id)) {
+      final _GradientDefinition? definition = _gradients[id];
+      if (definition == null) {
+        break;
+      }
+      chain[id] = definition;
+      final String? href = definition.attributes.href;
+      if (href == null) {
+        break;
+      }
+      id = 'url($href)';
+    }
+    if (chain.isEmpty) {
+      return null;
+    }
+
+    final geometry = <String, String>{
+      for (final _GradientDefinition definition in chain.values.toList().reversed)
+        ...definition.attributes.raw,
+    };
+    return chain.values
+            .map((_GradientDefinition definition) => definition.build(geometry))
+            .reduce((Gradient gradient, Gradient reference) => gradient.applyProperties(reference))
+        as T;
   }
 
-  final Map<String, List<Gradient>> _deferredShaders = <String, List<Gradient>>{};
-
-  /// Add a deferred [gradient] to the resolver, identified by [href].
-  void addDeferredGradient(String ref, Gradient gradient) {
+  /// Add the gradient [definition] to the resolver identified by [ref].
+  void addGradient(String ref, _GradientDefinition definition) {
     assert(!_sealed);
-    _deferredShaders.putIfAbsent(ref, () => <Gradient>[]).add(gradient);
-  }
-
-  /// Add the [gradient] to the resolver, identified by [href].
-  void addGradient(Gradient gradient, String? href) {
-    assert(!_sealed);
-    if (_shaders.containsKey(gradient.id)) {
-      return;
-    }
-    _shaders[gradient.id] = gradient;
-    if (href != null) {
-      href = 'url($href)';
-      final Gradient? gradientRef = _shaders[href];
-      if (gradientRef != null) {
-        // Gradient is defined after its reference.
-        _shaders[gradient.id] = gradient.applyProperties(gradientRef);
-      } else {
-        // Gradient is defined before its reference, check later when that
-        // reference has been parsed.
-        addDeferredGradient(href, gradient);
-      }
-    } else {
-      for (final Gradient deferred in _deferredShaders.remove(gradient.id) ?? <Gradient>[]) {
-        _shaders[deferred.id] = deferred.applyProperties(gradient);
-      }
-    }
+    _gradients.putIfAbsent(ref, () => definition);
   }
 
   /// Add the clip defined by [pathNodes] to the resolver identifier by [ref].
