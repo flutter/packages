@@ -1942,7 +1942,7 @@ class DropdownButtonFormField<T> extends FormField<T> {
     super.errorBuilder,
     super.forceErrorText,
     bool? enabled,
-    AutovalidateMode? autovalidateMode,
+    super.autovalidateMode,
     double? menuMaxHeight,
     bool? enableFeedback,
     AlignmentGeometry alignment = AlignmentDirectional.centerStart,
@@ -1975,7 +1975,6 @@ class DropdownButtonFormField<T> extends FormField<T> {
        decoration = decoration ?? const InputDecoration(),
        super(
          initialValue: initialValue ?? value,
-         autovalidateMode: autovalidateMode ?? AutovalidateMode.disabled,
          enabled: enabled ?? true,
          builder: (FormFieldState<T> field) {
            final state = field as _DropdownButtonFormFieldState<T>;

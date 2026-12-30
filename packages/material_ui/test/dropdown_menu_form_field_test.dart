@@ -1319,6 +1319,28 @@ void main() {
     expect(textField.decoration?.errorText, validationError);
   });
 
+  testWidgets('Inherits autovalidateMode from an ancestor Form when unset', (
+    WidgetTester tester,
+  ) async {
+    const validationError = 'Required';
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Form(
+            autovalidateMode: AutovalidateMode.always,
+            child: DropdownMenuFormField<MenuItem>(
+              dropdownMenuEntries: menuEntries,
+              validator: (MenuItem? item) => validationError,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text(validationError), findsOneWidget);
+  });
+
   testWidgets('Validation result is shown as error widget created by errorBuilder', (
     WidgetTester tester,
   ) async {

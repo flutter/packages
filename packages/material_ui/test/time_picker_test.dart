@@ -1869,6 +1869,33 @@ void main() {
         expect(find.text(errorInvalidText), findsOneWidget);
       });
 
+      testWidgets('Invalid error text clears after fixing the input - Input', (
+        WidgetTester tester,
+      ) async {
+        const errorInvalidText = 'Custom validation error';
+        await mediaQueryBoilerplate(
+          tester,
+          alwaysUse24HourFormat: true,
+          entryMode: TimePickerEntryMode.input,
+          errorInvalidText: errorInvalidText,
+          materialType: materialType,
+        );
+        final MaterialLocalizations materialLocalizations = MaterialLocalizations.of(
+          tester.element(find.byType(TextButton).first),
+        );
+
+        await tester.enterText(find.byType(TextField).first, '88');
+        await tester.tap(find.text(materialLocalizations.okButtonLabel));
+        await tester.pumpAndSettle();
+        expect(find.text(errorInvalidText), findsOneWidget);
+
+        // The form now autovalidates, so fixing the input must clear the error
+        // without tapping OK again.
+        await tester.enterText(find.byType(TextField).first, '12');
+        await tester.pumpAndSettle();
+        expect(find.text(errorInvalidText), findsNothing);
+      });
+
       testWidgets('TimePicker default entry icons', (WidgetTester tester) async {
         await tester.pumpWidget(MaterialApp(home: TimePickerDialog(initialTime: TimeOfDay.now())));
 

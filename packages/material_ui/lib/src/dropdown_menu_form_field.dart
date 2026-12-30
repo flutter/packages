@@ -75,7 +75,7 @@ class DropdownMenuFormField<T> extends FormField<T> {
     MenuController? menuController,
     super.restorationId,
     super.onSaved,
-    super.autovalidateMode = AutovalidateMode.disabled,
+    super.autovalidateMode,
     super.validator,
     super.forceErrorText,
     super.errorBuilder,
