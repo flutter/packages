@@ -1,5 +1,7 @@
-## NEXT
+## 0.5.5+1
 
+* Limits retries when the billing service is disconnected and avoids retaining
+  duplicate disconnection callbacks.
 * Removes unnecessary Material imports.
 
 ## 0.5.5
