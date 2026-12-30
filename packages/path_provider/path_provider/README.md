@@ -37,6 +37,17 @@ Directories support by platform:
 | External Storage Directories | ✔️ | ❌ | ❌ | ❌️ | ❌️ |
 | Downloads | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ |
 
+The location of each directory is determined by the platform, and is not
+guaranteed to stay the same across OS versions or app configurations. To learn
+which platform API each method is built on, for instance to find the same
+directory from native code, see the README of the implementation package for
+your platform:
+
+* [Android](https://pub.dev/packages/path_provider_android#underlying-platform-apis)
+* [iOS and macOS](https://pub.dev/packages/path_provider_foundation#underlying-platform-apis)
+* [Linux](https://pub.dev/packages/path_provider_linux#underlying-platform-apis)
+* [Windows](https://pub.dev/packages/path_provider_windows#underlying-platform-apis)
+
 ## Testing
 
 `path_provider` now uses a `PlatformInterface`, meaning that not all platforms share a single `PlatformChannel`-based implementation.

@@ -1,3 +1,11 @@
+## 2.1.8
+
+* Adds links to the platform implementation READMEs, which document the
+  platform APIs that each method is built on.
+* Corrects the example platform APIs listed in the documentation of
+  `getApplicationSupportDirectory`, `getLibraryDirectory`, and
+  `getApplicationDocumentsDirectory`.
+
 ## 2.1.7
 
 * Updates example code to use `material_ui`.
