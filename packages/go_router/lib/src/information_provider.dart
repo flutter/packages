@@ -8,6 +8,7 @@ import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:meta/meta.dart' as meta;
 
 import 'match.dart';
 import 'path_utils.dart';
@@ -118,6 +119,7 @@ class GoRouteInformationProvider extends RouteInformationProvider
           newLocationUri: routeInformation.uri,
           newState: routeInformation.state,
         )) {
+          _valueIsReported = true;
           return;
         }
         replace = _valueInEngine == _kEmptyRouteInformation;
@@ -133,11 +135,24 @@ class GoRouteInformationProvider extends RouteInformationProvider
       replace: _routerNeglect || replace,
     );
     _value = _valueInEngine = routeInformation;
+    _valueIsReported = true;
   }
 
   @override
   RouteInformation get value => _value;
   RouteInformation _value;
+
+  /// Whether [value] is the last report of the router, and not a navigation that
+  /// came after it.
+  ///
+  /// The router reports at the end of a frame, so this can still be false just
+  /// after it commits a navigation. While this is true, a notification without a
+  /// new [value] is a refresh of the configuration on screen.
+  // TODO(loic-sharma): Remove meta library prefix.
+  // https://github.com/flutter/flutter/issues/171410
+  @meta.internal
+  bool get valueIsReported => _valueIsReported;
+  bool _valueIsReported = false;
 
   @override
   void notifyListeners() {
@@ -154,6 +169,7 @@ class GoRouteInformationProvider extends RouteInformationProvider
 
     final bool shouldNotify = _valueHasChanged(newLocationUri: uri, newState: state);
     _value = RouteInformation(uri: uri, state: state);
+    _valueIsReported = false;
     if (shouldNotify) {
       notifyListeners();
     }
@@ -234,6 +250,7 @@ class GoRouteInformationProvider extends RouteInformationProvider
       _value = RouteInformation(uri: routeInformation.uri, state: RouteInformationState.go());
       _valueInEngine = _kEmptyRouteInformation;
     }
+    _valueIsReported = false;
     notifyListeners();
   }
 
