@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes the barrier label of `showCupertinoModalPopup` not being localized.
+version: patch

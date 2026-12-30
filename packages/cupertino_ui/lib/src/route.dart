@@ -1362,6 +1362,7 @@ Future<T?> showCupertinoModalPopup<T>({
   return Navigator.of(context, rootNavigator: useRootNavigator).push(
     CupertinoModalPopupRoute<T>(
       builder: builder,
+      barrierLabel: CupertinoLocalizations.of(context).modalBarrierDismissLabel,
       filter: filter,
       barrierColor: CupertinoDynamicColor.resolve(barrierColor, context),
       barrierDismissible: barrierDismissible,
