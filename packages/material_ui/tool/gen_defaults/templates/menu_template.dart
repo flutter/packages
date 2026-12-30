@@ -76,7 +76,17 @@ class _MenuButtonDefaultsM3 extends ButtonStyle {
 
   @override
   WidgetStateProperty<Color?>? get backgroundColor {
-    return ButtonStyleButton.allOrNull<Color>(Colors.transparent);
+    return WidgetStateProperty.resolveWith((Set<WidgetState> states) {
+      // Keep disabled selected items transparent rather than using the disabled
+      // selected container token (onSurface at 0.38).
+      if (states.contains(WidgetState.disabled)) {
+        return Colors.transparent;
+      }
+      if (states.contains(WidgetState.selected)) {
+        return ${color(TokenList.listItemSelectedContainerColor)};
+      }
+      return Colors.transparent;
+    });
   }
 
   // No default shadow color
@@ -91,6 +101,21 @@ class _MenuButtonDefaultsM3 extends ButtonStyle {
   @override
   WidgetStateProperty<Color?>? get foregroundColor {
     return WidgetStateProperty.resolveWith((Set<WidgetState> states) {
+      if (states.contains(WidgetState.selected)) {
+        if (states.contains(WidgetState.disabled)) {
+          return ${colorWithOpacity(TokenList.listItemSelectedDisabledLabelTextColor, TokenList.listItemSelectedDisabledLabelTextOpacity)};
+        }
+        if (states.contains(WidgetState.pressed)) {
+          return ${color(TokenList.listItemSelectedPressedLabelTextColor)};
+        }
+        if (states.contains(WidgetState.hovered)) {
+          return ${color(TokenList.listItemSelectedHoverLabelTextColor)};
+        }
+        if (states.contains(WidgetState.focused)) {
+          return ${color(TokenList.listItemSelectedFocusLabelTextColor)};
+        }
+        return ${color(TokenList.listItemSelectedLabelTextColor)};
+      }
       if (states.contains(WidgetState.disabled)) {
         return ${colorWithOpacity(TokenList.listItemDisabledLabelTextColor, TokenList.listItemDisabledLabelTextOpacity)};
       }
@@ -110,6 +135,15 @@ class _MenuButtonDefaultsM3 extends ButtonStyle {
   @override
   WidgetStateProperty<Color?>? get iconColor {
     return WidgetStateProperty.resolveWith((Set<WidgetState> states) {
+      if (states.contains(WidgetState.selected)) {
+        if (states.contains(WidgetState.disabled)) {
+          return ${colorWithOpacity(TokenList.listItemSelectedDisabledLeadingIconColor, TokenList.listItemSelectedDisabledLeadingIconOpacity)};
+        }
+        // Use the selected leading icon color across interactive states because
+        // the selected hover/focus/pressed icon tokens map to onSurface, which
+        // drops below 3:1 contrast against secondaryContainer at high contrast.
+        return ${color(TokenList.listItemSelectedLeadingIconColor)};
+      }
       if (states.contains(WidgetState.disabled)) {
         return ${colorWithOpacity(TokenList.listItemDisabledLeadingIconColor, TokenList.listItemDisabledLeadingIconOpacity)};
       }
@@ -150,6 +184,18 @@ class _MenuButtonDefaultsM3 extends ButtonStyle {
   WidgetStateProperty<Color?>? get overlayColor {
     return WidgetStateProperty.resolveWith(
       (Set<WidgetState> states) {
+        if (states.contains(WidgetState.selected)) {
+          if (states.contains(WidgetState.pressed)) {
+            return ${colorWithOpacity(TokenList.listItemSelectedPressedStateLayerColor, TokenList.listItemSelectedPressedStateLayerOpacity)};
+          }
+          if (states.contains(WidgetState.hovered)) {
+            return ${colorWithOpacity(TokenList.listItemSelectedHoverStateLayerColor, TokenList.listItemSelectedHoverStateLayerOpacity)};
+          }
+          if (states.contains(WidgetState.focused)) {
+            return ${colorWithOpacity(TokenList.listItemSelectedFocusStateLayerColor, TokenList.listItemSelectedFocusStateLayerOpacity)};
+          }
+          return Colors.transparent;
+        }
         if (states.contains(WidgetState.pressed)) {
           return ${colorWithOpacity(TokenList.listItemPressedStateLayerColor, TokenList.listItemPressedStateLayerOpacity)};
         }
