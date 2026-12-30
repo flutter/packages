@@ -289,7 +289,11 @@ final class PhotoCaptureTests: XCTestCase {
   }
 
   func testCaptureToFile_mustSavePhotoToCameraPicturesDirectory() {
-    let expectedPath = "/tmp/camera/pictures/"
+    let expectedPath =
+      FileManager.default.temporaryDirectory
+      .appendingPathComponent("camera")
+      .appendingPathComponent("pictures")
+      .path + "/"
     let expectation = self.expectation(
       description: "Photo must be saved to \(expectedPath) directory.")
 
