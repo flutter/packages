@@ -1609,6 +1609,42 @@ ${[for (var i = 2; i <= 30; i++) '    <pattern id="lvl$i" width="10" height="10"
     ]);
   });
 
+  test('gradients inherit omitted geometry through href', () {
+    const stops = '<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>';
+    const cases = <(String, String, String, String)>[
+      // (element, referenced attributes, own attributes, equivalent attributes)
+      ('radialGradient', 'cx="0" cy="0" r="1"', '', 'cx="0" cy="0" r="1"'),
+      ('radialGradient', 'cx="1" cy="2" r="3"', 'cy="50%"', 'cx="1" cy="50%" r="3"'),
+      ('radialGradient', 'cx="1" fy="4"', 'cx="2"', 'cx="2" cy="50%" r="50%" fx="2" fy="4"'),
+      ('radialGradient', 'r="3"', '', 'cx="50%" cy="50%" r="3"'),
+      ('linearGradient', 'x1="1" y1="2" x2="3" y2="4"', '', 'x1="1" y1="2" x2="3" y2="4"'),
+      ('linearGradient', 'x1="1" y2="4"', 'x1="0%"', 'x1="0" y1="0" x2="100%" y2="4"'),
+    ];
+
+    Paint parsePaint(String defs) => parseWithoutOptimizers(
+      '<svg viewBox="0 0 10 10" xmlns="http://www.w3.org/2000/svg"><defs>$defs</defs> '
+      '<rect width="10" height="10" fill="url(#a)"/></svg>',
+    ).paints.single;
+
+    for (final (element, referenced, own, equivalent) in cases) {
+      final Paint expected = parsePaint('<$element id="a" $equivalent>$stops</$element>');
+      final base = '<$element id="b" $referenced>$stops</$element>';
+      final middle = '<$element id="m" href="#b"/>';
+      final direct = '<$element id="a" href="#b" $own/>';
+      final indirect = '<$element id="a" href="#m" $own/>';
+
+      for (final defs in <String>[
+        '$base$direct',
+        '$direct$base',
+        '$base$middle$indirect',
+        '$indirect$middle$base',
+        '$base<$element id="a" href="#b" $own>$stops</$element>',
+      ]) {
+        expect(parsePaint(defs), expected, reason: defs);
+      }
+    }
+  });
+
   test('xlink gradient Out of order', () {
     final VectorInstructions instructions = parseWithoutOptimizers(xlinkGradient);
     final VectorInstructions instructions2 = parseWithoutOptimizers(xlinkGradientOoO);
