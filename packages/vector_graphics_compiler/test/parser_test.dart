@@ -2467,6 +2467,30 @@ ${[for (var i = 2; i <= 30; i++) '    <pattern id="lvl$i" width="10" height="10"
     ]);
   });
 
+  test('Clamps rrect radii to half of the rect size', () {
+    const svg = '''
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150">
+  <rect x="15" y="15" width="120" height="120" rx="150" ry="60" fill="red" />
+</svg>
+''';
+    final VectorInstructions instructions = parseWithoutOptimizers(svg);
+    expect(instructions.paths, <Path>[
+      PathBuilder().addRRect(const Rect.fromLTWH(15, 15, 120, 120), 60, 60).toPath(),
+    ]);
+  });
+
+  test('Clamps an rrect radius copied from the other radius', () {
+    const svg = '''
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <rect x="10" y="10" width="100" height="20" rx="30" fill="red" />
+</svg>
+''';
+    final VectorInstructions instructions = parseWithoutOptimizers(svg);
+    expect(instructions.paths, <Path>[
+      PathBuilder().addRRect(const Rect.fromLTWH(10, 10, 100, 20), 30, 10).toPath(),
+    ]);
+  });
+
   test('Path with empty paint does not draw anything', () {
     final VectorInstructions instructions = parseWithoutOptimizers(
       '''

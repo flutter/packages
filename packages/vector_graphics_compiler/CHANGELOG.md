@@ -1,3 +1,8 @@
+## 1.3.11
+
+* Fixes `<rect>` corner radii larger than half of the rect's width or height
+  not being clamped, which drew the shape outside of its bounds.
+
 ## 1.3.10
 
 * Updates allowed version range of `xml` to include up to 7.2.0.
