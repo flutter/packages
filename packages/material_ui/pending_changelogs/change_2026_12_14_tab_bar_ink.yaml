@@ -1,0 +1,3 @@
+changelog: |
+  - Adds `TabBar.clipInkToIndicator` to clip splashes and highlights to each tab’s indicator bounds.
+version: minor
