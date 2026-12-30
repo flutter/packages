@@ -146,9 +146,8 @@ enum ImagePickerPhotoAssetUtil {
   }
 
   private static func temporaryFilePath(_ suffix: String) -> String {
-    let fileExtension = "image_picker_%@" + suffix
     let guid = ProcessInfo.processInfo.globallyUniqueString
-    let tmpFile = String(format: fileExtension, guid)
+    let tmpFile = "image_picker_\(guid)\(suffix)"
     return (NSTemporaryDirectory() as NSString).appendingPathComponent(tmpFile)
   }
 

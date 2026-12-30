@@ -40,6 +40,22 @@ struct PhotoAssetUtilTests {
     #expect(FileManager.default.fileExists(atPath: copied.path))
   }
 
+  @Test func saveVideoFromURLPreservesPercentCharactersInFileName() throws {
+    let fileName = "clip%20%@%999999999999.mov"
+    let sourcePath = (NSTemporaryDirectory() as NSString).appendingPathComponent(
+      UUID().uuidString + "_" + fileName)
+    defer { try? FileManager.default.removeItem(atPath: sourcePath) }
+    #expect(
+      FileManager.default.createFile(
+        atPath: sourcePath, contents: Data("video".utf8), attributes: nil))
+    let destination = ImagePickerPhotoAssetUtil.saveVideo(
+      from: URL(fileURLWithPath: sourcePath))
+    let copied = try #require(destination)
+    defer { try? FileManager.default.removeItem(at: copied) }
+    #expect(FileManager.default.fileExists(atPath: copied.path))
+    #expect(copied.lastPathComponent.hasSuffix(fileName))
+  }
+
   @Test func saveImageWithOriginalImageDataNilUsesDefaultJPEG() throws {
     let imageJPG = UIImage(data: ImagePickerTestImages.jpgTestData)!
     let savedPath = try #require(
