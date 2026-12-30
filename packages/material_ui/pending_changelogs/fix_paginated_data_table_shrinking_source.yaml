@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes `PaginatedDataTable` staying on an empty page when its data source shrinks past the current page.
+version: patch
