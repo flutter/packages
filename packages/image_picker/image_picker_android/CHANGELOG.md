@@ -1,3 +1,8 @@
+## 0.8.13+27
+
+* Fixes the file extension of resized images, which are encoded as JPEG or PNG
+  but kept the extension of the picked file, such as `.heic`.
+
 ## 0.8.13+26
 
 * Grants URI permissions explicitly on the photo and video capture intents, as

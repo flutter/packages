@@ -17,6 +17,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.util.Locale;
 
 class ImageResizer {
   private final Context context;
@@ -117,6 +118,21 @@ class ImageResizer {
     return new SizeFCompat((float) width, (float) height);
   }
 
+  /**
+   * Returns {@code name} with the extension of the format that the resized image is encoded in.
+   */
+  @VisibleForTesting
+  static String nameWithEncodedExtension(String name, boolean encodedAsPNG) {
+    int dot = name.lastIndexOf('.');
+    boolean hasExtension = dot > name.lastIndexOf('/') + 1;
+    String baseName = hasExtension ? name.substring(0, dot) : name;
+    String extension = hasExtension ? name.substring(dot + 1).toLowerCase(Locale.ROOT) : "";
+    if (encodedAsPNG) {
+      return extension.equals("png") ? name : baseName + ".png";
+    }
+    return extension.equals("jpg") || extension.equals("jpeg") ? name : baseName + ".jpg";
+  }
+
   private File createFile(File externalFilesDirectory, String child) {
     File image = new File(externalFilesDirectory, child);
     if (!image.getParentFile().exists()) {
@@ -192,7 +208,7 @@ class ImageResizer {
         outputStream);
 
     File cacheDirectory = context.getCacheDir();
-    File imageFile = createFile(cacheDirectory, name);
+    File imageFile = createFile(cacheDirectory, nameWithEncodedExtension(name, saveAsPNG));
     FileOutputStream fileOutput = createOutputStream(imageFile);
     fileOutput.write(outputStream.toByteArray());
     fileOutput.close();
