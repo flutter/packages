@@ -6057,6 +6057,65 @@ void main() {
     expect(focusNode.hasFocus, false);
   });
 
+  // Regression test for https://github.com/flutter/flutter/issues/199383.
+  testWidgets('A disabled text field excludes its prefix and suffix from focus', (
+    WidgetTester tester,
+  ) async {
+    final prefixFocusNode = FocusNode(debugLabel: 'prefix');
+    final suffixFocusNode = FocusNode(debugLabel: 'suffix');
+    addTearDown(prefixFocusNode.dispose);
+    addTearDown(suffixFocusNode.dispose);
+    var pressCount = 0;
+
+    Widget buildTextField({required bool enabled}) {
+      return CupertinoApp(
+        home: Center(
+          child: CupertinoTextField(
+            enabled: enabled,
+            prefix: CupertinoButton(
+              focusNode: prefixFocusNode,
+              onPressed: () => pressCount += 1,
+              child: const Text('Prefix'),
+            ),
+            suffix: CupertinoButton(
+              focusNode: suffixFocusNode,
+              onPressed: () => pressCount += 1,
+              child: const Text('Suffix'),
+            ),
+          ),
+        ),
+      );
+    }
+
+    await tester.pumpWidget(buildTextField(enabled: false));
+    for (var i = 0; i < 3; i += 1) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(prefixFocusNode.hasFocus, isFalse);
+      expect(suffixFocusNode.hasFocus, isFalse);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+    }
+    expect(pressCount, 0);
+
+    // The suffix can be focused and pressed when the text field is enabled.
+    await tester.pumpWidget(buildTextField(enabled: true));
+    suffixFocusNode.requestFocus();
+    await tester.pump();
+    expect(suffixFocusNode.hasFocus, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(pressCount, 1);
+
+    // Disabling the text field removes the focus from the suffix.
+    await tester.pumpWidget(buildTextField(enabled: false));
+    await tester.pump();
+    expect(suffixFocusNode.hasFocus, isFalse);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(pressCount, 1);
+  });
+
   testWidgets('text field respects theme', (WidgetTester tester) async {
     await tester.pumpWidget(
       const CupertinoApp(

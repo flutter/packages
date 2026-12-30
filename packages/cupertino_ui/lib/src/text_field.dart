@@ -736,7 +736,7 @@ class CupertinoTextField extends StatefulWidget {
   ///
   /// Text fields in disabled states have a light grey background and don't
   /// respond to touch events including the [prefix], [suffix] and the clear
-  /// button.
+  /// button. The [prefix] and [suffix] can't be focused either.
   ///
   /// Defaults to true.
   final bool enabled;
@@ -1480,7 +1480,7 @@ class _CupertinoTextFieldState extends State<CupertinoTextField>
           children: <Widget>[
             // Insert a prefix at the front if the prefix visibility mode matches
             // the current text state.
-            ?prefixWidget,
+            if (prefixWidget != null) ExcludeFocus(excluding: !widget.enabled, child: prefixWidget),
             // In the middle part, stack the placeholder on top of the main EditableText
             // if needed.
             Expanded(
@@ -1495,7 +1495,7 @@ class _CupertinoTextFieldState extends State<CupertinoTextField>
                 ),
               ),
             ),
-            ?suffixWidget,
+            if (suffixWidget != null) ExcludeFocus(excluding: !widget.enabled, child: suffixWidget),
           ],
         );
       },
