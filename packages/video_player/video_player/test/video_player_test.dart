@@ -602,6 +602,45 @@ void main() {
       expect(() async => controller.dispose(), returnsNormally);
     });
 
+    testWidgets('does not start the position timer when play completes after disposal', (
+      WidgetTester tester,
+    ) async {
+      final controller = VideoPlayerController.networkUrl(_localhostUri);
+      await controller.initialize();
+
+      final playCompleter = Completer<void>();
+      fakeVideoPlayerPlatform.playCompleter = playCompleter;
+      final Future<void> playFuture = controller.play();
+      expect(fakeVideoPlayerPlatform.calls.last, 'play');
+
+      await tester.runAsync(controller.dispose);
+      playCompleter.complete();
+      await playFuture;
+
+      // The test binding fails the test if a timer is still pending.
+    });
+
+    testWidgets('dispose cleans up when the platform fails to dispose the player', (
+      WidgetTester tester,
+    ) async {
+      final controller = VideoPlayerController.networkUrl(_localhostUri);
+      await controller.initialize();
+      await controller.play();
+      expect(controller.value.isPlaying, isTrue);
+
+      final error = PlatformException(code: 'VideoError', message: 'dispose failed');
+      fakeVideoPlayerPlatform.forceDisposeError = error;
+      await tester.runAsync(() => expectLater(controller.dispose(), throwsA(same(error))));
+
+      expect(() => ChangeNotifier.debugAssertNotDisposed(controller), throwsFlutterError);
+
+      // The controller no longer reacts to the app's lifecycle.
+      addTearDown(() => tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      expect(controller.value.isPlaying, isTrue);
+    });
+
     test('play', () async {
       final controller = VideoPlayerController.networkUrl(Uri.parse('https://127.0.0.1'));
       addTearDown(controller.dispose);
@@ -2062,12 +2101,14 @@ void main() {
 class FakeVideoPlayerPlatform extends VideoPlayerPlatform {
   Completer<bool> initialized = Completer<bool>();
   Completer<void>? seekCompleter;
+  Completer<void>? playCompleter;
   List<String> calls = <String>[];
   List<DataSource> dataSources = <DataSource>[];
   List<VideoViewType> viewTypes = <VideoViewType>[];
   final Map<int, StreamController<VideoEvent>> streams = <int, StreamController<VideoEvent>>{};
   List<VideoPlayerOptions?> videoPlayerOptions = <VideoPlayerOptions?>[];
   bool forceInitError = false;
+  PlatformException? forceDisposeError;
   int nextPlayerId = 0;
   final Map<int, Duration> _positions = <int, Duration>{};
   final Map<int, VideoPlayerWebOptions> webOptions = <int, VideoPlayerWebOptions>{};
@@ -2117,6 +2158,10 @@ class FakeVideoPlayerPlatform extends VideoPlayerPlatform {
   @override
   Future<void> dispose(int playerId) async {
     calls.add('dispose');
+    final PlatformException? disposeError = forceDisposeError;
+    if (disposeError != null) {
+      throw disposeError;
+    }
   }
 
   @override
@@ -2138,6 +2183,7 @@ class FakeVideoPlayerPlatform extends VideoPlayerPlatform {
   @override
   Future<void> play(int playerId) async {
     calls.add('play');
+    await playCompleter?.future;
   }
 
   @override

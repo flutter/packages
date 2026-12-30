@@ -1,5 +1,9 @@
-## NEXT
+## 2.14.2
 
+* Fixes a position timer that kept running when a controller was disposed while
+  `play` was still in progress.
+* Fixes `dispose` skipping part of its cleanup when the platform fails to dispose
+  the player.
 * Updates README to reflect currently supported OS versions for the latest
   versions of the endorsed iOS and macOS platform implementations.
   * Applications built with older versions of Flutter will continue to
