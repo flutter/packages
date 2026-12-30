@@ -164,6 +164,49 @@ void main() {
       });
     });
 
+    group('setJpegImageQuality', () {
+      testWidgets('calls setJpegImageQuality on the camera', (WidgetTester tester) async {
+        final camera = MockCamera();
+
+        // Save the camera in the camera plugin.
+        (CameraPlatform.instance as CameraPlugin).cameras[cameraId] = camera;
+
+        await CameraPlatform.instance.setJpegImageQuality(cameraId, 50);
+
+        verify(camera.setJpegImageQuality(50)).called(1);
+      });
+
+      testWidgets('throws PlatformException with notFound error '
+          'if the camera does not exist', (WidgetTester tester) async {
+        expect(
+          () => CameraPlatform.instance.setJpegImageQuality(cameraId, 50),
+          throwsA(
+            isA<PlatformException>().having(
+              (PlatformException e) => e.code,
+              'code',
+              CameraErrorCode.notFound.toString(),
+            ),
+          ),
+        );
+      });
+
+      testWidgets('throws ArgumentError when quality is out of range', (WidgetTester tester) async {
+        final camera = Camera(textureId: cameraId, cameraService: cameraService);
+
+        // Save the camera in the camera plugin.
+        (CameraPlatform.instance as CameraPlugin).cameras[cameraId] = camera;
+
+        expect(
+          () => CameraPlatform.instance.setJpegImageQuality(cameraId, 0),
+          throwsA(isA<ArgumentError>()),
+        );
+        expect(
+          () => CameraPlatform.instance.setJpegImageQuality(cameraId, 101),
+          throwsA(isA<ArgumentError>()),
+        );
+      });
+    });
+
     testWidgets('setExposureMode throws UnimplementedError', (WidgetTester tester) async {
       expect(
         () => CameraPlatform.instance.setExposureMode(cameraId, ExposureMode.auto),
