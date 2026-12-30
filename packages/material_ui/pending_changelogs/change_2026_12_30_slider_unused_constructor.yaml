@@ -1,0 +1,3 @@
+changelog: |
+  - Removes an unused private constructor in the implementation of `Slider`.
+version: patch
