@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes `CupertinoSlider` throwing an assertion when its minimum and maximum are equal.
+version: patch
