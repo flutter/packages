@@ -1248,6 +1248,96 @@ void main() {
     expect(find.byWidget(child), findsNothing);
   });
 
+  // Regression tests for https://github.com/flutter/flutter/issues/199065.
+  //
+  // At 0ms the press animation has not advanced yet, so cancelling the tap
+  // dismisses it right away. At 200ms it is still before the halfway point,
+  // so cancelling the tap starts reversing it.
+  for (final pressDuration in const <Duration>[Duration.zero, Duration(milliseconds: 200)]) {
+    testWidgets(
+      'Removing context menu ${pressDuration.inMilliseconds}ms into a press does not throw',
+      (WidgetTester tester) async {
+        final Widget child = getChild();
+        var ctxMenuRemoved = false;
+        late StateSetter setState;
+        await tester.pumpWidget(
+          CupertinoApp(
+            home: StatefulBuilder(
+              builder: (BuildContext context, StateSetter stateSetter) {
+                setState = stateSetter;
+                return Center(
+                  child: ctxMenuRemoved
+                      ? const SizedBox()
+                      : CupertinoContextMenu(
+                          actions: const <Widget>[CupertinoContextMenuAction(child: Text('Test'))],
+                          child: child,
+                        ),
+                );
+              },
+            ),
+          ),
+        );
+
+        final TestGesture gesture = await tester.startGesture(
+          tester.getCenter(find.byWidget(child)),
+        );
+        await tester.pump();
+        await tester.pump(pressDuration);
+        expect(findDecoyChild(child), findsOneWidget);
+
+        // Removing the menu disposes the tap recognizer, which cancels the tap
+        // while it is still in progress.
+        setState(() {
+          ctxMenuRemoved = true;
+        });
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(find.byWidget(child), findsNothing);
+        expect(findDecoyChild(child), findsNothing);
+      },
+    );
+  }
+
+  testWidgets('Can open CupertinoContextMenu when it is not inside a route', (
+    WidgetTester tester,
+  ) async {
+    final Widget child = getChild();
+    await tester.pumpWidget(const CupertinoApp(home: SizedBox()));
+
+    // An OverlayEntry inserted directly into the Navigator's Overlay has no
+    // ModalRoute ancestor.
+    final entry = OverlayEntry(
+      builder: (BuildContext context) => Center(
+        child: CupertinoContextMenu(
+          actions: const <Widget>[CupertinoContextMenuAction(child: Text('Test'))],
+          child: child,
+        ),
+      ),
+    );
+    // Overlay entries leak if they are not disposed.
+    addTearDown(() {
+      entry.remove();
+      entry.dispose();
+    });
+    tester.state<NavigatorState>(find.byType(Navigator)).overlay!.insert(entry);
+    await tester.pump();
+
+    final TestGesture gesture = await tester.startGesture(tester.getCenter(find.byWidget(child)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(tester.takeException(), isNull);
+    expect(findDecoyChild(child), findsOneWidget);
+
+    await tester.pumpAndSettle();
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(findStatic(), findsOneWidget);
+    expect(find.text('Test'), findsOneWidget);
+  });
+
   testWidgets('CupertinoContextMenu goldens in portrait orientation', (WidgetTester tester) async {
     const portraitScreenSize = Size(800.0, 900.0);
     await binding.setSurfaceSize(portraitScreenSize);
