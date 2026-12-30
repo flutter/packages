@@ -551,6 +551,19 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('A disabled CupertinoSlider renders with a single-value range', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const CupertinoApp(
+        home: Center(child: CupertinoSlider(min: 5, max: 5, value: 5, onChanged: null)),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(sliderRenderWidget).width, greaterThan(0));
+  });
+
   testWidgets('Slider Semantics can be updated', (WidgetTester tester) async {
     final SemanticsHandle handle = tester.ensureSemantics();
     var value = 0.5;
