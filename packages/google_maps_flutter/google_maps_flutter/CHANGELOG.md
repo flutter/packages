@@ -1,3 +1,8 @@
+## 2.21.0
+
+* Adds `GoogleMapController.setPlatformOptions` for configuring
+  platform-specific map options.
+
 ## 2.20.1
 
 * Updates README to include `google_maps_flutter_ios_sdk11` as an implementation
