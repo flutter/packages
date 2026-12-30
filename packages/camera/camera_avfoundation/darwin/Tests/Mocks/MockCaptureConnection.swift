@@ -31,7 +31,9 @@ final class MockCaptureConnection: NSObject, CaptureConnection {
   var isVideoMirroringSupported = false
   var isVideoOrientationSupported = false
   var isVideoRotationAngleSupported = false
-  var preferredVideoStabilizationMode = AVCaptureVideoStabilizationMode.off
+  #if os(iOS)
+    var preferredVideoStabilizationMode = AVCaptureVideoStabilizationMode.off
+  #endif
 
   func isVideoRotationAngleSupported(_ videoRotationAngle: CGFloat) -> Bool {
     return isVideoRotationAngleSupported

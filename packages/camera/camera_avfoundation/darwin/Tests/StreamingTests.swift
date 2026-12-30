@@ -195,9 +195,11 @@ final class StreamingTests: XCTestCase {
       XCTAssertGreaterThan(imageBuffer.width, 0)
       XCTAssertGreaterThan(imageBuffer.height, 0)
       XCTAssertGreaterThan(imageBuffer.formatCode, 0)
-      XCTAssertGreaterThan(imageBuffer.lensAperture, 0)
-      XCTAssertGreaterThan(imageBuffer.sensorExposureTimeNanoseconds, 0)
-      XCTAssertGreaterThan(imageBuffer.sensorSensitivity, 0)
+      #if os(iOS)
+        XCTAssertGreaterThan(imageBuffer.lensAperture, 0)
+        XCTAssertGreaterThan(imageBuffer.sensorExposureTimeNanoseconds, 0)
+        XCTAssertGreaterThan(imageBuffer.sensorSensitivity, 0)
+      #endif
 
       let planes = imageBuffer.planes
       let planeBuffer = planes[0]

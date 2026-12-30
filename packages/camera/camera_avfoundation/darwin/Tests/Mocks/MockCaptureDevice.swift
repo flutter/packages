@@ -115,11 +115,15 @@ class MockCaptureDevice: NSObject, CaptureDevice {
 
   var iso: Float { 100 }
 
-  func isVideoStabilizationModeSupported(_ videoStabilizationMode: AVCaptureVideoStabilizationMode)
-    -> Bool
-  {
-    return false
-  }
+  #if os(iOS)
+    func isVideoStabilizationModeSupported(
+      _ videoStabilizationMode: AVCaptureVideoStabilizationMode
+    )
+      -> Bool
+    {
+      return false
+    }
+  #endif
 
   func lockForConfiguration() throws {
     try lockForConfigurationStub?()

@@ -132,39 +132,41 @@ final class CameraExposureTests: XCTestCase {
     waitForExpectations(timeout: 30, handler: nil)
   }
 
-  func testSetExposureOffset_setsExposureTargetBias() {
-    let (camera, mockDevice, _) = createCamera()
+  #if os(iOS)
+    func testSetExposureOffset_setsExposureTargetBias() {
+      let (camera, mockDevice, _) = createCamera()
 
-    let targetOffset = CGFloat(1.0)
+      let targetOffset = CGFloat(1.0)
 
-    var setExposureTargetBiasCalled = false
-    mockDevice.setExposureTargetBiasStub = { bias, handler in
-      XCTAssertEqual(bias, Float(targetOffset))
-      setExposureTargetBiasCalled = true
+      var setExposureTargetBiasCalled = false
+      mockDevice.setExposureTargetBiasStub = { bias, handler in
+        XCTAssertEqual(bias, Float(targetOffset))
+        setExposureTargetBiasCalled = true
+      }
+
+      camera.setExposureOffset(targetOffset)
+
+      XCTAssertTrue(setExposureTargetBiasCalled)
     }
 
-    camera.setExposureOffset(targetOffset)
+    func testMaximumExposureOffset_returnsDeviceMaxExposureTargetBias() {
+      let (camera, mockDevice, _) = createCamera()
 
-    XCTAssertTrue(setExposureTargetBiasCalled)
-  }
+      let targetOffset = CGFloat(1.0)
 
-  func testMaximumExposureOffset_returnsDeviceMaxExposureTargetBias() {
-    let (camera, mockDevice, _) = createCamera()
+      mockDevice.maxExposureTargetBias = Float(targetOffset)
 
-    let targetOffset = CGFloat(1.0)
+      XCTAssertEqual(camera.maximumExposureOffset, targetOffset)
+    }
 
-    mockDevice.maxExposureTargetBias = Float(targetOffset)
+    func testMinimumExposureOffset_returnsDeviceMinExposureTargetBias() {
+      let (camera, mockDevice, _) = createCamera()
 
-    XCTAssertEqual(camera.maximumExposureOffset, targetOffset)
-  }
+      let targetOffset = CGFloat(1.0)
 
-  func testMinimumExposureOffset_returnsDeviceMinExposureTargetBias() {
-    let (camera, mockDevice, _) = createCamera()
+      mockDevice.minExposureTargetBias = Float(targetOffset)
 
-    let targetOffset = CGFloat(1.0)
-
-    mockDevice.minExposureTargetBias = Float(targetOffset)
-
-    XCTAssertEqual(camera.minimumExposureOffset, targetOffset)
-  }
+      XCTAssertEqual(camera.minimumExposureOffset, targetOffset)
+    }
+  #endif
 }
