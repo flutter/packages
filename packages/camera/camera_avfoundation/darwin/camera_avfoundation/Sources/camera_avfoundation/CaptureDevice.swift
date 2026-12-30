@@ -42,25 +42,31 @@ protocol CaptureDevice: NSObjectProtocol {
   var isExposurePointOfInterestSupported: Bool { get }
   var exposureMode: AVCaptureDevice.ExposureMode { get set }
   var exposurePointOfInterest: CGPoint { get set }
-  var minExposureTargetBias: Float { get }
-  var maxExposureTargetBias: Float { get }
-  func setExposureTargetBias(
-    _ bias: Float, completionHandler handler: (@Sendable (CMTime) -> Void)?)
+  #if os(iOS)
+    var minExposureTargetBias: Float { get }
+    var maxExposureTargetBias: Float { get }
+    func setExposureTargetBias(
+      _ bias: Float, completionHandler handler: (@Sendable (CMTime) -> Void)?)
+  #endif
   func isExposureModeSupported(_ mode: AVCaptureDevice.ExposureMode) -> Bool
 
-  // Zoom
-  var maxAvailableVideoZoomFactor: CGFloat { get }
-  var minAvailableVideoZoomFactor: CGFloat { get }
-  var videoZoomFactor: CGFloat { get set }
+  #if os(iOS)
+    // Zoom
+    var maxAvailableVideoZoomFactor: CGFloat { get }
+    var minAvailableVideoZoomFactor: CGFloat { get }
+    var videoZoomFactor: CGFloat { get set }
 
-  // Video Stabilization
-  func isVideoStabilizationModeSupported(_ videoStabilizationMode: AVCaptureVideoStabilizationMode)
-    -> Bool
+    // Video Stabilization
+    func isVideoStabilizationModeSupported(
+      _ videoStabilizationMode: AVCaptureVideoStabilizationMode
+    )
+      -> Bool
 
-  // Camera Properties
-  var lensAperture: Float { get }
-  var exposureDuration: CMTime { get }
-  var iso: Float { get }
+    // Camera Properties
+    var lensAperture: Float { get }
+    var exposureDuration: CMTime { get }
+    var iso: Float { get }
+  #endif
 
   // Configuration Lock
   func lockForConfiguration() throws
@@ -97,11 +103,15 @@ extension AVCaptureDevice: CaptureDevice {
 
   var flutterFormats: [CaptureDeviceFormat] { formats }
 
-  func isVideoStabilizationModeSupported(_ videoStabilizationMode: AVCaptureVideoStabilizationMode)
-    -> Bool
-  {
-    return self.activeFormat.isVideoStabilizationModeSupported(videoStabilizationMode)
-  }
+  #if os(iOS)
+    func isVideoStabilizationModeSupported(
+      _ videoStabilizationMode: AVCaptureVideoStabilizationMode
+    )
+      -> Bool
+    {
+      return self.activeFormat.isVideoStabilizationModeSupported(videoStabilizationMode)
+    }
+  #endif
 
 }
 

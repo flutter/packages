@@ -34,6 +34,10 @@ final class CameraExposureTests: XCTestCase {
   func testSetExposureModeLocked_setsAuthExposeMode() {
     let (camera, mockDevice, _) = createCamera()
 
+    mockDevice.isExposureModeSupportedStub = { mode in
+      mode == .autoExpose
+    }
+
     mockDevice.setExposureModeStub = { mode in
       // AVCaptureExposureModeAutoExpose automatically adjusts the exposure one time, and then
       // locks exposure for the device

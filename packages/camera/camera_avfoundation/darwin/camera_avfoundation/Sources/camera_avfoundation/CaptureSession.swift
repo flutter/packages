@@ -10,7 +10,9 @@ protocol CaptureSession: NSObjectProtocol {
   var sessionPreset: AVCaptureSession.Preset { get set }
   var inputs: [AVCaptureInput] { get }
   var outputs: [AVCaptureOutput] { get }
-  var automaticallyConfiguresApplicationAudioSession: Bool { get set }
+  #if os(iOS)
+    var automaticallyConfiguresApplicationAudioSession: Bool { get set }
+  #endif
   var isRunning: Bool { get }
 
   func beginConfiguration()

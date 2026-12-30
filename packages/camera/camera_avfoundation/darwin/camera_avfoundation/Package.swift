@@ -9,16 +9,22 @@ import PackageDescription
 let package = Package(
   name: "camera_avfoundation",
   platforms: [
-    .iOS("13.0")
+    .iOS("13.0"),
+    .macOS("12.0"),
   ],
   products: [
     .library(
       name: "camera-avfoundation", targets: ["camera_avfoundation"])
   ],
-  dependencies: [],
+  dependencies: [
+    .package(name: "FlutterFramework", path: "../FlutterFramework")
+  ],
   targets: [
     .target(
       name: "camera_avfoundation",
+      dependencies: [
+        .product(name: "FlutterFramework", package: "FlutterFramework")
+      ],
       path: "Sources/camera_avfoundation",
       resources: [
         .process("Resources")
