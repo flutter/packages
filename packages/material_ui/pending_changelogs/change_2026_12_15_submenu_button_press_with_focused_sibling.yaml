@@ -1,0 +1,4 @@
+changelog: |
+  - Fixes `SubmenuButton` immediately closing its submenu when opened while another item in its menu has focus.
+  - Fixes a `SubmenuButton`'s submenu staying open when focus moves from one of its items directly to another item in the parent menu, such as by hovering.
+version: patch

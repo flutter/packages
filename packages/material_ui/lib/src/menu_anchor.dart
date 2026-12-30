@@ -1341,8 +1341,11 @@ class _MenuItemButtonState extends State<MenuItemButton> {
   }
 
   void _handleFocusChange() {
-    if (!_focusNode.hasPrimaryFocus) {
-      // Close any child menus of this button's menu.
+    if (_focusNode.hasPrimaryFocus) {
+      // Close any submenus that are open in this button's menu when focus
+      // moves to this button. Doing this when this button loses focus instead
+      // would close the submenu of a sibling SubmenuButton that has just been
+      // opened, since that SubmenuButton takes focus after opening.
       MenuController.maybeOf(context)?.closeChildren();
     }
   }
@@ -2356,6 +2359,10 @@ class _SubmenuButtonState extends State<SubmenuButton> {
   }
 
   void _handleOpen() {
+    // The menu can open before a pending hoverOpenDelay timer fires, such as
+    // when the button is pressed. Cancel the timer so that it can't reopen the
+    // menu after it is closed again.
+    _clearHoverOpenTimer();
     if (!_waitingToFocusMenu) {
       SchedulerBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
