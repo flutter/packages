@@ -28,7 +28,9 @@ class CameraPreview extends StatelessWidget {
               final double cameraAspectRatio =
                   controller.value.previewSize!.width / controller.value.previewSize!.height;
               return AspectRatio(
-                aspectRatio: _isLandscape() ? cameraAspectRatio : (1 / cameraAspectRatio),
+                aspectRatio: (defaultTargetPlatform == TargetPlatform.macOS || _isLandscape())
+                    ? cameraAspectRatio
+                    : (1 / cameraAspectRatio),
                 child: Stack(
                   fit: StackFit.expand,
                   children: <Widget>[

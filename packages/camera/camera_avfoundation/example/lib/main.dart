@@ -365,7 +365,7 @@ class _CameraExampleHomeState extends State<CameraExampleHome>
                         ? () => onSetExposureModeButtonPressed(ExposureMode.auto)
                         : null,
                     onLongPress: () {
-                      if (controller != null) {
+                      if (controller != null && controller!.value.exposurePointSupported) {
                         CameraPlatform.instance.setExposurePoint(controller!.cameraId, null);
                         showInSnackBar('Resetting exposure point');
                       }
@@ -437,10 +437,10 @@ class _CameraExampleHomeState extends State<CameraExampleHome>
                         ? () => onSetFocusModeButtonPressed(FocusMode.auto)
                         : null,
                     onLongPress: () {
-                      if (controller != null) {
+                      if (controller != null && controller!.value.focusPointSupported) {
                         CameraPlatform.instance.setFocusPoint(controller!.cameraId, null);
+                        showInSnackBar('Resetting focus point');
                       }
-                      showInSnackBar('Resetting focus point');
                     },
                     child: const Text('AUTO'),
                   ),
@@ -579,8 +579,12 @@ class _CameraExampleHomeState extends State<CameraExampleHome>
       details.localPosition.dx / constraints.maxWidth,
       details.localPosition.dy / constraints.maxHeight,
     );
-    CameraPlatform.instance.setExposurePoint(cameraController.cameraId, point);
-    CameraPlatform.instance.setFocusPoint(cameraController.cameraId, point);
+    if (cameraController.value.exposurePointSupported) {
+      CameraPlatform.instance.setExposurePoint(cameraController.cameraId, point);
+    }
+    if (cameraController.value.focusPointSupported) {
+      CameraPlatform.instance.setFocusPoint(cameraController.cameraId, point);
+    }
   }
 
   Future<void> onNewCameraSelected(CameraDescription cameraDescription) async {
@@ -705,10 +709,13 @@ class _CameraExampleHomeState extends State<CameraExampleHome>
     }
   }
 
-  void onAudioModeButtonPressed() {
+  Future<void> onAudioModeButtonPressed() async {
     enableAudio = !enableAudio;
-    if (controller != null) {
-      onNewCameraSelected(controller!.description);
+    final CameraController? previousController = controller;
+    if (previousController != null) {
+      final CameraDescription description = previousController.description;
+      await previousController.dispose();
+      await _initializeCameraController(description);
     }
   }
 
