@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes `showDialog` and `DialogRoute` ignoring `AnimationStyle.reverseDuration`.
+version: patch

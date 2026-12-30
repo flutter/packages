@@ -1861,6 +1861,10 @@ class DialogRoute<T> extends RawDialogRoute<T> {
   CurvedAnimation? _curvedAnimation;
   final AnimationStyle? _animationStyle;
 
+  @override
+  Duration get reverseTransitionDuration =>
+      _animationStyle?.reverseDuration ?? super.reverseTransitionDuration;
+
   void _setAnimation(Animation<double> animation) {
     if (_curvedAnimation?.parent != animation) {
       _curvedAnimation?.dispose();
