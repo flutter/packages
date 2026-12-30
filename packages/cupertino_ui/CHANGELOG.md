@@ -1,3 +1,7 @@
+## 1.1.9
+
+- Fixes `CupertinoDatePicker` ignoring `selectableDayPredicate` in `date` and `monthYear` modes.
+
 ## 1.1.8
 
 - Fixes a `CupertinoNavigationBarBackButton` assertion that fired when the button was used as a navigation bar's `leading` widget during a page transition.

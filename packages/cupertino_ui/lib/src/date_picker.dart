@@ -1359,6 +1359,7 @@ class _CupertinoDatePickerDateState extends State<CupertinoDatePicker> {
   late int selectedDay;
   late int selectedMonth;
   late int selectedYear;
+  late DateTime _lastValidDate;
 
   // The controller of the day picker. There are cases where the selected value
   // of the picker is invalid (e.g. February 30th 2018), and this dayController
@@ -1382,6 +1383,7 @@ class _CupertinoDatePickerDateState extends State<CupertinoDatePicker> {
     selectedDay = widget.initialDateTime.day;
     selectedMonth = widget.initialDateTime.month;
     selectedYear = widget.initialDateTime.year;
+    _lastValidDate = DateTime(selectedYear, selectedMonth, selectedDay);
 
     dayController = FixedExtentScrollController(initialItem: selectedDay - 1);
     monthController = FixedExtentScrollController(initialItem: selectedMonth - 1);
@@ -1474,7 +1476,8 @@ class _CupertinoDatePickerDateState extends State<CupertinoDatePicker> {
         onSelectedItemChanged: (int index) {
           selectedDay = index + 1;
           if (_isCurrentDateValid) {
-            widget.onDateTimeChanged(DateTime(selectedYear, selectedMonth, selectedDay));
+            _lastValidDate = DateTime(selectedYear, selectedMonth, selectedDay);
+            widget.onDateTimeChanged(_lastValidDate);
           }
         },
         looping: true,
@@ -1491,7 +1494,8 @@ class _CupertinoDatePickerDateState extends State<CupertinoDatePicker> {
                   widget.minimumDate!.day > day) ||
               (widget.maximumDate?.year == selectedYear &&
                   widget.maximumDate!.month == selectedMonth &&
-                  widget.maximumDate!.day < day);
+                  widget.maximumDate!.day < day) ||
+              !_isSelectableDate(DateTime(selectedYear, selectedMonth, day));
           final Widget child = itemPositioningBuilder(
             context,
             Text(
@@ -1533,7 +1537,8 @@ class _CupertinoDatePickerDateState extends State<CupertinoDatePicker> {
         onSelectedItemChanged: (int index) {
           selectedMonth = index + 1;
           if (_isCurrentDateValid) {
-            widget.onDateTimeChanged(DateTime(selectedYear, selectedMonth, selectedDay));
+            _lastValidDate = DateTime(selectedYear, selectedMonth, selectedDay);
+            widget.onDateTimeChanged(_lastValidDate);
           }
         },
         looping: true,
@@ -1585,7 +1590,8 @@ class _CupertinoDatePickerDateState extends State<CupertinoDatePicker> {
         onSelectedItemChanged: (int index) {
           selectedYear = index;
           if (_isCurrentDateValid) {
-            widget.onDateTimeChanged(DateTime(selectedYear, selectedMonth, selectedDay));
+            _lastValidDate = DateTime(selectedYear, selectedMonth, selectedDay);
+            widget.onDateTimeChanged(_lastValidDate);
           }
         },
         itemBuilder: (BuildContext context, int year) {
@@ -1615,15 +1621,18 @@ class _CupertinoDatePickerDateState extends State<CupertinoDatePicker> {
     );
   }
 
+  bool _isSelectableDate(DateTime date) => widget.selectableDayPredicate?.call(date) ?? true;
+
+  bool _isDateValid(DateTime date) {
+    final nextDay = DateTime(date.year, date.month, date.day + 1);
+    return (widget.minimumDate?.isBefore(nextDay) ?? true) &&
+        !(widget.maximumDate?.isBefore(date) ?? false) &&
+        _isSelectableDate(date);
+  }
+
   bool get _isCurrentDateValid {
-    // The current date selection represents a range [minSelectedData, maxSelectDate].
-    final minSelectedDate = DateTime(selectedYear, selectedMonth, selectedDay);
-    final maxSelectedDate = DateTime(selectedYear, selectedMonth, selectedDay + 1);
-
-    final bool minCheck = widget.minimumDate?.isBefore(maxSelectedDate) ?? true;
-    final bool maxCheck = widget.maximumDate?.isBefore(minSelectedDate) ?? false;
-
-    return minCheck && !maxCheck && minSelectedDate.day == selectedDay;
+    final date = DateTime(selectedYear, selectedMonth, selectedDay);
+    return date.day == selectedDay && _isDateValid(date);
   }
 
   // One or more pickers have just stopped scrolling.
@@ -1656,6 +1665,24 @@ class _CupertinoDatePickerDateState extends State<CupertinoDatePicker> {
     if (minSelectDate.day != selectedDay) {
       final DateTime lastDay = _lastDayInMonth(selectedYear, selectedMonth);
       _scrollToDate(lastDay);
+      return;
+    }
+
+    if (!_isSelectableDate(minSelectDate)) {
+      // Search the bounded day wheel rather than repeatedly animating to dates
+      // that may all be rejected by the predicate.
+      final int daysInMonth = _lastDayInMonth(selectedYear, selectedMonth).day;
+      for (var offset = 1; offset < daysInMonth; offset++) {
+        final int day = (selectedDay - 1 + offset) % daysInMonth + 1;
+        final candidate = DateTime(selectedYear, selectedMonth, day);
+        if (_isDateValid(candidate)) {
+          _scrollToDate(candidate);
+          return;
+        }
+      }
+      if (_isDateValid(_lastValidDate)) {
+        _scrollToDate(_lastValidDate);
+      }
     }
   }
 
@@ -1801,6 +1828,7 @@ class _CupertinoDatePickerMonthYearState extends State<CupertinoDatePicker> {
   // The currently selected values of the picker.
   late int selectedYear;
   late int selectedMonth;
+  late DateTime _lastValidDate;
 
   // The controller of the day picker. There are cases where the selected value
   // of the picker is invalid (e.g. February 30th 2018), and this monthController
@@ -1821,6 +1849,7 @@ class _CupertinoDatePickerMonthYearState extends State<CupertinoDatePicker> {
     super.initState();
     selectedMonth = widget.initialDateTime.month;
     selectedYear = widget.initialDateTime.year;
+    _lastValidDate = DateTime(selectedYear, selectedMonth);
 
     monthController = FixedExtentScrollController(initialItem: selectedMonth - 1);
     yearController = FixedExtentScrollController(initialItem: selectedYear);
@@ -1901,7 +1930,8 @@ class _CupertinoDatePickerMonthYearState extends State<CupertinoDatePicker> {
         onSelectedItemChanged: (int index) {
           selectedMonth = index + 1;
           if (_isCurrentDateValid) {
-            widget.onDateTimeChanged(DateTime(selectedYear, selectedMonth));
+            _lastValidDate = DateTime(selectedYear, selectedMonth);
+            widget.onDateTimeChanged(_lastValidDate);
           }
         },
         looping: true,
@@ -1910,7 +1940,8 @@ class _CupertinoDatePickerMonthYearState extends State<CupertinoDatePicker> {
           final int month = index + 1;
           final bool isInvalidMonth =
               (widget.minimumDate?.year == selectedYear && widget.minimumDate!.month > month) ||
-              (widget.maximumDate?.year == selectedYear && widget.maximumDate!.month < month);
+              (widget.maximumDate?.year == selectedYear && widget.maximumDate!.month < month) ||
+              !_isSelectableDate(DateTime(selectedYear, month));
           final String monthName = (widget.mode == CupertinoDatePickerMode.monthYear)
               ? localizations.datePickerStandaloneMonth(month)
               : localizations.datePickerMonth(month);
@@ -1952,7 +1983,8 @@ class _CupertinoDatePickerMonthYearState extends State<CupertinoDatePicker> {
         onSelectedItemChanged: (int index) {
           selectedYear = index;
           if (_isCurrentDateValid) {
-            widget.onDateTimeChanged(DateTime(selectedYear, selectedMonth));
+            _lastValidDate = DateTime(selectedYear, selectedMonth);
+            widget.onDateTimeChanged(_lastValidDate);
           }
         },
         itemBuilder: (BuildContext context, int year) {
@@ -1982,16 +2014,16 @@ class _CupertinoDatePickerMonthYearState extends State<CupertinoDatePicker> {
     );
   }
 
-  bool get _isCurrentDateValid {
-    // The current date selection represents a range [minSelectedData, maxSelectDate].
-    final minSelectedDate = DateTime(selectedYear, selectedMonth);
-    final maxSelectedDate = DateTime(selectedYear, selectedMonth, widget.initialDateTime.day + 1);
+  bool _isSelectableDate(DateTime date) => widget.selectableDayPredicate?.call(date) ?? true;
 
-    final bool minCheck = widget.minimumDate?.isBefore(maxSelectedDate) ?? true;
-    final bool maxCheck = widget.maximumDate?.isBefore(minSelectedDate) ?? false;
-
-    return minCheck && !maxCheck;
+  bool _isMonthValid(DateTime date) {
+    final end = DateTime(date.year, date.month, widget.initialDateTime.day + 1);
+    return (widget.minimumDate?.isBefore(end) ?? true) &&
+        !(widget.maximumDate?.isBefore(date) ?? false) &&
+        _isSelectableDate(date);
   }
+
+  bool get _isCurrentDateValid => _isMonthValid(DateTime(selectedYear, selectedMonth));
 
   // One or more pickers have just stopped scrolling.
   void _pickerDidStopScrolling() {
@@ -2016,6 +2048,21 @@ class _CupertinoDatePickerMonthYearState extends State<CupertinoDatePicker> {
       final DateTime targetDate = minCheck ? widget.maximumDate! : widget.minimumDate!;
       _scrollToDate(targetDate);
       return;
+    }
+
+    if (!_isSelectableDate(minSelectDate)) {
+      // The month/year picker reports the first day of the selected month.
+      for (var offset = 1; offset < 12; offset++) {
+        final int month = (selectedMonth - 1 + offset) % 12 + 1;
+        final candidate = DateTime(selectedYear, month);
+        if (_isMonthValid(candidate)) {
+          _scrollToDate(candidate);
+          return;
+        }
+      }
+      if (_isMonthValid(_lastValidDate)) {
+        _scrollToDate(_lastValidDate);
+      }
     }
   }
 

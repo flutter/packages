@@ -2673,6 +2673,153 @@ void main() {
     );
   });
 
+  for (final (
+        CupertinoDatePickerMode mode,
+        DateTime initial,
+        String selectedLabel,
+        String blockedLabel,
+        DateTime blocked,
+        DateTime next,
+      )
+      in <(CupertinoDatePickerMode, DateTime, String, String, DateTime, DateTime)>[
+        (
+          CupertinoDatePickerMode.date,
+          DateTime(2030, 6, 10),
+          '10',
+          '11',
+          DateTime(2030, 6, 11),
+          DateTime(2030, 6, 12),
+        ),
+        (
+          CupertinoDatePickerMode.monthYear,
+          DateTime(2030, 6),
+          'June',
+          'July',
+          DateTime(2030, 7),
+          DateTime(2030, 8),
+        ),
+      ]) {
+    testWidgets('selectableDayPredicate skips disabled entries in ${mode.name} mode', (
+      WidgetTester tester,
+    ) async {
+      final selections = <DateTime>[];
+      await tester.pumpWidget(
+        CupertinoApp(
+          home: Center(
+            child: SizedBox(
+              width: 400,
+              height: 216,
+              child: CupertinoDatePicker(
+                mode: mode,
+                initialDateTime: initial,
+                selectableDayPredicate: (DateTime date) => date != blocked,
+                onDateTimeChanged: selections.add,
+              ),
+            ),
+          ),
+        ),
+      );
+      final Color? blockedColor = tester.widget<Text>(find.text(blockedLabel)).style!.color;
+      await tester.drag(
+        find.text(selectedLabel),
+        const Offset(0, -32),
+        touchSlopY: 0.0,
+        warnIfMissed: false,
+      );
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(selections, isNot(contains(blocked)));
+      expect(selections.last, next);
+      expect(blockedColor, isSameColorAs(CupertinoColors.inactiveGray.color));
+    });
+  }
+
+  for (final mode in <CupertinoDatePickerMode>[
+    CupertinoDatePickerMode.date,
+    CupertinoDatePickerMode.monthYear,
+  ]) {
+    testWidgets('selectableDayPredicate respects bounds in ${mode.name} mode', (
+      WidgetTester tester,
+    ) async {
+      final initial = DateTime(2030, 6, mode == CupertinoDatePickerMode.date ? 10 : 1);
+      final maximum = mode == CupertinoDatePickerMode.date
+          ? DateTime(2030, 6, 11)
+          : DateTime(2030, 7);
+      final label = mode == CupertinoDatePickerMode.date ? '10' : 'June';
+      final selections = <DateTime>[];
+      await tester.pumpWidget(
+        CupertinoApp(
+          home: Center(
+            child: SizedBox(
+              width: 400,
+              height: 216,
+              child: CupertinoDatePicker(
+                mode: mode,
+                initialDateTime: initial,
+                minimumDate: initial,
+                maximumDate: maximum,
+                selectableDayPredicate: (DateTime date) => date == initial,
+                onDateTimeChanged: selections.add,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.drag(
+        find.text(label),
+        const Offset(0, -32),
+        touchSlopY: 0.0,
+        warnIfMissed: false,
+      );
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(selections, everyElement(initial));
+      expect(tester.getCenter(find.text(label)).dy, closeTo(300, 1));
+    });
+  }
+
+  for (final mode in <CupertinoDatePickerMode>[
+    CupertinoDatePickerMode.date,
+    CupertinoDatePickerMode.monthYear,
+  ]) {
+    testWidgets(
+      'selectableDayPredicate restores selection when a wheel is entirely blocked in ${mode.name} mode',
+      (WidgetTester tester) async {
+        final isDate = mode == CupertinoDatePickerMode.date;
+        final initial = DateTime(2030, 6, isDate ? 10 : 1);
+        final label = isDate ? 'June' : '2030';
+        final selections = <DateTime>[];
+        await tester.pumpWidget(
+          CupertinoApp(
+            home: Center(
+              child: SizedBox(
+                width: 400,
+                height: 216,
+                child: CupertinoDatePicker(
+                  mode: mode,
+                  initialDateTime: initial,
+                  selectableDayPredicate: (DateTime date) =>
+                      isDate ? date.month == 6 : date.year == 2030,
+                  onDateTimeChanged: selections.add,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.drag(
+          find.text(label),
+          const Offset(0, -32),
+          touchSlopY: 0.0,
+          warnIfMissed: false,
+        );
+        await tester.pump();
+        await tester.pumpAndSettle();
+        expect(selections, everyElement(initial));
+        expect(tester.getCenter(find.text(label)).dy, closeTo(300, 1));
+      },
+    );
+  }
+
   testWidgets('DatePicker with workdays predicate test case', (WidgetTester tester) async {
     // Set initial date time to a work day.
     final initialDateTime = DateTime(2025, 6, 13);
