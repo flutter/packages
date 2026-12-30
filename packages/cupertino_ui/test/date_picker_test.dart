@@ -9,7 +9,9 @@
 library;
 
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui';
+import 'dart:ui' as ui show Image;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/rendering.dart';
@@ -347,12 +349,55 @@ void main() {
         ),
       );
 
-      final Iterable<CupertinoPicker> pickers = tester.allWidgets.whereType<CupertinoPicker>();
       expect(
-        pickers.any((CupertinoPicker picker) => picker.backgroundColor != CupertinoColors.black),
-        false,
+        find.byType(CupertinoDatePicker),
+        paints..rect(rect: const Rect.fromLTWH(0, 0, 800, 600), color: CupertinoColors.black),
       );
     });
+
+    // Regression test for https://github.com/flutter/flutter/issues/199245.
+    for (final CupertinoDatePickerMode mode in CupertinoDatePickerMode.values) {
+      testWidgets('background color fills a picker wider than its columns in ${mode.name} mode', (
+        WidgetTester tester,
+      ) async {
+        final Key boundaryKey = UniqueKey();
+        // Translucent, so that painting any part of the background twice shows.
+        const backgroundColor = Color(0x800000FF);
+
+        await tester.pumpWidget(
+          CupertinoApp(
+            home: Center(
+              child: RepaintBoundary(
+                key: boundaryKey,
+                child: SizedBox(
+                  // An odd width puts the outer edges of the columns between pixels.
+                  width: 601,
+                  height: 216,
+                  child: CupertinoDatePicker(
+                    mode: mode,
+                    backgroundColor: backgroundColor,
+                    initialDateTime: DateTime(2018, 9, 15),
+                    onDateTimeChanged: (_) {},
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final RenderRepaintBoundary boundary = tester.renderObject(find.byKey(boundaryKey));
+        final ByteData bytes = (await tester.runAsync<ByteData>(() async {
+          final ui.Image image = await boundary.toImage();
+          final ByteData? data = await image.toByteData();
+          image.dispose();
+          return data!;
+        }))!;
+
+        // The top row of pixels is above the items, so only the background is there.
+        final topRowAlphas = <int>{for (var x = 0; x < 601; x += 1) bytes.getUint8(x * 4 + 3)};
+        expect(topRowAlphas, <int>{0x80});
+      });
+    }
 
     testWidgets('specified item extent value is applied', (WidgetTester tester) async {
       await tester.pumpWidget(
