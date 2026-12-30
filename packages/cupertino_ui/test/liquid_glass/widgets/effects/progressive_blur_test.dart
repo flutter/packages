@@ -8,7 +8,8 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:cupertino_ui/src/liquid_glass/widgets/effects/progressive_blur.dart'
     show ProgressiveBlur, ProgressiveBlurDirection, progressiveBlurUniforms;
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/rendering.dart' show BackdropFilterLayer;
+import 'package:flutter/rendering.dart'
+    show BackdropFilterLayer, LayerHandle, OffsetLayer, RenderRepaintBoundary;
 import 'package:flutter_test/flutter_test.dart';
 
 /// Tests for [ProgressiveBlur].
@@ -146,6 +147,15 @@ void main() {
 
   group('rendering path', () {
     final bool shaderFilters = ui.ImageFilter.isShaderFilterSupported;
+    Widget stripes() => Column(
+      children: List<Widget>.generate(
+        32,
+        (int i) => ColoredBox(
+          color: i.isEven ? CupertinoColors.black : CupertinoColors.white,
+          child: const SizedBox(width: 96, height: 4),
+        ),
+      ),
+    );
 
     testWidgets(
       'uses the shader filter once the program has loaded',
@@ -197,10 +207,205 @@ void main() {
           expect(current, isNot(equals(previous)));
           previous = current;
         }
+
+        // Compositing an unchanged region should reuse the filter.
+        var composited = false;
+        final VoidCallback removeCallback = layer().addCompositionCallback((_) {
+          composited = true;
+        });
+        try {
+          tester.binding.scheduleForcedFrame();
+          await tester.pump();
+        } finally {
+          removeCallback();
+        }
+        expect(composited, isTrue);
+        expect(layer().filter, same(previous));
+        expect(tester.binding.hasScheduledFrame, isFalse);
       },
       // TODO(pjkammer): Ensure this runs in CI once --enable-impeller is enabled.
       // See https://github.com/flutter/flutter/issues/197718.
       skip: !shaderFilters, // [intended] Needs shader image filters: run with --enable-impeller.
+    );
+
+    testWidgets(
+      'a retained layer can be rasterized after ProgressiveBlur is disposed',
+      (tester) async {
+        const surface = ValueKey<String>('surface');
+        await tester.pumpWidget(
+          const RepaintBoundary(
+            key: surface,
+            child: SizedBox(width: 96, height: 48, child: ProgressiveBlur()),
+          ),
+        );
+        final RenderRepaintBoundary boundary = tester.renderObject(find.byKey(surface));
+        final retained = LayerHandle<OffsetLayer>(boundary.debugLayer! as OffsetLayer);
+        addTearDown(() => retained.layer = null);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+
+        final ui.Image image = retained.layer!.toImageSync(const Rect.fromLTWH(0, 0, 96, 48));
+        addTearDown(image.dispose);
+        expect(image.width, 96);
+        expect(image.height, 48);
+      },
+      // TODO(pjkammer): Ensure this runs in CI once --enable-impeller is enabled.
+      // See https://github.com/flutter/flutter/issues/197718.
+      skip: !shaderFilters, // [intended] Only the shader path uses the blur region layer.
+    );
+
+    // Regression test for https://github.com/flutter/flutter/issues/197654.
+    testWidgets(
+      'a retained blur matches a fresh paint on each frame of a scroll and fade',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(96, 128);
+        addTearDown(tester.view.reset);
+
+        final scroll = ScrollController();
+        addTearDown(scroll.dispose);
+        const surface = ValueKey<String>('surface');
+        Widget scene({Key? blurKey}) => RepaintBoundary(
+          key: surface,
+          child: AnimatedBuilder(
+            animation: scroll,
+            builder: (BuildContext context, Widget? child) =>
+                Opacity(opacity: scroll.hasClients ? 1 - scroll.offset / 100 : 1, child: child),
+            child: Stack(
+              alignment: Alignment.topLeft,
+              children: <Widget>[
+                stripes(),
+                SingleChildScrollView(
+                  controller: scroll,
+                  child: Column(
+                    children: <Widget>[
+                      const SizedBox(height: 64),
+                      RepaintBoundary(
+                        key: blurKey,
+                        child: const SizedBox(width: 96, height: 48, child: ProgressiveBlur()),
+                      ),
+                      const SizedBox(height: 112),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+
+        await tester.pumpWidget(scene());
+        final RenderRepaintBoundary boundary = tester.renderObject(find.byKey(surface));
+        for (final offset in <double>[12, 24, 48, 24, 0]) {
+          scroll.jumpTo(offset);
+          await tester.pump();
+          final ui.Image moved = boundary.toImageSync();
+          addTearDown(moved.dispose);
+
+          // Repainting at this offset and opacity must produce exactly the same pixels.
+          await tester.pumpWidget(scene(blurKey: UniqueKey()));
+          await expectLater(
+            find.byKey(surface),
+            matchesReferenceImage(moved),
+            reason: 'scroll offset $offset',
+          );
+        }
+      },
+      // TODO(pjkammer): Ensure this runs in CI once --enable-impeller is enabled.
+      // See https://github.com/flutter/flutter/issues/197718.
+      skip: !shaderFilters, // [intended] Only the shader uses the blur region.
+    );
+
+    // Regression test for https://github.com/flutter/flutter/issues/197661.
+    testWidgets(
+      'scaling a retained blur uses its on-screen extent',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(96, 128);
+        addTearDown(tester.view.reset);
+
+        const surface = ValueKey<String>('surface');
+        Widget scene(double scale, double height) => RepaintBoundary(
+          key: surface,
+          child: Stack(
+            alignment: Alignment.topLeft,
+            children: <Widget>[
+              stripes(),
+              Transform.scale(
+                scaleY: scale,
+                alignment: Alignment.topLeft,
+                child: RepaintBoundary(
+                  child: SizedBox(width: 96, height: height, child: const ProgressiveBlur()),
+                ),
+              ),
+            ],
+          ),
+        );
+
+        await tester.pumpWidget(scene(1, 96));
+        await tester.pumpWidget(scene(0.5, 96));
+        final RenderRepaintBoundary boundary = tester.renderObject(find.byKey(surface));
+        final ui.Image scaled = boundary.toImageSync();
+        addTearDown(scaled.dispose);
+        await tester.pumpWidget(scene(1, 48));
+        await expectLater(find.byKey(surface), matchesReferenceImage(scaled));
+      },
+      // TODO(pjkammer): Ensure this runs in CI once --enable-impeller is enabled.
+      // See https://github.com/flutter/flutter/issues/197718.
+      skip: !shaderFilters, // [intended] Only the shader uses the blur region.
+    );
+
+    // CupertinoSheetRoute uses a filtered transform to scale the page behind the sheet.
+    testWidgets(
+      'a filtered transform scales the page and its blur gradient together',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(96, 128);
+        addTearDown(tester.view.reset);
+
+        const surface = ValueKey<String>('surface');
+        const page = ValueKey<String>('page');
+        Widget scene(double scale, Widget child) => RepaintBoundary(
+          key: surface,
+          child: Transform.scale(
+            scale: scale,
+            alignment: Alignment.topLeft,
+            filterQuality: FilterQuality.medium,
+            child: child,
+          ),
+        );
+        final Widget blurred = RepaintBoundary(
+          key: page,
+          child: Stack(
+            alignment: Alignment.bottomLeft,
+            children: <Widget>[
+              stripes(),
+              const SizedBox(
+                width: 96,
+                height: 48,
+                child: ProgressiveBlur(direction: ProgressiveBlurDirection.bottomToTop),
+              ),
+            ],
+          ),
+        );
+
+        await tester.pumpWidget(scene(1, blurred));
+        final ui.Image atRest = tester
+            .renderObject<RenderRepaintBoundary>(find.byKey(page))
+            .toImageSync();
+        addTearDown(atRest.dispose);
+        await tester.pumpWidget(scene(0.8, blurred));
+        final ui.Image scaled = tester
+            .renderObject<RenderRepaintBoundary>(find.byKey(surface))
+            .toImageSync();
+        addTearDown(scaled.dispose);
+
+        // Scaling the page should look the same as scaling a snapshot of it.
+        await tester.pumpWidget(scene(0.8, RawImage(image: atRest)));
+        await expectLater(find.byKey(surface), matchesReferenceImage(scaled));
+      },
+      // TODO(pjkammer): Ensure this runs in CI once --enable-impeller is enabled.
+      // See https://github.com/flutter/flutter/issues/197718.
+      skip: !shaderFilters, // [intended] Only the shader uses the blur region.
     );
 
     testWidgets(
