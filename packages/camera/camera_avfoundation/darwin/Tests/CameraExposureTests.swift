@@ -2,6 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import AVFoundation
 import XCTest
 
 @testable import camera_avfoundation
@@ -45,6 +46,22 @@ final class CameraExposureTests: XCTestCase {
     }
 
     camera.setExposureMode(.locked)
+  }
+
+  func testSetExposureModeLocked_fallsBackToLocked_ifAutoExposeIsNotSupported() {
+    let (camera, mockDevice, _) = createCamera()
+
+    mockDevice.isExposureModeSupportedStub = { mode in
+      mode == .locked
+    }
+
+    var setMode: AVCaptureDevice.ExposureMode?
+    mockDevice.setExposureModeStub = { mode in
+      setMode = mode
+    }
+
+    camera.setExposureMode(.locked)
+    XCTAssertEqual(setMode, .locked)
   }
 
   func testSetExposureModeAuto_setsContinousAutoExposureMode_ifSupported() {
@@ -167,6 +184,16 @@ final class CameraExposureTests: XCTestCase {
       mockDevice.minExposureTargetBias = Float(targetOffset)
 
       XCTAssertEqual(camera.minimumExposureOffset, targetOffset)
+    }
+  #else
+    func testMaximumExposureOffset_returnsZeroOnMacOS() {
+      let (camera, _, _) = createCamera()
+      XCTAssertEqual(camera.maximumExposureOffset, 0.0)
+    }
+
+    func testMinimumExposureOffset_returnsZeroOnMacOS() {
+      let (camera, _, _) = createCamera()
+      XCTAssertEqual(camera.minimumExposureOffset, 0.0)
     }
   #endif
 }

@@ -110,4 +110,51 @@ import XCTest
       XCTAssertEqual(camera.minimumAvailableZoomFactor, targetZoom)
     }
   }
+#elseif os(macOS)
+  final class CameraZoomTests: XCTestCase {
+    private func createCamera() -> Camera {
+      let configuration = CameraTestUtils.createTestCameraConfiguration()
+      configuration.videoCaptureDeviceFactory = { _ in MockCaptureDevice() }
+      return CameraTestUtils.createTestCamera(configuration)
+    }
+
+    func testSetZoomLevel_succeedsForOneOnMacOS() {
+      let camera = createCamera()
+      let expectation = expectation(description: "Call completed")
+
+      camera.setZoomLevel(1.0) { result in
+        let _ = self.assertSuccess(result)
+        expectation.fulfill()
+      }
+
+      waitForExpectations(timeout: 30)
+    }
+
+    func testSetZoomLevel_returnsError_forNonOneZoomOnMacOS() {
+      let camera = createCamera()
+      let expectation = expectation(description: "Call completed")
+
+      camera.setZoomLevel(2.0) { result in
+        switch result {
+        case .failure(let error as PigeonError):
+          XCTAssertEqual(error.code, "ZOOM_ERROR")
+        default:
+          XCTFail("Expected ZOOM_ERROR failure")
+        }
+        expectation.fulfill()
+      }
+
+      waitForExpectations(timeout: 30)
+    }
+
+    func testMaximumAvailableZoomFactor_returnsOneOnMacOS() {
+      let camera = createCamera()
+      XCTAssertEqual(camera.maximumAvailableZoomFactor, 1.0)
+    }
+
+    func testMinimumAvailableZoomFactor_returnsOneOnMacOS() {
+      let camera = createCamera()
+      XCTAssertEqual(camera.minimumAvailableZoomFactor, 1.0)
+    }
+  }
 #endif

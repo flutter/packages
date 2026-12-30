@@ -545,8 +545,8 @@ final class CameraSampleBufferTests: XCTestCase {
   func testSetDescriptionWhileRecording_reconnectsBothOutputsAndUpdatesMaxPhotoDimensions()
     throws
   {
-    guard #available(iOS 16.0, *) else {
-      throw XCTSkip("maxPhotoDimensions requires iOS 16.")
+    guard #available(iOS 16.0, macOS 13.0, *) else {
+      throw XCTSkip("maxPhotoDimensions requires iOS 16 / macOS 13.")
     }
 
     let inputMock = MockAssetWriterInput()
