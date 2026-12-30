@@ -54,6 +54,11 @@ class GoRouterDelegate extends RouterDelegate<RouteMatchList> with ChangeNotifie
 
   @override
   Future<bool> popRoute() async {
+    if (_hasUnmountedShellNavigator()) {
+      // Nothing can be popped safely until the shell navigator is built, see
+      // _findCurrentNavigators. This also skips the onExit fallback below.
+      return false;
+    }
     final Iterable<NavigatorState> states = _findCurrentNavigators();
     for (final state in states) {
       final bool didPop = await state.maybePop(); // Call maybePop() directly
@@ -80,6 +85,10 @@ class GoRouterDelegate extends RouterDelegate<RouteMatchList> with ChangeNotifie
 
   /// Returns `true` if the active Navigator can pop.
   bool canPop() {
+    if (_hasUnmountedShellNavigator()) {
+      // Matches popRoute and pop, which don't pop anything in this state.
+      return false;
+    }
     if (navigatorKey.currentState?.canPop() ?? false) {
       return true;
     }
@@ -107,6 +116,30 @@ class GoRouterDelegate extends RouterDelegate<RouteMatchList> with ChangeNotifie
     states.first.pop(result);
   }
 
+  /// Whether a shell route in the current configuration has no mounted
+  /// navigator, for example right after go() and before the next build, or
+  /// when its builder shows a placeholder instead of its child.
+  bool _hasUnmountedShellNavigator() {
+    if (currentConfiguration.matches.isEmpty) {
+      return false;
+    }
+    RouteMatchBase walker = currentConfiguration.matches.last;
+    while (walker is ShellRouteMatch) {
+      final NavigatorState? state = walker.navigatorKey.currentState;
+      if (state == null) {
+        return true;
+      }
+      final ModalRoute<dynamic>? modalRoute = ModalRoute.of(state.context);
+      if (modalRoute == null || !modalRoute.isCurrent) {
+        // A pageless route, such as a dialog, is on top of this shell route,
+        // so it gets popped first, as in _findCurrentNavigators.
+        return false;
+      }
+      walker = walker.matches.last;
+    }
+    return false;
+  }
+
   /// Get a prioritized list of NavigatorStates,
   /// which either can pop or are exit routes.
   ///
@@ -122,7 +155,16 @@ class GoRouterDelegate extends RouterDelegate<RouteMatchList> with ChangeNotifie
 
     RouteMatchBase walker = currentConfiguration.matches.last;
     while (walker is ShellRouteMatch) {
-      final NavigatorState potentialCandidate = walker.navigatorKey.currentState!;
+      final NavigatorState? potentialCandidate = walker.navigatorKey.currentState;
+      if (potentialCandidate == null) {
+        // The shell navigator is not mounted, for example right after go()
+        // and before the next build, or when the shell builder shows a
+        // placeholder instead of its child. Don't fall back to the parent
+        // navigators: they may still show pages from the previous
+        // configuration, or would pop the whole shell route while the routes
+        // inside it (and any PopScope there) aren't built.
+        return const <NavigatorState>[];
+      }
 
       final ModalRoute<dynamic>? modalRoute = ModalRoute.of(potentialCandidate.context);
       if (modalRoute == null || !modalRoute.isCurrent) {

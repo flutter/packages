@@ -2,6 +2,8 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:go_router/src/misc/error_screen.dart';
@@ -342,6 +344,188 @@ void main() {
         ),
       ], tester);
       expect(await goRouter.routerDelegate.popRoute(), isFalse);
+    });
+
+    testWidgets('popRoute does not throw when a shell navigator is not mounted', (
+      WidgetTester tester,
+    ) async {
+      final shellNavigatorKey = GlobalKey<NavigatorState>();
+      final GoRouter goRouter = await createRouter(<RouteBase>[
+        ShellRoute(
+          navigatorKey: shellNavigatorKey,
+          // Does not build `child`, so the shell navigator is never mounted.
+          builder: (_, _, Widget child) => const Text('Shell'),
+          routes: <RouteBase>[GoRoute(path: '/', builder: (_, _) => const Text('Home'))],
+        ),
+      ], tester);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Shell'), findsOneWidget);
+      expect(shellNavigatorKey.currentState, isNull);
+      expect(await goRouter.routerDelegate.popRoute(), isFalse);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('popRoute does not pop a stale parent route after go() to a ShellRoute', (
+      WidgetTester tester,
+    ) async {
+      final GoRouter goRouter = await createRouter(<RouteBase>[
+        GoRoute(path: '/', builder: (_, _) => const Text('Home')),
+        GoRoute(path: '/second', builder: (_, _) => const Text('Second')),
+        ShellRoute(
+          builder: (_, _, Widget child) => child,
+          routes: <RouteBase>[
+            GoRoute(path: '/dashboard', builder: (_, _) => const Text('Dashboard')),
+          ],
+        ),
+      ], tester);
+
+      unawaited(goRouter.push<void>('/second'));
+      await tester.pumpAndSettle();
+
+      // Replaces the configuration synchronously, before the next build mounts
+      // the shell navigator. The root navigator still holds / and /second.
+      goRouter.go('/dashboard');
+
+      expect(goRouter.canPop(), isFalse);
+      expect(await goRouter.routerDelegate.popRoute(), isFalse);
+      await tester.pumpAndSettle();
+      expect(find.text('Dashboard'), findsOneWidget);
+      expect(goRouter.state.uri.path, '/dashboard');
+    });
+
+    testWidgets('popRoute does not pop a stale parent route after go() to a StatefulShellRoute', (
+      WidgetTester tester,
+    ) async {
+      final GoRouter goRouter = await createGoRouterWithStatefulShellRoute(tester);
+
+      unawaited(goRouter.push<void>('/a'));
+      await tester.pumpAndSettle();
+
+      goRouter.go('/c');
+
+      expect(await goRouter.routerDelegate.popRoute(), isFalse);
+      await tester.pumpAndSettle();
+      expect(goRouter.state.uri.path, '/c');
+    });
+
+    testWidgets('popRoute does not pop a pushed ShellRoute whose navigator is not mounted', (
+      WidgetTester tester,
+    ) async {
+      final GoRouter goRouter = await createRouter(<RouteBase>[
+        GoRoute(path: '/', builder: (_, _) => const Text('Home')),
+        ShellRoute(
+          // Shows a placeholder instead of `child`, for example while loading.
+          builder: (_, _, Widget child) => const Text('Loading'),
+          routes: <RouteBase>[
+            GoRoute(
+              path: '/dashboard',
+              builder: (_, _) => const Text('Dashboard'),
+              routes: <RouteBase>[
+                GoRoute(path: 'details', builder: (_, _) => const Text('Details')),
+              ],
+            ),
+          ],
+        ),
+      ], tester);
+
+      unawaited(goRouter.push<void>('/dashboard/details'));
+      await tester.pumpAndSettle();
+      expect(find.text('Loading'), findsOneWidget);
+
+      // The whole shell route must not be popped from the root navigator.
+      expect(goRouter.canPop(), isFalse);
+      expect(await goRouter.routerDelegate.popRoute(), isFalse);
+      await tester.pumpAndSettle();
+      expect(find.text('Loading'), findsOneWidget);
+      expect(goRouter.state.uri.path, '/dashboard/details');
+    });
+
+    testWidgets('popRoute does not call onExit while a shell navigator is not mounted', (
+      WidgetTester tester,
+    ) async {
+      var onExitCalled = false;
+      final GoRouter goRouter = await createRouter(<RouteBase>[
+        GoRoute(path: '/', builder: (_, _) => const Text('Home')),
+        GoRoute(path: '/second', builder: (_, _) => const Text('Second')),
+        ShellRoute(
+          builder: (_, _, Widget child) => child,
+          routes: <RouteBase>[
+            GoRoute(
+              path: '/dashboard',
+              builder: (_, _) => const Text('Dashboard'),
+              onExit: (_, _) {
+                onExitCalled = true;
+                return true;
+              },
+            ),
+          ],
+        ),
+      ], tester);
+
+      unawaited(goRouter.push<void>('/second'));
+      await tester.pumpAndSettle();
+
+      goRouter.go('/dashboard');
+
+      expect(await goRouter.routerDelegate.popRoute(), isFalse);
+      expect(onExitCalled, isFalse);
+    });
+
+    testWidgets(
+      'popRoute dismisses a dialog above an outer shell when an inner shell is not mounted',
+      (WidgetTester tester) async {
+        final outerNavigatorKey = GlobalKey<NavigatorState>();
+        final GoRouter goRouter = await createRouter(<RouteBase>[
+          ShellRoute(
+            navigatorKey: outerNavigatorKey,
+            builder: (_, _, Widget child) => child,
+            routes: <RouteBase>[
+              ShellRoute(
+                // Never builds `child`, so the inner shell navigator isn't mounted.
+                builder: (_, _, Widget child) => const Text('Loading'),
+                routes: <RouteBase>[GoRoute(path: '/', builder: (_, _) => const Text('Home'))],
+              ),
+            ],
+          ),
+        ], tester);
+        await tester.pumpAndSettle();
+
+        unawaited(
+          showDialog<void>(
+            context: outerNavigatorKey.currentContext!,
+            builder: (_) => const Text('Dialog'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Dialog'), findsOneWidget);
+
+        expect(goRouter.canPop(), isTrue);
+        expect(await goRouter.routerDelegate.popRoute(), isTrue);
+        await tester.pumpAndSettle();
+        expect(find.text('Dialog'), findsNothing);
+      },
+    );
+
+    testWidgets('pop throws GoError when a shell navigator is not mounted', (
+      WidgetTester tester,
+    ) async {
+      final shellNavigatorKey = GlobalKey<NavigatorState>();
+      final GoRouter goRouter = await createRouter(<RouteBase>[
+        ShellRoute(
+          navigatorKey: shellNavigatorKey,
+          builder: (_, _, Widget child) => const Text('Shell'),
+          routes: <RouteBase>[GoRoute(path: '/', builder: (_, _) => const Text('Home'))],
+        ),
+      ], tester);
+      await tester.pumpAndSettle();
+
+      expect(
+        goRouter.pop,
+        throwsA(
+          isA<GoError>().having((GoError e) => e.message, 'message', 'There is nothing to pop'),
+        ),
+      );
     });
   });
 
