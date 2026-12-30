@@ -155,7 +155,9 @@ RouteBase get $personRouteWithExtra => GoRouteData.$route(
 
 mixin $PersonRouteWithExtra on GoRouteData {
   static PersonRouteWithExtra _fromState(GoRouterState state) =>
-      PersonRouteWithExtra(state.extra as Person?);
+      PersonRouteWithExtra(
+        state.extra is Person ? state.extra as Person : null,
+      );
 
   PersonRouteWithExtra get _self => this as PersonRouteWithExtra;
 

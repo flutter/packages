@@ -256,8 +256,16 @@ String jsonMapName(InterfaceType type) => type.element.displayName;
 
 String _stateValueAccess(FormalParameterElement element, Set<String> pathParameters) {
   if (element.isExtraField) {
+    final DartType type = element.type;
+    if (type.isNullableType && !type.isLikeDynamic) {
+      // The `extra` object is shared by every route in the matched stack, so a
+      // parent route can receive the `extra` of one of its sub-routes. Fall
+      // back to null instead of throwing when it is not of the expected type.
+      final String nonNullableType = type.toStringNonNullable();
+      return 'extra is $nonNullableType ? state.extra as $nonNullableType : null';
+    }
     // ignore: avoid_redundant_argument_values
-    return 'extra as ${element.type.getDisplayString()}';
+    return 'extra as ${type.getDisplayString()}';
   }
 
   late String access;

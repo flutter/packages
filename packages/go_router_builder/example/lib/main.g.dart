@@ -119,7 +119,7 @@ mixin $PersonDetailsRoute on GoRouteData {
         state.pathParameters['fid']!,
         int.parse(state.pathParameters['pid']!),
         _$PersonDetailsEnumMap._$fromName(state.pathParameters['details']!)!,
-        $extra: state.extra as int?,
+        $extra: state.extra is int ? state.extra as int : null,
       );
 
   PersonDetailsRoute get _self => this as PersonDetailsRoute;

@@ -56,7 +56,12 @@ class RequiredExtraScreen extends StatelessWidget {
   }
 }
 
-@TypedGoRoute<OptionalExtraRoute>(path: '/optionalExtra')
+@TypedGoRoute<OptionalExtraRoute>(
+  path: '/optionalExtra',
+  routes: <TypedGoRoute<GoRouteData>>[
+    TypedGoRoute<ChildExtraRoute>(path: 'child'),
+  ],
+)
 class OptionalExtraRoute extends GoRouteData with $OptionalExtraRoute {
   const OptionalExtraRoute({this.$extra});
 
@@ -76,7 +81,56 @@ class OptionalExtraScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Optional Extra')),
-      body: Center(child: Text('Extra: ${extra?.value}')),
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            Text('Extra: ${extra?.value}'),
+            ElevatedButton(
+              onPressed: () =>
+                  const ChildExtraRoute($extra: ChildExtra('go')).go(context),
+              child: const Text('Go to child'),
+            ),
+            ElevatedButton(
+              onPressed: () =>
+                  const ChildExtraRoute($extra: ChildExtra('push'))
+                      .push<void>(context),
+              child: const Text('Push child'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class ChildExtra {
+  const ChildExtra(this.value);
+
+  final String value;
+}
+
+/// A sub-route whose `$extra` has a different type than its parent's.
+class ChildExtraRoute extends GoRouteData with $ChildExtraRoute {
+  const ChildExtraRoute({required this.$extra});
+
+  final ChildExtra $extra;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      ChildExtraScreen(extra: $extra);
+}
+
+class ChildExtraScreen extends StatelessWidget {
+  const ChildExtraScreen({super.key, required this.extra});
+
+  final ChildExtra extra;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Child Extra')),
+      body: Center(child: Text('Child extra: ${extra.value}')),
     );
   }
 }

@@ -328,6 +328,12 @@ The `$extra` parameter is still passed outside the location, still defeats
 dynamic and deep linking (including the browser back button) and is still not
 recommended when targeting Flutter web.
 
+The extra object of a navigation is shared by every route in the matched stack,
+so a parent route also receives the extra passed to one of its sub-routes. A
+route with sub-routes should declare its `$extra` as nullable: it is set to
+`null` when the extra is not of its type. If a parent and a sub-route use the
+same `$extra` type, the parent receives the sub-route's value.
+
 ## Mixed parameters
 
 You can, of course, combine the use of path, query and $extra parameters:

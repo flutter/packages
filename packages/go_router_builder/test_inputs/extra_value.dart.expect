@@ -9,7 +9,7 @@ mixin $ExtraValueRoute on GoRouteData {
         param:
             _$convertMapValue('param', state.uri.queryParameters, int.parse) ??
                 0,
-        $extra: state.extra as int?,
+        $extra: state.extra is int ? state.extra as int : null,
       );
 
   ExtraValueRoute get _self => this as ExtraValueRoute;
