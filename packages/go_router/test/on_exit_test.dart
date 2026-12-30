@@ -606,4 +606,105 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(home), findsOneWidget);
   });
+
+  // Regression test for https://github.com/flutter/flutter/issues/198585
+  testWidgets('popping the root of a StatefulShellRoute branch with onExit keeps the page', (
+    WidgetTester tester,
+  ) async {
+    final branchNavigatorKey = GlobalKey<NavigatorState>();
+    final page = UniqueKey();
+    var onExitCalls = 0;
+    final routes = <RouteBase>[
+      StatefulShellRoute.indexedStack(
+        builder: (_, _, StatefulNavigationShell shell) => shell,
+        branches: <StatefulShellBranch>[
+          StatefulShellBranch(
+            navigatorKey: branchNavigatorKey,
+            routes: <RouteBase>[
+              GoRoute(
+                path: '/a',
+                builder: (_, _) => DummyScreen(key: page),
+                onExit: (_, _) async {
+                  onExitCalls++;
+                  return true;
+                },
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: <RouteBase>[GoRoute(path: '/b', builder: dummy)],
+          ),
+        ],
+      ),
+    ];
+
+    final GoRouter router = await createRouter(routes, tester, initialLocation: '/a');
+
+    branchNavigatorKey.currentState!.pop();
+    await tester.pumpAndSettle();
+
+    expect(onExitCalls, 0);
+    expect(router.routerDelegate.currentConfiguration.isNotEmpty, isTrue);
+    expect(find.byKey(page), findsOneWidget);
+  });
+
+  testWidgets('popping a StatefulShellRoute branch root under a parent route still pops', (
+    WidgetTester tester,
+  ) async {
+    final branchPage = UniqueKey();
+    var onExitCalls = 0;
+    final routes = <RouteBase>[
+      GoRoute(
+        path: '/',
+        builder: dummy,
+        routes: <RouteBase>[
+          StatefulShellRoute.indexedStack(
+            builder: (_, _, StatefulNavigationShell shell) => shell,
+            branches: <StatefulShellBranch>[
+              StatefulShellBranch(
+                routes: <RouteBase>[
+                  GoRoute(
+                    path: 'a',
+                    builder: (_, _) => DummyScreen(key: branchPage),
+                    onExit: (_, _) async {
+                      onExitCalls++;
+                      return true;
+                    },
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    ];
+
+    final GoRouter router = await createRouter(routes, tester, initialLocation: '/a');
+
+    Navigator.of(tester.element(find.byKey(branchPage))).pop();
+    await tester.pumpAndSettle();
+
+    expect(onExitCalls, 1);
+    expect(router.routerDelegate.currentConfiguration.uri.path, '/');
+    expect(find.byKey(branchPage), findsNothing);
+  });
+
+  testWidgets('popping the only page keeps it when the route has no onExit', (
+    WidgetTester tester,
+  ) async {
+    final page = UniqueKey();
+    final GoRouter router = await createRouter(<RouteBase>[
+      GoRoute(
+        path: '/',
+        builder: (_, _) => DummyScreen(key: page),
+      ),
+    ], tester);
+
+    router.routerDelegate.navigatorKey.currentState!.pop();
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(router.routerDelegate.currentConfiguration.isNotEmpty, isTrue);
+    expect(find.byKey(page), findsOneWidget);
+  });
 }

@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes `Navigator.pop` on the only page, such as the root of a top-level `StatefulShellRoute` branch, emptying the route list. The page now stays and `onExit` is not called.
+version: patch

@@ -142,6 +142,13 @@ class GoRouterDelegate extends RouterDelegate<RouteMatchList> with ChangeNotifie
       return popped;
     }
 
+    // Do not pop the only page, such as the root of a top-level
+    // StatefulShellBranch, and do not call onExit for it. A branch under a
+    // parent route still pops back to the parent.
+    if (currentConfiguration.remove(match).isEmpty) {
+      return false;
+    }
+
     var leafMatch = match;
     while (leafMatch is ShellRouteMatch) {
       leafMatch = leafMatch.matches.last;
