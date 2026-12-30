@@ -11,6 +11,7 @@ import android.net.Uri
 import android.provider.Browser
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.test.core.app.ApplicationProvider
+import java.lang.reflect.Modifier
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -453,5 +454,23 @@ class UrlLauncherTest {
     val intentCaptor = argumentCaptor<Intent>()
     verify(context).sendBroadcast(intentCaptor.capture())
     assertEquals(WebViewActivity.ACTION_CLOSE, intentCaptor.firstValue.action)
+  }
+
+  // Guard against eager static collections in UrlLauncher.<clinit>(), which load heavy
+  // kotlin.collections stdlib facades on the UI thread during plugin registration at cold start.
+  @Test
+  fun urlLauncher_doesNotDeclareEagerStaticCollections() {
+    val staticCollectionFields =
+        (UrlLauncher::class.java.declaredFields.filter { Modifier.isStatic(it.modifiers) } +
+                UrlLauncher.Companion::class.java.declaredFields)
+            .filter {
+              Collection::class.java.isAssignableFrom(it.type) ||
+                  Map::class.java.isAssignableFrom(it.type)
+            }
+
+    assertTrue(
+        "UrlLauncher should not initialize static collections during class loading: " +
+            staticCollectionFields.map { it.name },
+        staticCollectionFields.isEmpty())
   }
 }

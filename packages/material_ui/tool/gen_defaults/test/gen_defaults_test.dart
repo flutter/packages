@@ -764,12 +764,33 @@ void main() {
       expect(contents, contains('TextStyle? get extendedTextStyle => _textTheme.labelLarge'));
     });
 
+    test('FilterChipTemplateM3 emits M3 ChoiceChip defaults from tokens', () {
+      const template = FilterChipTemplateM3('Choice Chip');
+      expect(template.parentFilePath, 'choice_chip.dart');
+
+      final String contents = _generateContents(template);
+      expect(contents, contains('class _ChoiceChipDefaultsM3 extends ChipThemeData'));
+      expect(contents, contains('_colors.onSurface.withOpacity(0.12)'));
+      expect(contents, contains('_colors.surfaceContainerLow'));
+      expect(contents, contains('BorderSide(color: _colors.outlineVariant)'));
+    });
+
     test('FilterChipTemplateM3 emits M3 FilterChip defaults from tokens', () {
-      final String contents = _generateContents(const FilterChipTemplateM3());
+      const template = FilterChipTemplateM3('Filter Chip');
+      expect(template.parentFilePath, 'filter_chip.dart');
+
+      final String contents = _generateContents(template);
       expect(contents, contains('class _FilterChipDefaultsM3 extends ChipThemeData'));
       expect(contents, contains('_colors.onSurface.withOpacity(0.12)'));
       expect(contents, contains('_colors.surfaceContainerLow'));
       expect(contents, contains('BorderSide(color: _colors.outlineVariant)'));
+    });
+
+    test('FilterChipTemplateM3 throws for unknown chip names', () {
+      expect(
+        () => const FilterChipTemplateM3('Unknown Chip').parentFilePath,
+        throwsUnsupportedError,
+      );
     });
 
     test('IconButtonTemplateM3 emits M3 IconButton defaults from tokens', () {

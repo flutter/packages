@@ -1,3 +1,0 @@
-changelog: |
-  - Uses URIs instead of a library name in the `part of` directives of the animated icons.
-version: patch
