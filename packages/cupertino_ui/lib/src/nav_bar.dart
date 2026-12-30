@@ -393,12 +393,7 @@ class CupertinoNavigationBar extends StatefulWidget implements ObstructingPrefer
     this.transitionBetweenRoutes = true,
     this.heroTag = _defaultHeroTag,
     this.bottom,
-  }) : largeTitle = null,
-       assert(
-         !transitionBetweenRoutes || identical(heroTag, _defaultHeroTag),
-         'Cannot specify a heroTag override if this navigation bar does not '
-         'transition due to transitionBetweenRoutes = false.',
-       );
+  }) : largeTitle = null;
 
   /// Creates a static iOS style navigation bar, with a left aligned [largeTitle].
   ///
@@ -428,12 +423,7 @@ class CupertinoNavigationBar extends StatefulWidget implements ObstructingPrefer
     this.heroTag = _defaultHeroTag,
     this.bottom,
   }) : middle = null,
-       automaticallyImplyMiddle = automaticallyImplyTitle,
-       assert(
-         !transitionBetweenRoutes || identical(heroTag, _defaultHeroTag),
-         'Cannot specify a heroTag override if this navigation bar does not '
-         'transition due to transitionBetweenRoutes = false.',
-       );
+       automaticallyImplyMiddle = automaticallyImplyTitle;
 
   /// The navigation bar's title, when using [CupertinoNavigationBar.large].
   ///

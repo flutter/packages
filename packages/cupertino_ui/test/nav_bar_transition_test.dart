@@ -1954,4 +1954,67 @@ void main() {
     await tester.pumpAndSettle();
     expect(() => flying(tester, find.text('Page 2')), throwsAssertionError);
   });
+
+  testWidgets('CupertinoNavigationBar allows a custom heroTag when transitioning', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const CupertinoApp(
+        home: Column(
+          children: <Widget>[
+            CupertinoNavigationBar(heroTag: 'first', middle: Text('First')),
+            CupertinoNavigationBar(heroTag: 'second', middle: Text('Second')),
+            Text('Page 1'),
+          ],
+        ),
+      ),
+    );
+
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .push(CupertinoPageRoute<void>(builder: (BuildContext context) => const Text('Page 2')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Page 2'), findsOneWidget);
+  });
+
+  testWidgets('CupertinoNavigationBar.large allows a custom heroTag when transitioning', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const CupertinoApp(
+        home: Column(
+          children: <Widget>[
+            CupertinoNavigationBar.large(heroTag: 'first', largeTitle: Text('First')),
+            CupertinoNavigationBar.large(heroTag: 'second', largeTitle: Text('Second')),
+            Text('Page 1'),
+          ],
+        ),
+      ),
+    );
+
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .push(CupertinoPageRoute<void>(builder: (BuildContext context) => const Text('Page 2')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Page 2'), findsOneWidget);
+  });
+
+  testWidgets('CupertinoNavigationBar allows a custom heroTag with transitions off', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const CupertinoApp(
+        home: CupertinoNavigationBar(
+          heroTag: 'tag',
+          transitionBetweenRoutes: false,
+          middle: Text('Page 1'),
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Page 1'), findsOneWidget);
+  });
 }
