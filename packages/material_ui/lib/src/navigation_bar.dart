@@ -16,6 +16,7 @@ import 'package:flutter/widgets.dart';
 import 'color_scheme.dart';
 import 'colors.dart';
 import 'elevation_overlay.dart';
+import 'focus_ring_theme.dart';
 import 'ink_decoration.dart';
 import 'ink_well.dart';
 import 'material.dart';
@@ -614,29 +615,34 @@ class _NavigationDestinationBuilderState extends State<_NavigationDestinationBui
     final NavigationBarThemeData navigationBarTheme = NavigationBarTheme.of(context);
     final NavigationBarThemeData defaults = _defaultsFor(context);
 
+    Widget inkWell = _IndicatorInkWell(
+      iconKey: iconKey,
+      labelBehavior: info.labelBehavior,
+      customBorder:
+          info.indicatorShape ?? navigationBarTheme.indicatorShape ?? defaults.indicatorShape,
+      overlayColor: info.overlayColor ?? navigationBarTheme.overlayColor,
+      onTap: widget.enabled ? info.onTap : null,
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: _NavigationBarDestinationLayout(
+              icon: widget.buildIcon(context),
+              iconKey: iconKey,
+              label: widget.buildLabel(context),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (Theme.of(context).showFocusRing) {
+      inkWell = FocusRingScope.rectangle(child: inkWell);
+    }
+
     return _NavigationBarDestinationSemantics(
       enabled: widget.enabled,
       child: _NavigationBarDestinationTooltip(
         message: widget.tooltip ?? widget.label,
-        child: _IndicatorInkWell(
-          iconKey: iconKey,
-          labelBehavior: info.labelBehavior,
-          customBorder:
-              info.indicatorShape ?? navigationBarTheme.indicatorShape ?? defaults.indicatorShape,
-          overlayColor: info.overlayColor ?? navigationBarTheme.overlayColor,
-          onTap: widget.enabled ? info.onTap : null,
-          child: Row(
-            children: <Widget>[
-              Expanded(
-                child: _NavigationBarDestinationLayout(
-                  icon: widget.buildIcon(context),
-                  iconKey: iconKey,
-                  label: widget.buildLabel(context),
-                ),
-              ),
-            ],
-          ),
-        ),
+        child: inkWell,
       ),
     );
   }

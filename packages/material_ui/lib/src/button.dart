@@ -18,6 +18,7 @@ import 'package:flutter/widgets.dart';
 
 import 'button_theme.dart';
 import 'constants.dart';
+import 'focus_ring_theme.dart';
 import 'ink_well.dart';
 import 'material.dart';
 import 'material_state_mixin.dart';
@@ -376,7 +377,8 @@ class _RawMaterialButtonState extends State<RawMaterialButton> with MaterialStat
         )
         .clamp(EdgeInsets.zero, EdgeInsetsGeometry.infinity);
 
-    final Widget result = ConstrainedBox(
+    final ThemeData theme = Theme.of(context);
+    Widget result = ConstrainedBox(
       constraints: effectiveConstraints,
       child: Material(
         elevation: _effectiveElevation,
@@ -384,7 +386,7 @@ class _RawMaterialButtonState extends State<RawMaterialButton> with MaterialStat
         shape: effectiveShape,
         color: widget.fillColor,
         // For compatibility during the M3 migration the default shadow needs to be passed.
-        shadowColor: Theme.of(context).useMaterial3 ? Theme.of(context).shadowColor : null,
+        shadowColor: theme.useMaterial3 ? theme.shadowColor : null,
         type: widget.fillColor == null ? MaterialType.transparency : MaterialType.button,
         animationDuration: widget.animationDuration,
         clipBehavior: widget.clipBehavior,
@@ -416,6 +418,11 @@ class _RawMaterialButtonState extends State<RawMaterialButton> with MaterialStat
           ),
         ),
       ),
+    );
+    result = FocusRingScope.wrapWithBorderInset(
+      showFocusRing: theme.showFocusRing,
+      shape: effectiveShape,
+      child: result,
     );
     final Size minSize;
     switch (widget.materialTapTargetSize) {
