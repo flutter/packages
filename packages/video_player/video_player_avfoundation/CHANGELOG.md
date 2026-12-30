@@ -1,3 +1,8 @@
+## 2.12.7
+
+* Fixes blown-out Dolby Vision video playback in platform views on iOS by attaching the BT.709
+  `AVPlayerItemVideoOutput` only for texture-based players.
+
 ## 2.12.6
 
 * Fixes a deprecation warning when building with a macOS 14 or later deployment target.

@@ -18,6 +18,8 @@ import AVFoundation
 /// If you need to display a video using platform view, use VideoPlayer instead.
 class TextureBasedVideoPlayer: VideoPlayer, FlutterTexture {
 
+  // The pixel buffer source associated with this texture-based video player.
+  private let pixelBufferSource: PixelBufferSource
   // The updater that drives callbacks to the engine to indicate that a new frame is ready.
   private let frameUpdater: FrameUpdater
   // The display link that drives frameUpdater.
@@ -61,6 +63,22 @@ class TextureBasedVideoPlayer: VideoPlayer, FlutterTexture {
     self.frameUpdater = frameUpdater
     self.displayLink = displayLink
     self.frameUpdater.displayLink = displayLink
+
+    // Configure output. AVVideoColorPropertiesKey must be declared on the output settings (not on
+    // pixel buffer attributes, where AVFoundation silently ignores it) so that HDR sources are
+    // tone-mapped to BT.709 SDR for the Flutter texture.
+    // See https://github.com/flutter/flutter/issues/91241
+    let outputSettings: [String: Any] = [
+      AVVideoColorPropertiesKey: [
+        AVVideoColorPrimariesKey: AVVideoColorPrimaries_ITU_R_709_2,
+        AVVideoTransferFunctionKey: AVVideoTransferFunction_ITU_R_709_2,
+        AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_709_2,
+      ],
+      kCVPixelBufferPixelFormatTypeKey as String: NSNumber(value: kCVPixelFormatType_32BGRA),
+      kCVPixelBufferIOSurfacePropertiesKey as String: [:],
+    ]
+    pixelBufferSource = avFactory.videoOutput(outputSettings: outputSettings)
+
     super.init(playerItem: playerItem, avFactory: avFactory, viewProvider: viewProvider)
 
     // This is to fix 2 bugs: 1. blank video for encrypted video streams on iOS 16
@@ -95,6 +113,11 @@ class TextureBasedVideoPlayer: VideoPlayer, FlutterTexture {
   }
 
   // MARK: Overrides
+
+  @MainActor override func playerItemDidBecomeReady(_ item: AVPlayerItem) {
+    super.playerItemDidBecomeReady(item)
+    item.add(pixelBufferSource.videoOutput)
+  }
 
   @MainActor override func updatePlayingState() {
     super.updatePlayingState()
