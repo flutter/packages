@@ -1,3 +1,8 @@
+## 2.4.1
+
+* Updates example code to use `material_ui`.
+* Updates minimum supported SDK version to Flutter 3.47/Dart 3.13.
+
 ## 2.4.0
 
 * Removes `package:intl` dependency. Default messages (`androidSignInHint`,

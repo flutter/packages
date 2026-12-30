@@ -87,46 +87,36 @@ class MockLocalAuthPlatform extends Mock
     required String? localizedReason,
     required Iterable<AuthMessages>? authMessages,
     AuthenticationOptions? options = const AuthenticationOptions(),
-  }) =>
-      super.noSuchMethod(
-            Invocation.method(#authenticate, <Object>[], <Symbol, Object?>{
-              #localizedReason: localizedReason,
-              #authMessages: authMessages,
-              #options: options,
-            }),
-            returnValue: Future<bool>.value(false),
-          )
-          as Future<bool>;
+  }) => super.noSuchMethod(
+    Invocation.method(#authenticate, <Object>[], <Symbol, Object?>{
+      #localizedReason: localizedReason,
+      #authMessages: authMessages,
+      #options: options,
+    }),
+    returnValue: Future<bool>.value(false),
+  ) as Future<bool>;
 
   @override
-  Future<List<BiometricType>> getEnrolledBiometrics() =>
-      super.noSuchMethod(
-            Invocation.method(#getEnrolledBiometrics, <Object>[]),
-            returnValue: Future<List<BiometricType>>.value(<BiometricType>[]),
-          )
-          as Future<List<BiometricType>>;
+  Future<List<BiometricType>> getEnrolledBiometrics() => super.noSuchMethod(
+    Invocation.method(#getEnrolledBiometrics, <Object>[]),
+    returnValue: Future<List<BiometricType>>.value(<BiometricType>[]),
+  ) as Future<List<BiometricType>>;
 
   @override
-  Future<bool> isDeviceSupported() =>
-      super.noSuchMethod(
-            Invocation.method(#isDeviceSupported, <Object>[]),
-            returnValue: Future<bool>.value(false),
-          )
-          as Future<bool>;
+  Future<bool> isDeviceSupported() => super.noSuchMethod(
+    Invocation.method(#isDeviceSupported, <Object>[]),
+    returnValue: Future<bool>.value(false),
+  ) as Future<bool>;
 
   @override
-  Future<bool> stopAuthentication() =>
-      super.noSuchMethod(
-            Invocation.method(#stopAuthentication, <Object>[]),
-            returnValue: Future<bool>.value(false),
-          )
-          as Future<bool>;
+  Future<bool> stopAuthentication() => super.noSuchMethod(
+    Invocation.method(#stopAuthentication, <Object>[]),
+    returnValue: Future<bool>.value(false),
+  ) as Future<bool>;
 
   @override
-  Future<bool> deviceSupportsBiometrics() =>
-      super.noSuchMethod(
-            Invocation.method(#deviceSupportsBiometrics, <Object>[]),
-            returnValue: Future<bool>.value(false),
-          )
-          as Future<bool>;
+  Future<bool> deviceSupportsBiometrics() => super.noSuchMethod(
+    Invocation.method(#deviceSupportsBiometrics, <Object>[]),
+    returnValue: Future<bool>.value(false),
+  ) as Future<bool>;
 }

@@ -58,9 +58,8 @@ void main() {
 
   group('getEnrolledBiometrics', () {
     test('translates values', () async {
-      when(
-        api.getEnrolledBiometrics(),
-      ).thenAnswer((_) async => <AuthBiometric>[AuthBiometric.face, AuthBiometric.fingerprint]);
+      when(api.getEnrolledBiometrics())
+          .thenAnswer((_) async => <AuthBiometric>[AuthBiometric.face, AuthBiometric.fingerprint]);
 
       final List<BiometricType> result = await plugin.getEnrolledBiometrics();
 
@@ -86,9 +85,8 @@ void main() {
       test('passes default values when nothing is provided', () async {
         plugin = LocalAuthDarwin(api: api, overrideUseMacOSAuthMessages: false);
 
-        when(
-          api.authenticate(any, any),
-        ).thenAnswer((_) async => AuthResultDetails(result: AuthResult.success));
+        when(api.authenticate(any, any))
+            .thenAnswer((_) async => AuthResultDetails(result: AuthResult.success));
 
         const reason = 'test reason';
         await plugin.authenticate(localizedReason: reason, authMessages: <AuthMessages>[]);
@@ -102,9 +100,8 @@ void main() {
       test('passes default values when only other platform values are provided', () async {
         plugin = LocalAuthDarwin(api: api, overrideUseMacOSAuthMessages: false);
 
-        when(
-          api.authenticate(any, any),
-        ).thenAnswer((_) async => AuthResultDetails(result: AuthResult.success));
+        when(api.authenticate(any, any))
+            .thenAnswer((_) async => AuthResultDetails(result: AuthResult.success));
 
         const reason = 'test reason';
         await plugin.authenticate(
@@ -123,9 +120,8 @@ void main() {
         () async {
           plugin = LocalAuthDarwin(api: api, overrideUseMacOSAuthMessages: true);
 
-          when(
-            api.authenticate(any, any),
-          ).thenAnswer((_) async => AuthResultDetails(result: AuthResult.success));
+          when(api.authenticate(any, any))
+              .thenAnswer((_) async => AuthResultDetails(result: AuthResult.success));
 
           const reason = 'test reason';
           await plugin.authenticate(
@@ -143,9 +139,8 @@ void main() {
       test('passes all non-default values correctly with IOSAuthMessages', () async {
         plugin = LocalAuthDarwin(api: api, overrideUseMacOSAuthMessages: false);
 
-        when(
-          api.authenticate(any, any),
-        ).thenAnswer((_) async => AuthResultDetails(result: AuthResult.success));
+        when(api.authenticate(any, any))
+            .thenAnswer((_) async => AuthResultDetails(result: AuthResult.success));
 
         // These are arbitrary values; all that matters is that:
         // - they are different from the defaults, and
@@ -169,9 +164,8 @@ void main() {
 
       test('passes all non-default values correctly with MacOSAuthMessages', () async {
         plugin = LocalAuthDarwin(api: api, overrideUseMacOSAuthMessages: true);
-        when(
-          api.authenticate(any, any),
-        ).thenAnswer((_) async => AuthResultDetails(result: AuthResult.success));
+        when(api.authenticate(any, any))
+            .thenAnswer((_) async => AuthResultDetails(result: AuthResult.success));
 
         // These are arbitrary values; all that matters is that:
         // - they are different from the defaults, and
@@ -197,9 +191,8 @@ void main() {
       test('passes default values', () async {
         plugin = LocalAuthDarwin(api: api, overrideUseMacOSAuthMessages: false);
 
-        when(
-          api.authenticate(any, any),
-        ).thenAnswer((_) async => AuthResultDetails(result: AuthResult.success));
+        when(api.authenticate(any, any))
+            .thenAnswer((_) async => AuthResultDetails(result: AuthResult.success));
 
         await plugin.authenticate(localizedReason: 'reason', authMessages: <AuthMessages>[]);
 
@@ -210,9 +203,8 @@ void main() {
       });
 
       test('passes provided non-default values', () async {
-        when(
-          api.authenticate(any, any),
-        ).thenAnswer((_) async => AuthResultDetails(result: AuthResult.success));
+        when(api.authenticate(any, any))
+            .thenAnswer((_) async => AuthResultDetails(result: AuthResult.success));
 
         await plugin.authenticate(
           localizedReason: 'reason',
@@ -229,9 +221,8 @@ void main() {
 
     group('return values', () {
       test('handles success', () async {
-        when(
-          api.authenticate(any, any),
-        ).thenAnswer((_) async => AuthResultDetails(result: AuthResult.success));
+        when(api.authenticate(any, any))
+            .thenAnswer((_) async => AuthResultDetails(result: AuthResult.success));
 
         final bool result = await plugin.authenticate(
           localizedReason: 'reason',
@@ -242,9 +233,8 @@ void main() {
       });
 
       test('handles failure', () async {
-        when(
-          api.authenticate(any, any),
-        ).thenAnswer((_) async => AuthResultDetails(result: AuthResult.authenticationFailed));
+        when(api.authenticate(any, any))
+            .thenAnswer((_) async => AuthResultDetails(result: AuthResult.authenticationFailed));
 
         final bool result = await plugin.authenticate(
           localizedReason: 'reason',
@@ -255,9 +245,8 @@ void main() {
       });
 
       test('handles appCancel as failure', () async {
-        when(
-          api.authenticate(any, any),
-        ).thenAnswer((_) async => AuthResultDetails(result: AuthResult.appCancel));
+        when(api.authenticate(any, any))
+            .thenAnswer((_) async => AuthResultDetails(result: AuthResult.appCancel));
 
         final bool result = await plugin.authenticate(
           localizedReason: 'reason',
@@ -348,35 +337,32 @@ void main() {
         );
       });
 
-      test(
-        'converts biometryDisconnected to LocalAuthExceptionCode.biometricHardwareTemporarilyUnavailable',
-        () async {
-          const errorMessage = 'a message';
-          const errorDetails = 'some details';
-          when(api.authenticate(any, any)).thenAnswer(
-            (_) async => AuthResultDetails(
-              result: AuthResult.biometryDisconnected,
-              errorMessage: errorMessage,
-              errorDetails: errorDetails,
-            ),
-          );
+      test('converts biometryDisconnected to LocalAuthExceptionCode.biometricHardwareTemporarilyUnavailable', () async {
+        const errorMessage = 'a message';
+        const errorDetails = 'some details';
+        when(api.authenticate(any, any)).thenAnswer(
+          (_) async => AuthResultDetails(
+            result: AuthResult.biometryDisconnected,
+            errorMessage: errorMessage,
+            errorDetails: errorDetails,
+          ),
+        );
 
-          expect(
-            () async =>
-                plugin.authenticate(localizedReason: 'reason', authMessages: <AuthMessages>[]),
-            throwsA(
-              isA<LocalAuthException>()
-                  .having(
-                    (LocalAuthException e) => e.code,
-                    'code',
-                    LocalAuthExceptionCode.biometricHardwareTemporarilyUnavailable,
-                  )
-                  .having((LocalAuthException e) => e.description, 'description', errorMessage)
-                  .having((LocalAuthException e) => e.details, 'details', errorDetails),
-            ),
-          );
-        },
-      );
+        expect(
+          () async =>
+              plugin.authenticate(localizedReason: 'reason', authMessages: <AuthMessages>[]),
+          throwsA(
+            isA<LocalAuthException>()
+                .having(
+                  (LocalAuthException e) => e.code,
+                  'code',
+                  LocalAuthExceptionCode.biometricHardwareTemporarilyUnavailable,
+                )
+                .having((LocalAuthException e) => e.description, 'description', errorMessage)
+                .having((LocalAuthException e) => e.details, 'details', errorDetails),
+          ),
+        );
+      });
 
       test('converts biometryLockout to LocalAuthExceptionCode.biometricLockout', () async {
         const errorMessage = 'a message';

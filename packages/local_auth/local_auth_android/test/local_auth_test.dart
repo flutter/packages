@@ -106,9 +106,8 @@ void main() {
       });
 
       test('passes default values when nothing is provided', () async {
-        when(
-          api.authenticate(any, any),
-        ).thenAnswer((_) async => AuthResult(code: AuthResultCode.success));
+        when(api.authenticate(any, any))
+            .thenAnswer((_) async => AuthResult(code: AuthResultCode.success));
 
         const reason = 'test reason';
         await plugin.authenticate(localizedReason: reason, authMessages: <AuthMessages>[]);
@@ -124,9 +123,8 @@ void main() {
       });
 
       test('passes default values when only other platform values are provided', () async {
-        when(
-          api.authenticate(any, any),
-        ).thenAnswer((_) async => AuthResult(code: AuthResultCode.success));
+        when(api.authenticate(any, any))
+            .thenAnswer((_) async => AuthResult(code: AuthResultCode.success));
 
         const reason = 'test reason';
         await plugin.authenticate(
@@ -145,9 +143,8 @@ void main() {
       });
 
       test('passes all non-default values correctly', () async {
-        when(
-          api.authenticate(any, any),
-        ).thenAnswer((_) async => AuthResult(code: AuthResultCode.success));
+        when(api.authenticate(any, any))
+            .thenAnswer((_) async => AuthResult(code: AuthResultCode.success));
 
         // These are arbitrary values; all that matters is that:
         // - they are different from the defaults, and
@@ -177,9 +174,8 @@ void main() {
       });
 
       test('passes provided messages with default fallbacks', () async {
-        when(
-          api.authenticate(any, any),
-        ).thenAnswer((_) async => AuthResult(code: AuthResultCode.success));
+        when(api.authenticate(any, any))
+            .thenAnswer((_) async => AuthResult(code: AuthResultCode.success));
 
         // These are arbitrary values; all that matters is that:
         // - they are different from the defaults, and
@@ -208,9 +204,8 @@ void main() {
 
     group('options', () {
       test('passes default values', () async {
-        when(
-          api.authenticate(any, any),
-        ).thenAnswer((_) async => AuthResult(code: AuthResultCode.success));
+        when(api.authenticate(any, any))
+            .thenAnswer((_) async => AuthResult(code: AuthResultCode.success));
 
         await plugin.authenticate(localizedReason: 'reason', authMessages: <AuthMessages>[]);
 
@@ -222,9 +217,8 @@ void main() {
       });
 
       test('passes provided non-default values', () async {
-        when(
-          api.authenticate(any, any),
-        ).thenAnswer((_) async => AuthResult(code: AuthResultCode.success));
+        when(api.authenticate(any, any))
+            .thenAnswer((_) async => AuthResult(code: AuthResultCode.success));
 
         await plugin.authenticate(
           localizedReason: 'reason',
@@ -246,9 +240,8 @@ void main() {
 
     group('return values', () {
       test('handles success', () async {
-        when(
-          api.authenticate(any, any),
-        ).thenAnswer((_) async => AuthResult(code: AuthResultCode.success));
+        when(api.authenticate(any, any))
+            .thenAnswer((_) async => AuthResult(code: AuthResultCode.success));
 
         final bool result = await plugin.authenticate(
           localizedReason: 'reason',
@@ -259,9 +252,8 @@ void main() {
       });
 
       test('converts negativeButton to userCanceled LocalAuthException', () async {
-        when(
-          api.authenticate(any, any),
-        ).thenAnswer((_) async => AuthResult(code: AuthResultCode.negativeButton));
+        when(api.authenticate(any, any))
+            .thenAnswer((_) async => AuthResult(code: AuthResultCode.negativeButton));
 
         expect(
           () async =>
@@ -277,9 +269,8 @@ void main() {
       });
 
       test('converts userCanceled to userCanceled LocalAuthException', () async {
-        when(
-          api.authenticate(any, any),
-        ).thenAnswer((_) async => AuthResult(code: AuthResultCode.userCanceled));
+        when(api.authenticate(any, any))
+            .thenAnswer((_) async => AuthResult(code: AuthResultCode.userCanceled));
 
         expect(
           () async =>
@@ -295,9 +286,8 @@ void main() {
       });
 
       test('converts systemCanceled to systemCanceled LocalAuthException', () async {
-        when(
-          api.authenticate(any, any),
-        ).thenAnswer((_) async => AuthResult(code: AuthResultCode.systemCanceled));
+        when(api.authenticate(any, any))
+            .thenAnswer((_) async => AuthResult(code: AuthResultCode.systemCanceled));
 
         expect(
           () async =>
@@ -313,9 +303,8 @@ void main() {
       });
 
       test('converts timeout to timeout LocalAuthException', () async {
-        when(
-          api.authenticate(any, any),
-        ).thenAnswer((_) async => AuthResult(code: AuthResultCode.timeout));
+        when(api.authenticate(any, any))
+            .thenAnswer((_) async => AuthResult(code: AuthResultCode.timeout));
 
         expect(
           () async =>
@@ -331,9 +320,8 @@ void main() {
       });
 
       test('converts alreadyInProgress to authInProgress LocalAuthException', () async {
-        when(
-          api.authenticate(any, any),
-        ).thenAnswer((_) async => AuthResult(code: AuthResultCode.alreadyInProgress));
+        when(api.authenticate(any, any))
+            .thenAnswer((_) async => AuthResult(code: AuthResultCode.alreadyInProgress));
 
         expect(
           () async =>
@@ -349,9 +337,8 @@ void main() {
       });
 
       test('converts noActivity to uiUnavailable LocalAuthException', () async {
-        when(
-          api.authenticate(any, any),
-        ).thenAnswer((_) async => AuthResult(code: AuthResultCode.noActivity));
+        when(api.authenticate(any, any))
+            .thenAnswer((_) async => AuthResult(code: AuthResultCode.noActivity));
 
         expect(
           () async =>
@@ -367,9 +354,8 @@ void main() {
       });
 
       test('converts notFragmentActivity to uiUnavailable LocalAuthException', () async {
-        when(
-          api.authenticate(any, any),
-        ).thenAnswer((_) async => AuthResult(code: AuthResultCode.notFragmentActivity));
+        when(api.authenticate(any, any))
+            .thenAnswer((_) async => AuthResult(code: AuthResultCode.notFragmentActivity));
 
         expect(
           () async =>
@@ -385,9 +371,8 @@ void main() {
       });
 
       test('converts noCredentials to noCredentialsSet LocalAuthException', () async {
-        when(
-          api.authenticate(any, any),
-        ).thenAnswer((_) async => AuthResult(code: AuthResultCode.noCredentials));
+        when(api.authenticate(any, any))
+            .thenAnswer((_) async => AuthResult(code: AuthResultCode.noCredentials));
 
         expect(
           () async =>
@@ -403,9 +388,8 @@ void main() {
       });
 
       test('converts noHardware to noBiometricHardware LocalAuthException', () async {
-        when(
-          api.authenticate(any, any),
-        ).thenAnswer((_) async => AuthResult(code: AuthResultCode.noHardware));
+        when(api.authenticate(any, any))
+            .thenAnswer((_) async => AuthResult(code: AuthResultCode.noHardware));
 
         expect(
           () async =>
@@ -420,31 +404,26 @@ void main() {
         );
       });
 
-      test(
-        'converts hardwareUnavailable to biometricHardwareTemporarilyUnavailable LocalAuthException',
-        () async {
-          when(
-            api.authenticate(any, any),
-          ).thenAnswer((_) async => AuthResult(code: AuthResultCode.hardwareUnavailable));
+      test('converts hardwareUnavailable to biometricHardwareTemporarilyUnavailable LocalAuthException', () async {
+        when(api.authenticate(any, any))
+            .thenAnswer((_) async => AuthResult(code: AuthResultCode.hardwareUnavailable));
 
-          expect(
-            () async =>
-                plugin.authenticate(localizedReason: 'reason', authMessages: <AuthMessages>[]),
-            throwsA(
-              isA<LocalAuthException>().having(
-                (LocalAuthException e) => e.code,
-                'code',
-                LocalAuthExceptionCode.biometricHardwareTemporarilyUnavailable,
-              ),
+        expect(
+          () async =>
+              plugin.authenticate(localizedReason: 'reason', authMessages: <AuthMessages>[]),
+          throwsA(
+            isA<LocalAuthException>().having(
+              (LocalAuthException e) => e.code,
+              'code',
+              LocalAuthExceptionCode.biometricHardwareTemporarilyUnavailable,
             ),
-          );
-        },
-      );
+          ),
+        );
+      });
 
       test('converts notEnrolled to noBiometricsEnrolled LocalAuthException', () async {
-        when(
-          api.authenticate(any, any),
-        ).thenAnswer((_) async => AuthResult(code: AuthResultCode.notEnrolled));
+        when(api.authenticate(any, any))
+            .thenAnswer((_) async => AuthResult(code: AuthResultCode.notEnrolled));
 
         expect(
           () async =>
@@ -460,9 +439,8 @@ void main() {
       });
 
       test('converts lockedOutTemporarily to temporaryLockout LocalAuthException', () async {
-        when(
-          api.authenticate(any, any),
-        ).thenAnswer((_) async => AuthResult(code: AuthResultCode.lockedOutTemporarily));
+        when(api.authenticate(any, any))
+            .thenAnswer((_) async => AuthResult(code: AuthResultCode.lockedOutTemporarily));
 
         expect(
           () async =>
@@ -478,9 +456,8 @@ void main() {
       });
 
       test('converts lockedOutPermanently to biometricLockout LocalAuthException', () async {
-        when(
-          api.authenticate(any, any),
-        ).thenAnswer((_) async => AuthResult(code: AuthResultCode.lockedOutPermanently));
+        when(api.authenticate(any, any))
+            .thenAnswer((_) async => AuthResult(code: AuthResultCode.lockedOutPermanently));
 
         expect(
           () async =>
@@ -496,9 +473,8 @@ void main() {
       });
 
       test('converts noSpace to deviceError LocalAuthException', () async {
-        when(
-          api.authenticate(any, any),
-        ).thenAnswer((_) async => AuthResult(code: AuthResultCode.noSpace));
+        when(api.authenticate(any, any))
+            .thenAnswer((_) async => AuthResult(code: AuthResultCode.noSpace));
 
         expect(
           () async =>
@@ -520,9 +496,8 @@ void main() {
       });
 
       test('converts securityUpdateRequired to deviceError LocalAuthException', () async {
-        when(
-          api.authenticate(any, any),
-        ).thenAnswer((_) async => AuthResult(code: AuthResultCode.securityUpdateRequired));
+        when(api.authenticate(any, any))
+            .thenAnswer((_) async => AuthResult(code: AuthResultCode.securityUpdateRequired));
 
         expect(
           () async =>
