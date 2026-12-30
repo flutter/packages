@@ -1,0 +1,3 @@
+changelog: |
+  - Skips unlaid-out slotted buttons for semantics, painting, and hit-testing in `CupertinoTextSelectionToolbar` when it has no menu items.
+version: patch

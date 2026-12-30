@@ -1063,6 +1063,13 @@ class _RenderCupertinoTextSelectionToolbarItems extends RenderBox
 
   @override
   void performLayout() {
+    // Clear shouldPaint on all children (including slotted navigation buttons,
+    // which are not in the ContainerRenderObjectMixin child list) before
+    // returning early or laying out the visible page.
+    visitChildren((RenderObject renderObjectChild) {
+      (renderObjectChild.parentData! as ToolbarItemsParentData).shouldPaint = false;
+    });
+
     if (firstChild == null) {
       size = constraints.smallest;
       return;
@@ -1096,7 +1103,6 @@ class _RenderCupertinoTextSelectionToolbarItems extends RenderBox
       i++;
       final child = renderObjectChild as RenderBox;
       final childParentData = child.parentData! as ToolbarItemsParentData;
-      childParentData.shouldPaint = false;
 
       // Skip slotted children and children on pages after the visible page.
       if (child == _backButton || child == _nextButton || currentPage > _page) {
@@ -1187,25 +1193,20 @@ class _RenderCupertinoTextSelectionToolbarItems extends RenderBox
 
   @override
   void paint(PaintingContext context, Offset offset) {
-    visitChildren((RenderObject renderObjectChild) {
-      final child = renderObjectChild as RenderBox;
-      final childParentData = child.parentData! as ToolbarItemsParentData;
+    _visitOnstageChildren((RenderBox child, ToolbarItemsParentData childParentData) {
+      final Offset childOffset = childParentData.offset + offset;
+      context.paintChild(child, childOffset);
 
-      if (childParentData.shouldPaint) {
-        final Offset childOffset = childParentData.offset + offset;
-        context.paintChild(child, childOffset);
-
-        // backButton is a slotted child and is not in the children list, so its
-        // childParentData.nextSibling is null. So either when there's a
-        // nextSibling or when child is the backButton, draw a divider to the
-        // child's right.
-        if (childParentData.nextSibling != null || child == backButton) {
-          context.canvas.drawLine(
-            Offset(child.size.width, 0) + childOffset,
-            Offset(child.size.width, child.size.height) + childOffset,
-            Paint()..color = dividerColor,
-          );
-        }
+      // backButton is a slotted child and is not in the children list, so its
+      // childParentData.nextSibling is null. So either when there's a
+      // nextSibling or when child is the backButton, draw a divider to the
+      // child's right.
+      if (childParentData.nextSibling != null || child == backButton) {
+        context.canvas.drawLine(
+          Offset(child.size.width, 0) + childOffset,
+          Offset(child.size.width, child.size.height) + childOffset,
+          Paint()..color = dividerColor,
+        );
       }
     });
   }
@@ -1309,15 +1310,23 @@ class _RenderCupertinoTextSelectionToolbarItems extends RenderBox
     super.visitChildren(visitor);
   }
 
-  // Visit only the children that should be painted.
-  @override
-  void visitChildrenForSemantics(RenderObjectVisitor visitor) {
+  void _visitOnstageChildren(
+    void Function(RenderBox child, ToolbarItemsParentData childParentData) visitor,
+  ) {
     visitChildren((RenderObject renderObjectChild) {
       final child = renderObjectChild as RenderBox;
       final childParentData = child.parentData! as ToolbarItemsParentData;
       if (childParentData.shouldPaint) {
-        visitor(renderObjectChild);
+        visitor(child, childParentData);
       }
+    });
+  }
+
+  // Visit only the children that should be painted.
+  @override
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) {
+    _visitOnstageChildren((RenderBox child, ToolbarItemsParentData _) {
+      visitor(child);
     });
   }
 
