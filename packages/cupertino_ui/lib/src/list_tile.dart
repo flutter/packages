@@ -277,7 +277,18 @@ class CupertinoListTile extends StatefulWidget {
 }
 
 class _CupertinoListTileState extends State<CupertinoListTile> {
-  bool _tapped = false;
+  bool _pressed = false;
+  bool _awaitingOnTap = false;
+
+  @override
+  void didUpdateWidget(CupertinoListTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Without onTap, there is no gesture recognizer to report the end of a press
+    // that is still in progress.
+    if (widget.onTap == null) {
+      _pressed = false;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -316,7 +327,7 @@ class _CupertinoListTileState extends State<CupertinoListTile> {
     // the tile was tapped, it is set to what user provided or if null to the
     // default color that matched the iOS-style.
     Color backgroundColor = widget.backgroundColor ?? CupertinoColors.transparent;
-    if (_tapped) {
+    if (_pressed || _awaitingOnTap) {
       backgroundColor =
           widget.backgroundColorActivated ?? CupertinoColors.systemGrey4.resolveFrom(context);
     }
@@ -375,25 +386,40 @@ class _CupertinoListTileState extends State<CupertinoListTile> {
       ),
     );
 
-    if (widget.onTap == null) {
-      return child;
-    }
+    final tappable = widget.onTap != null;
 
+    // The child is wrapped even when there is no onTap, so that the widgets in
+    // the tile keep their state when onTap is added or removed.
     return GestureDetector(
-      onTapDown: (_) => setState(() {
-        _tapped = true;
-      }),
-      onTapCancel: () => setState(() {
-        _tapped = false;
-      }),
-      onTap: () async {
-        await widget.onTap!();
-        if (mounted) {
-          setState(() {
-            _tapped = false;
-          });
-        }
-      },
+      onTapDown: tappable
+          ? (_) => setState(() {
+              _pressed = true;
+            })
+          : null,
+      onTapCancel: tappable
+          ? () {
+              // Removing onTap during a press cancels the tap while the tree is
+              // being built, when setState can't be called. didUpdateWidget has
+              // already reset _pressed in that case.
+              if (_pressed) {
+                setState(() {
+                  _pressed = false;
+                });
+              }
+            }
+          : null,
+      onTap: tappable
+          ? () async {
+              _pressed = false;
+              _awaitingOnTap = true;
+              await widget.onTap!();
+              if (mounted) {
+                setState(() {
+                  _awaitingOnTap = false;
+                });
+              }
+            }
+          : null,
       behavior: HitTestBehavior.opaque,
       child: child,
     );

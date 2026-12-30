@@ -2,7 +2,10 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'dart:async';
+
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -181,9 +184,7 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('does not contain GestureDetector if onTap is not provided', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('does not handle taps if onTap is not provided', (WidgetTester tester) async {
     await tester.pumpWidget(
       Directionality(
         textDirection: TextDirection.ltr,
@@ -196,7 +197,10 @@ void main() {
       ),
     );
 
-    expect(find.byType(GestureDetector), findsNothing);
+    final GestureDetector detector = tester.widget(find.byType(GestureDetector));
+    expect(detector.onTapDown, isNull);
+    expect(detector.onTapCancel, isNull);
+    expect(detector.onTap, isNull);
   });
 
   testWidgets('contains GestureDetector if onTap is provided', (WidgetTester tester) async {
@@ -215,6 +219,92 @@ void main() {
     );
 
     expect(find.byType(GestureDetector), findsOneWidget);
+  });
+
+  // Regression test for https://github.com/flutter/flutter/issues/199394.
+  testWidgets('keeps the state of its children when onTap is added or removed', (
+    WidgetTester tester,
+  ) async {
+    Widget buildTile({required bool tappable}) {
+      return CupertinoApp(
+        home: Center(
+          child: CupertinoListTile(
+            title: const CupertinoTextField(),
+            onTap: tappable ? () {} : null,
+          ),
+        ),
+      );
+    }
+
+    await tester.pumpWidget(buildTile(tappable: true));
+    await tester.enterText(find.byType(CupertinoTextField), 'text');
+    final EditableTextState state = tester.state(find.byType(EditableText));
+    expect(state.widget.focusNode.hasFocus, isTrue);
+
+    for (final tappable in <bool>[false, true]) {
+      await tester.pumpWidget(buildTile(tappable: tappable));
+      expect(tester.state(find.byType(EditableText)), same(state));
+      expect(find.text('text'), findsOneWidget);
+      expect(state.widget.focusNode.hasFocus, isTrue);
+    }
+  });
+
+  group('when onTap is removed', () {
+    const Color backgroundColor = CupertinoColors.systemBlue;
+    const Color backgroundColorActivated = CupertinoColors.systemRed;
+
+    Widget buildTile({required FutureOr<void> Function()? onTap}) {
+      return CupertinoApp(
+        home: Center(
+          child: CupertinoListTile(
+            title: const Text('Tile'),
+            backgroundColor: backgroundColor,
+            backgroundColorActivated: backgroundColorActivated,
+            onTap: onTap,
+          ),
+        ),
+      );
+    }
+
+    Color tileColor(WidgetTester tester) => tester
+        .widget<ColoredBox>(
+          find.descendant(of: find.byType(CupertinoListTile), matching: find.byType(ColoredBox)),
+        )
+        .color;
+
+    testWidgets('resets the background color if the tile is pressed', (WidgetTester tester) async {
+      await tester.pumpWidget(buildTile(onTap: () {}));
+      final TestGesture gesture = await tester.startGesture(
+        tester.getCenter(find.byType(CupertinoListTile)),
+      );
+      await tester.pump(kPressTimeout);
+      expect(tileColor(tester), backgroundColorActivated);
+
+      await tester.pumpWidget(buildTile(onTap: null));
+      expect(tester.takeException(), isNull);
+      expect(tileColor(tester), backgroundColor);
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(tileColor(tester), backgroundColor);
+    });
+
+    testWidgets('keeps the activated background color until the future completes', (
+      WidgetTester tester,
+    ) async {
+      final completer = Completer<void>();
+      await tester.pumpWidget(buildTile(onTap: () => completer.future));
+      await tester.tap(find.byType(CupertinoListTile));
+      await tester.pump();
+      expect(tileColor(tester), backgroundColorActivated);
+
+      await tester.pumpWidget(buildTile(onTap: null));
+      expect(tileColor(tester), backgroundColorActivated);
+
+      completer.complete();
+      await tester.pumpAndSettle();
+      expect(tileColor(tester), backgroundColor);
+    });
   });
 
   testWidgets('resets the background color when navigated back', (WidgetTester tester) async {
