@@ -6,7 +6,7 @@ import 'dart:ui' as ui;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:cupertino_ui/src/liquid_glass/widgets/effects/progressive_blur.dart'
-    show ProgressiveBlur, ProgressiveBlurDirection, progressiveBlurUniforms;
+    show ProgressiveBlur, ProgressiveBlurDirection, progressiveBlurPasses, progressiveBlurUniforms;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/rendering.dart' show BackdropFilterLayer;
 import 'package:flutter_test/flutter_test.dart';
@@ -155,7 +155,7 @@ void main() {
         await tester.pump();
 
         // The shader path paints its own backdrop layer, not a BackdropFilter
-        // widget, and composes a horizontal and a vertical shader pass.
+        // widget, and composes the passes of the shader.
         expect(find.byType(BackdropFilter), findsNothing);
         final List<BackdropFilterLayer> layers = tester.layers
             .whereType<BackdropFilterLayer>()
@@ -243,7 +243,7 @@ void main() {
   });
 
   group('progressiveBlurUniforms', () {
-    // The uniforms, by float index: 2 sigma, 3 falloff, 4 direction, 5 axis,
+    // The uniforms, by float index: 2 sigma, 3 falloff, 4 direction, 5 pass,
     // 6/7 region origin, 8/9 region size. This list starts at float 2, so
     // subtract 2 from each.
     List<double> uniforms({
@@ -253,7 +253,7 @@ void main() {
       double maxSigma = 12,
       double falloff = 1,
       ProgressiveBlurDirection direction = ProgressiveBlurDirection.topToBottom,
-      double axis = 0,
+      int pass = 0,
     }) => progressiveBlurUniforms(
       origin: origin,
       size: size,
@@ -261,7 +261,7 @@ void main() {
       maxSigma: maxSigma,
       falloff: falloff,
       direction: direction,
-      axis: axis,
+      pass: pass,
     );
 
     test('carries the region origin through, in device pixels', () {
@@ -291,8 +291,8 @@ void main() {
       expect(u[1], 2.5); // float 3 — falloff
     });
 
-    test('direction and axis are passed as declared', () {
-      final List<double> u = uniforms(direction: ProgressiveBlurDirection.values.last, axis: 1);
+    test('direction and pass are passed as declared', () {
+      final List<double> u = uniforms(direction: ProgressiveBlurDirection.values.last, pass: 1);
       expect(u[2], (ProgressiveBlurDirection.values.length - 1).toDouble());
       expect(u[3], 1);
     });
@@ -300,5 +300,14 @@ void main() {
     test('emits exactly the eight uniforms the program declares', () {
       expect(uniforms().length, 8);
     });
+  });
+
+  test('takes a second pass per axis above a sigma of 24 device pixels', () {
+    List<int> passes(double maxSigma, double devicePixelRatio) =>
+        progressiveBlurPasses(maxSigma: maxSigma, devicePixelRatio: devicePixelRatio);
+    expect(passes(24, 1), <int>[0, 2]);
+    expect(passes(24.1, 1), <int>[0, 1, 2, 3]);
+    expect(passes(12, 2), <int>[0, 2]);
+    expect(passes(12.1, 2), <int>[0, 1, 2, 3]);
   });
 }

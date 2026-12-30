@@ -39,7 +39,7 @@ enum ProgressiveBlurDirection {
 /// blur everywhere, the blur here fades out across the widget. It needs no
 /// special ancestor, so it can back any bar.
 ///
-/// ## How it works: a separable two-pass blur that samples the backdrop
+/// ## How it works: a separable blur that samples the backdrop
 ///
 /// The naive "blur then fade with a ShaderMask" recipe does NOT work: a
 /// [BackdropFilter]'s captured backdrop is not included in an ancestor
@@ -50,8 +50,8 @@ enum ProgressiveBlurDirection {
 /// backend that supports shader image filters. The `progressive_blur.frag`
 /// shader blurs that backdrop with a gaussian whose sigma follows the gradient,
 /// normalized over the widget's own device-pixel rectangle because the bound
-/// texture is the whole backdrop. It runs twice, horizontally then vertically,
-/// composed into one image filter.
+/// texture is the whole backdrop. It runs up to four times, twice along the
+/// gradient and then twice across it, composed into one image filter.
 ///
 /// Drive [maxSigma] from a scroll offset to fade the blur in/out (0 → sharp).
 ///
@@ -150,15 +150,14 @@ class ProgressiveBlur extends StatefulWidget {
 }
 
 class _ProgressiveBlurState extends State<ProgressiveBlur> {
-  // Two instances of the same program: one blurs along X, the other along Y.
-  ui.FragmentShader? _hShader;
-  ui.FragmentShader? _vShader;
+  // An instance of the program for each pass.
+  List<ui.FragmentShader>? _shaders;
 
   @override
   void initState() {
     super.initState();
     _makeShaders();
-    if (_hShader == null && ui.ImageFilter.isShaderFilterSupported) {
+    if (_shaders == null && ui.ImageFilter.isShaderFilterSupported) {
       // Not pre-compiled yet — load, then rebuild with the shaders.
       ProgressiveBlur.preload().then((_) {
         if (mounted) {
@@ -170,16 +169,14 @@ class _ProgressiveBlurState extends State<ProgressiveBlur> {
 
   void _makeShaders() {
     final ui.FragmentProgram? p = ProgressiveBlur._program;
-    if (p != null && _hShader == null) {
-      _hShader = p.fragmentShader();
-      _vShader = p.fragmentShader();
+    if (p != null && _shaders == null) {
+      _shaders = List<ui.FragmentShader>.generate(_passCount, (_) => p.fragmentShader());
     }
   }
 
   @override
   void dispose() {
-    _hShader?.dispose();
-    _vShader?.dispose();
+    _shaders?.forEach((ui.FragmentShader shader) => shader.dispose());
     super.dispose();
   }
 
@@ -189,13 +186,12 @@ class _ProgressiveBlurState extends State<ProgressiveBlur> {
       return const SizedBox.expand();
     }
 
-    final ui.FragmentShader? h = _hShader;
-    final ui.FragmentShader? v = _vShader;
+    final List<ui.FragmentShader>? shaders = _shaders;
     // Fallback — the shaders aren't ready yet, or the backend can't run shader
     // filters (Skia / web: isShaderFilterSupported == false). A single uniform
     // backdrop blur is a cheap stand-in; the translucent scrim above the bar
     // hides the harder bottom edge. Web/desktop have the headroom for it.
-    if (h == null || v == null || !ui.ImageFilter.isShaderFilterSupported) {
+    if (shaders == null || !ui.ImageFilter.isShaderFilterSupported) {
       return ClipRect(
         child: BackdropFilter(
           filter: ui.ImageFilter.blur(sigmaX: widget.maxSigma * 0.6, sigmaY: widget.maxSigma * 0.6),
@@ -219,8 +215,7 @@ class _ProgressiveBlurState extends State<ProgressiveBlur> {
     // `flutter test` backend has none, so tests reach it with `--enable-impeller`.
     return ClipRect(
       child: _ProgressiveBlurLayer(
-        hShader: h,
-        vShader: v,
+        shaders: shaders,
         maxSigma: widget.maxSigma,
         falloff: widget.falloff,
         direction: widget.direction,
@@ -230,6 +225,18 @@ class _ProgressiveBlurState extends State<ProgressiveBlur> {
     );
   }
 }
+
+/// How many times the program can run for one blur: twice along the gradient, and
+/// then twice across it.
+const int _passCount = 4;
+
+/// The passes that a blur with this sigma needs, in the order they run.
+///
+/// Up to a sigma of 24 device pixels, the first pass along an axis does all of the
+/// blur. The shader has the same number.
+@visibleForTesting
+List<int> progressiveBlurPasses({required double maxSigma, required double devicePixelRatio}) =>
+    maxSigma * devicePixelRatio > 24 ? const <int>[0, 1, 2, 3] : const <int>[0, 2];
 
 /// The eight uniforms describing the blur region, in the order the program
 /// declares them (float indices 2-9).
@@ -245,12 +252,12 @@ List<double> progressiveBlurUniforms({
   required double maxSigma,
   required double falloff,
   required ProgressiveBlurDirection direction,
-  required double axis,
+  required int pass,
 }) => <double>[
   maxSigma * devicePixelRatio,
   falloff,
   direction._uniform,
-  axis, // 0 = horizontal, 1 = vertical
+  pass.toDouble(),
   origin.dx * devicePixelRatio,
   origin.dy * devicePixelRatio,
   size.width * devicePixelRatio,
@@ -262,7 +269,7 @@ List<double> progressiveBlurUniforms({
 // filters). The region maths is factored into [progressiveBlurUniforms] above so
 // that it can be tested on any backend.
 
-/// Applies the two-pass shader as a backdrop filter.
+/// Applies the passes of the shader as a backdrop filter.
 ///
 /// A render object rather than a [BackdropFilter] under a [LayoutBuilder]
 /// because the region rectangle is only knowable — and only stays current — at
@@ -280,8 +287,7 @@ List<double> progressiveBlurUniforms({
 ///    answer.
 class _ProgressiveBlurLayer extends SingleChildRenderObjectWidget {
   const _ProgressiveBlurLayer({
-    required this.hShader,
-    required this.vShader,
+    required this.shaders,
     required this.maxSigma,
     required this.falloff,
     required this.direction,
@@ -289,8 +295,7 @@ class _ProgressiveBlurLayer extends SingleChildRenderObjectWidget {
     required Widget super.child,
   });
 
-  final ui.FragmentShader hShader;
-  final ui.FragmentShader vShader;
+  final List<ui.FragmentShader> shaders;
   final double maxSigma;
   final double falloff;
   final ProgressiveBlurDirection direction;
@@ -298,8 +303,7 @@ class _ProgressiveBlurLayer extends SingleChildRenderObjectWidget {
 
   @override
   RenderObject createRenderObject(BuildContext context) => _RenderProgressiveBlur(
-    hShader: hShader,
-    vShader: vShader,
+    shaders: shaders,
     maxSigma: maxSigma,
     falloff: falloff,
     direction: direction,
@@ -309,8 +313,7 @@ class _ProgressiveBlurLayer extends SingleChildRenderObjectWidget {
   @override
   void updateRenderObject(BuildContext context, _RenderProgressiveBlur renderObject) =>
       renderObject.update(
-        hShader: hShader,
-        vShader: vShader,
+        shaders: shaders,
         maxSigma: maxSigma,
         falloff: falloff,
         direction: direction,
@@ -320,16 +323,14 @@ class _ProgressiveBlurLayer extends SingleChildRenderObjectWidget {
 
 class _RenderProgressiveBlur extends RenderProxyBox {
   _RenderProgressiveBlur({
-    required this._hShader,
-    required this._vShader,
+    required this._shaders,
     required this._maxSigma,
     required this._falloff,
     required this._direction,
     required this._devicePixelRatio,
   });
 
-  ui.FragmentShader _hShader;
-  ui.FragmentShader _vShader;
+  List<ui.FragmentShader> _shaders;
   double _maxSigma;
   double _falloff;
   ProgressiveBlurDirection _direction;
@@ -340,23 +341,20 @@ class _RenderProgressiveBlur extends RenderProxyBox {
   /// needs. The shaders are compared by identity — they are long-lived
   /// [ui.FragmentShader] instances owned by the [State], not values.
   void update({
-    required ui.FragmentShader hShader,
-    required ui.FragmentShader vShader,
+    required List<ui.FragmentShader> shaders,
     required double maxSigma,
     required double falloff,
     required ProgressiveBlurDirection direction,
     required double devicePixelRatio,
   }) {
-    if (identical(_hShader, hShader) &&
-        identical(_vShader, vShader) &&
+    if (identical(_shaders, shaders) &&
         _maxSigma == maxSigma &&
         _falloff == falloff &&
         _direction == direction &&
         _devicePixelRatio == devicePixelRatio) {
       return;
     }
-    _hShader = hShader;
-    _vShader = vShader;
+    _shaders = shaders;
     _maxSigma = maxSigma;
     _falloff = falloff;
     _direction = direction;
@@ -379,19 +377,30 @@ class _RenderProgressiveBlur extends RenderProxyBox {
     // The offset in the backdrop layer's own coordinate space — which is what
     // the shader's FlutterFragCoord() is expressed in.
     final ui.Offset origin = localToGlobal(Offset.zero);
-    _configure(_hShader, 0, origin);
-    _configure(_vShader, 1, origin);
 
-    // Separable 2-pass: horizontal (inner) then vertical (outer) = a clean
-    // 2-D gaussian.
-    (layer ??= BackdropFilterLayer()).filter = ui.ImageFilter.compose(
-      outer: ui.ImageFilter.shader(_vShader),
-      inner: ui.ImageFilter.shader(_hShader),
-    );
+    // Along the gradient first, and then across it. See the shader for why it has
+    // to be in this order.
+    ui.ImageFilter? filter;
+    for (final int pass in progressiveBlurPasses(
+      maxSigma: _maxSigma,
+      devicePixelRatio: _devicePixelRatio,
+    )) {
+      final ui.FragmentShader shader = _shaders[pass];
+      _configure(shader, pass, origin);
+      final outer = ui.ImageFilter.shader(
+        shader,
+        // The first pass along an axis reads two pixels with a tap that sits between
+        // them, which needs linear filtering. The second one only reads single pixels.
+        filterQuality: pass.isEven ? ui.FilterQuality.low : ui.FilterQuality.none,
+      );
+      filter = filter == null ? outer : ui.ImageFilter.compose(outer: outer, inner: filter);
+    }
+
+    (layer ??= BackdropFilterLayer()).filter = filter;
     context.pushLayer(layer!, super.paint, offset);
   }
 
-  void _configure(ui.FragmentShader shader, double axis, Offset origin) {
+  void _configure(ui.FragmentShader shader, int pass, Offset origin) {
     final List<double> uniforms = progressiveBlurUniforms(
       origin: origin,
       size: size,
@@ -399,7 +408,7 @@ class _RenderProgressiveBlur extends RenderProxyBox {
       maxSigma: _maxSigma,
       falloff: _falloff,
       direction: _direction,
-      axis: axis,
+      pass: pass,
     );
     for (var i = 0; i < uniforms.length; i++) {
       shader.setFloat(2 + i, uniforms[i]);

@@ -121,4 +121,47 @@ void main() {
       },
     );
   }
+
+  // Not every driver places a tap exactly. SwiftShader, which renders this test,
+  // rounds its position, and the larger the texture is, the coarser. So on a tall
+  // screen, a tap in the middle of the first row can blend in some of the
+  // transparent border next to it.
+  for (final ProgressiveBlurDirection direction in ProgressiveBlurDirection.values) {
+    testWidgets(
+      'a white page stays white up to the edge of a large backdrop, ${direction.name}',
+      // TODO(pjkammer): Ensure this runs in CI once --enable-impeller is enabled.
+      // See https://github.com/flutter/flutter/issues/197718.
+      skip: !shaderFilters, // [intended] Needs shader image filters: run with --enable-impeller.
+      (tester) async {
+        final bool vertical =
+            direction == ProgressiveBlurDirection.topToBottom ||
+            direction == ProgressiveBlurDirection.bottomToTop;
+        final size = vertical ? const Size(100, 2700) : const Size(2700, 100);
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = size;
+        addTearDown(tester.view.reset);
+        await tester.runAsync(ProgressiveBlur.preload);
+
+        final GlobalKey root = GlobalKey();
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: root,
+            child: ColoredBox(
+              color: const Color(0xFFFFFFFF),
+              child: ProgressiveBlur(direction: direction),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final boundary = root.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+        final ui.Image image = (await tester.runAsync(boundary.toImage))!;
+        addTearDown(image.dispose);
+        final ByteData bytes = (await tester.runAsync<ByteData?>(() => image.toByteData()))!;
+
+        final int darkest = bytes.buffer.asUint8List().reduce(math.min);
+        // Both passes may round by a level.
+        expect(darkest, greaterThanOrEqualTo(253));
+      },
+    );
+  }
 }
