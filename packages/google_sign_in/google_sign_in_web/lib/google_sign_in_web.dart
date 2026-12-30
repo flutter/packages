@@ -37,18 +37,33 @@ const String clientIdMetaSelector = 'meta[name=$clientIdMetaName]';
 /// The attribute name that stores the Client ID in the meta-tag that defines a Client ID in HTML.
 const String clientIdAttributeName = 'content';
 
+/// The `name` of the meta-tag that defers loading the GIS SDK until
+/// [GoogleSignInPlugin.init] is called.
+///
+/// Loading is only deferred when the `content` of the tag is `true`.
+const String deferSdkMetaName = 'google-signin-defer-sdk';
+
+/// The selector used to find the meta-tag that defers loading the GIS SDK.
+const String deferSdkMetaSelector = 'meta[name=$deferSdkMetaName]';
+
 /// Implementation of the google_sign_in plugin for Web.
 class GoogleSignInPlugin extends GoogleSignInPlatform {
   /// Constructs the plugin immediately and begins initializing it in the
   /// background.
   ///
+  /// If the page has a [deferSdkMetaName] meta-tag with `content="true"`, the
+  /// GIS SDK is not loaded until [init] is called.
+  ///
   /// For tests, the plugin can skip its loading process with [debugOverrideLoader],
+  /// replace the function that loads the GIS SDK with [debugLoadWebSdk],
   /// and the implementation of the underlying GIS SDK client through [debugOverrideGisSdkClient].
   GoogleSignInPlugin({
     @visibleForTesting bool debugOverrideLoader = false,
+    @visibleForTesting Future<void> Function()? debugLoadWebSdk,
     @visibleForTesting this._debugOverrideGisSdkClient,
     @visibleForTesting StreamController<AuthenticationEvent>? debugAuthenticationController,
-  }) : _authenticationController =
+  }) : _loadWebSdk = debugLoadWebSdk ?? loader.loadWebSdk,
+       _authenticationController =
            debugAuthenticationController ?? StreamController<AuthenticationEvent>.broadcast() {
     autoDetectedClientId = web.document
         .querySelector(clientIdMetaSelector)
@@ -56,15 +71,22 @@ class GoogleSignInPlugin extends GoogleSignInPlatform {
 
     _registerButtonFactory();
 
+    final deferSdkLoad =
+        web.document.querySelector(deferSdkMetaSelector)?.getAttribute('content') == 'true';
+
     if (debugOverrideLoader) {
       _jsSdkLoadedFuture = Future<bool>.value(true);
-    } else {
-      _jsSdkLoadedFuture = loader.loadWebSdk();
+    } else if (!deferSdkLoad) {
+      _jsSdkLoadedFuture = _loadWebSdk();
     }
   }
 
-  // A future that completes when the JS loader is done.
-  late Future<void> _jsSdkLoadedFuture;
+  // Loads the GIS SDK.
+  final Future<void> Function() _loadWebSdk;
+
+  // A future that completes when the JS loader is done, or null if loading was
+  // deferred and [init] hasn't been called yet.
+  Future<void>? _jsSdkLoadedFuture;
 
   /// A completer used to track whether [init] has finished.
   final Completer<void> _initCalled = Completer<void>();
@@ -120,7 +142,7 @@ class GoogleSignInPlugin extends GoogleSignInPlatform {
 
     assert(params.serverClientId == null, 'serverClientId is not supported on Web.');
 
-    await _jsSdkLoadedFuture;
+    await (_jsSdkLoadedFuture ??= _loadWebSdk());
 
     _gisSdkClient =
         _debugOverrideGisSdkClient ??
