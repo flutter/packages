@@ -2336,26 +2336,32 @@ class _CalendarKeyboardNavigatorState extends State<_CalendarKeyboardNavigator> 
           )) {
         // Preserve directional navigation if another arrow key can
         // still move focus into the allowed range.
-        if (_firstFocusableDay() case final DateTime day) {
+        if (_firstFocusableDay() case (final DateTime day, final TraversalDirection direction)) {
           _focusedDay = day;
-          _dayTraversalDirection = TraversalDirection.down;
+          _dayTraversalDirection = direction;
         }
       }
     });
   }
 
-  // Only enabled days have attached focus nodes. Skip cached days above the
-  // viewport if the calendar was scrolled before the first arrow key.
-  DateTime? _firstFocusableDay() {
+  // Only enabled days in built months have attached focus nodes. Skip cached
+  // days above the viewport. If none remain, leave focus unchanged instead
+  // of searching months that haven't been built yet.
+  (DateTime, TraversalDirection)? _firstFocusableDay() {
     final double top = _dayGridFocus.rect.top;
     DateTime? first;
+    TraversalDirection direction = TraversalDirection.down;
     for (final FocusNode node in _dayGridFocus.descendants) {
       final DateTime? day = node.context?.findAncestorWidgetOfExactType<_DayItem>()?.day;
-      if (day != null && (first == null || day.isBefore(first)) && node.rect.center.dy >= top) {
-        first = day;
+      if (day != null && (first == null || day.isBefore(first))) {
+        final Rect rect = node.rect;
+        if (rect.center.dy >= top) {
+          first = day;
+          direction = rect.top < top ? TraversalDirection.up : TraversalDirection.down;
+        }
       }
     }
-    return first;
+    return first == null ? null : (first, direction);
   }
 
   static const Map<TraversalDirection, int> _directionOffset = <TraversalDirection, int>{

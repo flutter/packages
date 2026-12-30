@@ -745,47 +745,107 @@ void main() {
   });
 
   group('Keyboard navigation', () {
-    for (final today in <int>[2, 3, 28]) {
-      testWidgets('Arrow keys can enter the range from March $today', (WidgetTester tester) async {
-        final disableFirstDate = today == 28;
+    group('Entering the calendar without an initial range', () {
+      setUp(() {
         firstDate = DateTime(2027, 3, 10);
         lastDate = DateTime(2027, 3, 20);
-        currentDate = DateTime(2027, 3, today);
+        currentDate = DateTime(2027, 3, 2);
         initialDateRange = null;
         initialEntryMode = DatePickerEntryMode.calendarOnly;
-
-        await preparePicker(
-          tester,
-          (Future<DateTimeRange?> range) async {
-            for (final key in <LogicalKeyboardKey>[
-              LogicalKeyboardKey.tab,
-              LogicalKeyboardKey.tab,
-              // From March 3, a failed Up must not change where Down lands.
-              if (today == 3) LogicalKeyboardKey.arrowUp,
-              LogicalKeyboardKey.arrowDown,
-              LogicalKeyboardKey.enter,
-              LogicalKeyboardKey.arrowRight,
-              LogicalKeyboardKey.enter,
-              LogicalKeyboardKey.tab,
-              LogicalKeyboardKey.tab,
-              LogicalKeyboardKey.enter,
-            ]) {
-              await tester.sendKeyEvent(key);
-              await tester.pumpAndSettle();
-            }
-            expect(find.byType(DateRangePickerDialog), findsNothing);
-            final start = disableFirstDate ? DateTime(2027, 3, 11) : firstDate;
-            expect(
-              await range,
-              DateTimeRange(start: start, end: DateUtils.addDaysToDate(start, 1)),
-            );
-          },
-          selectableDayPredicate: disableFirstDate
-              ? (DateTime day, _, _) => day != firstDate
-              : null,
-        );
       });
-    }
+
+      Future<void> press(WidgetTester tester, LogicalKeyboardKey key) async {
+        await tester.sendKeyEvent(key);
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> focusCalendar(WidgetTester tester) async {
+        await press(tester, LogicalKeyboardKey.tab);
+        await press(tester, LogicalKeyboardKey.tab);
+      }
+
+      Future<void> selectAndSave(
+        WidgetTester tester,
+        Future<DateTimeRange?> range,
+        DateTime start,
+      ) async {
+        await press(tester, LogicalKeyboardKey.enter);
+        await press(tester, LogicalKeyboardKey.arrowRight);
+        await press(tester, LogicalKeyboardKey.enter);
+        await press(tester, LogicalKeyboardKey.tab);
+        await press(tester, LogicalKeyboardKey.tab);
+        await press(tester, LogicalKeyboardKey.enter);
+        expect(find.byType(DateRangePickerDialog), findsNothing);
+        expect(await range, DateTimeRange(start: start, end: DateUtils.addDaysToDate(start, 1)));
+      }
+
+      testWidgets('Arrow keys enter the range when today is before it', (
+        WidgetTester tester,
+      ) async {
+        await preparePicker(tester, (Future<DateTimeRange?> range) async {
+          await focusCalendar(tester);
+          await press(tester, LogicalKeyboardKey.arrowDown);
+          await selectAndSave(tester, range, firstDate);
+        });
+      });
+
+      testWidgets('Arrow keys enter the range when today is after it', (WidgetTester tester) async {
+        currentDate = DateTime(2027, 3, 28);
+        await preparePicker(tester, (Future<DateTimeRange?> range) async {
+          await focusCalendar(tester);
+          await press(tester, LogicalKeyboardKey.arrowDown);
+          await selectAndSave(tester, range, firstDate);
+        });
+      });
+
+      testWidgets('An unsuccessful Up preserves the starting point for Down', (
+        WidgetTester tester,
+      ) async {
+        currentDate = DateTime(2027, 3, 3);
+        await preparePicker(tester, (Future<DateTimeRange?> range) async {
+          await focusCalendar(tester);
+          await press(tester, LogicalKeyboardKey.arrowUp);
+          await press(tester, LogicalKeyboardKey.arrowDown);
+          await selectAndSave(tester, range, firstDate);
+        });
+      });
+
+      testWidgets('Arrow keys skip a disabled first date', (WidgetTester tester) async {
+        await preparePicker(tester, (Future<DateTimeRange?> range) async {
+          await focusCalendar(tester);
+          await press(tester, LogicalKeyboardKey.arrowDown);
+          await selectAndSave(tester, range, DateTime(2027, 3, 11));
+        }, selectableDayPredicate: (DateTime day, _, _) => day != firstDate);
+      });
+
+      testWidgets('The first arrow key fully reveals the first visible enabled day', (
+        WidgetTester tester,
+      ) async {
+        lastDate = DateTime(2027, 12, 31);
+        await preparePicker(tester, (Future<DateTimeRange?> range) async {
+          await focusCalendar(tester);
+          final Finder calendar = find.byType(CustomScrollView);
+          final Finder day = find
+              .ancestor(of: find.text('14').first, matching: find.byType(InkResponse))
+              .first;
+          final Rect cell = tester.getRect(day);
+          final double top = tester.getTopLeft(calendar).dy;
+          // Scroll past March 10–13 and clip the top quarter of the row starting on March 14.
+          tester
+              .widget<CustomScrollView>(calendar)
+              .controller!
+              .jumpTo(cell.top - top + cell.height / 4);
+          await tester.pumpAndSettle();
+          expect(tester.getRect(day).top, lessThan(top));
+          expect(tester.getRect(day).center.dy, greaterThan(top));
+
+          await press(tester, LogicalKeyboardKey.arrowDown);
+          expect(primaryFocus!.rect, tester.getRect(day));
+          expect(primaryFocus!.rect.top, greaterThanOrEqualTo(top));
+          await selectAndSave(tester, range, DateTime(2027, 3, 14));
+        });
+      });
+    });
 
     testWidgets('Can toggle to calendar entry mode', (WidgetTester tester) async {
       await preparePicker(tester, (Future<DateTimeRange?> range) async {
