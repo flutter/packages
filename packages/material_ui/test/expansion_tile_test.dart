@@ -2230,6 +2230,37 @@ void main() {
     );
   });
   group('Semantics tests for android platform', () {
+    // Regression test for https://github.com/flutter/flutter/issues/196613.
+    testWidgets('Children are not merged into a parent Card', (
+      WidgetTester tester,
+    ) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Card(
+              child: ExpansionTile(
+                title: const Text('Section'),
+                initiallyExpanded: true,
+                children: <Widget>[
+                  Semantics(label: 'Row one', excludeSemantics: true, child: const Text('Row one')),
+                  Semantics(label: 'Row two', excludeSemantics: true, child: const Text('Row two')),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.bySemanticsLabel('Row one'), findsOneWidget);
+      expect(find.bySemanticsLabel('Row two'), findsOneWidget);
+      expect(
+        tester.getSemantics(find.byType(Card)),
+        isNot(matchesSemantics(label: 'Row one\nRow two')),
+      );
+      handle.dispose();
+    }, variant: const TargetPlatformVariant(<TargetPlatform>{TargetPlatform.android}));
+
     // Regression test for https://github.com/flutter/flutter/issues/188298.
     testWidgets('ExpansionTile supports being embedded in a WidgetSpan', (
       WidgetTester tester,
