@@ -505,7 +505,8 @@ class SearchAnchor extends StatefulWidget {
 
   /// Whether or not this widget is currently interactive.
   ///
-  /// When false, the widget will ignore taps and appear dimmed.
+  /// When false, the widget will ignore taps and appear dimmed, and the widget
+  /// returned by [builder] can't be focused.
   ///
   /// Defaults to true.
   final bool enabled;
@@ -682,7 +683,10 @@ class _SearchAnchorState extends State<SearchAnchor> {
       key: _anchorKey,
       opacity: _getOpacity(),
       duration: _kAnchorFadeDuration,
-      child: IgnorePointer(ignoring: !widget.enabled, child: child),
+      child: ExcludeFocus(
+        excluding: !widget.enabled,
+        child: IgnorePointer(ignoring: !widget.enabled, child: child),
+      ),
     );
   }
 }
@@ -1698,7 +1702,8 @@ class SearchBar extends StatefulWidget {
 
   /// Whether or not this widget is currently interactive.
   ///
-  /// When false, the widget will ignore taps and appear dimmed.
+  /// When false, the widget will ignore taps and appear dimmed, and
+  /// [leading] and [trailing] can't be focused.
   ///
   /// Defaults to true.
   final bool enabled;
@@ -1876,17 +1881,23 @@ class _SearchBarState extends State<SearchBar> {
 
     Widget? leading;
     if (widget.leading != null) {
-      leading = IconTheme.merge(
-        data: customTheme ?? IconThemeData(color: colorScheme.onSurface),
-        child: widget.leading!,
+      leading = ExcludeFocus(
+        excluding: !widget.enabled,
+        child: IconTheme.merge(
+          data: customTheme ?? IconThemeData(color: colorScheme.onSurface),
+          child: widget.leading!,
+        ),
       );
     }
 
     final List<Widget>? trailing = widget.trailing
         ?.map(
-          (Widget trailing) => IconTheme.merge(
-            data: customTheme ?? IconThemeData(color: colorScheme.onSurfaceVariant),
-            child: trailing,
+          (Widget trailing) => ExcludeFocus(
+            excluding: !widget.enabled,
+            child: IconTheme.merge(
+              data: customTheme ?? IconThemeData(color: colorScheme.onSurfaceVariant),
+              child: trailing,
+            ),
           ),
         )
         .toList();
