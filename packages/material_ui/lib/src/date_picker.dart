@@ -2329,8 +2329,33 @@ class _CalendarKeyboardNavigatorState extends State<_CalendarKeyboardNavigator> 
       if (nextDate != null) {
         _focusedDay = nextDate;
         _dayTraversalDirection = intent.direction;
+      } else if ((_focusedDay!.isBefore(widget.firstDate) ||
+              _focusedDay!.isAfter(widget.lastDate)) &&
+          TraversalDirection.values.every(
+            (TraversalDirection direction) => _nextDateInDirection(_focusedDay!, direction) == null,
+          )) {
+        // Preserve directional navigation if another arrow key can
+        // still move focus into the allowed range.
+        if (_firstFocusableDay() case final DateTime day) {
+          _focusedDay = day;
+          _dayTraversalDirection = TraversalDirection.down;
+        }
       }
     });
+  }
+
+  // Only enabled days have attached focus nodes. Skip cached days above the
+  // viewport if the calendar was scrolled before the first arrow key.
+  DateTime? _firstFocusableDay() {
+    final double top = _dayGridFocus.rect.top;
+    DateTime? first;
+    for (final FocusNode node in _dayGridFocus.descendants) {
+      final DateTime? day = node.context?.findAncestorWidgetOfExactType<_DayItem>()?.day;
+      if (day != null && (first == null || day.isBefore(first)) && node.rect.center.dy >= top) {
+        first = day;
+      }
+    }
+    return first;
   }
 
   static const Map<TraversalDirection, int> _directionOffset = <TraversalDirection, int>{
