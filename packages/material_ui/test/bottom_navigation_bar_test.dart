@@ -3151,12 +3151,12 @@ void main() {
         builds++;
       }
     };
+    addTearDown(() => debugOnRebuildDirtyWidget = null);
     addTearDown(tester.view.resetViewInsets);
     for (var i = 1; i <= 10; i++) {
       tester.view.viewInsets = FakeViewPadding(bottom: 30.0 * i);
       await tester.pump();
     }
-    debugOnRebuildDirtyWidget = null;
 
     expect(builds, 0);
   });
