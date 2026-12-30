@@ -1,6 +1,7 @@
 ## NEXT
 
 * Removes unnecessary Material imports.
+* Fixes failed `queryPurchases` responses being reported as `BillingResponse.ok`, which caused `queryPastPurchases()` to return an empty success and `restorePurchases()` to resolve normally on billing errors.
 
 ## 0.5.5
 

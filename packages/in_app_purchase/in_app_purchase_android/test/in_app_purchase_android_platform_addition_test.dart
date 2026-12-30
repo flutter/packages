@@ -203,6 +203,33 @@ void main() {
         expect(response.error!.message, 'error_message');
         expect(response.error!.details, <String, dynamic>{'info': 'error_info'});
       });
+
+      // Note: serviceDisconnected is not included because
+      // BillingClientManager transparently retries on it.
+      for (final PlatformBillingResponse code in const <PlatformBillingResponse>[
+        PlatformBillingResponse.networkError,
+        PlatformBillingResponse.billingUnavailable,
+        PlatformBillingResponse.error,
+      ]) {
+        test('surfaces $code as an error instead of an empty success', () async {
+          when(mockApi.queryPurchasesAsync(any)).thenAnswer(
+            (_) async => PlatformPurchasesResponse(
+              billingResult: PlatformBillingResult(
+                responseCode: code,
+                debugMessage: 'simulated failure',
+              ),
+              purchases: const <PlatformPurchase>[],
+            ),
+          );
+
+          final QueryPurchaseDetailsResponse response =
+              await iapAndroidPlatformAddition.queryPastPurchases();
+
+          expect(response.pastPurchases, isEmpty);
+          expect(response.error, isNotNull);
+          expect(response.error!.message, contains(code.name));
+        });
+      }
     });
   });
 

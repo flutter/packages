@@ -222,23 +222,12 @@ class BillingClient {
   /// This wraps
   /// [`BillingClient#queryPurchasesAsync(QueryPurchaseParams, PurchaseResponseListener)`](https://developer.android.com/reference/com/android/billingclient/api/BillingClient#queryPurchasesAsync(com.android.billingclient.api.QueryPurchasesParams,%20com.android.billingclient.api.PurchasesResponseListener)).
   Future<PurchasesResultWrapper> queryPurchases(ProductType productType) async {
-    // TODO(stuartmorgan): Investigate whether forceOkResponseCode is actually
-    // correct. This code preserves the behavior of the pre-Pigeon-conversion
-    // Java code, but the way this field is treated in PurchasesResultWrapper is
-    // inconsistent with ProductDetailsResponseWrapper and
-    // PurchasesHistoryResult, which have a getter for
-    // billingResult.responseCode instead of having a separate field, and the
-    // other use of PurchasesResultWrapper (onPurchasesUpdated) was using
-    // billingResult.getResponseCode() for responseCode instead of hard-coding
-    // OK. Several Dart unit tests had to be removed when the hard-coding logic
-    // was moved from Java to here because they were testing a case that the
-    // plugin could never actually generate, and it may well be that those tests
-    // were correct and the functionality they were intended to test had been
-    // broken by the original change to hard-code this on the Java side (instead
-    // of making it a forwarding getter on the Dart side).
+    // Do not force the response code to ok: callers such as
+    // queryPastPurchases and restorePurchases check
+    // PurchasesResultWrapper.responseCode to surface billing failures
+    // as errors instead of empty successes.
     return purchasesResultWrapperFromPlatform(
       await _hostApi.queryPurchasesAsync(platformProductTypeFromWrapper(productType)),
-      forceOkResponseCode: true,
     );
   }
 
