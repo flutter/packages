@@ -53,7 +53,15 @@ class TestDataSource extends DataTableSource {
   }
 
   @override
-  int get rowCount => 50 * kDesserts.length;
+  int get rowCount => _rowCount;
+  int _rowCount = 50 * kDesserts.length;
+  set rowCount(int value) {
+    if (_rowCount == value) {
+      return;
+    }
+    _rowCount = value;
+    notifyListeners();
+  }
 
   @override
   bool get isRowCountApproximate => false;
@@ -68,6 +76,37 @@ void main() {
   late TestDataSource source;
   setUp(() => source = TestDataSource());
   tearDown(() => source.dispose());
+
+  testWidgets('PaginatedDataTable returns to a valid page when rows are removed', (
+    WidgetTester tester,
+  ) async {
+    source.rowCount = 21;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PaginatedDataTable(
+          source: source,
+          showFirstLastButtons: true,
+          columns: const <DataColumn>[
+            DataColumn(label: Text('Name')),
+            DataColumn(label: Text('Calories')),
+            DataColumn(label: Text('Generation')),
+          ],
+        ),
+      ),
+    );
+
+    await tester.tap(findByTooltip('Last page'));
+    await tester.pumpAndSettle();
+    expect(find.text('21–21 of 21'), findsOneWidget);
+
+    source.rowCount = 5;
+    await tester.pumpAndSettle();
+
+    expect(find.text('1–5 of 5'), findsOneWidget);
+    for (final Dessert dessert in kDesserts.take(5)) {
+      expect(find.text('${dessert.name} (0)'), findsOneWidget);
+    }
+  });
 
   testWidgets('PaginatedDataTable paging', (WidgetTester tester) async {
     final log = <String>[];
