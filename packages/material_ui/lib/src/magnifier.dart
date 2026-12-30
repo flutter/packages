@@ -362,7 +362,8 @@ class Magnifier extends StatelessWidget {
   /// The size of the magnifier may be modified through the constructor;
   /// [kDefaultMagnifierSize] is extracted from the default parameter of
   /// [Magnifier]'s constructor so that positioners may depend on it.
-  static const Size kDefaultMagnifierSize = Size(77.37, 37.9);
+  /// See the [Android magnifier dimensions](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/res/res/values/dimens.xml#778).
+  static const Size kDefaultMagnifierSize = Size(100, 48);
 
   /// The vertical distance that the magnifier should be above the focal point.
   ///
