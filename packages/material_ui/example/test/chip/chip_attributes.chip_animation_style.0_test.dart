@@ -28,7 +28,7 @@ void main() {
         const Duration(milliseconds: 500),
       ); // Advance enable animation by 500ms.
 
-      expect(materialBox, paints..rrect(color: const Color(0x1f882f2b)));
+      expect(materialBox, paints..rrect(color: const Color(0x1f892f2b)));
 
       await tester.pump(
         const Duration(milliseconds: 500),
@@ -42,7 +42,7 @@ void main() {
         const Duration(milliseconds: 1500),
       ); // Advance enable animation by 1500ms.
 
-      expect(materialBox, paints..rrect(color: const Color(0xfffbd980)));
+      expect(materialBox, paints..rrect(color: const Color(0xfffbda81)));
 
       await tester.pump(
         const Duration(milliseconds: 1500),
@@ -72,7 +72,7 @@ void main() {
         const Duration(milliseconds: 1500),
       ); // Advance select animation by 1500ms.
 
-      expect(materialBox, paints..rrect(color: const Color(0xff4da6f4)));
+      expect(materialBox, paints..rrect(color: const Color(0xff4ea6f4)));
 
       await tester.pump(
         const Duration(milliseconds: 1500),
@@ -86,7 +86,7 @@ void main() {
         const Duration(milliseconds: 500),
       ); // Advance select animation by 500ms.
 
-      expect(materialBox, paints..rrect(color: const Color(0xfff8e7c3)));
+      expect(materialBox, paints..rrect(color: const Color(0xfff9e7c3)));
 
       await tester.pump(
         const Duration(milliseconds: 500),
@@ -94,8 +94,6 @@ void main() {
 
       expect(materialBox, paints..rrect(color: const Color(0xffffc107)));
     },
-    // TODO(justinmc): https://github.com/flutter/flutter/issues/187809
-    skip: isBrowser,
   );
 
   testWidgets(
