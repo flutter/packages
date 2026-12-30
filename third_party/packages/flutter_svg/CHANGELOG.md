@@ -1,3 +1,7 @@
+## 2.7.1
+
+* Documents how to precache SVGs.
+
 ## 2.7.0
 
 * Deprecates `SvgPicture.defaultPlaceholderBuilder`, which is not used, in favor

@@ -3,6 +3,7 @@
 // found in the LICENSE file.
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_svg_example/readme_excerpts.dart' as excerpts;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -20,6 +21,12 @@ void main() {
   test('example loadAsset with a non-existent asset works', () async {
     final Widget svg = excerpts.loadMissingAsset();
     expect(svg, isNotNull);
+  });
+
+  testWidgets('example precacheAsset caches the asset', (WidgetTester tester) async {
+    svg.cache.clear();
+    await tester.runAsync(excerpts.precacheAsset);
+    expect(svg.cache.count, 1);
   });
 
   test('example loadAsset with a precompiled asset works', () async {

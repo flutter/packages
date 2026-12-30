@@ -26,6 +26,15 @@ Widget loadAsset() {
   return svg;
 }
 
+/// Precaches an SVG asset so that a later [SvgPicture.asset] doesn't need to
+/// load it.
+Future<void> precacheAsset() async {
+  // #docregion PrecacheAsset
+  const loader = SvgAssetLoader('assets/dart.svg');
+  await loader.loadBytes(null);
+  // #enddocregion PrecacheAsset
+}
+
 /// Loads an SVG asset.
 Widget loadColorizedAsset() {
   // #docregion ColorizedAsset

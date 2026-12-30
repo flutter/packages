@@ -129,6 +129,30 @@ rendered into an `Image`, which is then drawn using drawImage. This approach may
 sacrifice some flexibility—especially around resolution scaling—but can
 significantly improve rendering performance in specific use cases.
 
+## Precaching SVGs
+
+`SvgPicture` loads and parses its SVG the first time it builds, so the SVG can
+appear a moment after the rest of the screen. To avoid that delay for an SVG
+that you know you'll show soon, load it into the cache ahead of time:
+
+<?code-excerpt "example/lib/readme_excerpts.dart (PrecacheAsset)"?>
+```dart
+const loader = SvgAssetLoader('assets/dart.svg');
+await loader.loadBytes(null);
+```
+
+A later `SvgPicture.asset('assets/dart.svg')` then uses the cached result
+instead of loading the file again, as long as it uses the same asset bundle,
+theme, and color mapper as the loader. If your app sets a `DefaultSvgTheme` or
+`DefaultAssetBundle`, pass a `BuildContext` from below those widgets to
+`loadBytes` instead of `null`. The other loaders, such as `SvgNetworkLoader` and
+`SvgStringLoader`, can be precached the same way.
+
+The cache keeps the most recently used entries, up to `svg.cache.maximumSize`
+entries and `svg.cache.maximumByteSize` bytes. Precaching also does work up
+front, so avoid precaching many SVGs during app startup, which delays the first
+frame.
+
 ## Precompiling and Optimizing SVGs
 
 The vector_graphics backend supports SVG compilation which produces a binary
