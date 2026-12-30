@@ -2662,6 +2662,7 @@ class _InputDecoratorState extends State<InputDecorator> with TickerProviderStat
       floatingLabelHeight = 0.0;
       contentPadding = decorationContentPadding ?? EdgeInsetsDirectional.zero;
     } else if (!border.isOutline) {
+      final bool hasLabel = decoration.label != null || decoration.labelText != null;
       // 4.0: the vertical gap between the inline elements and the floating label.
       floatingLabelHeight = MediaQuery.textScalerOf(context)
           .scale(4.0 + 0.75 * labelStyle.fontSize!);
@@ -2669,9 +2670,13 @@ class _InputDecoratorState extends State<InputDecorator> with TickerProviderStat
         contentPadding =
             decorationContentPadding ??
             (useMaterial3
-                ? decorationIsDense
-                      ? const EdgeInsetsDirectional.fromSTEB(12.0, 4.0, 12.0, 4.0)
-                      : const EdgeInsetsDirectional.fromSTEB(12.0, 8.0, 12.0, 8.0)
+                ? hasLabel
+                      ? decorationIsDense
+                            ? const EdgeInsetsDirectional.fromSTEB(12.0, 4.0, 12.0, 4.0)
+                            : const EdgeInsetsDirectional.fromSTEB(12.0, 8.0, 12.0, 8.0)
+                      : decorationIsDense
+                      ? const EdgeInsetsDirectional.fromSTEB(12.0, 12.0, 12.0, 12.0)
+                      : const EdgeInsetsDirectional.fromSTEB(12.0, 16.0, 12.0, 16.0)
                 : decorationIsDense
                 ? const EdgeInsetsDirectional.fromSTEB(12.0, 8.0, 12.0, 8.0)
                 : const EdgeInsetsDirectional.fromSTEB(12.0, 12.0, 12.0, 12.0));
@@ -3479,6 +3484,10 @@ class InputDecoration {
   /// If `isOutline` property of [border] is false and if [filled] is true then
   /// [contentPadding] is `EdgeInsets.fromLTRB(12, 4, 12, 4)` when [isDense]
   /// is true and `EdgeInsets.fromLTRB(12, 8, 12, 8)` when [isDense] is false.
+  ///
+  /// If there is no label, the vertical padding is larger so that the field
+  /// keeps the same height: `EdgeInsets.fromLTRB(12, 12, 12, 12)` when [isDense]
+  /// is true and `EdgeInsets.fromLTRB(12, 16, 12, 16)` when [isDense] is false.
   ///
   /// If `isOutline` property of [border] is false and if [filled] is false then
   /// [contentPadding] is `EdgeInsets.fromLTRB(0, 4, 0, 4)` when [isDense] is

@@ -2052,7 +2052,7 @@ void main() {
             0.0,
             0.0,
             800.0,
-            47.0,
+            55.0,
             bottomRight: const Radius.elliptical(12.0, 11.0),
             bottomLeft: const Radius.elliptical(12.0, 11.0),
           ),
@@ -2060,7 +2060,7 @@ void main() {
             0.0,
             0.0,
             800.0,
-            48.0,
+            56.0,
             bottomRight: const Radius.elliptical(12.0, 12.0),
             bottomLeft: const Radius.elliptical(12.0, 12.0),
           ),
@@ -3741,10 +3741,10 @@ void main() {
 
   group('Material3 - InputDecoration hint', () {
     group('for filled text field without label', () {
-      // Overall height for this InputDecorator is 48dp on mobile:
-      //   12 - Top padding
+      // Overall height for this InputDecorator is 56dp on mobile:
+      //   16 - Top padding
       //   24 - Input and hint (font size = 16, line height = 1.5)
-      //   12 - Bottom padding
+      //   16 - Bottom padding
       group('when field is enabled', () {
         testWidgets('hint and input align vertically when decorator is empty', (
           WidgetTester tester,
@@ -3756,9 +3756,9 @@ void main() {
             ),
           );
 
-          expect(getContainerRect(tester).height, 48.0);
-          expect(getInputRect(tester).top, 12.0);
-          expect(getInputRect(tester).bottom, 36.0);
+          expect(getContainerRect(tester).height, 56.0);
+          expect(getInputRect(tester).top, 16.0);
+          expect(getInputRect(tester).bottom, 40.0);
           expect(getHintRect(tester).top, getInputRect(tester).top);
           expect(getHintRect(tester).bottom, getInputRect(tester).bottom);
           // Hint is visible because decorator is empty and there is no label.
@@ -3774,9 +3774,9 @@ void main() {
             ),
           );
 
-          expect(getContainerRect(tester).height, 48.0);
-          expect(getInputRect(tester).top, 12.0);
-          expect(getInputRect(tester).bottom, 36.0);
+          expect(getContainerRect(tester).height, 56.0);
+          expect(getInputRect(tester).top, 16.0);
+          expect(getInputRect(tester).bottom, 40.0);
           expect(getHintRect(tester).top, getInputRect(tester).top);
           expect(getHintRect(tester).bottom, getInputRect(tester).bottom);
           // Hint is not visible because decorator is not empty.
@@ -3812,9 +3812,9 @@ void main() {
             ),
           );
 
-          expect(getContainerRect(tester).height, 48.0);
-          expect(getInputRect(tester).top, 12.0);
-          expect(getInputRect(tester).bottom, 36.0);
+          expect(getContainerRect(tester).height, 56.0);
+          expect(getInputRect(tester).top, 16.0);
+          expect(getInputRect(tester).bottom, 40.0);
           expect(getHintRect(tester).top, getInputRect(tester).top);
           expect(getHintRect(tester).bottom, getInputRect(tester).bottom);
           // Hint is visible because decorator is empty and there is no label.
@@ -3830,9 +3830,9 @@ void main() {
             ),
           );
 
-          expect(getContainerRect(tester).height, 48.0);
-          expect(getInputRect(tester).top, 12.0);
-          expect(getInputRect(tester).bottom, 36.0);
+          expect(getContainerRect(tester).height, 56.0);
+          expect(getInputRect(tester).top, 16.0);
+          expect(getInputRect(tester).bottom, 40.0);
           expect(getHintRect(tester).top, getInputRect(tester).top);
           expect(getHintRect(tester).bottom, getInputRect(tester).bottom);
           // Hint is not visible because decorator is not empty.
@@ -3869,9 +3869,9 @@ void main() {
             ),
           );
 
-          expect(getContainerRect(tester).height, 48.0);
-          expect(getInputRect(tester).top, 12.0);
-          expect(getInputRect(tester).bottom, 36.0);
+          expect(getContainerRect(tester).height, 56.0);
+          expect(getInputRect(tester).top, 16.0);
+          expect(getInputRect(tester).bottom, 40.0);
           expect(getHintRect(tester).top, getInputRect(tester).top);
           expect(getHintRect(tester).bottom, getInputRect(tester).bottom);
           // Hint is visible because decorator is empty and there is no label.
@@ -3888,9 +3888,9 @@ void main() {
             ),
           );
 
-          expect(getContainerRect(tester).height, 48.0);
-          expect(getInputRect(tester).top, 12.0);
-          expect(getInputRect(tester).bottom, 36.0);
+          expect(getContainerRect(tester).height, 56.0);
+          expect(getInputRect(tester).top, 16.0);
+          expect(getInputRect(tester).bottom, 40.0);
           expect(getHintRect(tester).top, getInputRect(tester).top);
           expect(getHintRect(tester).bottom, getInputRect(tester).bottom);
           // Hint is not visible because decorator is not empty.
@@ -3928,9 +3928,9 @@ void main() {
             ),
           );
 
-          expect(getContainerRect(tester).height, 48.0);
-          expect(getInputRect(tester).top, 12.0);
-          expect(getInputRect(tester).bottom, 36.0);
+          expect(getContainerRect(tester).height, 56.0);
+          expect(getInputRect(tester).top, 16.0);
+          expect(getInputRect(tester).bottom, 40.0);
           expect(getHintRect(tester).top, getInputRect(tester).top);
           expect(getHintRect(tester).bottom, getInputRect(tester).bottom);
           // Hint is visible because decorator is empty and focused.
@@ -3947,9 +3947,9 @@ void main() {
             ),
           );
 
-          expect(getContainerRect(tester).height, 48.0);
-          expect(getInputRect(tester).top, 12.0);
-          expect(getInputRect(tester).bottom, 36.0);
+          expect(getContainerRect(tester).height, 56.0);
+          expect(getInputRect(tester).top, 16.0);
+          expect(getInputRect(tester).bottom, 40.0);
           expect(getHintRect(tester).top, getInputRect(tester).top);
           expect(getHintRect(tester).bottom, getInputRect(tester).bottom);
           // Hint is not visible because decorator is not empty.
@@ -3990,9 +3990,9 @@ void main() {
             ),
           );
 
-          expect(getContainerRect(tester).height, 48.0);
-          expect(getInputRect(tester).top, 12.0);
-          expect(getInputRect(tester).bottom, 36.0);
+          expect(getContainerRect(tester).height, 56.0);
+          expect(getInputRect(tester).top, 16.0);
+          expect(getInputRect(tester).bottom, 40.0);
           expect(getHintRect(tester).top, getInputRect(tester).top);
           expect(getHintRect(tester).bottom, getInputRect(tester).bottom);
           // Hint is visible because decorator is empty and there is no label.
@@ -4012,9 +4012,9 @@ void main() {
             ),
           );
 
-          expect(getContainerRect(tester).height, 48.0);
-          expect(getInputRect(tester).top, 12.0);
-          expect(getInputRect(tester).bottom, 36.0);
+          expect(getContainerRect(tester).height, 56.0);
+          expect(getInputRect(tester).top, 16.0);
+          expect(getInputRect(tester).bottom, 40.0);
           expect(getHintRect(tester).top, getInputRect(tester).top);
           expect(getHintRect(tester).bottom, getInputRect(tester).bottom);
           // Hint is not visible because decorator is not empty.
@@ -16447,4 +16447,57 @@ void main() {
       expect(tapCount, 2);
     });
   }
+
+  // Regression test for https://github.com/flutter/flutter/issues/198334.
+  group('Filled InputDecorator without a label', () {
+    Future<double> pumpAndGetHeight(WidgetTester tester, InputDecoration decoration) async {
+      await tester.pumpWidget(buildInputDecorator(isEmpty: true, decoration: decoration));
+      return tester.getSize(find.byType(InputDecorator)).height;
+    }
+
+    testWidgets('is as tall as a filled InputDecorator with a label', (WidgetTester tester) async {
+      final double withLabel = await pumpAndGetHeight(
+        tester,
+        const InputDecoration(filled: true, labelText: labelText),
+      );
+      final double withoutLabel = await pumpAndGetHeight(
+        tester,
+        const InputDecoration(filled: true, hintText: hintText),
+      );
+
+      expect(withLabel, 56.0);
+      expect(withoutLabel, 56.0);
+    });
+
+    testWidgets('is as tall as a dense filled InputDecorator with a label', (
+      WidgetTester tester,
+    ) async {
+      final double withLabel = await pumpAndGetHeight(
+        tester,
+        const InputDecoration(filled: true, isDense: true, labelText: labelText),
+      );
+      final double withoutLabel = await pumpAndGetHeight(
+        tester,
+        const InputDecoration(filled: true, isDense: true, hintText: hintText),
+      );
+
+      expect(withLabel, 48.0);
+      expect(withoutLabel, 48.0);
+    });
+
+    testWidgets('keeps a custom contentPadding', (WidgetTester tester) async {
+      final double height = await pumpAndGetHeight(
+        tester,
+        const InputDecoration(
+          filled: true,
+          hintText: hintText,
+          contentPadding: EdgeInsets.symmetric(vertical: 4.0),
+        ),
+      );
+
+      // 4.0 top padding + 24.0 input line height + 4.0 bottom padding = 32.0,
+      // raised to the 48.0 minimum interactive height.
+      expect(height, 48.0);
+    });
+  });
 }
