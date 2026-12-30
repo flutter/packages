@@ -1889,11 +1889,37 @@ class _TimePickerInputState extends State<_TimePickerInput> with RestorationMixi
     _TimePickerModel.setSelectedTime(context, _selectedTime.value);
   }
 
+  bool get _hasError => hourHasError.value || minuteHasError.value;
+
+  // Announces the error message when it first appears, on platforms where
+  // the error text's live region doesn't (see the error text in build).
+  void _announceErrorIfShown(bool hadError) {
+    if (hadError || !_hasError || !(MediaQuery.maybeSupportsAnnounceOf(context) ?? false)) {
+      return;
+    }
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      widget.errorInvalidText ?? MaterialLocalizations.of(context).invalidTimeLabel,
+      Directionality.of(context),
+    ).catchError((Object exception, StackTrace stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: exception,
+          stack: stack,
+          library: 'material library',
+          context: ErrorDescription('while sending semantics announcement'),
+        ),
+      );
+    });
+  }
+
   String? _validateHour(String? value) {
     final int? newHour = _parseHour(value);
+    final bool hadError = _hasError;
     setState(() {
       hourHasError.value = newHour == null;
     });
+    _announceErrorIfShown(hadError);
     // This is used as the validator for the [TextFormField].
     // Returning an empty string allows the field to go into an error state.
     // Returning null means no error in the validation of the entered text.
@@ -1902,9 +1928,11 @@ class _TimePickerInputState extends State<_TimePickerInput> with RestorationMixi
 
   String? _validateMinute(String? value) {
     final int? newMinute = _parseMinute(value);
+    final bool hadError = _hasError;
     setState(() {
       minuteHasError.value = newMinute == null;
     });
+    _announceErrorIfShown(hadError);
     // This is used as the validator for the [TextFormField].
     // Returning an empty string allows the field to go into an error state.
     // Returning null means no error in the validation of the entered text.
@@ -2043,10 +2071,14 @@ class _TimePickerInputState extends State<_TimePickerInput> with RestorationMixi
               ],
             ],
           ),
-          if (hourHasError.value || minuteHasError.value)
-            Text(
-              widget.errorInvalidText ?? MaterialLocalizations.of(context).invalidTimeLabel,
-              style: theme.textTheme.bodyMedium!.copyWith(color: theme.colorScheme.error),
+          if (_hasError)
+            Semantics(
+              container: true,
+              liveRegion: !MediaQuery.supportsAnnounceOf(context),
+              child: Text(
+                widget.errorInvalidText ?? MaterialLocalizations.of(context).invalidTimeLabel,
+                style: theme.textTheme.bodyMedium!.copyWith(color: theme.colorScheme.error),
+              ),
             )
           else
             const SizedBox(height: 2),
