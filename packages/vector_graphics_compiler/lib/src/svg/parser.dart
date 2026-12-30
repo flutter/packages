@@ -1953,7 +1953,11 @@ class _Resolver {
         break;
       }
       chain[id] = definition;
-      id = 'url(${definition.attributes.href})';
+      final String? href = definition.attributes.href;
+      if (href == null) {
+        break;
+      }
+      id = 'url($href)';
     }
     if (chain.isEmpty) {
       return null;
