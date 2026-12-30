@@ -448,6 +448,11 @@ class PaginatedDataTableState extends State<PaginatedDataTable> {
     _rowCountApproximate = widget.source.isRowCountApproximate;
     _selectedRowCount = widget.source.selectedRowCount;
     _rows.clear();
+
+    if (!_rowCountApproximate && _firstRowIndex >= _rowCount) {
+      final int lastRowIndex = math.max(_rowCount - 1, 0);
+      _firstRowIndex = (lastRowIndex ~/ widget.rowsPerPage) * widget.rowsPerPage;
+    }
   }
 
   /// Ensures that the given row is visible.
