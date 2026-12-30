@@ -41,6 +41,8 @@ void main() {
     DateTime? lastDate,
     ValueChanged<DateTime>? onDateSubmitted,
     ValueChanged<DateTime>? onDateSaved,
+    ValueChanged<DateTime?>? onDateOrEmptySubmitted,
+    ValueChanged<DateTime?>? onDateOrEmptySaved,
     SelectableDayPredicate? selectableDayPredicate,
     String? errorFormatText,
     String? errorInvalidText,
@@ -66,6 +68,8 @@ void main() {
             lastDate: lastDate ?? DateTime(2031, DateTime.december, 31),
             onDateSubmitted: onDateSubmitted,
             onDateSaved: onDateSaved,
+            onDateOrEmptySubmitted: onDateOrEmptySubmitted,
+            onDateOrEmptySaved: onDateOrEmptySaved,
             selectableDayPredicate: selectableDayPredicate,
             errorFormatText: errorFormatText,
             errorInvalidText: errorInvalidText,
@@ -398,6 +402,135 @@ void main() {
         formKey.currentState!.validate();
         await tester.pumpAndSettle();
         expect(find.text(errorFormatText), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'when acceptEmptyDate is true, onDateOrEmptySubmitted is called with null when an empty field is submitted',
+      (WidgetTester tester) async {
+        final submittedDates = <DateTime>[];
+        final submittedDatesOrEmpty = <DateTime?>[];
+        await tester.pumpWidget(
+          inputDatePickerField(
+            acceptEmptyDate: true,
+            onDateSubmitted: submittedDates.add,
+            onDateOrEmptySubmitted: submittedDatesOrEmpty.add,
+          ),
+        );
+
+        await tester.enterText(find.byType(TextField), '02/21/2016');
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+        expect(submittedDates, <DateTime>[DateTime(2016, DateTime.february, 21)]);
+        expect(submittedDatesOrEmpty, <DateTime?>[DateTime(2016, DateTime.february, 21)]);
+
+        await tester.enterText(find.byType(TextField), '');
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+        expect(submittedDates, <DateTime>[DateTime(2016, DateTime.february, 21)]);
+        expect(submittedDatesOrEmpty, <DateTime?>[DateTime(2016, DateTime.february, 21), null]);
+      },
+    );
+
+    testWidgets(
+      'when acceptEmptyDate is true, onDateOrEmptySaved is called with null when the form is saved with an empty field',
+      (WidgetTester tester) async {
+        final formKey = GlobalKey<FormState>();
+        final savedDates = <DateTime>[];
+        final savedDatesOrEmpty = <DateTime?>[];
+        await tester.pumpWidget(
+          inputDatePickerField(
+            acceptEmptyDate: true,
+            onDateSaved: savedDates.add,
+            onDateOrEmptySaved: savedDatesOrEmpty.add,
+            formKey: formKey,
+          ),
+        );
+
+        formKey.currentState!.save();
+        expect(savedDates, <DateTime>[DateTime(2016, DateTime.january, 15)]);
+        expect(savedDatesOrEmpty, <DateTime?>[DateTime(2016, DateTime.january, 15)]);
+
+        await tester.enterText(find.byType(TextField), '');
+        await tester.pumpAndSettle();
+        expect(formKey.currentState!.validate(), isTrue);
+        formKey.currentState!.save();
+        expect(savedDates, <DateTime>[DateTime(2016, DateTime.january, 15)]);
+        expect(savedDatesOrEmpty, <DateTime?>[DateTime(2016, DateTime.january, 15), null]);
+      },
+    );
+
+    testWidgets(
+      'when acceptEmptyDate is false, onDateOrEmptySubmitted and onDateOrEmptySaved are not called for an empty field',
+      (WidgetTester tester) async {
+        final formKey = GlobalKey<FormState>();
+        final submittedDatesOrEmpty = <DateTime?>[];
+        final savedDatesOrEmpty = <DateTime?>[];
+        await tester.pumpWidget(
+          inputDatePickerField(
+            onDateOrEmptySubmitted: submittedDatesOrEmpty.add,
+            onDateOrEmptySaved: savedDatesOrEmpty.add,
+            formKey: formKey,
+          ),
+        );
+
+        await tester.enterText(find.byType(TextField), '');
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+        formKey.currentState!.save();
+        expect(submittedDatesOrEmpty, isEmpty);
+        expect(savedDatesOrEmpty, isEmpty);
+      },
+    );
+
+    testWidgets('onDateOrEmptySubmitted and onDateOrEmptySaved are not called for invalid text', (
+      WidgetTester tester,
+    ) async {
+      final formKey = GlobalKey<FormState>();
+      final submittedDatesOrEmpty = <DateTime?>[];
+      final savedDatesOrEmpty = <DateTime?>[];
+      await tester.pumpWidget(
+        inputDatePickerField(
+          acceptEmptyDate: true,
+          onDateOrEmptySubmitted: submittedDatesOrEmpty.add,
+          onDateOrEmptySaved: savedDatesOrEmpty.add,
+          formKey: formKey,
+        ),
+      );
+
+      // Not a date.
+      await tester.enterText(find.byType(TextField), 'foobar');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      formKey.currentState!.save();
+      // Outside of the first and last dates.
+      await tester.enterText(find.byType(TextField), '02/21/1950');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      formKey.currentState!.save();
+      expect(submittedDatesOrEmpty, isEmpty);
+      expect(savedDatesOrEmpty, isEmpty);
+    });
+
+    testWidgets(
+      'when acceptEmptyDate is true, a submitted empty field is not filled with the previous date when the theme changes',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(inputDatePickerField(acceptEmptyDate: true));
+        expect(textFieldController(tester).text, '01/15/2016');
+
+        await tester.enterText(find.byType(TextField), '');
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+        expect(textFieldController(tester).text, isEmpty);
+
+        await tester.pumpWidget(
+          inputDatePickerField(
+            acceptEmptyDate: true,
+            theme: ThemeData.from(colorScheme: const ColorScheme.dark()),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(textFieldController(tester).text, isEmpty);
       },
     );
   });
