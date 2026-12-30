@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes the keyboard being able to focus and press buttons in the decoration of a disabled `TextField`.
+version: patch
