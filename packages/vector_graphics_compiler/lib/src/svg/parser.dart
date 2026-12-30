@@ -1672,6 +1672,7 @@ class SvgParser {
 
     final String? anyStrokeAttribute =
         rawStroke ??
+        rawStrokeOpacity ??
         rawStrokeCap ??
         rawLineJoin ??
         rawMiterLimit ??
