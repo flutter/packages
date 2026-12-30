@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes `TabBar` and `BottomNavigationBar` rebuilding on every frame of the soft keyboard animation.
+version: patch
