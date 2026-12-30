@@ -291,6 +291,31 @@ void main() {
         expect(purchase.status, PurchaseStatus.restored);
       }
     });
+
+    test('throws InAppPurchaseException when queryPurchases fails', () async {
+      when(mockApi.queryPurchasesAsync(any)).thenAnswer(
+        (_) async => PlatformPurchasesResponse(
+          billingResult: PlatformBillingResult(
+            responseCode: PlatformBillingResponse.networkError,
+            debugMessage: 'simulated failure',
+          ),
+          purchases: <PlatformPurchase>[],
+        ),
+      );
+
+      await expectLater(
+        iapAndroidPlatform.restorePurchases(),
+        throwsA(
+          isA<InAppPurchaseException>()
+              .having((InAppPurchaseException e) => e.code, 'code', kRestoredPurchaseErrorCode)
+              .having(
+                (InAppPurchaseException e) => e.message,
+                'message',
+                contains('networkError'),
+              ),
+        ),
+      );
+    });
   });
 
   group('make payment', () {

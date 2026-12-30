@@ -105,16 +105,11 @@ PurchaseHistoryRecordWrapper purchaseHistoryRecordWrapperFromPlatform(
 }
 
 /// Creates a [PurchasesResultWrapper] from the Pigeon equivalent.
-PurchasesResultWrapper purchasesResultWrapperFromPlatform(
-  PlatformPurchasesResponse response, {
-  bool forceOkResponseCode = false,
-}) {
+PurchasesResultWrapper purchasesResultWrapperFromPlatform(PlatformPurchasesResponse response) {
   return PurchasesResultWrapper(
     billingResult: resultWrapperFromPlatform(response.billingResult),
     purchasesList: response.purchases.map(purchaseWrapperFromPlatform).toList(),
-    responseCode: forceOkResponseCode
-        ? BillingResponse.ok
-        : billingResponseFromPlatform(response.billingResult.responseCode),
+    responseCode: billingResponseFromPlatform(response.billingResult.responseCode),
   );
 }
 

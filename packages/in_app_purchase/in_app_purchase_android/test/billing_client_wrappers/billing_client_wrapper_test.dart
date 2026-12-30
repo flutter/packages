@@ -500,9 +500,7 @@ void main() {
       final PurchasesResultWrapper response = await billingClient.queryPurchases(ProductType.inapp);
 
       expect(response.billingResult, equals(expectedBillingResult));
-      // The top-level response code is hard-coded to "ok", as the underlying
-      // API no longer returns it.
-      expect(response.responseCode, BillingResponse.ok);
+      expect(response.responseCode, equals(expectedCode));
       expect(response.purchasesList, isEmpty);
     });
   });
