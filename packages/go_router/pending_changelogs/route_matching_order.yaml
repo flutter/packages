@@ -1,0 +1,3 @@
+changelog: |
+  - Documents that routes are matched in list order, using the first match.
+version: patch
