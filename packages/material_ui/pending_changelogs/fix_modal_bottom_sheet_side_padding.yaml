@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes extra side padding in a modal bottom sheet that is narrower than the screen, when its content uses a `SafeArea` and the device has a side cutout.
+version: patch

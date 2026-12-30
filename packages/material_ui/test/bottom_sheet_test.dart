@@ -2550,6 +2550,126 @@ void main() {
     expect(find.byType(BottomSheet), findsOneWidget);
   });
 
+  group('modal BottomSheet narrower than the screen', () {
+    // Shows a sheet whose content is inside a SafeArea, and returns the rects of
+    // the sheet and of that content.
+    Future<(Rect, Rect)> pumpSheet(
+      WidgetTester tester, {
+      required Size size,
+      required EdgeInsets padding,
+      BoxConstraints? constraints,
+      List<DisplayFeature> displayFeatures = const <DisplayFeature>[],
+    }) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      late BuildContext savedContext;
+      const Key contentKey = ValueKey<String>('content');
+
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (BuildContext context, Widget? child) => MediaQuery(
+            data: MediaQueryData(
+              size: size,
+              padding: padding,
+              viewPadding: padding,
+              displayFeatures: displayFeatures,
+            ),
+            child: child!,
+          ),
+          home: Builder(
+            builder: (BuildContext context) {
+              savedContext = context;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      unawaited(
+        showModalBottomSheet<void>(
+          context: savedContext,
+          constraints: constraints,
+          anchorPoint: Offset.zero,
+          builder: (BuildContext context) => const SafeArea(
+            child: SizedBox(key: contentKey, width: double.infinity, height: 100.0),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      return (
+        tester.getRect(
+          find.descendant(of: find.byType(BottomSheet), matching: find.byType(Material)).first,
+        ),
+        tester.getRect(find.byKey(contentKey)),
+      );
+    }
+
+    // Regression test for https://github.com/flutter/flutter/issues/175379.
+    for (final (String side, EdgeInsets padding) in <(String, EdgeInsets)>[
+      ('left', const EdgeInsets.only(left: 45.0, bottom: 24.0)),
+      ('right', const EdgeInsets.only(right: 45.0, bottom: 24.0)),
+    ]) {
+      testWidgets('does not pad its content for a cutout on the $side that it already avoids', (
+        WidgetTester tester,
+      ) async {
+        final (Rect sheet, Rect content) = await pumpSheet(
+          tester,
+          size: const Size(900.0, 400.0),
+          padding: padding,
+        );
+        expect((sheet.left, sheet.right), (130.0, 770.0));
+        expect((content.left, content.right), (130.0, 770.0));
+        // The bottom padding still applies, because the sheet touches the bottom.
+        expect(content.bottom, 376.0);
+      });
+    }
+
+    testWidgets('only pads its content for the part of a cutout that it overlaps', (
+      WidgetTester tester,
+    ) async {
+      final (Rect sheet, Rect content) = await pumpSheet(
+        tester,
+        size: const Size(680.0, 400.0),
+        padding: const EdgeInsets.only(left: 45.0),
+      );
+      expect((sheet.left, sheet.right), (20.0, 660.0));
+      expect((content.left, content.right), (45.0, 660.0));
+    });
+
+    testWidgets('keeps all of the padding when it is as wide as the screen', (
+      WidgetTester tester,
+    ) async {
+      final (Rect sheet, Rect content) = await pumpSheet(
+        tester,
+        size: const Size(900.0, 400.0),
+        padding: const EdgeInsets.only(left: 45.0),
+        constraints: const BoxConstraints(),
+      );
+      expect((sheet.left, sheet.right), (0.0, 900.0));
+      expect((content.left, content.right), (45.0, 900.0));
+    });
+
+    testWidgets('measures the space beside it within its own sub-screen', (
+      WidgetTester tester,
+    ) async {
+      final (Rect sheet, Rect content) = await pumpSheet(
+        tester,
+        size: const Size(1380.0, 400.0),
+        padding: const EdgeInsets.only(left: 45.0),
+        displayFeatures: const <DisplayFeature>[
+          DisplayFeature(
+            bounds: Rect.fromLTRB(680.0, 0.0, 700.0, 400.0),
+            type: DisplayFeatureType.hinge,
+            state: DisplayFeatureState.unknown,
+          ),
+        ],
+      );
+      expect((sheet.left, sheet.right), (20.0, 660.0));
+      expect((content.left, content.right), (45.0, 660.0));
+    });
+  });
+
   group('Modal BottomSheet avoids overlapping display features', () {
     testWidgets('positioning using anchorPoint', (WidgetTester tester) async {
       await tester.pumpWidget(
