@@ -315,11 +315,9 @@ class _CupertinoListTileState extends State<CupertinoListTile> {
     // null and it will resolve to the correct color provided by context. But if
     // the tile was tapped, it is set to what user provided or if null to the
     // default color that matched the iOS-style.
-    Color backgroundColor = widget.backgroundColor ?? CupertinoColors.transparent;
-    if (_tapped) {
-      backgroundColor =
-          widget.backgroundColorActivated ?? CupertinoColors.systemGrey4.resolveFrom(context);
-    }
+    final Color backgroundColor = _tapped
+        ? widget.backgroundColorActivated ?? CupertinoColors.systemGrey4
+        : widget.backgroundColor ?? CupertinoColors.transparent;
 
     final double minHeight = switch (widget._type) {
       _CupertinoListTileType.base when widget.subtitle != null => _kMinHeightWithSubtitle,
@@ -331,7 +329,7 @@ class _CupertinoListTileState extends State<CupertinoListTile> {
     final Widget child = ConstrainedBox(
       constraints: BoxConstraints(minWidth: double.infinity, minHeight: minHeight),
       child: ColoredBox(
-        color: backgroundColor,
+        color: CupertinoDynamicColor.resolve(backgroundColor, context),
         child: Padding(
           padding: padding,
           child: Row(
