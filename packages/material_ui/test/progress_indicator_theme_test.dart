@@ -27,6 +27,31 @@ void main() {
     expect(identical(ProgressIndicatorThemeData.lerp(data, data, 0.5), data), true);
   });
 
+  test('ProgressIndicatorThemeData supports variant and waveAmplitude', () {
+    const theme = ProgressIndicatorThemeData(
+      variant: StyleVariant.material3Expressive,
+      waveAmplitude: 4.0,
+    );
+
+    expect(theme.copyWith().variant, StyleVariant.material3Expressive);
+    expect(theme.copyWith().waveAmplitude, 4.0);
+    expect(theme.copyWith(waveAmplitude: 2.0).waveAmplitude, 2.0);
+    expect(theme.copyWith(variant: StyleVariant.material3).variant, StyleVariant.material3);
+
+    const other = ProgressIndicatorThemeData(waveAmplitude: 8.0);
+    expect(
+      ProgressIndicatorThemeData.lerp(theme, other, 0.25)!.variant,
+      StyleVariant.material3Expressive,
+    );
+    expect(ProgressIndicatorThemeData.lerp(theme, other, 0.75)!.variant, isNull);
+    expect(ProgressIndicatorThemeData.lerp(theme, other, 0.5)!.waveAmplitude, 6.0);
+
+    expect(theme, theme.copyWith());
+    expect(theme.hashCode, theme.copyWith().hashCode);
+    expect(theme, isNot(theme.copyWith(waveAmplitude: 1.0)));
+    expect(theme, isNot(theme.copyWith(variant: StyleVariant.material3)));
+  });
+
   testWidgets('ProgressIndicatorThemeData implements debugFillProperties', (
     WidgetTester tester,
   ) async {
@@ -47,6 +72,8 @@ void main() {
       trackGap: 16.0,
       circularTrackPadding: EdgeInsets.all(12.0),
       year2023: false,
+      variant: StyleVariant.material3Expressive,
+      waveAmplitude: 4.0,
     ).debugFillProperties(builder);
 
     final List<String> description = builder.properties
@@ -72,6 +99,8 @@ void main() {
         'trackGap: 16.0',
         'circularTrackPadding: EdgeInsets.all(12.0)',
         'year2023: false',
+        'variant: material3Expressive',
+        'waveAmplitude: 4.0',
       ]),
     );
   });
@@ -704,5 +733,119 @@ void main() {
       ),
     );
     expectProgressAt(start: 2.520489337828999, sweep: 4.076855234710353);
+  });
+
+  group('ProgressIndicatorTheme.variantOf', () {
+    const expressive = ProgressIndicatorThemeData(variant: StyleVariant.material3Expressive);
+    const colorOnly = ProgressIndicatorThemeData(color: Color(0xffff0000));
+
+    Future<StyleVariant> pumpAndGetVariant(
+      WidgetTester tester, {
+      ProgressIndicatorThemeData? appTheme,
+      required Widget Function(Widget indicator) wrap,
+    }) async {
+      late StyleVariant variant;
+      await tester.pumpWidget(
+        Theme(
+          data: ThemeData(progressIndicatorTheme: appTheme),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Center(
+              child: wrap(
+                Builder(
+                  builder: (BuildContext context) {
+                    variant = ProgressIndicatorTheme.variantOf(context);
+                    return const LinearProgressIndicator(value: 0.5);
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      return variant;
+    }
+
+    // A wavy indicator is 10 high, and a flat one is 4 high.
+    double heightOf(WidgetTester tester) =>
+        tester.getSize(find.byType(LinearProgressIndicator)).height;
+
+    testWidgets('returns material3 when no theme specifies a variant', (WidgetTester tester) async {
+      final StyleVariant variant = await pumpAndGetVariant(
+        tester,
+        wrap: (Widget indicator) => ProgressIndicatorTheme(data: colorOnly, child: indicator),
+      );
+
+      expect(variant, StyleVariant.material3);
+      expect(heightOf(tester), 4.0);
+    });
+
+    testWidgets('falls back to ThemeData.progressIndicatorTheme', (WidgetTester tester) async {
+      final StyleVariant variant = await pumpAndGetVariant(
+        tester,
+        appTheme: expressive,
+        wrap: (Widget indicator) => ProgressIndicatorTheme(data: colorOnly, child: indicator),
+      );
+
+      expect(variant, StyleVariant.material3Expressive);
+      expect(heightOf(tester), 10.0);
+    });
+
+    testWidgets('a nested theme without a variant inherits it', (WidgetTester tester) async {
+      final StyleVariant variant = await pumpAndGetVariant(
+        tester,
+        wrap: (Widget indicator) => ProgressIndicatorTheme(
+          data: expressive,
+          child: ProgressIndicatorTheme(data: colorOnly, child: indicator),
+        ),
+      );
+
+      expect(variant, StyleVariant.material3Expressive);
+      expect(heightOf(tester), 10.0);
+    });
+
+    testWidgets('an explicit material3 opts a subtree out', (WidgetTester tester) async {
+      final StyleVariant variant = await pumpAndGetVariant(
+        tester,
+        appTheme: expressive,
+        wrap: (Widget indicator) => ProgressIndicatorTheme(
+          data: const ProgressIndicatorThemeData(variant: StyleVariant.material3),
+          child: indicator,
+        ),
+      );
+
+      expect(variant, StyleVariant.material3);
+      expect(heightOf(tester), 4.0);
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('changing the variant of an outer theme updates the indicator', (
+      WidgetTester tester,
+    ) async {
+      // The same instance is used for both pumps, so that the indicator only
+      // rebuilds if it depends on the outer theme.
+      const Widget inner = ProgressIndicatorTheme(
+        data: colorOnly,
+        child: LinearProgressIndicator(value: 0.5),
+      );
+      Widget wrap(ProgressIndicatorThemeData data) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(
+          child: ProgressIndicatorTheme(data: data, child: inner),
+        ),
+      );
+
+      await tester.pumpWidget(wrap(expressive));
+      expect(heightOf(tester), 10.0);
+      expect(tester.hasRunningAnimations, isTrue);
+
+      await tester.pumpWidget(wrap(const ProgressIndicatorThemeData()));
+      expect(heightOf(tester), 4.0);
+      expect(tester.hasRunningAnimations, isFalse);
+
+      await tester.pumpWidget(wrap(expressive));
+      expect(heightOf(tester), 10.0);
+      expect(tester.hasRunningAnimations, isTrue);
+    });
   });
 }

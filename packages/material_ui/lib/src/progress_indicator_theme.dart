@@ -11,7 +11,9 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'style_variant_lookup.dart';
 import 'theme.dart';
+import 'theme_data.dart';
 
 // Examples can assume:
 // late BuildContext context;
@@ -57,6 +59,8 @@ class ProgressIndicatorThemeData with Diagnosticable {
     )
     this.year2023,
     this.controller,
+    this.variant,
+    this.waveAmplitude,
   });
 
   /// The color of the [ProgressIndicator]'s indicator.
@@ -152,6 +156,48 @@ class ProgressIndicatorThemeData with Diagnosticable {
   /// manage its own internal [AnimationController].
   final AnimationController? controller;
 
+  /// The style variant of Material Design used by [LinearProgressIndicator].
+  ///
+  /// Set this to [StyleVariant.material3Expressive] to opt linear progress
+  /// indicators into the Material 3 Expressive style. When set,
+  /// [year2023] is ignored by [LinearProgressIndicator].
+  ///
+  /// This property only affects [LinearProgressIndicator].
+  /// [CircularProgressIndicator] does not support Material 3 Expressive yet.
+  ///
+  /// If null, the variant is inherited from the closest enclosing
+  /// [ProgressIndicatorTheme] that specifies one, and then from
+  /// [ThemeData.progressIndicatorTheme]. If none of them specify a variant,
+  /// [LinearProgressIndicator] uses [StyleVariant.material3]. To keep a subtree
+  /// on Material 3 when an ancestor opts into Material 3 Expressive, set this to
+  /// [StyleVariant.material3].
+  ///
+  /// An enclosing [ProgressIndicatorTheme] takes precedence over
+  /// [ThemeData.progressIndicatorTheme], even when a closer [Theme] specifies a
+  /// different variant. This matches [ProgressIndicatorTheme.of], which only
+  /// uses [ThemeData.progressIndicatorTheme] when there is no enclosing
+  /// [ProgressIndicatorTheme]. To change the variant of a subtree, wrap it in a
+  /// [ProgressIndicatorTheme].
+  ///
+  /// See also:
+  ///
+  ///  * [ProgressIndicatorTheme.variantOf], which returns the variant that
+  ///    applies at a given location.
+  final StyleVariant? variant;
+
+  /// The amplitude of the wave drawn by a Material 3 Expressive
+  /// [LinearProgressIndicator], in logical pixels.
+  ///
+  /// The amplitude is the distance from the center of the indicator to the
+  /// peak of the wave. A value of 0 draws a flat indicator.
+  ///
+  /// This property only has an effect when [variant] is
+  /// [StyleVariant.material3Expressive].
+  ///
+  /// If null, Material 3 Expressive linear progress indicators use an
+  /// amplitude of 3.
+  final double? waveAmplitude;
+
   /// Creates a copy of this object but with the given fields replaced with the
   /// new values.
   ProgressIndicatorThemeData copyWith({
@@ -171,6 +217,8 @@ class ProgressIndicatorThemeData with Diagnosticable {
     EdgeInsetsGeometry? circularTrackPadding,
     bool? year2023,
     AnimationController? controller,
+    StyleVariant? variant,
+    double? waveAmplitude,
   }) {
     return ProgressIndicatorThemeData(
       color: color ?? this.color,
@@ -189,6 +237,8 @@ class ProgressIndicatorThemeData with Diagnosticable {
       circularTrackPadding: circularTrackPadding ?? this.circularTrackPadding,
       year2023: year2023 ?? this.year2023,
       controller: controller ?? this.controller,
+      variant: variant ?? this.variant,
+      waveAmplitude: waveAmplitude ?? this.waveAmplitude,
     );
   }
 
@@ -224,6 +274,8 @@ class ProgressIndicatorThemeData with Diagnosticable {
       ),
       year2023: t < 0.5 ? a?.year2023 : b?.year2023,
       controller: t < 0.5 ? a?.controller : b?.controller,
+      variant: t < 0.5 ? a?.variant : b?.variant,
+      waveAmplitude: lerpDouble(a?.waveAmplitude, b?.waveAmplitude, t),
     );
   }
 
@@ -245,6 +297,8 @@ class ProgressIndicatorThemeData with Diagnosticable {
     circularTrackPadding,
     year2023,
     controller,
+    variant,
+    waveAmplitude,
   );
 
   @override
@@ -271,7 +325,9 @@ class ProgressIndicatorThemeData with Diagnosticable {
         other.trackGap == trackGap &&
         other.circularTrackPadding == circularTrackPadding &&
         other.year2023 == year2023 &&
-        other.controller == controller;
+        other.controller == controller &&
+        other.variant == variant &&
+        other.waveAmplitude == waveAmplitude;
   }
 
   @override
@@ -307,6 +363,8 @@ class ProgressIndicatorThemeData with Diagnosticable {
     properties.add(
       DiagnosticsProperty<AnimationController>('controller', controller, defaultValue: null),
     );
+    properties.add(EnumProperty<StyleVariant>('variant', variant, defaultValue: null));
+    properties.add(DoubleProperty('waveAmplitude', waveAmplitude, defaultValue: null));
   }
 }
 
@@ -345,6 +403,10 @@ class ProgressIndicatorTheme extends InheritedTheme {
   /// Returns the [data] from the closest [ProgressIndicatorTheme] ancestor. If
   /// there is no ancestor, it returns [ThemeData.progressIndicatorTheme].
   ///
+  /// The returned [ProgressIndicatorThemeData.variant] is the value specified by
+  /// that theme, which can be null even when an ancestor specifies a variant.
+  /// Use [variantOf] to get the variant that applies at the given [context].
+  ///
   /// Typical usage is as follows:
   ///
   /// ```dart
@@ -354,6 +416,29 @@ class ProgressIndicatorTheme extends InheritedTheme {
     final ProgressIndicatorTheme? progressIndicatorTheme = context
         .dependOnInheritedWidgetOfExactType<ProgressIndicatorTheme>();
     return progressIndicatorTheme?.data ?? Theme.of(context).progressIndicatorTheme;
+  }
+
+  /// Returns the [StyleVariant] that [LinearProgressIndicator]s use at the given
+  /// [context].
+  ///
+  /// The closest enclosing [ProgressIndicatorTheme] whose
+  /// [ProgressIndicatorThemeData.variant] is non-null determines the variant, so
+  /// a [ProgressIndicatorTheme] that doesn't specify a variant inherits it from
+  /// its ancestors. If none of the enclosing [ProgressIndicatorTheme]s specify a
+  /// variant, the variant of [ThemeData.progressIndicatorTheme] is used. If that
+  /// is also null, [StyleVariant.material3] is returned.
+  ///
+  /// Typical usage is as follows:
+  ///
+  /// ```dart
+  /// final StyleVariant variant = ProgressIndicatorTheme.variantOf(context);
+  /// ```
+  static StyleVariant variantOf(BuildContext context) {
+    return resolveStyleVariant<ProgressIndicatorTheme>(
+      context,
+      inheritedComponentVariant: (ProgressIndicatorTheme theme) => theme.data.variant,
+      themeDataComponentVariant: (ThemeData theme) => theme.progressIndicatorTheme.variant,
+    );
   }
 
   @override

@@ -2101,6 +2101,307 @@ void main() {
 
     handle.dispose();
   });
+  group('Material 3 Expressive LinearProgressIndicator', () {
+    final colors = ColorScheme.fromSeed(seedColor: const Color(0xff6750a4));
+
+    Widget buildIndicator({
+      double? value = 0.5,
+      double? waveAmplitude,
+      StyleVariant? variant = StyleVariant.material3Expressive,
+      bool useMaterial3 = true,
+      bool? year2023,
+      double? minHeight,
+      double? height,
+      TextDirection textDirection = TextDirection.ltr,
+    }) {
+      return Theme(
+        data: ThemeData(
+          useMaterial3: useMaterial3,
+          colorScheme: colors,
+          progressIndicatorTheme: ProgressIndicatorThemeData(
+            variant: variant,
+            waveAmplitude: waveAmplitude,
+          ),
+        ),
+        child: Directionality(
+          textDirection: textDirection,
+          child: Center(
+            child: SizedBox(
+              width: 200.0,
+              height: height,
+              child: LinearProgressIndicator(
+                value: value,
+                year2023: year2023,
+                minHeight: minHeight,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    PaintPattern paintsWave(void Function(Path path) onPath) {
+      return paints..something((Symbol method, List<dynamic> arguments) {
+        if (method != #drawPath) {
+          return false;
+        }
+        onPath(arguments[0] as Path);
+        return true;
+      });
+    }
+
+    double heightOf(WidgetTester tester) =>
+        tester.getSize(find.byType(LinearProgressIndicator)).height;
+
+    testWidgets('paints a wavy active indicator, a flat track and a stop indicator', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(buildIndicator());
+
+      expect(heightOf(tester), 10.0);
+      expect(
+        find.byType(LinearProgressIndicator),
+        paints
+          ..line(
+            p1: const Offset(106.0, 5.0),
+            p2: const Offset(198.0, 5.0),
+            color: colors.secondaryContainer,
+            strokeWidth: 4.0,
+          )
+          ..circle(x: 198.0, y: 5.0, radius: 2.0, color: colors.primary)
+          ..path(color: colors.primary, strokeWidth: 4.0, style: PaintingStyle.stroke),
+      );
+
+      late Path wave;
+      expect(find.byType(LinearProgressIndicator), paintsWave((Path path) => wave = path));
+      expect(wave.getBounds().height, closeTo(6.0, 0.1));
+      expect(wave.getBounds().left, 2.0);
+      expect(wave.getBounds().right, 98.0);
+    });
+
+    testWidgets('is flat near the start and the end of the progress', (WidgetTester tester) async {
+      await tester.pumpWidget(buildIndicator(value: 0.05));
+      expect(heightOf(tester), 10.0);
+      expect(find.byType(LinearProgressIndicator), isNot(paints..path()));
+
+      await tester.pumpWidget(buildIndicator(value: 0.97));
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.byType(LinearProgressIndicator), isNot(paints..path()));
+    });
+
+    testWidgets('animates the wave amplitude when the progress leaves the flat range', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(buildIndicator(value: 0.05));
+      await tester.pumpWidget(buildIndicator());
+      await tester.pump(const Duration(milliseconds: 200));
+
+      late Path wave;
+      expect(find.byType(LinearProgressIndicator), paintsWave((Path path) => wave = path));
+      expect(wave.getBounds().height, greaterThan(0.0));
+      expect(wave.getBounds().height, lessThan(5.9));
+
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(LinearProgressIndicator), paintsWave((Path path) => wave = path));
+      expect(wave.getBounds().height, closeTo(6.0, 0.1));
+    });
+
+    testWidgets('rebuilding does not restart the amplitude animation', (WidgetTester tester) async {
+      Future<double> waveHeightAfterRamp({required bool rebuild}) async {
+        await tester.pumpWidget(Container());
+        await tester.pumpWidget(buildIndicator(value: 0.05));
+        await tester.pumpWidget(buildIndicator());
+        await tester.pump(const Duration(milliseconds: 100));
+        if (rebuild) {
+          await tester.pumpWidget(buildIndicator(value: 0.6));
+        }
+        await tester.pump(const Duration(milliseconds: 150));
+        late Path wave;
+        expect(find.byType(LinearProgressIndicator), paintsWave((Path path) => wave = path));
+        return wave.getBounds().height;
+      }
+
+      final double withoutRebuild = await waveHeightAfterRamp(rebuild: false);
+      final double withRebuild = await waveHeightAfterRamp(rebuild: true);
+      expect(withoutRebuild, lessThan(5.9));
+      expect(withRebuild, closeTo(withoutRebuild, 0.01));
+    });
+
+    testWidgets('moves the wave over time', (WidgetTester tester) async {
+      await tester.pumpWidget(buildIndicator());
+
+      late Path wave;
+      expect(find.byType(LinearProgressIndicator), paintsWave((Path path) => wave = path));
+      final double startY = wave.computeMetrics().first.getTangentForOffset(0)!.position.dy;
+
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(find.byType(LinearProgressIndicator), paintsWave((Path path) => wave = path));
+      final double laterStartY = wave.computeMetrics().first.getTangentForOffset(0)!.position.dy;
+      expect(laterStartY, isNot(closeTo(startY, 0.01)));
+    });
+
+    testWidgets('waveAmplitude of 0 paints a flat indicator', (WidgetTester tester) async {
+      await tester.pumpWidget(buildIndicator(waveAmplitude: 0.0));
+
+      expect(heightOf(tester), 4.0);
+      expect(
+        find.byType(LinearProgressIndicator),
+        paints
+          ..rrect(color: colors.secondaryContainer)
+          ..rrect(color: colors.primary),
+      );
+      expect(find.byType(LinearProgressIndicator), isNot(paints..path()));
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('waveAmplitude changes the default height', (WidgetTester tester) async {
+      await tester.pumpWidget(buildIndicator(waveAmplitude: 5.0));
+
+      expect(heightOf(tester), 14.0);
+      late Path wave;
+      expect(find.byType(LinearProgressIndicator), paintsWave((Path path) => wave = path));
+      expect(wave.getBounds().height, closeTo(10.0, 0.1));
+    });
+
+    testWidgets('minHeight too small for a wave paints a flat indicator', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(buildIndicator(minHeight: 4.0));
+
+      expect(heightOf(tester), 4.0);
+      expect(
+        find.byType(LinearProgressIndicator),
+        paints
+          ..rrect(color: colors.secondaryContainer)
+          ..circle(x: 198.0, y: 2.0, radius: 2.0, color: colors.primary)
+          ..rrect(color: colors.primary),
+      );
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('a small minHeight reduces the wave amplitude before the thickness', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(buildIndicator(minHeight: 8.0));
+
+      expect(heightOf(tester), 8.0);
+      expect(find.byType(LinearProgressIndicator), paints..path(strokeWidth: 4.0));
+      late Path wave;
+      expect(find.byType(LinearProgressIndicator), paintsWave((Path path) => wave = path));
+      expect(wave.getBounds().height, closeTo(4.0, 0.1));
+    });
+
+    testWidgets('a large minHeight increases the thickness', (WidgetTester tester) async {
+      await tester.pumpWidget(buildIndicator(minHeight: 14.0));
+
+      expect(heightOf(tester), 14.0);
+      expect(find.byType(LinearProgressIndicator), paints..path(strokeWidth: 8.0));
+      late Path wave;
+      expect(find.byType(LinearProgressIndicator), paintsWave((Path path) => wave = path));
+      expect(wave.getBounds().height, closeTo(6.0, 0.1));
+    });
+
+    testWidgets('keeps its thickness when the parent forces a small height', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(buildIndicator(height: 4.0));
+
+      expect(heightOf(tester), 4.0);
+      expect(
+        find.byType(LinearProgressIndicator),
+        paints
+          ..line(color: colors.secondaryContainer, strokeWidth: 4.0)
+          ..circle(x: 198.0, y: 2.0, radius: 2.0, color: colors.primary)
+          ..line(color: colors.primary, strokeWidth: 4.0),
+      );
+    });
+
+    testWidgets('a nested theme without a variant keeps the wave', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        Theme(
+          data: ThemeData(
+            colorScheme: colors,
+            progressIndicatorTheme: const ProgressIndicatorThemeData(
+              variant: StyleVariant.material3Expressive,
+            ),
+          ),
+          child: const Directionality(
+            textDirection: TextDirection.ltr,
+            child: Center(
+              child: SizedBox(
+                width: 200.0,
+                child: ProgressIndicatorTheme(
+                  data: ProgressIndicatorThemeData(color: Color(0xffff0000)),
+                  child: LinearProgressIndicator(value: 0.5),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(heightOf(tester), 10.0);
+      expect(
+        find.byType(LinearProgressIndicator),
+        paints..path(color: const Color(0xffff0000), strokeWidth: 4.0),
+      );
+    });
+
+    testWidgets('indeterminate indicator is wavy and is not clipped', (WidgetTester tester) async {
+      await tester.pumpWidget(buildIndicator(value: null));
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(heightOf(tester), 10.0);
+      expect(find.byType(LinearProgressIndicator), paints..path(color: colors.primary));
+      expect(
+        find.descendant(of: find.byType(LinearProgressIndicator), matching: find.byType(ClipRRect)),
+        findsNothing,
+      );
+    });
+
+    testWidgets('paints the stop indicator at the start in RTL', (WidgetTester tester) async {
+      await tester.pumpWidget(buildIndicator(textDirection: TextDirection.rtl));
+
+      expect(
+        find.byType(LinearProgressIndicator),
+        paints..circle(x: 2.0, y: 5.0, radius: 2.0, color: colors.primary),
+      );
+    });
+
+    testWidgets('ignores year2023', (WidgetTester tester) async {
+      await tester.pumpWidget(buildIndicator(year2023: true));
+
+      expect(heightOf(tester), 10.0);
+      expect(find.byType(LinearProgressIndicator), paints..circle(color: colors.primary));
+    });
+
+    testWidgets('is ignored when useMaterial3 is false', (WidgetTester tester) async {
+      await tester.pumpWidget(buildIndicator(useMaterial3: false));
+
+      expect(heightOf(tester), 4.0);
+      expect(find.byType(LinearProgressIndicator), isNot(paints..path()));
+    });
+
+    testWidgets('waveAmplitude is ignored without the Material 3 Expressive variant', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(buildIndicator(variant: null, waveAmplitude: 5.0));
+
+      expect(heightOf(tester), 4.0);
+      expect(find.byType(LinearProgressIndicator), isNot(paints..path()));
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('stops the wave animation when the variant is removed', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(buildIndicator());
+      expect(tester.hasRunningAnimations, isTrue);
+
+      await tester.pumpWidget(buildIndicator(variant: null));
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+  });
 }
 
 class _RefreshProgressIndicatorGolden extends StatefulWidget {
