@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-// Version: 38.2.83
+// Version: 42.2.5
 
 // dart format off
 import 'color_role.dart';
@@ -22,6 +22,27 @@ class TokenPlainTooltip {
     bottomLeft: 4.00,
     bottomRight: 4.00,
   );
+
+  /// md.comp.plain-tooltip.gap.trigger-tooltip
+  static const double gapTriggerTooltip = 4.00;
+
+  /// md.comp.plain-tooltip.max-height
+  static const double maxHeight = 56.00;
+
+  /// md.comp.plain-tooltip.max-width
+  static const double maxWidth = 320.00;
+
+  /// md.comp.plain-tooltip.min-height
+  static const double minHeight = 24.00;
+
+  /// md.comp.plain-tooltip.min-width
+  static const double minWidth = 40.00;
+
+  /// md.comp.plain-tooltip.padding.horizontal
+  static const double paddingHorizontal = 8.00;
+
+  /// md.comp.plain-tooltip.padding.vertical
+  static const double paddingVertical = 4.00;
 
   /// md.comp.plain-tooltip.supporting-text.color
   static const TokenColorRole supportingTextColor =

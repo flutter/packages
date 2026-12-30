@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-// Version: 38.2.83
+// Version: 42.2.5
 
 // dart format off
 class TokenSliderMedium {
   /// md.comp.slider.medium.active.handle.height
-  static const double activeHandleHeight = 44.00;
+  static const double activeHandleHeight = 52.00;
 
   /// md.comp.slider.medium.active.track.height
   static const double activeTrackHeight = 40.00;
