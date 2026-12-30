@@ -714,6 +714,7 @@ class _CameraExampleHomeState extends State<CameraExampleHome>
     final CameraController? previousController = controller;
     if (previousController != null) {
       final CameraDescription description = previousController.description;
+      controller = null;
       await previousController.dispose();
       await _initializeCameraController(description);
     }

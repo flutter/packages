@@ -1048,6 +1048,8 @@ final class DefaultCamera: NSObject, Camera {
       // AVCaptureExposureMode.autoExpose automatically adjusts the exposure one time, and then locks exposure for the device
       if captureDevice.isExposureModeSupported(.autoExpose) {
         captureDevice.exposureMode = .autoExpose
+      } else if captureDevice.isExposureModeSupported(.locked) {
+        captureDevice.exposureMode = .locked
       }
     case .auto:
       if captureDevice.isExposureModeSupported(.continuousAutoExposure) {
