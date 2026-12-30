@@ -621,11 +621,7 @@ class _CarouselViewState extends State<CarouselView> {
     return _controller.initialItem;
   }
 
-  Widget _buildCarouselItem(int index) {
-    // For infinite scrolling, wrap the index to the actual children range.
-    final int effectiveIndex = widget.infinite && widget.children.isNotEmpty
-        ? index % widget.children.length
-        : index;
+  Widget _buildCarouselItem(Widget contents, int index) {
     final CarouselViewThemeData carouselTheme = CarouselViewTheme.of(context);
     final ColorScheme colorScheme = ColorScheme.of(context);
     final EdgeInsets effectivePadding =
@@ -655,24 +651,25 @@ class _CarouselViewState extends State<CarouselView> {
           return null;
         });
 
-    Widget contents = widget.children[effectiveIndex];
-
+    final Widget effectiveContents;
     if (widget.enableSplash) {
-      contents = Stack(
+      effectiveContents = Stack(
         fit: StackFit.expand,
         children: <Widget>[
           contents,
           Material(
             color: Colors.transparent,
             child: InkWell(
-              onTap: () => widget.onTap?.call(effectiveIndex),
+              onTap: () => widget.onTap?.call(index),
               overlayColor: effectiveOverlayColor,
             ),
           ),
         ],
       );
     } else if (widget.onTap != null) {
-      contents = GestureDetector(onTap: () => widget.onTap!(effectiveIndex), child: contents);
+      effectiveContents = GestureDetector(onTap: () => widget.onTap!(index), child: contents);
+    } else {
+      effectiveContents = contents;
     }
 
     return Padding(
@@ -682,39 +679,50 @@ class _CarouselViewState extends State<CarouselView> {
         color: effectiveBackgroundColor,
         elevation: effectiveElevation,
         shape: effectiveShape,
-        child: contents,
+        child: effectiveContents,
       ),
     );
   }
 
-  Widget _buildSliverCarousel(ThemeData theme) {
-    // Determine the child count and builder based on whether we're using lazy loading
-    final int? childCount = widget.infinite
-        ? null
-        : widget.itemBuilder != null
-        ? widget.itemCount
-        : widget.children.length;
+  Widget? _buildItem(BuildContext context, int index) {
+    var itemIndex = index;
+    Widget? child;
 
-    NullableIndexedWidgetBuilder effectiveBuilder;
     if (widget.itemBuilder != null) {
-      if (widget.infinite && widget.itemCount != null && widget.itemCount! > 0) {
-        final int itemCount = widget.itemCount!;
-        effectiveBuilder = (BuildContext context, int index) {
-          return widget.itemBuilder!(context, index % itemCount);
-        };
+      if (widget.itemCount == 0) {
+        child = null;
       } else {
-        effectiveBuilder = widget.itemBuilder!;
+        if (widget.infinite && widget.itemCount != null && widget.itemCount! > 0) {
+          itemIndex = index % widget.itemCount!;
+        }
+        child = widget.itemBuilder!(context, itemIndex);
       }
     } else {
-      effectiveBuilder = (BuildContext context, int index) => _buildCarouselItem(index);
+      if (widget.children.isEmpty) {
+        child = null;
+      } else {
+        if (widget.infinite) {
+          itemIndex = index % widget.children.length;
+        }
+        child = widget.children[itemIndex];
+      }
     }
+
+    return child != null ? _buildCarouselItem(child, itemIndex) : null;
+  }
+
+  Widget _buildSliverCarousel(ThemeData theme) {
+    // Determine the child count based on whether an item builder is used.
+    final int? childCount = widget.infinite
+        ? null
+        : (widget.itemBuilder != null ? widget.itemCount : widget.children.length);
 
     if (_itemExtent != null) {
       return _SliverFixedExtentCarousel(
         itemExtent: _itemExtent!,
         minExtent: widget.shrinkExtent,
         infinite: widget.infinite,
-        delegate: SliverChildBuilderDelegate(effectiveBuilder, childCount: childCount),
+        delegate: SliverChildBuilderDelegate(_buildItem, childCount: childCount),
       );
     }
 
@@ -727,7 +735,7 @@ class _CarouselViewState extends State<CarouselView> {
       shrinkExtent: widget.shrinkExtent,
       weights: _flexWeights!,
       infinite: widget.infinite,
-      delegate: SliverChildBuilderDelegate(effectiveBuilder, childCount: childCount),
+      delegate: SliverChildBuilderDelegate(_buildItem, childCount: childCount),
     );
   }
 
@@ -1993,8 +2001,14 @@ class CarouselController extends ScrollController {
     final int clampedIndex;
     if (_carouselState!.widget.itemBuilder != null) {
       final int? itemCount = _carouselState!.widget.itemCount;
+      if (itemCount == 0) {
+        return;
+      }
       clampedIndex = itemCount != null ? index.clamp(0, itemCount - 1) : 0;
     } else {
+      if (_carouselState!.widget.children.isEmpty) {
+        return;
+      }
       clampedIndex = index.clamp(0, _carouselState!.widget.children.length - 1);
     }
 
