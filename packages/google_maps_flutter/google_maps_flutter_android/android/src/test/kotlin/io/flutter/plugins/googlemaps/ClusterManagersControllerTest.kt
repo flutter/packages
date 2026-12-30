@@ -178,6 +178,51 @@ class ClusterManagersControllerTest {
     }
   }
 
+  @Test
+  fun removeItemRemovesGhostOfMovedMarker() {
+    val clusterManagerId = "vehicles"
+    val items = setupClusterManagerWithMovedMarkerFixture(clusterManagerId)
+    val moved = items.first()
+
+    moved.position = LatLng(-27.0, -85.0)
+    controller.removeItem(moved)
+
+    assertEquals(99, controller.getClustersWithClusterManagerId(clusterManagerId).sumOf { it.size })
+  }
+
+  @Test
+  fun removeItemsRemovesGhostOfMovedMarker() {
+    val clusterManagerId = "vehicles"
+    val items = setupClusterManagerWithMovedMarkerFixture(clusterManagerId)
+    val moved = items.first()
+
+    moved.position = LatLng(-27.0, -85.0)
+    controller.removeItems(clusterManagerId, listOf(moved))
+
+    assertEquals(99, controller.getClustersWithClusterManagerId(clusterManagerId).sumOf { it.size })
+  }
+
+  private fun setupClusterManagerWithMovedMarkerFixture(
+      clusterManagerId: String
+  ): List<MarkerBuilder> {
+    whenever(googleMap.cameraPosition)
+        .thenReturn(CameraPosition.builder().target(LatLng(0.0, 0.0)).zoom(8f).build())
+    controller.addClusterManagers(listOf(PlatformClusterManager(clusterManagerId)))
+
+    // PointQuadTree does not split until it contains more than 50 items, so use 100 items to
+    // ensure a mutated marker ends up orphaned in a different quadrant without rebuilding.
+    val items =
+        (0 until 100).map { i ->
+          MarkerBuilder("marker-$i", clusterManagerId, PlatformMarkerType.MARKER).apply {
+            position = LatLng(27.0 + i * 0.00001, 85.0 + i * 0.00001)
+          }
+        }
+    controller.addItems(clusterManagerId, items)
+    assertEquals(
+        100, controller.getClustersWithClusterManagerId(clusterManagerId).sumOf { it.size })
+    return items
+  }
+
   private fun createPlatformMarker(
       markerId: String,
       location: PlatformLatLng,
