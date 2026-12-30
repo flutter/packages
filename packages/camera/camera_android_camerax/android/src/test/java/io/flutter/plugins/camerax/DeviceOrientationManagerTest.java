@@ -66,6 +66,66 @@ public class DeviceOrientationManagerTest {
   }
 
   @Test
+  public void getDeviceRotation_fallsBackToDisplayRotationBeforeSensorReading() {
+    when(mockDisplay.getRotation()).thenReturn(Surface.ROTATION_90);
+
+    assertEquals(Surface.ROTATION_90, deviceOrientationManager.getDeviceRotation());
+  }
+
+  @Test
+  public void getDeviceRotation_followsSensorReadingsIndependentOfDisplayRotation() {
+    when(mockDisplay.getRotation()).thenReturn(Surface.ROTATION_0);
+
+    deviceOrientationManager.handleDeviceRotationChange(0);
+    assertEquals(Surface.ROTATION_0, deviceOrientationManager.getDeviceRotation());
+    deviceOrientationManager.handleDeviceRotationChange(44);
+    assertEquals(Surface.ROTATION_0, deviceOrientationManager.getDeviceRotation());
+    deviceOrientationManager.handleDeviceRotationChange(45);
+    assertEquals(Surface.ROTATION_270, deviceOrientationManager.getDeviceRotation());
+    deviceOrientationManager.handleDeviceRotationChange(135);
+    assertEquals(Surface.ROTATION_180, deviceOrientationManager.getDeviceRotation());
+    deviceOrientationManager.handleDeviceRotationChange(225);
+    assertEquals(Surface.ROTATION_90, deviceOrientationManager.getDeviceRotation());
+    deviceOrientationManager.handleDeviceRotationChange(314);
+    assertEquals(Surface.ROTATION_90, deviceOrientationManager.getDeviceRotation());
+    deviceOrientationManager.handleDeviceRotationChange(315);
+    assertEquals(Surface.ROTATION_0, deviceOrientationManager.getDeviceRotation());
+  }
+
+  @Test
+  public void getDeviceRotation_keepsLastRotationWhenSensorReadingUnknown() {
+    deviceOrientationManager.handleDeviceRotationChange(90);
+    deviceOrientationManager.handleDeviceRotationChange(
+        OrientationEventListener.ORIENTATION_UNKNOWN);
+
+    assertEquals(Surface.ROTATION_270, deviceOrientationManager.getDeviceRotation());
+  }
+
+  @Test
+  public void start_forwardsSensorReadingsToDeviceRotation() {
+    DeviceOrientationManager deviceOrientationManagerSpy = spy(deviceOrientationManager);
+    doNothing().when(deviceOrientationManagerSpy).handleUiOrientationChange();
+
+    deviceOrientationManagerSpy.start();
+    deviceOrientationManagerSpy.orientationEventListener.onOrientationChanged(270);
+
+    assertEquals(Surface.ROTATION_90, deviceOrientationManagerSpy.getDeviceRotation());
+  }
+
+  @Test
+  public void stop_forgetsLastDeviceRotation() {
+    when(mockDisplay.getRotation()).thenReturn(Surface.ROTATION_0);
+    DeviceOrientationManager deviceOrientationManagerSpy = spy(deviceOrientationManager);
+    doNothing().when(deviceOrientationManagerSpy).handleUiOrientationChange();
+
+    deviceOrientationManagerSpy.start();
+    deviceOrientationManagerSpy.orientationEventListener.onOrientationChanged(90);
+    deviceOrientationManagerSpy.stop();
+
+    assertEquals(Surface.ROTATION_0, deviceOrientationManagerSpy.getDeviceRotation());
+  }
+
+  @Test
   public void start_createsExpectedOrientationEventListener() {
     DeviceOrientationManager deviceOrientationManagerSpy = spy(deviceOrientationManager);
 

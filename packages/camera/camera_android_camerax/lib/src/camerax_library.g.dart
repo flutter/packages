@@ -3190,6 +3190,34 @@ class DeviceOrientationManager extends PigeonInternalProxyApiBaseClass {
     return pigeonVar_replyValue! as int;
   }
 
+  /// The rotation of the physical device from its natural orientation, as one
+  /// of the `Surface.ROTATION_*` values, based on the orientation sensor.
+  ///
+  /// Unlike [getDefaultDisplayRotation], this follows the device even when the
+  /// UI orientation is locked. Falls back to the default display rotation when
+  /// the sensor has not reported an orientation yet.
+  Future<int> getDeviceRotation() async {
+    final _PigeonInternalProxyApiBaseCodec pigeonChannelCodec =
+        _pigeonVar_codecDeviceOrientationManager;
+    final BinaryMessenger? pigeonVar_binaryMessenger = pigeon_binaryMessenger;
+    const pigeonVar_channelName =
+        'dev.flutter.pigeon.camera_android_camerax.DeviceOrientationManager.getDeviceRotation';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[this]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as int;
+  }
+
   Future<String> getUiOrientation() async {
     final _PigeonInternalProxyApiBaseCodec pigeonChannelCodec =
         _pigeonVar_codecDeviceOrientationManager;

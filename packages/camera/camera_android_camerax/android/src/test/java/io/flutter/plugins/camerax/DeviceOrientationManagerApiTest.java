@@ -11,6 +11,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.view.Surface;
 import androidx.annotation.NonNull;
 import io.flutter.embedding.engine.systemchannels.PlatformChannel;
 import org.junit.Test;
@@ -48,6 +49,18 @@ public class DeviceOrientationManagerApiTest {
     when(instance.getDefaultRotation()).thenReturn(value.intValue());
 
     assertEquals(value, (Long) api.getDefaultDisplayRotation(instance));
+  }
+
+  @Test
+  public void getDeviceRotation_returnsExpectedRotation() {
+    final PigeonApiDeviceOrientationManager api =
+        new TestProxyApiRegistrar().getPigeonApiDeviceOrientationManager();
+
+    final DeviceOrientationManager instance = mock(DeviceOrientationManager.class);
+    final Long value = (long) Surface.ROTATION_90;
+    when(instance.getDeviceRotation()).thenReturn(value.intValue());
+
+    assertEquals(value, (Long) api.getDeviceRotation(instance));
   }
 
   @Test
