@@ -956,6 +956,113 @@ void main() {
         expect(scrollController.offset, 0.0);
       });
     });
+
+    testWidgets(
+      'expanding a node with precedingExtent-dependent child rows computes animation offset using cumulative position',
+      (WidgetTester tester) async {
+        final treeController = TreeViewController();
+        final parent = TreeViewNode<String>(
+          'Parent',
+          children: <TreeViewNode<String>>[
+            TreeViewNode<String>('Child 1'),
+            TreeViewNode<String>('Child 2'),
+          ],
+        );
+        final nodes = <TreeViewNode<String>>[parent, TreeViewNode<String>('After')];
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SizedBox(
+                height: 500.0,
+                width: 400.0,
+                child: TreeView<String>(
+                  controller: treeController,
+                  tree: nodes,
+                  treeRowBuilder: (TreeViewNode<String> node) {
+                    if (node.content == 'Child 2') {
+                      return const TreeRow(extent: RemainingTreeRowExtent());
+                    }
+                    return const TreeRow(extent: FixedTreeRowExtent(50.0));
+                  },
+                  treeNodeBuilder: (
+                    BuildContext context,
+                    TreeViewNode<String> node,
+                    AnimationStyle toggleAnimationStyle,
+                  ) => Text(node.content),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Initially collapsed: Parent is at [0, 50), After is at [50, 100).
+        expect(tester.getTopLeft(find.text('After')).dy, 50.0);
+
+        // Expand Parent. At the first frame of the expand animation (value == 0),
+        // 'Child 1' (50px at precedingExtent 50) and 'Child 2' (RemainingTreeRowExtent:
+        // 500 - 100 = 400px at precedingExtent 100) have total extent 450px,
+        // so 'After' must remain at y = 50.0 (500 - 450) without jumping.
+        treeController.toggleNode(parent);
+        await tester.pump();
+        expect(tester.getTopLeft(find.text('After')).dy, 50.0);
+      },
+    );
+
+    testWidgets(
+      'expanding a node with precedingExtent-dependent child rows computes animation offset using cumulative position',
+      (WidgetTester tester) async {
+        final treeController = TreeViewController();
+        final parent = TreeViewNode<String>(
+          'Parent',
+          children: <TreeViewNode<String>>[
+            TreeViewNode<String>('Child 1'),
+            TreeViewNode<String>('Child 2'),
+          ],
+        );
+        final nodes = <TreeViewNode<String>>[parent, TreeViewNode<String>('After')];
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SizedBox(
+                height: 500.0,
+                width: 400.0,
+                child: TreeView<String>(
+                  controller: treeController,
+                  tree: nodes,
+                  treeRowBuilder: (TreeViewNode<String> node) {
+                    if (node.content == 'Child 2') {
+                      return const TreeRow(extent: RemainingTreeRowExtent());
+                    }
+                    return const TreeRow(extent: FixedTreeRowExtent(50.0));
+                  },
+                  treeNodeBuilder:
+                      (
+                        BuildContext context,
+                        TreeViewNode<String> node,
+                        AnimationStyle toggleAnimationStyle,
+                      ) => Text(node.content),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Initially collapsed: Parent is at [0, 50), After is at [50, 100).
+        expect(tester.getTopLeft(find.text('After')).dy, 50.0);
+
+        // Expand Parent. At the first frame of the expand animation (value == 0),
+        // 'Child 1' (50px at precedingExtent 50) and 'Child 2' (RemainingTreeRowExtent:
+        // 500 - 100 = 400px at precedingExtent 100) have total extent 450px,
+        // so 'After' must remain at y = 50.0 (500 - 450) without jumping.
+        treeController.toggleNode(parent);
+        await tester.pump();
+        expect(tester.getTopLeft(find.text('After')).dy, 50.0);
+      },
+    );
   });
 }
 
