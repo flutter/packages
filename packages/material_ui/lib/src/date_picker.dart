@@ -2271,6 +2271,7 @@ class _CalendarKeyboardNavigatorState extends State<_CalendarKeyboardNavigator> 
   late Map<Type, Action<Intent>> _actionMap;
   late FocusNode _dayGridFocus;
   TraversalDirection? _dayTraversalDirection;
+  bool _recoveredClippedDay = false;
   DateTime? _focusedDay;
 
   @override
@@ -2297,6 +2298,10 @@ class _CalendarKeyboardNavigatorState extends State<_CalendarKeyboardNavigator> 
     setState(() {
       if (focused) {
         _focusedDay ??= widget.initialFocusedDay;
+      } else if (_recoveredClippedDay) {
+        // Scrolling up was only needed to reveal the clipped row on first entry.
+        _dayTraversalDirection = TraversalDirection.down;
+        _recoveredClippedDay = false;
       }
     });
   }
@@ -2329,8 +2334,41 @@ class _CalendarKeyboardNavigatorState extends State<_CalendarKeyboardNavigator> 
       if (nextDate != null) {
         _focusedDay = nextDate;
         _dayTraversalDirection = intent.direction;
+        _recoveredClippedDay = false;
+      } else if ((_focusedDay!.isBefore(widget.firstDate) ||
+              _focusedDay!.isAfter(widget.lastDate)) &&
+          TraversalDirection.values.every(
+            (TraversalDirection direction) => _nextDateInDirection(_focusedDay!, direction) == null,
+          )) {
+        // Preserve directional navigation if another arrow key can
+        // still move focus into the allowed range.
+        if (_firstFocusableDay() case (final DateTime day, final TraversalDirection direction)) {
+          _focusedDay = day;
+          _dayTraversalDirection = direction;
+          _recoveredClippedDay = direction == TraversalDirection.up;
+        }
       }
     });
+  }
+
+  // Only enabled days in built months have attached focus nodes. Skip cached
+  // days above the viewport. If none remain, leave focus unchanged instead
+  // of searching months that haven't been built yet.
+  (DateTime, TraversalDirection)? _firstFocusableDay() {
+    final double top = _dayGridFocus.rect.top;
+    DateTime? first;
+    TraversalDirection direction = TraversalDirection.down;
+    for (final FocusNode node in _dayGridFocus.descendants) {
+      final DateTime? day = node.context?.findAncestorWidgetOfExactType<_DayItem>()?.day;
+      if (day != null && (first == null || day.isBefore(first))) {
+        final Rect rect = node.rect;
+        if (rect.center.dy >= top) {
+          first = day;
+          direction = rect.top < top ? TraversalDirection.up : TraversalDirection.down;
+        }
+      }
+    }
+    return first == null ? null : (first, direction);
   }
 
   static const Map<TraversalDirection, int> _directionOffset = <TraversalDirection, int>{

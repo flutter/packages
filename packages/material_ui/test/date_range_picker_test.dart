@@ -745,6 +745,118 @@ void main() {
   });
 
   group('Keyboard navigation', () {
+    group('Entering the calendar without an initial range', () {
+      setUp(() {
+        firstDate = DateTime(2027, 3, 10);
+        lastDate = DateTime(2027, 3, 20);
+        currentDate = DateTime(2027, 3, 2);
+        initialDateRange = null;
+        initialEntryMode = DatePickerEntryMode.calendarOnly;
+      });
+
+      Future<void> press(WidgetTester tester, LogicalKeyboardKey key) async {
+        await tester.sendKeyEvent(key);
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> focusCalendar(WidgetTester tester) async {
+        await press(tester, LogicalKeyboardKey.tab);
+        await press(tester, LogicalKeyboardKey.tab);
+      }
+
+      Future<void> selectAndSave(
+        WidgetTester tester,
+        Future<DateTimeRange?> range,
+        DateTime start,
+      ) async {
+        await press(tester, LogicalKeyboardKey.enter);
+        await press(tester, LogicalKeyboardKey.arrowRight);
+        await press(tester, LogicalKeyboardKey.enter);
+        await press(tester, LogicalKeyboardKey.tab);
+        await press(tester, LogicalKeyboardKey.tab);
+        await press(tester, LogicalKeyboardKey.enter);
+        expect(find.byType(DateRangePickerDialog), findsNothing);
+        expect(await range, DateTimeRange(start: start, end: DateUtils.addDaysToDate(start, 1)));
+      }
+
+      testWidgets('Arrow keys enter the range when today is before it', (
+        WidgetTester tester,
+      ) async {
+        await preparePicker(tester, (Future<DateTimeRange?> range) async {
+          await focusCalendar(tester);
+          await press(tester, LogicalKeyboardKey.arrowDown);
+          await selectAndSave(tester, range, firstDate);
+        });
+      });
+
+      testWidgets('Arrow keys enter the range when today is after it', (WidgetTester tester) async {
+        currentDate = DateTime(2027, 3, 28);
+        await preparePicker(tester, (Future<DateTimeRange?> range) async {
+          await focusCalendar(tester);
+          await press(tester, LogicalKeyboardKey.arrowDown);
+          await selectAndSave(tester, range, firstDate);
+        });
+      });
+
+      testWidgets('An unsuccessful Up preserves the starting point for Down', (
+        WidgetTester tester,
+      ) async {
+        currentDate = DateTime(2027, 3, 3);
+        await preparePicker(tester, (Future<DateTimeRange?> range) async {
+          await focusCalendar(tester);
+          await press(tester, LogicalKeyboardKey.arrowUp);
+          await press(tester, LogicalKeyboardKey.arrowDown);
+          await selectAndSave(tester, range, firstDate);
+        });
+      });
+
+      testWidgets('Arrow keys skip a disabled first date', (WidgetTester tester) async {
+        await preparePicker(tester, (Future<DateTimeRange?> range) async {
+          await focusCalendar(tester);
+          await press(tester, LogicalKeyboardKey.arrowDown);
+          await selectAndSave(tester, range, DateTime(2027, 3, 11));
+        }, selectableDayPredicate: (DateTime day, _, _) => day != firstDate);
+      });
+
+      testWidgets('A clipped day is fully revealed on focus recovery and re-entry', (
+        WidgetTester tester,
+      ) async {
+        addTearDown(tester.view.reset);
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(800, 340);
+        lastDate = DateTime(2027, 12, 31);
+        await preparePicker(tester, (Future<DateTimeRange?> range) async {
+          await focusCalendar(tester);
+          final Finder calendar = find.byType(CustomScrollView);
+          final ScrollController controller = tester.widget<CustomScrollView>(calendar).controller!;
+          final Finder day = find
+              .ancestor(of: find.text('21').first, matching: find.byType(InkResponse))
+              .first;
+          final Rect cell = tester.getRect(day);
+          final Rect viewport = tester.getRect(calendar);
+          // Scroll past earlier days and clip the top quarter of the row starting on March 21.
+          controller.jumpTo(cell.top - viewport.top + cell.height / 4);
+          await tester.pumpAndSettle();
+          expect(tester.getRect(day).top, lessThan(viewport.top));
+          expect(tester.getRect(day).center.dy, greaterThan(viewport.top));
+
+          await press(tester, LogicalKeyboardKey.arrowDown);
+          expect(primaryFocus!.rect, tester.getRect(day));
+          expect(primaryFocus!.rect.top, greaterThanOrEqualTo(viewport.top));
+
+          // Leave the grid and scroll March 21 below the viewport before returning.
+          await press(tester, LogicalKeyboardKey.tab);
+          controller.jumpTo(0);
+          await tester.pumpAndSettle();
+          expect(tester.getRect(day).top, greaterThanOrEqualTo(viewport.bottom));
+          await press(tester, LogicalKeyboardKey.tab);
+          expect(primaryFocus!.rect, tester.getRect(day));
+          expect(primaryFocus!.rect.bottom, lessThanOrEqualTo(viewport.bottom));
+          await selectAndSave(tester, range, DateTime(2027, 3, 21));
+        });
+      });
+    });
+
     testWidgets('Can toggle to calendar entry mode', (WidgetTester tester) async {
       await preparePicker(tester, (Future<DateTimeRange?> range) async {
         expect(find.byType(TextField), findsNothing);
