@@ -818,31 +818,41 @@ void main() {
         }, selectableDayPredicate: (DateTime day, _, _) => day != firstDate);
       });
 
-      testWidgets('The first arrow key fully reveals the first visible enabled day', (
+      testWidgets('A clipped day is fully revealed on focus recovery and re-entry', (
         WidgetTester tester,
       ) async {
+        addTearDown(tester.view.reset);
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(800, 340);
         lastDate = DateTime(2027, 12, 31);
         await preparePicker(tester, (Future<DateTimeRange?> range) async {
           await focusCalendar(tester);
           final Finder calendar = find.byType(CustomScrollView);
+          final ScrollController controller = tester.widget<CustomScrollView>(calendar).controller!;
           final Finder day = find
-              .ancestor(of: find.text('14').first, matching: find.byType(InkResponse))
+              .ancestor(of: find.text('21').first, matching: find.byType(InkResponse))
               .first;
           final Rect cell = tester.getRect(day);
-          final double top = tester.getTopLeft(calendar).dy;
-          // Scroll past March 10–13 and clip the top quarter of the row starting on March 14.
-          tester
-              .widget<CustomScrollView>(calendar)
-              .controller!
-              .jumpTo(cell.top - top + cell.height / 4);
+          final Rect viewport = tester.getRect(calendar);
+          // Scroll past earlier days and clip the top quarter of the row starting on March 21.
+          controller.jumpTo(cell.top - viewport.top + cell.height / 4);
           await tester.pumpAndSettle();
-          expect(tester.getRect(day).top, lessThan(top));
-          expect(tester.getRect(day).center.dy, greaterThan(top));
+          expect(tester.getRect(day).top, lessThan(viewport.top));
+          expect(tester.getRect(day).center.dy, greaterThan(viewport.top));
 
           await press(tester, LogicalKeyboardKey.arrowDown);
           expect(primaryFocus!.rect, tester.getRect(day));
-          expect(primaryFocus!.rect.top, greaterThanOrEqualTo(top));
-          await selectAndSave(tester, range, DateTime(2027, 3, 14));
+          expect(primaryFocus!.rect.top, greaterThanOrEqualTo(viewport.top));
+
+          // Leave the grid and scroll March 21 below the viewport before returning.
+          await press(tester, LogicalKeyboardKey.tab);
+          controller.jumpTo(0);
+          await tester.pumpAndSettle();
+          expect(tester.getRect(day).top, greaterThanOrEqualTo(viewport.bottom));
+          await press(tester, LogicalKeyboardKey.tab);
+          expect(primaryFocus!.rect, tester.getRect(day));
+          expect(primaryFocus!.rect.bottom, lessThanOrEqualTo(viewport.bottom));
+          await selectAndSave(tester, range, DateTime(2027, 3, 21));
         });
       });
     });

@@ -2271,6 +2271,7 @@ class _CalendarKeyboardNavigatorState extends State<_CalendarKeyboardNavigator> 
   late Map<Type, Action<Intent>> _actionMap;
   late FocusNode _dayGridFocus;
   TraversalDirection? _dayTraversalDirection;
+  bool _recoveredClippedDay = false;
   DateTime? _focusedDay;
 
   @override
@@ -2297,6 +2298,10 @@ class _CalendarKeyboardNavigatorState extends State<_CalendarKeyboardNavigator> 
     setState(() {
       if (focused) {
         _focusedDay ??= widget.initialFocusedDay;
+      } else if (_recoveredClippedDay) {
+        // Scrolling up was only needed to reveal the clipped row on first entry.
+        _dayTraversalDirection = TraversalDirection.down;
+        _recoveredClippedDay = false;
       }
     });
   }
@@ -2329,6 +2334,7 @@ class _CalendarKeyboardNavigatorState extends State<_CalendarKeyboardNavigator> 
       if (nextDate != null) {
         _focusedDay = nextDate;
         _dayTraversalDirection = intent.direction;
+        _recoveredClippedDay = false;
       } else if ((_focusedDay!.isBefore(widget.firstDate) ||
               _focusedDay!.isAfter(widget.lastDate)) &&
           TraversalDirection.values.every(
@@ -2339,6 +2345,7 @@ class _CalendarKeyboardNavigatorState extends State<_CalendarKeyboardNavigator> 
         if (_firstFocusableDay() case (final DateTime day, final TraversalDirection direction)) {
           _focusedDay = day;
           _dayTraversalDirection = direction;
+          _recoveredClippedDay = direction == TraversalDirection.up;
         }
       }
     });
