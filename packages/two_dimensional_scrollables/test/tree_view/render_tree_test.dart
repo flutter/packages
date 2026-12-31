@@ -956,6 +956,67 @@ void main() {
         expect(scrollController.offset, 0.0);
       });
     });
+
+    testWidgets('paints row decorations with paint offset with and without visual overflow', (
+      WidgetTester tester,
+    ) async {
+      const paddingKey = Key('tree_padding');
+
+      Widget buildTree({required int rowCount}) {
+        return MaterialApp(
+          home: Padding(
+            key: paddingKey,
+            padding: const EdgeInsets.fromLTRB(16.0, 24.0, 16.0, 16.0),
+            child: TreeView<String>(
+              tree: List<TreeViewNode<String>>.generate(
+                rowCount,
+                (int index) => TreeViewNode<String>('Row $index'),
+              ),
+              treeRowBuilder: (_) => const TreeRow(
+                extent: FixedTreeRowExtent(80.0),
+                backgroundDecoration: TreeRowDecoration(color: Color(0xFF2196F3)),
+                foregroundDecoration: TreeRowDecoration(color: Color(0xFFF44336)),
+              ),
+            ),
+          ),
+        );
+      }
+
+      // Without visual overflow (1 row * 80px < 560px viewport height).
+      await tester.pumpWidget(buildTree(rowCount: 1));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(paddingKey),
+        paints
+          ..rect(
+            rect: const Rect.fromLTRB(16.0, 24.0, 784.0, 104.0),
+            color: const Color(0xFF2196F3),
+          )
+          ..paragraph()
+          ..rect(
+            rect: const Rect.fromLTRB(16.0, 24.0, 784.0, 104.0),
+            color: const Color(0xFFF44336),
+          ),
+      );
+
+      // With visual overflow (10 rows * 80px > 560px viewport height).
+      await tester.pumpWidget(buildTree(rowCount: 10));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(paddingKey),
+        paints
+          ..rect(
+            rect: const Rect.fromLTRB(16.0, 24.0, 784.0, 104.0),
+            color: const Color(0xFF2196F3),
+          )
+          ..rect(
+            rect: const Rect.fromLTRB(16.0, 104.0, 784.0, 184.0),
+            color: const Color(0xFF2196F3),
+          ),
+      );
+    });
   });
 }
 
