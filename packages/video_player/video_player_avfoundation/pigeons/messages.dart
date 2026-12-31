@@ -194,6 +194,9 @@ abstract class VideoPlayerInstanceApi {
 
   @SwiftFunction('setPreventsDisplaySleepDuringVideoPlayback(_:)')
   void setPreventsDisplaySleepDuringVideoPlayback(bool preventsDisplaySleepDuringVideoPlayback);
+
+  @SwiftFunction('setAllowExternalPlaybackWhileMirroring(_:)')
+  void setAllowExternalPlaybackWhileMirroring(bool allowExternalPlaybackWhileMirroring);
 }
 
 @EventChannelApi()

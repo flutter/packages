@@ -131,6 +131,18 @@ abstract class VideoPlayerPlatform extends PlatformInterface {
     bool preventsDisplaySleepDuringVideoPlayback,
   ) async {}
 
+  /// Sets whether video playback may be handed off to an external playback
+  /// device while an external screen is active.
+  ///
+  /// See [VideoPlayerOptions.allowExternalPlaybackWhileMirroring].
+  ///
+  /// The default implementation is a no-op, so platforms that do not support
+  /// external playback will silently use their default behavior.
+  Future<void> setAllowExternalPlaybackWhileMirroring(
+    int playerId,
+    bool allowExternalPlaybackWhileMirroring,
+  ) async {}
+
   /// Sets additional options on web.
   Future<void> setWebOptions(int playerId, VideoPlayerWebOptions options) {
     throw UnimplementedError('setWebOptions() has not been implemented.');
@@ -471,6 +483,7 @@ class VideoPlayerOptions {
     this.mixWithOthers = false,
     this.allowBackgroundPlayback = false,
     this.preventsDisplaySleepDuringVideoPlayback = true,
+    this.allowExternalPlaybackWhileMirroring,
     this.webOptions,
     this.backBufferDurationMs,
   }) : assert(
@@ -495,6 +508,20 @@ class VideoPlayerOptions {
   ///
   /// This option may not be supported on all platforms.
   final bool preventsDisplaySleepDuringVideoPlayback;
+
+  /// Whether video playback is handed off to an external playback device, such
+  /// as an AirPlay receiver, while the device's screen is mirrored or an
+  /// external display is connected.
+  ///
+  /// When `false`, the video keeps rendering in the app, so it is shown as part
+  /// of the mirrored screen. Set this to `false` for apps that show video
+  /// inline with other content.
+  ///
+  /// When `null` (the default), the platform implementation's default behavior
+  /// is used.
+  ///
+  /// This option may not be supported on all platforms.
+  final bool? allowExternalPlaybackWhileMirroring;
 
   /// Additional web controls
   final VideoPlayerWebOptions? webOptions;

@@ -208,4 +208,15 @@ class MockVideoPlayerInstanceApi extends _i1.Mock implements _i2.VideoPlayerInst
     returnValue: _i4.Future<void>.value(),
     returnValueForMissingStub: _i4.Future<void>.value(),
   ) as _i4.Future<void>);
+
+  @override
+  _i4.Future<void> setAllowExternalPlaybackWhileMirroring(
+    bool? allowExternalPlaybackWhileMirroring,
+  ) => (super.noSuchMethod(
+    Invocation.method(#setAllowExternalPlaybackWhileMirroring, [
+      allowExternalPlaybackWhileMirroring,
+    ]),
+    returnValue: _i4.Future<void>.value(),
+    returnValueForMissingStub: _i4.Future<void>.value(),
+  ) as _i4.Future<void>);
 }

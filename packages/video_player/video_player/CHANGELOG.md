@@ -1,5 +1,8 @@
-## NEXT
+## 2.15.0
 
+* Adds `VideoPlayerOptions.allowExternalPlaybackWhileMirroring`, which lets
+  apps keep video rendering in the app while the screen is mirrored over
+  AirPlay.
 * Updates README to reflect currently supported OS versions for the latest
   versions of the endorsed iOS and macOS platform implementations.
   * Applications built with older versions of Flutter will continue to

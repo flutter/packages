@@ -1823,6 +1823,62 @@ void main() {
         );
       });
 
+      test('false allowExternalPlaybackWhileMirroring is passed to the platform', () async {
+        final controller = VideoPlayerController.networkUrl(
+          _localhostUri,
+          videoPlayerOptions: VideoPlayerOptions(allowExternalPlaybackWhileMirroring: false),
+        );
+        addTearDown(controller.dispose);
+
+        await controller.initialize();
+
+        expect(fakeVideoPlayerPlatform.calls, contains('setAllowExternalPlaybackWhileMirroring'));
+        expect(fakeVideoPlayerPlatform.allowExternalPlaybackWhileMirroring, false);
+      });
+
+      test('true allowExternalPlaybackWhileMirroring is passed to the platform', () async {
+        final controller = VideoPlayerController.networkUrl(
+          _localhostUri,
+          videoPlayerOptions: VideoPlayerOptions(allowExternalPlaybackWhileMirroring: true),
+        );
+        addTearDown(controller.dispose);
+
+        await controller.initialize();
+
+        expect(fakeVideoPlayerPlatform.calls, contains('setAllowExternalPlaybackWhileMirroring'));
+        expect(fakeVideoPlayerPlatform.allowExternalPlaybackWhileMirroring, true);
+      });
+
+      test('default allowExternalPlaybackWhileMirroring does not call the platform', () async {
+        final controller = VideoPlayerController.networkUrl(
+          _localhostUri,
+          videoPlayerOptions: VideoPlayerOptions(),
+        );
+        addTearDown(controller.dispose);
+
+        await controller.initialize();
+
+        expect(
+          fakeVideoPlayerPlatform.calls,
+          isNot(contains('setAllowExternalPlaybackWhileMirroring')),
+        );
+      });
+
+      test(
+        'allowExternalPlaybackWhileMirroring does not call the platform without options',
+        () async {
+          final controller = VideoPlayerController.networkUrl(_localhostUri);
+          addTearDown(controller.dispose);
+
+          await controller.initialize();
+
+          expect(
+            fakeVideoPlayerPlatform.calls,
+            isNot(contains('setAllowExternalPlaybackWhileMirroring')),
+          );
+        },
+      );
+
       test('true allowBackgroundPlayback continues playback', () async {
         final controller = VideoPlayerController.networkUrl(
           _localhostUri,
@@ -2179,6 +2235,17 @@ class FakeVideoPlayerPlatform extends VideoPlayerPlatform {
     bool preventsDisplaySleepDuringVideoPlayback,
   ) async {
     calls.add('setPreventsDisplaySleepDuringVideoPlayback');
+  }
+
+  bool? allowExternalPlaybackWhileMirroring;
+
+  @override
+  Future<void> setAllowExternalPlaybackWhileMirroring(
+    int playerId,
+    bool allowExternalPlaybackWhileMirroring,
+  ) async {
+    calls.add('setAllowExternalPlaybackWhileMirroring');
+    this.allowExternalPlaybackWhileMirroring = allowExternalPlaybackWhileMirroring;
   }
 
   @override
