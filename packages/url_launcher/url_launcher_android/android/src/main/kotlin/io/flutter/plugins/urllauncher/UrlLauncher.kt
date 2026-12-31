@@ -143,13 +143,22 @@ constructor(
       return true
     }
 
-    private val CORS_SAFELISTED_HEADERS =
-        setOf("accept", "accept-language", "content-language", "content-type")
-
     // Checks if headers contains a CORS restricted header.
     //  https://developer.mozilla.org/en-US/docs/Glossary/CORS-safelisted_request_header
+    // Uses `when` rather than a companion `setOf(...)` property so `UrlLauncher.<clinit>()` does
+    // not eagerly load Kotlin collection/array stdlib facades during plugin registration at app
+    // startup.
     internal fun containsRestrictedHeader(headersMap: Map<String, String>): Boolean {
-      return headersMap.keys.any { it.lowercase(Locale.US) !in CORS_SAFELISTED_HEADERS }
+      for (key in headersMap.keys) {
+        when (key.lowercase(Locale.US)) {
+          "accept",
+          "accept-language",
+          "content-language",
+          "content-type" -> continue
+          else -> return true
+        }
+      }
+      return false
     }
 
     internal fun extractBundle(headersMap: Map<String, String>): Bundle {

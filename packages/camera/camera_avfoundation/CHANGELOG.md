@@ -1,5 +1,7 @@
-## NEXT
+## 0.11.1+1
 
+* Isolates `UIKit` and `UIDeviceOrientation` dependencies behind `#if os(iOS)`
+  in preparation for macOS support.
 * Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
 
 ## 0.11.1
