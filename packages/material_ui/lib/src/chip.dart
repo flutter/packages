@@ -27,6 +27,7 @@ import 'ink_decoration.dart';
 import 'ink_well.dart';
 import 'material.dart';
 import 'material_localizations.dart';
+import 'text_style_font_family.dart';
 import 'text_theme.dart';
 import 'theme.dart';
 import 'theme_data.dart';
@@ -1358,7 +1359,9 @@ class _RawChipState extends State<RawChip> with TickerProviderStateMixin<RawChip
         widget.showCheckmark ?? chipTheme.showCheckmark ?? chipDefaults.showCheckmark!;
     final EdgeInsetsGeometry padding = widget.padding ?? chipTheme.padding ?? chipDefaults.padding!;
     // Widget's label style is merged with this below.
-    final TextStyle labelStyle = chipTheme.labelStyle ?? chipDefaults.labelStyle!;
+    final TextStyle labelStyle =
+        fillDefaultFontFamily(chipTheme.labelStyle, chipDefaults.labelStyle) ??
+        chipDefaults.labelStyle!;
     final IconThemeData? iconTheme =
         widget.iconTheme ?? chipTheme.iconTheme ?? chipDefaults.iconTheme;
     final BoxConstraints? avatarBoxConstraints =

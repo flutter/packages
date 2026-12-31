@@ -1522,6 +1522,67 @@ void main() {
 
     expect(getChipRenderBox(), paints..drrect(color: colorScheme.primary));
   });
+
+  testWidgets('ChipThemeData.labelStyle uses ThemeData.fontFamily when it does not specify one', (
+    WidgetTester tester,
+  ) async {
+    // Regression test for https://github.com/flutter/flutter/issues/162748.
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(
+          fontFamily: 'ThemeFont',
+          chipTheme: const ChipThemeData(labelStyle: TextStyle(fontSize: 20.0)),
+        ),
+        home: Material(
+          child: Column(
+            children: <Widget>[
+              const RawChip(label: Text('RawChip')),
+              ActionChip(label: const Text('ActionChip'), onPressed: () {}),
+              const RawChip(
+                label: Text('Local'),
+                labelStyle: TextStyle(fontFamily: 'LocalFont'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    TextStyle textStyleOf(String text) {
+      return tester
+          .widget<RichText>(find.descendant(of: find.text(text), matching: find.byType(RichText)))
+          .text
+          .style!;
+    }
+
+    expect(textStyleOf('RawChip').fontFamily, 'ThemeFont');
+    expect(textStyleOf('RawChip').fontSize, 20.0);
+    expect(textStyleOf('ActionChip').fontFamily, 'ThemeFont');
+    expect(textStyleOf('ActionChip').fontSize, 20.0);
+    expect(textStyleOf('Local').fontFamily, 'LocalFont');
+    expect(textStyleOf('Local').fontSize, 20.0);
+  });
+
+  testWidgets('ChipThemeData.labelStyle keeps its font family', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(
+          fontFamily: 'ThemeFont',
+          chipTheme: const ChipThemeData(labelStyle: TextStyle(fontFamily: 'ChipFont')),
+        ),
+        home: const Material(child: RawChip(label: Text('RawChip'))),
+      ),
+    );
+
+    TextStyle textStyleOf(String text) {
+      return tester
+          .widget<RichText>(find.descendant(of: find.text(text), matching: find.byType(RichText)))
+          .text
+          .style!;
+    }
+
+    expect(textStyleOf('RawChip').fontFamily, 'ChipFont');
+  });
 }
 
 class _TestWidgetStateOutlinedBorder extends StadiumBorder implements WidgetStateOutlinedBorder {

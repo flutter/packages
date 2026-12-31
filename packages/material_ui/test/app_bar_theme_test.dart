@@ -170,7 +170,10 @@ void main() {
     expect(iconTheme.data, appBarTheme.iconTheme);
     expect(actionsIconTheme.data, appBarTheme.actionsIconTheme);
     expect(actionIconText.text.style!.color, appBarTheme.actionsIconTheme!.color);
-    expect(text.style, appBarTheme.toolbarTextStyle);
+    expect(
+      text.style,
+      appBarTheme.toolbarTextStyle!.copyWith(fontFamily: _defaultFontFamily(tester)),
+    );
     expect(tester.getSize(find.byType(AppBar)).height, appBarTheme.toolbarHeight);
     expect(tester.getSize(find.byType(AppBar)).width, 800);
   });
@@ -225,7 +228,7 @@ void main() {
     expect(iconTheme.data, iconThemeData);
     expect(actionsIconTheme.data, actionsIconThemeData);
     expect(actionIconText.text.style!.color, actionsIconThemeData.color);
-    expect(text.style, toolbarTextStyle);
+    expect(text.style, toolbarTextStyle.copyWith(fontFamily: _defaultFontFamily(tester)));
   });
 
   testWidgets('AppBar icon color takes priority over everything', (WidgetTester tester) async {
@@ -283,7 +286,10 @@ void main() {
     expect(iconTheme.data, appBarTheme.iconTheme);
     expect(actionsIconTheme.data, appBarTheme.actionsIconTheme);
     expect(actionIconText.text.style!.color, appBarTheme.actionsIconTheme!.color);
-    expect(text.style, appBarTheme.toolbarTextStyle);
+    expect(
+      text.style,
+      appBarTheme.toolbarTextStyle!.copyWith(fontFamily: _defaultFontFamily(tester)),
+    );
   });
 
   testWidgets('Material2 - ThemeData colorScheme is used when no AppBarTheme is set', (
@@ -954,7 +960,7 @@ void main() {
 
     // Test title.
     final RichText titleText = tester.firstWidget(find.byType(RichText));
-    expect(titleText.text.style, titleTextStyle);
+    expect(titleText.text.style, titleTextStyle.copyWith(fontFamily: _defaultFontFamily(tester)));
 
     // Test background color, shadow color, and shape.
     final Material material = tester.widget<Material>(
@@ -1078,7 +1084,7 @@ void main() {
 
     // Test title.
     final RichText titleText = tester.firstWidget(find.byType(RichText));
-    expect(titleText.text.style, titleTextStyle);
+    expect(titleText.text.style, titleTextStyle.copyWith(fontFamily: _defaultFontFamily(tester)));
 
     // Test background color, shadow color, and shape.
     final Material material = tester.widget<Material>(
@@ -1285,12 +1291,12 @@ void main() {
     expect(tester.getSize(find.byType(AppBar)).height, toolbarHeight);
 
     final DefaultTextStyle text = _getAppBarText(tester);
-    expect(text.style, toolbarTextStyle);
+    expect(text.style, toolbarTextStyle.copyWith(fontFamily: _defaultFontFamily(tester)));
 
     final RichText titleText = tester.widget<RichText>(
       find.descendant(of: find.text('Title'), matching: find.byType(RichText)),
     );
-    expect(titleText.text.style, titleTextStyle);
+    expect(titleText.text.style, titleTextStyle.copyWith(fontFamily: _defaultFontFamily(tester)));
 
     expect(SystemChrome.latestStyle, systemOverlayStyle);
 
@@ -1402,12 +1408,12 @@ void main() {
     expect(tester.getSize(find.byType(AppBar)).height, toolbarHeight);
 
     final DefaultTextStyle text = _getAppBarText(tester);
-    expect(text.style, toolbarTextStyle);
+    expect(text.style, toolbarTextStyle.copyWith(fontFamily: _defaultFontFamily(tester)));
 
     final RichText titleText = tester.widget<RichText>(
       find.descendant(of: find.text('Title'), matching: find.byType(RichText)),
     );
-    expect(titleText.text.style, titleTextStyle);
+    expect(titleText.text.style, titleTextStyle.copyWith(fontFamily: _defaultFontFamily(tester)));
 
     expect(SystemChrome.latestStyle, systemOverlayStyle);
 
@@ -1445,6 +1451,99 @@ void main() {
 
       expect(leadingIconButtonColor(), Colors.white);
       expect(actionIconButtonColor(), Colors.white);
+    },
+  );
+
+  testWidgets('AppBar text styles use ThemeData.fontFamily when they do not specify one', (
+    WidgetTester tester,
+  ) async {
+    // Regression test for https://github.com/flutter/flutter/issues/162748.
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(
+          fontFamily: 'ThemeFont',
+          appBarTheme: const AppBarThemeData(
+            titleTextStyle: TextStyle(fontSize: 30.0),
+            toolbarTextStyle: TextStyle(fontSize: 10.0),
+          ),
+        ),
+        home: Scaffold(
+          appBar: AppBar(title: const Text('Title'), actions: const <Widget>[Text('Action')]),
+          body: AppBar(titleTextStyle: const TextStyle(fontSize: 20.0), title: const Text('Local')),
+        ),
+      ),
+    );
+
+    TextStyle textStyleOf(String text) {
+      return tester
+          .widget<RichText>(find.descendant(of: find.text(text), matching: find.byType(RichText)))
+          .text
+          .style!;
+    }
+
+    expect(textStyleOf('Title').fontFamily, 'ThemeFont');
+    expect(textStyleOf('Title').fontSize, 30.0);
+    expect(textStyleOf('Action').fontFamily, 'ThemeFont');
+    expect(textStyleOf('Action').fontSize, 10.0);
+    expect(textStyleOf('Local').fontFamily, 'ThemeFont');
+    expect(textStyleOf('Local').fontSize, 20.0);
+  });
+
+  testWidgets(
+    'SliverAppBar.medium title uses ThemeData.fontFamily when AppBarThemeData.titleTextStyle does not specify one',
+    (WidgetTester tester) async {
+      // Regression test for https://github.com/flutter/flutter/issues/162748.
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(
+            fontFamily: 'ThemeFont',
+            appBarTheme: const AppBarThemeData(titleTextStyle: TextStyle(fontSize: 30.0)),
+          ),
+          home: const CustomScrollView(
+            slivers: <Widget>[SliverAppBar.medium(title: Text('Title'))],
+          ),
+        ),
+      );
+
+      // The collapsed and the expanded title.
+      final Iterable<RichText> titles = tester.widgetList<RichText>(
+        find.descendant(of: find.text('Title'), matching: find.byType(RichText)),
+      );
+      expect(titles, hasLength(2));
+      for (final title in titles) {
+        expect(title.text.style!.fontFamily, 'ThemeFont');
+        expect(title.text.style!.fontSize, 30.0);
+      }
+    },
+  );
+
+  testWidgets(
+    'AppBar text styles that specify a font family or do not inherit keep their font family',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(
+            fontFamily: 'ThemeFont',
+            appBarTheme: const AppBarThemeData(
+              titleTextStyle: TextStyle(fontFamily: 'TitleFont'),
+              toolbarTextStyle: TextStyle(inherit: false, fontSize: 10.0),
+            ),
+          ),
+          home: Scaffold(
+            appBar: AppBar(title: const Text('Title'), actions: const <Widget>[Text('Action')]),
+          ),
+        ),
+      );
+
+      TextStyle textStyleOf(String text) {
+        return tester
+            .widget<RichText>(find.descendant(of: find.text(text), matching: find.byType(RichText)))
+            .text
+            .style!;
+      }
+
+      expect(textStyleOf('Title').fontFamily, 'TitleFont');
+      expect(textStyleOf('Action').fontFamily, isNull);
     },
   );
 }
@@ -1494,6 +1593,12 @@ RichText _getAppBarIconRichText(WidgetTester tester) {
   return tester.widget<RichText>(
     find.descendant(of: find.byType(Icon), matching: find.byType(RichText)).first,
   );
+}
+
+// AppBar uses the font family of the theme's text theme for text styles that
+// don't specify one. See https://github.com/flutter/flutter/issues/162748.
+String? _defaultFontFamily(WidgetTester tester) {
+  return Theme.of(tester.element(find.byType(AppBar).first)).textTheme.bodyMedium!.fontFamily;
 }
 
 DefaultTextStyle _getAppBarText(WidgetTester tester) {
