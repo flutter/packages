@@ -303,9 +303,14 @@ class SpanDecoration {
     this.color,
     this.borderRadius,
     this.consumeSpanPadding = true,
+    this.animationStyle,
   });
 
   /// The border drawn around the span.
+  ///
+  /// This can be a [SpanBorder] whose sides use [WidgetStateBorderSide] or
+  /// [WidgetStateColor] to style interactive states such as
+  /// [WidgetState.hovered] and [WidgetState.pressed].
   final SpanBorder? border;
 
   /// The radius by which the leading and trailing ends of a row or
@@ -315,6 +320,10 @@ class SpanDecoration {
   final BorderRadius? borderRadius;
 
   /// The color to fill the bounds of the span with.
+  ///
+  /// This can be a [WidgetStateColor] to specify different colors for
+  /// interactive states such as [WidgetState.hovered] and
+  /// [WidgetState.pressed].
   final Color? color;
 
   /// Whether or not the decoration should extend to fill the space created by
@@ -360,6 +369,43 @@ class SpanDecoration {
   /// ```
   final bool consumeSpanPadding;
 
+  /// Defines the duration and curve for animating decoration transitions
+  /// when the [Span]'s interactive [WidgetState]s (such as
+  /// [WidgetState.hovered] or [WidgetState.pressed]) change.
+  ///
+  /// When a state is added (such as entering hover or pressing down),
+  /// [AnimationStyle.duration] and [AnimationStyle.curve] (defaulting to
+  /// [Curves.linear]) are used. When a state is removed (such as exiting hover
+  /// or releasing a press), [AnimationStyle.reverseDuration] (falling back to
+  /// [AnimationStyle.duration]) and [AnimationStyle.reverseCurve] (falling back
+  /// to [AnimationStyle.curve]) are used.
+  ///
+  /// Use [AnimationStyle.noAnimation] or null to apply state changes
+  /// instantaneously without animation. Defaults to null.
+  final AnimationStyle? animationStyle;
+
+  /// Whether this decoration resolves dynamically based on interactive
+  /// [WidgetState]s.
+  ///
+  /// Viewports use this getter to avoid tracking hover and press states when a
+  /// span has only static decorations. Custom [SpanDecoration] subclasses that
+  /// read [SpanDecorationPaintDetails.states] or
+  /// [SpanDecorationPaintDetails.previousStates] in [paint] must override this
+  /// getter to return true.
+  bool get isInteractive => color is WidgetStateProperty || (border?.isInteractive ?? false);
+
+  static Color? _lerpColor(Color? a, Color? b, double t) {
+    if (a != null && b != null) {
+      if (a.a == 0.0 && b.a > 0.0) {
+        return Color.lerp(b.withValues(alpha: 0.0), b, t);
+      }
+      if (b.a == 0.0 && a.a > 0.0) {
+        return Color.lerp(a, a.withValues(alpha: 0.0), t);
+      }
+    }
+    return Color.lerp(a, b, t);
+  }
+
   /// Called to draw the decoration around a span.
   ///
   /// The provided [SpanDecorationPaintDetails] describes the bounds and
@@ -373,9 +419,21 @@ class SpanDecoration {
   /// [SpanDecorationPaintDetails.rect] containing all the other unpinned
   /// cells.
   void paint(SpanDecorationPaintDetails details) {
-    if (color != null) {
+    final Color? targetColor = WidgetStateProperty.resolveAs<Color?>(color, details.states);
+    final Color? resolvedColor;
+    if (details.stateAnimationProgress != 1.0) {
+      final Color? previousColor = WidgetStateProperty.resolveAs<Color?>(
+        color,
+        details.previousStates,
+      );
+      resolvedColor = _lerpColor(previousColor, targetColor, details.stateAnimationProgress);
+    } else {
+      resolvedColor = targetColor;
+    }
+
+    if (resolvedColor != null && resolvedColor.a > 0.0) {
       final paint = Paint()
-        ..color = color!
+        ..color = resolvedColor
         ..isAntiAlias = borderRadius != null;
       if (borderRadius == null || borderRadius == BorderRadius.zero) {
         details.canvas.drawRect(details.rect, paint);
@@ -383,6 +441,7 @@ class SpanDecoration {
         details.canvas.drawRRect(borderRadius!.toRRect(details.rect), paint);
       }
     }
+
     if (border != null) {
       border!.paint(details, borderRadius);
     }
@@ -409,6 +468,67 @@ class SpanBorder {
   /// is its left side when the [Axis.horizontal] is [AxisDirection.right].
   final BorderSide leading;
 
+  /// Whether this border resolves dynamically based on interactive
+  /// [WidgetState]s.
+  ///
+  /// Custom [SpanBorder] subclasses that add stateful sides or read
+  /// [SpanDecorationPaintDetails.states] or
+  /// [SpanDecorationPaintDetails.previousStates] in [paint] must override this
+  /// getter to return true.
+  bool get isInteractive =>
+      leading is WidgetStateProperty ||
+      leading.color is WidgetStateProperty ||
+      trailing is WidgetStateProperty ||
+      trailing.color is WidgetStateProperty;
+
+  BorderSide _resolveSideForStates(BorderSide side, Set<WidgetState> states) {
+    final BorderSide resolvedSide =
+        WidgetStateProperty.resolveAs<BorderSide?>(side, states) ?? BorderSide.none;
+    final Color resolvedColor = WidgetStateProperty.resolveAs<Color>(resolvedSide.color, states);
+    if (identical(resolvedColor, resolvedSide.color)) {
+      return resolvedSide;
+    }
+    return resolvedSide.copyWith(color: resolvedColor);
+  }
+
+  /// Resolves a [BorderSide] (and its [BorderSide.color]) against the provided
+  /// [WidgetState]s, interpolating from [previousStates] when
+  /// [stateAnimationProgress] is not 1.0.
+  @protected
+  BorderSide resolveBorderSide(
+    BorderSide side,
+    Set<WidgetState> states, {
+    Set<WidgetState> previousStates = const <WidgetState>{},
+    double stateAnimationProgress = 1.0,
+  }) {
+    final BorderSide targetSide = _resolveSideForStates(side, states);
+    if (stateAnimationProgress != 1.0) {
+      final BorderSide previousSide = _resolveSideForStates(side, previousStates);
+      final BorderSide lerped = BorderSide.lerp(previousSide, targetSide, stateAnimationProgress);
+      if (identical(lerped, BorderSide.none)) {
+        return BorderSide.none;
+      }
+      final Color effectivePreviousColor = previousSide.style == BorderStyle.none
+          ? previousSide.color.withValues(alpha: 0.0)
+          : previousSide.color;
+      final Color effectiveTargetColor = targetSide.style == BorderStyle.none
+          ? targetSide.color.withValues(alpha: 0.0)
+          : targetSide.color;
+      if ((effectivePreviousColor.a == 0.0 && effectiveTargetColor.a > 0.0) ||
+          (effectiveTargetColor.a == 0.0 && effectivePreviousColor.a > 0.0)) {
+        return lerped.copyWith(
+          color: SpanDecoration._lerpColor(
+            effectivePreviousColor,
+            effectiveTargetColor,
+            stateAnimationProgress,
+          ),
+        );
+      }
+      return lerped;
+    }
+    return targetSide;
+  }
+
   /// Called to draw the border around a span.
   ///
   /// If the span represents a row, `axisDirection` will be [AxisDirection.left]
@@ -428,21 +548,33 @@ class SpanBorder {
   void paint(SpanDecorationPaintDetails details, BorderRadius? borderRadius) {
     final AxisDirection axisDirection = details.axisDirection;
     final AxisDirection? crossAxisDirection = details.crossAxisDirection;
+    final BorderSide resolvedLeading = resolveBorderSide(
+      leading,
+      details.states,
+      previousStates: details.previousStates,
+      stateAnimationProgress: details.stateAnimationProgress,
+    );
+    final BorderSide resolvedTrailing = resolveBorderSide(
+      trailing,
+      details.states,
+      previousStates: details.previousStates,
+      stateAnimationProgress: details.stateAnimationProgress,
+    );
     switch (axisDirectionToAxis(axisDirection)) {
       case Axis.horizontal:
         final bool isLeadingTop =
             crossAxisDirection == null || crossAxisDirection == AxisDirection.down;
         final border = Border(
-          top: isLeadingTop ? leading : trailing,
-          bottom: isLeadingTop ? trailing : leading,
+          top: isLeadingTop ? resolvedLeading : resolvedTrailing,
+          bottom: isLeadingTop ? resolvedTrailing : resolvedLeading,
         );
         border.paint(details.canvas, details.rect, borderRadius: borderRadius);
       case Axis.vertical:
         final bool isLeadingLeft =
             crossAxisDirection == null || crossAxisDirection == AxisDirection.right;
         final border = Border(
-          left: isLeadingLeft ? leading : trailing,
-          right: isLeadingLeft ? trailing : leading,
+          left: isLeadingLeft ? resolvedLeading : resolvedTrailing,
+          right: isLeadingLeft ? resolvedTrailing : resolvedLeading,
         );
         border.paint(details.canvas, details.rect, borderRadius: borderRadius);
     }
@@ -451,8 +583,8 @@ class SpanBorder {
 
 /// Provides the details of a given [SpanDecoration] for painting.
 ///
-/// Created during paint by the [RenderTableViewport] for the
-/// [Span.foregroundDecoration] and [Span.backgroundDecoration].
+/// Created during paint by the [RenderTableViewport] or [RenderTreeViewport]
+/// for the [Span.foregroundDecoration] and [Span.backgroundDecoration].
 class SpanDecorationPaintDetails {
   /// Creates the details needed to paint a [SpanDecoration].
   ///
@@ -462,13 +594,16 @@ class SpanDecorationPaintDetails {
     required this.rect,
     required this.axisDirection,
     this.crossAxisDirection,
+    this.states = const <WidgetState>{},
+    this.previousStates = const <WidgetState>{},
+    this.stateAnimationProgress = 1.0,
   });
 
   /// The [Canvas] that the [SpanDecoration] will be painted to.
   final Canvas canvas;
 
   /// A [Rect] representing the visible area of a row or column in the
-  /// [TableView], as represented by a [Span].
+  /// [TableView] or [TreeView], as represented by a [Span].
   ///
   /// This Rect contains all of the visible children in a given row or column,
   /// which is the area the [SpanDecoration] will be applied to.
@@ -487,4 +622,23 @@ class SpanDecorationPaintDetails {
   /// Used to determine the correct leading/trailing edge when deciding how to
   /// paint borders or apply padding.
   final AxisDirection? crossAxisDirection;
+
+  /// The current interactive states (such as [WidgetState.hovered] or
+  /// [WidgetState.pressed]) of the [Span] being painted.
+  final Set<WidgetState> states;
+
+  /// The previous interactive states of the [Span] before the most recent
+  /// state transition.
+  ///
+  /// Used together with [stateAnimationProgress] when
+  /// [SpanDecoration.animationStyle] is configured.
+  final Set<WidgetState> previousStates;
+
+  /// The progress of the transition from [previousStates] to [states].
+  ///
+  /// Defaults to 1.0 when no state transition animation is active. Values may
+  /// temporarily fall outside the 0.0 to 1.0 range when an overshooting curve
+  /// (such as [Curves.easeOutBack]) is configured on
+  /// [SpanDecoration.animationStyle].
+  final double stateAnimationProgress;
 }
