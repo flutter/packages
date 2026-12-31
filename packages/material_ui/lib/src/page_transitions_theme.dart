@@ -10,10 +10,11 @@ library;
 
 import 'dart:ui' as ui;
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 
 import 'color_scheme.dart';
 import 'colors.dart';
@@ -577,7 +578,7 @@ class _FadeForwardsSnapshotState extends State<_FadeForwardsSnapshot> {
 ///    that's similar to the one provided by Android P.
 ///  * [ZoomPageTransitionsBuilder], which defines the default page transition
 ///    that's similar to the one provided in Android Q.
-///  * [CupertinoPageTransitionsBuilder], which defines a horizontal page
+///  * [cupertino.CupertinoPageTransitionsBuilder], which defines a horizontal page
 ///    transition that matches native iOS page transitions.
 ///  * [PredictiveBackPageTransitionsBuilder], which defines a page
 ///    transition that allows peeking behind the current route on Android.
@@ -755,7 +756,7 @@ class FadeForwardsPageTransitionsBuilder extends PageTransitionsBuilder {
 ///    that's similar to the one provided by Android O.
 ///  * [OpenUpwardsPageTransitionsBuilder], which defines a page transition
 ///    that's similar to the one provided by Android P.
-///  * [CupertinoPageTransitionsBuilder], which defines a horizontal page
+///  * [cupertino.CupertinoPageTransitionsBuilder], which defines a horizontal page
 ///    transition that matches native iOS page transitions.
 ///  * [PredictiveBackPageTransitionsBuilder], which defines a page
 ///    transition that allows peeking behind the current route on Android.
@@ -936,7 +937,7 @@ class ZoomPageTransitionsBuilder extends PageTransitionsBuilder {
 ///    that's similar to the one provided by Android Q.
 ///  * [FadeForwardsPageTransitionsBuilder], which defines the default page transition
 ///    that's similar to the one provided by Android U.
-///  * [CupertinoPageTransitionsBuilder], which defines a horizontal page
+///  * [cupertino.CupertinoPageTransitionsBuilder], which defines a horizontal page
 ///    transition that matches native iOS page transitions.
 @immutable
 class PageTransitionsTheme with Diagnosticable {
@@ -944,14 +945,14 @@ class PageTransitionsTheme with Diagnosticable {
   ///
   /// By default the list of builders is: [ZoomPageTransitionsBuilder]
   /// for [TargetPlatform.android], [TargetPlatform.windows] and [TargetPlatform.linux]
-  /// and [CupertinoPageTransitionsBuilder] for [TargetPlatform.iOS] and [TargetPlatform.macOS].
+  /// and [cupertino.CupertinoPageTransitionsBuilder] for [TargetPlatform.iOS] and [TargetPlatform.macOS].
   const PageTransitionsTheme({this._builders = _defaultBuilders});
 
   static const Map<TargetPlatform, PageTransitionsBuilder> _defaultBuilders =
       <TargetPlatform, PageTransitionsBuilder>{
         TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
-        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.iOS: cupertino.CupertinoPageTransitionsBuilder(),
+        TargetPlatform.macOS: cupertino.CupertinoPageTransitionsBuilder(),
         TargetPlatform.windows: ZoomPageTransitionsBuilder(),
         TargetPlatform.linux: ZoomPageTransitionsBuilder(),
       };
@@ -1067,7 +1068,7 @@ class _PageTransitionsThemeTransitionsState<T> extends State<_PageTransitionsThe
     final PageTransitionsBuilder matchingBuilder =
         widget.builders[platform] ??
         switch (platform) {
-          TargetPlatform.iOS => const CupertinoPageTransitionsBuilder(),
+          TargetPlatform.iOS => const cupertino.CupertinoPageTransitionsBuilder(),
           TargetPlatform.android ||
           TargetPlatform.fuchsia ||
           TargetPlatform.windows ||

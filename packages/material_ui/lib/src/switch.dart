@@ -12,10 +12,11 @@ library;
 
 import 'dart:ui';
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 
 import 'color_scheme.dart';
 import 'colors.dart';
@@ -96,7 +97,7 @@ enum _SwitchType { material, adaptive }
 ///
 /// <callout-box>
 ///
-/// This example shows how to use the ambient [CupertinoThemeData] to style all
+/// This example shows how to use the ambient [cupertino.CupertinoThemeData] to style all
 /// widgets which would otherwise use iOS defaults.
 ///
 // TODO(framework): Replace the following block with a @dartpad directive
@@ -1928,9 +1929,15 @@ class _SwitchDefaultsCupertino extends SwitchThemeData {
   WidgetStateProperty<Color> get trackColor {
     return WidgetStateProperty.resolveWith((Set<WidgetState> states) {
       if (states.contains(WidgetState.selected)) {
-        return CupertinoDynamicColor.resolve(CupertinoColors.systemGreen, context);
+        return cupertino.CupertinoDynamicColor.resolve(
+          cupertino.CupertinoColors.systemGreen,
+          context,
+        );
       }
-      return CupertinoDynamicColor.resolve(CupertinoColors.secondarySystemFill, context);
+      return cupertino.CupertinoDynamicColor.resolve(
+        cupertino.CupertinoColors.secondarySystemFill,
+        context,
+      );
     });
   }
 
@@ -1943,7 +1950,10 @@ class _SwitchDefaultsCupertino extends SwitchThemeData {
     return WidgetStateProperty.resolveWith((Set<WidgetState> states) {
       if (states.contains(WidgetState.focused)) {
         return HSLColor.fromColor(
-          CupertinoDynamicColor.resolve(CupertinoColors.systemGreen, context).withOpacity(0.80),
+          cupertino.CupertinoDynamicColor.resolve(
+            cupertino.CupertinoColors.systemGreen,
+            context,
+          ).withOpacity(0.80),
         ).withLightness(0.69).withSaturation(0.835).toColor();
       }
       return Colors.transparent;
@@ -2009,7 +2019,7 @@ class _SwitchConfigCupertino with _SwitchConfig {
   @override
   Size get transitionalThumbSize => const Size(28.0, 28.0);
 
-  // Hand coded default by comparing with [CupertinoSwitch].
+  // Hand coded default by comparing with [cupertino.CupertinoSwitch].
   @override
   int get toggleDuration => 140;
 

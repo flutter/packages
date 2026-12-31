@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 // #region body
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:material_ui/material_ui.dart';
 
 /// Flutter code sample for [Switch].
@@ -19,7 +19,9 @@ class SwitchApp extends StatelessWidget {
       theme: ThemeData(
         // Use the ambient CupertinoThemeData to style all widgets which would
         // otherwise use iOS defaults.
-        cupertinoOverrideTheme: const CupertinoThemeData(applyThemeToAll: true),
+        cupertinoOverrideTheme: const cupertino.CupertinoThemeData(
+          applyThemeToAll: true,
+        ),
       ),
       home: Scaffold(
         appBar: AppBar(title: const Text('Switch Sample')),

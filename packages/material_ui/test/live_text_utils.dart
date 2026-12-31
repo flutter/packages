@@ -2,9 +2,10 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// A mock class to control the return result of Live Text input functions.
@@ -69,7 +70,7 @@ Finder findLiveTextButton() {
   if (defaultTargetPlatform == TargetPlatform.macOS) {
     return find.ancestor(
       of: find.text(''),
-      matching: find.byType(CupertinoDesktopTextSelectionToolbarButton),
+      matching: find.byType(cupertino.CupertinoDesktopTextSelectionToolbarButton),
     );
   }
   return find.byWidgetPredicate((Widget widget) {

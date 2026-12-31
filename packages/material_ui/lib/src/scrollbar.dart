@@ -2,8 +2,9 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/gestures.dart';
+import 'package:flutter/widgets.dart';
 
 import 'color_scheme.dart';
 import 'scrollbar_theme.dart';
@@ -29,7 +30,7 @@ const Duration _kScrollbarTimeToFade = Duration(milliseconds: 600);
 // flutter.widgets.Scrollbar
 // https://github.com/flutter/flutter/issues/189629
 ///
-/// Dynamically changes to a [CupertinoScrollbar], an iOS style scrollbar, by
+/// Dynamically changes to a [cupertino.CupertinoScrollbar], an iOS style scrollbar, by
 /// default on the iOS platform.
 ///
 /// The color of the Scrollbar thumb will change when [WidgetState.dragged],
@@ -80,7 +81,7 @@ const Duration _kScrollbarTimeToFade = Duration(milliseconds: 600);
 ///  * [RawScrollbar], a basic scrollbar that fades in and out, extended
 ///    by this class to add more animations and behaviors.
 ///  * [ScrollbarTheme], which configures the Scrollbar's appearance.
-///  * [CupertinoScrollbar], an iOS style scrollbar.
+///  * [cupertino.CupertinoScrollbar], an iOS style scrollbar.
 ///  * [ListView], which displays a linear, scrollable list of children.
 ///  * [GridView], which displays a 2 dimensional, scrollable array of children.
 class Scrollbar extends StatelessWidget {
@@ -154,7 +155,7 @@ class Scrollbar extends StatelessWidget {
   ///
   /// If null, the default value is platform dependent. On [TargetPlatform.android],
   /// the default thickness is 4.0 pixels. On [TargetPlatform.iOS],
-  /// [CupertinoScrollbar.defaultThickness] is used. The remaining platforms have a
+  /// [cupertino.CupertinoScrollbar.defaultThickness] is used. The remaining platforms have a
   /// default thickness of 8.0 pixels.
   final double? thickness;
 
@@ -162,7 +163,7 @@ class Scrollbar extends StatelessWidget {
   ///
   /// If null, the default value is platform dependent. On [TargetPlatform.android],
   /// no radius is applied to the scrollbar thumb. On [TargetPlatform.iOS],
-  /// [CupertinoScrollbar.defaultRadius] is used. The remaining platforms have a
+  /// [cupertino.CupertinoScrollbar.defaultRadius] is used. The remaining platforms have a
   /// default [Radius.circular] of 8.0 pixels.
   final Radius? radius;
 
@@ -178,12 +179,13 @@ class Scrollbar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (Theme.of(context).platform == TargetPlatform.iOS) {
-      return CupertinoScrollbar(
+      return cupertino.CupertinoScrollbar(
         thumbVisibility: thumbVisibility ?? false,
-        thickness: thickness ?? CupertinoScrollbar.defaultThickness,
-        thicknessWhileDragging: thickness ?? CupertinoScrollbar.defaultThicknessWhileDragging,
-        radius: radius ?? CupertinoScrollbar.defaultRadius,
-        radiusWhileDragging: radius ?? CupertinoScrollbar.defaultRadiusWhileDragging,
+        thickness: thickness ?? cupertino.CupertinoScrollbar.defaultThickness,
+        thicknessWhileDragging:
+            thickness ?? cupertino.CupertinoScrollbar.defaultThicknessWhileDragging,
+        radius: radius ?? cupertino.CupertinoScrollbar.defaultRadius,
+        radiusWhileDragging: radius ?? cupertino.CupertinoScrollbar.defaultRadiusWhileDragging,
         controller: controller,
         notificationPredicate: notificationPredicate,
         scrollbarOrientation: scrollbarOrientation,

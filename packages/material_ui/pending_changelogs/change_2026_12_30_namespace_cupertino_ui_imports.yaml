@@ -1,0 +1,3 @@
+changelog: |
+  - Adds an import prefix to internal `cupertino_ui` imports to prevent future name collisions.
+version: patch

@@ -12,8 +12,9 @@ library;
 
 import 'dart:ui' show SemanticsHitTestBehavior, SemanticsRole, clampDouble, lerpDouble;
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 import 'color_scheme.dart';
 import 'colors.dart';
@@ -416,7 +417,7 @@ class Dialog extends StatelessWidget {
 ///
 ///  * [SimpleDialog], which handles the scrolling of the contents but has no [actions].
 ///  * [Dialog], on which [AlertDialog] and [SimpleDialog] are based.
-///  * [CupertinoAlertDialog], an iOS-styled alert dialog.
+///  * [cupertino.CupertinoAlertDialog], an iOS-styled alert dialog.
 ///  * [showDialog], which actually displays the dialog and returns its result.
 ///  * <https://material.io/design/components/dialogs.html#alert-dialog>
 ///  * <https://m3.material.io/components/dialogs>
@@ -463,13 +464,13 @@ class AlertDialog extends StatelessWidget {
   /// iOS or macOS, following Material design's
   /// [Cross-platform guidelines](https://material.io/design/platform-guidance/cross-platform-adaptation.html).
   ///
-  /// On iOS and macOS, this constructor creates a [CupertinoAlertDialog]. On
+  /// On iOS and macOS, this constructor creates a [cupertino.CupertinoAlertDialog]. On
   /// other platforms, this creates a Material design [AlertDialog].
   ///
   /// Typically passed as a child of [showAdaptiveDialog], which will display
   /// the alert differently based on platform.
   ///
-  /// If a [CupertinoAlertDialog] is created only these parameters are used:
+  /// If a [cupertino.CupertinoAlertDialog] is created only these parameters are used:
   /// [title], [content], [actions], [scrollController],
   /// [actionScrollController], [insetAnimationDuration], and
   /// [insetAnimationCurve]. If a material [AlertDialog] is created,
@@ -484,7 +485,7 @@ class AlertDialog extends StatelessWidget {
   /// When called, this method displays an adaptive dialog above the current
   /// contents of the app, with different behaviors depending on target platform.
   ///
-  /// [CupertinoDialogAction] is conditionally used as the child to show more
+  /// [cupertino.CupertinoDialogAction] is conditionally used as the child to show more
   /// platform specific design.
   ///
   // TODO(framework): Replace the following block with a @dartpad directive
@@ -1027,7 +1028,7 @@ class _AdaptiveAlertDialog extends AlertDialog {
         break;
       case TargetPlatform.iOS:
       case TargetPlatform.macOS:
-        return CupertinoAlertDialog(
+        return cupertino.CupertinoAlertDialog(
           title: title,
           content: content,
           actions: actions ?? <Widget>[],
@@ -1613,7 +1614,7 @@ class _DialogContentPage extends Page<void> {
 ///  * [SimpleDialog], which handles the scrolling of the contents and does
 ///    not show buttons below its body.
 ///  * [Dialog], on which [SimpleDialog] and [AlertDialog] are based.
-///  * [showCupertinoDialog], which displays an iOS-style dialog.
+///  * [cupertino.showCupertinoDialog], which displays an iOS-style dialog.
 ///  * [showGeneralDialog], which allows for customization of the dialog popup.
 ///  * [DisplayFeatureSubScreen], which documents the specifics of how
 ///    [DisplayFeature]s can split the screen into sub-screens.
@@ -1703,7 +1704,7 @@ Future<T?> showDialog<T>({
 ///
 /// On most platforms this function will act the same as [showDialog], except
 /// for iOS and macOS, in which case it will act the same as
-/// [showCupertinoDialog].
+/// [cupertino.showCupertinoDialog].
 ///
 /// On Cupertino platforms, [barrierColor], [useSafeArea], and
 /// [traversalEdgeBehavior] are ignored.
@@ -1744,7 +1745,7 @@ Future<T?> showAdaptiveDialog<T>({
       );
     case TargetPlatform.iOS:
     case TargetPlatform.macOS:
-      return showCupertinoDialog<T>(
+      return cupertino.showCupertinoDialog<T>(
         context: context,
         builder: builder,
         barrierDismissible: barrierDismissible ?? false,
@@ -1815,7 +1816,7 @@ bool _debugIsActive(BuildContext context) {
 ///
 ///  * [showDialog], which is a way to display a DialogRoute.
 ///  * [showGeneralDialog], which allows for customization of the dialog popup.
-///  * [showCupertinoDialog], which displays an iOS-style dialog.
+///  * [cupertino.showCupertinoDialog], which displays an iOS-style dialog.
 ///  * [DisplayFeatureSubScreen], which documents the specifics of how
 ///    [DisplayFeature]s can split the screen into sub-screens.
 class DialogRoute<T> extends RawDialogRoute<T> {

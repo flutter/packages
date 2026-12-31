@@ -4,7 +4,7 @@
 
 import 'dart:async' show unawaited;
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -62,12 +62,12 @@ void main() {
         Theme.of(tester.element(find.text('push'))).platform,
         debugDefaultTargetPlatformOverride,
       );
-      expect(find.byType(CupertinoPageTransition), findsOneWidget);
+      expect(find.byType(cupertino.CupertinoPageTransition), findsOneWidget);
 
       await tester.tap(find.text('push'));
       await tester.pumpAndSettle();
       expect(find.text('page b'), findsOneWidget);
-      expect(find.byType(CupertinoPageTransition), findsOneWidget);
+      expect(find.byType(cupertino.CupertinoPageTransition), findsOneWidget);
     },
     variant: const TargetPlatformVariant(<TargetPlatform>{
       TargetPlatform.iOS,
@@ -454,7 +454,7 @@ void main() {
         theme: ThemeData(
           pageTransitionsTheme: const PageTransitionsTheme(
             builders: <TargetPlatform, PageTransitionsBuilder>{
-              TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+              TargetPlatform.iOS: cupertino.CupertinoPageTransitionsBuilder(),
             },
           ),
         ),
@@ -462,7 +462,7 @@ void main() {
       ),
     );
 
-    expect(find.byType(CupertinoPageTransition), findsOneWidget);
+    expect(find.byType(cupertino.CupertinoPageTransition), findsOneWidget);
 
     await tester.tap(find.text('push'));
     await tester.pump();
@@ -584,7 +584,7 @@ void main() {
         theme: ThemeData(
           pageTransitionsTheme: const PageTransitionsTheme(
             builders: <TargetPlatform, PageTransitionsBuilder>{
-              TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+              TargetPlatform.android: cupertino.CupertinoPageTransitionsBuilder(),
             },
           ),
         ),
@@ -596,12 +596,12 @@ void main() {
       Theme.of(tester.element(find.text('push'))).platform,
       debugDefaultTargetPlatformOverride,
     );
-    expect(find.byType(CupertinoPageTransition), findsOneWidget);
+    expect(find.byType(cupertino.CupertinoPageTransition), findsOneWidget);
 
     await tester.tap(find.text('push'));
     await tester.pumpAndSettle();
     expect(find.text('page b'), findsOneWidget);
-    expect(find.byType(CupertinoPageTransition), findsOneWidget);
+    expect(find.byType(cupertino.CupertinoPageTransition), findsOneWidget);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   testWidgets('CupertinoPageTransition on android does not block gestures on backswipe', (
@@ -624,7 +624,7 @@ void main() {
         theme: ThemeData(
           pageTransitionsTheme: const PageTransitionsTheme(
             builders: <TargetPlatform, PageTransitionsBuilder>{
-              TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+              TargetPlatform.android: cupertino.CupertinoPageTransitionsBuilder(),
             },
           ),
         ),
@@ -636,12 +636,12 @@ void main() {
       Theme.of(tester.element(find.text('push'))).platform,
       debugDefaultTargetPlatformOverride,
     );
-    expect(find.byType(CupertinoPageTransition), findsOneWidget);
+    expect(find.byType(cupertino.CupertinoPageTransition), findsOneWidget);
 
     await tester.tap(find.text('push'));
     await tester.pumpAndSettle();
     expect(find.text('page b'), findsOneWidget);
-    expect(find.byType(CupertinoPageTransition), findsOneWidget);
+    expect(find.byType(cupertino.CupertinoPageTransition), findsOneWidget);
 
     await tester.pumpAndSettle(const Duration(minutes: 1));
 

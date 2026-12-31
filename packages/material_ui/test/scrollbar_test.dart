@@ -4,7 +4,7 @@
 
 import 'dart:ui' as ui;
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -1314,7 +1314,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.byType(Scrollbar), paints..rrect());
-    expect(find.byType(CupertinoScrollbar), paints..rrect());
+    expect(find.byType(cupertino.CupertinoScrollbar), paints..rrect());
     await gesture.up();
     await tester.pumpAndSettle();
   });
@@ -1344,9 +1344,9 @@ void main() {
     await tester.drag(find.byType(SingleChildScrollView), const Offset(0.0, -10.0));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
-    expect(find.byType(CupertinoScrollbar), paints..rrect());
-    final CupertinoScrollbar scrollbar = tester.widget<CupertinoScrollbar>(
-      find.byType(CupertinoScrollbar),
+    expect(find.byType(cupertino.CupertinoScrollbar), paints..rrect());
+    final cupertino.CupertinoScrollbar scrollbar = tester.widget<cupertino.CupertinoScrollbar>(
+      find.byType(cupertino.CupertinoScrollbar),
     );
     expect(scrollbar.controller, isNotNull);
 

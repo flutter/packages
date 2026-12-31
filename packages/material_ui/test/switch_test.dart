@@ -10,7 +10,7 @@ library;
 import 'dart:async';
 import 'dart:ui' as ui;
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -1186,7 +1186,7 @@ void main() {
       value = false;
       await tester.pumpWidget(buildFrame(platform));
       expect(find.byType(Switch), findsOneWidget, reason: 'on ${platform.name}');
-      expect(find.byType(CupertinoSwitch), findsNothing);
+      expect(find.byType(cupertino.CupertinoSwitch), findsNothing);
 
       final Switch adaptiveSwitch = tester.widget(find.byType(Switch));
       expect(adaptiveSwitch.activeColor, activeTrackColor, reason: 'on ${platform.name}');
@@ -1212,7 +1212,7 @@ void main() {
       value = false;
       await tester.pumpWidget(buildFrame(platform));
       await tester.pumpAndSettle(); // Finish the theme change animation.
-      expect(find.byType(CupertinoSwitch), findsNothing);
+      expect(find.byType(cupertino.CupertinoSwitch), findsNothing);
       expect(value, isFalse, reason: 'on ${platform.name}');
       await tester.tap(find.byType(Switch));
       expect(value, isTrue, reason: 'on ${platform.name}');

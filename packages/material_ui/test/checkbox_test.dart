@@ -4,7 +4,7 @@
 
 import 'dart:ui';
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -2319,7 +2319,7 @@ void main() {
       await tester.pumpWidget(buildApp(platform));
       await tester.pumpAndSettle();
 
-      expect(find.byType(CupertinoCheckbox), findsOneWidget);
+      expect(find.byType(cupertino.CupertinoCheckbox), findsOneWidget);
     }
 
     for (final platform in <TargetPlatform>[
@@ -2331,7 +2331,7 @@ void main() {
       await tester.pumpWidget(buildApp(platform));
       await tester.pumpAndSettle();
 
-      expect(find.byType(CupertinoCheckbox), findsNothing);
+      expect(find.byType(cupertino.CupertinoCheckbox), findsNothing);
     }
   });
 
@@ -2355,9 +2355,11 @@ void main() {
         kind: PointerDeviceKind.mouse,
         pointer: 1,
       );
-      await gesture.addPointer(location: tester.getCenter(find.byType(CupertinoCheckbox)));
+      await gesture.addPointer(
+        location: tester.getCenter(find.byType(cupertino.CupertinoCheckbox)),
+      );
       await tester.pump();
-      await gesture.moveTo(tester.getCenter(find.byType(CupertinoCheckbox)));
+      await gesture.moveTo(tester.getCenter(find.byType(cupertino.CupertinoCheckbox)));
       expect(
         RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1),
         kIsWeb ? SystemMouseCursors.click : SystemMouseCursors.basic,

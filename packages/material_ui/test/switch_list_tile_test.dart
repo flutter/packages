@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -280,7 +280,7 @@ void main() {
     ]) {
       value = false;
       await tester.pumpWidget(buildFrame(platform));
-      expect(find.byType(CupertinoSwitch), findsNothing);
+      expect(find.byType(cupertino.CupertinoSwitch), findsNothing);
       expect(find.byType(Switch), findsOneWidget);
       expect(value, isFalse, reason: 'on ${platform.name}');
 

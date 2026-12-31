@@ -7,8 +7,9 @@
 /// @docImport 'text_theme.dart';
 library;
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 import 'material_localizations.dart';
 import 'theme_data.dart';
@@ -33,12 +34,12 @@ const Duration kThemeAnimationDuration = Duration(milliseconds: 200);
 /// [ThemeData.iconTheme] of the [data] for the [Theme].
 ///
 /// To interact seamlessly with descendant Cupertino widgets, the [Theme] widget
-/// provides a [CupertinoTheme] for its descendants with a [CupertinoThemeData] inherited
-/// from the nearest ancestor [CupertinoTheme] or if none exists, derived from the
-/// Material [data] for the [Theme]. The values in the Material derived [CupertinoThemeData]
+/// provides a [cupertino.CupertinoTheme] for its descendants with a [cupertino.CupertinoThemeData] inherited
+/// from the nearest ancestor [cupertino.CupertinoTheme] or if none exists, derived from the
+/// Material [data] for the [Theme]. The values in the Material derived [cupertino.CupertinoThemeData]
 /// are overridable through [ThemeData.cupertinoOverrideTheme]. The values from an
-/// inherited [CupertinoThemeData] can be overridden by wrapping the desired subtree
-/// with a [CupertinoTheme].
+/// inherited [cupertino.CupertinoThemeData] can be overridden by wrapping the desired subtree
+/// with a [cupertino.CupertinoTheme].
 ///
 /// See also:
 ///
@@ -141,8 +142,8 @@ class Theme extends StatelessWidget {
       MaterialLocalizations,
     );
     final ScriptCategory category = localizations?.scriptCategory ?? ScriptCategory.englishLike;
-    final InheritedCupertinoTheme? inheritedCupertinoTheme = context
-        .dependOnInheritedWidgetOfExactType<InheritedCupertinoTheme>();
+    final cupertino.InheritedCupertinoTheme? inheritedCupertinoTheme = context
+        .dependOnInheritedWidgetOfExactType<cupertino.InheritedCupertinoTheme>();
     final ThemeData theme =
         inheritedTheme?.theme.data ??
         (inheritedCupertinoTheme != null
@@ -167,9 +168,9 @@ class Theme extends StatelessWidget {
     );
   }
 
-  CupertinoThemeData _inheritedCupertinoThemeData(BuildContext context) {
-    final InheritedCupertinoTheme? inheritedTheme = context
-        .dependOnInheritedWidgetOfExactType<InheritedCupertinoTheme>();
+  cupertino.CupertinoThemeData _inheritedCupertinoThemeData(BuildContext context) {
+    final cupertino.InheritedCupertinoTheme? inheritedTheme = context
+        .dependOnInheritedWidgetOfExactType<cupertino.InheritedCupertinoTheme>();
     return (inheritedTheme?.theme.data ?? MaterialBasedCupertinoThemeData(materialTheme: data))
         .resolveFrom(context);
   }
@@ -214,7 +215,7 @@ class Theme extends StatelessWidget {
   Widget build(BuildContext context) {
     return _InheritedTheme(
       theme: this,
-      child: CupertinoTheme(
+      child: cupertino.CupertinoTheme(
         // If a CupertinoThemeData doesn't exist, we're using a
         // MaterialBasedCupertinoThemeData here instead of a CupertinoThemeData
         // because it defers some properties to the Material ThemeData.

@@ -10,8 +10,9 @@
 /// @docImport 'switch.dart';
 library;
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart' show clampDouble;
+import 'package:flutter/widgets.dart';
 
 import 'checkbox_theme.dart';
 import 'color_scheme.dart';
@@ -124,15 +125,15 @@ class Checkbox extends StatefulWidget {
   /// or macOS, following Material design's
   /// [Cross-platform guidelines](https://material.io/design/platform-guidance/cross-platform-adaptation.html).
   ///
-  /// On iOS and macOS, this constructor creates a [CupertinoCheckbox], which has
+  /// On iOS and macOS, this constructor creates a [cupertino.CupertinoCheckbox], which has
   /// matching functionality and presentation as Material checkboxes, and are the
   /// graphics expected on iOS. On other platforms, this creates a Material
   /// design [Checkbox].
   ///
-  /// If a [CupertinoCheckbox] is created, the following parameters are ignored:
+  /// If a [cupertino.CupertinoCheckbox] is created, the following parameters are ignored:
   /// [fillColor], [hoverColor], [overlayColor], [splashRadius],
   /// [materialTapTargetSize], [visualDensity], [isError], [markInsets]. However,
-  /// [shape] and [side] will still affect the [CupertinoCheckbox] and should be
+  /// [shape] and [side] will still affect the [cupertino.CupertinoCheckbox] and should be
   /// handled if native fidelity is important.
   ///
   /// The target platform is based on the current [Theme]: [ThemeData.platform].
@@ -422,7 +423,7 @@ class Checkbox extends StatefulWidget {
   /// half of the box.
   ///
   /// On iOS and macOS, when using [Checkbox.adaptive], this property has no
-  /// effect, because the checkbox delegates to [CupertinoCheckbox], which does
+  /// effect, because the checkbox delegates to [cupertino.CupertinoCheckbox], which does
   /// not support insets.
   ///
   /// Must be non-negative. If the horizontal or vertical insets are
@@ -518,7 +519,7 @@ class _CheckboxState extends State<Checkbox> with TickerProviderStateMixin, Togg
             break;
           case TargetPlatform.iOS:
           case TargetPlatform.macOS:
-            return CupertinoCheckbox(
+            return cupertino.CupertinoCheckbox(
               value: value,
               tristate: tristate,
               onChanged: onChanged,

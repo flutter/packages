@@ -15,9 +15,10 @@ library;
 
 import 'dart:ui' as ui;
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 
 import 'arc.dart';
 import 'button_style.dart';
@@ -879,7 +880,7 @@ class _MaterialAppState extends State<MaterialApp> {
     return <LocalizationsDelegate<dynamic>>[
       ...?widget.localizationsDelegates,
       DefaultMaterialLocalizations.delegate,
-      DefaultCupertinoLocalizations.delegate,
+      cupertino.DefaultCupertinoLocalizations.delegate,
     ];
   }
 

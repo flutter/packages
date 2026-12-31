@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,7 +16,11 @@ void main() {
       return MaterialApp(
         theme: ThemeData(brightness: brightness),
         home: const Center(
-          child: CupertinoFormRow(prefix: prefix, helper: helper, child: CupertinoTextField()),
+          child: cupertino.CupertinoFormRow(
+            prefix: prefix,
+            helper: helper,
+            child: cupertino.CupertinoTextField(),
+          ),
         ),
       );
     }
@@ -24,22 +28,22 @@ void main() {
     // CupertinoFormRow with light theme.
     await tester.pumpWidget(buildFormRow(Brightness.light));
     RenderParagraph helperParagraph = tester.renderObject(find.text('Helper'));
-    expect(helperParagraph.text.style!.color, CupertinoColors.label);
+    expect(helperParagraph.text.style!.color, cupertino.CupertinoColors.label);
     // Text style should not return unresolved color.
     expect(helperParagraph.text.style!.color.toString().contains('UNRESOLVED'), isFalse);
     RenderParagraph prefixParagraph = tester.renderObject(find.text('Prefix'));
-    expect(prefixParagraph.text.style!.color, CupertinoColors.label);
+    expect(prefixParagraph.text.style!.color, cupertino.CupertinoColors.label);
     // Text style should not return unresolved color.
     expect(prefixParagraph.text.style!.color.toString().contains('UNRESOLVED'), isFalse);
 
     // CupertinoFormRow with light theme.
     await tester.pumpWidget(buildFormRow(Brightness.dark));
     helperParagraph = tester.renderObject(find.text('Helper'));
-    expect(helperParagraph.text.style!.color, CupertinoColors.label);
+    expect(helperParagraph.text.style!.color, cupertino.CupertinoColors.label);
     // Text style should not return unresolved color.
     expect(helperParagraph.text.style!.color.toString().contains('UNRESOLVED'), isFalse);
     prefixParagraph = tester.renderObject(find.text('Prefix'));
-    expect(prefixParagraph.text.style!.color, CupertinoColors.label);
+    expect(prefixParagraph.text.style!.color, cupertino.CupertinoColors.label);
     // Text style should not return unresolved color.
     expect(prefixParagraph.text.style!.color.toString().contains('UNRESOLVED'), isFalse);
   });

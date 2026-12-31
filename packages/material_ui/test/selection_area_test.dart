@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -28,12 +28,12 @@ void main() {
       case TargetPlatform.fuchsia:
         expect(region.selectionControls, materialTextSelectionHandleControls);
       case TargetPlatform.iOS:
-        expect(region.selectionControls, cupertinoTextSelectionHandleControls);
+        expect(region.selectionControls, cupertino.cupertinoTextSelectionHandleControls);
       case TargetPlatform.linux:
       case TargetPlatform.windows:
         expect(region.selectionControls, desktopTextSelectionHandleControls);
       case TargetPlatform.macOS:
-        expect(region.selectionControls, cupertinoDesktopTextSelectionHandleControls);
+        expect(region.selectionControls, cupertino.cupertinoDesktopTextSelectionHandleControls);
     }
   }, variant: TargetPlatformVariant.all());
 

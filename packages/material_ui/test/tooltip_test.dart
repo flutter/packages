@@ -5,7 +5,7 @@
 import 'dart:async' show unawaited;
 import 'dart:ui';
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -1882,7 +1882,7 @@ void main() {
               return TextButton(
                 onPressed: () => Navigator.push(
                   context,
-                  CupertinoPageRoute<void>(
+                  cupertino.CupertinoPageRoute<void>(
                     builder: (BuildContext context) =>
                         Scaffold(appBar: AppBar(title: const Text('Second Page'))),
                   ),
@@ -1923,7 +1923,7 @@ void main() {
                 return TextButton(
                   onPressed: () => Navigator.push(
                     context,
-                    CupertinoPageRoute<void>(
+                    cupertino.CupertinoPageRoute<void>(
                       builder: (BuildContext context) => Scaffold(
                         appBar: AppBar(
                           leading: const Tooltip(message: 'Hello', child: Text('World')),

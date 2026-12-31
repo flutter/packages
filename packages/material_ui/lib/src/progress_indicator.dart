@@ -10,8 +10,9 @@ library;
 import 'dart:math' as math;
 import 'dart:ui';
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 import 'color_scheme.dart';
 import 'material.dart';
@@ -921,7 +922,7 @@ class CircularProgressIndicator extends ProgressIndicator {
        _indicatorType = _ActivityIndicatorType.material;
 
   /// Creates an adaptive progress indicator that is a
-  /// [CupertinoActivityIndicator] on [TargetPlatform.iOS] &
+  /// [cupertino.CupertinoActivityIndicator] on [TargetPlatform.iOS] &
   /// [TargetPlatform.macOS] and a [CircularProgressIndicator] in material
   /// theme/non-Apple platforms.
   ///
@@ -1142,9 +1143,9 @@ class _CircularProgressIndicatorState extends State<CircularProgressIndicator>
     final Color? tickColor = widget.backgroundColor;
     final double? value = widget._effectiveValue;
     if (value == null) {
-      return CupertinoActivityIndicator(key: widget.key, color: tickColor);
+      return cupertino.CupertinoActivityIndicator(key: widget.key, color: tickColor);
     }
-    return CupertinoActivityIndicator.partiallyRevealed(
+    return cupertino.CupertinoActivityIndicator.partiallyRevealed(
       key: widget.key,
       color: tickColor,
       progress: value,

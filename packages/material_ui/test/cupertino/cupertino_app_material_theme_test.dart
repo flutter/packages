@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,8 +12,10 @@ void main() {
   ) async {
     late ThemeData appliedTheme;
     await tester.pumpWidget(
-      CupertinoApp(
-        theme: const CupertinoThemeData(primaryColor: CupertinoColors.activeGreen),
+      cupertino.CupertinoApp(
+        theme: const cupertino.CupertinoThemeData(
+          primaryColor: cupertino.CupertinoColors.activeGreen,
+        ),
         home: Builder(
           builder: (BuildContext context) {
             appliedTheme = Theme.of(context);
@@ -23,6 +25,6 @@ void main() {
       ),
     );
 
-    expect(appliedTheme.colorScheme.primary, CupertinoColors.activeGreen);
+    expect(appliedTheme.colorScheme.primary, cupertino.CupertinoColors.activeGreen);
   });
 }

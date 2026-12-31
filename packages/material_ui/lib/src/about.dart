@@ -12,7 +12,7 @@ library;
 
 import 'dart:developer' show Flow, Timeline;
 
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoDialogAction;
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart' hide Flow;
@@ -243,7 +243,7 @@ void showAboutDialog({
 ///
 /// On most platforms this function will act the same as [showDialog], except
 /// for iOS and macOS, in which case it will act the same as
-/// [showCupertinoDialog].
+/// [cupertino.showCupertinoDialog].
 ///
 /// The [context], [barrierDismissible], [barrierColor], [barrierLabel],
 /// [useRootNavigator], [routeSettings] and [anchorPoint] arguments are
@@ -505,7 +505,7 @@ class _AdaptiveAboutDialog extends AboutDialog {
       case TargetPlatform.iOS:
       case TargetPlatform.macOS:
         return <Widget>[
-          CupertinoDialogAction(
+          cupertino.CupertinoDialogAction(
             child: Text(
               themeData.useMaterial3
                   ? localizations.viewLicensesButtonLabel
@@ -521,7 +521,7 @@ class _AdaptiveAboutDialog extends AboutDialog {
               );
             },
           ),
-          CupertinoDialogAction(
+          cupertino.CupertinoDialogAction(
             child: Text(
               themeData.useMaterial3
                   ? localizations.closeButtonLabel

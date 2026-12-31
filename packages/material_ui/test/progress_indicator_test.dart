@@ -10,7 +10,7 @@ library;
 
 import 'dart:ui' as ui;
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -1142,7 +1142,7 @@ void main() {
         ),
       );
 
-      expect(find.byType(CupertinoActivityIndicator), findsOneWidget);
+      expect(find.byType(cupertino.CupertinoActivityIndicator), findsOneWidget);
     },
     variant: const TargetPlatformVariant(<TargetPlatform>{
       TargetPlatform.iOS,
@@ -1162,9 +1162,11 @@ void main() {
         ),
       );
 
-      expect(find.byType(CupertinoActivityIndicator), findsOneWidget);
+      expect(find.byType(cupertino.CupertinoActivityIndicator), findsOneWidget);
       final double actualProgress = tester
-          .widget<CupertinoActivityIndicator>(find.byType(CupertinoActivityIndicator))
+          .widget<cupertino.CupertinoActivityIndicator>(
+            find.byType(cupertino.CupertinoActivityIndicator),
+          )
           .progress;
       expect(actualProgress, 0.5);
     },
@@ -1188,7 +1190,7 @@ void main() {
       );
 
       expect(
-        find.byType(CupertinoActivityIndicator),
+        find.byType(cupertino.CupertinoActivityIndicator),
         paints..rrect(
           rrect: const RRect.fromLTRBXY(-1, -10 / 3, 1, -10, 1, 1),
           // The value of 47 comes from the alpha that is applied to the first
@@ -1213,7 +1215,7 @@ void main() {
         ),
       );
 
-      expect(find.byType(CupertinoActivityIndicator), findsNothing);
+      expect(find.byType(cupertino.CupertinoActivityIndicator), findsNothing);
     },
     variant: const TargetPlatformVariant(<TargetPlatform>{
       TargetPlatform.android,

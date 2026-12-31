@@ -20,7 +20,7 @@ library;
 import 'dart:math' as math;
 import 'dart:ui';
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -3966,7 +3966,7 @@ void main() {
     // already built in to the widget. For iOS platform, ScrollBar directly returns
     // CupertinoScrollbar
     expect(
-      find.byType(CupertinoScrollbar),
+      find.byType(cupertino.CupertinoScrollbar),
       debugDefaultTargetPlatformOverride == TargetPlatform.iOS ? findsOneWidget : findsNothing,
     );
     expect(find.byType(Scrollbar), findsOneWidget);

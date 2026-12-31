@@ -10,7 +10,8 @@
 /// @docImport 'switch.dart';
 library;
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
+import 'package:flutter/widgets.dart';
 
 import 'color_scheme.dart';
 import 'colors.dart';
@@ -143,16 +144,16 @@ class Radio<T> extends StatefulWidget {
   /// or macOS, following Material design's
   /// [Cross-platform guidelines](https://material.io/design/platform-guidance/cross-platform-adaptation.html).
   ///
-  /// On iOS and macOS, this constructor creates a [CupertinoRadio], which has
+  /// On iOS and macOS, this constructor creates a [cupertino.CupertinoRadio], which has
   /// matching functionality and presentation as Material checkboxes, and are the
   /// graphics expected on iOS. On other platforms, this creates a Material
   /// design [Radio].
   ///
-  /// If a [CupertinoRadio] is created, the following parameters are ignored:
+  /// If a [cupertino.CupertinoRadio] is created, the following parameters are ignored:
   /// [mouseCursor], [fillColor], [hoverColor], [overlayColor], [splashRadius],
   /// [materialTapTargetSize], [visualDensity].
   ///
-  /// [useCupertinoCheckmarkStyle] is used only if a [CupertinoRadio] is created.
+  /// [useCupertinoCheckmarkStyle] is used only if a [cupertino.CupertinoRadio] is created.
   ///
   /// The target platform is based on the current [Theme]: [ThemeData.platform].
   const Radio.adaptive({
@@ -378,7 +379,7 @@ class Radio<T> extends StatefulWidget {
   ///
   /// Only usable under the [Radio.adaptive] constructor. If set to true, on
   /// Apple platforms the radio button will appear as an iOS styled checkmark.
-  /// Controls the [CupertinoRadio] through [CupertinoRadio.useCheckmarkStyle].
+  /// Controls the [cupertino.CupertinoRadio] through [cupertino.CupertinoRadio.useCheckmarkStyle].
   ///
   /// Defaults to false.
   final bool useCupertinoCheckmarkStyle;
@@ -498,7 +499,7 @@ class _RadioState<T> extends State<Radio<T>> {
             break;
           case TargetPlatform.iOS:
           case TargetPlatform.macOS:
-            return CupertinoRadio<T>(
+            return cupertino.CupertinoRadio<T>(
               value: widget.value,
               groupValue: widget.groupValue,
               onChanged: widget.onChanged,

@@ -7,8 +7,9 @@
 /// @docImport 'text_field.dart';
 library;
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 
 import 'debug.dart';
 import 'desktop_text_selection_toolbar.dart';
@@ -26,7 +27,7 @@ import 'theme.dart';
 ///
 /// * [EditableText.contextMenuBuilder]
 /// * [TextField.contextMenuBuilder]
-/// * [CupertinoTextField.contextMenuBuilder]
+/// * [cupertino.CupertinoTextField.contextMenuBuilder]
 /// * [SelectionArea.contextMenuBuilder]
 /// * [SelectableText.contextMenuBuilder]
 /// {@endtemplate}
@@ -37,13 +38,13 @@ import 'theme.dart';
 ///   [ContextMenuButtonItem]s for [EditableText] on the platform.
 /// * [AdaptiveTextSelectionToolbar.getAdaptiveButtons], which builds the button
 ///   Widgets for the current platform given [ContextMenuButtonItem]s.
-/// * [CupertinoAdaptiveTextSelectionToolbar], which does the same thing as this
+/// * [cupertino.CupertinoAdaptiveTextSelectionToolbar], which does the same thing as this
 ///   widget but only for Cupertino context menus.
 /// * [TextSelectionToolbar], the default toolbar for Android.
 /// * [DesktopTextSelectionToolbar], the default toolbar for desktop platforms
 ///    other than MacOS.
-/// * [CupertinoTextSelectionToolbar], the default toolbar for iOS.
-/// * [CupertinoDesktopTextSelectionToolbar], the default toolbar for MacOS.
+/// * [cupertino.CupertinoTextSelectionToolbar], the default toolbar for iOS.
+/// * [cupertino.CupertinoDesktopTextSelectionToolbar], the default toolbar for MacOS.
 class AdaptiveTextSelectionToolbar extends StatelessWidget {
   /// Create an instance of [AdaptiveTextSelectionToolbar] with the
   /// given [children].
@@ -208,7 +209,7 @@ class AdaptiveTextSelectionToolbar extends StatelessWidget {
     switch (Theme.of(context).platform) {
       case TargetPlatform.iOS:
       case TargetPlatform.macOS:
-        return CupertinoTextSelectionToolbarButton.getButtonLabel(context, buttonItem);
+        return cupertino.CupertinoTextSelectionToolbarButton.getButtonLabel(context, buttonItem);
       case TargetPlatform.android:
       case TargetPlatform.fuchsia:
       case TargetPlatform.linux:
@@ -252,7 +253,7 @@ class AdaptiveTextSelectionToolbar extends StatelessWidget {
   ///
   /// See also:
   ///
-  /// * [CupertinoAdaptiveTextSelectionToolbar.getAdaptiveButtons], which is the
+  /// * [cupertino.CupertinoAdaptiveTextSelectionToolbar.getAdaptiveButtons], which is the
   ///   Cupertino equivalent of this class and builds only the Cupertino
   ///   buttons.
   static Iterable<Widget> getAdaptiveButtons(
@@ -262,7 +263,7 @@ class AdaptiveTextSelectionToolbar extends StatelessWidget {
     switch (Theme.of(context).platform) {
       case TargetPlatform.iOS:
         return buttonItems.map((ContextMenuButtonItem buttonItem) {
-          return CupertinoTextSelectionToolbarButton.buttonItem(buttonItem: buttonItem);
+          return cupertino.CupertinoTextSelectionToolbarButton.buttonItem(buttonItem: buttonItem);
         });
       case TargetPlatform.fuchsia:
       case TargetPlatform.android:
@@ -290,7 +291,7 @@ class AdaptiveTextSelectionToolbar extends StatelessWidget {
         });
       case TargetPlatform.macOS:
         return buttonItems.map((ContextMenuButtonItem buttonItem) {
-          return CupertinoDesktopTextSelectionToolbarButton.text(
+          return cupertino.CupertinoDesktopTextSelectionToolbarButton.text(
             onPressed: buttonItem.onPressed,
             text: getButtonLabel(context, buttonItem),
           );
@@ -311,7 +312,7 @@ class AdaptiveTextSelectionToolbar extends StatelessWidget {
 
     switch (Theme.of(context).platform) {
       case TargetPlatform.iOS:
-        return CupertinoTextSelectionToolbar(
+        return cupertino.CupertinoTextSelectionToolbar(
           anchorAbove: anchors.primaryAnchor,
           anchorBelow: anchors.secondaryAnchor == null
               ? anchors.primaryAnchor
@@ -331,7 +332,7 @@ class AdaptiveTextSelectionToolbar extends StatelessWidget {
       case TargetPlatform.windows:
         return DesktopTextSelectionToolbar(anchor: anchors.primaryAnchor, children: resultChildren);
       case TargetPlatform.macOS:
-        return CupertinoDesktopTextSelectionToolbar(
+        return cupertino.CupertinoDesktopTextSelectionToolbar(
           anchor: anchors.primaryAnchor,
           children: resultChildren,
         );

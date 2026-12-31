@@ -12,7 +12,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui show BoxHeightStyle, BoxWidthStyle, SemanticsInputType;
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -2091,7 +2091,7 @@ void main() {
       // Wait for context menu to be built.
       await tester.pumpAndSettle();
 
-      expect(find.byType(CupertinoTextSelectionToolbar), findsNothing);
+      expect(find.byType(cupertino.CupertinoTextSelectionToolbar), findsNothing);
     },
     variant: const TargetPlatformVariant(<TargetPlatform>{
       TargetPlatform.iOS,
@@ -10599,7 +10599,7 @@ void main() {
             child: Center(
               child: TextField(
                 controller: controller,
-                selectionControls: cupertinoTextSelectionControls,
+                selectionControls: cupertino.cupertinoTextSelectionControls,
               ),
             ),
           ),
@@ -10615,7 +10615,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Selected text shows 3 toolbar buttons: cut, copy, paste
-      expect(find.byType(CupertinoButton), findsNWidgets(3));
+      expect(find.byType(cupertino.CupertinoButton), findsNWidgets(3));
     },
     variant: TargetPlatformVariant.all(),
     // [intended] only applies to platforms where we supply the context menu.
@@ -12326,7 +12326,7 @@ void main() {
 
     final targetPlatformIsiOS = defaultTargetPlatform == TargetPlatform.iOS;
     final Finder contextMenuButtonFinder = targetPlatformIsiOS
-        ? find.byType(CupertinoButton)
+        ? find.byType(cupertino.CupertinoButton)
         : find.byType(TextButton);
     // Context menu shows 5 buttons: cut, copy, paste, select all, share on Android.
     // Context menu shows 6 buttons: cut, copy, paste, select all, lookup, share on iOS.
@@ -12397,7 +12397,7 @@ void main() {
       expect(controller.selection, const TextSelection(baseOffset: 0, extentOffset: 7));
       final targetPlatformIsiOS = defaultTargetPlatform == TargetPlatform.iOS;
       final Finder contextMenuButtonFinder = targetPlatformIsiOS
-          ? find.byType(CupertinoButton)
+          ? find.byType(cupertino.CupertinoButton)
           : find.byType(TextButton);
       // Context menu shows 5 buttons: cut, copy, paste, select all, share on Android.
       // Context menu shows 6 buttons: cut, copy, paste, select all, lookup, share on iOS.
@@ -12464,7 +12464,7 @@ void main() {
 
       final targetPlatformIsiOS = defaultTargetPlatform == TargetPlatform.iOS;
       final Finder contextMenuButtonFinder = targetPlatformIsiOS
-          ? find.byType(CupertinoButton)
+          ? find.byType(cupertino.CupertinoButton)
           : find.byType(TextButton);
       // Context menu shows 5 buttons: cut, copy, paste, select all, share on Android.
       // Context menu shows 6 buttons: cut, copy, paste, select all, lookup, share on iOS.
@@ -12605,7 +12605,7 @@ void main() {
       expect(controller.selection, const TextSelection(baseOffset: 0, extentOffset: 7));
       final targetPlatformIsiOS = defaultTargetPlatform == TargetPlatform.iOS;
       final Finder contextMenuButtonFinder = targetPlatformIsiOS
-          ? find.byType(CupertinoButton)
+          ? find.byType(cupertino.CupertinoButton)
           : find.byType(TextButton);
       // Context menu shows 5 buttons: cut, copy, paste, select all, share on Android.
       // Context menu shows 6 buttons: cut, copy, paste, select all, lookup, share on iOS.
@@ -17389,7 +17389,7 @@ void main() {
             MagnifierController(),
             magnifierInfo,
           ),
-          isA<CupertinoTextMagnifier>(),
+          isA<cupertino.CupertinoTextMagnifier>(),
         );
       }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
@@ -18267,7 +18267,7 @@ void main() {
       switch (defaultTargetPlatform) {
         case TargetPlatform.iOS:
         case TargetPlatform.macOS:
-          expect(spellCheckToolbar, isA<CupertinoSpellCheckSuggestionsToolbar>());
+          expect(spellCheckToolbar, isA<cupertino.CupertinoSpellCheckSuggestionsToolbar>());
         case TargetPlatform.android:
         case TargetPlatform.fuchsia:
         case TargetPlatform.linux:
@@ -18291,11 +18291,11 @@ void main() {
         case TargetPlatform.iOS:
         case TargetPlatform.macOS:
           expectedConfiguration = SpellCheckConfiguration(
-            misspelledTextStyle: CupertinoTextField.cupertinoMisspelledTextStyle,
-            misspelledSelectionColor: CupertinoTextField.kMisspelledSelectionColor,
+            misspelledTextStyle: cupertino.CupertinoTextField.cupertinoMisspelledTextStyle,
+            misspelledSelectionColor: cupertino.CupertinoTextField.kMisspelledSelectionColor,
             spellCheckService: DefaultSpellCheckService(),
             spellCheckSuggestionsToolbarBuilder:
-                CupertinoTextField.defaultSpellCheckSuggestionsToolbarBuilder,
+                cupertino.CupertinoTextField.defaultSpellCheckSuggestionsToolbarBuilder,
           );
         case TargetPlatform.android:
         case TargetPlatform.fuchsia:
@@ -19452,12 +19452,14 @@ typedef FormatEditUpdateCallback = void Function(
 // On web, key events in text fields are handled by the browser.
 const bool areKeyEventsHandledByPlatform = isBrowser;
 
-class CupertinoLocalizationsDelegate extends LocalizationsDelegate<CupertinoLocalizations> {
+class CupertinoLocalizationsDelegate
+    extends LocalizationsDelegate<cupertino.CupertinoLocalizations> {
   @override
   bool isSupported(Locale locale) => true;
 
   @override
-  Future<CupertinoLocalizations> load(Locale locale) => DefaultCupertinoLocalizations.load(locale);
+  Future<cupertino.CupertinoLocalizations> load(Locale locale) =>
+      cupertino.DefaultCupertinoLocalizations.load(locale);
 
   @override
   bool shouldReload(CupertinoLocalizationsDelegate old) => false;
@@ -19574,7 +19576,7 @@ TextEditingController _textEditingController({String text = ''}) {
 }
 
 void _expectNoCupertinoToolbar() {
-  expect(find.byType(CupertinoButton), findsNothing);
+  expect(find.byType(cupertino.CupertinoButton), findsNothing);
 }
 
 // Check that the Cupertino text selection toolbars show the expected buttons
@@ -19587,14 +19589,14 @@ void _expectCupertinoToolbarForPartialSelection() {
 
   switch (defaultTargetPlatform) {
     case TargetPlatform.android:
-      expect(find.byType(CupertinoButton), findsNWidgets(5));
+      expect(find.byType(cupertino.CupertinoButton), findsNWidgets(5));
       expect(find.text('Cut'), findsOneWidget);
       expect(find.text('Copy'), findsOneWidget);
       expect(find.text('Paste'), findsOneWidget);
       expect(find.text('Share...'), findsOneWidget);
       expect(find.text('Select All'), findsOneWidget);
     case TargetPlatform.iOS:
-      expect(find.byType(CupertinoButton), findsNWidgets(6));
+      expect(find.byType(cupertino.CupertinoButton), findsNWidgets(6));
       expect(find.text('Cut'), findsOneWidget);
       expect(find.text('Copy'), findsOneWidget);
       expect(find.text('Paste'), findsOneWidget);
@@ -19602,14 +19604,14 @@ void _expectCupertinoToolbarForPartialSelection() {
       expect(find.text('Look Up'), findsOneWidget);
       expect(find.text('Search Web'), findsOneWidget);
     case TargetPlatform.macOS:
-      expect(find.byType(CupertinoButton), findsNWidgets(3));
+      expect(find.byType(cupertino.CupertinoButton), findsNWidgets(3));
       expect(find.text('Cut'), findsOneWidget);
       expect(find.text('Copy'), findsOneWidget);
       expect(find.text('Paste'), findsOneWidget);
     case TargetPlatform.fuchsia:
     case TargetPlatform.linux:
     case TargetPlatform.windows:
-      expect(find.byType(CupertinoButton), findsNWidgets(4));
+      expect(find.byType(cupertino.CupertinoButton), findsNWidgets(4));
       expect(find.text('Cut'), findsOneWidget);
       expect(find.text('Copy'), findsOneWidget);
       expect(find.text('Paste'), findsOneWidget);
@@ -19627,13 +19629,13 @@ void _expectCupertinoToolbarForFullSelection() {
 
   switch (defaultTargetPlatform) {
     case TargetPlatform.android:
-      expect(find.byType(CupertinoButton), findsNWidgets(4));
+      expect(find.byType(cupertino.CupertinoButton), findsNWidgets(4));
       expect(find.text('Cut'), findsOneWidget);
       expect(find.text('Copy'), findsOneWidget);
       expect(find.text('Paste'), findsOneWidget);
       expect(find.text('Share...'), findsOneWidget);
     case TargetPlatform.iOS:
-      expect(find.byType(CupertinoButton), findsNWidgets(6));
+      expect(find.byType(cupertino.CupertinoButton), findsNWidgets(6));
       expect(find.text('Cut'), findsOneWidget);
       expect(find.text('Copy'), findsOneWidget);
       expect(find.text('Paste'), findsOneWidget);
@@ -19644,7 +19646,7 @@ void _expectCupertinoToolbarForFullSelection() {
     case TargetPlatform.linux:
     case TargetPlatform.macOS:
     case TargetPlatform.windows:
-      expect(find.byType(CupertinoButton), findsNWidgets(3));
+      expect(find.byType(cupertino.CupertinoButton), findsNWidgets(3));
       expect(find.text('Cut'), findsOneWidget);
       expect(find.text('Copy'), findsOneWidget);
       expect(find.text('Paste'), findsOneWidget);
@@ -19660,20 +19662,20 @@ void _expectCupertinoToolbarForCollapsedSelection() {
 
   switch (defaultTargetPlatform) {
     case TargetPlatform.android:
-      expect(find.byType(CupertinoButton), findsNWidgets(4));
+      expect(find.byType(cupertino.CupertinoButton), findsNWidgets(4));
       expect(find.text('Cut'), findsOneWidget);
       expect(find.text('Copy'), findsOneWidget);
       expect(find.text('Paste'), findsOneWidget);
       expect(find.text('Share...'), findsOneWidget);
     case TargetPlatform.iOS:
-      expect(find.byType(CupertinoButton), findsNWidgets(2));
+      expect(find.byType(cupertino.CupertinoButton), findsNWidgets(2));
       expect(find.text('Paste'), findsOneWidget);
       expect(find.text('Select All'), findsOneWidget);
     case TargetPlatform.fuchsia:
     case TargetPlatform.linux:
     case TargetPlatform.windows:
     case TargetPlatform.macOS:
-      expect(find.byType(CupertinoButton), findsNWidgets(1));
+      expect(find.byType(cupertino.CupertinoButton), findsNWidgets(1));
       expect(find.text('Paste'), findsOneWidget);
   }
 }

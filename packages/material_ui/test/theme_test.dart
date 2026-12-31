@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -676,21 +676,21 @@ void main() {
 
   group('Cupertino theme', () {
     late int buildCount;
-    CupertinoThemeData? actualTheme;
+    cupertino.CupertinoThemeData? actualTheme;
     IconThemeData? actualIconTheme;
     BuildContext? context;
 
     final Widget singletonThemeSubtree = Builder(
       builder: (BuildContext localContext) {
         buildCount++;
-        actualTheme = CupertinoTheme.of(localContext);
+        actualTheme = cupertino.CupertinoTheme.of(localContext);
         actualIconTheme = IconTheme.of(localContext);
         context = localContext;
         return const Placeholder();
       },
     );
 
-    Future<CupertinoThemeData> testTheme(WidgetTester tester, ThemeData theme) async {
+    Future<cupertino.CupertinoThemeData> testTheme(WidgetTester tester, ThemeData theme) async {
       await tester.pumpWidget(Theme(data: theme, child: singletonThemeSubtree));
       return actualTheme!;
     }
@@ -703,7 +703,10 @@ void main() {
     });
 
     testWidgets('Material2 - Default light theme has defaults', (WidgetTester tester) async {
-      final CupertinoThemeData themeM2 = await testTheme(tester, ThemeData(useMaterial3: false));
+      final cupertino.CupertinoThemeData themeM2 = await testTheme(
+        tester,
+        ThemeData(useMaterial3: false),
+      );
 
       expect(themeM2.brightness, Brightness.light);
       expect(themeM2.primaryColor, Colors.blue);
@@ -714,7 +717,7 @@ void main() {
     });
 
     testWidgets('Material3 - Default light theme has defaults', (WidgetTester tester) async {
-      final CupertinoThemeData themeM3 = await testTheme(tester, ThemeData());
+      final cupertino.CupertinoThemeData themeM3 = await testTheme(tester, ThemeData());
 
       expect(themeM3.brightness, Brightness.light);
       expect(themeM3.primaryColor, const Color(0xff6750a4));
@@ -725,7 +728,7 @@ void main() {
     });
 
     testWidgets('Material2 - Dark theme has defaults', (WidgetTester tester) async {
-      final CupertinoThemeData themeM2 = await testTheme(
+      final cupertino.CupertinoThemeData themeM2 = await testTheme(
         tester,
         ThemeData.dark(useMaterial3: false),
       );
@@ -739,7 +742,7 @@ void main() {
     });
 
     testWidgets('Material3 - Dark theme has defaults', (WidgetTester tester) async {
-      final CupertinoThemeData themeM3 = await testTheme(tester, ThemeData.dark());
+      final cupertino.CupertinoThemeData themeM3 = await testTheme(tester, ThemeData.dark());
 
       expect(themeM3.brightness, Brightness.dark);
       expect(themeM3.primaryColor, const Color(0xffd0bcff));
@@ -751,29 +754,29 @@ void main() {
 
     testWidgets('MaterialTheme overrides the brightness', (WidgetTester tester) async {
       await testTheme(tester, ThemeData.dark());
-      expect(CupertinoTheme.brightnessOf(context!), Brightness.dark);
+      expect(cupertino.CupertinoTheme.brightnessOf(context!), Brightness.dark);
 
       await testTheme(tester, ThemeData());
-      expect(CupertinoTheme.brightnessOf(context!), Brightness.light);
+      expect(cupertino.CupertinoTheme.brightnessOf(context!), Brightness.light);
 
       // Overridable by cupertinoOverrideTheme.
       await testTheme(
         tester,
         ThemeData(
           brightness: Brightness.light,
-          cupertinoOverrideTheme: const CupertinoThemeData(brightness: Brightness.dark),
+          cupertinoOverrideTheme: const cupertino.CupertinoThemeData(brightness: Brightness.dark),
         ),
       );
-      expect(CupertinoTheme.brightnessOf(context!), Brightness.dark);
+      expect(cupertino.CupertinoTheme.brightnessOf(context!), Brightness.dark);
 
       await testTheme(
         tester,
         ThemeData(
           brightness: Brightness.dark,
-          cupertinoOverrideTheme: const CupertinoThemeData(brightness: Brightness.light),
+          cupertinoOverrideTheme: const cupertino.CupertinoThemeData(brightness: Brightness.light),
         ),
       );
-      expect(CupertinoTheme.brightnessOf(context!), Brightness.light);
+      expect(cupertino.CupertinoTheme.brightnessOf(context!), Brightness.light);
     });
 
     testWidgets('Cupertino widgets correctly get the right text theme in dark mode', (
@@ -783,7 +786,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: ThemeData.dark(),
-          home: Scaffold(body: CupertinoTextField(key: textFieldKey)),
+          home: Scaffold(body: cupertino.CupertinoTextField(key: textFieldKey)),
         ),
       );
       await tester.pumpAndSettle();
@@ -791,21 +794,23 @@ void main() {
       final EditableTextState state = tester.state<EditableTextState>(find.byType(EditableText));
 
       // Default CupertinoTextStyle color is a CupertinoDynamicColor.
-      final CupertinoThemeData cupertinoThemeData = CupertinoTheme.of(textFieldKey.currentContext!);
-      expect(cupertinoThemeData.textTheme.textStyle.color, isA<CupertinoDynamicColor>());
+      final cupertino.CupertinoThemeData cupertinoThemeData = cupertino.CupertinoTheme.of(
+        textFieldKey.currentContext!,
+      );
+      expect(cupertinoThemeData.textTheme.textStyle.color, isA<cupertino.CupertinoDynamicColor>());
       final themeTextStyleColor =
-          cupertinoThemeData.textTheme.textStyle.color! as CupertinoDynamicColor;
+          cupertinoThemeData.textTheme.textStyle.color! as cupertino.CupertinoDynamicColor;
 
       // The value of the textfield's color should resolve to the theme's dark color.
       expect(state.widget.style.color?.value, equals(themeTextStyleColor.darkColor.value));
     });
 
     testWidgets('Material2 - Can override material theme', (WidgetTester tester) async {
-      final CupertinoThemeData themeM2 = await testTheme(
+      final cupertino.CupertinoThemeData themeM2 = await testTheme(
         tester,
         ThemeData(
-          cupertinoOverrideTheme: const CupertinoThemeData(
-            scaffoldBackgroundColor: CupertinoColors.lightBackgroundGray,
+          cupertinoOverrideTheme: const cupertino.CupertinoThemeData(
+            scaffoldBackgroundColor: cupertino.CupertinoColors.lightBackgroundGray,
           ),
           useMaterial3: false,
         ),
@@ -816,17 +821,17 @@ void main() {
       // to the material themeM2.
       expect(themeM2.primaryColor, Colors.blue);
       expect(themeM2.primaryContrastingColor, Colors.white);
-      expect(themeM2.scaffoldBackgroundColor, CupertinoColors.lightBackgroundGray);
+      expect(themeM2.scaffoldBackgroundColor, cupertino.CupertinoColors.lightBackgroundGray);
       expect(themeM2.textTheme.textStyle.fontFamily, 'CupertinoSystemText');
       expect(themeM2.textTheme.textStyle.fontSize, 17.0);
     });
 
     testWidgets('Material3 - Can override material theme', (WidgetTester tester) async {
-      final CupertinoThemeData themeM3 = await testTheme(
+      final cupertino.CupertinoThemeData themeM3 = await testTheme(
         tester,
         ThemeData(
-          cupertinoOverrideTheme: const CupertinoThemeData(
-            scaffoldBackgroundColor: CupertinoColors.lightBackgroundGray,
+          cupertinoOverrideTheme: const cupertino.CupertinoThemeData(
+            scaffoldBackgroundColor: cupertino.CupertinoColors.lightBackgroundGray,
           ),
         ),
       );
@@ -836,7 +841,7 @@ void main() {
       // to the material themeM3.
       expect(themeM3.primaryColor, const Color(0xff6750a4));
       expect(themeM3.primaryContrastingColor, Colors.white);
-      expect(themeM3.scaffoldBackgroundColor, CupertinoColors.lightBackgroundGray);
+      expect(themeM3.scaffoldBackgroundColor, cupertino.CupertinoColors.lightBackgroundGray);
       expect(themeM3.textTheme.textStyle.fontFamily, 'CupertinoSystemText');
       expect(themeM3.textTheme.textStyle.fontSize, 17.0);
     });
@@ -844,12 +849,12 @@ void main() {
     testWidgets('Material2 - Can override properties that are independent of material', (
       WidgetTester tester,
     ) async {
-      final CupertinoThemeData themeM2 = await testTheme(
+      final cupertino.CupertinoThemeData themeM2 = await testTheme(
         tester,
         ThemeData(
-          cupertinoOverrideTheme: const CupertinoThemeData(
+          cupertinoOverrideTheme: const cupertino.CupertinoThemeData(
             // The bar colors ignore all things material except brightness.
-            barBackgroundColor: CupertinoColors.black,
+            barBackgroundColor: cupertino.CupertinoColors.black,
           ),
           useMaterial3: false,
         ),
@@ -857,31 +862,31 @@ void main() {
 
       expect(themeM2.primaryColor, Colors.blue);
       // MaterialBasedCupertinoThemeData should also function like a normal CupertinoThemeData.
-      expect(themeM2.barBackgroundColor, CupertinoColors.black);
+      expect(themeM2.barBackgroundColor, cupertino.CupertinoColors.black);
     });
 
     testWidgets('Material3 - Can override properties that are independent of material', (
       WidgetTester tester,
     ) async {
-      final CupertinoThemeData themeM3 = await testTheme(
+      final cupertino.CupertinoThemeData themeM3 = await testTheme(
         tester,
         ThemeData(
-          cupertinoOverrideTheme: const CupertinoThemeData(
+          cupertinoOverrideTheme: const cupertino.CupertinoThemeData(
             // The bar colors ignore all things material except brightness.
-            barBackgroundColor: CupertinoColors.black,
+            barBackgroundColor: cupertino.CupertinoColors.black,
           ),
         ),
       );
 
       expect(themeM3.primaryColor, const Color(0xff6750a4));
       // MaterialBasedCupertinoThemeData should also function like a normal CupertinoThemeData.
-      expect(themeM3.barBackgroundColor, CupertinoColors.black);
+      expect(themeM3.barBackgroundColor, cupertino.CupertinoColors.black);
     });
 
     testWidgets('Material2 - Changing material theme triggers rebuilds', (
       WidgetTester tester,
     ) async {
-      CupertinoThemeData themeM2 = await testTheme(
+      cupertino.CupertinoThemeData themeM2 = await testTheme(
         tester,
         ThemeData(useMaterial3: false, primarySwatch: Colors.red),
       );
@@ -901,7 +906,7 @@ void main() {
     testWidgets('Material3 - Changing material theme triggers rebuilds', (
       WidgetTester tester,
     ) async {
-      CupertinoThemeData themeM3 = await testTheme(
+      cupertino.CupertinoThemeData themeM3 = await testTheme(
         tester,
         ThemeData(colorScheme: const ColorScheme.light(primary: Colors.red)),
       );
@@ -928,7 +933,9 @@ void main() {
         tester,
         ThemeData(
           iconTheme: const IconThemeData(color: materialIconColor),
-          cupertinoOverrideTheme: const CupertinoThemeData(primaryColor: cupertinoIconColor),
+          cupertinoOverrideTheme: const cupertino.CupertinoThemeData(
+            primaryColor: cupertinoIconColor,
+          ),
         ),
       );
 
@@ -937,150 +944,150 @@ void main() {
     });
 
     testWidgets('Changing cupertino theme override triggers rebuilds', (WidgetTester tester) async {
-      CupertinoThemeData theme = await testTheme(
+      cupertino.CupertinoThemeData theme = await testTheme(
         tester,
         ThemeData(
           primarySwatch: Colors.purple,
-          cupertinoOverrideTheme: const CupertinoThemeData(
-            primaryColor: CupertinoColors.activeOrange,
+          cupertinoOverrideTheme: const cupertino.CupertinoThemeData(
+            primaryColor: cupertino.CupertinoColors.activeOrange,
           ),
         ),
       );
 
       expect(buildCount, 1);
-      expect(theme.primaryColor, CupertinoColors.activeOrange);
+      expect(theme.primaryColor, cupertino.CupertinoColors.activeOrange);
 
       theme = await testTheme(
         tester,
         ThemeData(
           primarySwatch: Colors.purple,
-          cupertinoOverrideTheme: const CupertinoThemeData(
-            primaryColor: CupertinoColors.activeGreen,
+          cupertinoOverrideTheme: const cupertino.CupertinoThemeData(
+            primaryColor: cupertino.CupertinoColors.activeGreen,
           ),
         ),
       );
 
       expect(buildCount, 2);
-      expect(theme.primaryColor, CupertinoColors.activeGreen);
+      expect(theme.primaryColor, cupertino.CupertinoColors.activeGreen);
     });
 
     testWidgets('Cupertino theme override blocks derivative changes', (WidgetTester tester) async {
-      CupertinoThemeData theme = await testTheme(
+      cupertino.CupertinoThemeData theme = await testTheme(
         tester,
         ThemeData(
           primarySwatch: Colors.purple,
-          cupertinoOverrideTheme: const CupertinoThemeData(
-            primaryColor: CupertinoColors.activeOrange,
+          cupertinoOverrideTheme: const cupertino.CupertinoThemeData(
+            primaryColor: cupertino.CupertinoColors.activeOrange,
           ),
         ),
       );
 
       expect(buildCount, 1);
-      expect(theme.primaryColor, CupertinoColors.activeOrange);
+      expect(theme.primaryColor, cupertino.CupertinoColors.activeOrange);
 
       // Change the upstream material primary color.
       theme = await testTheme(
         tester,
         ThemeData(
           primarySwatch: Colors.blue,
-          cupertinoOverrideTheme: const CupertinoThemeData(
+          cupertinoOverrideTheme: const cupertino.CupertinoThemeData(
             // But the primary material color is preempted by the override.
-            primaryColor: CupertinoColors.systemRed,
+            primaryColor: cupertino.CupertinoColors.systemRed,
           ),
         ),
       );
 
       expect(buildCount, 2);
-      expect(theme.primaryColor, CupertinoColors.systemRed);
+      expect(theme.primaryColor, cupertino.CupertinoColors.systemRed);
     });
 
     testWidgets(
       'Material2 - Cupertino overrides do not block derivatives triggering rebuilds when derivatives are not overridden',
       (WidgetTester tester) async {
-        CupertinoThemeData theme = await testTheme(
+        cupertino.CupertinoThemeData theme = await testTheme(
           tester,
           ThemeData(
             useMaterial3: false,
             primarySwatch: Colors.purple,
-            cupertinoOverrideTheme: const CupertinoThemeData(
-              primaryContrastingColor: CupertinoColors.destructiveRed,
+            cupertinoOverrideTheme: const cupertino.CupertinoThemeData(
+              primaryContrastingColor: cupertino.CupertinoColors.destructiveRed,
             ),
           ),
         );
 
         expect(buildCount, 1);
         expect(theme.textTheme.actionTextStyle.color, Colors.purple);
-        expect(theme.primaryContrastingColor, CupertinoColors.destructiveRed);
+        expect(theme.primaryContrastingColor, cupertino.CupertinoColors.destructiveRed);
 
         theme = await testTheme(
           tester,
           ThemeData(
             useMaterial3: false,
             primarySwatch: Colors.green,
-            cupertinoOverrideTheme: const CupertinoThemeData(
-              primaryContrastingColor: CupertinoColors.destructiveRed,
+            cupertinoOverrideTheme: const cupertino.CupertinoThemeData(
+              primaryContrastingColor: cupertino.CupertinoColors.destructiveRed,
             ),
           ),
         );
 
         expect(buildCount, 2);
         expect(theme.textTheme.actionTextStyle.color, Colors.green);
-        expect(theme.primaryContrastingColor, CupertinoColors.destructiveRed);
+        expect(theme.primaryContrastingColor, cupertino.CupertinoColors.destructiveRed);
       },
     );
 
     testWidgets(
       'Material3 - Cupertino overrides do not block derivatives triggering rebuilds when derivatives are not overridden',
       (WidgetTester tester) async {
-        CupertinoThemeData theme = await testTheme(
+        cupertino.CupertinoThemeData theme = await testTheme(
           tester,
           ThemeData(
             colorScheme: const ColorScheme.light(primary: Colors.purple),
-            cupertinoOverrideTheme: const CupertinoThemeData(
-              primaryContrastingColor: CupertinoColors.destructiveRed,
+            cupertinoOverrideTheme: const cupertino.CupertinoThemeData(
+              primaryContrastingColor: cupertino.CupertinoColors.destructiveRed,
             ),
           ),
         );
 
         expect(buildCount, 1);
         expect(theme.textTheme.actionTextStyle.color, Colors.purple);
-        expect(theme.primaryContrastingColor, CupertinoColors.destructiveRed);
+        expect(theme.primaryContrastingColor, cupertino.CupertinoColors.destructiveRed);
 
         theme = await testTheme(
           tester,
           ThemeData(
             colorScheme: const ColorScheme.light(primary: Colors.green),
-            cupertinoOverrideTheme: const CupertinoThemeData(
-              primaryContrastingColor: CupertinoColors.destructiveRed,
+            cupertinoOverrideTheme: const cupertino.CupertinoThemeData(
+              primaryContrastingColor: cupertino.CupertinoColors.destructiveRed,
             ),
           ),
         );
 
         expect(buildCount, 2);
         expect(theme.textTheme.actionTextStyle.color, Colors.green);
-        expect(theme.primaryContrastingColor, CupertinoColors.destructiveRed);
+        expect(theme.primaryContrastingColor, cupertino.CupertinoColors.destructiveRed);
       },
     );
 
     testWidgets(
       'Material2 - copyWith only copies the overrides, not the material or cupertino derivatives',
       (WidgetTester tester) async {
-        final CupertinoThemeData originalTheme = await testTheme(
+        final cupertino.CupertinoThemeData originalTheme = await testTheme(
           tester,
           ThemeData(
             useMaterial3: false,
             primarySwatch: Colors.purple,
-            cupertinoOverrideTheme: const CupertinoThemeData(
-              primaryContrastingColor: CupertinoColors.activeOrange,
+            cupertinoOverrideTheme: const cupertino.CupertinoThemeData(
+              primaryContrastingColor: cupertino.CupertinoColors.activeOrange,
             ),
           ),
         );
 
-        final CupertinoThemeData copiedTheme = originalTheme.copyWith(
-          barBackgroundColor: CupertinoColors.destructiveRed,
+        final cupertino.CupertinoThemeData copiedTheme = originalTheme.copyWith(
+          barBackgroundColor: cupertino.CupertinoColors.destructiveRed,
         );
 
-        final CupertinoThemeData theme = await testTheme(
+        final cupertino.CupertinoThemeData theme = await testTheme(
           tester,
           ThemeData(
             useMaterial3: false,
@@ -1090,29 +1097,29 @@ void main() {
         );
 
         expect(theme.primaryColor, Colors.blue);
-        expect(theme.primaryContrastingColor, CupertinoColors.activeOrange);
-        expect(theme.barBackgroundColor, CupertinoColors.destructiveRed);
+        expect(theme.primaryContrastingColor, cupertino.CupertinoColors.activeOrange);
+        expect(theme.barBackgroundColor, cupertino.CupertinoColors.destructiveRed);
       },
     );
 
     testWidgets(
       'Material3 - copyWith only copies the overrides, not the material or cupertino derivatives',
       (WidgetTester tester) async {
-        final CupertinoThemeData originalTheme = await testTheme(
+        final cupertino.CupertinoThemeData originalTheme = await testTheme(
           tester,
           ThemeData(
             colorScheme: const ColorScheme.light(primary: Colors.purple),
-            cupertinoOverrideTheme: const CupertinoThemeData(
-              primaryContrastingColor: CupertinoColors.activeOrange,
+            cupertinoOverrideTheme: const cupertino.CupertinoThemeData(
+              primaryContrastingColor: cupertino.CupertinoColors.activeOrange,
             ),
           ),
         );
 
-        final CupertinoThemeData copiedTheme = originalTheme.copyWith(
-          barBackgroundColor: CupertinoColors.destructiveRed,
+        final cupertino.CupertinoThemeData copiedTheme = originalTheme.copyWith(
+          barBackgroundColor: cupertino.CupertinoColors.destructiveRed,
         );
 
-        final CupertinoThemeData theme = await testTheme(
+        final cupertino.CupertinoThemeData theme = await testTheme(
           tester,
           ThemeData(
             colorScheme: const ColorScheme.light(primary: Colors.blue),
@@ -1121,24 +1128,24 @@ void main() {
         );
 
         expect(theme.primaryColor, Colors.blue);
-        expect(theme.primaryContrastingColor, CupertinoColors.activeOrange);
-        expect(theme.barBackgroundColor, CupertinoColors.destructiveRed);
+        expect(theme.primaryContrastingColor, cupertino.CupertinoColors.activeOrange);
+        expect(theme.barBackgroundColor, cupertino.CupertinoColors.destructiveRed);
       },
     );
 
     testWidgets("Material2 - Material themes with no cupertino overrides can also be copyWith'ed", (
       WidgetTester tester,
     ) async {
-      final CupertinoThemeData originalTheme = await testTheme(
+      final cupertino.CupertinoThemeData originalTheme = await testTheme(
         tester,
         ThemeData(useMaterial3: false, primarySwatch: Colors.purple),
       );
 
-      final CupertinoThemeData copiedTheme = originalTheme.copyWith(
-        primaryContrastingColor: CupertinoColors.destructiveRed,
+      final cupertino.CupertinoThemeData copiedTheme = originalTheme.copyWith(
+        primaryContrastingColor: cupertino.CupertinoColors.destructiveRed,
       );
 
-      final CupertinoThemeData theme = await testTheme(
+      final cupertino.CupertinoThemeData theme = await testTheme(
         tester,
         ThemeData(
           useMaterial3: false,
@@ -1148,22 +1155,22 @@ void main() {
       );
 
       expect(theme.primaryColor, Colors.blue);
-      expect(theme.primaryContrastingColor, CupertinoColors.destructiveRed);
+      expect(theme.primaryContrastingColor, cupertino.CupertinoColors.destructiveRed);
     });
 
     testWidgets("Material3 - Material themes with no cupertino overrides can also be copyWith'ed", (
       WidgetTester tester,
     ) async {
-      final CupertinoThemeData originalTheme = await testTheme(
+      final cupertino.CupertinoThemeData originalTheme = await testTheme(
         tester,
         ThemeData(colorScheme: const ColorScheme.light(primary: Colors.purple)),
       );
 
-      final CupertinoThemeData copiedTheme = originalTheme.copyWith(
-        primaryContrastingColor: CupertinoColors.destructiveRed,
+      final cupertino.CupertinoThemeData copiedTheme = originalTheme.copyWith(
+        primaryContrastingColor: cupertino.CupertinoColors.destructiveRed,
       );
 
-      final CupertinoThemeData theme = await testTheme(
+      final cupertino.CupertinoThemeData theme = await testTheme(
         tester,
         ThemeData(
           colorScheme: const ColorScheme.light(primary: Colors.blue),
@@ -1172,7 +1179,7 @@ void main() {
       );
 
       expect(theme.primaryColor, Colors.blue);
-      expect(theme.primaryContrastingColor, CupertinoColors.destructiveRed);
+      expect(theme.primaryContrastingColor, cupertino.CupertinoColors.destructiveRed);
     });
   });
 }
