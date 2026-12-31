@@ -52,6 +52,12 @@ const double _kTimePickerInnerDialOffset = 28;
 const double _kTimePickerDialMinRadius = 50;
 const double _kTimePickerDialPadding = 28;
 
+// Fonts usually center the colon on the height of lowercase letters, which makes
+// it look too low next to the hour and minute digits. The time selector
+// separator shifts the colon up by this fraction of its font size so that it
+// looks vertically centered with the digits.
+const double _kTimeSelectorColonVerticalOffset = 0.1;
+
 /// Interactive input mode of the time picker dialog.
 ///
 /// In [TimePickerEntryMode.dial] mode, a clock dial is displayed and the user
@@ -510,17 +516,32 @@ class _TimeSelectorSeparator extends StatelessWidget {
       TimePickerEntryMode.inputOnly => defaultTheme.hourMinuteInputSize.height,
     };
 
+    final String separatorText = _timeSelectorSeparatorValue(timeOfDayFormat);
+    Widget separator = Text(
+      separatorText,
+      style: effectiveStyle,
+      textScaler: TextScaler.noScaling,
+      // The hour and minute text is vertically centered in boxes of the same
+      // height as the separator. Distributing the leading evenly keeps the
+      // separator on the same baseline as that text when the font sizes match.
+      textHeightBehavior: const TextHeightBehavior(
+        leadingDistribution: TextLeadingDistribution.even,
+      ),
+    );
+    if (separatorText == ':') {
+      // The text's height equals its font size because its height is 1.0, so
+      // this moves the colon up by a fraction of its font size.
+      separator = FractionalTranslation(
+        translation: const Offset(0, -_kTimeSelectorColonVerticalOffset),
+        child: separator,
+      );
+    }
+
     return ExcludeSemantics(
       child: SizedBox(
         width: timeOfDayFormat == TimeOfDayFormat.frenchCanadian ? 36 : 24,
         height: height,
-        child: Center(
-          child: Text(
-            _timeSelectorSeparatorValue(timeOfDayFormat),
-            style: effectiveStyle,
-            textScaler: TextScaler.noScaling,
-          ),
-        ),
+        child: Center(child: separator),
       ),
     );
   }
