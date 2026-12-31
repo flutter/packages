@@ -1,0 +1,3 @@
+changelog: |
+  - Adds Material 3 Expressive small, medium, and large sizes to `FloatingActionButton.extended` with `FloatingActionButton.extendedSizeVariant`, `FloatingActionButtonThemeData.extendedSizeVariant`, and the `FloatingActionButtonSizeVariant` enum.
+version: minor

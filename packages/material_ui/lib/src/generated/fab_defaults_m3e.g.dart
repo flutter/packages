@@ -8,7 +8,7 @@
 part of '../floating_action_button.dart';
 
 class _FABDefaultsM3E extends ButtonStyle {
-  _FABDefaultsM3E(this.context, this.type, this._foregroundColor)
+  _FABDefaultsM3E(this.context, this.type, this._foregroundColor, this._extendedSize)
     : super(
         animationDuration: kThemeChangeDuration,
         enableFeedback: true,
@@ -18,18 +18,27 @@ class _FABDefaultsM3E extends ButtonStyle {
   final BuildContext context;
   final _FloatingActionButtonType type;
   final Color? _foregroundColor;
+  final FloatingActionButtonSizeVariant _extendedSize;
   late final ColorScheme _colors = Theme.of(context).colorScheme;
   late final TextTheme _textTheme = Theme.of(context).textTheme;
 
   bool get _isExtended => type == _FloatingActionButtonType.extended;
 
   /// The space between the icon and the label of an extended floating action
-  /// button.
-  static const double extendedIconLabelSpacing = 8.0;
+  /// button of the given [size].
+  static double extendedIconLabelSpacingOf(FloatingActionButtonSizeVariant size) => switch (size) {
+    FloatingActionButtonSizeVariant.small => 8.0,
+    FloatingActionButtonSizeVariant.medium => 12.0,
+    FloatingActionButtonSizeVariant.large => 16.0,
+  };
 
   @override
   WidgetStateProperty<TextStyle?> get textStyle =>
-      WidgetStatePropertyAll<TextStyle?>(_textTheme.titleMedium);
+      WidgetStatePropertyAll<TextStyle?>(switch (_extendedSize) {
+        FloatingActionButtonSizeVariant.small => _textTheme.titleMedium,
+        FloatingActionButtonSizeVariant.medium => _textTheme.titleLarge,
+        FloatingActionButtonSizeVariant.large => _textTheme.headlineSmall,
+      });
 
   @override
   WidgetStateProperty<Color?>? get backgroundColor =>
@@ -82,31 +91,63 @@ class _FABDefaultsM3E extends ButtonStyle {
   @override
   WidgetStateProperty<EdgeInsetsGeometry>? get padding =>
       WidgetStatePropertyAll<EdgeInsetsGeometry>(
-        _isExtended ? const EdgeInsetsDirectional.only(start: 16.0, end: 16.0) : EdgeInsets.zero,
+        _isExtended
+            ? switch (_extendedSize) {
+                FloatingActionButtonSizeVariant.small => const EdgeInsetsDirectional.only(
+                  start: 16.0,
+                  end: 16.0,
+                ),
+                FloatingActionButtonSizeVariant.medium => const EdgeInsetsDirectional.only(
+                  start: 26.0,
+                  end: 26.0,
+                ),
+                FloatingActionButtonSizeVariant.large => const EdgeInsetsDirectional.only(
+                  start: 28.0,
+                  end: 28.0,
+                ),
+              }
+            : EdgeInsets.zero,
       );
 
   @override
   WidgetStateProperty<Size>? get minimumSize => WidgetStatePropertyAll<Size>(switch (type) {
     _FloatingActionButtonType.regular => const Size(56.0, 56.0),
     _FloatingActionButtonType.small => const Size(40.0, 40.0),
+    _FloatingActionButtonType.medium => const Size(80.0, 80.0),
     _FloatingActionButtonType.large => const Size(96.0, 96.0),
-    _FloatingActionButtonType.extended => const Size(0.0, 56.0),
+    // The minimum width matches the height, so an extended floating action
+    // button without a label (isExtended is false) is at least square.
+    _FloatingActionButtonType.extended => switch (_extendedSize) {
+      FloatingActionButtonSizeVariant.small => const Size(56.0, 56.0),
+      FloatingActionButtonSizeVariant.medium => const Size(80.0, 80.0),
+      FloatingActionButtonSizeVariant.large => const Size(96.0, 96.0),
+    },
   });
 
   @override
   WidgetStateProperty<Size>? get maximumSize => WidgetStatePropertyAll<Size>(switch (type) {
     _FloatingActionButtonType.regular => const Size(56.0, 56.0),
     _FloatingActionButtonType.small => const Size(40.0, 40.0),
+    _FloatingActionButtonType.medium => const Size(80.0, 80.0),
     _FloatingActionButtonType.large => const Size(96.0, 96.0),
-    _FloatingActionButtonType.extended => const Size.fromHeight(56.0),
+    _FloatingActionButtonType.extended => switch (_extendedSize) {
+      FloatingActionButtonSizeVariant.small => const Size.fromHeight(56.0),
+      FloatingActionButtonSizeVariant.medium => const Size.fromHeight(80.0),
+      FloatingActionButtonSizeVariant.large => const Size.fromHeight(96.0),
+    },
   });
 
   @override
   WidgetStateProperty<double>? get iconSize => WidgetStatePropertyAll<double>(switch (type) {
     _FloatingActionButtonType.regular => 24.0,
     _FloatingActionButtonType.small => 24.0,
+    _FloatingActionButtonType.medium => 28.0,
     _FloatingActionButtonType.large => 36.0,
-    _FloatingActionButtonType.extended => 24.0,
+    _FloatingActionButtonType.extended => switch (_extendedSize) {
+      FloatingActionButtonSizeVariant.small => 24.0,
+      FloatingActionButtonSizeVariant.medium => 28.0,
+      FloatingActionButtonSizeVariant.large => 36.0,
+    },
   });
 
   @override
@@ -118,12 +159,23 @@ class _FABDefaultsM3E extends ButtonStyle {
         _FloatingActionButtonType.small => const RoundedRectangleBorder(
           borderRadius: BorderRadius.all(Radius.circular(12.0)),
         ),
+        _FloatingActionButtonType.medium => const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(20.0)),
+        ),
         _FloatingActionButtonType.large => const RoundedRectangleBorder(
           borderRadius: BorderRadius.all(Radius.circular(28.0)),
         ),
-        _FloatingActionButtonType.extended => const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(16.0)),
-        ),
+        _FloatingActionButtonType.extended => switch (_extendedSize) {
+          FloatingActionButtonSizeVariant.small => const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(16.0)),
+          ),
+          FloatingActionButtonSizeVariant.medium => const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(20.0)),
+          ),
+          FloatingActionButtonSizeVariant.large => const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(28.0)),
+          ),
+        },
       });
 
   @override
