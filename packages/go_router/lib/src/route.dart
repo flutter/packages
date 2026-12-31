@@ -1474,6 +1474,11 @@ class StatefulNavigationShellState extends State<StatefulNavigationShell> with R
     _preloadBranches();
 
     final StatefulShellBranch branch = route.branches[widget.currentIndex];
+    _pendingBranchLocations.remove(branch.navigatorKey);
+    _pendingBranchLocations.forEach((GlobalKey<NavigatorState> key, RouteMatchList location) {
+      _branchState[key]?.location.value = location;
+    });
+    _pendingBranchLocations.clear();
     final ShellRouteContext shellRouteContext = widget.shellRouteContext;
     final RouteMatchList currentBranchLocation = _scopedMatchList(shellRouteContext.routeMatchList);
 
@@ -1626,11 +1631,44 @@ class StatefulNavigationShellState extends State<StatefulNavigationShell> with R
   @override
   void initState() {
     super.initState();
+    _router.routerDelegate.addListener(_handleRouterConfigurationChanged);
     _updateCurrentBranchStateFromWidget();
   }
 
+  /// Records the location of the branch in the router's current
+  /// configuration, so its saved location is up to date even if this shell is
+  /// not built with it.
+  ///
+  /// For example, when a page of a branch is popped and the app navigates to
+  /// another branch in the same frame, the shell is never built with the
+  /// popped location. Without this, returning to the branch would restore the
+  /// popped page in the configuration while its navigator no longer shows it.
+  void _handleRouterConfigurationChanged() {
+    final RouteMatchList matchList = _router.routerDelegate.currentConfiguration;
+    ShellRouteMatch? shellMatch;
+    matchList.visitRouteMatches((RouteMatchBase match) {
+      if (match is ShellRouteMatch && match.route == route) {
+        shellMatch = match;
+        return false;
+      }
+      return true;
+    });
+    final GlobalKey<NavigatorState>? navigatorKey = shellMatch?.navigatorKey;
+    if (navigatorKey == null || !_branchState.containsKey(navigatorKey)) {
+      return;
+    }
+    // Applied in _updateCurrentBranchStateFromWidget if the shell is next
+    // built with another branch, so the change of the current branch is still
+    // detected there when the shell is built with this one.
+    _pendingBranchLocations[navigatorKey] = _scopedMatchList(matchList);
+  }
+
+  final Map<GlobalKey<NavigatorState>, RouteMatchList> _pendingBranchLocations =
+      <GlobalKey<NavigatorState>, RouteMatchList>{};
+
   @override
   void dispose() {
+    _router.routerDelegate.removeListener(_handleRouterConfigurationChanged);
     super.dispose();
     for (final _StatefulShellBranchState branchState in _branchState.values) {
       branchState.dispose();
@@ -1645,6 +1683,10 @@ class StatefulNavigationShellState extends State<StatefulNavigationShell> with R
   @override
   void didUpdateWidget(covariant StatefulNavigationShell oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget._router != _router) {
+      oldWidget._router.routerDelegate.removeListener(_handleRouterConfigurationChanged);
+      _router.routerDelegate.addListener(_handleRouterConfigurationChanged);
+    }
     if (oldWidget.route != route) {
       _reparseInactiveBranches();
     }
