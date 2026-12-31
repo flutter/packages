@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes the `TimePicker` colon separator appearing lower than the hour and minute digits.
+version: patch

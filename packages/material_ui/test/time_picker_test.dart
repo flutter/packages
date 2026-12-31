@@ -2575,6 +2575,59 @@ void main() {
     expect(paragraph.text.style!.fontSize, 56.0);
   });
 
+  // Regression tests for https://github.com/flutter/flutter/issues/173713.
+  for (final MaterialType materialType in MaterialType.values) {
+    for (final entryMode in <TimePickerEntryMode>[
+      TimePickerEntryMode.dial,
+      TimePickerEntryMode.input,
+    ]) {
+      testWidgets(
+        'Colon separator is raised to look centered (${materialType.name}, ${entryMode.name})',
+        (WidgetTester tester) async {
+          await startPicker(
+            tester,
+            (TimeOfDay? value) {},
+            entryMode: entryMode,
+            materialType: materialType,
+          );
+
+          final RenderParagraph paragraph = tester.renderObject(find.text(':'));
+          final TextStyle style = paragraph.text.style!;
+          expect(style.height, 1.0);
+          expect(paragraph.textHeightBehavior?.leadingDistribution, TextLeadingDistribution.even);
+
+          // The colon is moved up from the center of the separator by 10% of
+          // its font size.
+          expect(
+            tester.getCenter(find.text(':')).dy,
+            moreOrLessEquals(tester.getCenter(_timeSelectorSeparator).dy - style.fontSize! * 0.1),
+          );
+        },
+      );
+    }
+
+    for (final (Locale locale, String separator) in <(Locale, String)>[
+      (const Locale('da'), '.'),
+      (const Locale('fr', 'CA'), 'h'),
+    ]) {
+      testWidgets('Separator "$separator" is not raised (${materialType.name}, $locale)', (
+        WidgetTester tester,
+      ) async {
+        await startPicker(
+          tester,
+          (TimeOfDay? value) {},
+          locale: locale,
+          materialType: materialType,
+        );
+
+        expect(
+          tester.getCenter(find.text(separator)).dy,
+          moreOrLessEquals(tester.getCenter(_timeSelectorSeparator).dy),
+        );
+      });
+    }
+  }
+
   testWidgets('provides semantics information for hour/minute mode announcement', (
     WidgetTester tester,
   ) async {
@@ -2871,6 +2924,9 @@ final Finder _dialMinuteControl = find.byWidgetPredicate(
 );
 final Finder _timePicker = find.byWidgetPredicate(
   (Widget widget) => '${widget.runtimeType}' == '_TimePicker',
+);
+final Finder _timeSelectorSeparator = find.byWidgetPredicate(
+  (Widget widget) => '${widget.runtimeType}' == '_TimeSelectorSeparator',
 );
 
 class _TimePickerLauncher extends StatefulWidget {
