@@ -1,3 +1,7 @@
+## 32.1.0
+
+* Adds `KotlinOptions.includeJavaCompatibility` to enable `@JvmOverloads` on public native interop registration and lookup methods for Java callers.
+
 ## 32.0.0
 
 * **BREAKING CHANGE**: [kotlin, swift] Adds data class default values to the generated data

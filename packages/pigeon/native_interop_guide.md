@@ -112,6 +112,8 @@ Enable Native Interop for your target platforms by setting the configuration opt
   - *CLI Equivalent*: `--kotlin_jni_classpaths <path>` (can be specified multiple times).
 * **`appDirectory`**: (Optional) Overrides the target application directory specifically for Kotlin and JNIgen.
   - *CLI Equivalent*: `--kotlin_app_directory <path>`.
+* **`includeJavaCompatibility`**: (Optional, defaults to `false`) Set to `true` to annotate the generated native interop `register`, `unregister`, and `getInstance` methods with `@JvmOverloads`, so they can be called with default arguments from Java code.
+  - *CLI Equivalent*: `--kotlin_include_java_compatibility`.
 
 #### Swift Options for FFI
 * **`useFfi`**: Set to `true` to enable Swift FFI code generation and automated FFIgen orchestration.
