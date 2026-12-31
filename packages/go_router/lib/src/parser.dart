@@ -285,7 +285,11 @@ class GoRouteInformationParser extends RouteInformationParser<RouteMatchList> {
         final RouteMatch routeMatch = baseRouteMatchList!.last;
         baseRouteMatchList = baseRouteMatchList.remove(routeMatch);
         if (baseRouteMatchList.isEmpty) {
-          return newMatchList;
+          // Nothing is left to push the replacement onto, so reuse the page key
+          // of the replaced page on the new top page instead.
+          return newMatchList.copyWith(
+            matches: _withTopPageKey(newMatchList.matches, routeMatch.pageKey),
+          );
         }
         return baseRouteMatchList.push(
           ImperativeRouteMatch(
@@ -304,6 +308,31 @@ class GoRouteInformationParser extends RouteInformationParser<RouteMatchList> {
           return baseRouteMatchList;
         }
     }
+  }
+
+  /// Returns [matches] with the page key of the top [RouteMatch] set to
+  /// [pageKey].
+  static List<RouteMatchBase> _withTopPageKey(
+    List<RouteMatchBase> matches,
+    ValueKey<String> pageKey,
+  ) {
+    if (matches.isEmpty) {
+      return matches;
+    }
+    final RouteMatchBase last = matches.last;
+    final RouteMatchBase newLast;
+    if (last is ShellRouteMatch) {
+      newLast = last.copyWith(matches: _withTopPageKey(last.matches, pageKey));
+    } else if (last is RouteMatch && last is! ImperativeRouteMatch) {
+      newLast = RouteMatch(
+        route: last.route,
+        matchedLocation: last.matchedLocation,
+        pageKey: pageKey,
+      );
+    } else {
+      return matches;
+    }
+    return <RouteMatchBase>[...matches.sublist(0, matches.length - 1), newLast];
   }
 
   /// Returns a unique [ValueKey<String>] for a new route.

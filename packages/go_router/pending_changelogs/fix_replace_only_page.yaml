@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes `replace()` animating and losing the page's state when it replaces the only page in the stack. It now reuses the replaced page's key, as documented.
+version: patch

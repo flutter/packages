@@ -628,6 +628,59 @@ void main() {
       expect(goRouter.routerDelegate.currentConfiguration.matches.length, 2);
       expect(goRouter.routerDelegate.currentConfiguration.matches.last.pageKey, prev);
     });
+
+    testWidgets('It should use the same pageKey when replacing the only page', (
+      WidgetTester tester,
+    ) async {
+      final GoRouter goRouter = await createGoRouter(tester);
+      expect(goRouter.routerDelegate.currentConfiguration.matches.length, 1);
+      final ValueKey<String> prev =
+          goRouter.routerDelegate.currentConfiguration.matches.last.pageKey;
+
+      goRouter.replace<void>('/a');
+      await tester.pumpAndSettle();
+
+      expect(goRouter.routerDelegate.currentConfiguration.uri.path, '/a');
+      expect(goRouter.routerDelegate.currentConfiguration.matches.length, 1);
+      expect(goRouter.routerDelegate.currentConfiguration.matches.last.pageKey, prev);
+    });
+
+    testWidgets('replacing the only page keeps its state and does not animate', (
+      WidgetTester tester,
+    ) async {
+      final GoRouter goRouter = await createGoRouter(tester);
+      final State<StatefulWidget> state = tester.state(find.byType(DummyStatefulWidget));
+
+      goRouter.replace<void>('/a');
+      await tester.pump();
+      // A transition would show the old and the new page at the same time.
+      expect(find.byType(DummyStatefulWidget, skipOffstage: false), findsOneWidget);
+
+      await tester.pumpAndSettle();
+      expect(goRouter.routerDelegate.currentConfiguration.uri.path, '/a');
+      expect(tester.state(find.byType(DummyStatefulWidget)), same(state));
+    });
+
+    testWidgets('replacing the only page inside a ShellRoute keeps its pageKey', (
+      WidgetTester tester,
+    ) async {
+      final GoRouter goRouter = await createRouter(<RouteBase>[
+        ShellRoute(
+          builder: (_, _, Widget child) => child,
+          routes: <RouteBase>[
+            GoRoute(path: '/', builder: (_, _) => const DummyStatefulWidget()),
+            GoRoute(path: '/a', builder: (_, _) => const DummyStatefulWidget()),
+          ],
+        ),
+      ], tester);
+      final ValueKey<String> prev = goRouter.routerDelegate.currentConfiguration.last.pageKey;
+
+      goRouter.replace<void>('/a');
+      await tester.pumpAndSettle();
+
+      expect(goRouter.routerDelegate.currentConfiguration.uri.path, '/a');
+      expect(goRouter.routerDelegate.currentConfiguration.last.pageKey, prev);
+    });
   });
 
   group('replaceNamed', () {
