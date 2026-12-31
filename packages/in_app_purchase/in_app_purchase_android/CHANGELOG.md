@@ -1,5 +1,7 @@
-## NEXT
+## 0.5.6
 
+* Fixes `isAvailable` and other calls never completing if the billing service disconnects before
+  the connection setup finishes.
 * Removes unnecessary Material imports.
 
 ## 0.5.5

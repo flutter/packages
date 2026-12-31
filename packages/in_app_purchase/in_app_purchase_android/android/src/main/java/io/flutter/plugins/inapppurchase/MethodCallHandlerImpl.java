@@ -488,6 +488,15 @@ class MethodCallHandlerImpl implements Application.ActivityLifecycleCallbacks, I
 
             @Override
             public void onBillingServiceDisconnected() {
+              if (!alreadyFinished) {
+                // The service died before setup finished, so onBillingSetupFinished won't be
+                // called. Reply here, otherwise the Dart side waits for this connection forever.
+                onBillingSetupFinished(
+                    BillingResult.newBuilder()
+                        .setResponseCode(BillingClient.BillingResponseCode.SERVICE_DISCONNECTED)
+                        .setDebugMessage("Billing service disconnected before setup finished.")
+                        .build());
+              }
               callbackApi.onBillingServiceDisconnected(
                   handle,
                   ResultCompat.asCompatCallback(
