@@ -1,3 +1,7 @@
+## 0.9.0
+
+* **Breaking Change**: Updates `image_picker_platform_interface` to `3.0.0`.
+
 ## 0.8.13+16
 
 * Returns an `invalid_image` error instead of an empty or missing file when a picked image cannot be saved.

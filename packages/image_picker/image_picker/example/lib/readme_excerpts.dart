@@ -11,18 +11,14 @@ import 'package:image_picker_platform_interface/image_picker_platform_interface.
 
 /// Example of a camera delegate
 // #docregion CameraDelegate
-class MyCameraDelegate extends ImagePickerCameraDelegate {
+base class MyCameraDelegate extends ImagePickerCameraDelegate {
   @override
-  Future<XFile?> takePhoto({
-    ImagePickerCameraDelegateOptions options = const ImagePickerCameraDelegateOptions(),
-  }) async {
+  Future<XFile?> takePhoto({ImagePickerOptions options = const ImagePickerOptions()}) async {
     return _takeAPhoto(options.preferredCameraDevice);
   }
 
   @override
-  Future<XFile?> takeVideo({
-    ImagePickerCameraDelegateOptions options = const ImagePickerCameraDelegateOptions(),
-  }) async {
+  Future<XFile?> takeVideo({VideoPickerOptions options = const VideoPickerOptions()}) async {
     return _takeAVideo(options.preferredCameraDevice);
   }
 }
@@ -32,7 +28,7 @@ class MyCameraDelegate extends ImagePickerCameraDelegate {
 /// Example function for README demonstration of various pick* calls.
 Future<List<XFile?>> readmePickExample() async {
   // #docregion Pick
-  final picker = ImagePicker();
+  const picker = ImagePicker();
   // Pick an image.
   final XFile? image = await picker.pickImage(source: ImageSource.gallery);
   // Capture a photo.
@@ -43,10 +39,10 @@ Future<List<XFile?>> readmePickExample() async {
   final XFile? cameraVideo = await picker.pickVideo(source: ImageSource.camera);
   // Pick multiple images.
   final List<XFile> images = await picker.pickMultiImage();
-  // Pick singe image or video.
+  // Pick single image or video.
   final XFile? media = await picker.pickMedia();
   // Pick multiple images and videos.
-  final List<XFile> medias = await picker.pickMultipleMedia();
+  final List<XFile> medias = await picker.pickMultiMedia();
   // #enddocregion Pick
 
   // Return everything for the sanity check test.
@@ -64,7 +60,7 @@ Future<List<XFile?>> readmePickExample() async {
 /// Example function for README demonstration of getting lost data.
 // #docregion LostData
 Future<void> getLostData() async {
-  final picker = ImagePicker();
+  const picker = ImagePicker();
   final LostDataResponse response = await picker.retrieveLostData();
   if (response.isEmpty) {
     return;
@@ -82,7 +78,10 @@ Future<void> getLostData() async {
 /// Example of camera delegate setup.
 // #docregion CameraDelegate
 void setUpCameraDelegate() {
-  final ImagePickerPlatform instance = ImagePickerPlatform.instance;
+  // Dart plugin registration sets this value automatically before an app the
+  // app is ran. `ImagePickerPlatform.instance` needs to be set manually when
+  // used in unit tests.
+  final ImagePickerPlatform instance = ImagePickerPlatform.instance!;
   if (instance is CameraDelegatingImagePickerPlatform) {
     instance.cameraDelegate = MyCameraDelegate();
   }

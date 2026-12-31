@@ -1,5 +1,8 @@
-## NEXT
+## 4.0.0
 
+* **Breaking Changes**
+  * Updates `image_picker_platform_interface` to `3.0.0`.
+  * Updates `web` dependency to `1.0.0`.
 * Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
 
 ## 3.1.1
