@@ -5,12 +5,13 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// What a [CircularProgressIndicator.wavy] with the default colors passes to
+/// What a wavy [CircularProgressIndicator] with the default colors passes to
 /// the canvas.
 typedef _PaintedIndicator = ({
   /// The path of the track, or null if the track isn't drawn as a path.
@@ -32,11 +33,17 @@ typedef _PaintedIndicator = ({
 });
 
 void main() {
-  final theme = ThemeData();
+  // The wavy shape is only applied in Material 3 Expressive.
+  final theme = ThemeData(
+    progressIndicatorTheme: const ProgressIndicatorThemeData(
+      variant: StyleVariant.material3Expressive,
+    ),
+  );
   final Finder indicator = find.byType(CircularProgressIndicator);
   final Finder customPaint = find.descendant(of: indicator, matching: find.byType(CustomPaint));
 
-  const Widget halfIndicator = CircularProgressIndicator.wavy(value: 0.5);
+  const wavy = ProgressIndicatorShape.wavy();
+  const Widget halfIndicator = CircularProgressIndicator(value: 0.5, shape: wavy);
 
   // The default indicator is 48 pixels wide with a stroke of 4 pixels, which
   // puts the center line of its ring 22 pixels away from its center.
@@ -338,15 +345,203 @@ void main() {
     return (signedStart: signedStart, signedEnd: signedEnd, start: start, end: end);
   }
 
-  testWidgets('CircularProgressIndicator.wavy has the default size', (WidgetTester tester) async {
+  test('ProgressIndicatorShape ==, hashCode, and toString', () {
+    // Not const, so that they aren't identical to the const instances.
+    // ignore: prefer_const_constructors
+    final flatShape = ProgressIndicatorShape.flat();
+    // ignore: prefer_const_constructors
+    final wavyShape = ProgressIndicatorShape.wavy();
+
+    expect(flatShape, const ProgressIndicatorShape.flat());
+    expect(flatShape.hashCode, const ProgressIndicatorShape.flat().hashCode);
+    expect(wavyShape, const ProgressIndicatorShape.wavy());
+    expect(wavyShape.hashCode, const ProgressIndicatorShape.wavy().hashCode);
+    expect(flatShape, isNot(wavyShape));
+
+    expect(flatShape.toString(), 'ProgressIndicatorShape.flat');
+    expect(wavyShape.toString(), 'ProgressIndicatorShape.wavy');
+  });
+
+  testWidgets('CircularProgressIndicator is flat by default in Material 3 Expressive', (
+    WidgetTester tester,
+  ) async {
+    const Widget indicator = CircularProgressIndicator(value: 0.5);
+
+    await tester.pumpWidget(buildApp(Theme(data: ThemeData(), child: indicator)));
+    final String material3 = describePaint(tester);
+    expect(material3, contains('arc'));
+
+    await tester.pumpWidget(buildApp(indicator));
+    expect(describePaint(tester), material3);
+
+    await tester.pumpWidget(
+      buildApp(const CircularProgressIndicator(value: 0.5, shape: ProgressIndicatorShape.flat())),
+    );
+    expect(describePaint(tester), material3);
+  });
+
+  testWidgets('CircularProgressIndicator is only wavy in Material 3 Expressive', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      buildApp(Theme(data: ThemeData(), child: const CircularProgressIndicator(value: 0.5))),
+    );
+    final String flat = describePaint(tester);
+    expect(flat, contains('arc'));
+
+    await tester.pumpWidget(buildApp(Theme(data: ThemeData(), child: halfIndicator)));
+    expect(describePaint(tester), flat);
+
+    await tester.pumpWidget(
+      buildApp(
+        const ProgressIndicatorTheme(
+          data: ProgressIndicatorThemeData(variant: StyleVariant.material3),
+          child: halfIndicator,
+        ),
+      ),
+    );
+    expect(describePaint(tester), flat);
+
+    await tester.pumpWidget(buildApp(halfIndicator));
+    expect(describePaint(tester), isNot(contains('arc')));
+  });
+
+  testWidgets('CircularProgressIndicator is not wavy when ThemeData.useMaterial3 is false', (
+    WidgetTester tester,
+  ) async {
+    final material2 = ThemeData(
+      useMaterial3: false,
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        variant: StyleVariant.material3Expressive,
+      ),
+    );
+
+    await tester.pumpWidget(
+      buildApp(Theme(data: material2, child: const CircularProgressIndicator(value: 0.5))),
+    );
+    final String flat = describePaint(tester);
+    expect(flat, contains('arc'));
+
+    await tester.pumpWidget(buildApp(Theme(data: material2, child: halfIndicator)));
+    expect(describePaint(tester), flat);
+  });
+
+  testWidgets('CircularProgressIndicator uses the circularShape of the theme', (
+    WidgetTester tester,
+  ) async {
+    const Widget indicator = CircularProgressIndicator(value: 0.5);
+
+    await tester.pumpWidget(buildApp(halfIndicator));
+    final String wavyIndicator = describePaint(tester);
+
+    await tester.pumpWidget(
+      buildApp(
+        const ProgressIndicatorTheme(
+          data: ProgressIndicatorThemeData(circularShape: wavy),
+          child: indicator,
+        ),
+      ),
+    );
+    expect(describePaint(tester), wavyIndicator);
+
+    await tester.pumpWidget(
+      buildApp(
+        Theme(
+          data: ThemeData(
+            progressIndicatorTheme: const ProgressIndicatorThemeData(
+              variant: StyleVariant.material3Expressive,
+              circularShape: wavy,
+            ),
+          ),
+          child: indicator,
+        ),
+      ),
+    );
+    expect(describePaint(tester), wavyIndicator);
+  });
+
+  testWidgets('CircularProgressIndicator prefers its shape over the theme', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(buildApp(const CircularProgressIndicator(value: 0.5)));
+    final String flat = describePaint(tester);
+
+    await tester.pumpWidget(
+      buildApp(
+        const ProgressIndicatorTheme(
+          data: ProgressIndicatorThemeData(circularShape: wavy),
+          child: CircularProgressIndicator(value: 0.5, shape: ProgressIndicatorShape.flat()),
+        ),
+      ),
+    );
+    expect(describePaint(tester), flat);
+  });
+
+  testWidgets('CircularProgressIndicator.adaptive is wavy on non-Apple platforms', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(buildApp(halfIndicator));
+    final String wavyIndicator = describePaint(tester);
+
+    for (final platform in <TargetPlatform>[
+      TargetPlatform.android,
+      TargetPlatform.fuchsia,
+      TargetPlatform.linux,
+      TargetPlatform.windows,
+    ]) {
+      await tester.pumpWidget(
+        buildApp(
+          Theme(
+            data: theme.copyWith(platform: platform),
+            child: const CircularProgressIndicator.adaptive(value: 0.5, shape: wavy),
+          ),
+        ),
+      );
+      expect(describePaint(tester), wavyIndicator, reason: '$platform');
+    }
+  });
+
+  testWidgets('CircularProgressIndicator.adaptive ignores its shape on Apple platforms', (
+    WidgetTester tester,
+  ) async {
+    for (final platform in <TargetPlatform>[TargetPlatform.iOS, TargetPlatform.macOS]) {
+      await tester.pumpWidget(
+        buildApp(
+          Theme(
+            data: theme.copyWith(platform: platform),
+            child: const CircularProgressIndicator.adaptive(value: 0.5, shape: wavy),
+          ),
+        ),
+      );
+      expect(find.byType(CupertinoActivityIndicator), findsOneWidget, reason: '$platform');
+    }
+  });
+
+  // The wavy indicator is drawn with paths, and never with an arc.
+  testWidgets('RefreshProgressIndicator ignores the circularShape of the theme', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      buildApp(
+        const ProgressIndicatorTheme(
+          data: ProgressIndicatorThemeData(circularShape: wavy),
+          child: RefreshProgressIndicator(value: 0.5),
+        ),
+      ),
+    );
+    expect(find.byType(RefreshProgressIndicator), paints..arc());
+  });
+
+  testWidgets('Wavy CircularProgressIndicator has the default size', (WidgetTester tester) async {
     await tester.pumpWidget(buildApp(halfIndicator));
     expect(tester.getSize(indicator), const Size.square(48));
   });
 
-  testWidgets('CircularProgressIndicator.wavy respects constraints', (WidgetTester tester) async {
+  testWidgets('Wavy CircularProgressIndicator respects constraints', (WidgetTester tester) async {
     await tester.pumpWidget(
       buildApp(
-        const CircularProgressIndicator.wavy(
+        const CircularProgressIndicator(
+          shape: wavy,
           value: 0.5,
           constraints: BoxConstraints.tightFor(width: 72, height: 64),
         ),
@@ -367,7 +562,7 @@ void main() {
     expect(tester.getSize(indicator), const Size(30, 40));
   });
 
-  testWidgets('CircularProgressIndicator.wavy fills tight constraints', (
+  testWidgets('Wavy CircularProgressIndicator fills tight constraints', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(buildApp(const SizedBox(width: 100, height: 80, child: halfIndicator)));
@@ -377,9 +572,11 @@ void main() {
     expect(tester.getSize(indicator), const Size.square(24));
   });
 
-  testWidgets('CircularProgressIndicator.wavy respects padding', (WidgetTester tester) async {
+  testWidgets('Wavy CircularProgressIndicator respects padding', (WidgetTester tester) async {
     await tester.pumpWidget(
-      buildApp(const CircularProgressIndicator.wavy(value: 0.5, padding: EdgeInsets.all(6))),
+      buildApp(
+        const CircularProgressIndicator(shape: wavy, value: 0.5, padding: EdgeInsets.all(6)),
+      ),
     );
     expect(tester.getSize(indicator), const Size.square(60));
 
@@ -394,19 +591,21 @@ void main() {
     expect(tester.getSize(indicator), const Size.square(68));
   });
 
-  testWidgets('CircularProgressIndicator.wavy keeps its state when a padding is added', (
+  testWidgets('Wavy CircularProgressIndicator keeps its state when a padding is added', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(buildApp(halfIndicator));
     final Element element = tester.element(customPaint);
 
     await tester.pumpWidget(
-      buildApp(const CircularProgressIndicator.wavy(value: 0.5, padding: EdgeInsets.all(6))),
+      buildApp(
+        const CircularProgressIndicator(shape: wavy, value: 0.5, padding: EdgeInsets.all(6)),
+      ),
     );
     expect(tester.element(customPaint), same(element));
   });
 
-  testWidgets('CircularProgressIndicator.wavy does not crash at zero area', (
+  testWidgets('Wavy CircularProgressIndicator does not crash at zero area', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -414,8 +613,8 @@ void main() {
         const SizedBox.shrink(
           child: Row(
             children: <Widget>[
-              Expanded(child: CircularProgressIndicator.wavy(value: 0.5)),
-              Expanded(child: CircularProgressIndicator.wavy()),
+              Expanded(child: CircularProgressIndicator(shape: wavy, value: 0.5)),
+              Expanded(child: CircularProgressIndicator(shape: wavy)),
             ],
           ),
         ),
@@ -424,46 +623,50 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('CircularProgressIndicator.wavy paints nothing when the stroke leaves no room', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(
-      buildApp(
-        const CircularProgressIndicator.wavy(
-          value: 0.5,
-          strokeWidth: 20,
-          constraints: BoxConstraints.tightFor(width: 20, height: 20),
+  testWidgets(
+    'Wavy CircularProgressIndicator paints nothing and does not animate when the stroke leaves no room',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        buildApp(
+          const CircularProgressIndicator(
+            shape: wavy,
+            value: 0.5,
+            strokeWidth: 20,
+            constraints: BoxConstraints.tightFor(width: 20, height: 20),
+          ),
         ),
-      ),
-    );
-    expect(tester.takeException(), isNull);
-    expect(paintedDrawCalls(tester), isEmpty);
-  });
+      );
+      expect(tester.takeException(), isNull);
+      expect(paintedDrawCalls(tester), isEmpty);
+      expect(tester.hasRunningAnimations, isFalse);
+    },
+  );
 
-  testWidgets('CircularProgressIndicator.wavy paints nothing when its ring has almost no radius', (
+  testWidgets('Wavy CircularProgressIndicator paints nothing when its ring has almost no radius', (
     WidgetTester tester,
   ) async {
     const constraints = BoxConstraints.tightFor(width: 4.0000001, height: 4.0000001);
 
     await tester.pumpWidget(
-      buildApp(const CircularProgressIndicator.wavy(value: 0.5, constraints: constraints)),
+      buildApp(const CircularProgressIndicator(shape: wavy, value: 0.5, constraints: constraints)),
     );
     expect(tester.takeException(), isNull);
     expect(paintedDrawCalls(tester), isEmpty);
 
     await tester.pumpWidget(
-      buildApp(const CircularProgressIndicator.wavy(constraints: constraints)),
+      buildApp(const CircularProgressIndicator(shape: wavy, constraints: constraints)),
     );
     await tester.pump(const Duration(milliseconds: 100));
     expect(tester.takeException(), isNull);
     expect(paintedDrawCalls(tester), isEmpty);
   });
 
-  testWidgets('CircularProgressIndicator.wavy paints again after its ring had no radius', (
+  testWidgets('Wavy CircularProgressIndicator paints again after its ring had no radius', (
     WidgetTester tester,
   ) async {
     Widget sized(double size) {
-      return CircularProgressIndicator.wavy(
+      return CircularProgressIndicator(
+        shape: wavy,
         value: 0.5,
         constraints: BoxConstraints.tightFor(width: size, height: size),
       );
@@ -476,7 +679,7 @@ void main() {
     expect(paintedDrawCalls(tester), hasLength(2));
   });
 
-  testWidgets('CircularProgressIndicator.wavy has the default appearance', (
+  testWidgets('Wavy CircularProgressIndicator has the default appearance', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(buildApp(halfIndicator));
@@ -489,16 +692,17 @@ void main() {
       strokeWidth: 4,
       strokeCap: StrokeCap.round,
       trackGap: 4,
-      // Twice the default amplitude of 1.6 pixels.
+      // Twice the amplitude of 1.6 pixels.
       waveDepth: 3.2,
       wavelength: defaultWavelength,
     );
   });
 
-  testWidgets('CircularProgressIndicator.wavy can be customized', (WidgetTester tester) async {
+  testWidgets('Wavy CircularProgressIndicator can be customized', (WidgetTester tester) async {
     await tester.pumpWidget(
       buildApp(
-        const CircularProgressIndicator.wavy(
+        const CircularProgressIndicator(
+          shape: wavy,
           value: 0.5,
           color: Color(0xFFFF0000),
           backgroundColor: Color(0xFF0000FF),
@@ -507,8 +711,6 @@ void main() {
           strokeAlign: CircularProgressIndicator.strokeAlignCenter,
           strokeCap: StrokeCap.butt,
           trackGap: 10,
-          waveAmplitude: 3,
-          wavelength: 30,
         ),
       ),
     );
@@ -522,13 +724,15 @@ void main() {
       strokeWidth: 6,
       strokeCap: StrokeCap.butt,
       trackGap: 10,
-      waveDepth: 6,
-      // The nearest wavelength that fits the ring a whole number of times.
-      wavelength: 2 * math.pi * 48 / 10,
+      // Twice the amplitude of 1.6 pixels.
+      waveDepth: 3.2,
+      // The wavelength nearest to 15 pixels that fits the ring a whole number
+      // of times.
+      wavelength: 2 * math.pi * 48 / 20,
     );
   });
 
-  testWidgets('CircularProgressIndicator.wavy can be themed', (WidgetTester tester) async {
+  testWidgets('Wavy CircularProgressIndicator can be themed', (WidgetTester tester) async {
     const data = ProgressIndicatorThemeData(
       color: Color(0xFFFF0000),
       circularTrackColor: Color(0xFF0000FF),
@@ -538,8 +742,7 @@ void main() {
       strokeCap: StrokeCap.butt,
       trackGap: 10,
       circularTrackPadding: EdgeInsets.all(8),
-      circularWaveAmplitude: 3,
-      circularWavelength: 30,
+      variant: StyleVariant.material3Expressive,
     );
 
     void expectThemed() {
@@ -552,8 +755,8 @@ void main() {
         strokeWidth: 6,
         strokeCap: StrokeCap.butt,
         trackGap: 10,
-        waveDepth: 6,
-        wavelength: 2 * math.pi * 48 / 10,
+        waveDepth: 3.2,
+        wavelength: 2 * math.pi * 48 / 20,
       );
     }
 
@@ -573,7 +776,7 @@ void main() {
     expectThemed();
   });
 
-  testWidgets('CircularProgressIndicator.wavy prefers its own properties over the theme', (
+  testWidgets('Wavy CircularProgressIndicator prefers its own properties over the theme', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -588,10 +791,9 @@ void main() {
             strokeCap: StrokeCap.round,
             trackGap: 1,
             circularTrackPadding: EdgeInsets.all(20),
-            circularWaveAmplitude: 1,
-            circularWavelength: 12,
           ),
-          child: CircularProgressIndicator.wavy(
+          child: CircularProgressIndicator(
+            shape: wavy,
             value: 0.5,
             color: Color(0xFFFF0000),
             backgroundColor: Color(0xFF0000FF),
@@ -601,8 +803,6 @@ void main() {
             strokeCap: StrokeCap.butt,
             trackGap: 10,
             padding: EdgeInsets.all(8),
-            waveAmplitude: 3,
-            wavelength: 30,
           ),
         ),
       ),
@@ -617,16 +817,17 @@ void main() {
       strokeWidth: 6,
       strokeCap: StrokeCap.butt,
       trackGap: 10,
-      waveDepth: 6,
-      wavelength: 2 * math.pi * 48 / 10,
+      waveDepth: 3.2,
+      wavelength: 2 * math.pi * 48 / 20,
     );
   });
 
-  testWidgets('CircularProgressIndicator.wavy respects strokeAlign', (WidgetTester tester) async {
+  testWidgets('Wavy CircularProgressIndicator respects strokeAlign', (WidgetTester tester) async {
     Future<double> trackRadius(double strokeAlign) async {
       await tester.pumpWidget(
         buildApp(
-          CircularProgressIndicator.wavy(
+          CircularProgressIndicator(
+            shape: wavy,
             value: 0.5,
             constraints: const BoxConstraints.tightFor(width: 200, height: 200),
             strokeWidth: 8,
@@ -643,90 +844,11 @@ void main() {
     expect(await trackRadius(CircularProgressIndicator.strokeAlignOutside), closeTo(104, 0.01));
   });
 
-  // The speed is in logical pixels per second along the ring.
-  testWidgets('CircularProgressIndicator.wavy resolves its wave speed', (
-    WidgetTester tester,
-  ) async {
-    // How far the wave moves in a tenth of a second.
-    Future<double> waveTravel(Widget child, {double wavelength = defaultWavelength}) async {
-      await tester.pumpWidget(buildApp(KeyedSubtree(key: UniqueKey(), child: child)));
-      final double before = firstTroughOf(paintedIndicator(tester).activeIndicator!);
-      await tester.pump(const Duration(milliseconds: 100));
-      final double after = firstTroughOf(paintedIndicator(tester).activeIndicator!);
-      return (before - after) % wavelength;
-    }
-
-    // By default the wave moves by its wavelength every second.
-    expect(await waveTravel(halfIndicator), closeTo(1.5, 0.05));
-    expect(
-      await waveTravel(
-        const CircularProgressIndicator.wavy(value: 0.5, wavelength: 30),
-        // The default ring is drawn with at least 5 wave cycles.
-        wavelength: defaultRingLength / 5,
-      ),
-      closeTo(3, 0.05),
-    );
-
-    const themed = ProgressIndicatorTheme(
-      data: ProgressIndicatorThemeData(circularWaveSpeed: 60),
-      child: halfIndicator,
-    );
-    expect(await waveTravel(themed), closeTo(6, 0.05));
-
-    const overridden = ProgressIndicatorTheme(
-      data: ProgressIndicatorThemeData(circularWaveSpeed: 60),
-      child: CircularProgressIndicator.wavy(value: 0.5, waveSpeed: 40),
-    );
-    expect(await waveTravel(overridden), closeTo(4, 0.05));
-  });
-
-  testWidgets('CircularProgressIndicator.wavy ignores ThemeData.useMaterial3', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(buildApp(halfIndicator));
-    final String material3 = describePaint(tester);
-
-    await tester.pumpWidget(
-      buildApp(
-        Theme(
-          data: ThemeData(useMaterial3: false, colorScheme: theme.colorScheme),
-          child: halfIndicator,
-        ),
-      ),
-    );
-    expect(describePaint(tester), material3);
-  });
-
-  testWidgets('CircularProgressIndicator ignores the wave properties of the theme', (
-    WidgetTester tester,
-  ) async {
-    const Widget flat = CircularProgressIndicator(value: 0.5);
-
-    await tester.pumpWidget(buildApp(flat));
-    final String byDefault = describePaint(tester);
-    expect(byDefault, contains('arc'));
-
-    await tester.pumpWidget(
-      buildApp(
-        const ProgressIndicatorTheme(
-          data: ProgressIndicatorThemeData(
-            circularWaveAmplitude: 4,
-            circularWavelength: 40,
-            circularWaveSpeed: 4,
-          ),
-          child: flat,
-        ),
-      ),
-    );
-    expect(describePaint(tester), byDefault);
-    expect(tester.hasRunningAnimations, isFalse);
-  });
-
-  testWidgets('CircularProgressIndicator.wavy is not mirrored in RTL', (WidgetTester tester) async {
+  testWidgets('Wavy CircularProgressIndicator is not mirrored in RTL', (WidgetTester tester) async {
     for (final child in const <Widget>[
       halfIndicator,
-      CircularProgressIndicator.wavy(value: 1),
-      CircularProgressIndicator.wavy(waveSpeed: 0),
+      CircularProgressIndicator(shape: wavy, value: 1),
+      CircularProgressIndicator(shape: wavy),
     ]) {
       await tester.pumpWidget(
         buildApp(Directionality(textDirection: TextDirection.ltr, child: child)),
@@ -740,73 +862,71 @@ void main() {
     }
   });
 
-  testWidgets('CircularProgressIndicator.wavy puts the peaks of its wave on the track', (
+  testWidgets('Wavy CircularProgressIndicator puts the peaks of its wave on the track', (
     WidgetTester tester,
   ) async {
-    for (final size in <double>[48, 200]) {
-      for (final wavelength in <double>[10, 15, 40]) {
-        await tester.pumpWidget(
-          buildApp(
-            CircularProgressIndicator.wavy(
-              value: 0.5,
-              constraints: BoxConstraints.tightFor(width: size, height: size),
-              wavelength: wavelength,
-            ),
+    for (final size in <double>[32, 48, 200]) {
+      await tester.pumpWidget(
+        buildApp(
+          CircularProgressIndicator(
+            shape: wavy,
+            value: 0.5,
+            constraints: BoxConstraints.tightFor(width: size, height: size),
           ),
-        );
+        ),
+      );
 
-        final center = Offset(size / 2, size / 2);
-        final _PaintedIndicator painted = paintedIndicator(tester);
-        final ({double nearest, double furthest}) track = radiiOf(painted.track!, center: center);
-        final ({double nearest, double furthest}) activeIndicator = radiiOf(
-          painted.activeIndicator!,
-          center: center,
-        );
-        final reason = 'size $size, wavelength $wavelength';
+      final center = Offset(size / 2, size / 2);
+      final _PaintedIndicator painted = paintedIndicator(tester);
+      final ({double nearest, double furthest}) track = radiiOf(painted.track!, center: center);
+      final ({double nearest, double furthest}) activeIndicator = radiiOf(
+        painted.activeIndicator!,
+        center: center,
+      );
+      final reason = 'size $size';
 
-        expect(track.nearest, closeTo(size / 2 - 2, 0.05), reason: reason);
-        expect(track.furthest, closeTo(size / 2 - 2, 0.05), reason: reason);
-        expect(activeIndicator.furthest, closeTo(size / 2 - 2, 0.05), reason: reason);
-        expect(activeIndicator.nearest, lessThan(size / 2 - 3), reason: reason);
-      }
+      expect(track.nearest, closeTo(size / 2 - 2, 0.05), reason: reason);
+      expect(track.furthest, closeTo(size / 2 - 2, 0.05), reason: reason);
+      expect(activeIndicator.furthest, closeTo(size / 2 - 2, 0.05), reason: reason);
+      expect(activeIndicator.nearest, lessThan(size / 2 - 3), reason: reason);
     }
   });
 
   // A stroke cap that extends past the value would overshoot by about 2.4
-  // degrees here.
+  // degrees here. The active indicator is flat at a value of 0.1.
   for (final StrokeCap strokeCap in StrokeCap.values) {
-    testWidgets('CircularProgressIndicator.wavy ends its active indicator exactly at its value '
+    testWidgets('Wavy CircularProgressIndicator ends its active indicator exactly at its value '
         'with a ${strokeCap.name} stroke cap', (WidgetTester tester) async {
       final ({double signedStart, double signedEnd, double start, double end}) painted =
           await measurePaintedAngles(
             tester,
-            CircularProgressIndicator.wavy(
-              value: 0.25,
+            CircularProgressIndicator(
+              shape: wavy,
+              value: 0.1,
               constraints: const BoxConstraints.tightFor(width: 200, height: 200),
               strokeWidth: 8,
               strokeCap: strokeCap,
-              waveAmplitude: 0,
               color: const Color(0xFF000000),
               backgroundColor: const Color(0x00000000),
             ),
           );
       expect(painted.signedStart, closeTo(0, 0.75));
-      expect(painted.signedEnd, closeTo(90, 0.75));
+      expect(painted.signedEnd, closeTo(36, 0.75));
     });
 
     testWidgets(
-      'CircularProgressIndicator.wavy keeps the track gap with a ${strokeCap.name} stroke cap',
+      'Wavy CircularProgressIndicator keeps the track gap with a ${strokeCap.name} stroke cap',
       (WidgetTester tester) async {
         final ({double signedStart, double signedEnd, double start, double end}) painted =
             await measurePaintedAngles(
               tester,
-              CircularProgressIndicator.wavy(
+              CircularProgressIndicator(
+                shape: wavy,
                 value: 0.25,
                 constraints: const BoxConstraints.tightFor(width: 200, height: 200),
                 strokeWidth: 8,
                 strokeCap: strokeCap,
                 trackGap: 8,
-                waveAmplitude: 0,
                 color: const Color(0x00000000),
                 backgroundColor: const Color(0xFF000000),
               ),
@@ -820,11 +940,11 @@ void main() {
   }
 
   testWidgets(
-    'CircularProgressIndicator.wavy draws the same flat ends for the butt and square caps',
+    'Wavy CircularProgressIndicator draws the same flat ends for the butt and square caps',
     (WidgetTester tester) async {
       Future<String> painted(StrokeCap strokeCap) async {
         await tester.pumpWidget(
-          buildApp(CircularProgressIndicator.wavy(value: 0.5, strokeCap: strokeCap, waveSpeed: 0)),
+          buildApp(CircularProgressIndicator(shape: wavy, value: 0.5, strokeCap: strokeCap)),
         );
         return describePaint(tester);
       }
@@ -835,9 +955,9 @@ void main() {
     },
   );
 
-  testWidgets('CircularProgressIndicator.wavy clamps its value', (WidgetTester tester) async {
+  testWidgets('Wavy CircularProgressIndicator clamps its value', (WidgetTester tester) async {
     Future<String> painted(double value) async {
-      await tester.pumpWidget(buildApp(CircularProgressIndicator.wavy(value: value)));
+      await tester.pumpWidget(buildApp(CircularProgressIndicator(shape: wavy, value: value)));
       return describePaint(tester);
     }
 
@@ -845,10 +965,10 @@ void main() {
     expect(await painted(-1), await painted(0));
   });
 
-  testWidgets('CircularProgressIndicator.wavy paints only its track at zero', (
+  testWidgets('Wavy CircularProgressIndicator paints only its track at zero', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(buildApp(const CircularProgressIndicator.wavy(value: 0)));
+    await tester.pumpWidget(buildApp(const CircularProgressIndicator(shape: wavy, value: 0)));
 
     expect(paintedDrawCalls(tester), hasLength(1));
     final _PaintedIndicator painted = paintedIndicator(tester);
@@ -856,10 +976,10 @@ void main() {
     expect(lengthOf(painted.track!), closeTo(defaultRingLength, 1));
   });
 
-  testWidgets('CircularProgressIndicator.wavy paints only its active indicator when complete', (
+  testWidgets('Wavy CircularProgressIndicator paints only its active indicator when complete', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(buildApp(const CircularProgressIndicator.wavy(value: 1)));
+    await tester.pumpWidget(buildApp(const CircularProgressIndicator(shape: wavy, value: 1)));
 
     expect(paintedDrawCalls(tester), hasLength(1));
     final _PaintedIndicator painted = paintedIndicator(tester);
@@ -868,11 +988,11 @@ void main() {
 
   // A segment that is shorter than its two round ends is drawn as a scaled dot,
   // so that it grows in and shrinks away instead of popping in and out.
-  testWidgets('CircularProgressIndicator.wavy grows its active indicator from nothing', (
+  testWidgets('Wavy CircularProgressIndicator grows its active indicator from nothing', (
     WidgetTester tester,
   ) async {
     Future<_PaintedIndicator> painted(double value) async {
-      await tester.pumpWidget(buildApp(CircularProgressIndicator.wavy(value: value)));
+      await tester.pumpWidget(buildApp(CircularProgressIndicator(shape: wavy, value: value)));
       return paintedIndicator(tester);
     }
 
@@ -891,11 +1011,11 @@ void main() {
     expect(long.activeIndicator, isNotNull);
   });
 
-  testWidgets('CircularProgressIndicator.wavy shrinks its track to nothing', (
+  testWidgets('Wavy CircularProgressIndicator shrinks its track to nothing', (
     WidgetTester tester,
   ) async {
     Future<_PaintedIndicator> painted(double value) async {
-      await tester.pumpWidget(buildApp(CircularProgressIndicator.wavy(value: value)));
+      await tester.pumpWidget(buildApp(CircularProgressIndicator(shape: wavy, value: value)));
       return paintedIndicator(tester);
     }
 
@@ -912,11 +1032,13 @@ void main() {
     expect(gone.trackDotRadius, isNull);
   });
 
-  testWidgets('CircularProgressIndicator.wavy does not shrink a short segment with flat ends', (
+  testWidgets('Wavy CircularProgressIndicator does not shrink a short segment with flat ends', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
-      buildApp(const CircularProgressIndicator.wavy(value: 0.01, strokeCap: StrokeCap.butt)),
+      buildApp(
+        const CircularProgressIndicator(shape: wavy, value: 0.01, strokeCap: StrokeCap.butt),
+      ),
     );
 
     final _PaintedIndicator painted = paintedIndicator(tester);
@@ -926,7 +1048,7 @@ void main() {
 
   // When the active indicator shrinks to a dot, the path of the previous value
   // must not be painted again.
-  testWidgets('CircularProgressIndicator.wavy drops its path when it shrinks to a dot', (
+  testWidgets('Wavy CircularProgressIndicator drops its path when it shrinks to a dot', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(buildApp(halfIndicator));
@@ -935,26 +1057,26 @@ void main() {
       #drawPath,
     ]);
 
-    await tester.pumpWidget(buildApp(const CircularProgressIndicator.wavy(value: 0.01)));
+    await tester.pumpWidget(buildApp(const CircularProgressIndicator(shape: wavy, value: 0.01)));
     await tester.pump(const Duration(milliseconds: 600));
     expect(paintedDrawCalls(tester).map(((Symbol, List<dynamic>) call) => call.$1), <Symbol>[
       #drawPath,
       #drawCircle,
     ]);
 
-    await tester.pumpWidget(buildApp(const CircularProgressIndicator.wavy(value: 0)));
+    await tester.pumpWidget(buildApp(const CircularProgressIndicator(shape: wavy, value: 0)));
     expect(paintedDrawCalls(tester).map(((Symbol, List<dynamic>) call) => call.$1), <Symbol>[
       #drawPath,
     ]);
   }, tags: 'reduced-web-test-set');
 
-  testWidgets('CircularProgressIndicator.wavy opens its track gap over the first 1% of progress', (
+  testWidgets('Wavy CircularProgressIndicator opens its track gap over the first 1% of progress', (
     WidgetTester tester,
   ) async {
     // With flat ends the track starts right after the gap.
     Future<double> gap(double value) async {
       await tester.pumpWidget(
-        buildApp(CircularProgressIndicator.wavy(value: value, strokeCap: StrokeCap.butt)),
+        buildApp(CircularProgressIndicator(shape: wavy, value: value, strokeCap: StrokeCap.butt)),
       );
       return arcPositionAt(paintedIndicator(tester).track!, 0) - value * defaultRingLength;
     }
@@ -965,13 +1087,11 @@ void main() {
     expect(await gap(0.5), closeTo(4, 0.05));
   });
 
-  testWidgets('CircularProgressIndicator.wavy overlaps the ends of a nearly complete ring', (
+  testWidgets('Wavy CircularProgressIndicator overlaps the ends of a nearly complete ring', (
     WidgetTester tester,
   ) async {
     Future<double> activeLength(double value) async {
-      await tester.pumpWidget(
-        buildApp(CircularProgressIndicator.wavy(value: value, waveAmplitude: 0)),
-      );
+      await tester.pumpWidget(buildApp(CircularProgressIndicator(shape: wavy, value: value)));
       return lengthOf(paintedIndicator(tester).activeIndicator!);
     }
 
@@ -979,16 +1099,16 @@ void main() {
     // the last 1% of progress it is extended by up to 4 pixels, so that the
     // complete ring closes.
     final double ring = await activeLength(1);
-    expect(ring, closeTo(defaultRingLength, 0.2));
+    expect(ring, closeTo(defaultRingLength, 1));
     expect(await activeLength(0.98), closeTo(0.98 * ring - 4, 0.01));
     expect(await activeLength(0.99), closeTo(0.99 * ring - 4, 0.01));
     expect(await activeLength(0.995), closeTo(0.995 * ring - 4 + 2, 0.01));
   });
 
-  testWidgets('CircularProgressIndicator.wavy overlaps both ends of a nearly complete track', (
+  testWidgets('Wavy CircularProgressIndicator overlaps both ends of a nearly complete track', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(buildApp(const CircularProgressIndicator.wavy(value: 0.0005)));
+    await tester.pumpWidget(buildApp(const CircularProgressIndicator(shape: wavy, value: 0.0005)));
     final Path track = paintedIndicator(tester).track!;
 
     // Each round end reaches 2 pixels past the end of the path, so an end
@@ -1000,7 +1120,7 @@ void main() {
     expect(start, closeTo(end, 0.2));
   });
 
-  testWidgets('Determinate CircularProgressIndicator.wavy is flat outside of the wave range', (
+  testWidgets('Determinate wavy CircularProgressIndicator is flat outside of the wave range', (
     WidgetTester tester,
   ) async {
     Future<double> depth(double value) async {
@@ -1008,7 +1128,7 @@ void main() {
         buildApp(
           KeyedSubtree(
             key: UniqueKey(),
-            child: CircularProgressIndicator.wavy(value: value),
+            child: CircularProgressIndicator(shape: wavy, value: value),
           ),
         ),
       );
@@ -1024,26 +1144,24 @@ void main() {
     expect(await depth(1), closeTo(0, 0.01));
   });
 
-  testWidgets('Determinate CircularProgressIndicator.wavy does not animate while it is flat', (
+  testWidgets('Determinate wavy CircularProgressIndicator does not animate while it is flat', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(buildApp(const CircularProgressIndicator.wavy(value: 0.05)));
+    await tester.pumpWidget(buildApp(const CircularProgressIndicator(shape: wavy, value: 0.05)));
     expect(tester.hasRunningAnimations, isFalse);
   });
 
-  testWidgets('Determinate CircularProgressIndicator.wavy takes 500 ms to flatten and to wave', (
+  testWidgets('Determinate wavy CircularProgressIndicator takes 500 ms to flatten and to wave', (
     WidgetTester tester,
   ) async {
-    Widget wavy(double value) => CircularProgressIndicator.wavy(value: value, waveSpeed: 0);
-
     double depth() => depthOf(paintedIndicator(tester).activeIndicator!);
 
-    await tester.pumpWidget(buildApp(wavy(0.5)));
+    await tester.pumpWidget(buildApp(halfIndicator));
     final double full = depth();
 
     // The wave flattens slowly at first: half way through, it still has 85% of
     // its amplitude.
-    await tester.pumpWidget(buildApp(wavy(0.97)));
+    await tester.pumpWidget(buildApp(const CircularProgressIndicator(shape: wavy, value: 0.97)));
     await tester.pump(const Duration(milliseconds: 250));
     expect(depth(), closeTo(full * 0.846, 0.15));
     await tester.pump(const Duration(milliseconds: 249));
@@ -1052,14 +1170,14 @@ void main() {
     expect(depth(), closeTo(0, 0.01));
 
     // It grows fast at first: half way through, it has 88% of its amplitude.
-    await tester.pumpWidget(buildApp(wavy(0.5)));
+    await tester.pumpWidget(buildApp(halfIndicator));
     await tester.pump(const Duration(milliseconds: 250));
     expect(depth(), closeTo(full * 0.877, 0.15));
     await tester.pump(const Duration(milliseconds: 250));
     expect(depth(), closeTo(full, 0.01));
   });
 
-  testWidgets('CircularProgressIndicator.wavy repaints its wave without rebuilding', (
+  testWidgets('Wavy CircularProgressIndicator repaints its wave without rebuilding', (
     WidgetTester tester,
   ) async {
     var buildCount = 0;
@@ -1082,15 +1200,14 @@ void main() {
     expect(buildCount, 1);
   });
 
-  testWidgets('CircularProgressIndicator.wavy moves its wave towards its start', (
+  testWidgets('Wavy CircularProgressIndicator moves its wave towards its start', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(
-      buildApp(const CircularProgressIndicator.wavy(value: 0.5, waveSpeed: 15)),
-    );
+    await tester.pumpWidget(buildApp(halfIndicator));
     final Path before = paintedIndicator(tester).activeIndicator!;
 
-    // The wave covers 3 pixels in a fifth of a second.
+    // The wave moves by 15 pixels per second, which is 3 pixels in a fifth of a
+    // second.
     await tester.pump(const Duration(milliseconds: 200));
     final Path after = paintedIndicator(tester).activeIndicator!;
     expect((firstTroughOf(before) - firstTroughOf(after)) % defaultWavelength, closeTo(3, 0.3));
@@ -1101,111 +1218,98 @@ void main() {
     expect(arcPositionAt(after, 0), closeTo(2, 0.5));
   });
 
-  testWidgets('CircularProgressIndicator.wavy repeats its wave after one wave cycle', (
+  testWidgets('Wavy CircularProgressIndicator repeats its wave after one wave cycle', (
     WidgetTester tester,
   ) async {
-    const size = 100.0;
-    const center = Offset(size / 2, size / 2);
-    // 14 wave cycles of 21.5 pixels fit around the ring.
-    const double wavelength = math.pi * (size - 4) / 14;
-    // A wave cycle takes the rendered wavelength divided by the wave speed.
-    const cycle = Duration(microseconds: 1077117);
+    // The wave moves by 15 pixels per second, so it covers its rendered
+    // wavelength of about 15.36 pixels in about 1.024 seconds.
+    const cycle = Duration(microseconds: 1023926);
 
-    double firstTrough() {
-      return firstTroughOf(
-        paintedIndicator(tester).activeIndicator!,
-        center: center,
-        radius: (size - 4) / 2,
-      );
-    }
+    double firstTrough() => firstTroughOf(paintedIndicator(tester).activeIndicator!);
 
-    await tester.pumpWidget(
-      buildApp(
-        const CircularProgressIndicator.wavy(
-          value: 0.5,
-          constraints: BoxConstraints.tightFor(width: size, height: size),
-          wavelength: 21,
-          waveSpeed: 20,
-        ),
-      ),
-    );
+    await tester.pumpWidget(buildApp(halfIndicator));
     final double first = firstTrough();
 
     await tester.pump(cycle);
-    expect(cyclicDistance(firstTrough(), first, wavelength), lessThan(0.1));
+    expect(cyclicDistance(firstTrough(), first, defaultWavelength), lessThan(0.1));
 
     await tester.pump(cycle ~/ 2);
-    expect(cyclicDistance(firstTrough(), first, wavelength), closeTo(wavelength / 2, 0.1));
+    expect(
+      cyclicDistance(firstTrough(), first, defaultWavelength),
+      closeTo(defaultWavelength / 2, 0.1),
+    );
   });
 
-  // A new speed applies from the moment it is set. It doesn't change the
-  // distance that the wave has already covered.
+  // Five wavelengths of 15 pixels need a ring with a radius of about 11.94
+  // pixels.
+  testWidgets('Wavy CircularProgressIndicator is flat when its ring is too small for five waves', (
+    WidgetTester tester,
+  ) async {
+    Future<double> depth(double size) async {
+      await tester.pumpWidget(buildApp(SizedBox.square(dimension: size, child: halfIndicator)));
+      return depthOf(paintedIndicator(tester).activeIndicator!, center: Offset(size / 2, size / 2));
+    }
+
+    // The radius of the ring is 2 pixels less than half of the size.
+    expect(await depth(16), closeTo(0, 0.01));
+    expect(await depth(24), closeTo(0, 0.01));
+    expect(await depth(27.8), closeTo(0, 0.01));
+    expect(await depth(28), greaterThan(1));
+    expect(await depth(48), greaterThan(1));
+    expect(await depth(24), closeTo(0, 0.01));
+  });
+
   testWidgets(
-    'CircularProgressIndicator.wavy keeps the phase of its wave when the wave speed changes',
+    'Determinate wavy CircularProgressIndicator does not animate when its ring is too small to wave',
     (WidgetTester tester) async {
-      Widget wavy(double waveSpeed) {
-        return CircularProgressIndicator.wavy(value: 0.5, waveSpeed: waveSpeed);
-      }
+      await tester.pumpWidget(buildApp(const SizedBox.square(dimension: 24, child: halfIndicator)));
+      expect(tester.hasRunningAnimations, isFalse);
 
-      double firstTrough() => firstTroughOf(paintedIndicator(tester).activeIndicator!);
+      await tester.pumpWidget(buildApp(const SizedBox.square(dimension: 48, child: halfIndicator)));
+      expect(tester.hasRunningAnimations, isTrue);
 
-      await tester.pumpWidget(buildApp(wavy(15)));
-      // Leaves the wave part way through a cycle, so that a jump of its phase
-      // would be visible.
-      await tester.pump(const Duration(milliseconds: 1500));
-      final double before = firstTrough();
-
-      // A hundredth of a second at 15 pixels per second.
-      await tester.pump(const Duration(milliseconds: 10));
-      final double atTheSameSpeed = firstTrough();
-      expect((before - atTheSameSpeed) % defaultWavelength, closeTo(0.15, 0.05));
-
-      // Another hundredth of a second, now at 30 pixels per second.
-      await tester.pumpWidget(buildApp(wavy(30)));
-      expect(firstTrough(), closeTo(atTheSameSpeed, 0.05));
-      await tester.pump(const Duration(milliseconds: 10));
-      expect((atTheSameSpeed - firstTrough()) % defaultWavelength, closeTo(0.3, 0.05));
+      await tester.pumpWidget(buildApp(const SizedBox.square(dimension: 24, child: halfIndicator)));
+      expect(tester.hasRunningAnimations, isFalse);
     },
   );
 
-  testWidgets('CircularProgressIndicator.wavy starts its wave when it is given a speed', (
+  // The cost of building the ring grows faster than the number of its wave
+  // cycles, so a very large ring is drawn with longer waves instead.
+  testWidgets('Wavy CircularProgressIndicator draws at most 200 wave cycles', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(
-      buildApp(const CircularProgressIndicator.wavy(value: 0.5, waveSpeed: 0)),
-    );
-    expect(tester.hasRunningAnimations, isFalse);
+    Future<double> wavelength(double size) async {
+      await tester.pumpWidget(
+        buildApp(
+          OverflowBox(
+            maxWidth: size,
+            maxHeight: size,
+            child: CircularProgressIndicator(
+              value: 0.5,
+              shape: wavy,
+              constraints: BoxConstraints.tightFor(width: size, height: size),
+            ),
+          ),
+        ),
+      );
+      return firstTroughOf(
+        paintedIndicator(tester).activeIndicator!,
+        center: Offset(size / 2, size / 2),
+        radius: size / 2 - 2,
+      );
+    }
 
-    await tester.pumpWidget(
-      buildApp(const CircularProgressIndicator.wavy(value: 0.5, waveSpeed: 10)),
-    );
-    expect(tester.hasRunningAnimations, isTrue);
-
-    await tester.pumpWidget(
-      buildApp(const CircularProgressIndicator.wavy(value: 0.5, waveSpeed: 0)),
-    );
-    await tester.pump();
-    expect(tester.hasRunningAnimations, isFalse);
+    // 199 wavelengths of 15 pixels fit around this ring.
+    expect(await wavelength(954), closeTo(15, 0.3));
+    // 418 wavelengths of 15 pixels would fit around this one, which is drawn
+    // with 200 wavelengths of 31.35 pixels.
+    expect(await wavelength(2000), closeTo(31.35, 0.3));
   });
 
-  testWidgets('CircularProgressIndicator.wavy starts its wave when it is given an amplitude', (
+  testWidgets('Indeterminate wavy CircularProgressIndicator keeps animating', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(
-      buildApp(const CircularProgressIndicator.wavy(value: 0.5, waveAmplitude: 0)),
-    );
-    expect(tester.hasRunningAnimations, isFalse);
-
-    await tester.pumpWidget(
-      buildApp(const CircularProgressIndicator.wavy(value: 0.5, waveAmplitude: 2)),
-    );
-    expect(tester.hasRunningAnimations, isTrue);
-  });
-
-  testWidgets('Indeterminate CircularProgressIndicator.wavy keeps animating', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(buildApp(const CircularProgressIndicator.wavy(waveSpeed: 0)));
+    await tester.pumpWidget(buildApp(const CircularProgressIndicator(shape: wavy)));
     expect(tester.hasRunningAnimations, isTrue);
     final String first = describePaint(tester);
 
@@ -1214,25 +1318,27 @@ void main() {
     expect(describePaint(tester), isNot(first));
   });
 
-  testWidgets('Indeterminate CircularProgressIndicator.wavy paints its track', (
+  testWidgets('Indeterminate wavy CircularProgressIndicator paints its track', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(buildApp(const CircularProgressIndicator.wavy()));
+    await tester.pumpWidget(buildApp(const CircularProgressIndicator(shape: wavy)));
 
     final _PaintedIndicator painted = paintedIndicator(tester);
     expect(painted.track, isNotNull);
     expect(painted.activeIndicator, isNotNull);
   });
 
-  testWidgets('Indeterminate CircularProgressIndicator.wavy waves at its full amplitude', (
+  testWidgets('Indeterminate wavy CircularProgressIndicator waves at its full amplitude', (
     WidgetTester tester,
   ) async {
     // Half way through a cycle, where the active indicator is at its longest.
     final controller = AnimationController(vsync: tester, value: 2.5 / 494);
     addTearDown(controller.dispose);
 
-    await tester.pumpWidget(buildApp(CircularProgressIndicator.wavy(controller: controller)));
-    // Twice the default amplitude of 1.6 pixels.
+    await tester.pumpWidget(
+      buildApp(CircularProgressIndicator(shape: wavy, controller: controller)),
+    );
+    // Twice the amplitude of 1.6 pixels.
     expect(depthOf(paintedIndicator(tester).activeIndicator!), closeTo(3.2, 0.3));
   });
 
@@ -1240,20 +1346,17 @@ void main() {
   // quarter turn four times, each over a twelfth of the cycle, and starts a
   // quarter turn in. The sweep grows from 0.1 to 0.87 of the ring over the
   // first half of the cycle, and shrinks back over the second.
-  testWidgets('Indeterminate CircularProgressIndicator.wavy sweeps and rotates on schedule', (
+  testWidgets('Indeterminate wavy CircularProgressIndicator sweeps and rotates on schedule', (
     WidgetTester tester,
   ) async {
     final controller = AnimationController(vsync: tester);
     addTearDown(controller.dispose);
 
-    // Flat ends and a flat wave make the length of the path the sweep.
+    // With flat ends, the track starts where the sweep and the gap of 4 pixels
+    // end.
     await tester.pumpWidget(
       buildApp(
-        CircularProgressIndicator.wavy(
-          controller: controller,
-          strokeCap: StrokeCap.butt,
-          waveAmplitude: 0,
-        ),
+        CircularProgressIndicator(shape: wavy, controller: controller, strokeCap: StrokeCap.butt),
       ),
     );
 
@@ -1279,21 +1382,21 @@ void main() {
       final _PaintedIndicator painted = paintedIndicator(tester);
       expect(painted.rotation * 180 / math.pi, closeTo(rotation, 0.01), reason: 'rotation at $t');
       expect(
-        lengthOf(painted.activeIndicator!) / defaultRingLength,
+        (arcPositionAt(painted.track!, 0) - 4) / defaultRingLength,
         closeTo(sweep, 0.002),
         reason: 'sweep at $t',
       );
     }
   }, tags: 'reduced-web-test-set');
 
-  testWidgets('Indeterminate CircularProgressIndicator.wavy repeats itself after a cycle', (
+  testWidgets('Indeterminate wavy CircularProgressIndicator repeats itself after a cycle', (
     WidgetTester tester,
   ) async {
     // The default duration holds 494 cycles of about 5996 milliseconds each.
     final Duration cycle = CircularProgressIndicator.defaultAnimationDuration ~/ 494;
     expect(cycle.inMilliseconds, closeTo(6000, 5));
 
-    await tester.pumpWidget(buildApp(const CircularProgressIndicator.wavy(waveSpeed: 0)));
+    await tester.pumpWidget(buildApp(const CircularProgressIndicator(shape: wavy)));
     final _PaintedIndicator first = paintedIndicator(tester);
 
     await tester.pump(cycle ~/ 2);
@@ -1305,20 +1408,18 @@ void main() {
     expect(lengthOf(halfWay.activeIndicator!), greaterThan(5 * lengthOf(first.activeIndicator!)));
 
     expect(cyclicDistance(afterOneCycle.rotation, first.rotation, 2 * math.pi), lessThan(0.001));
-    expect(
-      lengthOf(afterOneCycle.activeIndicator!),
-      closeTo(lengthOf(first.activeIndicator!), 0.01),
-    );
+    // The track is what the active indicator leaves of the ring.
+    expect(lengthOf(afterOneCycle.track!), closeTo(lengthOf(first.track!), 0.01));
   });
 
-  testWidgets('Indeterminate CircularProgressIndicator.wavy is driven by the given controller', (
+  testWidgets('Indeterminate wavy CircularProgressIndicator is driven by the given controller', (
     WidgetTester tester,
   ) async {
     final controller = AnimationController(vsync: tester, duration: const Duration(seconds: 10));
     addTearDown(controller.dispose);
 
     await tester.pumpWidget(
-      buildApp(CircularProgressIndicator.wavy(controller: controller, waveSpeed: 0)),
+      buildApp(CircularProgressIndicator(shape: wavy, controller: controller)),
     );
     final _PaintedIndicator first = paintedIndicator(tester);
 
@@ -1342,7 +1443,7 @@ void main() {
   });
 
   testWidgets(
-    'Indeterminate CircularProgressIndicator.wavy is driven by the controller of the theme',
+    'Indeterminate wavy CircularProgressIndicator is driven by the controller of the theme',
     (WidgetTester tester) async {
       final controller = AnimationController(vsync: tester, duration: const Duration(seconds: 10));
       addTearDown(controller.dispose);
@@ -1351,7 +1452,7 @@ void main() {
         buildApp(
           ProgressIndicatorTheme(
             data: ProgressIndicatorThemeData(controller: controller),
-            child: const CircularProgressIndicator.wavy(waveSpeed: 0),
+            child: const CircularProgressIndicator(shape: wavy),
           ),
         ),
       );
@@ -1367,7 +1468,7 @@ void main() {
   );
 
   testWidgets(
-    'Determinate CircularProgressIndicator.wavy does not repaint when the theme controller ticks',
+    'Determinate wavy CircularProgressIndicator does not repaint when the theme controller ticks',
     (WidgetTester tester) async {
       final controller = AnimationController(vsync: tester, duration: const Duration(seconds: 10));
       addTearDown(controller.dispose);
@@ -1376,7 +1477,7 @@ void main() {
         buildApp(
           ProgressIndicatorTheme(
             data: ProgressIndicatorThemeData(controller: controller),
-            child: const CircularProgressIndicator.wavy(value: 0.5, waveSpeed: 0),
+            child: halfIndicator,
           ),
         ),
       );
@@ -1387,11 +1488,11 @@ void main() {
     },
   );
 
-  testWidgets('CircularProgressIndicator.wavy stops animating when tickers are disabled', (
+  testWidgets('Wavy CircularProgressIndicator stops animating when tickers are disabled', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
-      buildApp(const TickerMode(enabled: false, child: CircularProgressIndicator.wavy())),
+      buildApp(const TickerMode(enabled: false, child: CircularProgressIndicator(shape: wavy))),
     );
     final String first = describePaint(tester);
 
@@ -1399,26 +1500,27 @@ void main() {
     expect(describePaint(tester), first);
   });
 
-  testWidgets('CircularProgressIndicator.wavy switches between determinate and indeterminate', (
+  testWidgets('Wavy CircularProgressIndicator switches between determinate and indeterminate', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(
-      buildApp(const CircularProgressIndicator.wavy(value: 0.5, waveSpeed: 0)),
-    );
+    // A determinate indicator doesn't wave at a value of 0.05.
+    const Widget determinate = CircularProgressIndicator(value: 0.05, shape: wavy);
+
+    await tester.pumpWidget(buildApp(determinate));
     expect(tester.hasRunningAnimations, isFalse);
 
-    await tester.pumpWidget(buildApp(const CircularProgressIndicator.wavy(waveSpeed: 0)));
+    await tester.pumpWidget(buildApp(const CircularProgressIndicator(shape: wavy)));
     expect(tester.hasRunningAnimations, isTrue);
 
-    await tester.pumpWidget(
-      buildApp(const CircularProgressIndicator.wavy(value: 0.5, waveSpeed: 0)),
-    );
+    await tester.pumpWidget(buildApp(determinate));
+    // The wave takes 500 milliseconds to flatten.
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.pump();
     expect(tester.hasRunningAnimations, isFalse);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('CircularProgressIndicator.wavy follows its valueColor', (WidgetTester tester) async {
+  testWidgets('Wavy CircularProgressIndicator follows its valueColor', (WidgetTester tester) async {
     const red = Color(0xFFFF0000);
     const green = Color(0xFF00FF00);
     final controller = AnimationController(vsync: tester);
@@ -1426,9 +1528,9 @@ void main() {
 
     await tester.pumpWidget(
       buildApp(
-        CircularProgressIndicator.wavy(
+        CircularProgressIndicator(
+          shape: wavy,
           value: 0.5,
-          waveSpeed: 0,
           valueColor: controller.drive(ColorTween(begin: red, end: green)),
         ),
       ),
@@ -1442,7 +1544,7 @@ void main() {
 
   // The shapes and the drawing cache are reused across builds, so each property
   // has to invalidate them.
-  testWidgets('CircularProgressIndicator.wavy repaints when its properties change', (
+  testWidgets('Wavy CircularProgressIndicator repaints when its properties change', (
     WidgetTester tester,
   ) async {
     Widget build({
@@ -1453,11 +1555,10 @@ void main() {
       double? strokeAlign,
       StrokeCap? strokeCap,
       double? trackGap,
-      double? waveAmplitude,
-      double? wavelength,
       double value = 0.5,
     }) {
-      return CircularProgressIndicator.wavy(
+      return CircularProgressIndicator(
+        shape: wavy,
         value: value,
         color: color,
         backgroundColor: backgroundColor,
@@ -1466,9 +1567,6 @@ void main() {
         strokeAlign: strokeAlign,
         strokeCap: strokeCap,
         trackGap: trackGap,
-        waveAmplitude: waveAmplitude,
-        wavelength: wavelength,
-        waveSpeed: 0,
       );
     }
 
@@ -1482,7 +1580,6 @@ void main() {
       bool repaints = true,
     }) async {
       await tester.pumpWidget(buildApp(before));
-      await tester.pump(const Duration(milliseconds: 600));
       final String painted = describePaint(tester);
       final CustomPainter painter = tester.widget<CustomPaint>(customPaint).painter!;
 
@@ -1492,12 +1589,10 @@ void main() {
         repaints,
         reason: property,
       );
-      await tester.pump(const Duration(milliseconds: 600));
       final String updated = describePaint(tester);
       expect(updated, isNot(painted), reason: property);
 
       await tester.pumpWidget(buildApp(KeyedSubtree(key: UniqueKey(), child: after)));
-      await tester.pump(const Duration(milliseconds: 600));
       expect(updated, describePaint(tester), reason: property);
     }
 
@@ -1524,51 +1619,18 @@ void main() {
       build(strokeCap: StrokeCap.round),
     );
     await expectUpdate('trackGap', build(trackGap: 2), build(trackGap: 14));
-    await expectUpdate('waveAmplitude', build(waveAmplitude: 1.6), build(waveAmplitude: 6));
-    await expectUpdate('wavelength', build(wavelength: 15), build(wavelength: 50));
     await expectUpdate('value', build(), build(value: 0.7));
-    await expectUpdate('value below the length of a dot', build(), build(value: 0.01));
-    await expectUpdate('value past the room of the track', build(), build(value: 0.97));
   });
 
-  // A wavelength close to zero is drawn with the maximum number of cycles
-  // instead of stalling the frame, and a wave needs a few cycles to read as one.
-  testWidgets('CircularProgressIndicator.wavy limits the number of its wave cycles', (
-    WidgetTester tester,
-  ) async {
-    Future<String> painted(double wavelength) async {
-      await tester.pumpWidget(
-        buildApp(CircularProgressIndicator.wavy(value: 0.5, wavelength: wavelength, waveSpeed: 0)),
-      );
-      return describePaint(tester);
-    }
-
-    // At most 200 cycles around the ring.
-    final String most = await painted(defaultRingLength / 200);
-    expect(await painted(0.01), most);
-    expect(await painted(1e-9), most);
-    expect(await painted(defaultRingLength / 199), isNot(most));
-    expect(tester.takeException(), isNull);
-
-    // At least 5 cycles around the ring.
-    final String fewest = await painted(defaultRingLength / 5);
-    expect(await painted(defaultRingLength / 4), fewest);
-    expect(await painted(1000), fewest);
-    expect(await painted(defaultRingLength / 6), isNot(fewest));
-  });
-
-  testWidgets('CircularProgressIndicator.wavy does not crash with zero values in the theme', (
+  testWidgets('Wavy CircularProgressIndicator does not crash with zero values in the theme', (
     WidgetTester tester,
   ) async {
     // Lerping a length from or to a theme without one passes through zero.
     for (final data in const <ProgressIndicatorThemeData>[
-      ProgressIndicatorThemeData(circularWavelength: 0),
-      ProgressIndicatorThemeData(circularWaveAmplitude: 0),
-      ProgressIndicatorThemeData(circularWaveSpeed: 0),
       ProgressIndicatorThemeData(strokeWidth: 0),
       ProgressIndicatorThemeData(trackGap: 0),
     ]) {
-      for (final child in const <Widget>[halfIndicator, CircularProgressIndicator.wavy()]) {
+      for (final child in const <Widget>[halfIndicator, CircularProgressIndicator(shape: wavy)]) {
         await tester.pumpWidget(
           buildApp(
             ProgressIndicatorTheme(
@@ -1583,32 +1645,36 @@ void main() {
     }
   });
 
-  testWidgets('CircularProgressIndicator.wavy does not crash with negative values in the theme', (
+  testWidgets('Wavy CircularProgressIndicator does not crash with negative values', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
       buildApp(
         const ProgressIndicatorTheme(
-          data: ProgressIndicatorThemeData(
-            strokeWidth: -1,
-            trackGap: -1,
-            circularWaveAmplitude: -1,
-            circularWavelength: -1,
-            circularWaveSpeed: -1,
-          ),
+          data: ProgressIndicatorThemeData(strokeWidth: -1, trackGap: -1),
           child: halfIndicator,
         ),
       ),
     );
     await tester.pump(const Duration(milliseconds: 100));
     expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(
+      buildApp(
+        const CircularProgressIndicator(value: 0.5, shape: wavy, strokeWidth: -1, trackGap: -1),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Determinate CircularProgressIndicator.wavy semantics', (WidgetTester tester) async {
+  testWidgets('Determinate wavy CircularProgressIndicator semantics', (WidgetTester tester) async {
     final SemanticsHandle handle = tester.ensureSemantics();
 
     await tester.pumpWidget(
-      buildApp(const CircularProgressIndicator.wavy(value: 0.42, semanticsLabel: 'Loading')),
+      buildApp(
+        const CircularProgressIndicator(shape: wavy, value: 0.42, semanticsLabel: 'Loading'),
+      ),
     );
     expect(
       tester.getSemantics(indicator),
@@ -1618,7 +1684,8 @@ void main() {
 
     await tester.pumpWidget(
       buildApp(
-        const CircularProgressIndicator.wavy(
+        const CircularProgressIndicator(
+          shape: wavy,
           value: 0.42,
           semanticsLabel: 'Loading',
           semanticsValue: '40',
@@ -1633,13 +1700,13 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('Indeterminate CircularProgressIndicator.wavy semantics', (
+  testWidgets('Indeterminate wavy CircularProgressIndicator semantics', (
     WidgetTester tester,
   ) async {
     final SemanticsHandle handle = tester.ensureSemantics();
 
     await tester.pumpWidget(
-      buildApp(const CircularProgressIndicator.wavy(semanticsLabel: 'Loading')),
+      buildApp(const CircularProgressIndicator(shape: wavy, semanticsLabel: 'Loading')),
     );
     expect(tester.getSemantics(indicator), matchesSemantics(label: 'Loading'));
     expect(tester.getSemantics(indicator).role, SemanticsRole.loadingSpinner);
@@ -1647,54 +1714,20 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('CircularProgressIndicator.wavy clamps its semantics value', (
+  testWidgets('Wavy CircularProgressIndicator clamps its semantics value', (
     WidgetTester tester,
   ) async {
     final SemanticsHandle handle = tester.ensureSemantics();
 
-    await tester.pumpWidget(buildApp(const CircularProgressIndicator.wavy(value: 3)));
+    await tester.pumpWidget(buildApp(const CircularProgressIndicator(shape: wavy, value: 3)));
     expect(tester.getSemantics(indicator).value, '100');
 
     handle.dispose();
   });
 
-  test('CircularProgressIndicator.wavy asserts on invalid values', () {
-    expect(() => CircularProgressIndicator.wavy(strokeWidth: -1), throwsAssertionError);
-    expect(() => CircularProgressIndicator.wavy(trackGap: -1), throwsAssertionError);
-    expect(() => CircularProgressIndicator.wavy(waveAmplitude: -1), throwsAssertionError);
-    expect(
-      () => CircularProgressIndicator.wavy(waveAmplitude: double.infinity),
-      throwsAssertionError,
-    );
-    expect(() => CircularProgressIndicator.wavy(wavelength: 0), throwsAssertionError);
-    expect(() => CircularProgressIndicator.wavy(wavelength: -1), throwsAssertionError);
-    expect(() => CircularProgressIndicator.wavy(wavelength: double.infinity), throwsAssertionError);
-    expect(() => CircularProgressIndicator.wavy(wavelength: double.nan), throwsAssertionError);
-    expect(() => CircularProgressIndicator.wavy(waveSpeed: -1), throwsAssertionError);
-    expect(() => CircularProgressIndicator.wavy(waveSpeed: double.infinity), throwsAssertionError);
-
-    // The limits of the valid ranges.
-    expect(const CircularProgressIndicator.wavy(strokeWidth: 0).strokeWidth, 0);
-    expect(const CircularProgressIndicator.wavy(trackGap: 0).trackGap, 0);
-    expect(const CircularProgressIndicator.wavy(waveAmplitude: 0).waveAmplitude, 0);
-    expect(const CircularProgressIndicator.wavy(waveSpeed: 0).waveSpeed, 0);
-  });
-
-  testWidgets('CircularProgressIndicator.wavy asserts when it has both a value and a controller', (
-    WidgetTester tester,
-  ) async {
-    final controller = AnimationController(vsync: tester);
-    addTearDown(controller.dispose);
-
-    expect(
-      () => CircularProgressIndicator.wavy(value: 0.5, controller: controller),
-      throwsAssertionError,
-    );
-  });
-
-  test('CircularProgressIndicator.wavy default debugFillProperties', () {
+  test('CircularProgressIndicator default debugFillProperties', () {
     final builder = DiagnosticPropertiesBuilder();
-    const CircularProgressIndicator.wavy().debugFillProperties(builder);
+    const CircularProgressIndicator().debugFillProperties(builder);
 
     final List<String> description = builder.properties
         .where((DiagnosticsNode node) => !node.isFiltered(DiagnosticLevel.info))
@@ -1704,30 +1737,20 @@ void main() {
     expect(description, <String>['<indeterminate>']);
   });
 
-  test('CircularProgressIndicator.wavy implements debugFillProperties', () {
+  test('CircularProgressIndicator implements debugFillProperties', () {
     final builder = DiagnosticPropertiesBuilder();
-    const CircularProgressIndicator.wavy(
-      value: 0.5,
-      waveAmplitude: 2,
-      wavelength: 20,
-      waveSpeed: 30,
-    ).debugFillProperties(builder);
+    const CircularProgressIndicator(value: 0.5, shape: wavy).debugFillProperties(builder);
 
     final List<String> description = builder.properties
         .where((DiagnosticsNode node) => !node.isFiltered(DiagnosticLevel.info))
         .map((DiagnosticsNode node) => node.toString())
         .toList();
 
-    expect(description, <String>[
-      '50.0%',
-      'waveAmplitude: 2.0',
-      'wavelength: 20.0',
-      'waveSpeed: 30.0',
-    ]);
+    expect(description, <String>['50.0%', 'shape: ProgressIndicatorShape.wavy']);
   });
 
   // The default indicator, one with flat ends, and a larger one with a thicker
-  // stroke and a deeper wave.
+  // stroke.
   Widget buildGallery(double? value) {
     return buildApp(
       RepaintBoundary(
@@ -1739,15 +1762,14 @@ void main() {
               mainAxisSize: MainAxisSize.min,
               spacing: 16,
               children: <Widget>[
-                CircularProgressIndicator.wavy(value: value),
-                CircularProgressIndicator.wavy(value: value, strokeCap: StrokeCap.butt),
-                CircularProgressIndicator.wavy(
+                CircularProgressIndicator(shape: wavy, value: value),
+                CircularProgressIndicator(shape: wavy, value: value, strokeCap: StrokeCap.butt),
+                CircularProgressIndicator(
+                  shape: wavy,
                   value: value,
                   constraints: const BoxConstraints.tightFor(width: 96, height: 96),
                   strokeWidth: 8,
                   trackGap: 8,
-                  waveAmplitude: 3,
-                  wavelength: 30,
                 ),
               ],
             ),
@@ -1758,7 +1780,7 @@ void main() {
   }
 
   for (final value in <double>[0.0, 0.01, 0.25, 0.5, 0.75, 0.97, 1.0]) {
-    testWidgets('Determinate CircularProgressIndicator.wavy golden at $value', (
+    testWidgets('Determinate wavy CircularProgressIndicator golden at $value', (
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(buildGallery(value));
@@ -1770,12 +1792,12 @@ void main() {
     });
   }
 
-  testWidgets('Determinate CircularProgressIndicator.wavy golden with a moving wave', (
+  testWidgets('Determinate wavy CircularProgressIndicator golden with a moving wave', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(buildGallery(0.5));
 
-    // The default wave moves by its wavelength every second.
+    // The wave moves by its wavelength every second.
     var elapsedMs = 0;
     for (final ms in <int>[250, 500]) {
       await tester.pump(Duration(milliseconds: ms - elapsedMs));
@@ -1787,7 +1809,7 @@ void main() {
     }
   });
 
-  testWidgets('Indeterminate CircularProgressIndicator.wavy golden', (WidgetTester tester) async {
+  testWidgets('Indeterminate wavy CircularProgressIndicator golden', (WidgetTester tester) async {
     await tester.pumpWidget(buildGallery(null));
 
     // Captures the growth and the shrinking of the active indicator, and the

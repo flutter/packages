@@ -40,8 +40,6 @@ import 'package:material_ui_examples/progress_indicator/linear_progress_indicato
     as linear_progress_indicator_0;
 import 'package:material_ui_examples/progress_indicator/circular_progress_indicator.0.dart'
     as circular_progress_indicator_0;
-import 'package:material_ui_examples/progress_indicator/circular_progress_indicator.3.dart'
-    as circular_progress_indicator_3;
 import 'package:material_ui_examples/dropdown_menu/dropdown_menu.1.dart'
     as dropdown_menu_1;
 import 'package:material_ui_examples/loading_indicator/loading_indicator.0.dart'
@@ -96,8 +94,6 @@ const Map<String, Type> _examples = <String, Type>{
       linear_progress_indicator_0.ProgressIndicatorExampleApp,
   'Circular progress indicators':
       circular_progress_indicator_0.ProgressIndicatorExampleApp,
-  'Wavy circular progress indicators':
-      circular_progress_indicator_3.WavyProgressIndicatorExampleApp,
   'Loading indicators': loading_indicator_0.LoadingIndicatorExampleApp,
   'Material 3 Expressive shapes': material_shapes_0.MaterialShapesExampleApp,
   'Material 3 Expressive springs': springs_0.SpringsExampleApp,

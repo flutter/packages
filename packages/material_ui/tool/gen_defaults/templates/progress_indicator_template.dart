@@ -140,11 +140,9 @@ class _WavyCircularProgressIndicatorDefaultsM3E extends ProgressIndicatorThemeDa
   @override
   EdgeInsetsGeometry get circularTrackPadding => EdgeInsets.zero;
 
-  @override
-  double get circularWaveAmplitude => ${TokenProgressIndicatorCircular.activeIndicatorWaveAmplitude};
+  double get waveAmplitude => ${TokenProgressIndicatorCircular.activeIndicatorWaveAmplitude};
 
-  @override
-  double get circularWavelength => ${TokenProgressIndicatorCircular.activeIndicatorWaveWavelength};
+  double get wavelength => ${TokenProgressIndicatorCircular.activeIndicatorWaveWavelength};
 }
 ''';
 }

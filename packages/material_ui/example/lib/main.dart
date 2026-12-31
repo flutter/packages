@@ -27,8 +27,6 @@ import 'progress_indicator/linear_progress_indicator.0.dart'
     as linear_progress_indicator_0;
 import 'progress_indicator/circular_progress_indicator.0.dart'
     as circular_progress_indicator_0;
-import 'progress_indicator/circular_progress_indicator.3.dart'
-    as circular_progress_indicator_3;
 import 'dropdown_menu/dropdown_menu.1.dart' as dropdown_menu_1;
 import 'loading_indicator/loading_indicator.0.dart' as loading_indicator_0;
 import 'material_shapes/material_shapes.0.dart' as material_shapes_0;
@@ -166,12 +164,6 @@ class ExampleApp extends StatelessWidget {
       title: 'Circular progress indicators',
       builder: (BuildContext context) =>
           const circular_progress_indicator_0.ProgressIndicatorExampleApp(),
-    ),
-    _Example(
-      filepath: 'progress_indicator/circular_progress_indicator.3.dart',
-      title: 'Wavy circular progress indicators',
-      builder: (BuildContext context) =>
-          const circular_progress_indicator_3.WavyProgressIndicatorExampleApp(),
     ),
     _Example(
       filepath: 'loading_indicator/loading_indicator.0.dart',

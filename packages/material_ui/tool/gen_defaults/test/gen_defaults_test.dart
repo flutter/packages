@@ -689,8 +689,8 @@ void main() {
       expect(contents, contains('StrokeCap get strokeCap => StrokeCap.round;'));
       expect(contents, contains('double get trackGap => 4.0;'));
       expect(contents, contains('EdgeInsetsGeometry get circularTrackPadding => EdgeInsets.zero;'));
-      expect(contents, contains('double get circularWaveAmplitude => 1.6;'));
-      expect(contents, contains('double get circularWavelength => 15.0;'));
+      expect(contents, contains('double get waveAmplitude => 1.6;'));
+      expect(contents, contains('double get wavelength => 15.0;'));
     });
 
     test('ColorSchemeTemplateM3 emits M3 ColorScheme defaults from tokens', () {
