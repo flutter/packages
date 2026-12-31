@@ -61,6 +61,19 @@ Int64List? _jLongArrayToDart(JLongArray? array, {bool release = false}) {
   }
 }
 
+Float32List? _jFloatArrayToDart(JFloatArray? array, {bool release = false}) {
+  if (array == null) {
+    return null;
+  }
+  try {
+    return Float32List.fromList(array.getRange(0, array.length));
+  } finally {
+    if (release) {
+      array.release();
+    }
+  }
+}
+
 Float64List? _jDoubleArrayToDart(JDoubleArray? array, {bool release = false}) {
   if (array == null) {
     return null;
@@ -92,6 +105,12 @@ JLongArray _int64ListToJni(Int64List value) {
   return array;
 }
 
+JFloatArray _float32ListToJni(Float32List value) {
+  final JFloatArray array = JFloatArray(value.length);
+  array.setRange(0, value.length, value);
+  return array;
+}
+
 JDoubleArray _float64ListToJni(Float64List value) {
   final JDoubleArray array = JDoubleArray(value.length);
   array.setRange(0, value.length, value);
@@ -116,6 +135,7 @@ class _PigeonJniCodec {
   static final JClass _byteArrayClass = JByteArray.type.jClass;
   static final JClass _intArrayClass = JIntArray.type.jClass;
   static final JClass _longArrayClass = JLongArray.type.jClass;
+  static final JClass _floatArrayClass = JFloatArray.type.jClass;
   static final JClass _doubleArrayClass = JDoubleArray.type.jClass;
   static final JClass _listClass = JList.type.jClass;
   static final JClass _mapClass = JMap.type.jClass;
@@ -160,6 +180,8 @@ class _PigeonJniCodec {
       return _jIntArrayToDart(value as JIntArray);
     } else if (value.isInstanceOf(_longArrayClass)) {
       return _jLongArrayToDart(value as JLongArray);
+    } else if (value.isInstanceOf(_floatArrayClass)) {
+      return _jFloatArrayToDart(value as JFloatArray);
     } else if (value.isInstanceOf(_doubleArrayClass)) {
       return _jDoubleArrayToDart(value as JDoubleArray);
     } else if (value.isInstanceOf(_listClass)) {
@@ -260,6 +282,8 @@ class _PigeonJniCodec {
       return _int32ListToJni(value) as T;
     } else if (value is Int64List) {
       return _int64ListToJni(value) as T;
+    } else if (value is Float32List) {
+      return _float32ListToJni(value) as T;
     } else if (value is Float64List) {
       return _float64ListToJni(value) as T;
     } else if (value is List<NativeInteropSealedClass>) {
@@ -1746,6 +1770,7 @@ extension PigeonInternalNativeInteropAllTypesNativeInterop on NativeInteropAllTy
       _PigeonJniCodec.writeValue<JByteArray>(aByteArray),
       _PigeonJniCodec.writeValue<JIntArray>(a4ByteArray),
       _PigeonJniCodec.writeValue<JLongArray>(a8ByteArray),
+      _PigeonJniCodec.writeValue<JFloatArray>(aFloat32Array),
       _PigeonJniCodec.writeValue<JDoubleArray>(aFloatArray),
       anEnum.toJni(),
       anotherEnum.toJni(),
@@ -1783,6 +1808,7 @@ extension PigeonInternalNativeInteropAllTypesNativeInterop on NativeInteropAllTy
             aByteArray: _jByteArrayToDart(jniClass.aByteArray, release: true)!,
             a4ByteArray: _jIntArrayToDart(jniClass.a4ByteArray, release: true)!,
             a8ByteArray: _jLongArrayToDart(jniClass.a8ByteArray, release: true)!,
+            aFloat32Array: _jFloatArrayToDart(jniClass.aFloat32Array, release: true)!,
             aFloatArray: _jDoubleArrayToDart(jniClass.aFloatArray, release: true)!,
             anEnum: PigeonInternalNativeInteropAnEnumNativeInterop.fromJni(jniClass.anEnum)!,
             anotherEnum: PigeonInternalNativeInteropAnotherEnumNativeInterop.fromJni(
@@ -1837,6 +1863,9 @@ extension PigeonInternalNativeInteropAllTypesNativeInterop on NativeInteropAllTy
       a8ByteArray: _PigeonFfiCodec.writeValue<ffi_bridge.NativeInteropTestsPigeonTypedData>(
         a8ByteArray,
       ),
+      aFloat32Array: _PigeonFfiCodec.writeValue<ffi_bridge.NativeInteropTestsPigeonTypedData>(
+        aFloat32Array,
+      ),
       aFloatArray: _PigeonFfiCodec.writeValue<ffi_bridge.NativeInteropTestsPigeonTypedData>(
         aFloatArray,
       ),
@@ -1874,6 +1903,7 @@ extension PigeonInternalNativeInteropAllTypesNativeInterop on NativeInteropAllTy
             aByteArray: _PigeonFfiCodec.readTypedData(ffiClass.aByteArray)! as Uint8List,
             a4ByteArray: _PigeonFfiCodec.readTypedData(ffiClass.a4ByteArray)! as Int32List,
             a8ByteArray: _PigeonFfiCodec.readTypedData(ffiClass.a8ByteArray)! as Int64List,
+            aFloat32Array: _PigeonFfiCodec.readTypedData(ffiClass.aFloat32Array)! as Float32List,
             aFloatArray: _PigeonFfiCodec.readTypedData(ffiClass.aFloatArray)! as Float64List,
             anEnum: NativeInteropAnEnum.values[ffiClass.anEnum.index],
             anotherEnum: NativeInteropAnotherEnum.values[ffiClass.anotherEnum.index],
@@ -1933,6 +1963,7 @@ extension PigeonInternalNativeInteropAllNullableTypesNativeInterop
       _PigeonJniCodec.writeValue<JByteArray?>(aNullableByteArray),
       _PigeonJniCodec.writeValue<JIntArray?>(aNullable4ByteArray),
       _PigeonJniCodec.writeValue<JLongArray?>(aNullable8ByteArray),
+      _PigeonJniCodec.writeValue<JFloatArray?>(aNullableFloat32Array),
       _PigeonJniCodec.writeValue<JDoubleArray?>(aNullableFloatArray),
       aNullableEnum?.toJni(),
       anotherNullableEnum?.toJni(),
@@ -1979,6 +2010,10 @@ extension PigeonInternalNativeInteropAllNullableTypesNativeInterop
             aNullableByteArray: _jByteArrayToDart(jniClass.aNullableByteArray, release: true),
             aNullable4ByteArray: _jIntArrayToDart(jniClass.aNullable4ByteArray, release: true),
             aNullable8ByteArray: _jLongArrayToDart(jniClass.aNullable8ByteArray, release: true),
+            aNullableFloat32Array: _jFloatArrayToDart(
+              jniClass.aNullableFloat32Array,
+              release: true,
+            ),
             aNullableFloatArray: _jDoubleArrayToDart(jniClass.aNullableFloatArray, release: true),
             aNullableEnum: PigeonInternalNativeInteropAnEnumNativeInterop.fromJni(
               jniClass.aNullableEnum,
@@ -2047,6 +2082,10 @@ extension PigeonInternalNativeInteropAllNullableTypesNativeInterop
           _PigeonFfiCodec.writeValue<ffi_bridge.NativeInteropTestsPigeonTypedData?>(
             aNullable8ByteArray,
           ),
+      aNullableFloat32Array:
+          _PigeonFfiCodec.writeValue<ffi_bridge.NativeInteropTestsPigeonTypedData?>(
+            aNullableFloat32Array,
+          ),
       aNullableFloatArray:
           _PigeonFfiCodec.writeValue<ffi_bridge.NativeInteropTestsPigeonTypedData?>(
             aNullableFloatArray,
@@ -2093,6 +2132,8 @@ extension PigeonInternalNativeInteropAllNullableTypesNativeInterop
                 _PigeonFfiCodec.readTypedData(ffiClass.aNullable4ByteArray) as Int32List?,
             aNullable8ByteArray:
                 _PigeonFfiCodec.readTypedData(ffiClass.aNullable8ByteArray) as Int64List?,
+            aNullableFloat32Array:
+                _PigeonFfiCodec.readTypedData(ffiClass.aNullableFloat32Array) as Float32List?,
             aNullableFloatArray:
                 _PigeonFfiCodec.readTypedData(ffiClass.aNullableFloatArray) as Float64List?,
             aNullableEnum: ffiClass.aNullableEnum == null
@@ -2167,6 +2208,7 @@ extension PigeonInternalNativeInteropAllNullableTypesWithoutRecursionNativeInter
       _PigeonJniCodec.writeValue<JByteArray?>(aNullableByteArray),
       _PigeonJniCodec.writeValue<JIntArray?>(aNullable4ByteArray),
       _PigeonJniCodec.writeValue<JLongArray?>(aNullable8ByteArray),
+      _PigeonJniCodec.writeValue<JFloatArray?>(aNullableFloat32Array),
       _PigeonJniCodec.writeValue<JDoubleArray?>(aNullableFloatArray),
       aNullableEnum?.toJni(),
       anotherNullableEnum?.toJni(),
@@ -2207,6 +2249,10 @@ extension PigeonInternalNativeInteropAllNullableTypesWithoutRecursionNativeInter
             aNullableByteArray: _jByteArrayToDart(jniClass.aNullableByteArray, release: true),
             aNullable4ByteArray: _jIntArrayToDart(jniClass.aNullable4ByteArray, release: true),
             aNullable8ByteArray: _jLongArrayToDart(jniClass.aNullable8ByteArray, release: true),
+            aNullableFloat32Array: _jFloatArrayToDart(
+              jniClass.aNullableFloat32Array,
+              release: true,
+            ),
             aNullableFloatArray: _jDoubleArrayToDart(jniClass.aNullableFloatArray, release: true),
             aNullableEnum: PigeonInternalNativeInteropAnEnumNativeInterop.fromJni(
               jniClass.aNullableEnum,
@@ -2269,6 +2315,10 @@ extension PigeonInternalNativeInteropAllNullableTypesWithoutRecursionNativeInter
               _PigeonFfiCodec.writeValue<ffi_bridge.NativeInteropTestsPigeonTypedData?>(
                 aNullable8ByteArray,
               ),
+          aNullableFloat32Array:
+              _PigeonFfiCodec.writeValue<ffi_bridge.NativeInteropTestsPigeonTypedData?>(
+                aNullableFloat32Array,
+              ),
           aNullableFloatArray:
               _PigeonFfiCodec.writeValue<ffi_bridge.NativeInteropTestsPigeonTypedData?>(
                 aNullableFloatArray,
@@ -2313,6 +2363,8 @@ extension PigeonInternalNativeInteropAllNullableTypesWithoutRecursionNativeInter
                 _PigeonFfiCodec.readTypedData(ffiClass.aNullable4ByteArray) as Int32List?,
             aNullable8ByteArray:
                 _PigeonFfiCodec.readTypedData(ffiClass.aNullable8ByteArray) as Int64List?,
+            aNullableFloat32Array:
+                _PigeonFfiCodec.readTypedData(ffiClass.aNullableFloat32Array) as Float32List?,
             aNullableFloatArray:
                 _PigeonFfiCodec.readTypedData(ffiClass.aNullableFloatArray) as Float64List?,
             aNullableEnum: ffiClass.aNullableEnum == null
@@ -3158,6 +3210,33 @@ class _NativeInteropHostIntegrationCoreApiForNativeInterop
         );
         _throwIfFfiError(pigeonVar_error);
         return _PigeonFfiBuffers.toUint8List(pigeonVar_res)!.buffer.asInt64List();
+      } else {
+        throw Exception('No JNI or FFI api available');
+      }
+    } on JThrowable catch (e) {
+      throw _wrapJniException(e);
+    }
+  }
+
+  @override
+  Float32List echoFloat32List(Float32List aFloat32List) {
+    try {
+      if (_jniApi != null) {
+        final JFloatArray pigeonVar_arg_aFloat32List = _float32ListToJni(aFloat32List);
+        try {
+          final JFloatArray pigeonVar_res = _jniApi.echoFloat32List(pigeonVar_arg_aFloat32List);
+          return _jFloatArrayToDart(pigeonVar_res, release: true)!;
+        } finally {
+          pigeonVar_arg_aFloat32List.release();
+        }
+      } else if (_ffiApi != null) {
+        final pigeonVar_error = ffi_bridge.NativeInteropTestsError();
+        final NSData? pigeonVar_res = _ffiApi.echoFloat32ListWithAFloat32List(
+          _typedDataToNSData(aFloat32List),
+          wrappedError: pigeonVar_error,
+        );
+        _throwIfFfiError(pigeonVar_error);
+        return _PigeonFfiBuffers.toUint8List(pigeonVar_res)!.buffer.asFloat32List();
       } else {
         throw Exception('No JNI or FFI api available');
       }
@@ -4432,6 +4511,37 @@ class _NativeInteropHostIntegrationCoreApiForNativeInterop
   }
 
   @override
+  Float32List? echoNullableFloat32List(Float32List? aNullableFloat32List) {
+    try {
+      if (_jniApi != null) {
+        final JFloatArray? pigeonVar_arg_aNullableFloat32List = aNullableFloat32List == null
+            ? null
+            : _float32ListToJni(aNullableFloat32List);
+        try {
+          final JFloatArray? pigeonVar_res = _jniApi.echoNullableFloat32List(
+            pigeonVar_arg_aNullableFloat32List,
+          );
+          return _jFloatArrayToDart(pigeonVar_res, release: true);
+        } finally {
+          pigeonVar_arg_aNullableFloat32List?.release();
+        }
+      } else if (_ffiApi != null) {
+        final pigeonVar_error = ffi_bridge.NativeInteropTestsError();
+        final NSData? pigeonVar_res = _ffiApi.echoNullableFloat32ListWithANullableFloat32List(
+          aNullableFloat32List == null ? null : _typedDataToNSData(aNullableFloat32List),
+          wrappedError: pigeonVar_error,
+        );
+        _throwIfFfiError(pigeonVar_error);
+        return _PigeonFfiBuffers.toUint8List(pigeonVar_res)?.buffer.asFloat32List();
+      } else {
+        throw Exception('No JNI or FFI api available');
+      }
+    } on JThrowable catch (e) {
+      throw _wrapJniException(e);
+    }
+  }
+
+  @override
   Float64List? echoNullableFloat64List(Float64List? aNullableFloat64List) {
     try {
       if (_jniApi != null) {
@@ -5276,6 +5386,44 @@ class _NativeInteropHostIntegrationCoreApiForNativeInterop
             } else {
               pigeonVar_completer.complete(
                 _PigeonFfiBuffers.toUint8List(pigeonVar_res)!.buffer.asInt64List(),
+              );
+            }
+          }),
+        );
+        return await pigeonVar_completer.future;
+      } else {
+        throw Exception('No JNI or FFI api available');
+      }
+    } on JThrowable catch (e) {
+      throw _wrapJniException(e);
+    }
+  }
+
+  @override
+  Future<Float32List> echoAsyncFloat32List(Float32List aFloat32List) async {
+    try {
+      if (_jniApi != null) {
+        final JFloatArray pigeonVar_arg_aFloat32List = _float32ListToJni(aFloat32List);
+        try {
+          final JFloatArray pigeonVar_res = await _jniApi.echoAsyncFloat32List(
+            pigeonVar_arg_aFloat32List,
+          );
+          return _jFloatArrayToDart(pigeonVar_res, release: true)!;
+        } finally {
+          pigeonVar_arg_aFloat32List.release();
+        }
+      } else if (_ffiApi != null) {
+        final pigeonVar_error = ffi_bridge.NativeInteropTestsError();
+        final Completer<Float32List> pigeonVar_completer = Completer<Float32List>();
+        _ffiApi.echoAsyncFloat32ListWithAFloat32List(
+          _typedDataToNSData(aFloat32List),
+          wrappedError: pigeonVar_error,
+          completionHandler: ffi_bridge.ObjCBlock_ffiVoid_NSData.listener((NSData? pigeonVar_res) {
+            if (pigeonVar_error.code != null) {
+              pigeonVar_completer.completeError(_wrapFfiError(pigeonVar_error));
+            } else {
+              pigeonVar_completer.complete(
+                _PigeonFfiBuffers.toUint8List(pigeonVar_res)!.buffer.asFloat32List(),
               );
             }
           }),
@@ -6271,6 +6419,46 @@ class _NativeInteropHostIntegrationCoreApiForNativeInterop
   }
 
   @override
+  Future<Float32List?> echoAsyncNullableFloat32List(Float32List? aFloat32List) async {
+    try {
+      if (_jniApi != null) {
+        final JFloatArray? pigeonVar_arg_aFloat32List = aFloat32List == null
+            ? null
+            : _float32ListToJni(aFloat32List);
+        try {
+          final JFloatArray? pigeonVar_res = await _jniApi.echoAsyncNullableFloat32List(
+            pigeonVar_arg_aFloat32List,
+          );
+          return _jFloatArrayToDart(pigeonVar_res, release: true);
+        } finally {
+          pigeonVar_arg_aFloat32List?.release();
+        }
+      } else if (_ffiApi != null) {
+        final pigeonVar_error = ffi_bridge.NativeInteropTestsError();
+        final Completer<Float32List?> pigeonVar_completer = Completer<Float32List?>();
+        _ffiApi.echoAsyncNullableFloat32ListWithAFloat32List(
+          aFloat32List == null ? null : _typedDataToNSData(aFloat32List),
+          wrappedError: pigeonVar_error,
+          completionHandler: ffi_bridge.ObjCBlock_ffiVoid_NSData.listener((NSData? pigeonVar_res) {
+            if (pigeonVar_error.code != null) {
+              pigeonVar_completer.completeError(_wrapFfiError(pigeonVar_error));
+            } else {
+              pigeonVar_completer.complete(
+                _PigeonFfiBuffers.toUint8List(pigeonVar_res)?.buffer.asFloat32List(),
+              );
+            }
+          }),
+        );
+        return await pigeonVar_completer.future;
+      } else {
+        throw Exception('No JNI or FFI api available');
+      }
+    } on JThrowable catch (e) {
+      throw _wrapJniException(e);
+    }
+  }
+
+  @override
   Future<Float64List?> echoAsyncNullableFloat64List(Float64List? aFloat64List) async {
     try {
       if (_jniApi != null) {
@@ -7198,6 +7386,33 @@ class _NativeInteropHostIntegrationCoreApiForNativeInterop
   }
 
   @override
+  Float32List callFlutterEchoFloat32List(Float32List list) {
+    try {
+      if (_jniApi != null) {
+        final JFloatArray pigeonVar_arg_list = _float32ListToJni(list);
+        try {
+          final JFloatArray pigeonVar_res = _jniApi.callFlutterEchoFloat32List(pigeonVar_arg_list);
+          return _jFloatArrayToDart(pigeonVar_res, release: true)!;
+        } finally {
+          pigeonVar_arg_list.release();
+        }
+      } else if (_ffiApi != null) {
+        final pigeonVar_error = ffi_bridge.NativeInteropTestsError();
+        final NSData? pigeonVar_res = _ffiApi.callFlutterEchoFloat32ListWithList(
+          _typedDataToNSData(list),
+          wrappedError: pigeonVar_error,
+        );
+        _throwIfFfiError(pigeonVar_error);
+        return _PigeonFfiBuffers.toUint8List(pigeonVar_res)!.buffer.asFloat32List();
+      } else {
+        throw Exception('No JNI or FFI api available');
+      }
+    } on JThrowable catch (e) {
+      throw _wrapJniException(e);
+    }
+  }
+
+  @override
   Float64List callFlutterEchoFloat64List(Float64List list) {
     try {
       if (_jniApi != null) {
@@ -7891,6 +8106,35 @@ class _NativeInteropHostIntegrationCoreApiForNativeInterop
         );
         _throwIfFfiError(pigeonVar_error);
         return _PigeonFfiBuffers.toUint8List(pigeonVar_res)?.buffer.asInt64List();
+      } else {
+        throw Exception('No JNI or FFI api available');
+      }
+    } on JThrowable catch (e) {
+      throw _wrapJniException(e);
+    }
+  }
+
+  @override
+  Float32List? callFlutterEchoNullableFloat32List(Float32List? list) {
+    try {
+      if (_jniApi != null) {
+        final JFloatArray? pigeonVar_arg_list = list == null ? null : _float32ListToJni(list);
+        try {
+          final JFloatArray? pigeonVar_res = _jniApi.callFlutterEchoNullableFloat32List(
+            pigeonVar_arg_list,
+          );
+          return _jFloatArrayToDart(pigeonVar_res, release: true);
+        } finally {
+          pigeonVar_arg_list?.release();
+        }
+      } else if (_ffiApi != null) {
+        final pigeonVar_error = ffi_bridge.NativeInteropTestsError();
+        final NSData? pigeonVar_res = _ffiApi.callFlutterEchoNullableFloat32ListWithList(
+          list == null ? null : _typedDataToNSData(list),
+          wrappedError: pigeonVar_error,
+        );
+        _throwIfFfiError(pigeonVar_error);
+        return _PigeonFfiBuffers.toUint8List(pigeonVar_res)?.buffer.asFloat32List();
       } else {
         throw Exception('No JNI or FFI api available');
       }
@@ -8836,6 +9080,44 @@ class _NativeInteropHostIntegrationCoreApiForNativeInterop
   }
 
   @override
+  Future<Float32List> callFlutterEchoAsyncFloat32List(Float32List list) async {
+    try {
+      if (_jniApi != null) {
+        final JFloatArray pigeonVar_arg_list = _float32ListToJni(list);
+        try {
+          final JFloatArray pigeonVar_res = await _jniApi.callFlutterEchoAsyncFloat32List(
+            pigeonVar_arg_list,
+          );
+          return _jFloatArrayToDart(pigeonVar_res, release: true)!;
+        } finally {
+          pigeonVar_arg_list.release();
+        }
+      } else if (_ffiApi != null) {
+        final pigeonVar_error = ffi_bridge.NativeInteropTestsError();
+        final Completer<Float32List> pigeonVar_completer = Completer<Float32List>();
+        _ffiApi.callFlutterEchoAsyncFloat32ListWithList(
+          _typedDataToNSData(list),
+          wrappedError: pigeonVar_error,
+          completionHandler: ffi_bridge.ObjCBlock_ffiVoid_NSData.listener((NSData? pigeonVar_res) {
+            if (pigeonVar_error.code != null) {
+              pigeonVar_completer.completeError(_wrapFfiError(pigeonVar_error));
+            } else {
+              pigeonVar_completer.complete(
+                _PigeonFfiBuffers.toUint8List(pigeonVar_res)!.buffer.asFloat32List(),
+              );
+            }
+          }),
+        );
+        return await pigeonVar_completer.future;
+      } else {
+        throw Exception('No JNI or FFI api available');
+      }
+    } on JThrowable catch (e) {
+      throw _wrapJniException(e);
+    }
+  }
+
+  @override
   Future<Float64List> callFlutterEchoAsyncFloat64List(Float64List list) async {
     try {
       if (_jniApi != null) {
@@ -9656,6 +9938,44 @@ class _NativeInteropHostIntegrationCoreApiForNativeInterop
             } else {
               pigeonVar_completer.complete(
                 _PigeonFfiBuffers.toUint8List(pigeonVar_res)?.buffer.asInt64List(),
+              );
+            }
+          }),
+        );
+        return await pigeonVar_completer.future;
+      } else {
+        throw Exception('No JNI or FFI api available');
+      }
+    } on JThrowable catch (e) {
+      throw _wrapJniException(e);
+    }
+  }
+
+  @override
+  Future<Float32List?> callFlutterEchoAsyncNullableFloat32List(Float32List? list) async {
+    try {
+      if (_jniApi != null) {
+        final JFloatArray? pigeonVar_arg_list = list == null ? null : _float32ListToJni(list);
+        try {
+          final JFloatArray? pigeonVar_res = await _jniApi.callFlutterEchoAsyncNullableFloat32List(
+            pigeonVar_arg_list,
+          );
+          return _jFloatArrayToDart(pigeonVar_res, release: true);
+        } finally {
+          pigeonVar_arg_list?.release();
+        }
+      } else if (_ffiApi != null) {
+        final pigeonVar_error = ffi_bridge.NativeInteropTestsError();
+        final Completer<Float32List?> pigeonVar_completer = Completer<Float32List?>();
+        _ffiApi.callFlutterEchoAsyncNullableFloat32ListWithList(
+          list == null ? null : _typedDataToNSData(list),
+          wrappedError: pigeonVar_error,
+          completionHandler: ffi_bridge.ObjCBlock_ffiVoid_NSData.listener((NSData? pigeonVar_res) {
+            if (pigeonVar_error.code != null) {
+              pigeonVar_completer.completeError(_wrapFfiError(pigeonVar_error));
+            } else {
+              pigeonVar_completer.complete(
+                _PigeonFfiBuffers.toUint8List(pigeonVar_res)?.buffer.asFloat32List(),
               );
             }
           }),
@@ -11035,6 +11355,18 @@ final class _NativeInteropFlutterIntegrationCoreApiRegistrar
               return null;
             }
           });
+      ffi_bridge.NativeInteropFlutterIntegrationCoreApiBridge$Builder.echoFloat32ListWithList_error_
+          .implement(builder, (NSData arg_list, ffi_bridge.NativeInteropTestsError errorOut) {
+            try {
+              final Float32List response = pigeonVar_dartApi.echoFloat32List(
+                _PigeonFfiBuffers.toUint8List(arg_list)!.buffer.asFloat32List(),
+              );
+              return _typedDataToNSData(response);
+            } catch (e) {
+              _reportFfiError(errorOut, e);
+              return null;
+            }
+          });
       ffi_bridge.NativeInteropFlutterIntegrationCoreApiBridge$Builder.echoFloat64ListWithList_error_
           .implement(builder, (NSData arg_list, ffi_bridge.NativeInteropTestsError errorOut) {
             try {
@@ -11393,6 +11725,20 @@ final class _NativeInteropFlutterIntegrationCoreApiRegistrar
             try {
               final Int64List? response = pigeonVar_dartApi.echoNullableInt64List(
                 _PigeonFfiBuffers.toUint8List(arg_list)?.buffer.asInt64List(),
+              );
+              return response == null ? null : _typedDataToNSData(response);
+            } catch (e) {
+              _reportFfiError(errorOut, e);
+              return null;
+            }
+          });
+      ffi_bridge
+          .NativeInteropFlutterIntegrationCoreApiBridge$Builder
+          .echoNullableFloat32ListWithList_error_
+          .implement(builder, (NSData? arg_list, ffi_bridge.NativeInteropTestsError errorOut) {
+            try {
+              final Float32List? response = pigeonVar_dartApi.echoNullableFloat32List(
+                _PigeonFfiBuffers.toUint8List(arg_list)?.buffer.asFloat32List(),
               );
               return response == null ? null : _typedDataToNSData(response);
             } catch (e) {
@@ -12031,6 +12377,39 @@ final class _NativeInteropFlutterIntegrationCoreApiRegistrar
             try {
               pigeonVar_dartApi
                   .echoAsyncInt64List(_PigeonFfiBuffers.toUint8List(arg_list)!.buffer.asInt64List())
+                  .then(
+                    (response) {
+                      ffi_bridge.ObjCBlock_ffiVoid_NSData$CallExtension(
+                        completionHandler,
+                      ).call(_typedDataToNSData(response));
+                    },
+                    onError: (Object e) {
+                      _reportFfiError(errorOut, e);
+                      ffi_bridge.ObjCBlock_ffiVoid_NSData$CallExtension(
+                        completionHandler,
+                      ).call(null);
+                    },
+                  );
+              return;
+            } catch (e) {
+              _reportFfiError(errorOut, e);
+              ffi_bridge.ObjCBlock_ffiVoid_NSData$CallExtension(completionHandler).call(null);
+              return;
+            }
+          });
+      ffi_bridge
+          .NativeInteropFlutterIntegrationCoreApiBridge$Builder
+          .echoAsyncFloat32ListWithList_error_completionHandler_
+          .implementAsListener(builder, (
+            NSData arg_list,
+            ffi_bridge.NativeInteropTestsError errorOut,
+            ObjCBlock<Void Function(NSData?)> completionHandler,
+          ) {
+            try {
+              pigeonVar_dartApi
+                  .echoAsyncFloat32List(
+                    _PigeonFfiBuffers.toUint8List(arg_list)!.buffer.asFloat32List(),
+                  )
                   .then(
                     (response) {
                       ffi_bridge.ObjCBlock_ffiVoid_NSData$CallExtension(
@@ -12752,6 +13131,39 @@ final class _NativeInteropFlutterIntegrationCoreApiRegistrar
           });
       ffi_bridge
           .NativeInteropFlutterIntegrationCoreApiBridge$Builder
+          .echoAsyncNullableFloat32ListWithList_error_completionHandler_
+          .implementAsListener(builder, (
+            NSData? arg_list,
+            ffi_bridge.NativeInteropTestsError errorOut,
+            ObjCBlock<Void Function(NSData?)> completionHandler,
+          ) {
+            try {
+              pigeonVar_dartApi
+                  .echoAsyncNullableFloat32List(
+                    _PigeonFfiBuffers.toUint8List(arg_list)?.buffer.asFloat32List(),
+                  )
+                  .then(
+                    (response) {
+                      ffi_bridge.ObjCBlock_ffiVoid_NSData$CallExtension(
+                        completionHandler,
+                      ).call(response == null ? null : _typedDataToNSData(response));
+                    },
+                    onError: (Object e) {
+                      _reportFfiError(errorOut, e);
+                      ffi_bridge.ObjCBlock_ffiVoid_NSData$CallExtension(
+                        completionHandler,
+                      ).call(null);
+                    },
+                  );
+              return;
+            } catch (e) {
+              _reportFfiError(errorOut, e);
+              ffi_bridge.ObjCBlock_ffiVoid_NSData$CallExtension(completionHandler).call(null);
+              return;
+            }
+          });
+      ffi_bridge
+          .NativeInteropFlutterIntegrationCoreApiBridge$Builder
           .echoAsyncNullableFloat64ListWithList_error_completionHandler_
           .implementAsListener(builder, (
             NSData? arg_list,
@@ -13431,6 +13843,14 @@ final class _NativeInteropFlutterIntegrationCoreApiRegistrar
   }
 
   @override
+  JFloatArray echoFloat32List(JFloatArray arg_list) {
+    final Float32List response = pigeonVar_dartApi.echoFloat32List(
+      _jFloatArrayToDart(arg_list, release: true)!,
+    );
+    return _PigeonJniCodec.writeValue<JFloatArray>(response);
+  }
+
+  @override
   JDoubleArray echoFloat64List(JDoubleArray arg_list) {
     final Float64List response = pigeonVar_dartApi.echoFloat64List(
       _jDoubleArrayToDart(arg_list, release: true)!,
@@ -13653,6 +14073,14 @@ final class _NativeInteropFlutterIntegrationCoreApiRegistrar
       _jLongArrayToDart(arg_list, release: true),
     );
     return _PigeonJniCodec.writeValue<JLongArray?>(response);
+  }
+
+  @override
+  JFloatArray? echoNullableFloat32List(JFloatArray? arg_list) {
+    final Float32List? response = pigeonVar_dartApi.echoNullableFloat32List(
+      _jFloatArrayToDart(arg_list, release: true),
+    );
+    return _PigeonJniCodec.writeValue<JFloatArray?>(response);
   }
 
   @override
@@ -13939,6 +14367,15 @@ final class _NativeInteropFlutterIntegrationCoreApiRegistrar
   }
 
   @override
+  Future<JFloatArray> echoAsyncFloat32List(JFloatArray arg_list) {
+    return pigeonVar_dartApi
+        .echoAsyncFloat32List(_jFloatArrayToDart(arg_list, release: true)!)
+        .then((response) {
+          return _PigeonJniCodec.writeValue<JFloatArray>(response);
+        });
+  }
+
+  @override
   Future<JDoubleArray> echoAsyncFloat64List(JDoubleArray arg_list) {
     return pigeonVar_dartApi
         .echoAsyncFloat64List(_jDoubleArrayToDart(arg_list, release: true)!)
@@ -14158,6 +14595,15 @@ final class _NativeInteropFlutterIntegrationCoreApiRegistrar
         .echoAsyncNullableInt64List(_jLongArrayToDart(arg_list, release: true))
         .then((response) {
           return _PigeonJniCodec.writeValue<JLongArray?>(response);
+        });
+  }
+
+  @override
+  Future<JFloatArray?> echoAsyncNullableFloat32List(JFloatArray? arg_list) {
+    return pigeonVar_dartApi
+        .echoAsyncNullableFloat32List(_jFloatArrayToDart(arg_list, release: true))
+        .then((response) {
+          return _PigeonJniCodec.writeValue<JFloatArray?>(response);
         });
   }
 

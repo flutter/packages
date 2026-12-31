@@ -1002,6 +1002,10 @@ class NativeInteropIntegrationTests(
     return aInt64List
   }
 
+  override fun echoFloat32List(aFloat32List: FloatArray): FloatArray {
+    return aFloat32List
+  }
+
   override fun echoFloat64List(aFloat64List: DoubleArray): DoubleArray {
     return aFloat64List
   }
@@ -1215,6 +1219,10 @@ class NativeInteropIntegrationTests(
     return aNullableInt64List
   }
 
+  override fun echoNullableFloat32List(aNullableFloat32List: FloatArray?): FloatArray? {
+    return aNullableFloat32List
+  }
+
   override fun echoNullableFloat64List(aNullableFloat64List: DoubleArray?): DoubleArray? {
     return aNullableFloat64List
   }
@@ -1345,6 +1353,10 @@ class NativeInteropIntegrationTests(
     return aInt64List
   }
 
+  override suspend fun echoAsyncFloat32List(aFloat32List: FloatArray): FloatArray {
+    return aFloat32List
+  }
+
   override suspend fun echoAsyncFloat64List(aFloat64List: DoubleArray): DoubleArray {
     return aFloat64List
   }
@@ -1465,6 +1477,10 @@ class NativeInteropIntegrationTests(
 
   override suspend fun echoAsyncNullableInt64List(aInt64List: LongArray?): LongArray? {
     return aInt64List
+  }
+
+  override suspend fun echoAsyncNullableFloat32List(aFloat32List: FloatArray?): FloatArray? {
+    return aFloat32List
   }
 
   override suspend fun echoAsyncNullableFloat64List(aFloat64List: DoubleArray?): DoubleArray? {
@@ -1608,6 +1624,10 @@ class NativeInteropIntegrationTests(
     return niFlutterApi()!!.echoInt64List(list)
   }
 
+  override fun callFlutterEchoFloat32List(list: FloatArray): FloatArray {
+    return niFlutterApi()!!.echoFloat32List(list)
+  }
+
   override fun callFlutterEchoFloat64List(list: DoubleArray): DoubleArray {
     return niFlutterApi()!!.echoFloat64List(list)
   }
@@ -1722,6 +1742,10 @@ class NativeInteropIntegrationTests(
 
   override fun callFlutterEchoNullableInt64List(list: LongArray?): LongArray? {
     return niFlutterApi()!!.echoNullableInt64List(list)
+  }
+
+  override fun callFlutterEchoNullableFloat32List(list: FloatArray?): FloatArray? {
+    return niFlutterApi()!!.echoNullableFloat32List(list)
   }
 
   override fun callFlutterEchoNullableFloat64List(list: DoubleArray?): DoubleArray? {
@@ -1865,6 +1889,10 @@ class NativeInteropIntegrationTests(
     return niFlutterApi()!!.echoAsyncInt64List(list)
   }
 
+  override suspend fun callFlutterEchoAsyncFloat32List(list: FloatArray): FloatArray {
+    return niFlutterApi()!!.echoAsyncFloat32List(list)
+  }
+
   override suspend fun callFlutterEchoAsyncFloat64List(list: DoubleArray): DoubleArray {
     return niFlutterApi()!!.echoAsyncFloat64List(list)
   }
@@ -1963,6 +1991,10 @@ class NativeInteropIntegrationTests(
 
   override suspend fun callFlutterEchoAsyncNullableInt64List(list: LongArray?): LongArray? {
     return niFlutterApi()!!.echoAsyncNullableInt64List(list)
+  }
+
+  override suspend fun callFlutterEchoAsyncNullableFloat32List(list: FloatArray?): FloatArray? {
+    return niFlutterApi()!!.echoAsyncNullableFloat32List(list)
   }
 
   override suspend fun callFlutterEchoAsyncNullableFloat64List(list: DoubleArray?): DoubleArray? {

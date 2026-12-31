@@ -1,3 +1,7 @@
+## 32.1.0
+
+* Adds support for `Float32List`.
+
 ## 32.0.0
 
 * **BREAKING CHANGE**: [kotlin, swift] Adds data class default values to the generated data

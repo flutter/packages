@@ -242,6 +242,7 @@ static id GetNullableObjectAtIndex(NSArray<id> *array, NSInteger key) {
                    aByteArray:(FlutterStandardTypedData *)aByteArray
                   a4ByteArray:(FlutterStandardTypedData *)a4ByteArray
                   a8ByteArray:(FlutterStandardTypedData *)a8ByteArray
+                aFloat32Array:(FlutterStandardTypedData *)aFloat32Array
                   aFloatArray:(FlutterStandardTypedData *)aFloatArray
                        anEnum:(FLTAnEnum)anEnum
                   anotherEnum:(FLTAnotherEnum)anotherEnum
@@ -271,6 +272,7 @@ static id GetNullableObjectAtIndex(NSArray<id> *array, NSInteger key) {
   pigeonResult.aByteArray = aByteArray;
   pigeonResult.a4ByteArray = a4ByteArray;
   pigeonResult.a8ByteArray = a8ByteArray;
+  pigeonResult.aFloat32Array = aFloat32Array;
   pigeonResult.aFloatArray = aFloatArray;
   pigeonResult.anEnum = anEnum;
   pigeonResult.anotherEnum = anotherEnum;
@@ -303,29 +305,30 @@ static id GetNullableObjectAtIndex(NSArray<id> *array, NSInteger key) {
   pigeonResult.aByteArray = GetNullableObjectAtIndex(list, 4);
   pigeonResult.a4ByteArray = GetNullableObjectAtIndex(list, 5);
   pigeonResult.a8ByteArray = GetNullableObjectAtIndex(list, 6);
-  pigeonResult.aFloatArray = GetNullableObjectAtIndex(list, 7);
-  FLTAnEnumBox *boxedFLTAnEnum = GetNullableObjectAtIndex(list, 8);
+  pigeonResult.aFloat32Array = GetNullableObjectAtIndex(list, 7);
+  pigeonResult.aFloatArray = GetNullableObjectAtIndex(list, 8);
+  FLTAnEnumBox *boxedFLTAnEnum = GetNullableObjectAtIndex(list, 9);
   pigeonResult.anEnum = boxedFLTAnEnum.value;
-  FLTAnotherEnumBox *boxedFLTAnotherEnum = GetNullableObjectAtIndex(list, 9);
+  FLTAnotherEnumBox *boxedFLTAnotherEnum = GetNullableObjectAtIndex(list, 10);
   pigeonResult.anotherEnum = boxedFLTAnotherEnum.value;
-  pigeonResult.aString = GetNullableObjectAtIndex(list, 10);
-  pigeonResult.anObject = GetNullableObjectAtIndex(list, 11);
-  pigeonResult.list = GetNullableObjectAtIndex(list, 12);
-  pigeonResult.stringList = GetNullableObjectAtIndex(list, 13);
-  pigeonResult.intList = GetNullableObjectAtIndex(list, 14);
-  pigeonResult.doubleList = GetNullableObjectAtIndex(list, 15);
-  pigeonResult.boolList = GetNullableObjectAtIndex(list, 16);
-  pigeonResult.enumList = GetNullableObjectAtIndex(list, 17);
-  pigeonResult.objectList = GetNullableObjectAtIndex(list, 18);
-  pigeonResult.listList = GetNullableObjectAtIndex(list, 19);
-  pigeonResult.mapList = GetNullableObjectAtIndex(list, 20);
-  pigeonResult.map = GetNullableObjectAtIndex(list, 21);
-  pigeonResult.stringMap = GetNullableObjectAtIndex(list, 22);
-  pigeonResult.intMap = GetNullableObjectAtIndex(list, 23);
-  pigeonResult.enumMap = GetNullableObjectAtIndex(list, 24);
-  pigeonResult.objectMap = GetNullableObjectAtIndex(list, 25);
-  pigeonResult.listMap = GetNullableObjectAtIndex(list, 26);
-  pigeonResult.mapMap = GetNullableObjectAtIndex(list, 27);
+  pigeonResult.aString = GetNullableObjectAtIndex(list, 11);
+  pigeonResult.anObject = GetNullableObjectAtIndex(list, 12);
+  pigeonResult.list = GetNullableObjectAtIndex(list, 13);
+  pigeonResult.stringList = GetNullableObjectAtIndex(list, 14);
+  pigeonResult.intList = GetNullableObjectAtIndex(list, 15);
+  pigeonResult.doubleList = GetNullableObjectAtIndex(list, 16);
+  pigeonResult.boolList = GetNullableObjectAtIndex(list, 17);
+  pigeonResult.enumList = GetNullableObjectAtIndex(list, 18);
+  pigeonResult.objectList = GetNullableObjectAtIndex(list, 19);
+  pigeonResult.listList = GetNullableObjectAtIndex(list, 20);
+  pigeonResult.mapList = GetNullableObjectAtIndex(list, 21);
+  pigeonResult.map = GetNullableObjectAtIndex(list, 22);
+  pigeonResult.stringMap = GetNullableObjectAtIndex(list, 23);
+  pigeonResult.intMap = GetNullableObjectAtIndex(list, 24);
+  pigeonResult.enumMap = GetNullableObjectAtIndex(list, 25);
+  pigeonResult.objectMap = GetNullableObjectAtIndex(list, 26);
+  pigeonResult.listMap = GetNullableObjectAtIndex(list, 27);
+  pigeonResult.mapMap = GetNullableObjectAtIndex(list, 28);
   return pigeonResult;
 }
 + (nullable FLTAllTypes *)nullableFromList:(NSArray<id> *)list {
@@ -340,6 +343,7 @@ static id GetNullableObjectAtIndex(NSArray<id> *array, NSInteger key) {
     self.aByteArray ?: [NSNull null],
     self.a4ByteArray ?: [NSNull null],
     self.a8ByteArray ?: [NSNull null],
+    self.aFloat32Array ?: [NSNull null],
     self.aFloatArray ?: [NSNull null],
     [[FLTAnEnumBox alloc] initWithValue:self.anEnum],
     [[FLTAnotherEnumBox alloc] initWithValue:self.anotherEnum],
@@ -376,6 +380,7 @@ static id GetNullableObjectAtIndex(NSArray<id> *array, NSInteger key) {
          FLTPigeonDeepEquals(self.aByteArray, other.aByteArray) &&
          FLTPigeonDeepEquals(self.a4ByteArray, other.a4ByteArray) &&
          FLTPigeonDeepEquals(self.a8ByteArray, other.a8ByteArray) &&
+         FLTPigeonDeepEquals(self.aFloat32Array, other.aFloat32Array) &&
          FLTPigeonDeepEquals(self.aFloatArray, other.aFloatArray) && self.anEnum == other.anEnum &&
          self.anotherEnum == other.anotherEnum &&
          FLTPigeonDeepEquals(self.aString, other.aString) &&
@@ -408,6 +413,7 @@ static id GetNullableObjectAtIndex(NSArray<id> *array, NSInteger key) {
   result = result * 31 + FLTPigeonDeepHash(self.aByteArray);
   result = result * 31 + FLTPigeonDeepHash(self.a4ByteArray);
   result = result * 31 + FLTPigeonDeepHash(self.a8ByteArray);
+  result = result * 31 + FLTPigeonDeepHash(self.aFloat32Array);
   result = result * 31 + FLTPigeonDeepHash(self.aFloatArray);
   result = result * 31 + @(self.anEnum).hash;
   result = result * 31 + @(self.anotherEnum).hash;
@@ -433,18 +439,19 @@ static id GetNullableObjectAtIndex(NSArray<id> *array, NSInteger key) {
 }
 - (NSString *)description {
   return [NSString
-      stringWithFormat:
-          @"FLTAllTypes(aBool: %@, anInt: %ld, anInt64: %ld, aDouble: %f, aByteArray: %@, "
-          @"a4ByteArray: %@, a8ByteArray: %@, aFloatArray: %@, anEnum: %ld, anotherEnum: %ld, "
-          @"aString: %@, anObject: %@, list: %@, stringList: %@, intList: %@, doubleList: %@, "
-          @"boolList: %@, enumList: %@, objectList: %@, listList: %@, mapList: %@, map: %@, "
-          @"stringMap: %@, intMap: %@, enumMap: %@, objectMap: %@, listMap: %@, mapMap: %@)",
-          self.aBool ? @"true" : @"false", (long)self.anInt, (long)self.anInt64, self.aDouble,
-          self.aByteArray, self.a4ByteArray, self.a8ByteArray, self.aFloatArray, (long)self.anEnum,
-          (long)self.anotherEnum, self.aString, self.anObject, self.list, self.stringList,
-          self.intList, self.doubleList, self.boolList, self.enumList, self.objectList,
-          self.listList, self.mapList, self.map, self.stringMap, self.intMap, self.enumMap,
-          self.objectMap, self.listMap, self.mapMap];
+      stringWithFormat:@"FLTAllTypes(aBool: %@, anInt: %ld, anInt64: %ld, aDouble: %f, aByteArray: "
+                       @"%@, a4ByteArray: %@, a8ByteArray: %@, aFloat32Array: %@, aFloatArray: %@, "
+                       @"anEnum: %ld, anotherEnum: %ld, aString: %@, anObject: %@, list: %@, "
+                       @"stringList: %@, intList: %@, doubleList: %@, boolList: %@, enumList: %@, "
+                       @"objectList: %@, listList: %@, mapList: %@, map: %@, stringMap: %@, "
+                       @"intMap: %@, enumMap: %@, objectMap: %@, listMap: %@, mapMap: %@)",
+                       self.aBool ? @"true" : @"false", (long)self.anInt, (long)self.anInt64,
+                       self.aDouble, self.aByteArray, self.a4ByteArray, self.a8ByteArray,
+                       self.aFloat32Array, self.aFloatArray, (long)self.anEnum,
+                       (long)self.anotherEnum, self.aString, self.anObject, self.list,
+                       self.stringList, self.intList, self.doubleList, self.boolList, self.enumList,
+                       self.objectList, self.listList, self.mapList, self.map, self.stringMap,
+                       self.intMap, self.enumMap, self.objectMap, self.listMap, self.mapMap];
 }
 @end
 
@@ -457,6 +464,7 @@ static id GetNullableObjectAtIndex(NSArray<id> *array, NSInteger key) {
        aNullableByteArray:(nullable FlutterStandardTypedData *)aNullableByteArray
       aNullable4ByteArray:(nullable FlutterStandardTypedData *)aNullable4ByteArray
       aNullable8ByteArray:(nullable FlutterStandardTypedData *)aNullable8ByteArray
+    aNullableFloat32Array:(nullable FlutterStandardTypedData *)aNullableFloat32Array
       aNullableFloatArray:(nullable FlutterStandardTypedData *)aNullableFloatArray
             aNullableEnum:(nullable FLTAnEnumBox *)aNullableEnum
       anotherNullableEnum:(nullable FLTAnotherEnumBox *)anotherNullableEnum
@@ -490,6 +498,7 @@ static id GetNullableObjectAtIndex(NSArray<id> *array, NSInteger key) {
   pigeonResult.aNullableByteArray = aNullableByteArray;
   pigeonResult.aNullable4ByteArray = aNullable4ByteArray;
   pigeonResult.aNullable8ByteArray = aNullable8ByteArray;
+  pigeonResult.aNullableFloat32Array = aNullableFloat32Array;
   pigeonResult.aNullableFloatArray = aNullableFloatArray;
   pigeonResult.aNullableEnum = aNullableEnum;
   pigeonResult.anotherNullableEnum = anotherNullableEnum;
@@ -525,30 +534,31 @@ static id GetNullableObjectAtIndex(NSArray<id> *array, NSInteger key) {
   pigeonResult.aNullableByteArray = GetNullableObjectAtIndex(list, 4);
   pigeonResult.aNullable4ByteArray = GetNullableObjectAtIndex(list, 5);
   pigeonResult.aNullable8ByteArray = GetNullableObjectAtIndex(list, 6);
-  pigeonResult.aNullableFloatArray = GetNullableObjectAtIndex(list, 7);
-  pigeonResult.aNullableEnum = GetNullableObjectAtIndex(list, 8);
-  pigeonResult.anotherNullableEnum = GetNullableObjectAtIndex(list, 9);
-  pigeonResult.aNullableString = GetNullableObjectAtIndex(list, 10);
-  pigeonResult.aNullableObject = GetNullableObjectAtIndex(list, 11);
-  pigeonResult.allNullableTypes = GetNullableObjectAtIndex(list, 12);
-  pigeonResult.list = GetNullableObjectAtIndex(list, 13);
-  pigeonResult.stringList = GetNullableObjectAtIndex(list, 14);
-  pigeonResult.intList = GetNullableObjectAtIndex(list, 15);
-  pigeonResult.doubleList = GetNullableObjectAtIndex(list, 16);
-  pigeonResult.boolList = GetNullableObjectAtIndex(list, 17);
-  pigeonResult.enumList = GetNullableObjectAtIndex(list, 18);
-  pigeonResult.objectList = GetNullableObjectAtIndex(list, 19);
-  pigeonResult.listList = GetNullableObjectAtIndex(list, 20);
-  pigeonResult.mapList = GetNullableObjectAtIndex(list, 21);
-  pigeonResult.recursiveClassList = GetNullableObjectAtIndex(list, 22);
-  pigeonResult.map = GetNullableObjectAtIndex(list, 23);
-  pigeonResult.stringMap = GetNullableObjectAtIndex(list, 24);
-  pigeonResult.intMap = GetNullableObjectAtIndex(list, 25);
-  pigeonResult.enumMap = GetNullableObjectAtIndex(list, 26);
-  pigeonResult.objectMap = GetNullableObjectAtIndex(list, 27);
-  pigeonResult.listMap = GetNullableObjectAtIndex(list, 28);
-  pigeonResult.mapMap = GetNullableObjectAtIndex(list, 29);
-  pigeonResult.recursiveClassMap = GetNullableObjectAtIndex(list, 30);
+  pigeonResult.aNullableFloat32Array = GetNullableObjectAtIndex(list, 7);
+  pigeonResult.aNullableFloatArray = GetNullableObjectAtIndex(list, 8);
+  pigeonResult.aNullableEnum = GetNullableObjectAtIndex(list, 9);
+  pigeonResult.anotherNullableEnum = GetNullableObjectAtIndex(list, 10);
+  pigeonResult.aNullableString = GetNullableObjectAtIndex(list, 11);
+  pigeonResult.aNullableObject = GetNullableObjectAtIndex(list, 12);
+  pigeonResult.allNullableTypes = GetNullableObjectAtIndex(list, 13);
+  pigeonResult.list = GetNullableObjectAtIndex(list, 14);
+  pigeonResult.stringList = GetNullableObjectAtIndex(list, 15);
+  pigeonResult.intList = GetNullableObjectAtIndex(list, 16);
+  pigeonResult.doubleList = GetNullableObjectAtIndex(list, 17);
+  pigeonResult.boolList = GetNullableObjectAtIndex(list, 18);
+  pigeonResult.enumList = GetNullableObjectAtIndex(list, 19);
+  pigeonResult.objectList = GetNullableObjectAtIndex(list, 20);
+  pigeonResult.listList = GetNullableObjectAtIndex(list, 21);
+  pigeonResult.mapList = GetNullableObjectAtIndex(list, 22);
+  pigeonResult.recursiveClassList = GetNullableObjectAtIndex(list, 23);
+  pigeonResult.map = GetNullableObjectAtIndex(list, 24);
+  pigeonResult.stringMap = GetNullableObjectAtIndex(list, 25);
+  pigeonResult.intMap = GetNullableObjectAtIndex(list, 26);
+  pigeonResult.enumMap = GetNullableObjectAtIndex(list, 27);
+  pigeonResult.objectMap = GetNullableObjectAtIndex(list, 28);
+  pigeonResult.listMap = GetNullableObjectAtIndex(list, 29);
+  pigeonResult.mapMap = GetNullableObjectAtIndex(list, 30);
+  pigeonResult.recursiveClassMap = GetNullableObjectAtIndex(list, 31);
   return pigeonResult;
 }
 + (nullable FLTAllNullableTypes *)nullableFromList:(NSArray<id> *)list {
@@ -563,6 +573,7 @@ static id GetNullableObjectAtIndex(NSArray<id> *array, NSInteger key) {
     self.aNullableByteArray ?: [NSNull null],
     self.aNullable4ByteArray ?: [NSNull null],
     self.aNullable8ByteArray ?: [NSNull null],
+    self.aNullableFloat32Array ?: [NSNull null],
     self.aNullableFloatArray ?: [NSNull null],
     self.aNullableEnum ?: [NSNull null],
     self.anotherNullableEnum ?: [NSNull null],
@@ -604,6 +615,7 @@ static id GetNullableObjectAtIndex(NSArray<id> *array, NSInteger key) {
          FLTPigeonDeepEquals(self.aNullableByteArray, other.aNullableByteArray) &&
          FLTPigeonDeepEquals(self.aNullable4ByteArray, other.aNullable4ByteArray) &&
          FLTPigeonDeepEquals(self.aNullable8ByteArray, other.aNullable8ByteArray) &&
+         FLTPigeonDeepEquals(self.aNullableFloat32Array, other.aNullableFloat32Array) &&
          FLTPigeonDeepEquals(self.aNullableFloatArray, other.aNullableFloatArray) &&
          FLTPigeonDeepEquals(self.aNullableEnum, other.aNullableEnum) &&
          FLTPigeonDeepEquals(self.anotherNullableEnum, other.anotherNullableEnum) &&
@@ -639,6 +651,7 @@ static id GetNullableObjectAtIndex(NSArray<id> *array, NSInteger key) {
   result = result * 31 + FLTPigeonDeepHash(self.aNullableByteArray);
   result = result * 31 + FLTPigeonDeepHash(self.aNullable4ByteArray);
   result = result * 31 + FLTPigeonDeepHash(self.aNullable8ByteArray);
+  result = result * 31 + FLTPigeonDeepHash(self.aNullableFloat32Array);
   result = result * 31 + FLTPigeonDeepHash(self.aNullableFloatArray);
   result = result * 31 + FLTPigeonDeepHash(self.aNullableEnum);
   result = result * 31 + FLTPigeonDeepHash(self.anotherNullableEnum);
@@ -667,23 +680,23 @@ static id GetNullableObjectAtIndex(NSArray<id> *array, NSInteger key) {
 }
 - (NSString *)description {
   return [NSString
-      stringWithFormat:@"FLTAllNullableTypes(aNullableBool: %@, aNullableInt: %@, aNullableInt64: "
-                       @"%@, aNullableDouble: %@, aNullableByteArray: %@, aNullable4ByteArray: %@, "
-                       @"aNullable8ByteArray: %@, aNullableFloatArray: %@, aNullableEnum: %@, "
-                       @"anotherNullableEnum: %@, aNullableString: %@, aNullableObject: %@, "
-                       @"allNullableTypes: %@, list: %@, stringList: %@, intList: %@, doubleList: "
-                       @"%@, boolList: %@, enumList: %@, objectList: %@, listList: %@, mapList: "
-                       @"%@, recursiveClassList: %@, map: %@, stringMap: %@, intMap: %@, enumMap: "
-                       @"%@, objectMap: %@, listMap: %@, mapMap: %@, recursiveClassMap: %@)",
-                       self.aNullableBool, self.aNullableInt, self.aNullableInt64,
-                       self.aNullableDouble, self.aNullableByteArray, self.aNullable4ByteArray,
-                       self.aNullable8ByteArray, self.aNullableFloatArray, self.aNullableEnum,
-                       self.anotherNullableEnum, self.aNullableString, self.aNullableObject,
-                       self.allNullableTypes, self.list, self.stringList, self.intList,
-                       self.doubleList, self.boolList, self.enumList, self.objectList,
-                       self.listList, self.mapList, self.recursiveClassList, self.map,
-                       self.stringMap, self.intMap, self.enumMap, self.objectMap, self.listMap,
-                       self.mapMap, self.recursiveClassMap];
+      stringWithFormat:
+          @"FLTAllNullableTypes(aNullableBool: %@, aNullableInt: %@, aNullableInt64: %@, "
+          @"aNullableDouble: %@, aNullableByteArray: %@, aNullable4ByteArray: %@, "
+          @"aNullable8ByteArray: %@, aNullableFloat32Array: %@, aNullableFloatArray: %@, "
+          @"aNullableEnum: %@, anotherNullableEnum: %@, aNullableString: %@, aNullableObject: %@, "
+          @"allNullableTypes: %@, list: %@, stringList: %@, intList: %@, doubleList: %@, boolList: "
+          @"%@, enumList: %@, objectList: %@, listList: %@, mapList: %@, recursiveClassList: %@, "
+          @"map: %@, stringMap: %@, intMap: %@, enumMap: %@, objectMap: %@, listMap: %@, mapMap: "
+          @"%@, recursiveClassMap: %@)",
+          self.aNullableBool, self.aNullableInt, self.aNullableInt64, self.aNullableDouble,
+          self.aNullableByteArray, self.aNullable4ByteArray, self.aNullable8ByteArray,
+          self.aNullableFloat32Array, self.aNullableFloatArray, self.aNullableEnum,
+          self.anotherNullableEnum, self.aNullableString, self.aNullableObject,
+          self.allNullableTypes, self.list, self.stringList, self.intList, self.doubleList,
+          self.boolList, self.enumList, self.objectList, self.listList, self.mapList,
+          self.recursiveClassList, self.map, self.stringMap, self.intMap, self.enumMap,
+          self.objectMap, self.listMap, self.mapMap, self.recursiveClassMap];
 }
 @end
 
@@ -696,6 +709,7 @@ static id GetNullableObjectAtIndex(NSArray<id> *array, NSInteger key) {
        aNullableByteArray:(nullable FlutterStandardTypedData *)aNullableByteArray
       aNullable4ByteArray:(nullable FlutterStandardTypedData *)aNullable4ByteArray
       aNullable8ByteArray:(nullable FlutterStandardTypedData *)aNullable8ByteArray
+    aNullableFloat32Array:(nullable FlutterStandardTypedData *)aNullableFloat32Array
       aNullableFloatArray:(nullable FlutterStandardTypedData *)aNullableFloatArray
             aNullableEnum:(nullable FLTAnEnumBox *)aNullableEnum
       anotherNullableEnum:(nullable FLTAnotherEnumBox *)anotherNullableEnum
@@ -726,6 +740,7 @@ static id GetNullableObjectAtIndex(NSArray<id> *array, NSInteger key) {
   pigeonResult.aNullableByteArray = aNullableByteArray;
   pigeonResult.aNullable4ByteArray = aNullable4ByteArray;
   pigeonResult.aNullable8ByteArray = aNullable8ByteArray;
+  pigeonResult.aNullableFloat32Array = aNullableFloat32Array;
   pigeonResult.aNullableFloatArray = aNullableFloatArray;
   pigeonResult.aNullableEnum = aNullableEnum;
   pigeonResult.anotherNullableEnum = anotherNullableEnum;
@@ -759,27 +774,28 @@ static id GetNullableObjectAtIndex(NSArray<id> *array, NSInteger key) {
   pigeonResult.aNullableByteArray = GetNullableObjectAtIndex(list, 4);
   pigeonResult.aNullable4ByteArray = GetNullableObjectAtIndex(list, 5);
   pigeonResult.aNullable8ByteArray = GetNullableObjectAtIndex(list, 6);
-  pigeonResult.aNullableFloatArray = GetNullableObjectAtIndex(list, 7);
-  pigeonResult.aNullableEnum = GetNullableObjectAtIndex(list, 8);
-  pigeonResult.anotherNullableEnum = GetNullableObjectAtIndex(list, 9);
-  pigeonResult.aNullableString = GetNullableObjectAtIndex(list, 10);
-  pigeonResult.aNullableObject = GetNullableObjectAtIndex(list, 11);
-  pigeonResult.list = GetNullableObjectAtIndex(list, 12);
-  pigeonResult.stringList = GetNullableObjectAtIndex(list, 13);
-  pigeonResult.intList = GetNullableObjectAtIndex(list, 14);
-  pigeonResult.doubleList = GetNullableObjectAtIndex(list, 15);
-  pigeonResult.boolList = GetNullableObjectAtIndex(list, 16);
-  pigeonResult.enumList = GetNullableObjectAtIndex(list, 17);
-  pigeonResult.objectList = GetNullableObjectAtIndex(list, 18);
-  pigeonResult.listList = GetNullableObjectAtIndex(list, 19);
-  pigeonResult.mapList = GetNullableObjectAtIndex(list, 20);
-  pigeonResult.map = GetNullableObjectAtIndex(list, 21);
-  pigeonResult.stringMap = GetNullableObjectAtIndex(list, 22);
-  pigeonResult.intMap = GetNullableObjectAtIndex(list, 23);
-  pigeonResult.enumMap = GetNullableObjectAtIndex(list, 24);
-  pigeonResult.objectMap = GetNullableObjectAtIndex(list, 25);
-  pigeonResult.listMap = GetNullableObjectAtIndex(list, 26);
-  pigeonResult.mapMap = GetNullableObjectAtIndex(list, 27);
+  pigeonResult.aNullableFloat32Array = GetNullableObjectAtIndex(list, 7);
+  pigeonResult.aNullableFloatArray = GetNullableObjectAtIndex(list, 8);
+  pigeonResult.aNullableEnum = GetNullableObjectAtIndex(list, 9);
+  pigeonResult.anotherNullableEnum = GetNullableObjectAtIndex(list, 10);
+  pigeonResult.aNullableString = GetNullableObjectAtIndex(list, 11);
+  pigeonResult.aNullableObject = GetNullableObjectAtIndex(list, 12);
+  pigeonResult.list = GetNullableObjectAtIndex(list, 13);
+  pigeonResult.stringList = GetNullableObjectAtIndex(list, 14);
+  pigeonResult.intList = GetNullableObjectAtIndex(list, 15);
+  pigeonResult.doubleList = GetNullableObjectAtIndex(list, 16);
+  pigeonResult.boolList = GetNullableObjectAtIndex(list, 17);
+  pigeonResult.enumList = GetNullableObjectAtIndex(list, 18);
+  pigeonResult.objectList = GetNullableObjectAtIndex(list, 19);
+  pigeonResult.listList = GetNullableObjectAtIndex(list, 20);
+  pigeonResult.mapList = GetNullableObjectAtIndex(list, 21);
+  pigeonResult.map = GetNullableObjectAtIndex(list, 22);
+  pigeonResult.stringMap = GetNullableObjectAtIndex(list, 23);
+  pigeonResult.intMap = GetNullableObjectAtIndex(list, 24);
+  pigeonResult.enumMap = GetNullableObjectAtIndex(list, 25);
+  pigeonResult.objectMap = GetNullableObjectAtIndex(list, 26);
+  pigeonResult.listMap = GetNullableObjectAtIndex(list, 27);
+  pigeonResult.mapMap = GetNullableObjectAtIndex(list, 28);
   return pigeonResult;
 }
 + (nullable FLTAllNullableTypesWithoutRecursion *)nullableFromList:(NSArray<id> *)list {
@@ -794,6 +810,7 @@ static id GetNullableObjectAtIndex(NSArray<id> *array, NSInteger key) {
     self.aNullableByteArray ?: [NSNull null],
     self.aNullable4ByteArray ?: [NSNull null],
     self.aNullable8ByteArray ?: [NSNull null],
+    self.aNullableFloat32Array ?: [NSNull null],
     self.aNullableFloatArray ?: [NSNull null],
     self.aNullableEnum ?: [NSNull null],
     self.anotherNullableEnum ?: [NSNull null],
@@ -832,6 +849,7 @@ static id GetNullableObjectAtIndex(NSArray<id> *array, NSInteger key) {
          FLTPigeonDeepEquals(self.aNullableByteArray, other.aNullableByteArray) &&
          FLTPigeonDeepEquals(self.aNullable4ByteArray, other.aNullable4ByteArray) &&
          FLTPigeonDeepEquals(self.aNullable8ByteArray, other.aNullable8ByteArray) &&
+         FLTPigeonDeepEquals(self.aNullableFloat32Array, other.aNullableFloat32Array) &&
          FLTPigeonDeepEquals(self.aNullableFloatArray, other.aNullableFloatArray) &&
          FLTPigeonDeepEquals(self.aNullableEnum, other.aNullableEnum) &&
          FLTPigeonDeepEquals(self.anotherNullableEnum, other.anotherNullableEnum) &&
@@ -864,6 +882,7 @@ static id GetNullableObjectAtIndex(NSArray<id> *array, NSInteger key) {
   result = result * 31 + FLTPigeonDeepHash(self.aNullableByteArray);
   result = result * 31 + FLTPigeonDeepHash(self.aNullable4ByteArray);
   result = result * 31 + FLTPigeonDeepHash(self.aNullable8ByteArray);
+  result = result * 31 + FLTPigeonDeepHash(self.aNullableFloat32Array);
   result = result * 31 + FLTPigeonDeepHash(self.aNullableFloatArray);
   result = result * 31 + FLTPigeonDeepHash(self.aNullableEnum);
   result = result * 31 + FLTPigeonDeepHash(self.anotherNullableEnum);
@@ -892,18 +911,18 @@ static id GetNullableObjectAtIndex(NSArray<id> *array, NSInteger key) {
       stringWithFormat:
           @"FLTAllNullableTypesWithoutRecursion(aNullableBool: %@, aNullableInt: %@, "
           @"aNullableInt64: %@, aNullableDouble: %@, aNullableByteArray: %@, aNullable4ByteArray: "
-          @"%@, aNullable8ByteArray: %@, aNullableFloatArray: %@, aNullableEnum: %@, "
-          @"anotherNullableEnum: %@, aNullableString: %@, aNullableObject: %@, list: %@, "
-          @"stringList: %@, intList: %@, doubleList: %@, boolList: %@, enumList: %@, objectList: "
-          @"%@, listList: %@, mapList: %@, map: %@, stringMap: %@, intMap: %@, enumMap: %@, "
-          @"objectMap: %@, listMap: %@, mapMap: %@)",
+          @"%@, aNullable8ByteArray: %@, aNullableFloat32Array: %@, aNullableFloatArray: %@, "
+          @"aNullableEnum: %@, anotherNullableEnum: %@, aNullableString: %@, aNullableObject: %@, "
+          @"list: %@, stringList: %@, intList: %@, doubleList: %@, boolList: %@, enumList: %@, "
+          @"objectList: %@, listList: %@, mapList: %@, map: %@, stringMap: %@, intMap: %@, "
+          @"enumMap: %@, objectMap: %@, listMap: %@, mapMap: %@)",
           self.aNullableBool, self.aNullableInt, self.aNullableInt64, self.aNullableDouble,
           self.aNullableByteArray, self.aNullable4ByteArray, self.aNullable8ByteArray,
-          self.aNullableFloatArray, self.aNullableEnum, self.anotherNullableEnum,
-          self.aNullableString, self.aNullableObject, self.list, self.stringList, self.intList,
-          self.doubleList, self.boolList, self.enumList, self.objectList, self.listList,
-          self.mapList, self.map, self.stringMap, self.intMap, self.enumMap, self.objectMap,
-          self.listMap, self.mapMap];
+          self.aNullableFloat32Array, self.aNullableFloatArray, self.aNullableEnum,
+          self.anotherNullableEnum, self.aNullableString, self.aNullableObject, self.list,
+          self.stringList, self.intList, self.doubleList, self.boolList, self.enumList,
+          self.objectList, self.listList, self.mapList, self.map, self.stringMap, self.intMap,
+          self.enumMap, self.objectMap, self.listMap, self.mapMap];
 }
 @end
 

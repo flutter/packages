@@ -81,6 +81,19 @@ public class CoreTests {
     if (a instanceof long[] && b instanceof long[]) {
       return Arrays.equals((long[]) a, (long[]) b);
     }
+    if (a instanceof float[] && b instanceof float[]) {
+      float[] fa = (float[]) a;
+      float[] fb = (float[]) b;
+      if (fa.length != fb.length) {
+        return false;
+      }
+      for (int i = 0; i < fa.length; i++) {
+        if (!pigeonFloatEquals(fa[i], fb[i])) {
+          return false;
+        }
+      }
+      return true;
+    }
     if (a instanceof double[] && b instanceof double[]) {
       double[] da = (double[]) a;
       double[] db = (double[]) b;
@@ -156,6 +169,14 @@ public class CoreTests {
     }
     if (value instanceof long[]) {
       return Arrays.hashCode((long[]) value);
+    }
+    if (value instanceof float[]) {
+      float[] fa = (float[]) value;
+      int result = 1;
+      for (float f : fa) {
+        result = 31 * result + pigeonFloatHashCode(f);
+      }
+      return result;
     }
     if (value instanceof double[]) {
       double[] da = (double[]) value;
@@ -425,6 +446,19 @@ public class CoreTests {
         throw new IllegalStateException("Nonnull field \"a8ByteArray\" is null.");
       }
       this.a8ByteArray = setterArg;
+    }
+
+    private @NonNull float[] aFloat32Array;
+
+    public @NonNull float[] getAFloat32Array() {
+      return aFloat32Array;
+    }
+
+    public void setAFloat32Array(@NonNull float[] setterArg) {
+      if (setterArg == null) {
+        throw new IllegalStateException("Nonnull field \"aFloat32Array\" is null.");
+      }
+      this.aFloat32Array = setterArg;
     }
 
     private @NonNull double[] aFloatArray;
@@ -719,6 +753,7 @@ public class CoreTests {
           && pigeonDeepEquals(aByteArray, that.aByteArray)
           && pigeonDeepEquals(a4ByteArray, that.a4ByteArray)
           && pigeonDeepEquals(a8ByteArray, that.a8ByteArray)
+          && pigeonDeepEquals(aFloat32Array, that.aFloat32Array)
           && pigeonDeepEquals(aFloatArray, that.aFloatArray)
           && pigeonDeepEquals(anEnum, that.anEnum)
           && pigeonDeepEquals(anotherEnum, that.anotherEnum)
@@ -754,6 +789,7 @@ public class CoreTests {
             aByteArray,
             a4ByteArray,
             a8ByteArray,
+            aFloat32Array,
             aFloatArray,
             anEnum,
             anotherEnum,
@@ -802,6 +838,9 @@ public class CoreTests {
           + ", "
           + "a8ByteArray="
           + java.util.Arrays.toString(a8ByteArray)
+          + ", "
+          + "aFloat32Array="
+          + java.util.Arrays.toString(aFloat32Array)
           + ", "
           + "aFloatArray="
           + java.util.Arrays.toString(aFloatArray)
@@ -923,6 +962,14 @@ public class CoreTests {
       @CanIgnoreReturnValue
       public @NonNull Builder setA8ByteArray(@NonNull long[] setterArg) {
         this.a8ByteArray = setterArg;
+        return this;
+      }
+
+      private @Nullable float[] aFloat32Array;
+
+      @CanIgnoreReturnValue
+      public @NonNull Builder setAFloat32Array(@NonNull float[] setterArg) {
+        this.aFloat32Array = setterArg;
         return this;
       }
 
@@ -1103,6 +1150,7 @@ public class CoreTests {
         pigeonReturn.setAByteArray(aByteArray);
         pigeonReturn.setA4ByteArray(a4ByteArray);
         pigeonReturn.setA8ByteArray(a8ByteArray);
+        pigeonReturn.setAFloat32Array(aFloat32Array);
         pigeonReturn.setAFloatArray(aFloatArray);
         pigeonReturn.setAnEnum(anEnum);
         pigeonReturn.setAnotherEnum(anotherEnum);
@@ -1130,7 +1178,7 @@ public class CoreTests {
 
     @NonNull
     ArrayList<Object> toList() {
-      ArrayList<Object> toListResult = new ArrayList<>(28);
+      ArrayList<Object> toListResult = new ArrayList<>(29);
       toListResult.add(aBool);
       toListResult.add(anInt);
       toListResult.add(anInt64);
@@ -1138,6 +1186,7 @@ public class CoreTests {
       toListResult.add(aByteArray);
       toListResult.add(a4ByteArray);
       toListResult.add(a8ByteArray);
+      toListResult.add(aFloat32Array);
       toListResult.add(aFloatArray);
       toListResult.add(anEnum);
       toListResult.add(anotherEnum);
@@ -1178,47 +1227,49 @@ public class CoreTests {
       pigeonResult.setA4ByteArray((int[]) a4ByteArray);
       Object a8ByteArray = pigeonVar_list.get(6);
       pigeonResult.setA8ByteArray((long[]) a8ByteArray);
-      Object aFloatArray = pigeonVar_list.get(7);
+      Object aFloat32Array = pigeonVar_list.get(7);
+      pigeonResult.setAFloat32Array((float[]) aFloat32Array);
+      Object aFloatArray = pigeonVar_list.get(8);
       pigeonResult.setAFloatArray((double[]) aFloatArray);
-      Object anEnum = pigeonVar_list.get(8);
+      Object anEnum = pigeonVar_list.get(9);
       pigeonResult.setAnEnum((AnEnum) anEnum);
-      Object anotherEnum = pigeonVar_list.get(9);
+      Object anotherEnum = pigeonVar_list.get(10);
       pigeonResult.setAnotherEnum((AnotherEnum) anotherEnum);
-      Object aString = pigeonVar_list.get(10);
+      Object aString = pigeonVar_list.get(11);
       pigeonResult.setAString((String) aString);
-      Object anObject = pigeonVar_list.get(11);
+      Object anObject = pigeonVar_list.get(12);
       pigeonResult.setAnObject(anObject);
-      Object list = pigeonVar_list.get(12);
+      Object list = pigeonVar_list.get(13);
       pigeonResult.setList((List<Object>) list);
-      Object stringList = pigeonVar_list.get(13);
+      Object stringList = pigeonVar_list.get(14);
       pigeonResult.setStringList((List<String>) stringList);
-      Object intList = pigeonVar_list.get(14);
+      Object intList = pigeonVar_list.get(15);
       pigeonResult.setIntList((List<Long>) intList);
-      Object doubleList = pigeonVar_list.get(15);
+      Object doubleList = pigeonVar_list.get(16);
       pigeonResult.setDoubleList((List<Double>) doubleList);
-      Object boolList = pigeonVar_list.get(16);
+      Object boolList = pigeonVar_list.get(17);
       pigeonResult.setBoolList((List<Boolean>) boolList);
-      Object enumList = pigeonVar_list.get(17);
+      Object enumList = pigeonVar_list.get(18);
       pigeonResult.setEnumList((List<AnEnum>) enumList);
-      Object objectList = pigeonVar_list.get(18);
+      Object objectList = pigeonVar_list.get(19);
       pigeonResult.setObjectList((List<Object>) objectList);
-      Object listList = pigeonVar_list.get(19);
+      Object listList = pigeonVar_list.get(20);
       pigeonResult.setListList((List<List<Object>>) listList);
-      Object mapList = pigeonVar_list.get(20);
+      Object mapList = pigeonVar_list.get(21);
       pigeonResult.setMapList((List<Map<Object, Object>>) mapList);
-      Object map = pigeonVar_list.get(21);
+      Object map = pigeonVar_list.get(22);
       pigeonResult.setMap((Map<Object, Object>) map);
-      Object stringMap = pigeonVar_list.get(22);
+      Object stringMap = pigeonVar_list.get(23);
       pigeonResult.setStringMap((Map<String, String>) stringMap);
-      Object intMap = pigeonVar_list.get(23);
+      Object intMap = pigeonVar_list.get(24);
       pigeonResult.setIntMap((Map<Long, Long>) intMap);
-      Object enumMap = pigeonVar_list.get(24);
+      Object enumMap = pigeonVar_list.get(25);
       pigeonResult.setEnumMap((Map<AnEnum, AnEnum>) enumMap);
-      Object objectMap = pigeonVar_list.get(25);
+      Object objectMap = pigeonVar_list.get(26);
       pigeonResult.setObjectMap((Map<Object, Object>) objectMap);
-      Object listMap = pigeonVar_list.get(26);
+      Object listMap = pigeonVar_list.get(27);
       pigeonResult.setListMap((Map<Long, List<Object>>) listMap);
-      Object mapMap = pigeonVar_list.get(27);
+      Object mapMap = pigeonVar_list.get(28);
       pigeonResult.setMapMap((Map<Long, Map<Object, Object>>) mapMap);
       return pigeonResult;
     }
@@ -1298,6 +1349,16 @@ public class CoreTests {
 
     public void setANullable8ByteArray(@Nullable long[] setterArg) {
       this.aNullable8ByteArray = setterArg;
+    }
+
+    private @Nullable float[] aNullableFloat32Array;
+
+    public @Nullable float[] getANullableFloat32Array() {
+      return aNullableFloat32Array;
+    }
+
+    public void setANullableFloat32Array(@Nullable float[] setterArg) {
+      this.aNullableFloat32Array = setterArg;
     }
 
     private @Nullable double[] aNullableFloatArray;
@@ -1556,6 +1617,7 @@ public class CoreTests {
           && pigeonDeepEquals(aNullableByteArray, that.aNullableByteArray)
           && pigeonDeepEquals(aNullable4ByteArray, that.aNullable4ByteArray)
           && pigeonDeepEquals(aNullable8ByteArray, that.aNullable8ByteArray)
+          && pigeonDeepEquals(aNullableFloat32Array, that.aNullableFloat32Array)
           && pigeonDeepEquals(aNullableFloatArray, that.aNullableFloatArray)
           && pigeonDeepEquals(aNullableEnum, that.aNullableEnum)
           && pigeonDeepEquals(anotherNullableEnum, that.anotherNullableEnum)
@@ -1594,6 +1656,7 @@ public class CoreTests {
             aNullableByteArray,
             aNullable4ByteArray,
             aNullable8ByteArray,
+            aNullableFloat32Array,
             aNullableFloatArray,
             aNullableEnum,
             anotherNullableEnum,
@@ -1645,6 +1708,9 @@ public class CoreTests {
           + ", "
           + "aNullable8ByteArray="
           + java.util.Arrays.toString(aNullable8ByteArray)
+          + ", "
+          + "aNullableFloat32Array="
+          + java.util.Arrays.toString(aNullableFloat32Array)
           + ", "
           + "aNullableFloatArray="
           + java.util.Arrays.toString(aNullableFloatArray)
@@ -1775,6 +1841,14 @@ public class CoreTests {
       @CanIgnoreReturnValue
       public @NonNull Builder setANullable8ByteArray(@Nullable long[] setterArg) {
         this.aNullable8ByteArray = setterArg;
+        return this;
+      }
+
+      private @Nullable float[] aNullableFloat32Array;
+
+      @CanIgnoreReturnValue
+      public @NonNull Builder setANullableFloat32Array(@Nullable float[] setterArg) {
+        this.aNullableFloat32Array = setterArg;
         return this;
       }
 
@@ -1980,6 +2054,7 @@ public class CoreTests {
         pigeonReturn.setANullableByteArray(aNullableByteArray);
         pigeonReturn.setANullable4ByteArray(aNullable4ByteArray);
         pigeonReturn.setANullable8ByteArray(aNullable8ByteArray);
+        pigeonReturn.setANullableFloat32Array(aNullableFloat32Array);
         pigeonReturn.setANullableFloatArray(aNullableFloatArray);
         pigeonReturn.setANullableEnum(aNullableEnum);
         pigeonReturn.setAnotherNullableEnum(anotherNullableEnum);
@@ -2010,7 +2085,7 @@ public class CoreTests {
 
     @NonNull
     ArrayList<Object> toList() {
-      ArrayList<Object> toListResult = new ArrayList<>(31);
+      ArrayList<Object> toListResult = new ArrayList<>(32);
       toListResult.add(aNullableBool);
       toListResult.add(aNullableInt);
       toListResult.add(aNullableInt64);
@@ -2018,6 +2093,7 @@ public class CoreTests {
       toListResult.add(aNullableByteArray);
       toListResult.add(aNullable4ByteArray);
       toListResult.add(aNullable8ByteArray);
+      toListResult.add(aNullableFloat32Array);
       toListResult.add(aNullableFloatArray);
       toListResult.add(aNullableEnum);
       toListResult.add(anotherNullableEnum);
@@ -2061,53 +2137,55 @@ public class CoreTests {
       pigeonResult.setANullable4ByteArray((int[]) aNullable4ByteArray);
       Object aNullable8ByteArray = pigeonVar_list.get(6);
       pigeonResult.setANullable8ByteArray((long[]) aNullable8ByteArray);
-      Object aNullableFloatArray = pigeonVar_list.get(7);
+      Object aNullableFloat32Array = pigeonVar_list.get(7);
+      pigeonResult.setANullableFloat32Array((float[]) aNullableFloat32Array);
+      Object aNullableFloatArray = pigeonVar_list.get(8);
       pigeonResult.setANullableFloatArray((double[]) aNullableFloatArray);
-      Object aNullableEnum = pigeonVar_list.get(8);
+      Object aNullableEnum = pigeonVar_list.get(9);
       pigeonResult.setANullableEnum((AnEnum) aNullableEnum);
-      Object anotherNullableEnum = pigeonVar_list.get(9);
+      Object anotherNullableEnum = pigeonVar_list.get(10);
       pigeonResult.setAnotherNullableEnum((AnotherEnum) anotherNullableEnum);
-      Object aNullableString = pigeonVar_list.get(10);
+      Object aNullableString = pigeonVar_list.get(11);
       pigeonResult.setANullableString((String) aNullableString);
-      Object aNullableObject = pigeonVar_list.get(11);
+      Object aNullableObject = pigeonVar_list.get(12);
       pigeonResult.setANullableObject(aNullableObject);
-      Object allNullableTypes = pigeonVar_list.get(12);
+      Object allNullableTypes = pigeonVar_list.get(13);
       pigeonResult.setAllNullableTypes((AllNullableTypes) allNullableTypes);
-      Object list = pigeonVar_list.get(13);
+      Object list = pigeonVar_list.get(14);
       pigeonResult.setList((List<Object>) list);
-      Object stringList = pigeonVar_list.get(14);
+      Object stringList = pigeonVar_list.get(15);
       pigeonResult.setStringList((List<String>) stringList);
-      Object intList = pigeonVar_list.get(15);
+      Object intList = pigeonVar_list.get(16);
       pigeonResult.setIntList((List<Long>) intList);
-      Object doubleList = pigeonVar_list.get(16);
+      Object doubleList = pigeonVar_list.get(17);
       pigeonResult.setDoubleList((List<Double>) doubleList);
-      Object boolList = pigeonVar_list.get(17);
+      Object boolList = pigeonVar_list.get(18);
       pigeonResult.setBoolList((List<Boolean>) boolList);
-      Object enumList = pigeonVar_list.get(18);
+      Object enumList = pigeonVar_list.get(19);
       pigeonResult.setEnumList((List<AnEnum>) enumList);
-      Object objectList = pigeonVar_list.get(19);
+      Object objectList = pigeonVar_list.get(20);
       pigeonResult.setObjectList((List<Object>) objectList);
-      Object listList = pigeonVar_list.get(20);
+      Object listList = pigeonVar_list.get(21);
       pigeonResult.setListList((List<List<Object>>) listList);
-      Object mapList = pigeonVar_list.get(21);
+      Object mapList = pigeonVar_list.get(22);
       pigeonResult.setMapList((List<Map<Object, Object>>) mapList);
-      Object recursiveClassList = pigeonVar_list.get(22);
+      Object recursiveClassList = pigeonVar_list.get(23);
       pigeonResult.setRecursiveClassList((List<AllNullableTypes>) recursiveClassList);
-      Object map = pigeonVar_list.get(23);
+      Object map = pigeonVar_list.get(24);
       pigeonResult.setMap((Map<Object, Object>) map);
-      Object stringMap = pigeonVar_list.get(24);
+      Object stringMap = pigeonVar_list.get(25);
       pigeonResult.setStringMap((Map<String, String>) stringMap);
-      Object intMap = pigeonVar_list.get(25);
+      Object intMap = pigeonVar_list.get(26);
       pigeonResult.setIntMap((Map<Long, Long>) intMap);
-      Object enumMap = pigeonVar_list.get(26);
+      Object enumMap = pigeonVar_list.get(27);
       pigeonResult.setEnumMap((Map<AnEnum, AnEnum>) enumMap);
-      Object objectMap = pigeonVar_list.get(27);
+      Object objectMap = pigeonVar_list.get(28);
       pigeonResult.setObjectMap((Map<Object, Object>) objectMap);
-      Object listMap = pigeonVar_list.get(28);
+      Object listMap = pigeonVar_list.get(29);
       pigeonResult.setListMap((Map<Long, List<Object>>) listMap);
-      Object mapMap = pigeonVar_list.get(29);
+      Object mapMap = pigeonVar_list.get(30);
       pigeonResult.setMapMap((Map<Long, Map<Object, Object>>) mapMap);
-      Object recursiveClassMap = pigeonVar_list.get(30);
+      Object recursiveClassMap = pigeonVar_list.get(31);
       pigeonResult.setRecursiveClassMap((Map<Long, AllNullableTypes>) recursiveClassMap);
       return pigeonResult;
     }
@@ -2188,6 +2266,16 @@ public class CoreTests {
 
     public void setANullable8ByteArray(@Nullable long[] setterArg) {
       this.aNullable8ByteArray = setterArg;
+    }
+
+    private @Nullable float[] aNullableFloat32Array;
+
+    public @Nullable float[] getANullableFloat32Array() {
+      return aNullableFloat32Array;
+    }
+
+    public void setANullableFloat32Array(@Nullable float[] setterArg) {
+      this.aNullableFloat32Array = setterArg;
     }
 
     private @Nullable double[] aNullableFloatArray;
@@ -2416,6 +2504,7 @@ public class CoreTests {
           && pigeonDeepEquals(aNullableByteArray, that.aNullableByteArray)
           && pigeonDeepEquals(aNullable4ByteArray, that.aNullable4ByteArray)
           && pigeonDeepEquals(aNullable8ByteArray, that.aNullable8ByteArray)
+          && pigeonDeepEquals(aNullableFloat32Array, that.aNullableFloat32Array)
           && pigeonDeepEquals(aNullableFloatArray, that.aNullableFloatArray)
           && pigeonDeepEquals(aNullableEnum, that.aNullableEnum)
           && pigeonDeepEquals(anotherNullableEnum, that.anotherNullableEnum)
@@ -2451,6 +2540,7 @@ public class CoreTests {
             aNullableByteArray,
             aNullable4ByteArray,
             aNullable8ByteArray,
+            aNullableFloat32Array,
             aNullableFloatArray,
             aNullableEnum,
             anotherNullableEnum,
@@ -2499,6 +2589,9 @@ public class CoreTests {
           + ", "
           + "aNullable8ByteArray="
           + java.util.Arrays.toString(aNullable8ByteArray)
+          + ", "
+          + "aNullableFloat32Array="
+          + java.util.Arrays.toString(aNullableFloat32Array)
           + ", "
           + "aNullableFloatArray="
           + java.util.Arrays.toString(aNullableFloatArray)
@@ -2620,6 +2713,14 @@ public class CoreTests {
       @CanIgnoreReturnValue
       public @NonNull Builder setANullable8ByteArray(@Nullable long[] setterArg) {
         this.aNullable8ByteArray = setterArg;
+        return this;
+      }
+
+      private @Nullable float[] aNullableFloat32Array;
+
+      @CanIgnoreReturnValue
+      public @NonNull Builder setANullableFloat32Array(@Nullable float[] setterArg) {
+        this.aNullableFloat32Array = setterArg;
         return this;
       }
 
@@ -2800,6 +2901,7 @@ public class CoreTests {
         pigeonReturn.setANullableByteArray(aNullableByteArray);
         pigeonReturn.setANullable4ByteArray(aNullable4ByteArray);
         pigeonReturn.setANullable8ByteArray(aNullable8ByteArray);
+        pigeonReturn.setANullableFloat32Array(aNullableFloat32Array);
         pigeonReturn.setANullableFloatArray(aNullableFloatArray);
         pigeonReturn.setANullableEnum(aNullableEnum);
         pigeonReturn.setAnotherNullableEnum(anotherNullableEnum);
@@ -2827,7 +2929,7 @@ public class CoreTests {
 
     @NonNull
     ArrayList<Object> toList() {
-      ArrayList<Object> toListResult = new ArrayList<>(28);
+      ArrayList<Object> toListResult = new ArrayList<>(29);
       toListResult.add(aNullableBool);
       toListResult.add(aNullableInt);
       toListResult.add(aNullableInt64);
@@ -2835,6 +2937,7 @@ public class CoreTests {
       toListResult.add(aNullableByteArray);
       toListResult.add(aNullable4ByteArray);
       toListResult.add(aNullable8ByteArray);
+      toListResult.add(aNullableFloat32Array);
       toListResult.add(aNullableFloatArray);
       toListResult.add(aNullableEnum);
       toListResult.add(anotherNullableEnum);
@@ -2876,47 +2979,49 @@ public class CoreTests {
       pigeonResult.setANullable4ByteArray((int[]) aNullable4ByteArray);
       Object aNullable8ByteArray = pigeonVar_list.get(6);
       pigeonResult.setANullable8ByteArray((long[]) aNullable8ByteArray);
-      Object aNullableFloatArray = pigeonVar_list.get(7);
+      Object aNullableFloat32Array = pigeonVar_list.get(7);
+      pigeonResult.setANullableFloat32Array((float[]) aNullableFloat32Array);
+      Object aNullableFloatArray = pigeonVar_list.get(8);
       pigeonResult.setANullableFloatArray((double[]) aNullableFloatArray);
-      Object aNullableEnum = pigeonVar_list.get(8);
+      Object aNullableEnum = pigeonVar_list.get(9);
       pigeonResult.setANullableEnum((AnEnum) aNullableEnum);
-      Object anotherNullableEnum = pigeonVar_list.get(9);
+      Object anotherNullableEnum = pigeonVar_list.get(10);
       pigeonResult.setAnotherNullableEnum((AnotherEnum) anotherNullableEnum);
-      Object aNullableString = pigeonVar_list.get(10);
+      Object aNullableString = pigeonVar_list.get(11);
       pigeonResult.setANullableString((String) aNullableString);
-      Object aNullableObject = pigeonVar_list.get(11);
+      Object aNullableObject = pigeonVar_list.get(12);
       pigeonResult.setANullableObject(aNullableObject);
-      Object list = pigeonVar_list.get(12);
+      Object list = pigeonVar_list.get(13);
       pigeonResult.setList((List<Object>) list);
-      Object stringList = pigeonVar_list.get(13);
+      Object stringList = pigeonVar_list.get(14);
       pigeonResult.setStringList((List<String>) stringList);
-      Object intList = pigeonVar_list.get(14);
+      Object intList = pigeonVar_list.get(15);
       pigeonResult.setIntList((List<Long>) intList);
-      Object doubleList = pigeonVar_list.get(15);
+      Object doubleList = pigeonVar_list.get(16);
       pigeonResult.setDoubleList((List<Double>) doubleList);
-      Object boolList = pigeonVar_list.get(16);
+      Object boolList = pigeonVar_list.get(17);
       pigeonResult.setBoolList((List<Boolean>) boolList);
-      Object enumList = pigeonVar_list.get(17);
+      Object enumList = pigeonVar_list.get(18);
       pigeonResult.setEnumList((List<AnEnum>) enumList);
-      Object objectList = pigeonVar_list.get(18);
+      Object objectList = pigeonVar_list.get(19);
       pigeonResult.setObjectList((List<Object>) objectList);
-      Object listList = pigeonVar_list.get(19);
+      Object listList = pigeonVar_list.get(20);
       pigeonResult.setListList((List<List<Object>>) listList);
-      Object mapList = pigeonVar_list.get(20);
+      Object mapList = pigeonVar_list.get(21);
       pigeonResult.setMapList((List<Map<Object, Object>>) mapList);
-      Object map = pigeonVar_list.get(21);
+      Object map = pigeonVar_list.get(22);
       pigeonResult.setMap((Map<Object, Object>) map);
-      Object stringMap = pigeonVar_list.get(22);
+      Object stringMap = pigeonVar_list.get(23);
       pigeonResult.setStringMap((Map<String, String>) stringMap);
-      Object intMap = pigeonVar_list.get(23);
+      Object intMap = pigeonVar_list.get(24);
       pigeonResult.setIntMap((Map<Long, Long>) intMap);
-      Object enumMap = pigeonVar_list.get(24);
+      Object enumMap = pigeonVar_list.get(25);
       pigeonResult.setEnumMap((Map<AnEnum, AnEnum>) enumMap);
-      Object objectMap = pigeonVar_list.get(25);
+      Object objectMap = pigeonVar_list.get(26);
       pigeonResult.setObjectMap((Map<Object, Object>) objectMap);
-      Object listMap = pigeonVar_list.get(26);
+      Object listMap = pigeonVar_list.get(27);
       pigeonResult.setListMap((Map<Long, List<Object>>) listMap);
-      Object mapMap = pigeonVar_list.get(27);
+      Object mapMap = pigeonVar_list.get(28);
       pigeonResult.setMapMap((Map<Long, Map<Object, Object>>) mapMap);
       return pigeonResult;
     }

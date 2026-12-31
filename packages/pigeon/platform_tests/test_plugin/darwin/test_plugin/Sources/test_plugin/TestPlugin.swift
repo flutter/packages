@@ -956,6 +956,10 @@ class NativeInteropTestsClass: NSObject, NativeInteropHostIntegrationCoreApi {
     return aInt64List
   }
 
+  func echo(_ aFloat32List: [Float32]) throws -> [Float32] {
+    return aFloat32List
+  }
+
   func echo(_ aFloat64List: [Float64]) throws -> [Float64] {
     return aFloat64List
   }
@@ -1066,6 +1070,10 @@ class NativeInteropTestsClass: NSObject, NativeInteropHostIntegrationCoreApi {
 
   func echoNullable(_ aNullableInt64List: [Int64]?) throws -> [Int64]? {
     return aNullableInt64List
+  }
+
+  func echoNullable(_ aNullableFloat32List: [Float32]?) throws -> [Float32]? {
+    return aNullableFloat32List
   }
 
   func echoNullable(_ aNullableFloat64List: [Float64]?) throws -> [Float64]? {
@@ -1225,6 +1233,10 @@ class NativeInteropTestsClass: NSObject, NativeInteropHostIntegrationCoreApi {
     return aInt64List
   }
 
+  func echoAsync(_ aFloat32List: [Float32]) async throws -> [Float32] {
+    return aFloat32List
+  }
+
   func echoAsync(_ aFloat64List: [Float64]) async throws -> [Float64] {
     return aFloat64List
   }
@@ -1337,6 +1349,10 @@ class NativeInteropTestsClass: NSObject, NativeInteropHostIntegrationCoreApi {
 
   func echoAsyncNullable(_ aInt64List: [Int64]?) async throws -> [Int64]? {
     return aInt64List
+  }
+
+  func echoAsyncNullable(_ aFloat32List: [Float32]?) async throws -> [Float32]? {
+    return aFloat32List
   }
 
   func echoAsyncNullable(_ aFloat64List: [Float64]?) async throws -> [Float64]? {
@@ -1462,6 +1478,11 @@ class NativeInteropTestsClass: NSObject, NativeInteropHostIntegrationCoreApi {
   func callFlutterEcho(_ list: [Int64]) throws -> [Int64] {
     let flutterApi = try getNativeInteropFlutterApi()
     return try flutterApi.echoInt64List(list: list)
+  }
+
+  func callFlutterEcho(_ list: [Float32]) throws -> [Float32] {
+    let flutterApi = try getNativeInteropFlutterApi()
+    return try flutterApi.echoFloat32List(list: list)
   }
 
   func callFlutterEcho(_ list: [Float64]) throws -> [Float64] {
@@ -1596,6 +1617,11 @@ class NativeInteropTestsClass: NSObject, NativeInteropHostIntegrationCoreApi {
   func callFlutterEchoNullable(_ list: [Int64]?) throws -> [Int64]? {
     let flutterApi = try getNativeInteropFlutterApi()
     return try flutterApi.echoNullableInt64List(list: list)
+  }
+
+  func callFlutterEchoNullable(_ list: [Float32]?) throws -> [Float32]? {
+    let flutterApi = try getNativeInteropFlutterApi()
+    return try flutterApi.echoNullableFloat32List(list: list)
   }
 
   func callFlutterEchoNullable(_ list: [Float64]?) throws -> [Float64]? {
@@ -1760,6 +1786,11 @@ class NativeInteropTestsClass: NSObject, NativeInteropHostIntegrationCoreApi {
     return try await flutterApi.echoAsyncInt64List(list: list)
   }
 
+  func callFlutterEchoAsyncFloat32List(list: [Float32]) async throws -> [Float32] {
+    let flutterApi = try getNativeInteropFlutterApi()
+    return try await flutterApi.echoAsyncFloat32List(list: list)
+  }
+
   func callFlutterEchoAsyncFloat64List(list: [Float64]) async throws -> [Float64] {
     let flutterApi = try getNativeInteropFlutterApi()
     return try await flutterApi.echoAsyncFloat64List(list: list)
@@ -1831,6 +1862,11 @@ class NativeInteropTestsClass: NSObject, NativeInteropHostIntegrationCoreApi {
   func callFlutterThrowFlutterErrorAsync() async throws -> Any? {
     let flutterApi = try getNativeInteropFlutterApi()
     return try await flutterApi.throwFlutterErrorAsync()
+  }
+
+  func callFlutterEchoAsyncNullableFloat32List(list: [Float32]?) async throws -> [Float32]? {
+    let flutterApi = try getNativeInteropFlutterApi()
+    return try await flutterApi.echoAsyncNullableFloat32List(list: list)
   }
 
   func callFlutterEchoAsyncNullableFloat64List(list: [Float64]?) async throws -> [Float64]? {

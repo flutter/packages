@@ -326,10 +326,10 @@ create_nested_nullable_string(const gchar* nullable_string,
   g_autoptr(CoreTestsPigeonTestAllNullableTypes) types =
       core_tests_pigeon_test_all_nullable_types_new(
           nullptr, nullptr, nullptr, nullptr, nullptr, 0, nullptr, 0, nullptr,
-          0, nullptr, 0, nullptr, nullptr, nullable_string, nullptr, nullptr,
+          0, nullptr, 0, nullptr, 0, nullptr, nullptr, nullable_string, nullptr,
           nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
           nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-          nullptr, nullptr, nullptr, nullptr);
+          nullptr, nullptr, nullptr, nullptr, nullptr);
   FlValue* classList = fl_value_new_list();
   FlValue* classMap = fl_value_new_map();
   g_autoptr(CoreTestsPigeonTestAllClassesWrapper) wrapper =
@@ -347,7 +347,7 @@ send_multiple_nullable_types(gboolean* a_nullable_bool, int64_t* a_nullable_int,
   g_autoptr(CoreTestsPigeonTestAllNullableTypes) types =
       core_tests_pigeon_test_all_nullable_types_new(
           a_nullable_bool, a_nullable_int, nullptr, nullptr, nullptr, 0,
-          nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr,
+          nullptr, 0, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr,
           a_nullable_string, nullptr, nullptr, nullptr, nullptr, nullptr,
           nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
           nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
@@ -364,7 +364,7 @@ send_multiple_nullable_types_without_recursion(gboolean* a_nullable_bool,
   g_autoptr(CoreTestsPigeonTestAllNullableTypesWithoutRecursion) types =
       core_tests_pigeon_test_all_nullable_types_without_recursion_new(
           a_nullable_bool, a_nullable_int, nullptr, nullptr, nullptr, 0,
-          nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr,
+          nullptr, 0, nullptr, 0, nullptr, 0, nullptr, 0, nullptr, nullptr,
           a_nullable_string, nullptr, nullptr, nullptr, nullptr, nullptr,
           nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
           nullptr, nullptr, nullptr, nullptr, nullptr);

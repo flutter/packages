@@ -7,7 +7,7 @@
 // ignore_for_file: public_member_api_docs, non_constant_identifier_names, avoid_as, omit_local_variable_types, omit_obvious_local_variable_types
 
 import 'dart:async';
-import 'dart:typed_data' show Float64List, Int32List, Int64List;
+import 'dart:typed_data' show Float32List, Float64List, Int32List, Int64List;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';

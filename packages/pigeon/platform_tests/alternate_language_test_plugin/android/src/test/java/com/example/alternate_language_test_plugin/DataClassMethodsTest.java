@@ -34,6 +34,7 @@ public class DataClassMethodsTest {
     assertArrayEquals(firstTypes.getAByteArray(), secondTypes.getAByteArray());
     assertArrayEquals(firstTypes.getA4ByteArray(), secondTypes.getA4ByteArray());
     assertArrayEquals(firstTypes.getA8ByteArray(), secondTypes.getA8ByteArray());
+    assertTrue(floatArraysEqual(firstTypes.getAFloat32Array(), secondTypes.getAFloat32Array()));
     assertTrue(floatArraysEqual(firstTypes.getAFloatArray(), secondTypes.getAFloatArray()));
     assertEquals(firstTypes.getAnEnum(), secondTypes.getAnEnum());
     assertEquals(firstTypes.getAnotherEnum(), secondTypes.getAnotherEnum());
@@ -66,6 +67,9 @@ public class DataClassMethodsTest {
     assertArrayEquals(firstTypes.getANullableByteArray(), secondTypes.getANullableByteArray());
     assertArrayEquals(firstTypes.getANullable4ByteArray(), secondTypes.getANullable4ByteArray());
     assertArrayEquals(firstTypes.getANullable8ByteArray(), secondTypes.getANullable8ByteArray());
+    assertTrue(
+        floatArraysEqual(
+            firstTypes.getANullableFloat32Array(), secondTypes.getANullableFloat32Array()));
     assertTrue(
         floatArraysEqual(
             firstTypes.getANullableFloatArray(), secondTypes.getANullableFloatArray()));
@@ -129,6 +133,7 @@ public class DataClassMethodsTest {
             assertNull(everything.getANullableByteArray());
             assertNull(everything.getANullable4ByteArray());
             assertNull(everything.getANullable8ByteArray());
+            assertNull(everything.getANullableFloat32Array());
             assertNull(everything.getANullableFloatArray());
             assertNull(everything.getList());
             assertNull(everything.getDoubleList());
@@ -152,6 +157,18 @@ public class DataClassMethodsTest {
     HashMap<K, J> result = new HashMap<K, J>();
     result.put(key, value);
     return result;
+  }
+
+  private static boolean floatArraysEqual(float[] x, float[] y) {
+    if (x.length != y.length) {
+      return false;
+    }
+    for (int i = 0; i < x.length; ++i) {
+      if (x[i] != y[i]) {
+        return false;
+      }
+    }
+    return true;
   }
 
   private static boolean floatArraysEqual(double[] x, double[] y) {
@@ -188,6 +205,7 @@ public class DataClassMethodsTest {
             .setAByteArray(new byte[] {1, 2, 3, 4})
             .setA4ByteArray(new int[] {1, 2, 3, 4})
             .setA8ByteArray(new long[] {1, 2, 3, 4})
+            .setAFloat32Array(new float[] {0.5f, 0.25f, 1.5f, 1.25f})
             .setAFloatArray(new double[] {0.5, 0.25, 1.5, 1.25})
             .setAnEnum(CoreTests.AnEnum.ONE)
             .setAnotherEnum(CoreTests.AnotherEnum.JUST_IN_CASE)
@@ -221,6 +239,7 @@ public class DataClassMethodsTest {
             .setANullableByteArray(new byte[] {1, 2, 3, 4})
             .setANullable4ByteArray(new int[] {1, 2, 3, 4})
             .setANullable8ByteArray(new long[] {1, 2, 3, 4})
+            .setANullableFloat32Array(new float[] {0.5f, 0.25f, 1.5f, 1.25f})
             .setANullableFloatArray(new double[] {0.5, 0.25, 1.5, 1.25})
             .setANullableObject(0)
             .setList(Arrays.asList(genericList))
@@ -288,6 +307,7 @@ public class DataClassMethodsTest {
             .setAByteArray(new byte[] {1, 2, 3, 4})
             .setA4ByteArray(new int[] {1, 2, 3, 4})
             .setA8ByteArray(new long[] {1, 2, 3, 4})
+            .setAFloat32Array(new float[] {0.5f, 0.25f, 1.5f, 1.25f})
             .setAFloatArray(new double[] {0.5, 0.25, 1.5, 1.25})
             .setAnEnum(CoreTests.AnEnum.ONE)
             .setAnotherEnum(CoreTests.AnotherEnum.JUST_IN_CASE)
@@ -313,8 +333,9 @@ public class DataClassMethodsTest {
             .build();
     assertEquals(
         "AllTypes{aBool=false, anInt=1234, anInt64=4321, aDouble=2.0, aByteArray=[1, 2, 3, 4],"
-            + " a4ByteArray=[1, 2, 3, 4], a8ByteArray=[1, 2, 3, 4], aFloatArray=[0.5, 0.25, 1.5,"
-            + " 1.25], anEnum=ONE, anotherEnum=JUST_IN_CASE, aString=hello, anObject=0,"
+            + " a4ByteArray=[1, 2, 3, 4], a8ByteArray=[1, 2, 3, 4], aFloat32Array=[0.5, 0.25, 1.5,"
+            + " 1.25], aFloatArray=[0.5, 0.25, 1.5, 1.25], anEnum=ONE,"
+            + " anotherEnum=JUST_IN_CASE, aString=hello, anObject=0,"
             + " list=[hello, 1, true, false, null], stringList=[string, another one], intList=[1,"
             + " 2, 3, 4], doubleList=[0.5, 0.25, 1.5, 1.25], boolList=[true, false], enumList=[ONE,"
             + " FORTY_TWO], objectList=[hello, 1, true, false, null], listList=[[hello, 1, true,"
@@ -401,6 +422,21 @@ public class DataClassMethodsTest {
         new AllNullableTypes.Builder().setANullableFloatArray(new double[] {0.0}).build();
     AllNullableTypes b =
         new AllNullableTypes.Builder().setANullableFloatArray(new double[] {-0.0}).build();
+
+    assertEquals(a, b);
+    assertEquals(a.hashCode(), b.hashCode());
+  }
+
+  @Test
+  public void nestedZeroFloat32ArrayEquality() {
+    AllNullableTypes a =
+        new AllNullableTypes.Builder()
+            .setANullableFloat32Array(new float[] {0.0f, Float.NaN})
+            .build();
+    AllNullableTypes b =
+        new AllNullableTypes.Builder()
+            .setANullableFloat32Array(new float[] {-0.0f, Float.NaN})
+            .build();
 
     assertEquals(a, b);
     assertEquals(a.hashCode(), b.hashCode());

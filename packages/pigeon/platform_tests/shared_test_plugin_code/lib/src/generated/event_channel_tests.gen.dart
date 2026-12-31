@@ -8,7 +8,7 @@
 // ignore_for_file: public_member_api_docs, non_constant_identifier_names, avoid_as, omit_local_variable_types, omit_obvious_local_variable_types
 
 import 'dart:async';
-import 'dart:typed_data' show Float64List, Int32List, Int64List;
+import 'dart:typed_data' show Float32List, Float64List, Int32List, Int64List;
 
 import 'package:flutter/services.dart';
 import 'package:meta/meta.dart' show immutable, protected, visibleForTesting;
@@ -306,6 +306,7 @@ class EventAllNullableTypes {
     this.aNullableByteArray,
     this.aNullable4ByteArray,
     this.aNullable8ByteArray,
+    this.aNullableFloat32Array,
     this.aNullableFloatArray,
     this.aNullableEnum,
     this.anotherNullableEnum,
@@ -345,6 +346,8 @@ class EventAllNullableTypes {
   Int32List? aNullable4ByteArray;
 
   Int64List? aNullable8ByteArray;
+
+  Float32List? aNullableFloat32Array;
 
   Float64List? aNullableFloatArray;
 
@@ -403,6 +406,7 @@ class EventAllNullableTypes {
       aNullableByteArray,
       aNullable4ByteArray,
       aNullable8ByteArray,
+      aNullableFloat32Array,
       aNullableFloatArray,
       aNullableEnum,
       anotherNullableEnum,
@@ -444,30 +448,31 @@ class EventAllNullableTypes {
       aNullableByteArray: result[4] as Uint8List?,
       aNullable4ByteArray: result[5] as Int32List?,
       aNullable8ByteArray: result[6] as Int64List?,
-      aNullableFloatArray: result[7] as Float64List?,
-      aNullableEnum: result[8] as EventEnum?,
-      anotherNullableEnum: result[9] as AnotherEventEnum?,
-      aNullableString: result[10] as String?,
-      aNullableObject: result[11],
-      allNullableTypes: result[12] as EventAllNullableTypes?,
-      list: result[13] as List<Object?>?,
-      stringList: (result[14] as List<Object?>?)?.cast<String?>(),
-      intList: (result[15] as List<Object?>?)?.cast<int?>(),
-      doubleList: (result[16] as List<Object?>?)?.cast<double?>(),
-      boolList: (result[17] as List<Object?>?)?.cast<bool?>(),
-      enumList: (result[18] as List<Object?>?)?.cast<EventEnum?>(),
-      objectList: result[19] as List<Object?>?,
-      listList: (result[20] as List<Object?>?)?.cast<List<Object?>?>(),
-      mapList: (result[21] as List<Object?>?)?.cast<Map<Object?, Object?>?>(),
-      recursiveClassList: (result[22] as List<Object?>?)?.cast<EventAllNullableTypes?>(),
-      map: result[23] as Map<Object?, Object?>?,
-      stringMap: (result[24] as Map<Object?, Object?>?)?.cast<String?, String?>(),
-      intMap: (result[25] as Map<Object?, Object?>?)?.cast<int?, int?>(),
-      enumMap: (result[26] as Map<Object?, Object?>?)?.cast<EventEnum?, EventEnum?>(),
-      objectMap: result[27] as Map<Object?, Object?>?,
-      listMap: (result[28] as Map<Object?, Object?>?)?.cast<int?, List<Object?>?>(),
-      mapMap: (result[29] as Map<Object?, Object?>?)?.cast<int?, Map<Object?, Object?>?>(),
-      recursiveClassMap: (result[30] as Map<Object?, Object?>?)
+      aNullableFloat32Array: result[7] as Float32List?,
+      aNullableFloatArray: result[8] as Float64List?,
+      aNullableEnum: result[9] as EventEnum?,
+      anotherNullableEnum: result[10] as AnotherEventEnum?,
+      aNullableString: result[11] as String?,
+      aNullableObject: result[12],
+      allNullableTypes: result[13] as EventAllNullableTypes?,
+      list: result[14] as List<Object?>?,
+      stringList: (result[15] as List<Object?>?)?.cast<String?>(),
+      intList: (result[16] as List<Object?>?)?.cast<int?>(),
+      doubleList: (result[17] as List<Object?>?)?.cast<double?>(),
+      boolList: (result[18] as List<Object?>?)?.cast<bool?>(),
+      enumList: (result[19] as List<Object?>?)?.cast<EventEnum?>(),
+      objectList: result[20] as List<Object?>?,
+      listList: (result[21] as List<Object?>?)?.cast<List<Object?>?>(),
+      mapList: (result[22] as List<Object?>?)?.cast<Map<Object?, Object?>?>(),
+      recursiveClassList: (result[23] as List<Object?>?)?.cast<EventAllNullableTypes?>(),
+      map: result[24] as Map<Object?, Object?>?,
+      stringMap: (result[25] as Map<Object?, Object?>?)?.cast<String?, String?>(),
+      intMap: (result[26] as Map<Object?, Object?>?)?.cast<int?, int?>(),
+      enumMap: (result[27] as Map<Object?, Object?>?)?.cast<EventEnum?, EventEnum?>(),
+      objectMap: result[28] as Map<Object?, Object?>?,
+      listMap: (result[29] as Map<Object?, Object?>?)?.cast<int?, List<Object?>?>(),
+      mapMap: (result[30] as Map<Object?, Object?>?)?.cast<int?, Map<Object?, Object?>?>(),
+      recursiveClassMap: (result[31] as Map<Object?, Object?>?)
           ?.cast<int?, EventAllNullableTypes?>(),
     );
   }
@@ -488,6 +493,7 @@ class EventAllNullableTypes {
         _deepEquals(aNullableByteArray, other.aNullableByteArray) &&
         _deepEquals(aNullable4ByteArray, other.aNullable4ByteArray) &&
         _deepEquals(aNullable8ByteArray, other.aNullable8ByteArray) &&
+        _deepEquals(aNullableFloat32Array, other.aNullableFloat32Array) &&
         _deepEquals(aNullableFloatArray, other.aNullableFloatArray) &&
         _deepEquals(aNullableEnum, other.aNullableEnum) &&
         _deepEquals(anotherNullableEnum, other.anotherNullableEnum) &&
@@ -520,7 +526,7 @@ class EventAllNullableTypes {
 
   @override
   String toString() {
-    return 'EventAllNullableTypes(aNullableBool: $aNullableBool, aNullableInt: $aNullableInt, aNullableInt64: $aNullableInt64, aNullableDouble: $aNullableDouble, aNullableByteArray: $aNullableByteArray, aNullable4ByteArray: $aNullable4ByteArray, aNullable8ByteArray: $aNullable8ByteArray, aNullableFloatArray: $aNullableFloatArray, aNullableEnum: $aNullableEnum, anotherNullableEnum: $anotherNullableEnum, aNullableString: $aNullableString, aNullableObject: $aNullableObject, allNullableTypes: $allNullableTypes, list: $list, stringList: $stringList, intList: $intList, doubleList: $doubleList, boolList: $boolList, enumList: $enumList, objectList: $objectList, listList: $listList, mapList: $mapList, recursiveClassList: $recursiveClassList, map: $map, stringMap: $stringMap, intMap: $intMap, enumMap: $enumMap, objectMap: $objectMap, listMap: $listMap, mapMap: $mapMap, recursiveClassMap: $recursiveClassMap)';
+    return 'EventAllNullableTypes(aNullableBool: $aNullableBool, aNullableInt: $aNullableInt, aNullableInt64: $aNullableInt64, aNullableDouble: $aNullableDouble, aNullableByteArray: $aNullableByteArray, aNullable4ByteArray: $aNullable4ByteArray, aNullable8ByteArray: $aNullable8ByteArray, aNullableFloat32Array: $aNullableFloat32Array, aNullableFloatArray: $aNullableFloatArray, aNullableEnum: $aNullableEnum, anotherNullableEnum: $anotherNullableEnum, aNullableString: $aNullableString, aNullableObject: $aNullableObject, allNullableTypes: $allNullableTypes, list: $list, stringList: $stringList, intList: $intList, doubleList: $doubleList, boolList: $boolList, enumList: $enumList, objectList: $objectList, listList: $listList, mapList: $mapList, recursiveClassList: $recursiveClassList, map: $map, stringMap: $stringMap, intMap: $intMap, enumMap: $enumMap, objectMap: $objectMap, listMap: $listMap, mapMap: $mapMap, recursiveClassMap: $recursiveClassMap)';
   }
 }
 

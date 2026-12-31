@@ -11,9 +11,10 @@
 static CoreTestsPigeonTestAllNullableTypes* create_empty_all_nullable_types() {
   return core_tests_pigeon_test_all_nullable_types_new(
       nullptr, nullptr, nullptr, nullptr, nullptr, 0, nullptr, 0, nullptr, 0,
-      nullptr, 0, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+      nullptr, 0, nullptr, 0, nullptr, nullptr, nullptr, nullptr, nullptr,
       nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-      nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+      nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+      nullptr, nullptr);
 }
 
 TEST(Equality, AllNullableTypesNaN) {
@@ -21,17 +22,17 @@ TEST(Equality, AllNullableTypesNaN) {
   g_autoptr(CoreTestsPigeonTestAllNullableTypes) all1 =
       core_tests_pigeon_test_all_nullable_types_new(
           nullptr, nullptr, nullptr, &nan_val, nullptr, 0, nullptr, 0, nullptr,
-          0, nullptr, 0, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+          0, nullptr, 0, nullptr, 0, nullptr, nullptr, nullptr, nullptr,
           nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
           nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-          nullptr, nullptr, nullptr);
+          nullptr, nullptr, nullptr, nullptr, nullptr);
   g_autoptr(CoreTestsPigeonTestAllNullableTypes) all2 =
       core_tests_pigeon_test_all_nullable_types_new(
           nullptr, nullptr, nullptr, &nan_val, nullptr, 0, nullptr, 0, nullptr,
-          0, nullptr, 0, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+          0, nullptr, 0, nullptr, 0, nullptr, nullptr, nullptr, nullptr,
           nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
           nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-          nullptr, nullptr, nullptr);
+          nullptr, nullptr, nullptr, nullptr, nullptr);
 
   EXPECT_TRUE(core_tests_pigeon_test_all_nullable_types_equals(all1, all2));
   EXPECT_EQ(core_tests_pigeon_test_all_nullable_types_hash(all1),
@@ -48,17 +49,17 @@ TEST(Equality, AllNullableTypesCollectionNaN) {
   g_autoptr(CoreTestsPigeonTestAllNullableTypes) all1 =
       core_tests_pigeon_test_all_nullable_types_new(
           nullptr, nullptr, nullptr, nullptr, nullptr, 0, nullptr, 0, nullptr,
-          0, nullptr, 0, nullptr, nullptr, nullptr, nullptr, nullptr, list1,
+          0, nullptr, 0, nullptr, 0, nullptr, nullptr, nullptr, nullptr,
+          nullptr, list1, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
           nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-          nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-          nullptr, nullptr, nullptr);
+          nullptr, nullptr, nullptr, nullptr);
   g_autoptr(CoreTestsPigeonTestAllNullableTypes) all2 =
       core_tests_pigeon_test_all_nullable_types_new(
           nullptr, nullptr, nullptr, nullptr, nullptr, 0, nullptr, 0, nullptr,
-          0, nullptr, 0, nullptr, nullptr, nullptr, nullptr, nullptr, list2,
+          0, nullptr, 0, nullptr, 0, nullptr, nullptr, nullptr, nullptr,
+          nullptr, list2, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
           nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-          nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-          nullptr, nullptr, nullptr);
+          nullptr, nullptr, nullptr, nullptr);
 
   EXPECT_TRUE(core_tests_pigeon_test_all_nullable_types_equals(all1, all2));
   EXPECT_EQ(core_tests_pigeon_test_all_nullable_types_hash(all1),
@@ -71,20 +72,20 @@ TEST(Equality, AllNullableTypesRecursive) {
   g_autoptr(CoreTestsPigeonTestAllNullableTypes) all1 =
       core_tests_pigeon_test_all_nullable_types_new(
           nullptr, nullptr, nullptr, nullptr, nullptr, 0, nullptr, 0, nullptr,
-          0, nullptr, 0, nullptr, nullptr, nullptr, nullptr, nested1, nullptr,
+          0, nullptr, 0, nullptr, 0, nullptr, nullptr, nullptr, nullptr,
+          nested1, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
           nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-          nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-          nullptr, nullptr, nullptr);
+          nullptr, nullptr, nullptr, nullptr, nullptr);
 
   g_autoptr(CoreTestsPigeonTestAllNullableTypes) nested2 =
       create_empty_all_nullable_types();
   g_autoptr(CoreTestsPigeonTestAllNullableTypes) all2 =
       core_tests_pigeon_test_all_nullable_types_new(
           nullptr, nullptr, nullptr, nullptr, nullptr, 0, nullptr, 0, nullptr,
-          0, nullptr, 0, nullptr, nullptr, nullptr, nullptr, nested2, nullptr,
+          0, nullptr, 0, nullptr, 0, nullptr, nullptr, nullptr, nullptr,
+          nested2, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
           nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-          nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-          nullptr, nullptr, nullptr);
+          nullptr, nullptr, nullptr, nullptr, nullptr);
 
   EXPECT_TRUE(core_tests_pigeon_test_all_nullable_types_equals(all1, all2));
   EXPECT_EQ(core_tests_pigeon_test_all_nullable_types_hash(all1),
@@ -94,12 +95,13 @@ TEST(Equality, AllNullableTypesRecursive) {
 TEST(Equality, AllTypesNumericLists) {
   uint8_t bytes[] = {1, 2, 3};
   int32_t ints32[] = {4, 5};
+  float floats32[] = {1.5f, 2.5f};
   double doubles[] = {1.1, 2.2};
 
   g_autoptr(CoreTestsPigeonTestAllTypes) all1 =
       core_tests_pigeon_test_all_types_new(
-          TRUE, 1, 2, 3.3, bytes, 3, ints32, 2, nullptr, 0, doubles, 2,
-          PIGEON_INTEGRATION_TESTS_AN_ENUM_ONE,
+          TRUE, 1, 2, 3.3, bytes, 3, ints32, 2, nullptr, 0, floats32, 2,
+          doubles, 2, PIGEON_INTEGRATION_TESTS_AN_ENUM_ONE,
           PIGEON_INTEGRATION_TESTS_ANOTHER_ENUM_JUST_IN_CASE, "hello", nullptr,
           nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
           nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
@@ -107,8 +109,8 @@ TEST(Equality, AllTypesNumericLists) {
 
   g_autoptr(CoreTestsPigeonTestAllTypes) all2 =
       core_tests_pigeon_test_all_types_new(
-          TRUE, 1, 2, 3.3, bytes, 3, ints32, 2, nullptr, 0, doubles, 2,
-          PIGEON_INTEGRATION_TESTS_AN_ENUM_ONE,
+          TRUE, 1, 2, 3.3, bytes, 3, ints32, 2, nullptr, 0, floats32, 2,
+          doubles, 2, PIGEON_INTEGRATION_TESTS_AN_ENUM_ONE,
           PIGEON_INTEGRATION_TESTS_ANOTHER_ENUM_JUST_IN_CASE, "hello", nullptr,
           nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
           nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
@@ -122,8 +124,8 @@ TEST(Equality, AllTypesNumericLists) {
   doubles[1] = 2.3;
   g_autoptr(CoreTestsPigeonTestAllTypes) all3 =
       core_tests_pigeon_test_all_types_new(
-          TRUE, 1, 2, 3.3, bytes, 3, ints32, 2, nullptr, 0, doubles, 2,
-          PIGEON_INTEGRATION_TESTS_AN_ENUM_ONE,
+          TRUE, 1, 2, 3.3, bytes, 3, ints32, 2, nullptr, 0, floats32, 2,
+          doubles, 2, PIGEON_INTEGRATION_TESTS_AN_ENUM_ONE,
           PIGEON_INTEGRATION_TESTS_ANOTHER_ENUM_JUST_IN_CASE, "hello", nullptr,
           nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
           nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
@@ -132,6 +134,22 @@ TEST(Equality, AllTypesNumericLists) {
   EXPECT_FALSE(core_tests_pigeon_test_all_types_equals(all1, all3));
   EXPECT_NE(core_tests_pigeon_test_all_types_hash(all1),
             core_tests_pigeon_test_all_types_hash(all3));
+
+  // Change one element in the float32 list
+  doubles[1] = 2.2;
+  floats32[1] = 3.5f;
+  g_autoptr(CoreTestsPigeonTestAllTypes) all4 =
+      core_tests_pigeon_test_all_types_new(
+          TRUE, 1, 2, 3.3, bytes, 3, ints32, 2, nullptr, 0, floats32, 2,
+          doubles, 2, PIGEON_INTEGRATION_TESTS_AN_ENUM_ONE,
+          PIGEON_INTEGRATION_TESTS_ANOTHER_ENUM_JUST_IN_CASE, "hello", nullptr,
+          nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+          nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+          nullptr, nullptr);
+
+  EXPECT_FALSE(core_tests_pigeon_test_all_types_equals(all1, all4));
+  EXPECT_NE(core_tests_pigeon_test_all_types_hash(all1),
+            core_tests_pigeon_test_all_types_hash(all4));
 }
 
 TEST(Equality, SignedZero) {
@@ -140,17 +158,17 @@ TEST(Equality, SignedZero) {
   g_autoptr(CoreTestsPigeonTestAllNullableTypes) all1 =
       core_tests_pigeon_test_all_nullable_types_new(
           nullptr, nullptr, nullptr, &p_zero, nullptr, 0, nullptr, 0, nullptr,
-          0, nullptr, 0, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+          0, nullptr, 0, nullptr, 0, nullptr, nullptr, nullptr, nullptr,
           nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
           nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-          nullptr, nullptr, nullptr);
+          nullptr, nullptr, nullptr, nullptr, nullptr);
   g_autoptr(CoreTestsPigeonTestAllNullableTypes) all2 =
       core_tests_pigeon_test_all_nullable_types_new(
           nullptr, nullptr, nullptr, &n_zero, nullptr, 0, nullptr, 0, nullptr,
-          0, nullptr, 0, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+          0, nullptr, 0, nullptr, 0, nullptr, nullptr, nullptr, nullptr,
           nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
           nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-          nullptr, nullptr, nullptr);
+          nullptr, nullptr, nullptr, nullptr, nullptr);
 
   EXPECT_TRUE(core_tests_pigeon_test_all_nullable_types_equals(all1, all2));
   EXPECT_EQ(core_tests_pigeon_test_all_nullable_types_hash(all1),
@@ -168,17 +186,17 @@ TEST(Equality, SignedZeroMapKey) {
   g_autoptr(CoreTestsPigeonTestAllNullableTypes) all1 =
       core_tests_pigeon_test_all_nullable_types_new(
           nullptr, nullptr, nullptr, nullptr, nullptr, 0, nullptr, 0, nullptr,
-          0, nullptr, 0, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+          0, nullptr, 0, nullptr, 0, nullptr, nullptr, nullptr, nullptr,
           nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-          nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, map1, nullptr,
-          nullptr, nullptr);
+          nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+          nullptr, map1, nullptr, nullptr, nullptr);
   g_autoptr(CoreTestsPigeonTestAllNullableTypes) all2 =
       core_tests_pigeon_test_all_nullable_types_new(
           nullptr, nullptr, nullptr, nullptr, nullptr, 0, nullptr, 0, nullptr,
-          0, nullptr, 0, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+          0, nullptr, 0, nullptr, 0, nullptr, nullptr, nullptr, nullptr,
           nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-          nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, map2, nullptr,
-          nullptr, nullptr);
+          nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+          nullptr, map2, nullptr, nullptr, nullptr);
 
   EXPECT_TRUE(core_tests_pigeon_test_all_nullable_types_equals(all1, all2));
   EXPECT_EQ(core_tests_pigeon_test_all_nullable_types_hash(all1),
@@ -194,17 +212,17 @@ TEST(Equality, SignedZeroList) {
   g_autoptr(CoreTestsPigeonTestAllNullableTypes) all1 =
       core_tests_pigeon_test_all_nullable_types_new(
           nullptr, nullptr, nullptr, nullptr, nullptr, 0, nullptr, 0, nullptr,
-          0, nullptr, 0, nullptr, nullptr, nullptr, nullptr, nullptr, list1,
+          0, nullptr, 0, nullptr, 0, nullptr, nullptr, nullptr, nullptr,
+          nullptr, list1, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
           nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-          nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-          nullptr, nullptr, nullptr);
+          nullptr, nullptr, nullptr, nullptr);
   g_autoptr(CoreTestsPigeonTestAllNullableTypes) all2 =
       core_tests_pigeon_test_all_nullable_types_new(
           nullptr, nullptr, nullptr, nullptr, nullptr, 0, nullptr, 0, nullptr,
-          0, nullptr, 0, nullptr, nullptr, nullptr, nullptr, nullptr, list2,
+          0, nullptr, 0, nullptr, 0, nullptr, nullptr, nullptr, nullptr,
+          nullptr, list2, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
           nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-          nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-          nullptr, nullptr, nullptr);
+          nullptr, nullptr, nullptr, nullptr);
 
   EXPECT_TRUE(core_tests_pigeon_test_all_nullable_types_equals(all1, all2));
   EXPECT_EQ(core_tests_pigeon_test_all_nullable_types_hash(all1),
@@ -220,17 +238,17 @@ TEST(Equality, SignedZeroMapValue) {
   g_autoptr(CoreTestsPigeonTestAllNullableTypes) all1 =
       core_tests_pigeon_test_all_nullable_types_new(
           nullptr, nullptr, nullptr, nullptr, nullptr, 0, nullptr, 0, nullptr,
-          0, nullptr, 0, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+          0, nullptr, 0, nullptr, 0, nullptr, nullptr, nullptr, nullptr,
           nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-          nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, map1, nullptr,
-          nullptr, nullptr);
+          nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+          nullptr, map1, nullptr, nullptr, nullptr);
   g_autoptr(CoreTestsPigeonTestAllNullableTypes) all2 =
       core_tests_pigeon_test_all_nullable_types_new(
           nullptr, nullptr, nullptr, nullptr, nullptr, 0, nullptr, 0, nullptr,
-          0, nullptr, 0, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+          0, nullptr, 0, nullptr, 0, nullptr, nullptr, nullptr, nullptr,
           nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-          nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, map2, nullptr,
-          nullptr, nullptr);
+          nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+          nullptr, map2, nullptr, nullptr, nullptr);
 
   EXPECT_TRUE(core_tests_pigeon_test_all_nullable_types_equals(all1, all2));
   EXPECT_EQ(core_tests_pigeon_test_all_nullable_types_hash(all1),
@@ -253,6 +271,7 @@ TEST(Equality, ToStringSnapshot) {
                                    "a_nullable_byte_array: null",
                                    "a_nullable4_byte_array: null",
                                    "a_nullable8_byte_array: null",
+                                   "a_nullable_float32_array: null",
                                    "a_nullable_float_array: null",
                                    "a_nullable_enum: null",
                                    "another_nullable_enum: null",
@@ -290,6 +309,7 @@ TEST(Equality, ToStringSnapshot) {
       "a_nullable_int64: null, a_nullable_double: null, a_nullable_byte_array: "
       "null, "
       "a_nullable4_byte_array: null, a_nullable8_byte_array: null, "
+      "a_nullable_float32_array: null, "
       "a_nullable_float_array: null, a_nullable_enum: null, "
       "another_nullable_enum: null, a_nullable_string: null, "
       "a_nullable_object: null, "
@@ -311,4 +331,30 @@ TEST(Constants, VerifyConstants) {
   EXPECT_EQ(CORE_TESTS_PIGEON_TEST_AN_INT_CONSTANT, 42);
   EXPECT_DOUBLE_EQ(CORE_TESTS_PIGEON_TEST_A_DOUBLE_CONSTANT, 3.14);
   EXPECT_TRUE(CORE_TESTS_PIGEON_TEST_A_BOOL_CONSTANT);
+}
+
+TEST(Equality, Float32ListNaNAndSignedZero) {
+  float list1[] = {NAN, 0.0f};
+  float list2[] = {NAN, -0.0f};
+  g_autoptr(FlValue) val1 = fl_value_new_float32_list(list1, 2);
+  g_autoptr(FlValue) val2 = fl_value_new_float32_list(list2, 2);
+
+  g_autoptr(CoreTestsPigeonTestAllNullableTypes) all1 =
+      core_tests_pigeon_test_all_nullable_types_new(
+          nullptr, nullptr, nullptr, nullptr, nullptr, 0, nullptr, 0, nullptr,
+          0, nullptr, 0, nullptr, 0, nullptr, nullptr, nullptr, val1, nullptr,
+          nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+          nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+          nullptr, nullptr, nullptr, nullptr);
+  g_autoptr(CoreTestsPigeonTestAllNullableTypes) all2 =
+      core_tests_pigeon_test_all_nullable_types_new(
+          nullptr, nullptr, nullptr, nullptr, nullptr, 0, nullptr, 0, nullptr,
+          0, nullptr, 0, nullptr, 0, nullptr, nullptr, nullptr, val2, nullptr,
+          nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+          nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+          nullptr, nullptr, nullptr, nullptr);
+
+  EXPECT_TRUE(core_tests_pigeon_test_all_nullable_types_equals(all1, all2));
+  EXPECT_EQ(core_tests_pigeon_test_all_nullable_types_hash(all1),
+            core_tests_pigeon_test_all_nullable_types_hash(all2));
 }

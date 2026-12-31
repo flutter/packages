@@ -210,6 +210,10 @@ void main() {
               name: 'aInt64List',
             ),
             NamedType(
+              type: const TypeDeclaration(baseName: 'Float32List', isNullable: true),
+              name: 'aFloat32List',
+            ),
+            NamedType(
               type: const TypeDeclaration(baseName: 'Float64List', isNullable: true),
               name: 'aFloat64List',
             ),
@@ -231,7 +235,13 @@ void main() {
     expect(code, contains('private @Nullable byte[] aUint8List;'));
     expect(code, contains('private @Nullable int[] aInt32List;'));
     expect(code, contains('private @Nullable long[] aInt64List;'));
+    expect(code, contains('private @Nullable float[] aFloat32List;'));
     expect(code, contains('private @Nullable double[] aFloat64List;'));
+    expect(code, contains('"aFloat32List=" + java.util.Arrays.toString(aFloat32List)'));
+    expect(code, contains('if (a instanceof float[] && b instanceof float[]) {'));
+    expect(code, contains('if (!pigeonFloatEquals(fa[i], fb[i])) {'));
+    expect(code, contains('if (value instanceof float[]) {'));
+    expect(code, contains('result = 31 * result + pigeonFloatHashCode(f);'));
   });
 
   test('gen one flutter api', () {

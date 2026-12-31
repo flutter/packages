@@ -642,6 +642,7 @@ data class EventAllNullableTypes(
     val aNullableByteArray: ByteArray? = null,
     val aNullable4ByteArray: IntArray? = null,
     val aNullable8ByteArray: LongArray? = null,
+    val aNullableFloat32Array: FloatArray? = null,
     val aNullableFloatArray: DoubleArray? = null,
     val aNullableEnum: EventEnum? = null,
     val anotherNullableEnum: AnotherEventEnum? = null,
@@ -676,30 +677,31 @@ data class EventAllNullableTypes(
       val aNullableByteArray = pigeonVar_list[4] as ByteArray?
       val aNullable4ByteArray = pigeonVar_list[5] as IntArray?
       val aNullable8ByteArray = pigeonVar_list[6] as LongArray?
-      val aNullableFloatArray = pigeonVar_list[7] as DoubleArray?
-      val aNullableEnum = pigeonVar_list[8] as EventEnum?
-      val anotherNullableEnum = pigeonVar_list[9] as AnotherEventEnum?
-      val aNullableString = pigeonVar_list[10] as String?
-      val aNullableObject = pigeonVar_list[11]
-      val allNullableTypes = pigeonVar_list[12] as EventAllNullableTypes?
-      val list = pigeonVar_list[13] as List<Any?>?
-      val stringList = pigeonVar_list[14] as List<String?>?
-      val intList = pigeonVar_list[15] as List<Long?>?
-      val doubleList = pigeonVar_list[16] as List<Double?>?
-      val boolList = pigeonVar_list[17] as List<Boolean?>?
-      val enumList = pigeonVar_list[18] as List<EventEnum?>?
-      val objectList = pigeonVar_list[19] as List<Any?>?
-      val listList = pigeonVar_list[20] as List<List<Any?>?>?
-      val mapList = pigeonVar_list[21] as List<Map<Any?, Any?>?>?
-      val recursiveClassList = pigeonVar_list[22] as List<EventAllNullableTypes?>?
-      val map = pigeonVar_list[23] as Map<Any, Any?>?
-      val stringMap = pigeonVar_list[24] as Map<String?, String?>?
-      val intMap = pigeonVar_list[25] as Map<Long?, Long?>?
-      val enumMap = pigeonVar_list[26] as Map<EventEnum?, EventEnum?>?
-      val objectMap = pigeonVar_list[27] as Map<Any?, Any?>?
-      val listMap = pigeonVar_list[28] as Map<Long?, List<Any?>?>?
-      val mapMap = pigeonVar_list[29] as Map<Long?, Map<Any?, Any?>?>?
-      val recursiveClassMap = pigeonVar_list[30] as Map<Long?, EventAllNullableTypes?>?
+      val aNullableFloat32Array = pigeonVar_list[7] as FloatArray?
+      val aNullableFloatArray = pigeonVar_list[8] as DoubleArray?
+      val aNullableEnum = pigeonVar_list[9] as EventEnum?
+      val anotherNullableEnum = pigeonVar_list[10] as AnotherEventEnum?
+      val aNullableString = pigeonVar_list[11] as String?
+      val aNullableObject = pigeonVar_list[12]
+      val allNullableTypes = pigeonVar_list[13] as EventAllNullableTypes?
+      val list = pigeonVar_list[14] as List<Any?>?
+      val stringList = pigeonVar_list[15] as List<String?>?
+      val intList = pigeonVar_list[16] as List<Long?>?
+      val doubleList = pigeonVar_list[17] as List<Double?>?
+      val boolList = pigeonVar_list[18] as List<Boolean?>?
+      val enumList = pigeonVar_list[19] as List<EventEnum?>?
+      val objectList = pigeonVar_list[20] as List<Any?>?
+      val listList = pigeonVar_list[21] as List<List<Any?>?>?
+      val mapList = pigeonVar_list[22] as List<Map<Any?, Any?>?>?
+      val recursiveClassList = pigeonVar_list[23] as List<EventAllNullableTypes?>?
+      val map = pigeonVar_list[24] as Map<Any, Any?>?
+      val stringMap = pigeonVar_list[25] as Map<String?, String?>?
+      val intMap = pigeonVar_list[26] as Map<Long?, Long?>?
+      val enumMap = pigeonVar_list[27] as Map<EventEnum?, EventEnum?>?
+      val objectMap = pigeonVar_list[28] as Map<Any?, Any?>?
+      val listMap = pigeonVar_list[29] as Map<Long?, List<Any?>?>?
+      val mapMap = pigeonVar_list[30] as Map<Long?, Map<Any?, Any?>?>?
+      val recursiveClassMap = pigeonVar_list[31] as Map<Long?, EventAllNullableTypes?>?
       return EventAllNullableTypes(
           aNullableBool,
           aNullableInt,
@@ -708,6 +710,7 @@ data class EventAllNullableTypes(
           aNullableByteArray,
           aNullable4ByteArray,
           aNullable8ByteArray,
+          aNullableFloat32Array,
           aNullableFloatArray,
           aNullableEnum,
           anotherNullableEnum,
@@ -744,6 +747,7 @@ data class EventAllNullableTypes(
         aNullableByteArray,
         aNullable4ByteArray,
         aNullable8ByteArray,
+        aNullableFloat32Array,
         aNullableFloatArray,
         aNullableEnum,
         anotherNullableEnum,
@@ -790,6 +794,8 @@ data class EventAllNullableTypes(
         EventChannelTestsPigeonUtils.deepEquals(
             this.aNullable8ByteArray, other.aNullable8ByteArray) &&
         EventChannelTestsPigeonUtils.deepEquals(
+            this.aNullableFloat32Array, other.aNullableFloat32Array) &&
+        EventChannelTestsPigeonUtils.deepEquals(
             this.aNullableFloatArray, other.aNullableFloatArray) &&
         EventChannelTestsPigeonUtils.deepEquals(this.aNullableEnum, other.aNullableEnum) &&
         EventChannelTestsPigeonUtils.deepEquals(
@@ -827,6 +833,7 @@ data class EventAllNullableTypes(
     result = 31 * result + EventChannelTestsPigeonUtils.deepHash(this.aNullableByteArray)
     result = 31 * result + EventChannelTestsPigeonUtils.deepHash(this.aNullable4ByteArray)
     result = 31 * result + EventChannelTestsPigeonUtils.deepHash(this.aNullable8ByteArray)
+    result = 31 * result + EventChannelTestsPigeonUtils.deepHash(this.aNullableFloat32Array)
     result = 31 * result + EventChannelTestsPigeonUtils.deepHash(this.aNullableFloatArray)
     result = 31 * result + EventChannelTestsPigeonUtils.deepHash(this.aNullableEnum)
     result = 31 * result + EventChannelTestsPigeonUtils.deepHash(this.anotherNullableEnum)
@@ -855,7 +862,7 @@ data class EventAllNullableTypes(
   }
 
   override fun toString(): String {
-    return "EventAllNullableTypes(aNullableBool=$aNullableBool, aNullableInt=$aNullableInt, aNullableInt64=$aNullableInt64, aNullableDouble=$aNullableDouble, aNullableByteArray=${aNullableByteArray?.contentToString()}, aNullable4ByteArray=${aNullable4ByteArray?.contentToString()}, aNullable8ByteArray=${aNullable8ByteArray?.contentToString()}, aNullableFloatArray=${aNullableFloatArray?.contentToString()}, aNullableEnum=$aNullableEnum, anotherNullableEnum=$anotherNullableEnum, aNullableString=$aNullableString, aNullableObject=$aNullableObject, allNullableTypes=$allNullableTypes, list=$list, stringList=$stringList, intList=$intList, doubleList=$doubleList, boolList=$boolList, enumList=$enumList, objectList=$objectList, listList=$listList, mapList=$mapList, recursiveClassList=$recursiveClassList, map=$map, stringMap=$stringMap, intMap=$intMap, enumMap=$enumMap, objectMap=$objectMap, listMap=$listMap, mapMap=$mapMap, recursiveClassMap=$recursiveClassMap)"
+    return "EventAllNullableTypes(aNullableBool=$aNullableBool, aNullableInt=$aNullableInt, aNullableInt64=$aNullableInt64, aNullableDouble=$aNullableDouble, aNullableByteArray=${aNullableByteArray?.contentToString()}, aNullable4ByteArray=${aNullable4ByteArray?.contentToString()}, aNullable8ByteArray=${aNullable8ByteArray?.contentToString()}, aNullableFloat32Array=${aNullableFloat32Array?.contentToString()}, aNullableFloatArray=${aNullableFloatArray?.contentToString()}, aNullableEnum=$aNullableEnum, anotherNullableEnum=$anotherNullableEnum, aNullableString=$aNullableString, aNullableObject=$aNullableObject, allNullableTypes=$allNullableTypes, list=$list, stringList=$stringList, intList=$intList, doubleList=$doubleList, boolList=$boolList, enumList=$enumList, objectList=$objectList, listList=$listList, mapList=$mapList, recursiveClassList=$recursiveClassList, map=$map, stringMap=$stringMap, intMap=$intMap, enumMap=$enumMap, objectMap=$objectMap, listMap=$listMap, mapMap=$mapMap, recursiveClassMap=$recursiveClassMap)"
   }
 }
 

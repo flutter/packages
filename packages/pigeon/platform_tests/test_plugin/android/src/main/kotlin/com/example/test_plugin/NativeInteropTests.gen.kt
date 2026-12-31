@@ -808,6 +808,7 @@ data class NativeInteropAllTypes(
     val aByteArray: ByteArray,
     val a4ByteArray: IntArray,
     val a8ByteArray: LongArray,
+    val aFloat32Array: FloatArray,
     val aFloatArray: DoubleArray,
     val anEnum: NativeInteropAnEnum = NativeInteropAnEnum.ONE,
     val anotherEnum: NativeInteropAnotherEnum = NativeInteropAnotherEnum.JUST_IN_CASE,
@@ -839,27 +840,28 @@ data class NativeInteropAllTypes(
       val aByteArray = pigeonVar_list[4] as ByteArray
       val a4ByteArray = pigeonVar_list[5] as IntArray
       val a8ByteArray = pigeonVar_list[6] as LongArray
-      val aFloatArray = pigeonVar_list[7] as DoubleArray
-      val anEnum = pigeonVar_list[8] as NativeInteropAnEnum
-      val anotherEnum = pigeonVar_list[9] as NativeInteropAnotherEnum
-      val aString = pigeonVar_list[10] as String
-      val anObject = pigeonVar_list[11] as Any
-      val list = pigeonVar_list[12] as List<Any?>
-      val stringList = pigeonVar_list[13] as List<String>
-      val intList = pigeonVar_list[14] as List<Long>
-      val doubleList = pigeonVar_list[15] as List<Double>
-      val boolList = pigeonVar_list[16] as List<Boolean>
-      val enumList = pigeonVar_list[17] as List<NativeInteropAnEnum>
-      val objectList = pigeonVar_list[18] as List<Any>
-      val listList = pigeonVar_list[19] as List<List<Any?>>
-      val mapList = pigeonVar_list[20] as List<Map<Any?, Any?>>
-      val map = pigeonVar_list[21] as Map<Any, Any?>
-      val stringMap = pigeonVar_list[22] as Map<String, String>
-      val intMap = pigeonVar_list[23] as Map<Long, Long>
-      val enumMap = pigeonVar_list[24] as Map<NativeInteropAnEnum, NativeInteropAnEnum>
-      val objectMap = pigeonVar_list[25] as Map<Any, Any>
-      val listMap = pigeonVar_list[26] as Map<Long, List<Any?>>
-      val mapMap = pigeonVar_list[27] as Map<Long, Map<Any?, Any?>>
+      val aFloat32Array = pigeonVar_list[7] as FloatArray
+      val aFloatArray = pigeonVar_list[8] as DoubleArray
+      val anEnum = pigeonVar_list[9] as NativeInteropAnEnum
+      val anotherEnum = pigeonVar_list[10] as NativeInteropAnotherEnum
+      val aString = pigeonVar_list[11] as String
+      val anObject = pigeonVar_list[12] as Any
+      val list = pigeonVar_list[13] as List<Any?>
+      val stringList = pigeonVar_list[14] as List<String>
+      val intList = pigeonVar_list[15] as List<Long>
+      val doubleList = pigeonVar_list[16] as List<Double>
+      val boolList = pigeonVar_list[17] as List<Boolean>
+      val enumList = pigeonVar_list[18] as List<NativeInteropAnEnum>
+      val objectList = pigeonVar_list[19] as List<Any>
+      val listList = pigeonVar_list[20] as List<List<Any?>>
+      val mapList = pigeonVar_list[21] as List<Map<Any?, Any?>>
+      val map = pigeonVar_list[22] as Map<Any, Any?>
+      val stringMap = pigeonVar_list[23] as Map<String, String>
+      val intMap = pigeonVar_list[24] as Map<Long, Long>
+      val enumMap = pigeonVar_list[25] as Map<NativeInteropAnEnum, NativeInteropAnEnum>
+      val objectMap = pigeonVar_list[26] as Map<Any, Any>
+      val listMap = pigeonVar_list[27] as Map<Long, List<Any?>>
+      val mapMap = pigeonVar_list[28] as Map<Long, Map<Any?, Any?>>
       return NativeInteropAllTypes(
           aBool,
           anInt,
@@ -868,6 +870,7 @@ data class NativeInteropAllTypes(
           aByteArray,
           a4ByteArray,
           a8ByteArray,
+          aFloat32Array,
           aFloatArray,
           anEnum,
           anotherEnum,
@@ -901,6 +904,7 @@ data class NativeInteropAllTypes(
         aByteArray,
         a4ByteArray,
         a8ByteArray,
+        aFloat32Array,
         aFloatArray,
         anEnum,
         anotherEnum,
@@ -940,6 +944,7 @@ data class NativeInteropAllTypes(
         NativeInteropTestsPigeonUtils.deepEquals(this.aByteArray, other.aByteArray) &&
         NativeInteropTestsPigeonUtils.deepEquals(this.a4ByteArray, other.a4ByteArray) &&
         NativeInteropTestsPigeonUtils.deepEquals(this.a8ByteArray, other.a8ByteArray) &&
+        NativeInteropTestsPigeonUtils.deepEquals(this.aFloat32Array, other.aFloat32Array) &&
         NativeInteropTestsPigeonUtils.deepEquals(this.aFloatArray, other.aFloatArray) &&
         NativeInteropTestsPigeonUtils.deepEquals(this.anEnum, other.anEnum) &&
         NativeInteropTestsPigeonUtils.deepEquals(this.anotherEnum, other.anotherEnum) &&
@@ -972,6 +977,7 @@ data class NativeInteropAllTypes(
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.aByteArray)
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.a4ByteArray)
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.a8ByteArray)
+    result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.aFloat32Array)
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.aFloatArray)
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.anEnum)
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.anotherEnum)
@@ -997,7 +1003,7 @@ data class NativeInteropAllTypes(
   }
 
   override fun toString(): String {
-    return "NativeInteropAllTypes(aBool=$aBool, anInt=$anInt, anInt64=$anInt64, aDouble=$aDouble, aByteArray=${aByteArray.contentToString()}, a4ByteArray=${a4ByteArray.contentToString()}, a8ByteArray=${a8ByteArray.contentToString()}, aFloatArray=${aFloatArray.contentToString()}, anEnum=$anEnum, anotherEnum=$anotherEnum, aString=$aString, anObject=$anObject, list=$list, stringList=$stringList, intList=$intList, doubleList=$doubleList, boolList=$boolList, enumList=$enumList, objectList=$objectList, listList=$listList, mapList=$mapList, map=$map, stringMap=$stringMap, intMap=$intMap, enumMap=$enumMap, objectMap=$objectMap, listMap=$listMap, mapMap=$mapMap)"
+    return "NativeInteropAllTypes(aBool=$aBool, anInt=$anInt, anInt64=$anInt64, aDouble=$aDouble, aByteArray=${aByteArray.contentToString()}, a4ByteArray=${a4ByteArray.contentToString()}, a8ByteArray=${a8ByteArray.contentToString()}, aFloat32Array=${aFloat32Array.contentToString()}, aFloatArray=${aFloatArray.contentToString()}, anEnum=$anEnum, anotherEnum=$anotherEnum, aString=$aString, anObject=$anObject, list=$list, stringList=$stringList, intList=$intList, doubleList=$doubleList, boolList=$boolList, enumList=$enumList, objectList=$objectList, listList=$listList, mapList=$mapList, map=$map, stringMap=$stringMap, intMap=$intMap, enumMap=$enumMap, objectMap=$objectMap, listMap=$listMap, mapMap=$mapMap)"
   }
 }
 
@@ -1015,6 +1021,7 @@ data class NativeInteropAllNullableTypes(
     val aNullableByteArray: ByteArray? = null,
     val aNullable4ByteArray: IntArray? = null,
     val aNullable8ByteArray: LongArray? = null,
+    val aNullableFloat32Array: FloatArray? = null,
     val aNullableFloatArray: DoubleArray? = null,
     val aNullableEnum: NativeInteropAnEnum? = null,
     val anotherNullableEnum: NativeInteropAnotherEnum? = null,
@@ -1049,30 +1056,31 @@ data class NativeInteropAllNullableTypes(
       val aNullableByteArray = pigeonVar_list[4] as ByteArray?
       val aNullable4ByteArray = pigeonVar_list[5] as IntArray?
       val aNullable8ByteArray = pigeonVar_list[6] as LongArray?
-      val aNullableFloatArray = pigeonVar_list[7] as DoubleArray?
-      val aNullableEnum = pigeonVar_list[8] as NativeInteropAnEnum?
-      val anotherNullableEnum = pigeonVar_list[9] as NativeInteropAnotherEnum?
-      val aNullableString = pigeonVar_list[10] as String?
-      val aNullableObject = pigeonVar_list[11]
-      val allNullableTypes = pigeonVar_list[12] as NativeInteropAllNullableTypes?
-      val list = pigeonVar_list[13] as List<Any?>?
-      val stringList = pigeonVar_list[14] as List<String?>?
-      val intList = pigeonVar_list[15] as List<Long?>?
-      val doubleList = pigeonVar_list[16] as List<Double?>?
-      val boolList = pigeonVar_list[17] as List<Boolean?>?
-      val enumList = pigeonVar_list[18] as List<NativeInteropAnEnum?>?
-      val objectList = pigeonVar_list[19] as List<Any?>?
-      val listList = pigeonVar_list[20] as List<List<Any?>?>?
-      val mapList = pigeonVar_list[21] as List<Map<Any?, Any?>?>?
-      val recursiveClassList = pigeonVar_list[22] as List<NativeInteropAllNullableTypes?>?
-      val map = pigeonVar_list[23] as Map<Any, Any?>?
-      val stringMap = pigeonVar_list[24] as Map<String?, String?>?
-      val intMap = pigeonVar_list[25] as Map<Long?, Long?>?
-      val enumMap = pigeonVar_list[26] as Map<NativeInteropAnEnum?, NativeInteropAnEnum?>?
-      val objectMap = pigeonVar_list[27] as Map<Any?, Any?>?
-      val listMap = pigeonVar_list[28] as Map<Long?, List<Any?>?>?
-      val mapMap = pigeonVar_list[29] as Map<Long?, Map<Any?, Any?>?>?
-      val recursiveClassMap = pigeonVar_list[30] as Map<Long?, NativeInteropAllNullableTypes?>?
+      val aNullableFloat32Array = pigeonVar_list[7] as FloatArray?
+      val aNullableFloatArray = pigeonVar_list[8] as DoubleArray?
+      val aNullableEnum = pigeonVar_list[9] as NativeInteropAnEnum?
+      val anotherNullableEnum = pigeonVar_list[10] as NativeInteropAnotherEnum?
+      val aNullableString = pigeonVar_list[11] as String?
+      val aNullableObject = pigeonVar_list[12]
+      val allNullableTypes = pigeonVar_list[13] as NativeInteropAllNullableTypes?
+      val list = pigeonVar_list[14] as List<Any?>?
+      val stringList = pigeonVar_list[15] as List<String?>?
+      val intList = pigeonVar_list[16] as List<Long?>?
+      val doubleList = pigeonVar_list[17] as List<Double?>?
+      val boolList = pigeonVar_list[18] as List<Boolean?>?
+      val enumList = pigeonVar_list[19] as List<NativeInteropAnEnum?>?
+      val objectList = pigeonVar_list[20] as List<Any?>?
+      val listList = pigeonVar_list[21] as List<List<Any?>?>?
+      val mapList = pigeonVar_list[22] as List<Map<Any?, Any?>?>?
+      val recursiveClassList = pigeonVar_list[23] as List<NativeInteropAllNullableTypes?>?
+      val map = pigeonVar_list[24] as Map<Any, Any?>?
+      val stringMap = pigeonVar_list[25] as Map<String?, String?>?
+      val intMap = pigeonVar_list[26] as Map<Long?, Long?>?
+      val enumMap = pigeonVar_list[27] as Map<NativeInteropAnEnum?, NativeInteropAnEnum?>?
+      val objectMap = pigeonVar_list[28] as Map<Any?, Any?>?
+      val listMap = pigeonVar_list[29] as Map<Long?, List<Any?>?>?
+      val mapMap = pigeonVar_list[30] as Map<Long?, Map<Any?, Any?>?>?
+      val recursiveClassMap = pigeonVar_list[31] as Map<Long?, NativeInteropAllNullableTypes?>?
       return NativeInteropAllNullableTypes(
           aNullableBool,
           aNullableInt,
@@ -1081,6 +1089,7 @@ data class NativeInteropAllNullableTypes(
           aNullableByteArray,
           aNullable4ByteArray,
           aNullable8ByteArray,
+          aNullableFloat32Array,
           aNullableFloatArray,
           aNullableEnum,
           anotherNullableEnum,
@@ -1117,6 +1126,7 @@ data class NativeInteropAllNullableTypes(
         aNullableByteArray,
         aNullable4ByteArray,
         aNullable8ByteArray,
+        aNullableFloat32Array,
         aNullableFloatArray,
         aNullableEnum,
         anotherNullableEnum,
@@ -1163,6 +1173,8 @@ data class NativeInteropAllNullableTypes(
         NativeInteropTestsPigeonUtils.deepEquals(
             this.aNullable8ByteArray, other.aNullable8ByteArray) &&
         NativeInteropTestsPigeonUtils.deepEquals(
+            this.aNullableFloat32Array, other.aNullableFloat32Array) &&
+        NativeInteropTestsPigeonUtils.deepEquals(
             this.aNullableFloatArray, other.aNullableFloatArray) &&
         NativeInteropTestsPigeonUtils.deepEquals(this.aNullableEnum, other.aNullableEnum) &&
         NativeInteropTestsPigeonUtils.deepEquals(
@@ -1200,6 +1212,7 @@ data class NativeInteropAllNullableTypes(
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.aNullableByteArray)
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.aNullable4ByteArray)
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.aNullable8ByteArray)
+    result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.aNullableFloat32Array)
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.aNullableFloatArray)
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.aNullableEnum)
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.anotherNullableEnum)
@@ -1228,7 +1241,7 @@ data class NativeInteropAllNullableTypes(
   }
 
   override fun toString(): String {
-    return "NativeInteropAllNullableTypes(aNullableBool=$aNullableBool, aNullableInt=$aNullableInt, aNullableInt64=$aNullableInt64, aNullableDouble=$aNullableDouble, aNullableByteArray=${aNullableByteArray?.contentToString()}, aNullable4ByteArray=${aNullable4ByteArray?.contentToString()}, aNullable8ByteArray=${aNullable8ByteArray?.contentToString()}, aNullableFloatArray=${aNullableFloatArray?.contentToString()}, aNullableEnum=$aNullableEnum, anotherNullableEnum=$anotherNullableEnum, aNullableString=$aNullableString, aNullableObject=$aNullableObject, allNullableTypes=$allNullableTypes, list=$list, stringList=$stringList, intList=$intList, doubleList=$doubleList, boolList=$boolList, enumList=$enumList, objectList=$objectList, listList=$listList, mapList=$mapList, recursiveClassList=$recursiveClassList, map=$map, stringMap=$stringMap, intMap=$intMap, enumMap=$enumMap, objectMap=$objectMap, listMap=$listMap, mapMap=$mapMap, recursiveClassMap=$recursiveClassMap)"
+    return "NativeInteropAllNullableTypes(aNullableBool=$aNullableBool, aNullableInt=$aNullableInt, aNullableInt64=$aNullableInt64, aNullableDouble=$aNullableDouble, aNullableByteArray=${aNullableByteArray?.contentToString()}, aNullable4ByteArray=${aNullable4ByteArray?.contentToString()}, aNullable8ByteArray=${aNullable8ByteArray?.contentToString()}, aNullableFloat32Array=${aNullableFloat32Array?.contentToString()}, aNullableFloatArray=${aNullableFloatArray?.contentToString()}, aNullableEnum=$aNullableEnum, anotherNullableEnum=$anotherNullableEnum, aNullableString=$aNullableString, aNullableObject=$aNullableObject, allNullableTypes=$allNullableTypes, list=$list, stringList=$stringList, intList=$intList, doubleList=$doubleList, boolList=$boolList, enumList=$enumList, objectList=$objectList, listList=$listList, mapList=$mapList, recursiveClassList=$recursiveClassList, map=$map, stringMap=$stringMap, intMap=$intMap, enumMap=$enumMap, objectMap=$objectMap, listMap=$listMap, mapMap=$mapMap, recursiveClassMap=$recursiveClassMap)"
   }
 }
 
@@ -1247,6 +1260,7 @@ data class NativeInteropAllNullableTypesWithoutRecursion(
     val aNullableByteArray: ByteArray? = null,
     val aNullable4ByteArray: IntArray? = null,
     val aNullable8ByteArray: LongArray? = null,
+    val aNullableFloat32Array: FloatArray? = null,
     val aNullableFloatArray: DoubleArray? = null,
     val aNullableEnum: NativeInteropAnEnum? = null,
     val anotherNullableEnum: NativeInteropAnotherEnum? = null,
@@ -1279,28 +1293,29 @@ data class NativeInteropAllNullableTypesWithoutRecursion(
       val aNullableByteArray = pigeonVar_list[4] as ByteArray?
       val aNullable4ByteArray = pigeonVar_list[5] as IntArray?
       val aNullable8ByteArray = pigeonVar_list[6] as LongArray?
-      val aNullableFloatArray = pigeonVar_list[7] as DoubleArray?
-      val aNullableEnum = pigeonVar_list[8] as NativeInteropAnEnum?
-      val anotherNullableEnum = pigeonVar_list[9] as NativeInteropAnotherEnum?
-      val aNullableString = pigeonVar_list[10] as String?
-      val aNullableObject = pigeonVar_list[11]
-      val type = pigeonVar_list[12] as Long?
-      val list = pigeonVar_list[13] as List<Any?>?
-      val stringList = pigeonVar_list[14] as List<String?>?
-      val intList = pigeonVar_list[15] as List<Long?>?
-      val doubleList = pigeonVar_list[16] as List<Double?>?
-      val boolList = pigeonVar_list[17] as List<Boolean?>?
-      val enumList = pigeonVar_list[18] as List<NativeInteropAnEnum?>?
-      val objectList = pigeonVar_list[19] as List<Any?>?
-      val listList = pigeonVar_list[20] as List<List<Any?>?>?
-      val mapList = pigeonVar_list[21] as List<Map<Any?, Any?>?>?
-      val map = pigeonVar_list[22] as Map<Any, Any?>?
-      val stringMap = pigeonVar_list[23] as Map<String?, String?>?
-      val intMap = pigeonVar_list[24] as Map<Long?, Long?>?
-      val enumMap = pigeonVar_list[25] as Map<NativeInteropAnEnum?, NativeInteropAnEnum?>?
-      val objectMap = pigeonVar_list[26] as Map<Any?, Any?>?
-      val listMap = pigeonVar_list[27] as Map<Long?, List<Any?>?>?
-      val mapMap = pigeonVar_list[28] as Map<Long?, Map<Any?, Any?>?>?
+      val aNullableFloat32Array = pigeonVar_list[7] as FloatArray?
+      val aNullableFloatArray = pigeonVar_list[8] as DoubleArray?
+      val aNullableEnum = pigeonVar_list[9] as NativeInteropAnEnum?
+      val anotherNullableEnum = pigeonVar_list[10] as NativeInteropAnotherEnum?
+      val aNullableString = pigeonVar_list[11] as String?
+      val aNullableObject = pigeonVar_list[12]
+      val type = pigeonVar_list[13] as Long?
+      val list = pigeonVar_list[14] as List<Any?>?
+      val stringList = pigeonVar_list[15] as List<String?>?
+      val intList = pigeonVar_list[16] as List<Long?>?
+      val doubleList = pigeonVar_list[17] as List<Double?>?
+      val boolList = pigeonVar_list[18] as List<Boolean?>?
+      val enumList = pigeonVar_list[19] as List<NativeInteropAnEnum?>?
+      val objectList = pigeonVar_list[20] as List<Any?>?
+      val listList = pigeonVar_list[21] as List<List<Any?>?>?
+      val mapList = pigeonVar_list[22] as List<Map<Any?, Any?>?>?
+      val map = pigeonVar_list[23] as Map<Any, Any?>?
+      val stringMap = pigeonVar_list[24] as Map<String?, String?>?
+      val intMap = pigeonVar_list[25] as Map<Long?, Long?>?
+      val enumMap = pigeonVar_list[26] as Map<NativeInteropAnEnum?, NativeInteropAnEnum?>?
+      val objectMap = pigeonVar_list[27] as Map<Any?, Any?>?
+      val listMap = pigeonVar_list[28] as Map<Long?, List<Any?>?>?
+      val mapMap = pigeonVar_list[29] as Map<Long?, Map<Any?, Any?>?>?
       return NativeInteropAllNullableTypesWithoutRecursion(
           aNullableBool,
           aNullableInt,
@@ -1309,6 +1324,7 @@ data class NativeInteropAllNullableTypesWithoutRecursion(
           aNullableByteArray,
           aNullable4ByteArray,
           aNullable8ByteArray,
+          aNullableFloat32Array,
           aNullableFloatArray,
           aNullableEnum,
           anotherNullableEnum,
@@ -1343,6 +1359,7 @@ data class NativeInteropAllNullableTypesWithoutRecursion(
         aNullableByteArray,
         aNullable4ByteArray,
         aNullable8ByteArray,
+        aNullableFloat32Array,
         aNullableFloatArray,
         aNullableEnum,
         anotherNullableEnum,
@@ -1387,6 +1404,8 @@ data class NativeInteropAllNullableTypesWithoutRecursion(
         NativeInteropTestsPigeonUtils.deepEquals(
             this.aNullable8ByteArray, other.aNullable8ByteArray) &&
         NativeInteropTestsPigeonUtils.deepEquals(
+            this.aNullableFloat32Array, other.aNullableFloat32Array) &&
+        NativeInteropTestsPigeonUtils.deepEquals(
             this.aNullableFloatArray, other.aNullableFloatArray) &&
         NativeInteropTestsPigeonUtils.deepEquals(this.aNullableEnum, other.aNullableEnum) &&
         NativeInteropTestsPigeonUtils.deepEquals(
@@ -1421,6 +1440,7 @@ data class NativeInteropAllNullableTypesWithoutRecursion(
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.aNullableByteArray)
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.aNullable4ByteArray)
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.aNullable8ByteArray)
+    result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.aNullableFloat32Array)
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.aNullableFloatArray)
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.aNullableEnum)
     result = 31 * result + NativeInteropTestsPigeonUtils.deepHash(this.anotherNullableEnum)
@@ -1447,7 +1467,7 @@ data class NativeInteropAllNullableTypesWithoutRecursion(
   }
 
   override fun toString(): String {
-    return "NativeInteropAllNullableTypesWithoutRecursion(aNullableBool=$aNullableBool, aNullableInt=$aNullableInt, aNullableInt64=$aNullableInt64, aNullableDouble=$aNullableDouble, aNullableByteArray=${aNullableByteArray?.contentToString()}, aNullable4ByteArray=${aNullable4ByteArray?.contentToString()}, aNullable8ByteArray=${aNullable8ByteArray?.contentToString()}, aNullableFloatArray=${aNullableFloatArray?.contentToString()}, aNullableEnum=$aNullableEnum, anotherNullableEnum=$anotherNullableEnum, aNullableString=$aNullableString, aNullableObject=$aNullableObject, type=$type, list=$list, stringList=$stringList, intList=$intList, doubleList=$doubleList, boolList=$boolList, enumList=$enumList, objectList=$objectList, listList=$listList, mapList=$mapList, map=$map, stringMap=$stringMap, intMap=$intMap, enumMap=$enumMap, objectMap=$objectMap, listMap=$listMap, mapMap=$mapMap)"
+    return "NativeInteropAllNullableTypesWithoutRecursion(aNullableBool=$aNullableBool, aNullableInt=$aNullableInt, aNullableInt64=$aNullableInt64, aNullableDouble=$aNullableDouble, aNullableByteArray=${aNullableByteArray?.contentToString()}, aNullable4ByteArray=${aNullable4ByteArray?.contentToString()}, aNullable8ByteArray=${aNullable8ByteArray?.contentToString()}, aNullableFloat32Array=${aNullableFloat32Array?.contentToString()}, aNullableFloatArray=${aNullableFloatArray?.contentToString()}, aNullableEnum=$aNullableEnum, anotherNullableEnum=$anotherNullableEnum, aNullableString=$aNullableString, aNullableObject=$aNullableObject, type=$type, list=$list, stringList=$stringList, intList=$intList, doubleList=$doubleList, boolList=$boolList, enumList=$enumList, objectList=$objectList, listList=$listList, mapList=$mapList, map=$map, stringMap=$stringMap, intMap=$intMap, enumMap=$enumMap, objectMap=$objectMap, listMap=$listMap, mapMap=$mapMap)"
   }
 }
 
@@ -2074,6 +2094,8 @@ interface NativeInteropHostIntegrationCoreApi {
   fun echoInt32List(aInt32List: IntArray): IntArray
   /** Returns the passed in Int64List. */
   fun echoInt64List(aInt64List: LongArray): LongArray
+  /** Returns the passed in Float32List. */
+  fun echoFloat32List(aFloat32List: FloatArray): FloatArray
   /** Returns the passed in Float64List. */
   fun echoFloat64List(aFloat64List: DoubleArray): DoubleArray
   /** Returns the passed in generic Object. */
@@ -2192,6 +2214,8 @@ interface NativeInteropHostIntegrationCoreApi {
   fun echoNullableInt32List(aNullableInt32List: IntArray?): IntArray?
   /** Returns the passed in Int64List. */
   fun echoNullableInt64List(aNullableInt64List: LongArray?): LongArray?
+  /** Returns the passed in Float32List. */
+  fun echoNullableFloat32List(aNullableFloat32List: FloatArray?): FloatArray?
   /** Returns the passed in Float64List. */
   fun echoNullableFloat64List(aNullableFloat64List: DoubleArray?): DoubleArray?
   /** Returns the passed in generic Object. */
@@ -2263,6 +2287,8 @@ interface NativeInteropHostIntegrationCoreApi {
   suspend fun echoAsyncInt32List(aInt32List: IntArray): IntArray
   /** Returns the passed in Int64List asynchronously. */
   suspend fun echoAsyncInt64List(aInt64List: LongArray): LongArray
+  /** Returns the passed in Float32List asynchronously. */
+  suspend fun echoAsyncFloat32List(aFloat32List: FloatArray): FloatArray
   /** Returns the passed in Float64List asynchronously. */
   suspend fun echoAsyncFloat64List(aFloat64List: DoubleArray): DoubleArray
   /** Returns the passed in generic Object asynchronously. */
@@ -2327,6 +2353,8 @@ interface NativeInteropHostIntegrationCoreApi {
   suspend fun echoAsyncNullableInt32List(aInt32List: IntArray?): IntArray?
   /** Returns the passed in Int64List asynchronously. */
   suspend fun echoAsyncNullableInt64List(aInt64List: LongArray?): LongArray?
+  /** Returns the passed in Float32List asynchronously. */
+  suspend fun echoAsyncNullableFloat32List(aFloat32List: FloatArray?): FloatArray?
   /** Returns the passed in Float64List asynchronously. */
   suspend fun echoAsyncNullableFloat64List(aFloat64List: DoubleArray?): DoubleArray?
   /** Returns the passed in generic Object asynchronously. */
@@ -2406,6 +2434,8 @@ interface NativeInteropHostIntegrationCoreApi {
 
   fun callFlutterEchoInt64List(list: LongArray): LongArray
 
+  fun callFlutterEchoFloat32List(list: FloatArray): FloatArray
+
   fun callFlutterEchoFloat64List(list: DoubleArray): DoubleArray
 
   fun callFlutterEchoList(list: List<Any?>): List<Any?>
@@ -2467,6 +2497,8 @@ interface NativeInteropHostIntegrationCoreApi {
   fun callFlutterEchoNullableInt32List(list: IntArray?): IntArray?
 
   fun callFlutterEchoNullableInt64List(list: LongArray?): LongArray?
+
+  fun callFlutterEchoNullableFloat32List(list: FloatArray?): FloatArray?
 
   fun callFlutterEchoNullableFloat64List(list: DoubleArray?): DoubleArray?
 
@@ -2548,6 +2580,8 @@ interface NativeInteropHostIntegrationCoreApi {
 
   suspend fun callFlutterEchoAsyncInt64List(list: LongArray): LongArray
 
+  suspend fun callFlutterEchoAsyncFloat32List(list: FloatArray): FloatArray
+
   suspend fun callFlutterEchoAsyncFloat64List(list: DoubleArray): DoubleArray
 
   suspend fun callFlutterEchoAsyncObject(anObject: Any): Any
@@ -2603,6 +2637,8 @@ interface NativeInteropHostIntegrationCoreApi {
   suspend fun callFlutterEchoAsyncNullableInt32List(list: IntArray?): IntArray?
 
   suspend fun callFlutterEchoAsyncNullableInt64List(list: LongArray?): LongArray?
+
+  suspend fun callFlutterEchoAsyncNullableFloat32List(list: FloatArray?): FloatArray?
 
   suspend fun callFlutterEchoAsyncNullableFloat64List(list: DoubleArray?): DoubleArray?
 
@@ -3064,6 +3100,21 @@ private constructor(private val engineKey: Long) {
                 "NativeInteropHostIntegrationCoreApi has not been registered.")
     try {
       return pigeonVar_api.echoInt64List(aInt64List)
+    } catch (e: NativeInteropTestsError) {
+      throw NativeInteropTestsError(
+              e.code, e.message, NativeInteropTestsPigeonInteropCodec.encodeOrNull(e.details))
+          .apply { stackTrace = e.stackTrace }
+    }
+  }
+
+  fun echoFloat32List(aFloat32List: FloatArray): FloatArray {
+    val pigeonVar_api =
+        this.api
+            ?: throw NativeInteropTestsError(
+                "unregistered-instance",
+                "NativeInteropHostIntegrationCoreApi has not been registered.")
+    try {
+      return pigeonVar_api.echoFloat32List(aFloat32List)
     } catch (e: NativeInteropTestsError) {
       throw NativeInteropTestsError(
               e.code, e.message, NativeInteropTestsPigeonInteropCodec.encodeOrNull(e.details))
@@ -3843,6 +3894,21 @@ private constructor(private val engineKey: Long) {
     }
   }
 
+  fun echoNullableFloat32List(aNullableFloat32List: FloatArray?): FloatArray? {
+    val pigeonVar_api =
+        this.api
+            ?: throw NativeInteropTestsError(
+                "unregistered-instance",
+                "NativeInteropHostIntegrationCoreApi has not been registered.")
+    try {
+      return pigeonVar_api.echoNullableFloat32List(aNullableFloat32List)
+    } catch (e: NativeInteropTestsError) {
+      throw NativeInteropTestsError(
+              e.code, e.message, NativeInteropTestsPigeonInteropCodec.encodeOrNull(e.details))
+          .apply { stackTrace = e.stackTrace }
+    }
+  }
+
   fun echoNullableFloat64List(aNullableFloat64List: DoubleArray?): DoubleArray? {
     val pigeonVar_api =
         this.api
@@ -4335,6 +4401,21 @@ private constructor(private val engineKey: Long) {
     }
   }
 
+  suspend fun echoAsyncFloat32List(aFloat32List: FloatArray): FloatArray {
+    val pigeonVar_api =
+        this.api
+            ?: throw NativeInteropTestsError(
+                "unregistered-instance",
+                "NativeInteropHostIntegrationCoreApi has not been registered.")
+    try {
+      return pigeonVar_api.echoAsyncFloat32List(aFloat32List)
+    } catch (e: NativeInteropTestsError) {
+      throw NativeInteropTestsError(
+              e.code, e.message, NativeInteropTestsPigeonInteropCodec.encodeOrNull(e.details))
+          .apply { stackTrace = e.stackTrace }
+    }
+  }
+
   suspend fun echoAsyncFloat64List(aFloat64List: DoubleArray): DoubleArray {
     val pigeonVar_api =
         this.api
@@ -4782,6 +4863,21 @@ private constructor(private val engineKey: Long) {
                 "NativeInteropHostIntegrationCoreApi has not been registered.")
     try {
       return pigeonVar_api.echoAsyncNullableInt64List(aInt64List)
+    } catch (e: NativeInteropTestsError) {
+      throw NativeInteropTestsError(
+              e.code, e.message, NativeInteropTestsPigeonInteropCodec.encodeOrNull(e.details))
+          .apply { stackTrace = e.stackTrace }
+    }
+  }
+
+  suspend fun echoAsyncNullableFloat32List(aFloat32List: FloatArray?): FloatArray? {
+    val pigeonVar_api =
+        this.api
+            ?: throw NativeInteropTestsError(
+                "unregistered-instance",
+                "NativeInteropHostIntegrationCoreApi has not been registered.")
+    try {
+      return pigeonVar_api.echoAsyncNullableFloat32List(aFloat32List)
     } catch (e: NativeInteropTestsError) {
       throw NativeInteropTestsError(
               e.code, e.message, NativeInteropTestsPigeonInteropCodec.encodeOrNull(e.details))
@@ -5289,6 +5385,21 @@ private constructor(private val engineKey: Long) {
     }
   }
 
+  fun callFlutterEchoFloat32List(list: FloatArray): FloatArray {
+    val pigeonVar_api =
+        this.api
+            ?: throw NativeInteropTestsError(
+                "unregistered-instance",
+                "NativeInteropHostIntegrationCoreApi has not been registered.")
+    try {
+      return pigeonVar_api.callFlutterEchoFloat32List(list)
+    } catch (e: NativeInteropTestsError) {
+      throw NativeInteropTestsError(
+              e.code, e.message, NativeInteropTestsPigeonInteropCodec.encodeOrNull(e.details))
+          .apply { stackTrace = e.stackTrace }
+    }
+  }
+
   fun callFlutterEchoFloat64List(list: DoubleArray): DoubleArray {
     val pigeonVar_api =
         this.api
@@ -5709,6 +5820,21 @@ private constructor(private val engineKey: Long) {
                 "NativeInteropHostIntegrationCoreApi has not been registered.")
     try {
       return pigeonVar_api.callFlutterEchoNullableInt64List(list)
+    } catch (e: NativeInteropTestsError) {
+      throw NativeInteropTestsError(
+              e.code, e.message, NativeInteropTestsPigeonInteropCodec.encodeOrNull(e.details))
+          .apply { stackTrace = e.stackTrace }
+    }
+  }
+
+  fun callFlutterEchoNullableFloat32List(list: FloatArray?): FloatArray? {
+    val pigeonVar_api =
+        this.api
+            ?: throw NativeInteropTestsError(
+                "unregistered-instance",
+                "NativeInteropHostIntegrationCoreApi has not been registered.")
+    try {
+      return pigeonVar_api.callFlutterEchoNullableFloat32List(list)
     } catch (e: NativeInteropTestsError) {
       throw NativeInteropTestsError(
               e.code, e.message, NativeInteropTestsPigeonInteropCodec.encodeOrNull(e.details))
@@ -6224,6 +6350,21 @@ private constructor(private val engineKey: Long) {
     }
   }
 
+  suspend fun callFlutterEchoAsyncFloat32List(list: FloatArray): FloatArray {
+    val pigeonVar_api =
+        this.api
+            ?: throw NativeInteropTestsError(
+                "unregistered-instance",
+                "NativeInteropHostIntegrationCoreApi has not been registered.")
+    try {
+      return pigeonVar_api.callFlutterEchoAsyncFloat32List(list)
+    } catch (e: NativeInteropTestsError) {
+      throw NativeInteropTestsError(
+              e.code, e.message, NativeInteropTestsPigeonInteropCodec.encodeOrNull(e.details))
+          .apply { stackTrace = e.stackTrace }
+    }
+  }
+
   suspend fun callFlutterEchoAsyncFloat64List(list: DoubleArray): DoubleArray {
     val pigeonVar_api =
         this.api
@@ -6584,6 +6725,21 @@ private constructor(private val engineKey: Long) {
                 "NativeInteropHostIntegrationCoreApi has not been registered.")
     try {
       return pigeonVar_api.callFlutterEchoAsyncNullableInt64List(list)
+    } catch (e: NativeInteropTestsError) {
+      throw NativeInteropTestsError(
+              e.code, e.message, NativeInteropTestsPigeonInteropCodec.encodeOrNull(e.details))
+          .apply { stackTrace = e.stackTrace }
+    }
+  }
+
+  suspend fun callFlutterEchoAsyncNullableFloat32List(list: FloatArray?): FloatArray? {
+    val pigeonVar_api =
+        this.api
+            ?: throw NativeInteropTestsError(
+                "unregistered-instance",
+                "NativeInteropHostIntegrationCoreApi has not been registered.")
+    try {
+      return pigeonVar_api.callFlutterEchoAsyncNullableFloat32List(list)
     } catch (e: NativeInteropTestsError) {
       throw NativeInteropTestsError(
               e.code, e.message, NativeInteropTestsPigeonInteropCodec.encodeOrNull(e.details))
@@ -7343,6 +7499,8 @@ interface NativeInteropFlutterIntegrationCoreApi {
   fun echoInt32List(list: IntArray): IntArray
   /** Returns the passed int64 list, to test serialization and deserialization. */
   fun echoInt64List(list: LongArray): LongArray
+  /** Returns the passed float32 list, to test serialization and deserialization. */
+  fun echoFloat32List(list: FloatArray): FloatArray
   /** Returns the passed float64 list, to test serialization and deserialization. */
   fun echoFloat64List(list: DoubleArray): DoubleArray
   /** Returns the passed list, to test serialization and deserialization. */
@@ -7403,6 +7561,8 @@ interface NativeInteropFlutterIntegrationCoreApi {
   fun echoNullableInt32List(list: IntArray?): IntArray?
   /** Returns the passed int64 list, to test serialization and deserialization. */
   fun echoNullableInt64List(list: LongArray?): LongArray?
+  /** Returns the passed float32 list, to test serialization and deserialization. */
+  fun echoNullableFloat32List(list: FloatArray?): FloatArray?
   /** Returns the passed float64 list, to test serialization and deserialization. */
   fun echoNullableFloat64List(list: DoubleArray?): DoubleArray?
   /** Returns the passed list, to test serialization and deserialization. */
@@ -7483,6 +7643,8 @@ interface NativeInteropFlutterIntegrationCoreApi {
 
   suspend fun echoAsyncInt64List(list: LongArray): LongArray
 
+  suspend fun echoAsyncFloat32List(list: FloatArray): FloatArray
+
   suspend fun echoAsyncFloat64List(list: DoubleArray): DoubleArray
 
   suspend fun echoAsyncObject(anObject: Any): Any
@@ -7534,6 +7696,8 @@ interface NativeInteropFlutterIntegrationCoreApi {
   suspend fun echoAsyncNullableInt32List(list: IntArray?): IntArray?
 
   suspend fun echoAsyncNullableInt64List(list: LongArray?): LongArray?
+
+  suspend fun echoAsyncNullableFloat32List(list: FloatArray?): FloatArray?
 
   suspend fun echoAsyncNullableFloat64List(list: DoubleArray?): DoubleArray?
 
@@ -7629,6 +7793,8 @@ interface NativeInteropFlutterIntegrationCoreApiBridge {
 
   fun echoInt64List(list: LongArray): LongArray
 
+  fun echoFloat32List(list: FloatArray): FloatArray
+
   fun echoFloat64List(list: DoubleArray): DoubleArray
 
   fun echoList(pigeonVar_args: ByteArray): ByteArray?
@@ -7676,6 +7842,8 @@ interface NativeInteropFlutterIntegrationCoreApiBridge {
   fun echoNullableInt32List(list: IntArray?): IntArray?
 
   fun echoNullableInt64List(list: LongArray?): LongArray?
+
+  fun echoNullableFloat32List(list: FloatArray?): FloatArray?
 
   fun echoNullableFloat64List(list: DoubleArray?): DoubleArray?
 
@@ -7737,6 +7905,8 @@ interface NativeInteropFlutterIntegrationCoreApiBridge {
 
   suspend fun echoAsyncInt64List(list: LongArray): LongArray
 
+  suspend fun echoAsyncFloat32List(list: FloatArray): FloatArray
+
   suspend fun echoAsyncFloat64List(list: DoubleArray): DoubleArray
 
   suspend fun echoAsyncObject(pigeonVar_args: ByteArray): ByteArray?
@@ -7778,6 +7948,8 @@ interface NativeInteropFlutterIntegrationCoreApiBridge {
   suspend fun echoAsyncNullableInt32List(list: IntArray?): IntArray?
 
   suspend fun echoAsyncNullableInt64List(list: LongArray?): LongArray?
+
+  suspend fun echoAsyncNullableFloat32List(list: FloatArray?): FloatArray?
 
   suspend fun echoAsyncNullableFloat64List(list: DoubleArray?): DoubleArray?
 
@@ -7940,6 +8112,11 @@ private class NativeInteropFlutterIntegrationCoreApiBridgeAdapter(
 
   override fun echoInt64List(list: LongArray): LongArray {
     val pigeonVar_result = this.bridge.echoInt64List(list)
+    return pigeonVar_result
+  }
+
+  override fun echoFloat32List(list: FloatArray): FloatArray {
+    val pigeonVar_result = this.bridge.echoFloat32List(list)
     return pigeonVar_result
   }
 
@@ -8140,6 +8317,11 @@ private class NativeInteropFlutterIntegrationCoreApiBridgeAdapter(
 
   override fun echoNullableInt64List(list: LongArray?): LongArray? {
     val pigeonVar_result = this.bridge.echoNullableInt64List(list)
+    return pigeonVar_result
+  }
+
+  override fun echoNullableFloat32List(list: FloatArray?): FloatArray? {
+    val pigeonVar_result = this.bridge.echoNullableFloat32List(list)
     return pigeonVar_result
   }
 
@@ -8400,6 +8582,11 @@ private class NativeInteropFlutterIntegrationCoreApiBridgeAdapter(
     return pigeonVar_result
   }
 
+  override suspend fun echoAsyncFloat32List(list: FloatArray): FloatArray {
+    val pigeonVar_result = this.bridge.echoAsyncFloat32List(list)
+    return pigeonVar_result
+  }
+
   override suspend fun echoAsyncFloat64List(list: DoubleArray): DoubleArray {
     val pigeonVar_result = this.bridge.echoAsyncFloat64List(list)
     return pigeonVar_result
@@ -8569,6 +8756,11 @@ private class NativeInteropFlutterIntegrationCoreApiBridgeAdapter(
 
   override suspend fun echoAsyncNullableInt64List(list: LongArray?): LongArray? {
     val pigeonVar_result = this.bridge.echoAsyncNullableInt64List(list)
+    return pigeonVar_result
+  }
+
+  override suspend fun echoAsyncNullableFloat32List(list: FloatArray?): FloatArray? {
+    val pigeonVar_result = this.bridge.echoAsyncNullableFloat32List(list)
     return pigeonVar_result
   }
 

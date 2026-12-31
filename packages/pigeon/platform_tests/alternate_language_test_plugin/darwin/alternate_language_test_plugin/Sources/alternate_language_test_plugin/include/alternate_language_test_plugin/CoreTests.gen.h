@@ -68,6 +68,7 @@ typedef NS_ENUM(NSUInteger, FLTAnotherEnum) {
                    aByteArray:(FlutterStandardTypedData *)aByteArray
                   a4ByteArray:(FlutterStandardTypedData *)a4ByteArray
                   a8ByteArray:(FlutterStandardTypedData *)a8ByteArray
+                aFloat32Array:(FlutterStandardTypedData *)aFloat32Array
                   aFloatArray:(FlutterStandardTypedData *)aFloatArray
                        anEnum:(FLTAnEnum)anEnum
                   anotherEnum:(FLTAnotherEnum)anotherEnum
@@ -96,6 +97,7 @@ typedef NS_ENUM(NSUInteger, FLTAnotherEnum) {
 @property(nonatomic, strong) FlutterStandardTypedData *aByteArray;
 @property(nonatomic, strong) FlutterStandardTypedData *a4ByteArray;
 @property(nonatomic, strong) FlutterStandardTypedData *a8ByteArray;
+@property(nonatomic, strong) FlutterStandardTypedData *aFloat32Array;
 @property(nonatomic, strong) FlutterStandardTypedData *aFloatArray;
 @property(nonatomic, assign) FLTAnEnum anEnum;
 @property(nonatomic, assign) FLTAnotherEnum anotherEnum;
@@ -129,6 +131,7 @@ typedef NS_ENUM(NSUInteger, FLTAnotherEnum) {
        aNullableByteArray:(nullable FlutterStandardTypedData *)aNullableByteArray
       aNullable4ByteArray:(nullable FlutterStandardTypedData *)aNullable4ByteArray
       aNullable8ByteArray:(nullable FlutterStandardTypedData *)aNullable8ByteArray
+    aNullableFloat32Array:(nullable FlutterStandardTypedData *)aNullableFloat32Array
       aNullableFloatArray:(nullable FlutterStandardTypedData *)aNullableFloatArray
             aNullableEnum:(nullable FLTAnEnumBox *)aNullableEnum
       anotherNullableEnum:(nullable FLTAnotherEnumBox *)anotherNullableEnum
@@ -161,6 +164,7 @@ typedef NS_ENUM(NSUInteger, FLTAnotherEnum) {
 @property(nonatomic, strong, nullable) FlutterStandardTypedData *aNullableByteArray;
 @property(nonatomic, strong, nullable) FlutterStandardTypedData *aNullable4ByteArray;
 @property(nonatomic, strong, nullable) FlutterStandardTypedData *aNullable8ByteArray;
+@property(nonatomic, strong, nullable) FlutterStandardTypedData *aNullableFloat32Array;
 @property(nonatomic, strong, nullable) FlutterStandardTypedData *aNullableFloatArray;
 @property(nonatomic, strong, nullable) FLTAnEnumBox *aNullableEnum;
 @property(nonatomic, strong, nullable) FLTAnotherEnumBox *anotherNullableEnum;
@@ -200,6 +204,7 @@ typedef NS_ENUM(NSUInteger, FLTAnotherEnum) {
        aNullableByteArray:(nullable FlutterStandardTypedData *)aNullableByteArray
       aNullable4ByteArray:(nullable FlutterStandardTypedData *)aNullable4ByteArray
       aNullable8ByteArray:(nullable FlutterStandardTypedData *)aNullable8ByteArray
+    aNullableFloat32Array:(nullable FlutterStandardTypedData *)aNullableFloat32Array
       aNullableFloatArray:(nullable FlutterStandardTypedData *)aNullableFloatArray
             aNullableEnum:(nullable FLTAnEnumBox *)aNullableEnum
       anotherNullableEnum:(nullable FLTAnotherEnumBox *)anotherNullableEnum
@@ -228,6 +233,7 @@ typedef NS_ENUM(NSUInteger, FLTAnotherEnum) {
 @property(nonatomic, strong, nullable) FlutterStandardTypedData *aNullableByteArray;
 @property(nonatomic, strong, nullable) FlutterStandardTypedData *aNullable4ByteArray;
 @property(nonatomic, strong, nullable) FlutterStandardTypedData *aNullable8ByteArray;
+@property(nonatomic, strong, nullable) FlutterStandardTypedData *aNullableFloat32Array;
 @property(nonatomic, strong, nullable) FlutterStandardTypedData *aNullableFloatArray;
 @property(nonatomic, strong, nullable) FLTAnEnumBox *aNullableEnum;
 @property(nonatomic, strong, nullable) FLTAnotherEnumBox *anotherNullableEnum;

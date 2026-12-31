@@ -17,6 +17,7 @@ struct DataClassMethodsTests {
     aNullableByteArray: FlutterStandardTypedData(bytes: "1234".data(using: .utf8)!),
     aNullable4ByteArray: FlutterStandardTypedData(int32: "1234".data(using: .utf8)!),
     aNullable8ByteArray: FlutterStandardTypedData(int64: "12345678".data(using: .utf8)!),
+    aNullableFloat32Array: FlutterStandardTypedData(float32: "1234".data(using: .utf8)!),
     aNullableFloatArray: FlutterStandardTypedData(float64: "12345678".data(using: .utf8)!),
     aNullableString: "123",
     list: ["string", 2],
@@ -34,6 +35,29 @@ struct DataClassMethodsTests {
     listMap: [1234: ["string", 2]],
     mapMap: [1234: ["hello": 1234]]
   )
+
+  @Test
+  func float32EqualityAndHashing() {
+    let values: [(Any, Any)] = [
+      (Float32.nan, -Float32.nan),
+      (Float32.zero, -Float32.zero),
+      ([Float32.nan, 0], [-Float32.nan, -0.0]),
+    ]
+    for (left, right) in values {
+      let lhs = AllNullableTypes(aNullableObject: left)
+      let rhs = AllNullableTypes(aNullableObject: right)
+      #expect(lhs == rhs)
+      #expect(lhs.hashValue == rhs.hashValue)
+    }
+  }
+
+  @Test
+  func numberPrecision() {
+    let first = NSNumber(value: 16_777_216)
+    let second = NSNumber(value: 16_777_217)
+    #expect(AllNullableTypes(aNullableObject: first) != AllNullableTypes(aNullableObject: second))
+    #expect(AllNullableTypes(aNullableObject: [first]) != AllNullableTypes(aNullableObject: [second]))
+  }
 
   @Test
   func allNull() async throws {
@@ -74,6 +98,7 @@ struct DataClassMethodsTests {
       "aNullableByteArray:",
       "aNullable4ByteArray:",
       "aNullable8ByteArray:",
+      "aNullableFloat32Array:",
       "aNullableFloatArray:",
       "aNullableEnum:",
       "anotherNullableEnum:",
@@ -381,6 +406,7 @@ struct DataClassMethodsTests {
       aByteArray: FlutterStandardTypedData(bytes: Data()),
       a4ByteArray: FlutterStandardTypedData(int32: Data()),
       a8ByteArray: FlutterStandardTypedData(int64: Data()),
+      aFloat32Array: FlutterStandardTypedData(float32: Data()),
       aFloatArray: FlutterStandardTypedData(float64: Data()),
       anObject: 0,
       list: [],

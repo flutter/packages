@@ -132,6 +132,8 @@ G_DECLARE_FINAL_TYPE(CoreTestsPigeonTestAllTypes,
  * a4_byte_array_length: length of @a4_byte_array.
  * a8_byte_array: field in this object.
  * a8_byte_array_length: length of @a8_byte_array.
+ * a_float32_array: field in this object.
+ * a_float32_array_length: length of @a_float32_array.
  * a_float_array: field in this object.
  * a_float_array_length: length of @a_float_array.
  * an_enum: field in this object.
@@ -164,6 +166,7 @@ CoreTestsPigeonTestAllTypes* core_tests_pigeon_test_all_types_new(
     const uint8_t* a_byte_array, size_t a_byte_array_length,
     const int32_t* a4_byte_array, size_t a4_byte_array_length,
     const int64_t* a8_byte_array, size_t a8_byte_array_length,
+    const float* a_float32_array, size_t a_float32_array_length,
     const double* a_float_array, size_t a_float_array_length,
     CoreTestsPigeonTestAnEnum an_enum,
     CoreTestsPigeonTestAnotherEnum another_enum, const gchar* a_string,
@@ -251,6 +254,18 @@ const int32_t* core_tests_pigeon_test_all_types_get_a4_byte_array(
  * Returns: the field value.
  */
 const int64_t* core_tests_pigeon_test_all_types_get_a8_byte_array(
+    CoreTestsPigeonTestAllTypes* object, size_t* length);
+
+/**
+ * core_tests_pigeon_test_all_types_get_a_float32_array
+ * @object: a #CoreTestsPigeonTestAllTypes.
+ * @length: location to write the length of this value.
+ *
+ * Gets the value of the aFloat32Array field of @object.
+ *
+ * Returns: the field value.
+ */
+const float* core_tests_pigeon_test_all_types_get_a_float32_array(
     CoreTestsPigeonTestAllTypes* object, size_t* length);
 
 /**
@@ -542,6 +557,8 @@ G_DECLARE_FINAL_TYPE(CoreTestsPigeonTestAllNullableTypes,
  * a_nullable4_byte_array_length: length of @a_nullable4_byte_array.
  * a_nullable8_byte_array: field in this object.
  * a_nullable8_byte_array_length: length of @a_nullable8_byte_array.
+ * a_nullable_float32_array: field in this object.
+ * a_nullable_float32_array_length: length of @a_nullable_float32_array.
  * a_nullable_float_array: field in this object.
  * a_nullable_float_array_length: length of @a_nullable_float_array.
  * a_nullable_enum: field in this object.
@@ -579,6 +596,8 @@ core_tests_pigeon_test_all_nullable_types_new(
     const uint8_t* a_nullable_byte_array, size_t a_nullable_byte_array_length,
     const int32_t* a_nullable4_byte_array, size_t a_nullable4_byte_array_length,
     const int64_t* a_nullable8_byte_array, size_t a_nullable8_byte_array_length,
+    const float* a_nullable_float32_array,
+    size_t a_nullable_float32_array_length,
     const double* a_nullable_float_array, size_t a_nullable_float_array_length,
     CoreTestsPigeonTestAnEnum* a_nullable_enum,
     CoreTestsPigeonTestAnotherEnum* another_nullable_enum,
@@ -672,6 +691,19 @@ core_tests_pigeon_test_all_nullable_types_get_a_nullable4_byte_array(
  */
 const int64_t*
 core_tests_pigeon_test_all_nullable_types_get_a_nullable8_byte_array(
+    CoreTestsPigeonTestAllNullableTypes* object, size_t* length);
+
+/**
+ * core_tests_pigeon_test_all_nullable_types_get_a_nullable_float32_array
+ * @object: a #CoreTestsPigeonTestAllNullableTypes.
+ * @length: location to write the length of this value.
+ *
+ * Gets the value of the aNullableFloat32Array field of @object.
+ *
+ * Returns: the field value.
+ */
+const float*
+core_tests_pigeon_test_all_nullable_types_get_a_nullable_float32_array(
     CoreTestsPigeonTestAllNullableTypes* object, size_t* length);
 
 /**
@@ -1004,6 +1036,8 @@ G_DECLARE_FINAL_TYPE(
  * a_nullable4_byte_array_length: length of @a_nullable4_byte_array.
  * a_nullable8_byte_array: field in this object.
  * a_nullable8_byte_array_length: length of @a_nullable8_byte_array.
+ * a_nullable_float32_array: field in this object.
+ * a_nullable_float32_array_length: length of @a_nullable_float32_array.
  * a_nullable_float_array: field in this object.
  * a_nullable_float_array_length: length of @a_nullable_float_array.
  * a_nullable_enum: field in this object.
@@ -1038,6 +1072,8 @@ core_tests_pigeon_test_all_nullable_types_without_recursion_new(
     const uint8_t* a_nullable_byte_array, size_t a_nullable_byte_array_length,
     const int32_t* a_nullable4_byte_array, size_t a_nullable4_byte_array_length,
     const int64_t* a_nullable8_byte_array, size_t a_nullable8_byte_array_length,
+    const float* a_nullable_float32_array,
+    size_t a_nullable_float32_array_length,
     const double* a_nullable_float_array, size_t a_nullable_float_array_length,
     CoreTestsPigeonTestAnEnum* a_nullable_enum,
     CoreTestsPigeonTestAnotherEnum* another_nullable_enum,
@@ -1135,6 +1171,20 @@ core_tests_pigeon_test_all_nullable_types_without_recursion_get_a_nullable4_byte
  */
 const int64_t*
 core_tests_pigeon_test_all_nullable_types_without_recursion_get_a_nullable8_byte_array(
+    CoreTestsPigeonTestAllNullableTypesWithoutRecursion* object,
+    size_t* length);
+
+/**
+ * core_tests_pigeon_test_all_nullable_types_without_recursion_get_a_nullable_float32_array
+ * @object: a #CoreTestsPigeonTestAllNullableTypesWithoutRecursion.
+ * @length: location to write the length of this value.
+ *
+ * Gets the value of the aNullableFloat32Array field of @object.
+ *
+ * Returns: the field value.
+ */
+const float*
+core_tests_pigeon_test_all_nullable_types_without_recursion_get_a_nullable_float32_array(
     CoreTestsPigeonTestAllNullableTypesWithoutRecursion* object,
     size_t* length);
 

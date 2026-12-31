@@ -77,6 +77,7 @@ void runPigeonNativeInteropIntegrationTests(TargetGenerator targetGenerator) {
       expect(echoObject.intList, isNot(isA<Int64List>()));
       expect(echoObject.doubleList, isNot(isA<Float64List>()));
       expect(echoObject.a8ByteArray, isA<Int64List>());
+      expect(echoObject.aFloat32Array, isA<Float32List>());
       expect(echoObject.aFloatArray, isA<Float64List>());
     });
 
@@ -447,6 +448,14 @@ void runPigeonNativeInteropIntegrationTests(TargetGenerator targetGenerator) {
       final sentInt64List = Int64List.fromList(<int>[1, 2, 3]);
       final Int64List receivedInt64List = api!.echoInt64List(sentInt64List);
       expect(receivedInt64List, sentInt64List);
+    });
+
+    testWidgets('Float32List serialize and deserialize correctly', (WidgetTester _) async {
+      final NativeInteropHostIntegrationCoreApiForNativeInterop? api =
+          NativeInteropHostIntegrationCoreApiForNativeInterop.getInstance();
+      final sentFloat32List = Float32List.fromList(<double>[1.1, 2.2, 3.3]);
+      final Float32List receivedFloat32List = api!.echoFloat32List(sentFloat32List);
+      expect(receivedFloat32List, sentFloat32List);
     });
 
     testWidgets('Float64List serialize and deserialize correctly', (WidgetTester _) async {
@@ -1218,6 +1227,13 @@ void runPigeonNativeInteropIntegrationTests(TargetGenerator targetGenerator) {
       expect(receivedInt64List, isNull);
     });
 
+    testWidgets('null Float32List serialize and deserialize correctly', (WidgetTester _) async {
+      final NativeInteropHostIntegrationCoreApiForNativeInterop? api =
+          NativeInteropHostIntegrationCoreApiForNativeInterop.getInstance();
+      final Float32List? receivedFloat32List = api!.echoNullableFloat32List(null);
+      expect(receivedFloat32List, isNull);
+    });
+
     testWidgets('null Float64List serialize and deserialize correctly', (WidgetTester _) async {
       final NativeInteropHostIntegrationCoreApiForNativeInterop? api =
           NativeInteropHostIntegrationCoreApiForNativeInterop.getInstance();
@@ -1448,6 +1464,14 @@ void runPigeonNativeInteropIntegrationTests(TargetGenerator targetGenerator) {
       final sentInt64List = Int64List.fromList(<int>[1, 2, 3]);
       final Int64List receivedInt64List = await api!.echoAsyncInt64List(sentInt64List);
       expect(receivedInt64List, sentInt64List);
+    });
+
+    testWidgets('Float32List async serialize and deserialize correctly', (WidgetTester _) async {
+      final NativeInteropHostIntegrationCoreApiForNativeInterop? api =
+          NativeInteropHostIntegrationCoreApiForNativeInterop.getInstance();
+      final sentFloat32List = Float32List.fromList(<double>[1.1, 2.2, 3.3]);
+      final Float32List receivedFloat32List = await api!.echoAsyncFloat32List(sentFloat32List);
+      expect(receivedFloat32List, sentFloat32List);
     });
 
     testWidgets('Float64List async serialize and deserialize correctly', (WidgetTester _) async {
@@ -1855,6 +1879,15 @@ void runPigeonNativeInteropIntegrationTests(TargetGenerator targetGenerator) {
       expect(receivedInt64List, isNull);
     });
 
+    testWidgets('null Float32List async serialize and deserialize correctly', (
+      WidgetTester _,
+    ) async {
+      final NativeInteropHostIntegrationCoreApiForNativeInterop? api =
+          NativeInteropHostIntegrationCoreApiForNativeInterop.getInstance();
+      final Float32List? receivedFloat32List = await api!.echoAsyncNullableFloat32List(null);
+      expect(receivedFloat32List, isNull);
+    });
+
     testWidgets('null Float64List async serialize and deserialize correctly', (
       WidgetTester _,
     ) async {
@@ -2069,6 +2102,12 @@ void runPigeonNativeInteropIntegrationTests(TargetGenerator targetGenerator) {
       expect(echoObject, sentObject);
     });
 
+    testWidgets('Float32Lists serialize and deserialize correctly', (WidgetTester _) async {
+      final sentObject = Float32List.fromList(<double>[1.1, 2.2, 3.3]);
+      final Float32List echoObject = api.callFlutterEchoFloat32List(sentObject);
+      expect(echoObject, sentObject);
+    });
+
     testWidgets('Float64Lists serialize and deserialize correctly', (WidgetTester _) async {
       final sentObject = Float64List.fromList(<double>[1.1, 2.2, 3.3]);
       final Float64List echoObject = api.callFlutterEchoFloat64List(sentObject);
@@ -2272,12 +2311,25 @@ void runPigeonNativeInteropIntegrationTests(TargetGenerator targetGenerator) {
       expect(echoObject, null);
     });
 
+    testWidgets('nullable Float32Lists serialize and deserialize correctly', (
+      WidgetTester _,
+    ) async {
+      final sentObject = Float32List.fromList(<double>[1.1, 2.2, 3.3]);
+      final Float32List? echoObject = api.callFlutterEchoNullableFloat32List(sentObject);
+      expect(echoObject, sentObject);
+    });
+
     testWidgets('nullable Float64Lists serialize and deserialize correctly', (
       WidgetTester _,
     ) async {
       final sentObject = Float64List.fromList(<double>[1.1, 2.2, 3.3]);
       final Float64List? echoObject = api.callFlutterEchoNullableFloat64List(sentObject);
       expect(echoObject, sentObject);
+    });
+
+    testWidgets('null Float32Lists serialize and deserialize correctly', (WidgetTester _) async {
+      final Float32List? echoObject = api.callFlutterEchoNullableFloat32List(null);
+      expect(echoObject, null);
     });
 
     testWidgets('null Float64Lists serialize and deserialize correctly', (WidgetTester _) async {
@@ -2500,9 +2552,25 @@ void runPigeonNativeInteropIntegrationTests(TargetGenerator targetGenerator) {
       expect(receivedObject, sentObject);
     });
 
+    testWidgets('Float32List async serialize and deserialize correctly', (WidgetTester _) async {
+      final sentObject = Float32List.fromList(<double>[1.1, 2.2, 3.3]);
+      final Float32List receivedObject = await api.callFlutterEchoAsyncFloat32List(sentObject);
+      expect(receivedObject, sentObject);
+    });
+
     testWidgets('Float64List async serialize and deserialize correctly', (WidgetTester _) async {
       final sentObject = Float64List.fromList(<double>[1.1, 2.2, 3.3]);
       final Float64List receivedObject = await api.callFlutterEchoAsyncFloat64List(sentObject);
+      expect(receivedObject, sentObject);
+    });
+
+    testWidgets('Float32List async nullable serialize and deserialize correctly', (
+      WidgetTester _,
+    ) async {
+      final sentObject = Float32List.fromList(<double>[1.1, 2.2, 3.3]);
+      final Float32List? receivedObject = await api.callFlutterEchoAsyncNullableFloat32List(
+        sentObject,
+      );
       expect(receivedObject, sentObject);
     });
 
@@ -2514,6 +2582,13 @@ void runPigeonNativeInteropIntegrationTests(TargetGenerator targetGenerator) {
         sentObject,
       );
       expect(receivedObject, sentObject);
+    });
+
+    testWidgets('Float32List async null serialize and deserialize correctly', (
+      WidgetTester _,
+    ) async {
+      final Float32List? receivedObject = await api.callFlutterEchoAsyncNullableFloat32List(null);
+      expect(receivedObject, null);
     });
 
     testWidgets('Float64List async null serialize and deserialize correctly', (
@@ -3624,6 +3699,11 @@ class NativeInteropFlutterIntegrationCoreApiImpl extends NativeInteropFlutterInt
   }
 
   @override
+  Float32List echoFloat32List(Float32List list) {
+    return list;
+  }
+
+  @override
   Float64List echoFloat64List(Float64List list) {
     return list;
   }
@@ -3687,6 +3767,11 @@ class NativeInteropFlutterIntegrationCoreApiImpl extends NativeInteropFlutterInt
 
   @override
   Future<Int64List> echoAsyncInt64List(Int64List list) async {
+    return list;
+  }
+
+  @override
+  Future<Float32List> echoAsyncFloat32List(Float32List list) async {
     return list;
   }
 
@@ -3804,6 +3889,11 @@ class NativeInteropFlutterIntegrationCoreApiImpl extends NativeInteropFlutterInt
 
   @override
   Future<Int64List?> echoAsyncNullableInt64List(Int64List? list) async {
+    return list;
+  }
+
+  @override
+  Future<Float32List?> echoAsyncNullableFloat32List(Float32List? list) async {
     return list;
   }
 
@@ -4091,6 +4181,11 @@ class NativeInteropFlutterIntegrationCoreApiImpl extends NativeInteropFlutterInt
 
   @override
   Int64List? echoNullableInt64List(Int64List? list) {
+    return list;
+  }
+
+  @override
+  Float32List? echoNullableFloat32List(Float32List? list) {
     return list;
   }
 

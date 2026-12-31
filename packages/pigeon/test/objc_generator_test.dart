@@ -538,6 +538,10 @@ void main() {
               name: 'aInt64List',
             ),
             NamedType(
+              type: const TypeDeclaration(baseName: 'Float32List', isNullable: true),
+              name: 'aFloat32List',
+            ),
+            NamedType(
               type: const TypeDeclaration(baseName: 'Float64List', isNullable: true),
               name: 'aFloat64List',
             ),
@@ -568,6 +572,7 @@ void main() {
     expect(code, matches('@property.*strong.*FlutterStandardTypedData.*aUint8List'));
     expect(code, matches('@property.*strong.*FlutterStandardTypedData.*aInt32List'));
     expect(code, matches('@property.*strong.*FlutterStandardTypedData.*Int64List'));
+    expect(code, matches('@property.*strong.*FlutterStandardTypedData.*Float32List'));
     expect(code, matches('@property.*strong.*FlutterStandardTypedData.*Float64List'));
   });
 

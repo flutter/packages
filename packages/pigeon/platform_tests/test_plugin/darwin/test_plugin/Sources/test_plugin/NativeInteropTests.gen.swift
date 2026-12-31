@@ -212,6 +212,19 @@ enum NativeInteropTestsPigeonInternal {
 
     return innerValue is NSNull || innerValue is NativeInteropTestsPigeonInternalNull
   }
+  static func floatEquals(_ lhs: Float32, _ rhs: Float32) -> Bool {
+    return (lhs.isNaN && rhs.isNaN) || lhs == rhs
+  }
+
+  static func floatHash(_ value: Float32, _ hasher: inout Hasher) {
+    if value.isNaN {
+      hasher.combine(0x7FC0_0000)
+    } else {
+      // Normalize -0.0 to 0.0
+      hasher.combine(value == 0 ? 0 : value)
+    }
+  }
+
   static func doubleEquals(_ lhs: Double, _ rhs: Double) -> Bool {
     return (lhs.isNaN && rhs.isNaN) || lhs == rhs
   }
@@ -250,6 +263,15 @@ enum NativeInteropTestsPigeonInternal {
       }
       return true
 
+    case (let lhsArray, let rhsArray) as ([Float32], [Float32]):
+      guard lhsArray.count == rhsArray.count else { return false }
+      for (index, element) in lhsArray.enumerated() {
+        if !floatEquals(element, rhsArray[index]) {
+          return false
+        }
+      }
+      return true
+
     case (let lhsArray, let rhsArray) as ([Any?], [Any?]):
       guard lhsArray.count == rhsArray.count else { return false }
       for (index, element) in lhsArray.enumerated() {
@@ -280,6 +302,9 @@ enum NativeInteropTestsPigeonInternal {
     case (let lhs as Double, let rhs as Double):
       return doubleEquals(lhs, rhs)
 
+    case (let lhs as Float32, let rhs as Float32):
+      return floatEquals(lhs, rhs)
+
     case (let lhsHashable, let rhsHashable) as (AnyHashable, AnyHashable):
       return lhsHashable == rhsHashable
 
@@ -293,13 +318,19 @@ enum NativeInteropTestsPigeonInternal {
     if let cleanValue = cleanValue {
       if let doubleValue = cleanValue as? Double {
         doubleHash(doubleValue, &hasher)
-      } else if let valueList = cleanValue as? [Any?] {
-        for item in valueList {
-          deepHash(value: item, hasher: &hasher)
-        }
+      } else if let floatValue = cleanValue as? Float32 {
+        floatHash(floatValue, &hasher)
       } else if let valueList = cleanValue as? [Double] {
         for item in valueList {
           doubleHash(item, &hasher)
+        }
+      } else if let valueList = cleanValue as? [Float32] {
+        for item in valueList {
+          floatHash(item, &hasher)
+        }
+      } else if let valueList = cleanValue as? [Any?] {
+        for item in valueList {
+          deepHash(value: item, hasher: &hasher)
         }
       } else if let valueDict = cleanValue as? [AnyHashable: Any?] {
         var result = 0
@@ -893,6 +924,7 @@ struct NativeInteropAllTypes: Hashable, CustomStringConvertible {
   var aByteArray: [UInt8]
   var a4ByteArray: [Int32]
   var a8ByteArray: [Int64]
+  var aFloat32Array: [Float32]
   var aFloatArray: [Float64]
   var anEnum: NativeInteropAnEnum = NativeInteropAnEnum.one
   var anotherEnum: NativeInteropAnotherEnum = NativeInteropAnotherEnum.justInCase
@@ -924,27 +956,28 @@ struct NativeInteropAllTypes: Hashable, CustomStringConvertible {
     let aByteArray = pigeonVar_list[4] as! [UInt8]
     let a4ByteArray = pigeonVar_list[5] as! [Int32]
     let a8ByteArray = pigeonVar_list[6] as! [Int64]
-    let aFloatArray = pigeonVar_list[7] as! [Float64]
-    let anEnum = pigeonVar_list[8] as! NativeInteropAnEnum
-    let anotherEnum = pigeonVar_list[9] as! NativeInteropAnotherEnum
-    let aString = pigeonVar_list[10] as! String
-    let anObject = pigeonVar_list[11]!
-    let list = pigeonVar_list[12] as! [Any?]
-    let stringList = pigeonVar_list[13] as! [String]
-    let intList = pigeonVar_list[14] as! [Int64]
-    let doubleList = pigeonVar_list[15] as! [Double]
-    let boolList = pigeonVar_list[16] as! [Bool]
-    let enumList = pigeonVar_list[17] as! [NativeInteropAnEnum]
-    let objectList = pigeonVar_list[18] as! [Any]
-    let listList = pigeonVar_list[19] as! [[Any?]]
-    let mapList = pigeonVar_list[20] as! [[AnyHashable?: Any?]]
-    let map = pigeonVar_list[21] as! [AnyHashable?: Any?]
-    let stringMap = pigeonVar_list[22] as! [String: String]
-    let intMap = pigeonVar_list[23] as! [Int64: Int64]
-    let enumMap = pigeonVar_list[24] as? [NativeInteropAnEnum: NativeInteropAnEnum]
-    let objectMap = pigeonVar_list[25] as! [AnyHashable: Any]
-    let listMap = pigeonVar_list[26] as! [Int64: [Any?]]
-    let mapMap = pigeonVar_list[27] as! [Int64: [AnyHashable?: Any?]]
+    let aFloat32Array = pigeonVar_list[7] as! [Float32]
+    let aFloatArray = pigeonVar_list[8] as! [Float64]
+    let anEnum = pigeonVar_list[9] as! NativeInteropAnEnum
+    let anotherEnum = pigeonVar_list[10] as! NativeInteropAnotherEnum
+    let aString = pigeonVar_list[11] as! String
+    let anObject = pigeonVar_list[12]!
+    let list = pigeonVar_list[13] as! [Any?]
+    let stringList = pigeonVar_list[14] as! [String]
+    let intList = pigeonVar_list[15] as! [Int64]
+    let doubleList = pigeonVar_list[16] as! [Double]
+    let boolList = pigeonVar_list[17] as! [Bool]
+    let enumList = pigeonVar_list[18] as! [NativeInteropAnEnum]
+    let objectList = pigeonVar_list[19] as! [Any]
+    let listList = pigeonVar_list[20] as! [[Any?]]
+    let mapList = pigeonVar_list[21] as! [[AnyHashable?: Any?]]
+    let map = pigeonVar_list[22] as! [AnyHashable?: Any?]
+    let stringMap = pigeonVar_list[23] as! [String: String]
+    let intMap = pigeonVar_list[24] as! [Int64: Int64]
+    let enumMap = pigeonVar_list[25] as? [NativeInteropAnEnum: NativeInteropAnEnum]
+    let objectMap = pigeonVar_list[26] as! [AnyHashable: Any]
+    let listMap = pigeonVar_list[27] as! [Int64: [Any?]]
+    let mapMap = pigeonVar_list[28] as! [Int64: [AnyHashable?: Any?]]
 
     return NativeInteropAllTypes(
       aBool: aBool,
@@ -954,6 +987,7 @@ struct NativeInteropAllTypes: Hashable, CustomStringConvertible {
       aByteArray: aByteArray,
       a4ByteArray: a4ByteArray,
       a8ByteArray: a8ByteArray,
+      aFloat32Array: aFloat32Array,
       aFloatArray: aFloatArray,
       anEnum: anEnum,
       anotherEnum: anotherEnum,
@@ -986,6 +1020,7 @@ struct NativeInteropAllTypes: Hashable, CustomStringConvertible {
       aByteArray,
       a4ByteArray,
       a8ByteArray,
+      aFloat32Array,
       aFloatArray,
       anEnum,
       anotherEnum,
@@ -1020,6 +1055,7 @@ struct NativeInteropAllTypes: Hashable, CustomStringConvertible {
       && NativeInteropTestsPigeonInternal.deepEquals(lhs.aByteArray, rhs.aByteArray)
       && NativeInteropTestsPigeonInternal.deepEquals(lhs.a4ByteArray, rhs.a4ByteArray)
       && NativeInteropTestsPigeonInternal.deepEquals(lhs.a8ByteArray, rhs.a8ByteArray)
+      && NativeInteropTestsPigeonInternal.deepEquals(lhs.aFloat32Array, rhs.aFloat32Array)
       && NativeInteropTestsPigeonInternal.deepEquals(lhs.aFloatArray, rhs.aFloatArray)
       && NativeInteropTestsPigeonInternal.deepEquals(lhs.anEnum, rhs.anEnum)
       && NativeInteropTestsPigeonInternal.deepEquals(lhs.anotherEnum, rhs.anotherEnum)
@@ -1052,6 +1088,7 @@ struct NativeInteropAllTypes: Hashable, CustomStringConvertible {
     NativeInteropTestsPigeonInternal.deepHash(value: aByteArray, hasher: &hasher)
     NativeInteropTestsPigeonInternal.deepHash(value: a4ByteArray, hasher: &hasher)
     NativeInteropTestsPigeonInternal.deepHash(value: a8ByteArray, hasher: &hasher)
+    NativeInteropTestsPigeonInternal.deepHash(value: aFloat32Array, hasher: &hasher)
     NativeInteropTestsPigeonInternal.deepHash(value: aFloatArray, hasher: &hasher)
     NativeInteropTestsPigeonInternal.deepHash(value: anEnum, hasher: &hasher)
     NativeInteropTestsPigeonInternal.deepHash(value: anotherEnum, hasher: &hasher)
@@ -1077,7 +1114,7 @@ struct NativeInteropAllTypes: Hashable, CustomStringConvertible {
 
   public var description: String {
     return
-      "NativeInteropAllTypes(aBool: \(String(describing: aBool)), anInt: \(String(describing: anInt)), anInt64: \(String(describing: anInt64)), aDouble: \(String(describing: aDouble)), aByteArray: \(String(describing: aByteArray)), a4ByteArray: \(String(describing: a4ByteArray)), a8ByteArray: \(String(describing: a8ByteArray)), aFloatArray: \(String(describing: aFloatArray)), anEnum: \(String(describing: anEnum)), anotherEnum: \(String(describing: anotherEnum)), aString: \(String(describing: aString)), anObject: \(String(describing: anObject)), list: \(String(describing: list)), stringList: \(String(describing: stringList)), intList: \(String(describing: intList)), doubleList: \(String(describing: doubleList)), boolList: \(String(describing: boolList)), enumList: \(String(describing: enumList)), objectList: \(String(describing: objectList)), listList: \(String(describing: listList)), mapList: \(String(describing: mapList)), map: \(String(describing: map)), stringMap: \(String(describing: stringMap)), intMap: \(String(describing: intMap)), enumMap: \(String(describing: enumMap)), objectMap: \(String(describing: objectMap)), listMap: \(String(describing: listMap)), mapMap: \(String(describing: mapMap)))"
+      "NativeInteropAllTypes(aBool: \(String(describing: aBool)), anInt: \(String(describing: anInt)), anInt64: \(String(describing: anInt64)), aDouble: \(String(describing: aDouble)), aByteArray: \(String(describing: aByteArray)), a4ByteArray: \(String(describing: a4ByteArray)), a8ByteArray: \(String(describing: a8ByteArray)), aFloat32Array: \(String(describing: aFloat32Array)), aFloatArray: \(String(describing: aFloatArray)), anEnum: \(String(describing: anEnum)), anotherEnum: \(String(describing: anotherEnum)), aString: \(String(describing: aString)), anObject: \(String(describing: anObject)), list: \(String(describing: list)), stringList: \(String(describing: stringList)), intList: \(String(describing: intList)), doubleList: \(String(describing: doubleList)), boolList: \(String(describing: boolList)), enumList: \(String(describing: enumList)), objectList: \(String(describing: objectList)), listList: \(String(describing: listList)), mapList: \(String(describing: mapList)), map: \(String(describing: map)), stringMap: \(String(describing: stringMap)), intMap: \(String(describing: intMap)), enumMap: \(String(describing: enumMap)), objectMap: \(String(describing: objectMap)), listMap: \(String(describing: listMap)), mapMap: \(String(describing: mapMap)))"
   }
 }
 
@@ -1093,6 +1130,7 @@ struct NativeInteropAllTypes: Hashable, CustomStringConvertible {
     aByteArray: NativeInteropTestsPigeonTypedData,
     a4ByteArray: NativeInteropTestsPigeonTypedData,
     a8ByteArray: NativeInteropTestsPigeonTypedData,
+    aFloat32Array: NativeInteropTestsPigeonTypedData,
     aFloatArray: NativeInteropTestsPigeonTypedData,
     anEnum: NativeInteropAnEnum,
     anotherEnum: NativeInteropAnotherEnum,
@@ -1122,6 +1160,7 @@ struct NativeInteropAllTypes: Hashable, CustomStringConvertible {
     self.aByteArray = aByteArray
     self.a4ByteArray = a4ByteArray
     self.a8ByteArray = a8ByteArray
+    self.aFloat32Array = aFloat32Array
     self.aFloatArray = aFloatArray
     self.anEnum = anEnum
     self.anotherEnum = anotherEnum
@@ -1151,6 +1190,7 @@ struct NativeInteropAllTypes: Hashable, CustomStringConvertible {
   @objc var aByteArray: NativeInteropTestsPigeonTypedData
   @objc var a4ByteArray: NativeInteropTestsPigeonTypedData
   @objc var a8ByteArray: NativeInteropTestsPigeonTypedData
+  @objc var aFloat32Array: NativeInteropTestsPigeonTypedData
   @objc var aFloatArray: NativeInteropTestsPigeonTypedData
   @objc var anEnum: NativeInteropAnEnum
   @objc var anotherEnum: NativeInteropAnotherEnum
@@ -1186,6 +1226,7 @@ struct NativeInteropAllTypes: Hashable, CustomStringConvertible {
       aByteArray: NativeInteropTestsPigeonTypedData(pigeonVar_Class!.aByteArray),
       a4ByteArray: NativeInteropTestsPigeonTypedData(pigeonVar_Class!.a4ByteArray),
       a8ByteArray: NativeInteropTestsPigeonTypedData(pigeonVar_Class!.a8ByteArray),
+      aFloat32Array: NativeInteropTestsPigeonTypedData(pigeonVar_Class!.aFloat32Array),
       aFloatArray: NativeInteropTestsPigeonTypedData(pigeonVar_Class!.aFloatArray),
       anEnum: pigeonVar_Class!.anEnum,
       anotherEnum: pigeonVar_Class!.anotherEnum,
@@ -1209,7 +1250,8 @@ struct NativeInteropAllTypes: Hashable, CustomStringConvertible {
       objectMap: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.objectMap)
         as! [NSObject: NSObject],
       listMap: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.listMap) as! [NSObject: NSObject],
-      mapMap: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.mapMap) as! [NSObject: NSObject],
+      mapMap: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.mapMap)
+        as! [NSObject: NSObject],
     )
   }
   func toSwift() -> NativeInteropAllTypes {
@@ -1221,6 +1263,7 @@ struct NativeInteropAllTypes: Hashable, CustomStringConvertible {
       aByteArray: aByteArray.toUint8Array()!,
       a4ByteArray: a4ByteArray.toInt32Array()!,
       a8ByteArray: a8ByteArray.toInt64Array()!,
+      aFloat32Array: aFloat32Array.toFloat32Array()!,
       aFloatArray: aFloatArray.toFloat64Array()!,
       anEnum: anEnum,
       anotherEnum: anotherEnum,
@@ -1269,6 +1312,7 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
     aNullableByteArray: [UInt8]? = nil,
     aNullable4ByteArray: [Int32]? = nil,
     aNullable8ByteArray: [Int64]? = nil,
+    aNullableFloat32Array: [Float32]? = nil,
     aNullableFloatArray: [Float64]? = nil,
     aNullableEnum: NativeInteropAnEnum? = nil,
     anotherNullableEnum: NativeInteropAnotherEnum? = nil,
@@ -1301,6 +1345,7 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
     self.aNullableByteArray = aNullableByteArray
     self.aNullable4ByteArray = aNullable4ByteArray
     self.aNullable8ByteArray = aNullable8ByteArray
+    self.aNullableFloat32Array = aNullableFloat32Array
     self.aNullableFloatArray = aNullableFloatArray
     self.aNullableEnum = aNullableEnum
     self.anotherNullableEnum = anotherNullableEnum
@@ -1333,6 +1378,7 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
   var aNullableByteArray: [UInt8]?
   var aNullable4ByteArray: [Int32]?
   var aNullable8ByteArray: [Int64]?
+  var aNullableFloat32Array: [Float32]?
   var aNullableFloatArray: [Float64]?
   var aNullableEnum: NativeInteropAnEnum?
   var anotherNullableEnum: NativeInteropAnotherEnum?
@@ -1367,32 +1413,33 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
     let aNullableByteArray: [UInt8]? = nilOrValue(pigeonVar_list[4])
     let aNullable4ByteArray: [Int32]? = nilOrValue(pigeonVar_list[5])
     let aNullable8ByteArray: [Int64]? = nilOrValue(pigeonVar_list[6])
-    let aNullableFloatArray: [Float64]? = nilOrValue(pigeonVar_list[7])
-    let aNullableEnum: NativeInteropAnEnum? = nilOrValue(pigeonVar_list[8])
-    let anotherNullableEnum: NativeInteropAnotherEnum? = nilOrValue(pigeonVar_list[9])
-    let aNullableString: String? = nilOrValue(pigeonVar_list[10])
-    let aNullableObject: Any? = pigeonVar_list[11]
-    let allNullableTypes: NativeInteropAllNullableTypes? = nilOrValue(pigeonVar_list[12])
-    let list: [Any?]? = nilOrValue(pigeonVar_list[13])
-    let stringList: [String?]? = nilOrValue(pigeonVar_list[14])
-    let intList: [Int64?]? = nilOrValue(pigeonVar_list[15])
-    let doubleList: [Double?]? = nilOrValue(pigeonVar_list[16])
-    let boolList: [Bool?]? = nilOrValue(pigeonVar_list[17])
-    let enumList: [NativeInteropAnEnum?]? = nilOrValue(pigeonVar_list[18])
-    let objectList: [Any?]? = nilOrValue(pigeonVar_list[19])
-    let listList: [[Any?]?]? = nilOrValue(pigeonVar_list[20])
-    let mapList: [[AnyHashable?: Any?]?]? = nilOrValue(pigeonVar_list[21])
-    let recursiveClassList: [NativeInteropAllNullableTypes?]? = nilOrValue(pigeonVar_list[22])
-    let map: [AnyHashable?: Any?]? = nilOrValue(pigeonVar_list[23])
-    let stringMap: [String?: String?]? = nilOrValue(pigeonVar_list[24])
-    let intMap: [Int64?: Int64?]? = nilOrValue(pigeonVar_list[25])
+    let aNullableFloat32Array: [Float32]? = nilOrValue(pigeonVar_list[7])
+    let aNullableFloatArray: [Float64]? = nilOrValue(pigeonVar_list[8])
+    let aNullableEnum: NativeInteropAnEnum? = nilOrValue(pigeonVar_list[9])
+    let anotherNullableEnum: NativeInteropAnotherEnum? = nilOrValue(pigeonVar_list[10])
+    let aNullableString: String? = nilOrValue(pigeonVar_list[11])
+    let aNullableObject: Any? = pigeonVar_list[12]
+    let allNullableTypes: NativeInteropAllNullableTypes? = nilOrValue(pigeonVar_list[13])
+    let list: [Any?]? = nilOrValue(pigeonVar_list[14])
+    let stringList: [String?]? = nilOrValue(pigeonVar_list[15])
+    let intList: [Int64?]? = nilOrValue(pigeonVar_list[16])
+    let doubleList: [Double?]? = nilOrValue(pigeonVar_list[17])
+    let boolList: [Bool?]? = nilOrValue(pigeonVar_list[18])
+    let enumList: [NativeInteropAnEnum?]? = nilOrValue(pigeonVar_list[19])
+    let objectList: [Any?]? = nilOrValue(pigeonVar_list[20])
+    let listList: [[Any?]?]? = nilOrValue(pigeonVar_list[21])
+    let mapList: [[AnyHashable?: Any?]?]? = nilOrValue(pigeonVar_list[22])
+    let recursiveClassList: [NativeInteropAllNullableTypes?]? = nilOrValue(pigeonVar_list[23])
+    let map: [AnyHashable?: Any?]? = nilOrValue(pigeonVar_list[24])
+    let stringMap: [String?: String?]? = nilOrValue(pigeonVar_list[25])
+    let intMap: [Int64?: Int64?]? = nilOrValue(pigeonVar_list[26])
     let enumMap: [NativeInteropAnEnum?: NativeInteropAnEnum?]? =
-      pigeonVar_list[26] as? [NativeInteropAnEnum?: NativeInteropAnEnum?]
-    let objectMap: [AnyHashable?: Any?]? = nilOrValue(pigeonVar_list[27])
-    let listMap: [Int64?: [Any?]?]? = nilOrValue(pigeonVar_list[28])
-    let mapMap: [Int64?: [AnyHashable?: Any?]?]? = nilOrValue(pigeonVar_list[29])
+      pigeonVar_list[27] as? [NativeInteropAnEnum?: NativeInteropAnEnum?]
+    let objectMap: [AnyHashable?: Any?]? = nilOrValue(pigeonVar_list[28])
+    let listMap: [Int64?: [Any?]?]? = nilOrValue(pigeonVar_list[29])
+    let mapMap: [Int64?: [AnyHashable?: Any?]?]? = nilOrValue(pigeonVar_list[30])
     let recursiveClassMap: [Int64?: NativeInteropAllNullableTypes?]? = nilOrValue(
-      pigeonVar_list[30])
+      pigeonVar_list[31])
 
     return NativeInteropAllNullableTypes(
       aNullableBool: aNullableBool,
@@ -1402,6 +1449,7 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
       aNullableByteArray: aNullableByteArray,
       aNullable4ByteArray: aNullable4ByteArray,
       aNullable8ByteArray: aNullable8ByteArray,
+      aNullableFloat32Array: aNullableFloat32Array,
       aNullableFloatArray: aNullableFloatArray,
       aNullableEnum: aNullableEnum,
       anotherNullableEnum: anotherNullableEnum,
@@ -1437,6 +1485,7 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
       aNullableByteArray,
       aNullable4ByteArray,
       aNullable8ByteArray,
+      aNullableFloat32Array,
       aNullableFloatArray,
       aNullableEnum,
       anotherNullableEnum,
@@ -1480,6 +1529,8 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
       && NativeInteropTestsPigeonInternal.deepEquals(
         lhs.aNullable8ByteArray, rhs.aNullable8ByteArray)
       && NativeInteropTestsPigeonInternal.deepEquals(
+        lhs.aNullableFloat32Array, rhs.aNullableFloat32Array)
+      && NativeInteropTestsPigeonInternal.deepEquals(
         lhs.aNullableFloatArray, rhs.aNullableFloatArray)
       && NativeInteropTestsPigeonInternal.deepEquals(lhs.aNullableEnum, rhs.aNullableEnum)
       && NativeInteropTestsPigeonInternal.deepEquals(
@@ -1516,6 +1567,7 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
     NativeInteropTestsPigeonInternal.deepHash(value: aNullableByteArray, hasher: &hasher)
     NativeInteropTestsPigeonInternal.deepHash(value: aNullable4ByteArray, hasher: &hasher)
     NativeInteropTestsPigeonInternal.deepHash(value: aNullable8ByteArray, hasher: &hasher)
+    NativeInteropTestsPigeonInternal.deepHash(value: aNullableFloat32Array, hasher: &hasher)
     NativeInteropTestsPigeonInternal.deepHash(value: aNullableFloatArray, hasher: &hasher)
     NativeInteropTestsPigeonInternal.deepHash(value: aNullableEnum, hasher: &hasher)
     NativeInteropTestsPigeonInternal.deepHash(value: anotherNullableEnum, hasher: &hasher)
@@ -1544,7 +1596,7 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
 
   public var description: String {
     return
-      "NativeInteropAllNullableTypes(aNullableBool: \(String(describing: aNullableBool)), aNullableInt: \(String(describing: aNullableInt)), aNullableInt64: \(String(describing: aNullableInt64)), aNullableDouble: \(String(describing: aNullableDouble)), aNullableByteArray: \(String(describing: aNullableByteArray)), aNullable4ByteArray: \(String(describing: aNullable4ByteArray)), aNullable8ByteArray: \(String(describing: aNullable8ByteArray)), aNullableFloatArray: \(String(describing: aNullableFloatArray)), aNullableEnum: \(String(describing: aNullableEnum)), anotherNullableEnum: \(String(describing: anotherNullableEnum)), aNullableString: \(String(describing: aNullableString)), aNullableObject: \(String(describing: aNullableObject)), allNullableTypes: \(String(describing: allNullableTypes)), list: \(String(describing: list)), stringList: \(String(describing: stringList)), intList: \(String(describing: intList)), doubleList: \(String(describing: doubleList)), boolList: \(String(describing: boolList)), enumList: \(String(describing: enumList)), objectList: \(String(describing: objectList)), listList: \(String(describing: listList)), mapList: \(String(describing: mapList)), recursiveClassList: \(String(describing: recursiveClassList)), map: \(String(describing: map)), stringMap: \(String(describing: stringMap)), intMap: \(String(describing: intMap)), enumMap: \(String(describing: enumMap)), objectMap: \(String(describing: objectMap)), listMap: \(String(describing: listMap)), mapMap: \(String(describing: mapMap)), recursiveClassMap: \(String(describing: recursiveClassMap)))"
+      "NativeInteropAllNullableTypes(aNullableBool: \(String(describing: aNullableBool)), aNullableInt: \(String(describing: aNullableInt)), aNullableInt64: \(String(describing: aNullableInt64)), aNullableDouble: \(String(describing: aNullableDouble)), aNullableByteArray: \(String(describing: aNullableByteArray)), aNullable4ByteArray: \(String(describing: aNullable4ByteArray)), aNullable8ByteArray: \(String(describing: aNullable8ByteArray)), aNullableFloat32Array: \(String(describing: aNullableFloat32Array)), aNullableFloatArray: \(String(describing: aNullableFloatArray)), aNullableEnum: \(String(describing: aNullableEnum)), anotherNullableEnum: \(String(describing: anotherNullableEnum)), aNullableString: \(String(describing: aNullableString)), aNullableObject: \(String(describing: aNullableObject)), allNullableTypes: \(String(describing: allNullableTypes)), list: \(String(describing: list)), stringList: \(String(describing: stringList)), intList: \(String(describing: intList)), doubleList: \(String(describing: doubleList)), boolList: \(String(describing: boolList)), enumList: \(String(describing: enumList)), objectList: \(String(describing: objectList)), listList: \(String(describing: listList)), mapList: \(String(describing: mapList)), recursiveClassList: \(String(describing: recursiveClassList)), map: \(String(describing: map)), stringMap: \(String(describing: stringMap)), intMap: \(String(describing: intMap)), enumMap: \(String(describing: enumMap)), objectMap: \(String(describing: objectMap)), listMap: \(String(describing: listMap)), mapMap: \(String(describing: mapMap)), recursiveClassMap: \(String(describing: recursiveClassMap)))"
   }
 }
 
@@ -1560,6 +1612,7 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
     aNullableByteArray: NativeInteropTestsPigeonTypedData? = nil,
     aNullable4ByteArray: NativeInteropTestsPigeonTypedData? = nil,
     aNullable8ByteArray: NativeInteropTestsPigeonTypedData? = nil,
+    aNullableFloat32Array: NativeInteropTestsPigeonTypedData? = nil,
     aNullableFloatArray: NativeInteropTestsPigeonTypedData? = nil,
     aNullableEnum: NSNumber? = nil,
     anotherNullableEnum: NSNumber? = nil,
@@ -1592,6 +1645,7 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
     self.aNullableByteArray = aNullableByteArray
     self.aNullable4ByteArray = aNullable4ByteArray
     self.aNullable8ByteArray = aNullable8ByteArray
+    self.aNullableFloat32Array = aNullableFloat32Array
     self.aNullableFloatArray = aNullableFloatArray
     self.aNullableEnum = aNullableEnum
     self.anotherNullableEnum = anotherNullableEnum
@@ -1624,6 +1678,7 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
   @objc var aNullableByteArray: NativeInteropTestsPigeonTypedData?
   @objc var aNullable4ByteArray: NativeInteropTestsPigeonTypedData?
   @objc var aNullable8ByteArray: NativeInteropTestsPigeonTypedData?
+  @objc var aNullableFloat32Array: NativeInteropTestsPigeonTypedData?
   @objc var aNullableFloatArray: NativeInteropTestsPigeonTypedData?
   @objc var aNullableEnum: NSNumber?
   @objc var anotherNullableEnum: NSNumber?
@@ -1674,6 +1729,9 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
       aNullable8ByteArray: NativeInteropTestsPigeonInternal.isNullish(
         pigeonVar_Class!.aNullable8ByteArray)
         ? nil : NativeInteropTestsPigeonTypedData(pigeonVar_Class!.aNullable8ByteArray!),
+      aNullableFloat32Array: NativeInteropTestsPigeonInternal.isNullish(
+        pigeonVar_Class!.aNullableFloat32Array)
+        ? nil : NativeInteropTestsPigeonTypedData(pigeonVar_Class!.aNullableFloat32Array!),
       aNullableFloatArray: NativeInteropTestsPigeonInternal.isNullish(
         pigeonVar_Class!.aNullableFloatArray)
         ? nil : NativeInteropTestsPigeonTypedData(pigeonVar_Class!.aNullableFloatArray!),
@@ -1727,6 +1785,8 @@ class NativeInteropAllNullableTypes: Hashable, CustomStringConvertible {
         ? nil : aNullable4ByteArray!.toInt32Array(),
       aNullable8ByteArray: NativeInteropTestsPigeonInternal.isNullish(aNullable8ByteArray)
         ? nil : aNullable8ByteArray!.toInt64Array(),
+      aNullableFloat32Array: NativeInteropTestsPigeonInternal.isNullish(aNullableFloat32Array)
+        ? nil : aNullableFloat32Array!.toFloat32Array(),
       aNullableFloatArray: NativeInteropTestsPigeonInternal.isNullish(aNullableFloatArray)
         ? nil : aNullableFloatArray!.toFloat64Array(),
       aNullableEnum: NativeInteropTestsPigeonInternal.isNullish(aNullableEnum)
@@ -1787,6 +1847,7 @@ struct NativeInteropAllNullableTypesWithoutRecursion: Hashable, CustomStringConv
   var aNullableByteArray: [UInt8]? = nil
   var aNullable4ByteArray: [Int32]? = nil
   var aNullable8ByteArray: [Int64]? = nil
+  var aNullableFloat32Array: [Float32]? = nil
   var aNullableFloatArray: [Float64]? = nil
   var aNullableEnum: NativeInteropAnEnum? = nil
   var anotherNullableEnum: NativeInteropAnotherEnum? = nil
@@ -1819,29 +1880,30 @@ struct NativeInteropAllNullableTypesWithoutRecursion: Hashable, CustomStringConv
     let aNullableByteArray: [UInt8]? = nilOrValue(pigeonVar_list[4])
     let aNullable4ByteArray: [Int32]? = nilOrValue(pigeonVar_list[5])
     let aNullable8ByteArray: [Int64]? = nilOrValue(pigeonVar_list[6])
-    let aNullableFloatArray: [Float64]? = nilOrValue(pigeonVar_list[7])
-    let aNullableEnum: NativeInteropAnEnum? = nilOrValue(pigeonVar_list[8])
-    let anotherNullableEnum: NativeInteropAnotherEnum? = nilOrValue(pigeonVar_list[9])
-    let aNullableString: String? = nilOrValue(pigeonVar_list[10])
-    let aNullableObject: Any? = pigeonVar_list[11]
-    let type: Int64? = nilOrValue(pigeonVar_list[12])
-    let list: [Any?]? = nilOrValue(pigeonVar_list[13])
-    let stringList: [String?]? = nilOrValue(pigeonVar_list[14])
-    let intList: [Int64?]? = nilOrValue(pigeonVar_list[15])
-    let doubleList: [Double?]? = nilOrValue(pigeonVar_list[16])
-    let boolList: [Bool?]? = nilOrValue(pigeonVar_list[17])
-    let enumList: [NativeInteropAnEnum?]? = nilOrValue(pigeonVar_list[18])
-    let objectList: [Any?]? = nilOrValue(pigeonVar_list[19])
-    let listList: [[Any?]?]? = nilOrValue(pigeonVar_list[20])
-    let mapList: [[AnyHashable?: Any?]?]? = nilOrValue(pigeonVar_list[21])
-    let map: [AnyHashable?: Any?]? = nilOrValue(pigeonVar_list[22])
-    let stringMap: [String?: String?]? = nilOrValue(pigeonVar_list[23])
-    let intMap: [Int64?: Int64?]? = nilOrValue(pigeonVar_list[24])
+    let aNullableFloat32Array: [Float32]? = nilOrValue(pigeonVar_list[7])
+    let aNullableFloatArray: [Float64]? = nilOrValue(pigeonVar_list[8])
+    let aNullableEnum: NativeInteropAnEnum? = nilOrValue(pigeonVar_list[9])
+    let anotherNullableEnum: NativeInteropAnotherEnum? = nilOrValue(pigeonVar_list[10])
+    let aNullableString: String? = nilOrValue(pigeonVar_list[11])
+    let aNullableObject: Any? = pigeonVar_list[12]
+    let type: Int64? = nilOrValue(pigeonVar_list[13])
+    let list: [Any?]? = nilOrValue(pigeonVar_list[14])
+    let stringList: [String?]? = nilOrValue(pigeonVar_list[15])
+    let intList: [Int64?]? = nilOrValue(pigeonVar_list[16])
+    let doubleList: [Double?]? = nilOrValue(pigeonVar_list[17])
+    let boolList: [Bool?]? = nilOrValue(pigeonVar_list[18])
+    let enumList: [NativeInteropAnEnum?]? = nilOrValue(pigeonVar_list[19])
+    let objectList: [Any?]? = nilOrValue(pigeonVar_list[20])
+    let listList: [[Any?]?]? = nilOrValue(pigeonVar_list[21])
+    let mapList: [[AnyHashable?: Any?]?]? = nilOrValue(pigeonVar_list[22])
+    let map: [AnyHashable?: Any?]? = nilOrValue(pigeonVar_list[23])
+    let stringMap: [String?: String?]? = nilOrValue(pigeonVar_list[24])
+    let intMap: [Int64?: Int64?]? = nilOrValue(pigeonVar_list[25])
     let enumMap: [NativeInteropAnEnum?: NativeInteropAnEnum?]? =
-      pigeonVar_list[25] as? [NativeInteropAnEnum?: NativeInteropAnEnum?]
-    let objectMap: [AnyHashable?: Any?]? = nilOrValue(pigeonVar_list[26])
-    let listMap: [Int64?: [Any?]?]? = nilOrValue(pigeonVar_list[27])
-    let mapMap: [Int64?: [AnyHashable?: Any?]?]? = nilOrValue(pigeonVar_list[28])
+      pigeonVar_list[26] as? [NativeInteropAnEnum?: NativeInteropAnEnum?]
+    let objectMap: [AnyHashable?: Any?]? = nilOrValue(pigeonVar_list[27])
+    let listMap: [Int64?: [Any?]?]? = nilOrValue(pigeonVar_list[28])
+    let mapMap: [Int64?: [AnyHashable?: Any?]?]? = nilOrValue(pigeonVar_list[29])
 
     return NativeInteropAllNullableTypesWithoutRecursion(
       aNullableBool: aNullableBool,
@@ -1851,6 +1913,7 @@ struct NativeInteropAllNullableTypesWithoutRecursion: Hashable, CustomStringConv
       aNullableByteArray: aNullableByteArray,
       aNullable4ByteArray: aNullable4ByteArray,
       aNullable8ByteArray: aNullable8ByteArray,
+      aNullableFloat32Array: aNullableFloat32Array,
       aNullableFloatArray: aNullableFloatArray,
       aNullableEnum: aNullableEnum,
       anotherNullableEnum: anotherNullableEnum,
@@ -1884,6 +1947,7 @@ struct NativeInteropAllNullableTypesWithoutRecursion: Hashable, CustomStringConv
       aNullableByteArray,
       aNullable4ByteArray,
       aNullable8ByteArray,
+      aNullableFloat32Array,
       aNullableFloatArray,
       aNullableEnum,
       anotherNullableEnum,
@@ -1925,6 +1989,8 @@ struct NativeInteropAllNullableTypesWithoutRecursion: Hashable, CustomStringConv
       && NativeInteropTestsPigeonInternal.deepEquals(
         lhs.aNullable8ByteArray, rhs.aNullable8ByteArray)
       && NativeInteropTestsPigeonInternal.deepEquals(
+        lhs.aNullableFloat32Array, rhs.aNullableFloat32Array)
+      && NativeInteropTestsPigeonInternal.deepEquals(
         lhs.aNullableFloatArray, rhs.aNullableFloatArray)
       && NativeInteropTestsPigeonInternal.deepEquals(lhs.aNullableEnum, rhs.aNullableEnum)
       && NativeInteropTestsPigeonInternal.deepEquals(
@@ -1959,6 +2025,7 @@ struct NativeInteropAllNullableTypesWithoutRecursion: Hashable, CustomStringConv
     NativeInteropTestsPigeonInternal.deepHash(value: aNullableByteArray, hasher: &hasher)
     NativeInteropTestsPigeonInternal.deepHash(value: aNullable4ByteArray, hasher: &hasher)
     NativeInteropTestsPigeonInternal.deepHash(value: aNullable8ByteArray, hasher: &hasher)
+    NativeInteropTestsPigeonInternal.deepHash(value: aNullableFloat32Array, hasher: &hasher)
     NativeInteropTestsPigeonInternal.deepHash(value: aNullableFloatArray, hasher: &hasher)
     NativeInteropTestsPigeonInternal.deepHash(value: aNullableEnum, hasher: &hasher)
     NativeInteropTestsPigeonInternal.deepHash(value: anotherNullableEnum, hasher: &hasher)
@@ -1985,7 +2052,7 @@ struct NativeInteropAllNullableTypesWithoutRecursion: Hashable, CustomStringConv
 
   public var description: String {
     return
-      "NativeInteropAllNullableTypesWithoutRecursion(aNullableBool: \(String(describing: aNullableBool)), aNullableInt: \(String(describing: aNullableInt)), aNullableInt64: \(String(describing: aNullableInt64)), aNullableDouble: \(String(describing: aNullableDouble)), aNullableByteArray: \(String(describing: aNullableByteArray)), aNullable4ByteArray: \(String(describing: aNullable4ByteArray)), aNullable8ByteArray: \(String(describing: aNullable8ByteArray)), aNullableFloatArray: \(String(describing: aNullableFloatArray)), aNullableEnum: \(String(describing: aNullableEnum)), anotherNullableEnum: \(String(describing: anotherNullableEnum)), aNullableString: \(String(describing: aNullableString)), aNullableObject: \(String(describing: aNullableObject)), type: \(String(describing: type)), list: \(String(describing: list)), stringList: \(String(describing: stringList)), intList: \(String(describing: intList)), doubleList: \(String(describing: doubleList)), boolList: \(String(describing: boolList)), enumList: \(String(describing: enumList)), objectList: \(String(describing: objectList)), listList: \(String(describing: listList)), mapList: \(String(describing: mapList)), map: \(String(describing: map)), stringMap: \(String(describing: stringMap)), intMap: \(String(describing: intMap)), enumMap: \(String(describing: enumMap)), objectMap: \(String(describing: objectMap)), listMap: \(String(describing: listMap)), mapMap: \(String(describing: mapMap)))"
+      "NativeInteropAllNullableTypesWithoutRecursion(aNullableBool: \(String(describing: aNullableBool)), aNullableInt: \(String(describing: aNullableInt)), aNullableInt64: \(String(describing: aNullableInt64)), aNullableDouble: \(String(describing: aNullableDouble)), aNullableByteArray: \(String(describing: aNullableByteArray)), aNullable4ByteArray: \(String(describing: aNullable4ByteArray)), aNullable8ByteArray: \(String(describing: aNullable8ByteArray)), aNullableFloat32Array: \(String(describing: aNullableFloat32Array)), aNullableFloatArray: \(String(describing: aNullableFloatArray)), aNullableEnum: \(String(describing: aNullableEnum)), anotherNullableEnum: \(String(describing: anotherNullableEnum)), aNullableString: \(String(describing: aNullableString)), aNullableObject: \(String(describing: aNullableObject)), type: \(String(describing: type)), list: \(String(describing: list)), stringList: \(String(describing: stringList)), intList: \(String(describing: intList)), doubleList: \(String(describing: doubleList)), boolList: \(String(describing: boolList)), enumList: \(String(describing: enumList)), objectList: \(String(describing: objectList)), listList: \(String(describing: listList)), mapList: \(String(describing: mapList)), map: \(String(describing: map)), stringMap: \(String(describing: stringMap)), intMap: \(String(describing: intMap)), enumMap: \(String(describing: enumMap)), objectMap: \(String(describing: objectMap)), listMap: \(String(describing: listMap)), mapMap: \(String(describing: mapMap)))"
   }
 }
 
@@ -2003,6 +2070,7 @@ struct NativeInteropAllNullableTypesWithoutRecursion: Hashable, CustomStringConv
     aNullableByteArray: NativeInteropTestsPigeonTypedData? = nil,
     aNullable4ByteArray: NativeInteropTestsPigeonTypedData? = nil,
     aNullable8ByteArray: NativeInteropTestsPigeonTypedData? = nil,
+    aNullableFloat32Array: NativeInteropTestsPigeonTypedData? = nil,
     aNullableFloatArray: NativeInteropTestsPigeonTypedData? = nil,
     aNullableEnum: NSNumber? = nil,
     anotherNullableEnum: NSNumber? = nil,
@@ -2033,6 +2101,7 @@ struct NativeInteropAllNullableTypesWithoutRecursion: Hashable, CustomStringConv
     self.aNullableByteArray = aNullableByteArray
     self.aNullable4ByteArray = aNullable4ByteArray
     self.aNullable8ByteArray = aNullable8ByteArray
+    self.aNullableFloat32Array = aNullableFloat32Array
     self.aNullableFloatArray = aNullableFloatArray
     self.aNullableEnum = aNullableEnum
     self.anotherNullableEnum = anotherNullableEnum
@@ -2063,6 +2132,7 @@ struct NativeInteropAllNullableTypesWithoutRecursion: Hashable, CustomStringConv
   @objc var aNullableByteArray: NativeInteropTestsPigeonTypedData? = nil
   @objc var aNullable4ByteArray: NativeInteropTestsPigeonTypedData? = nil
   @objc var aNullable8ByteArray: NativeInteropTestsPigeonTypedData? = nil
+  @objc var aNullableFloat32Array: NativeInteropTestsPigeonTypedData? = nil
   @objc var aNullableFloatArray: NativeInteropTestsPigeonTypedData? = nil
   @objc var aNullableEnum: NSNumber? = nil
   @objc var anotherNullableEnum: NSNumber? = nil
@@ -2111,6 +2181,9 @@ struct NativeInteropAllNullableTypesWithoutRecursion: Hashable, CustomStringConv
       aNullable8ByteArray: NativeInteropTestsPigeonInternal.isNullish(
         pigeonVar_Class!.aNullable8ByteArray)
         ? nil : NativeInteropTestsPigeonTypedData(pigeonVar_Class!.aNullable8ByteArray!),
+      aNullableFloat32Array: NativeInteropTestsPigeonInternal.isNullish(
+        pigeonVar_Class!.aNullableFloat32Array)
+        ? nil : NativeInteropTestsPigeonTypedData(pigeonVar_Class!.aNullableFloat32Array!),
       aNullableFloatArray: NativeInteropTestsPigeonInternal.isNullish(
         pigeonVar_Class!.aNullableFloatArray)
         ? nil : NativeInteropTestsPigeonTypedData(pigeonVar_Class!.aNullableFloatArray!),
@@ -2141,7 +2214,8 @@ struct NativeInteropAllNullableTypesWithoutRecursion: Hashable, CustomStringConv
       objectMap: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.objectMap)
         as? [NSObject: NSObject],
       listMap: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.listMap) as? [NSObject: NSObject],
-      mapMap: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.mapMap) as? [NSObject: NSObject],
+      mapMap: _PigeonFfiCodec.writeValue(value: pigeonVar_Class!.mapMap)
+        as? [NSObject: NSObject],
     )
   }
   func toSwift() -> NativeInteropAllNullableTypesWithoutRecursion {
@@ -2160,6 +2234,8 @@ struct NativeInteropAllNullableTypesWithoutRecursion: Hashable, CustomStringConv
         ? nil : aNullable4ByteArray!.toInt32Array(),
       aNullable8ByteArray: NativeInteropTestsPigeonInternal.isNullish(aNullable8ByteArray)
         ? nil : aNullable8ByteArray!.toInt64Array(),
+      aNullableFloat32Array: NativeInteropTestsPigeonInternal.isNullish(aNullableFloat32Array)
+        ? nil : aNullableFloat32Array!.toFloat32Array(),
       aNullableFloatArray: NativeInteropTestsPigeonInternal.isNullish(aNullableFloatArray)
         ? nil : aNullableFloatArray!.toFloat64Array(),
       aNullableEnum: NativeInteropTestsPigeonInternal.isNullish(aNullableEnum)
@@ -2496,7 +2572,8 @@ struct NativeInteropSealedClassWithFields: NativeInteropSealedClass, Hashable,
       aNullableInt: NativeInteropTestsPigeonInternal.isNullish(pigeonVar_Class!.aNullableInt)
         ? nil : NSNumber(value: pigeonVar_Class!.aNullableInt!),
       anEnum: pigeonVar_Class!.anEnum,
-      aClass: NativeInteropAllNullableTypesWithoutRecursionBridge.fromSwift(pigeonVar_Class!.aClass),
+      aClass: NativeInteropAllNullableTypesWithoutRecursionBridge.fromSwift(
+        pigeonVar_Class!.aClass),
     )
   }
   func toSwift() -> NativeInteropSealedClassWithFields {
@@ -2505,7 +2582,8 @@ struct NativeInteropSealedClassWithFields: NativeInteropSealedClass, Hashable,
       aNullableInt: NativeInteropTestsPigeonInternal.isNullish(aNullableInt)
         ? nil : aNullableInt!.int64Value,
       anEnum: anEnum,
-      aClass: NativeInteropTestsPigeonInternal.isNullish(aClass) ? nil : aClass!.toSwift(),
+      aClass: NativeInteropTestsPigeonInternal.isNullish(aClass)
+        ? nil : aClass!.toSwift(),
     )
   }
 }
@@ -3551,7 +3629,7 @@ private struct NativeInteropTestsPigeonInteropWriter {
 
   mutating func writeNativeInteropAllTypes(_ value: NativeInteropAllTypes) {
     writeByte(NativeInteropTestsPigeonInteropCodec.typeList)
-    writeSize(28)
+    writeSize(29)
     writeValue(value.aBool)
     writeValue(value.anInt)
     writeValue(value.anInt64)
@@ -3562,6 +3640,8 @@ private struct NativeInteropTestsPigeonInteropWriter {
       NativeInteropTestsPigeonInteropCodec.typeInt32List, value.a4ByteArray, alignment: 4)
     writeTypedData(
       NativeInteropTestsPigeonInteropCodec.typeInt64List, value.a8ByteArray, alignment: 8)
+    writeTypedData(
+      NativeInteropTestsPigeonInteropCodec.typeFloat32List, value.aFloat32Array, alignment: 4)
     writeTypedData(
       NativeInteropTestsPigeonInteropCodec.typeFloat64List, value.aFloatArray, alignment: 8)
     writeValue(value.anEnum)
@@ -3588,7 +3668,7 @@ private struct NativeInteropTestsPigeonInteropWriter {
 
   mutating func writeNativeInteropAllNullableTypes(_ value: NativeInteropAllNullableTypes) {
     writeByte(NativeInteropTestsPigeonInteropCodec.typeList)
-    writeSize(31)
+    writeSize(32)
     writeValue(value.aNullableBool)
     writeValue(value.aNullableInt)
     writeValue(value.aNullableInt64)
@@ -3599,6 +3679,9 @@ private struct NativeInteropTestsPigeonInteropWriter {
       NativeInteropTestsPigeonInteropCodec.typeInt32List, value.aNullable4ByteArray, alignment: 4)
     writeTypedData(
       NativeInteropTestsPigeonInteropCodec.typeInt64List, value.aNullable8ByteArray, alignment: 8)
+    writeTypedData(
+      NativeInteropTestsPigeonInteropCodec.typeFloat32List, value.aNullableFloat32Array,
+      alignment: 4)
     writeTypedData(
       NativeInteropTestsPigeonInteropCodec.typeFloat64List, value.aNullableFloatArray, alignment: 8)
     writeValue(value.aNullableEnum)
@@ -3630,7 +3713,7 @@ private struct NativeInteropTestsPigeonInteropWriter {
     _ value: NativeInteropAllNullableTypesWithoutRecursion
   ) {
     writeByte(NativeInteropTestsPigeonInteropCodec.typeList)
-    writeSize(29)
+    writeSize(30)
     writeValue(value.aNullableBool)
     writeValue(value.aNullableInt)
     writeValue(value.aNullableInt64)
@@ -3641,6 +3724,9 @@ private struct NativeInteropTestsPigeonInteropWriter {
       NativeInteropTestsPigeonInteropCodec.typeInt32List, value.aNullable4ByteArray, alignment: 4)
     writeTypedData(
       NativeInteropTestsPigeonInteropCodec.typeInt64List, value.aNullable8ByteArray, alignment: 8)
+    writeTypedData(
+      NativeInteropTestsPigeonInteropCodec.typeFloat32List, value.aNullableFloat32Array,
+      alignment: 4)
     writeTypedData(
       NativeInteropTestsPigeonInteropCodec.typeFloat64List, value.aNullableFloatArray, alignment: 8)
     writeValue(value.aNullableEnum)
@@ -4107,6 +4193,7 @@ private struct NativeInteropTestsPigeonInteropReader {
       aByteArray: read([UInt8].self),
       a4ByteArray: read([Int32].self),
       a8ByteArray: read([Int64].self),
+      aFloat32Array: read([Float32].self),
       aFloatArray: read([Float64].self),
       anEnum: read(NativeInteropAnEnum.self),
       anotherEnum: read(NativeInteropAnotherEnum.self),
@@ -4141,6 +4228,7 @@ private struct NativeInteropTestsPigeonInteropReader {
       aNullableByteArray: read([UInt8]?.self),
       aNullable4ByteArray: read([Int32]?.self),
       aNullable8ByteArray: read([Int64]?.self),
+      aNullableFloat32Array: read([Float32]?.self),
       aNullableFloatArray: read([Float64]?.self),
       aNullableEnum: read(NativeInteropAnEnum?.self),
       anotherNullableEnum: read(NativeInteropAnotherEnum?.self),
@@ -4180,6 +4268,7 @@ private struct NativeInteropTestsPigeonInteropReader {
       aNullableByteArray: read([UInt8]?.self),
       aNullable4ByteArray: read([Int32]?.self),
       aNullable8ByteArray: read([Int64]?.self),
+      aNullableFloat32Array: read([Float32]?.self),
       aNullableFloatArray: read([Float64]?.self),
       aNullableEnum: read(NativeInteropAnEnum?.self),
       anotherNullableEnum: read(NativeInteropAnotherEnum?.self),
@@ -4415,6 +4504,8 @@ protocol NativeInteropHostIntegrationCoreApi: AnyObject {
   func echo(_ aInt32List: [Int32]) throws -> [Int32]
   /// Returns the passed in Int64List.
   func echo(_ aInt64List: [Int64]) throws -> [Int64]
+  /// Returns the passed in Float32List.
+  func echo(_ aFloat32List: [Float32]) throws -> [Float32]
   /// Returns the passed in Float64List.
   func echo(_ aFloat64List: [Float64]) throws -> [Float64]
   /// Returns the passed in generic Object.
@@ -4514,6 +4605,8 @@ protocol NativeInteropHostIntegrationCoreApi: AnyObject {
   func echoNullable(_ aNullableInt32List: [Int32]?) throws -> [Int32]?
   /// Returns the passed in Int64List.
   func echoNullable(_ aNullableInt64List: [Int64]?) throws -> [Int64]?
+  /// Returns the passed in Float32List.
+  func echoNullable(_ aNullableFloat32List: [Float32]?) throws -> [Float32]?
   /// Returns the passed in Float64List.
   func echoNullable(_ aNullableFloat64List: [Float64]?) throws -> [Float64]?
   /// Returns the passed in generic Object.
@@ -4575,6 +4668,8 @@ protocol NativeInteropHostIntegrationCoreApi: AnyObject {
   func echoAsync(_ aInt32List: [Int32]) async throws -> [Int32]
   /// Returns the passed in Int64List asynchronously.
   func echoAsync(_ aInt64List: [Int64]) async throws -> [Int64]
+  /// Returns the passed in Float32List asynchronously.
+  func echoAsync(_ aFloat32List: [Float32]) async throws -> [Float32]
   /// Returns the passed in Float64List asynchronously.
   func echoAsync(_ aFloat64List: [Float64]) async throws -> [Float64]
   /// Returns the passed in generic Object asynchronously.
@@ -4632,6 +4727,8 @@ protocol NativeInteropHostIntegrationCoreApi: AnyObject {
   func echoAsyncNullable(_ aInt32List: [Int32]?) async throws -> [Int32]?
   /// Returns the passed in Int64List asynchronously.
   func echoAsyncNullable(_ aInt64List: [Int64]?) async throws -> [Int64]?
+  /// Returns the passed in Float32List asynchronously.
+  func echoAsyncNullable(_ aFloat32List: [Float32]?) async throws -> [Float32]?
   /// Returns the passed in Float64List asynchronously.
   func echoAsyncNullable(_ aFloat64List: [Float64]?) async throws -> [Float64]?
   /// Returns the passed in generic Object asynchronously.
@@ -4682,6 +4779,7 @@ protocol NativeInteropHostIntegrationCoreApi: AnyObject {
   func callFlutterEcho(_ list: [UInt8]) throws -> [UInt8]
   func callFlutterEcho(_ list: [Int32]) throws -> [Int32]
   func callFlutterEcho(_ list: [Int64]) throws -> [Int64]
+  func callFlutterEcho(_ list: [Float32]) throws -> [Float32]
   func callFlutterEcho(_ list: [Float64]) throws -> [Float64]
   func callFlutterEcho(_ list: [Any?]) throws -> [Any?]
   func callFlutterEcho(enumList: [NativeInteropAnEnum?]) throws -> [NativeInteropAnEnum?]
@@ -4712,6 +4810,7 @@ protocol NativeInteropHostIntegrationCoreApi: AnyObject {
   func callFlutterEchoNullable(_ list: [UInt8]?) throws -> [UInt8]?
   func callFlutterEchoNullable(_ list: [Int32]?) throws -> [Int32]?
   func callFlutterEchoNullable(_ list: [Int64]?) throws -> [Int64]?
+  func callFlutterEchoNullable(_ list: [Float32]?) throws -> [Float32]?
   func callFlutterEchoNullable(_ list: [Float64]?) throws -> [Float64]?
   func callFlutterEchoNullable(_ list: [Any?]?) throws -> [Any?]?
   func callFlutterEchoNullable(enumList: [NativeInteropAnEnum?]?) throws -> [NativeInteropAnEnum?]?
@@ -4753,6 +4852,7 @@ protocol NativeInteropHostIntegrationCoreApi: AnyObject {
   func callFlutterEchoAsyncUint8List(list: [UInt8]) async throws -> [UInt8]
   func callFlutterEchoAsyncInt32List(list: [Int32]) async throws -> [Int32]
   func callFlutterEchoAsyncInt64List(list: [Int64]) async throws -> [Int64]
+  func callFlutterEchoAsyncFloat32List(list: [Float32]) async throws -> [Float32]
   func callFlutterEchoAsyncFloat64List(list: [Float64]) async throws -> [Float64]
   func callFlutterEchoAsyncObject(anObject: Any) async throws -> Any
   func callFlutterEchoAsyncList(list: [Any?]) async throws -> [Any?]
@@ -4782,6 +4882,7 @@ protocol NativeInteropHostIntegrationCoreApi: AnyObject {
   func callFlutterEchoAsyncNullableUint8List(list: [UInt8]?) async throws -> [UInt8]?
   func callFlutterEchoAsyncNullableInt32List(list: [Int32]?) async throws -> [Int32]?
   func callFlutterEchoAsyncNullableInt64List(list: [Int64]?) async throws -> [Int64]?
+  func callFlutterEchoAsyncNullableFloat32List(list: [Float32]?) async throws -> [Float32]?
   func callFlutterEchoAsyncNullableFloat64List(list: [Float64]?) async throws -> [Float64]?
   func callFlutterThrowFlutterErrorAsync() async throws -> Any?
   func callFlutterEchoAsyncNullableObject(anObject: Any?) async throws -> Any?
@@ -5225,6 +5326,26 @@ protocol NativeInteropHostIntegrationCoreApi: AnyObject {
       let activeApi = try resolveApi()
       let res: [Int64] = try activeApi.echo(
         NativeInteropTestsPigeonInteropCodec.typedData(aInt64ListArg, as: Int64.self))
+      return NativeInteropTestsPigeonInteropCodec.data(res)
+    } catch let error as NativeInteropTestsError {
+      wrappedError.code = error.code
+      wrappedError.message = error.message
+      wrappedError.details = error.details
+    } catch let error {
+      wrappedError.code = "\(error)"
+      wrappedError.message = "\(Swift.type(of: error))"
+      wrappedError.details = "Stacktrace: \(Thread.callStackSymbols)"
+    }
+    return nil
+  }
+  /// Returns the passed in Float32List.
+  @objc func echoFloat32List(
+    aFloat32List aFloat32ListArg: NSData, wrappedError: NativeInteropTestsError
+  ) -> NSData? {
+    do {
+      let activeApi = try resolveApi()
+      let res: [Float32] = try activeApi.echo(
+        NativeInteropTestsPigeonInteropCodec.typedData(aFloat32ListArg, as: Float32.self))
       return NativeInteropTestsPigeonInteropCodec.data(res)
     } catch let error as NativeInteropTestsError {
       wrappedError.code = error.code
@@ -6168,6 +6289,28 @@ protocol NativeInteropHostIntegrationCoreApi: AnyObject {
     }
     return nil
   }
+  /// Returns the passed in Float32List.
+  @objc func echoNullableFloat32List(
+    aNullableFloat32List aNullableFloat32ListArg: NSData?, wrappedError: NativeInteropTestsError
+  ) -> NSData? {
+    do {
+      let activeApi = try resolveApi()
+      let res: [Float32]? = try activeApi.echoNullable(
+        aNullableFloat32ListArg.map {
+          NativeInteropTestsPigeonInteropCodec.typedData($0, as: Float32.self)
+        })
+      return res.map { NativeInteropTestsPigeonInteropCodec.data($0) }
+    } catch let error as NativeInteropTestsError {
+      wrappedError.code = error.code
+      wrappedError.message = error.message
+      wrappedError.details = error.details
+    } catch let error {
+      wrappedError.code = "\(error)"
+      wrappedError.message = "\(Swift.type(of: error))"
+      wrappedError.details = "Stacktrace: \(Thread.callStackSymbols)"
+    }
+    return nil
+  }
   /// Returns the passed in Float64List.
   @objc func echoNullableFloat64List(
     aNullableFloat64List aNullableFloat64ListArg: NSData?, wrappedError: NativeInteropTestsError
@@ -6771,6 +6914,26 @@ protocol NativeInteropHostIntegrationCoreApi: AnyObject {
     }
     return nil
   }
+  /// Returns the passed in Float32List asynchronously.
+  @objc func echoAsyncFloat32List(
+    aFloat32List aFloat32ListArg: NSData, wrappedError: NativeInteropTestsError
+  ) async -> NSData? {
+    do {
+      let activeApi = try resolveApi()
+      let res: [Float32] = try await activeApi.echoAsync(
+        NativeInteropTestsPigeonInteropCodec.typedData(aFloat32ListArg, as: Float32.self))
+      return NativeInteropTestsPigeonInteropCodec.data(res)
+    } catch let error as NativeInteropTestsError {
+      wrappedError.code = error.code
+      wrappedError.message = error.message
+      wrappedError.details = error.details
+    } catch let error {
+      wrappedError.code = "\(error)"
+      wrappedError.message = "\(Swift.type(of: error))"
+      wrappedError.details = "Stacktrace: \(Thread.callStackSymbols)"
+    }
+    return nil
+  }
   /// Returns the passed in Float64List asynchronously.
   @objc func echoAsyncFloat64List(
     aFloat64List aFloat64ListArg: NSData, wrappedError: NativeInteropTestsError
@@ -7309,6 +7472,27 @@ protocol NativeInteropHostIntegrationCoreApi: AnyObject {
       let activeApi = try resolveApi()
       let res: [Int64]? = try await activeApi.echoAsyncNullable(
         aInt64ListArg.map { NativeInteropTestsPigeonInteropCodec.typedData($0, as: Int64.self) })
+      return res.map { NativeInteropTestsPigeonInteropCodec.data($0) }
+    } catch let error as NativeInteropTestsError {
+      wrappedError.code = error.code
+      wrappedError.message = error.message
+      wrappedError.details = error.details
+    } catch let error {
+      wrappedError.code = "\(error)"
+      wrappedError.message = "\(Swift.type(of: error))"
+      wrappedError.details = "Stacktrace: \(Thread.callStackSymbols)"
+    }
+    return nil
+  }
+  /// Returns the passed in Float32List asynchronously.
+  @objc func echoAsyncNullableFloat32List(
+    aFloat32List aFloat32ListArg: NSData?, wrappedError: NativeInteropTestsError
+  ) async -> NSData? {
+    do {
+      let activeApi = try resolveApi()
+      let res: [Float32]? = try await activeApi.echoAsyncNullable(
+        aFloat32ListArg.map { NativeInteropTestsPigeonInteropCodec.typedData($0, as: Float32.self) }
+      )
       return res.map { NativeInteropTestsPigeonInteropCodec.data($0) }
     } catch let error as NativeInteropTestsError {
       wrappedError.code = error.code
@@ -7902,6 +8086,25 @@ protocol NativeInteropHostIntegrationCoreApi: AnyObject {
     }
     return nil
   }
+  @objc func callFlutterEchoFloat32List(list listArg: NSData, wrappedError: NativeInteropTestsError)
+    -> NSData?
+  {
+    do {
+      let activeApi = try resolveApi()
+      let res: [Float32] = try activeApi.callFlutterEcho(
+        NativeInteropTestsPigeonInteropCodec.typedData(listArg, as: Float32.self))
+      return NativeInteropTestsPigeonInteropCodec.data(res)
+    } catch let error as NativeInteropTestsError {
+      wrappedError.code = error.code
+      wrappedError.message = error.message
+      wrappedError.details = error.details
+    } catch let error {
+      wrappedError.code = "\(error)"
+      wrappedError.message = "\(Swift.type(of: error))"
+      wrappedError.details = "Stacktrace: \(Thread.callStackSymbols)"
+    }
+    return nil
+  }
   @objc func callFlutterEchoFloat64List(list listArg: NSData, wrappedError: NativeInteropTestsError)
     -> NSData?
   {
@@ -8390,6 +8593,25 @@ protocol NativeInteropHostIntegrationCoreApi: AnyObject {
       let activeApi = try resolveApi()
       let res: [Int64]? = try activeApi.callFlutterEchoNullable(
         listArg.map { NativeInteropTestsPigeonInteropCodec.typedData($0, as: Int64.self) })
+      return res.map { NativeInteropTestsPigeonInteropCodec.data($0) }
+    } catch let error as NativeInteropTestsError {
+      wrappedError.code = error.code
+      wrappedError.message = error.message
+      wrappedError.details = error.details
+    } catch let error {
+      wrappedError.code = "\(error)"
+      wrappedError.message = "\(Swift.type(of: error))"
+      wrappedError.details = "Stacktrace: \(Thread.callStackSymbols)"
+    }
+    return nil
+  }
+  @objc func callFlutterEchoNullableFloat32List(
+    list listArg: NSData?, wrappedError: NativeInteropTestsError
+  ) -> NSData? {
+    do {
+      let activeApi = try resolveApi()
+      let res: [Float32]? = try activeApi.callFlutterEchoNullable(
+        listArg.map { NativeInteropTestsPigeonInteropCodec.typedData($0, as: Float32.self) })
       return res.map { NativeInteropTestsPigeonInteropCodec.data($0) }
     } catch let error as NativeInteropTestsError {
       wrappedError.code = error.code
@@ -8994,6 +9216,25 @@ protocol NativeInteropHostIntegrationCoreApi: AnyObject {
     }
     return nil
   }
+  @objc func callFlutterEchoAsyncFloat32List(
+    list listArg: NSData, wrappedError: NativeInteropTestsError
+  ) async -> NSData? {
+    do {
+      let activeApi = try resolveApi()
+      let res: [Float32] = try await activeApi.callFlutterEchoAsyncFloat32List(
+        list: NativeInteropTestsPigeonInteropCodec.typedData(listArg, as: Float32.self))
+      return NativeInteropTestsPigeonInteropCodec.data(res)
+    } catch let error as NativeInteropTestsError {
+      wrappedError.code = error.code
+      wrappedError.message = error.message
+      wrappedError.details = error.details
+    } catch let error {
+      wrappedError.code = "\(error)"
+      wrappedError.message = "\(Swift.type(of: error))"
+      wrappedError.details = "Stacktrace: \(Thread.callStackSymbols)"
+    }
+    return nil
+  }
   @objc func callFlutterEchoAsyncFloat64List(
     list listArg: NSData, wrappedError: NativeInteropTestsError
   ) async -> NSData? {
@@ -9421,6 +9662,25 @@ protocol NativeInteropHostIntegrationCoreApi: AnyObject {
       let activeApi = try resolveApi()
       let res: [Int64]? = try await activeApi.callFlutterEchoAsyncNullableInt64List(
         list: listArg.map { NativeInteropTestsPigeonInteropCodec.typedData($0, as: Int64.self) })
+      return res.map { NativeInteropTestsPigeonInteropCodec.data($0) }
+    } catch let error as NativeInteropTestsError {
+      wrappedError.code = error.code
+      wrappedError.message = error.message
+      wrappedError.details = error.details
+    } catch let error {
+      wrappedError.code = "\(error)"
+      wrappedError.message = "\(Swift.type(of: error))"
+      wrappedError.details = "Stacktrace: \(Thread.callStackSymbols)"
+    }
+    return nil
+  }
+  @objc func callFlutterEchoAsyncNullableFloat32List(
+    list listArg: NSData?, wrappedError: NativeInteropTestsError
+  ) async -> NSData? {
+    do {
+      let activeApi = try resolveApi()
+      let res: [Float32]? = try await activeApi.callFlutterEchoAsyncNullableFloat32List(
+        list: listArg.map { NativeInteropTestsPigeonInteropCodec.typedData($0, as: Float32.self) })
       return res.map { NativeInteropTestsPigeonInteropCodec.data($0) }
     } catch let error as NativeInteropTestsError {
       wrappedError.code = error.code
@@ -10170,6 +10430,8 @@ protocol NativeInteropHostIntegrationCoreApi: AnyObject {
   @objc func echoInt32List(list listArg: NSData, error: NativeInteropTestsError) -> NSData?
   /// Returns the passed int64 list, to test serialization and deserialization.
   @objc func echoInt64List(list listArg: NSData, error: NativeInteropTestsError) -> NSData?
+  /// Returns the passed float32 list, to test serialization and deserialization.
+  @objc func echoFloat32List(list listArg: NSData, error: NativeInteropTestsError) -> NSData?
   /// Returns the passed float64 list, to test serialization and deserialization.
   @objc func echoFloat64List(list listArg: NSData, error: NativeInteropTestsError) -> NSData?
   /// Returns the passed list, to test serialization and deserialization.
@@ -10237,6 +10499,9 @@ protocol NativeInteropHostIntegrationCoreApi: AnyObject {
   @objc func echoNullableInt32List(list listArg: NSData?, error: NativeInteropTestsError) -> NSData?
   /// Returns the passed int64 list, to test serialization and deserialization.
   @objc func echoNullableInt64List(list listArg: NSData?, error: NativeInteropTestsError) -> NSData?
+  /// Returns the passed float32 list, to test serialization and deserialization.
+  @objc func echoNullableFloat32List(list listArg: NSData?, error: NativeInteropTestsError)
+    -> NSData?
   /// Returns the passed float64 list, to test serialization and deserialization.
   @objc func echoNullableFloat64List(list listArg: NSData?, error: NativeInteropTestsError)
     -> NSData?
@@ -10323,6 +10588,8 @@ protocol NativeInteropHostIntegrationCoreApi: AnyObject {
     -> NSData?
   @objc func echoAsyncInt64List(list listArg: NSData, error: NativeInteropTestsError) async
     -> NSData?
+  @objc func echoAsyncFloat32List(list listArg: NSData, error: NativeInteropTestsError) async
+    -> NSData?
   @objc func echoAsyncFloat64List(list listArg: NSData, error: NativeInteropTestsError) async
     -> NSData?
   // swift-format-ignore: AlwaysUseLowerCamelCase
@@ -10374,6 +10641,8 @@ protocol NativeInteropHostIntegrationCoreApi: AnyObject {
     -> NSData?
   @objc func echoAsyncNullableInt64List(list listArg: NSData?, error: NativeInteropTestsError) async
     -> NSData?
+  @objc func echoAsyncNullableFloat32List(list listArg: NSData?, error: NativeInteropTestsError)
+    async -> NSData?
   @objc func echoAsyncNullableFloat64List(list listArg: NSData?, error: NativeInteropTestsError)
     async -> NSData?
   // swift-format-ignore: AlwaysUseLowerCamelCase
@@ -10778,6 +11047,17 @@ class NativeInteropFlutterIntegrationCoreApi {
     return NativeInteropTestsPigeonInteropCodec.typedData(res!, as: Int64.self)
   }
 
+  /// Returns the passed float32 list, to test serialization and deserialization.
+  func echoFloat32List(list listArg: [Float32]) throws -> [Float32] {
+    let error = NativeInteropTestsError()
+    let res = api.echoFloat32List(
+      list: NativeInteropTestsPigeonInteropCodec.data(listArg), error: error)
+    if error.code != nil {
+      throw error
+    }
+    return NativeInteropTestsPigeonInteropCodec.typedData(res!, as: Float32.self)
+  }
+
   /// Returns the passed float64 list, to test serialization and deserialization.
   func echoFloat64List(list listArg: [Float64]) throws -> [Float64] {
     let error = NativeInteropTestsError()
@@ -11121,6 +11401,17 @@ class NativeInteropFlutterIntegrationCoreApi {
       throw error
     }
     return res.map { NativeInteropTestsPigeonInteropCodec.typedData($0, as: Int64.self) }
+  }
+
+  /// Returns the passed float32 list, to test serialization and deserialization.
+  func echoNullableFloat32List(list listArg: [Float32]?) throws -> [Float32]? {
+    let error = NativeInteropTestsError()
+    let res = api.echoNullableFloat32List(
+      list: listArg.map { NativeInteropTestsPigeonInteropCodec.data($0) }, error: error)
+    if error.code != nil {
+      throw error
+    }
+    return res.map { NativeInteropTestsPigeonInteropCodec.typedData($0, as: Float32.self) }
   }
 
   /// Returns the passed float64 list, to test serialization and deserialization.
@@ -11589,6 +11880,16 @@ class NativeInteropFlutterIntegrationCoreApi {
     return NativeInteropTestsPigeonInteropCodec.typedData(res!, as: Int64.self)
   }
 
+  func echoAsyncFloat32List(list listArg: [Float32]) async throws -> [Float32] {
+    let error = NativeInteropTestsError()
+    let res = await api.echoAsyncFloat32List(
+      list: NativeInteropTestsPigeonInteropCodec.data(listArg), error: error)
+    if error.code != nil {
+      throw error
+    }
+    return NativeInteropTestsPigeonInteropCodec.typedData(res!, as: Float32.self)
+  }
+
   func echoAsyncFloat64List(list listArg: [Float64]) async throws -> [Float64] {
     let error = NativeInteropTestsError()
     let res = await api.echoAsyncFloat64List(
@@ -11866,6 +12167,16 @@ class NativeInteropFlutterIntegrationCoreApi {
       throw error
     }
     return res.map { NativeInteropTestsPigeonInteropCodec.typedData($0, as: Int64.self) }
+  }
+
+  func echoAsyncNullableFloat32List(list listArg: [Float32]?) async throws -> [Float32]? {
+    let error = NativeInteropTestsError()
+    let res = await api.echoAsyncNullableFloat32List(
+      list: listArg.map { NativeInteropTestsPigeonInteropCodec.data($0) }, error: error)
+    if error.code != nil {
+      throw error
+    }
+    return res.map { NativeInteropTestsPigeonInteropCodec.typedData($0, as: Float32.self) }
   }
 
   func echoAsyncNullableFloat64List(list listArg: [Float64]?) async throws -> [Float64]? {

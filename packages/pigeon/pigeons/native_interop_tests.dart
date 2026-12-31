@@ -40,6 +40,7 @@ class NativeInteropAllTypes {
     required this.aByteArray,
     required this.a4ByteArray,
     required this.a8ByteArray,
+    required this.aFloat32Array,
     required this.aFloatArray,
     this.anEnum = NativeInteropAnEnum.one,
     this.anotherEnum = NativeInteropAnotherEnum.justInCase,
@@ -76,6 +77,7 @@ class NativeInteropAllTypes {
   Uint8List aByteArray;
   Int32List a4ByteArray;
   Int64List a8ByteArray;
+  Float32List aFloat32Array;
   Float64List aFloatArray;
   NativeInteropAnEnum anEnum;
   NativeInteropAnotherEnum anotherEnum;
@@ -114,6 +116,7 @@ class NativeInteropAllNullableTypes {
     this.aNullableByteArray,
     this.aNullable4ByteArray,
     this.aNullable8ByteArray,
+    this.aNullableFloat32Array,
     this.aNullableFloatArray,
     this.aNullableEnum,
     this.anotherNullableEnum,
@@ -153,6 +156,7 @@ class NativeInteropAllNullableTypes {
   Uint8List? aNullableByteArray;
   Int32List? aNullable4ByteArray;
   Int64List? aNullable8ByteArray;
+  Float32List? aNullableFloat32Array;
   Float64List? aNullableFloatArray;
   NativeInteropAnEnum? aNullableEnum;
   NativeInteropAnotherEnum? anotherNullableEnum;
@@ -195,6 +199,7 @@ class NativeInteropAllNullableTypesWithoutRecursion {
     this.aNullableByteArray,
     this.aNullable4ByteArray,
     this.aNullable8ByteArray,
+    this.aNullableFloat32Array,
     this.aNullableFloatArray,
     this.aNullableEnum,
     this.anotherNullableEnum,
@@ -232,6 +237,7 @@ class NativeInteropAllNullableTypesWithoutRecursion {
   Uint8List? aNullableByteArray;
   Int32List? aNullable4ByteArray;
   Int64List? aNullable8ByteArray;
+  Float32List? aNullableFloat32Array;
   Float64List? aNullableFloatArray;
   NativeInteropAnEnum? aNullableEnum;
   NativeInteropAnotherEnum? anotherNullableEnum;
@@ -419,6 +425,11 @@ abstract class NativeInteropHostIntegrationCoreApi {
   @ObjCSelector('echoInt64List:')
   @SwiftFunction('echo(_:)')
   Int64List echoInt64List(Int64List aInt64List);
+
+  /// Returns the passed in Float32List.
+  @ObjCSelector('echoFloat32List:')
+  @SwiftFunction('echo(_:)')
+  Float32List echoFloat32List(Float32List aFloat32List);
 
   /// Returns the passed in Float64List.
   @ObjCSelector('echoFloat64List:')
@@ -663,6 +674,11 @@ abstract class NativeInteropHostIntegrationCoreApi {
   @SwiftFunction('echoNullable(_:)')
   Int64List? echoNullableInt64List(Int64List? aNullableInt64List);
 
+  /// Returns the passed in Float32List.
+  @ObjCSelector('echoNullableFloat32List:')
+  @SwiftFunction('echoNullable(_:)')
+  Float32List? echoNullableFloat32List(Float32List? aNullableFloat32List);
+
   /// Returns the passed in Float64List.
   @ObjCSelector('echoNullableFloat64List:')
   @SwiftFunction('echoNullable(_:)')
@@ -821,6 +837,12 @@ abstract class NativeInteropHostIntegrationCoreApi {
   @ObjCSelector('echoAsyncInt64List:')
   @SwiftFunction('echoAsync(_:)')
   Int64List echoAsyncInt64List(Int64List aInt64List);
+
+  /// Returns the passed in Float32List asynchronously.
+  @async
+  @ObjCSelector('echoAsyncFloat32List:')
+  @SwiftFunction('echoAsync(_:)')
+  Float32List echoAsyncFloat32List(Float32List aFloat32List);
 
   /// Returns the passed in Float64List asynchronously.
   @async
@@ -983,6 +1005,12 @@ abstract class NativeInteropHostIntegrationCoreApi {
   @SwiftFunction('echoAsyncNullable(_:)')
   Int64List? echoAsyncNullableInt64List(Int64List? aInt64List);
 
+  /// Returns the passed in Float32List asynchronously.
+  @async
+  @ObjCSelector('echoAsyncNullableFloat32List:')
+  @SwiftFunction('echoAsyncNullable(_:)')
+  Float32List? echoAsyncNullableFloat32List(Float32List? aFloat32List);
+
   /// Returns the passed in Float64List asynchronously.
   @async
   @ObjCSelector('echoAsyncNullableFloat64List:')
@@ -1133,6 +1161,10 @@ abstract class NativeInteropHostIntegrationCoreApi {
   @SwiftFunction('callFlutterEcho(_:)')
   Int64List callFlutterEchoInt64List(Int64List list);
 
+  @ObjCSelector('callFlutterEchoFloat32List:')
+  @SwiftFunction('callFlutterEcho(_:)')
+  Float32List callFlutterEchoFloat32List(Float32List list);
+
   @ObjCSelector('callFlutterEchoFloat64List:')
   @SwiftFunction('callFlutterEcho(_:)')
   Float64List callFlutterEchoFloat64List(Float64List list);
@@ -1242,6 +1274,10 @@ abstract class NativeInteropHostIntegrationCoreApi {
   @ObjCSelector('callFlutterEchoNullableInt64List:')
   @SwiftFunction('callFlutterEchoNullable(_:)')
   Int64List? callFlutterEchoNullableInt64List(Int64List? list);
+
+  @ObjCSelector('callFlutterEchoNullableFloat32List:')
+  @SwiftFunction('callFlutterEchoNullable(_:)')
+  Float32List? callFlutterEchoNullableFloat32List(Float32List? list);
 
   @ObjCSelector('callFlutterEchoNullableFloat64List:')
   @SwiftFunction('callFlutterEchoNullable(_:)')
@@ -1366,6 +1402,9 @@ abstract class NativeInteropHostIntegrationCoreApi {
   Int64List callFlutterEchoAsyncInt64List(Int64List list);
 
   @async
+  Float32List callFlutterEchoAsyncFloat32List(Float32List list);
+
+  @async
   Float64List callFlutterEchoAsyncFloat64List(Float64List list);
 
   @async
@@ -1435,6 +1474,9 @@ abstract class NativeInteropHostIntegrationCoreApi {
 
   @async
   Int64List? callFlutterEchoAsyncNullableInt64List(Int64List? list);
+
+  @async
+  Float32List? callFlutterEchoAsyncNullableFloat32List(Float32List? list);
 
   @async
   Float64List? callFlutterEchoAsyncNullableFloat64List(Float64List? list);
@@ -1673,6 +1715,11 @@ abstract class NativeInteropFlutterIntegrationCoreApi {
   @SwiftFunction('echo(_:)')
   Int64List echoInt64List(Int64List list);
 
+  /// Returns the passed float32 list, to test serialization and deserialization.
+  @ObjCSelector('echoFloat32List:')
+  @SwiftFunction('echo(_:)')
+  Float32List echoFloat32List(Float32List list);
+
   /// Returns the passed float64 list, to test serialization and deserialization.
   @ObjCSelector('echoFloat64List:')
   @SwiftFunction('echo(_:)')
@@ -1806,6 +1853,11 @@ abstract class NativeInteropFlutterIntegrationCoreApi {
   @ObjCSelector('echoNullableInt64List:')
   @SwiftFunction('echoNullable(_:)')
   Int64List? echoNullableInt64List(Int64List? list);
+
+  /// Returns the passed float32 list, to test serialization and deserialization.
+  @ObjCSelector('echoNullableFloat32List:')
+  @SwiftFunction('echoNullable(_:)')
+  Float32List? echoNullableFloat32List(Float32List? list);
 
   /// Returns the passed float64 list, to test serialization and deserialization.
   @ObjCSelector('echoNullableFloat64List:')
@@ -1950,6 +2002,9 @@ abstract class NativeInteropFlutterIntegrationCoreApi {
   Int64List echoAsyncInt64List(Int64List list);
 
   @async
+  Float32List echoAsyncFloat32List(Float32List list);
+
+  @async
   Float64List echoAsyncFloat64List(Float64List list);
 
   @async
@@ -2019,6 +2074,9 @@ abstract class NativeInteropFlutterIntegrationCoreApi {
 
   @async
   Int64List? echoAsyncNullableInt64List(Int64List? list);
+
+  @async
+  Float32List? echoAsyncNullableFloat32List(Float32List? list);
 
   @async
   Float64List? echoAsyncNullableFloat64List(Float64List? list);

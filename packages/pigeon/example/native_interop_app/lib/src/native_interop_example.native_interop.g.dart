@@ -60,6 +60,19 @@ Int64List? _jLongArrayToDart(JLongArray? array, {bool release = false}) {
   }
 }
 
+Float32List? _jFloatArrayToDart(JFloatArray? array, {bool release = false}) {
+  if (array == null) {
+    return null;
+  }
+  try {
+    return Float32List.fromList(array.getRange(0, array.length));
+  } finally {
+    if (release) {
+      array.release();
+    }
+  }
+}
+
 Float64List? _jDoubleArrayToDart(JDoubleArray? array, {bool release = false}) {
   if (array == null) {
     return null;
@@ -91,6 +104,12 @@ JLongArray _int64ListToJni(Int64List value) {
   return array;
 }
 
+JFloatArray _float32ListToJni(Float32List value) {
+  final JFloatArray array = JFloatArray(value.length);
+  array.setRange(0, value.length, value);
+  return array;
+}
+
 JDoubleArray _float64ListToJni(Float64List value) {
   final JDoubleArray array = JDoubleArray(value.length);
   array.setRange(0, value.length, value);
@@ -115,6 +134,7 @@ class _PigeonJniCodec {
   static final JClass _byteArrayClass = JByteArray.type.jClass;
   static final JClass _intArrayClass = JIntArray.type.jClass;
   static final JClass _longArrayClass = JLongArray.type.jClass;
+  static final JClass _floatArrayClass = JFloatArray.type.jClass;
   static final JClass _doubleArrayClass = JDoubleArray.type.jClass;
   static final JClass _listClass = JList.type.jClass;
   static final JClass _mapClass = JMap.type.jClass;
@@ -137,6 +157,8 @@ class _PigeonJniCodec {
       return _jIntArrayToDart(value as JIntArray);
     } else if (value.isInstanceOf(_longArrayClass)) {
       return _jLongArrayToDart(value as JLongArray);
+    } else if (value.isInstanceOf(_floatArrayClass)) {
+      return _jFloatArrayToDart(value as JFloatArray);
     } else if (value.isInstanceOf(_doubleArrayClass)) {
       return _jDoubleArrayToDart(value as JDoubleArray);
     } else if (value.isInstanceOf(_listClass)) {
@@ -185,6 +207,8 @@ class _PigeonJniCodec {
       return _int32ListToJni(value) as T;
     } else if (value is Int64List) {
       return _int64ListToJni(value) as T;
+    } else if (value is Float32List) {
+      return _float32ListToJni(value) as T;
     } else if (value is Float64List) {
       return _float64ListToJni(value) as T;
     } else if (value is List<Object>) {
