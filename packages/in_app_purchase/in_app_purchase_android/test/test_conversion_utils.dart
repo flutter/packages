@@ -33,8 +33,7 @@ PlatformPurchase convertToPigeonPurchase(PurchaseWrapper purchase) {
     developerPayload: purchase.developerPayload ?? '',
     isAcknowledged: purchase.isAcknowledged,
     purchaseState: _convertToPigeonPurchaseState(purchase.purchaseState),
-    // For some reason quantity is not in PurchaseWrapper.
-    quantity: 99,
+    quantity: purchase.quantity,
     accountIdentifiers: purchase.obfuscatedAccountId != null || purchase.obfuscatedProfileId != null
         ? PlatformAccountIdentifiers(
             obfuscatedAccountId: purchase.obfuscatedAccountId,

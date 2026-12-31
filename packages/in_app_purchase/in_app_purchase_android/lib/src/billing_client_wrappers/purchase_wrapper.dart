@@ -32,6 +32,7 @@ class PurchaseWrapper {
     this.obfuscatedAccountId,
     this.obfuscatedProfileId,
     this.pendingPurchaseUpdate,
+    this.quantity = 1,
   });
 
   @override
@@ -53,7 +54,8 @@ class PurchaseWrapper {
         other.originalJson == originalJson &&
         other.isAcknowledged == isAcknowledged &&
         other.purchaseState == purchaseState &&
-        other.pendingPurchaseUpdate == pendingPurchaseUpdate;
+        other.pendingPurchaseUpdate == pendingPurchaseUpdate &&
+        other.quantity == quantity;
   }
 
   @override
@@ -69,6 +71,7 @@ class PurchaseWrapper {
     isAcknowledged,
     purchaseState,
     pendingPurchaseUpdate,
+    quantity,
   );
 
   /// The unique ID for this purchase. Corresponds to the Google Payments order
@@ -147,6 +150,13 @@ class PurchaseWrapper {
   /// upgrading/downgrading an existing subscription.
   /// Returns null if this purchase does not have a pending transaction.
   final PendingPurchaseUpdateWrapper? pendingPurchaseUpdate;
+
+  /// The quantity of the purchased product.
+  ///
+  /// This can only be greater than 1 for one-time products that have
+  /// multi-quantity enabled in the Google Play Console. Apps that sell such
+  /// products must grant this number of items.
+  final int quantity;
 }
 
 @immutable

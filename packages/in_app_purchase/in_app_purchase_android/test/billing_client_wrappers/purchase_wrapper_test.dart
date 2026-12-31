@@ -5,6 +5,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_purchase_android/billing_client_wrappers.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
+import 'package:in_app_purchase_android/src/pigeon_converters.dart';
+
+import '../test_conversion_utils.dart';
 
 const PurchaseWrapper dummyPurchase = PurchaseWrapper(
   orderId: 'orderId',
@@ -48,6 +51,21 @@ const PurchaseWrapper dummyUnacknowledgedPurchase = PurchaseWrapper(
   developerPayload: 'dummy payload',
   isAcknowledged: false,
   purchaseState: PurchaseStateWrapper.purchased,
+);
+
+const PurchaseWrapper dummyMultiQuantityPurchase = PurchaseWrapper(
+  orderId: 'orderId',
+  packageName: 'packageName',
+  purchaseTime: 0,
+  signature: 'signature',
+  products: <String>['product'],
+  purchaseToken: 'purchaseToken',
+  isAutoRenewing: false,
+  originalJson: '',
+  developerPayload: 'dummy payload',
+  isAcknowledged: false,
+  purchaseState: PurchaseStateWrapper.purchased,
+  quantity: 3,
 );
 
 void main() {
@@ -108,5 +126,26 @@ void main() {
         expect(details.pendingCompletePurchase, true);
       },
     );
+
+    test('quantity defaults to 1', () {
+      expect(dummyUnacknowledgedPurchase.quantity, 1);
+    });
+
+    test('quantity is read from the platform purchase', () {
+      final PurchaseWrapper purchase = purchaseWrapperFromPlatform(
+        convertToPigeonPurchase(dummyMultiQuantityPurchase),
+      );
+
+      expect(purchase.quantity, 3);
+      expect(
+        GooglePlayPurchaseDetails.fromPurchase(purchase).single.billingClientPurchase.quantity,
+        3,
+      );
+    });
+
+    test('purchases with different quantities are not equal', () {
+      expect(dummyMultiQuantityPurchase, isNot(dummyUnacknowledgedPurchase));
+      expect(dummyMultiQuantityPurchase.hashCode, isNot(dummyUnacknowledgedPurchase.hashCode));
+    });
   });
 }
