@@ -1,3 +1,7 @@
+## 1.3.11
+
+* Updates allowed version range of `xml` to include up to 7.4.0.
+
 ## 1.3.10
 
 * Updates allowed version range of `xml` to include up to 7.2.0.
