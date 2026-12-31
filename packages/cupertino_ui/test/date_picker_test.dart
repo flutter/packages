@@ -389,6 +389,47 @@ void main() {
       expect(newDateTime.minute, 6);
     });
 
+    // Regression tests for https://github.com/flutter/flutter/issues/60456.
+    testWidgets('default initial date is rounded down to minuteInterval', (
+      WidgetTester tester,
+    ) async {
+      final before = DateTime.now();
+      final picker = CupertinoDatePicker(onDateTimeChanged: (DateTime d) {}, minuteInterval: 30);
+      final after = DateTime.now();
+
+      expect(picker.initialDateTime.minute % 30, 0);
+      expect(picker.initialDateTime.isAfter(after), isFalse);
+      expect(before.difference(picker.initialDateTime), lessThan(const Duration(minutes: 30)));
+
+      await tester.pumpWidget(
+        CupertinoApp(
+          home: Center(child: SizedBox.square(dimension: 400.0, child: picker)),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('default initial date is rounded up when rounding down is before minimumDate', (
+      WidgetTester tester,
+    ) async {
+      final minimumDate = DateTime.now();
+      final picker = CupertinoDatePicker(
+        onDateTimeChanged: (DateTime d) {},
+        minuteInterval: 30,
+        minimumDate: minimumDate,
+      );
+
+      expect(picker.initialDateTime.minute % 30, 0);
+      expect(picker.initialDateTime.isBefore(minimumDate), isFalse);
+
+      await tester.pumpWidget(
+        CupertinoApp(
+          home: Center(child: SizedBox.square(dimension: 400.0, child: picker)),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
     test('initial date honors minimumDate & maximumDate', () {
       expect(() {
         CupertinoDatePicker(

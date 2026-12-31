@@ -269,7 +269,9 @@ class CupertinoDatePicker extends StatefulWidget {
   /// start time of the first day of the month.
   ///
   /// [initialDateTime] is the initial date time of the picker. Defaults to the
-  /// present date and time. The present must conform to the intervals set in
+  /// present date and time, with its minutes rounded down to a multiple of
+  /// [minuteInterval], or up if rounding down would put it before
+  /// [minimumDate]. The initial date time must conform to the intervals set in
   /// [minimumDate], [maximumDate], [minimumYear], and [maximumYear].
   ///
   /// [minimumDate] is the minimum selectable [DateTime] of the picker. When set
@@ -291,7 +293,8 @@ class CupertinoDatePicker extends StatefulWidget {
   /// [CupertinoDatePickerMode.date] mode. Null if there's no limit.
   ///
   /// [minuteInterval] is the granularity of the minute spinner. Must be a
-  /// positive integer factor of 60.
+  /// positive integer factor of 60. The minutes of an explicit
+  /// [initialDateTime] must be divisible by it.
   ///
   /// [use24hFormat] decides whether 24 hour format is used. Defaults to false.
   ///
@@ -319,7 +322,7 @@ class CupertinoDatePicker extends StatefulWidget {
     this.selectionOverlayBuilder,
     this.selectableDayPredicate,
     this.changeReportingBehavior = ChangeReportingBehavior.onScrollUpdate,
-  }) : initialDateTime = initialDateTime ?? DateTime.now(),
+  }) : initialDateTime = initialDateTime ?? _defaultInitialDateTime(minuteInterval, minimumDate),
        assert(itemExtent > 0, 'item extent should be greater than 0'),
        assert(
          minuteInterval > 0 && 60 % minuteInterval == 0,
@@ -328,44 +331,57 @@ class CupertinoDatePicker extends StatefulWidget {
        assert(
          mode != CupertinoDatePickerMode.dateAndTime ||
              minimumDate == null ||
-             !(initialDateTime ?? DateTime.now()).isBefore(minimumDate),
+             !(initialDateTime ?? _defaultInitialDateTime(minuteInterval, minimumDate)).isBefore(
+               minimumDate,
+             ),
          'initial date is before minimum date',
        ),
        assert(
          mode != CupertinoDatePickerMode.dateAndTime ||
              maximumDate == null ||
-             !(initialDateTime ?? DateTime.now()).isAfter(maximumDate),
+             !(initialDateTime ?? _defaultInitialDateTime(minuteInterval, minimumDate)).isAfter(
+               maximumDate,
+             ),
          'initial date is after maximum date',
        ),
        assert(
          (mode != CupertinoDatePickerMode.date && mode != CupertinoDatePickerMode.monthYear) ||
-             (minimumYear >= 1 && (initialDateTime ?? DateTime.now()).year >= minimumYear),
+             (minimumYear >= 1 &&
+                 (initialDateTime ?? _defaultInitialDateTime(minuteInterval, minimumDate)).year >=
+                     minimumYear),
          'initial year is not greater than minimum year, or minimum year is not positive',
        ),
        assert(
          (mode != CupertinoDatePickerMode.date && mode != CupertinoDatePickerMode.monthYear) ||
              maximumYear == null ||
-             (initialDateTime ?? DateTime.now()).year <= maximumYear,
+             (initialDateTime ?? _defaultInitialDateTime(minuteInterval, minimumDate)).year <=
+                 maximumYear,
          'initial year is not smaller than maximum year',
        ),
        assert(
          (mode != CupertinoDatePickerMode.date && mode != CupertinoDatePickerMode.monthYear) ||
              minimumDate == null ||
-             !minimumDate.isAfter(initialDateTime ?? DateTime.now()),
-         'initial date ${initialDateTime ?? DateTime.now()} is not greater than or equal to minimumDate $minimumDate',
+             !minimumDate.isAfter(
+               initialDateTime ?? _defaultInitialDateTime(minuteInterval, minimumDate),
+             ),
+         'initial date ${initialDateTime ?? _defaultInitialDateTime(minuteInterval, minimumDate)} is not greater than or equal to minimumDate $minimumDate',
        ),
        assert(
          (mode != CupertinoDatePickerMode.date && mode != CupertinoDatePickerMode.monthYear) ||
              maximumDate == null ||
-             !maximumDate.isBefore(initialDateTime ?? DateTime.now()),
-         'initial date ${initialDateTime ?? DateTime.now()} is not less than or equal to maximumDate $maximumDate',
+             !maximumDate.isBefore(
+               initialDateTime ?? _defaultInitialDateTime(minuteInterval, minimumDate),
+             ),
+         'initial date ${initialDateTime ?? _defaultInitialDateTime(minuteInterval, minimumDate)} is not less than or equal to maximumDate $maximumDate',
        ),
        assert(
          (mode == CupertinoDatePickerMode.date) || !showDayOfWeek,
          'showDayOfWeek is only supported in date mode',
        ),
        assert(
-         (initialDateTime ?? DateTime.now()).minute % minuteInterval == 0,
+         (initialDateTime ?? _defaultInitialDateTime(minuteInterval, minimumDate)).minute %
+                 minuteInterval ==
+             0,
          'initial minute is not divisible by minute interval',
        ),
        assert(
@@ -387,7 +403,9 @@ class CupertinoDatePicker extends StatefulWidget {
   final CupertinoDatePickerMode mode;
 
   /// The initial date and/or time of the picker. Defaults to the present date
-  /// and time. The present must conform to the intervals set in [minimumDate],
+  /// and time, with its minutes rounded down to a multiple of [minuteInterval],
+  /// or up if rounding down would put it before [minimumDate]. The initial
+  /// date time must conform to the intervals set in [minimumDate],
   /// [maximumDate], [minimumYear], and [maximumYear].
   ///
   /// Changing this value after the initial build will not affect the currently
@@ -537,6 +555,22 @@ class CupertinoDatePicker extends StatefulWidget {
   ///
   /// Defaults to [ChangeReportingBehavior.onScrollUpdate].
   final ChangeReportingBehavior changeReportingBehavior;
+
+  // The present only satisfies minuteInterval when the clock happens to be on
+  // an interval, so the default is rounded to one.
+  static DateTime _defaultInitialDateTime(int minuteInterval, DateTime? minimumDate) {
+    final now = DateTime.now();
+    // An invalid minuteInterval is reported by its own assert.
+    if (minuteInterval <= 0 || now.minute % minuteInterval == 0) {
+      return now;
+    }
+    final int minute = now.minute - now.minute % minuteInterval;
+    final rounded = DateTime(now.year, now.month, now.day, now.hour, minute);
+    if (minimumDate != null && rounded.isBefore(minimumDate)) {
+      return DateTime(now.year, now.month, now.day, now.hour, minute + minuteInterval);
+    }
+    return rounded;
+  }
 
   @override
   State<StatefulWidget> createState() {

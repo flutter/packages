@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes `CupertinoDatePicker` asserting when `minuteInterval` is set without an `initialDateTime`, by rounding the default present time to `minuteInterval`.
+version: patch
