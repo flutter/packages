@@ -100,7 +100,7 @@ dependencies {
     implementation("com.android.billingclient:billing:9.1.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.mockito:mockito-core:5.1.1")
-    testImplementation("org.json:json:20260814")
+    testImplementation("org.json:json:20261213")
     androidTestImplementation("androidx.test:runner:1.1.1")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.1.1")
 }

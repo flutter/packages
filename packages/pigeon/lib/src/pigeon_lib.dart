@@ -100,10 +100,11 @@ class ConfigurePigeon {
 /// generated host-platform interface.
 ///
 /// Methods on a [HostApi] can return synchronous/asynchronous values (exposed
-/// as `Future`s in Dart) or `Stream<T>` (supported on the platform-channel
-/// Dart, Kotlin, and Swift generators—not Native Interop `useFfi`/`useJni`—
-/// generating `Flow<T>` in Kotlin and `AsyncThrowingStream<T, Error>` in Swift,
-/// or an event sink when annotated with [asyncCallback]).
+/// as `Future`s in Dart) or `Stream<T>` (supported on the Dart, Kotlin, and
+/// Swift generators—for both platform channels and Native Interop
+/// `useFfi`/`useJni`—generating `Flow<T>` in Kotlin and
+/// `AsyncThrowingStream<T, Error>` in Swift, or an event sink when annotated
+/// with [asyncCallback]).
 class HostApi {
   /// Parametric constructor for [HostApi].
   const HostApi({

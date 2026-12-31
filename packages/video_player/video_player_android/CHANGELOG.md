@@ -1,3 +1,7 @@
+## 2.13.1
+
+* Avoids eager `PlatformViewVideoPlayer` and `TextureVideoPlayer` class loading in `VideoPlayerPlugin`'s constructor to fix a cold startup regression.
+
 ## 2.13.0
 
 * Converts native implementation code to Kotlin.

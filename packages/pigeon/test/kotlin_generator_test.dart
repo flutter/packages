@@ -50,6 +50,82 @@ void main() {
     expect(code, isNot(contains('containsKey')));
   });
 
+  test('gen class with default values', () {
+    final anEnum = Enum(
+      name: 'Color',
+      members: <EnumMember>[
+        EnumMember(name: 'red'),
+        EnumMember(name: 'darkBlue'),
+      ],
+    );
+    final classDefinition = Class(
+      name: 'Foobar',
+      fields: <NamedType>[
+        NamedType(
+          type: const TypeDeclaration(baseName: 'int', isNullable: false),
+          name: 'anInt',
+          defaultValue: '-5',
+          literalDefaultValue: -5,
+        ),
+        NamedType(
+          type: const TypeDeclaration(baseName: 'double', isNullable: false),
+          name: 'aDouble',
+          defaultValue: '0',
+          literalDefaultValue: 0.0,
+        ),
+        NamedType(
+          type: const TypeDeclaration(baseName: 'bool', isNullable: false),
+          name: 'aBool',
+          defaultValue: 'true',
+          literalDefaultValue: true,
+        ),
+        NamedType(
+          type: const TypeDeclaration(baseName: 'String', isNullable: false),
+          name: 'aString',
+          defaultValue: r"""'\$5 "a"'""",
+          literalDefaultValue: r'$5 "a"',
+        ),
+        NamedType(
+          type: TypeDeclaration(baseName: 'Color', isNullable: false, associatedEnum: anEnum),
+          name: 'aColor',
+          defaultValue: 'Color.darkBlue',
+          literalDefaultValue: EnumMember(name: 'darkBlue'),
+        ),
+        NamedType(
+          type: const TypeDeclaration(baseName: 'int', isNullable: true),
+          name: 'aNullableInt',
+          defaultValue: '7',
+          literalDefaultValue: 7,
+        ),
+        NamedType(
+          type: const TypeDeclaration(baseName: 'List', isNullable: false),
+          name: 'aList',
+          defaultValue: 'const <Object?>[]',
+        ),
+        NamedType(
+          type: const TypeDeclaration(baseName: 'int', isNullable: false),
+          name: 'aMinInt',
+          defaultValue: '-9223372036854775808',
+          literalDefaultValue: -9223372036854775808,
+        ),
+      ],
+    );
+    final root = Root(apis: <Api>[], classes: <Class>[classDefinition], enums: <Enum>[anEnum]);
+    final sink = StringBuffer();
+    const kotlinOptions = InternalKotlinOptions(kotlinOut: '');
+    const generator = KotlinGenerator();
+    generator.generate(kotlinOptions, root, sink, dartPackageName: DEFAULT_PACKAGE_NAME);
+    final code = sink.toString();
+    expect(code, contains('val anInt: Long = -5L,'));
+    expect(code, contains('val aDouble: Double = 0.0,'));
+    expect(code, contains('val aBool: Boolean = true,'));
+    expect(code, contains(r'val aString: String = "\$5 \"a\"",'));
+    expect(code, contains('val aColor: Color = Color.DARK_BLUE,'));
+    expect(code, contains('val aNullableInt: Long? = 7L,'));
+    expect(code, contains('val aList: List<Any?>,\n'));
+    expect(code, contains('val aMinInt: Long = Long.MIN_VALUE\n'));
+  });
+
   test('fileSpecificClassNameComponent defaults to UpperCamelCase from kotlinOut', () {
     final kotlinOptions = InternalKotlinOptions.fromKotlinOptions(
       const KotlinOptions(),
@@ -1976,6 +2052,11 @@ void main() {
           type: const TypeDeclaration(baseName: 'String', isNullable: false),
           value: r'\\$',
         ),
+        Constant(
+          name: 'minIntConst',
+          type: const TypeDeclaration(baseName: 'int', isNullable: false),
+          value: -9223372036854775808,
+        ),
       ],
     );
     final sink = StringBuffer();
@@ -1985,6 +2066,7 @@ void main() {
     final code = sink.toString();
     expect(code, contains('const val stringConst: String = "hello"'));
     expect(code, contains('const val intConst: Long = 42L'));
+    expect(code, contains('const val minIntConst: Long = Long.MIN_VALUE'));
     expect(code, contains('const val doubleConst: Double = 3.14'));
     expect(code, contains('const val boolConst: Boolean = true'));
     expect(code, contains(r'const val stringWithBackslashDollar: String = "\\\$"'));
@@ -2891,5 +2973,310 @@ void main() {
       expect('class MultiStreamsPigeonStreamRegistry'.allMatches(code).length, 1);
       expect('class MultiStreamsPigeonEventSink<T>'.allMatches(code).length, 1);
     });
+
+    test('generates JNI Flow and @asyncCallback stream entry points', () {
+      final root = Root(
+        apis: <Api>[
+          AstHostApi(
+            name: 'StreamApi',
+            methods: <Method>[
+              Method(
+                name: 'numbers',
+                location: ApiLocation.host,
+                parameters: <Parameter>[
+                  Parameter(
+                    name: 'count',
+                    type: const TypeDeclaration(baseName: 'int', isNullable: false),
+                  ),
+                ],
+                returnType: const TypeDeclaration(baseName: 'int', isNullable: false),
+                isStream: true,
+              ),
+              Method(
+                name: 'events',
+                location: ApiLocation.host,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration(baseName: 'String', isNullable: false),
+                isStream: true,
+                isAsynchronousCallback: true,
+              ),
+            ],
+          ),
+        ],
+        classes: <Class>[],
+        enums: <Enum>[],
+      );
+      final sink = StringBuffer();
+      const KotlinGenerator().generate(
+        const InternalKotlinOptions(
+          kotlinOut: 'JniStreams.g.kt',
+          fileSpecificClassNameComponent: 'JniStreams',
+          useJni: true,
+        ),
+        root,
+        sink,
+        dartPackageName: DEFAULT_PACKAGE_NAME,
+      );
+      final code = sink.toString();
+      expect(code, contains('interface JniStreamsPigeonIntStreamCallback'));
+      expect(code, contains('fun onData(value: Long)'));
+      expect(code, contains('interface JniStreamsPigeonStringStreamCallback'));
+      expect(code, contains('fun onData(value: String?)'));
+      expect(code, isNot(contains('interface JniStreamsPigeonStreamCallback')));
+      expect(code, contains('class JniStreamsPigeonStreamCancelHandle'));
+      expect(code, contains('class JniStreamsPigeonEventSink<T>'));
+      expect(code, contains('fun numbers(count: Long): Flow<Long>'));
+      expect(code, contains('fun events(sink: JniStreamsPigeonEventSink<String>): AutoCloseable?'));
+      expect(code, contains('entry.pigeonStreamTracker.cancelAll()'));
+      expect(code, contains('fun <T> collectFlow('));
+      expect(code, contains('"unregistered-instance"'));
+      expect(code, isNot(contains('BasicMessageChannel')));
+    });
+
+    test('generates JNI stream callback interfaces for all direct payload kinds', () {
+      final root = Root(
+        apis: <Api>[
+          AstHostApi(
+            name: 'DirectStreamApi',
+            methods: <Method>[
+              Method(
+                name: 'doubles',
+                location: ApiLocation.host,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration(baseName: 'double', isNullable: false),
+                isStream: true,
+              ),
+              Method(
+                name: 'bools',
+                location: ApiLocation.host,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration(baseName: 'bool', isNullable: false),
+                isStream: true,
+              ),
+              Method(
+                name: 'nullableStrings',
+                location: ApiLocation.host,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration(baseName: 'String', isNullable: true),
+                isStream: true,
+              ),
+              Method(
+                name: 'bytes',
+                location: ApiLocation.host,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration(baseName: 'Uint8List', isNullable: false),
+                isStream: true,
+              ),
+              Method(
+                name: 'nullableBytes',
+                location: ApiLocation.host,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration(baseName: 'Uint8List', isNullable: true),
+                isStream: true,
+              ),
+            ],
+          ),
+        ],
+        classes: <Class>[],
+        enums: <Enum>[],
+      );
+      final sink = StringBuffer();
+      const KotlinGenerator().generate(
+        const InternalKotlinOptions(
+          kotlinOut: 'DirectStreams.g.kt',
+          fileSpecificClassNameComponent: 'DirectStreams',
+          useJni: true,
+        ),
+        root,
+        sink,
+        dartPackageName: DEFAULT_PACKAGE_NAME,
+      );
+      final code = sink.toString();
+      expect(code, contains('interface DirectStreamsPigeonDoubleStreamCallback'));
+      expect(code, contains('fun onData(value: Double)'));
+      expect(code, contains('interface DirectStreamsPigeonBoolStreamCallback'));
+      expect(code, contains('fun onData(value: Boolean)'));
+      expect(code, contains('interface DirectStreamsPigeonStringStreamCallback'));
+      expect(code, contains('fun onData(value: String?)'));
+      expect(code, contains('interface DirectStreamsPigeonBytesStreamCallback'));
+      expect(code, contains('fun onData(value: ByteArray?)'));
+      expect(
+        code,
+        contains('fun doubles(pigeonCallback: DirectStreamsPigeonDoubleStreamCallback)'),
+      );
+      expect(code, contains('fun bools(pigeonCallback: DirectStreamsPigeonBoolStreamCallback)'));
+      expect(
+        code,
+        contains('fun nullableStrings(pigeonCallback: DirectStreamsPigeonStringStreamCallback)'),
+      );
+      expect(code, contains('fun bytes(pigeonCallback: DirectStreamsPigeonBytesStreamCallback)'));
+      expect(
+        code,
+        contains('fun nullableBytes(pigeonCallback: DirectStreamsPigeonBytesStreamCallback)'),
+      );
+    });
+
+    test('JNI Flow-only HostApi omits PigeonEventSink and AtomicBoolean', () {
+      final root = Root(
+        apis: <Api>[
+          AstHostApi(
+            name: 'FlowOnlyJniApi',
+            methods: <Method>[
+              Method(
+                name: 'ticks',
+                location: ApiLocation.host,
+                isStream: true,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration(baseName: 'int', isNullable: false),
+              ),
+            ],
+          ),
+        ],
+        classes: <Class>[],
+        enums: <Enum>[],
+      );
+      final sink = StringBuffer();
+      const KotlinGenerator().generate(
+        const InternalKotlinOptions(
+          kotlinOut: 'FlowOnlyJni.g.kt',
+          fileSpecificClassNameComponent: 'FlowOnlyJni',
+          useJni: true,
+        ),
+        root,
+        sink,
+        dartPackageName: DEFAULT_PACKAGE_NAME,
+      );
+      final code = sink.toString();
+      expect(code, contains('import kotlinx.coroutines.flow.Flow'));
+      expect(code, contains('interface FlowOnlyJniPigeonIntStreamCallback'));
+      expect(code, isNot(contains('interface FlowOnlyJniPigeonStreamCallback')));
+      expect(code, contains('class FlowOnlyJniPigeonStreamCancelHandle'));
+      expect(code, contains('private var onCancel: (() -> Unit)? = onCancel'));
+      expect(code, contains('onCancel = null'));
+      expect(code, contains('import java.util.concurrent.atomic.AtomicReference'));
+      expect(code, contains('callbacksRef.set(null)'));
+      expect(code, isNot(contains('PigeonEventSink')));
+      expect(code, isNot(contains('AtomicBoolean')));
+    });
+
+    test('JNI @asyncCallback-only HostApi omits kotlinx.coroutines imports', () {
+      final root = Root(
+        apis: <Api>[
+          AstHostApi(
+            name: 'CallbackOnlyJniApi',
+            methods: <Method>[
+              Method(
+                name: 'events',
+                location: ApiLocation.host,
+                isStream: true,
+                isAsynchronousCallback: true,
+                parameters: <Parameter>[],
+                returnType: const TypeDeclaration(baseName: 'String', isNullable: false),
+              ),
+            ],
+          ),
+        ],
+        classes: <Class>[],
+        enums: <Enum>[],
+      );
+      final sink = StringBuffer();
+      const KotlinGenerator().generate(
+        const InternalKotlinOptions(
+          kotlinOut: 'CallbackOnlyJni.g.kt',
+          fileSpecificClassNameComponent: 'CallbackOnlyJni',
+          useJni: true,
+        ),
+        root,
+        sink,
+        dartPackageName: DEFAULT_PACKAGE_NAME,
+      );
+      final code = sink.toString();
+      expect(code, contains('class CallbackOnlyJniPigeonEventSink<T>'));
+      expect(code, isNot(contains('kotlinx.coroutines')));
+      expect(code, isNot(contains('AtomicBoolean')));
+      expect(code, isNot(contains('fun <T> collectFlow(')));
+    });
+
+    test(
+      'JNI HostApi Stream<T> handles encoded parameters in hybrid mode and objects transport',
+      () {
+        final filterClass = Class(
+          name: 'StreamFilter',
+          fields: <NamedType>[
+            NamedType(
+              name: 'tag',
+              type: const TypeDeclaration(baseName: 'String', isNullable: false),
+            ),
+          ],
+        );
+        final filterType = TypeDeclaration(
+          baseName: 'StreamFilter',
+          isNullable: false,
+          associatedClass: filterClass,
+        );
+        final root = Root(
+          apis: <Api>[
+            AstHostApi(
+              name: 'MixedStreamApi',
+              methods: <Method>[
+                Method(
+                  name: 'ping',
+                  location: ApiLocation.host,
+                  parameters: <Parameter>[],
+                  returnType: const TypeDeclaration(baseName: 'int', isNullable: false),
+                ),
+                Method(
+                  name: 'watch',
+                  location: ApiLocation.host,
+                  isStream: true,
+                  parameters: <Parameter>[Parameter(name: 'filter', type: filterType)],
+                  returnType: filterType,
+                ),
+              ],
+            ),
+          ],
+          classes: <Class>[filterClass],
+          enums: <Enum>[],
+        );
+
+        final hybridSink = StringBuffer();
+        const KotlinGenerator().generate(
+          const InternalKotlinOptions(
+            kotlinOut: 'MixedJni.g.kt',
+            fileSpecificClassNameComponent: 'MixedJni',
+            useJni: true,
+          ),
+          root,
+          hybridSink,
+          dartPackageName: DEFAULT_PACKAGE_NAME,
+        );
+        final hybridCode = hybridSink.toString();
+        expect(hybridCode, contains('MixedJniPigeonInteropCodec.decodeArguments(pigeonVar_args)'));
+        expect(hybridCode, contains('MixedJniPigeonInteropCodec.encodeOrNull(e.details)'));
+
+        final objectsSink = StringBuffer();
+        const KotlinGenerator().generate(
+          const InternalKotlinOptions(
+            kotlinOut: 'MixedJniObj.g.kt',
+            fileSpecificClassNameComponent: 'MixedJniObj',
+            useJni: true,
+            nativeInteropTransport: NativeInteropTransport.objects,
+          ),
+          root,
+          objectsSink,
+          dartPackageName: DEFAULT_PACKAGE_NAME,
+        );
+        final objectsCode = objectsSink.toString();
+        expect(objectsCode, contains('object MixedJniObjPigeonInteropCodec'));
+        expect(
+          objectsCode,
+          contains(
+            'class MixedStreamApiRegistrar private constructor(private val engineKey: Long) {',
+          ),
+        );
+        expect(objectsCode, isNot(contains(') : MixedStreamApi {')));
+        expect(objectsCode, contains('fun watch(filter: StreamFilter, pigeonCallback:'));
+      },
+    );
   });
 }

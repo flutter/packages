@@ -1,6 +1,10 @@
-## 6.3.36
+## 6.3.37
 
 * Updates example code to use `material_ui`.
+
+## 6.3.36
+
+* Avoids eager Kotlin collection initialization in `UrlLauncher` during plugin registration to fix a cold startup regression.
 
 ## 6.3.35
 

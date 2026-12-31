@@ -965,6 +965,130 @@ abstract class Api {
     expect(results.errors, isEmpty);
   });
 
+  test('data class default values do not depend on member order', () {
+    const code = '''
+class FieldsFirst {
+  int x;
+  String y;
+  int? z;
+  FieldsFirst({this.x = 5, this.y = 'hi', this.z});
+}
+
+class ConstructorFirst {
+  ConstructorFirst({this.x = 5, this.y = 'hi', this.z});
+  int x;
+  String y;
+  int? z;
+}
+
+@HostApi()
+abstract class Api {
+  FieldsFirst doit(FieldsFirst a, ConstructorFirst b);
+}
+''';
+    final ParseResults results = parseSource(code);
+    expect(results.errors, isEmpty);
+    expect(results.root.classes, hasLength(2));
+    for (final Class classDefinition in results.root.classes) {
+      expect(classDefinition.fields.map((NamedType field) => field.defaultValue), <String?>[
+        '5',
+        "'hi'",
+        null,
+      ], reason: classDefinition.name);
+    }
+  });
+
+  test('literal values of data class default values', () {
+    const code = '''
+class Foo {
+  Foo({
+    this.anInt = -5,
+    this.aDouble = 1,
+    this.aNegativeDouble = -2.5,
+    this.aBool = true,
+    this.aString = 'a' "b",
+    this.aColor = Color.darkBlue,
+    this.aShorthandColor = .red,
+    this.aList = const <int>[],
+    this.aNullableInt,
+    this.aMinInt = -9223372036854775808,
+    this.anInfiniteDouble = double.infinity,
+    this.aTooLargeDouble = 1e309,
+    this.aTooSmallDouble = -1e309,
+  });
+
+  int anInt;
+  double aDouble;
+  double aNegativeDouble;
+  bool aBool;
+  String aString;
+  Color aColor;
+  Color? aShorthandColor;
+  List<int> aList;
+  int? aNullableInt;
+  int aMinInt;
+  double anInfiniteDouble;
+  double aTooLargeDouble;
+  double aTooSmallDouble;
+}
+
+enum Color { red, darkBlue }
+
+@HostApi()
+abstract class Api {
+  Foo doit(Foo foo);
+}
+''';
+    final ParseResults results = parseSource(code);
+    expect(results.errors, isEmpty);
+    final List<NamedType> fields = results.root.classes.single.fields;
+    expect(fields[0].literalDefaultValue, -5);
+    expect(fields[1].literalDefaultValue, isA<double>());
+    expect(fields[1].literalDefaultValue, 1.0);
+    expect(fields[2].literalDefaultValue, -2.5);
+    expect(fields[3].literalDefaultValue, true);
+    expect(fields[4].literalDefaultValue, 'ab');
+    expect(
+      fields[5].literalDefaultValue,
+      isA<EnumMember>().having((EnumMember member) => member.name, 'name', 'darkBlue'),
+    );
+    expect(
+      fields[6].literalDefaultValue,
+      isA<EnumMember>().having((EnumMember member) => member.name, 'name', 'red'),
+    );
+    expect(fields[7].defaultValue, 'const <int>[]');
+    expect(fields[7].literalDefaultValue, isNull);
+    expect(fields[8].literalDefaultValue, isNull);
+    expect(fields[9].literalDefaultValue, -9223372036854775808);
+    expect(fields[10].defaultValue, 'double.infinity');
+    expect(fields[10].literalDefaultValue, isNull);
+    expect(fields[11].defaultValue, '1e309');
+    expect(fields[11].literalDefaultValue, isNull);
+    expect(fields[12].defaultValue, '-1e309');
+    expect(fields[12].literalDefaultValue, isNull);
+  });
+
+  test('data class default value that is not a member of its enum', () {
+    const code = '''
+enum Color { red, darkBlue }
+
+class Foo {
+  Foo({this.aColor = Color.typo});
+
+  Color aColor;
+}
+
+@HostApi()
+abstract class Api {
+  Foo doit(Foo foo);
+}
+''';
+    final ParseResults results = parseSource(code);
+    expect(results.errors, hasLength(1));
+    expect(results.errors[0].lineNumber, 6);
+    expect(results.errors[0].message, contains('isn\'t a member of enum "Color"'));
+  });
+
   test('constructor body in data class', () {
     const code = '''
 class Foo {
@@ -3049,17 +3173,27 @@ abstract class Events {
 }
 ''';
 
-    test('Swift FFI rejects Stream return types', () {
+    test('Swift FFI allows Stream return types', () {
       final List<Error> errors = validate(const SwiftGeneratorAdapter(), unsupportedFeaturesSource);
-      expect(
-        errors.map((Error e) => e.message),
-        containsAll(<Matcher>[
-          contains(
-            'Swift FFI does not support Stream return types yet (in method "numbers" in API "Events")',
-          ),
-        ]),
-      );
+      expect(errors, isEmpty);
     });
+
+    test(
+      'Swift FFI rejects streaming parameters named pigeonOnData/pigeonOnError/pigeonOnDone',
+      () {
+        final List<Error> errors = validate(const SwiftGeneratorAdapter(), '''
+@HostApi()
+abstract class Api {
+  Stream<int> watch(String pigeonOnData, String pigeonOnError, String pigeonOnDone);
+}
+''');
+        expect(errors.map((Error e) => e.message), <Matcher>[
+          contains('Parameter "pigeonOnData" in streaming method "watch"'),
+          contains('Parameter "pigeonOnError" in streaming method "watch"'),
+          contains('Parameter "pigeonOnDone" in streaming method "watch"'),
+        ]);
+      },
+    );
 
     test('Swift without FFI allows Stream return types', () {
       final List<Error> errors = validate(
@@ -3126,19 +3260,72 @@ abstract class Api {
       expect(errors[0].message, contains('Swift FFI requires `includeErrorClass: true`'));
     });
 
-    test('Kotlin JNI rejects Stream return types', () {
+    test('Kotlin JNI allows Stream return types', () {
       final List<Error> errors = validate(
         const KotlinGeneratorAdapter(),
         unsupportedFeaturesSource,
       );
-      expect(
-        errors.map((Error e) => e.message),
-        containsAll(<Matcher>[
-          contains(
-            'Kotlin JNI does not support Stream return types yet (in method "numbers" in API "Events")',
+      expect(errors, isEmpty);
+    });
+
+    test('Kotlin JNI rejects streaming parameters named pigeonCallback', () {
+      final List<Error> errors = validate(const KotlinGeneratorAdapter(), '''
+@HostApi()
+abstract class Api {
+  Stream<int> watch(String pigeonCallback);
+}
+''');
+      expect(errors, hasLength(1));
+      expect(errors[0].message, contains('Parameter "pigeonCallback" in streaming method "watch"'));
+    });
+
+    test('Kotlin JNI allows zero-arg get* Stream<T> alongside matching method name', () {
+      final Directory tempDir = Directory.systemTemp.createTempSync('pigeon_stream_collision_');
+      try {
+        File('${tempDir.path}/pubspec.yaml').writeAsStringSync('''
+name: my_package
+dependencies:
+  jni: ^1.0.0
+dev_dependencies:
+  jnigen: ^1.0.0
+''');
+        final root = Root(
+          apis: <Api>[
+            AstHostApi(
+              name: 'Api',
+              methods: <Method>[
+                Method(
+                  name: 'getEvents',
+                  returnType: const TypeDeclaration(baseName: 'int', isNullable: false),
+                  parameters: <Parameter>[],
+                  location: ApiLocation.host,
+                  isStream: true,
+                ),
+                Method(
+                  name: 'events',
+                  returnType: const TypeDeclaration(baseName: 'int', isNullable: false),
+                  parameters: <Parameter>[],
+                  location: ApiLocation.host,
+                ),
+              ],
+            ),
+          ],
+          classes: <Class>[],
+          enums: <Enum>[],
+        );
+        final InternalPigeonOptions options = InternalPigeonOptions.fromPigeonOptions(
+          PigeonOptions(
+            dartOut: '${tempDir.path}/lib/messages.g.dart',
+            kotlinOut: '${tempDir.path}/android/Messages.g.kt',
+            kotlinOptions: const KotlinOptions(useJni: true),
+            dartPackageName: 'my_package',
           ),
-        ]),
-      );
+        );
+        expect(const JnigenConfigGeneratorAdapter().validate(options, root), isEmpty);
+        expect(const KotlinGeneratorAdapter().validate(options, root), isEmpty);
+      } finally {
+        tempDir.deleteSync(recursive: true);
+      }
     });
 
     test('Kotlin without JNI allows Stream return types', () {
@@ -3336,6 +3523,54 @@ const String myConst = 'hello ${1 + 2}';
       expect(
         parseResult.errors[0].message,
         contains('String interpolation is not supported in Pigeon constants.'),
+      );
+    });
+
+    test('the minimum int and a negated bool', () {
+      const code = '''
+const int minInt = -9223372036854775808;
+const bool notTrue = !true;
+''';
+      final ParseResults parseResult = parseSource(code);
+      expect(parseResult.errors, isEmpty);
+      expect(parseResult.root.constants.map((Constant c) => c.value), <Object>[
+        -9223372036854775808,
+        false,
+      ]);
+    });
+
+    test('the minimum int with digit separators', () {
+      const code = '''
+const int minInt = -9_223_372_036_854_775_808;
+''';
+      final ParseResults parseResult = parseSource(code);
+      expect(parseResult.errors, isEmpty);
+      expect(parseResult.root.constants.single.value, -9223372036854775808);
+    });
+
+    test('numbers out of range are errors', () {
+      const code = '''
+const int tooLarge = 9223372036854775808;
+const int tooSmall = -9223372036854775809;
+const double huge = 1e309;
+''';
+      final ParseResults parseResult = parseSource(code);
+      expect(parseResult.errors.map((Error e) => e.message), <Matcher>[
+        contains('"9223372036854775808" does not fit in 64 bits'),
+        contains('"-9223372036854775809" does not fit in 64 bits'),
+        contains('"1e309" is too large for a double'),
+      ]);
+      expect(parseResult.errors.map((Error e) => e.lineNumber), <int>[1, 2, 3]);
+    });
+
+    test('an unsupported prefix operator is an error', () {
+      const code = '''
+const int myConst = -true;
+''';
+      final ParseResults parseResult = parseSource(code);
+      expect(
+        parseResult.errors.single.message,
+        contains('Unsupported prefix operator "-" on type "bool".'),
       );
     });
   });
@@ -3742,18 +3977,12 @@ abstract class Api {
       final InternalPigeonOptions dartJniOptions = InternalPigeonOptions.fromPigeonOptions(
         const PigeonOptions(dartOut: 'lib/foo.g.dart', kotlinOptions: KotlinOptions(useJni: true)),
       );
-      expect(
-        const DartGeneratorAdapter().validate(dartJniOptions, root).single.message,
-        contains('Dart native interop does not support Stream return types'),
-      );
+      expect(const DartGeneratorAdapter().validate(dartJniOptions, root), isEmpty);
 
       final InternalPigeonOptions dartFfiOptions = InternalPigeonOptions.fromPigeonOptions(
         const PigeonOptions(dartOut: 'lib/foo.g.dart', swiftOptions: SwiftOptions(useFfi: true)),
       );
-      expect(
-        const DartGeneratorAdapter().validate(dartFfiOptions, root).single.message,
-        contains('Dart native interop does not support Stream return types'),
-      );
+      expect(const DartGeneratorAdapter().validate(dartFfiOptions, root), isEmpty);
     });
 
     test('parses multiple @HostApi classes with colliding Stream method names', () {
@@ -4013,6 +4242,144 @@ abstract class Api {
         } finally {
           tempDir.deleteSync(recursive: true);
         }
+      },
+    );
+
+    test(
+      'InternalPigeonOptions resolves jniFileSpecificClassNameComponent from Kotlin options',
+      () {
+        final InternalPigeonOptions explicit = InternalPigeonOptions.fromPigeonOptions(
+          const PigeonOptions(
+            dartOut: 'lib/messages.g.dart',
+            kotlinOut: 'android/KotlinFile.g.kt',
+            swiftOut: 'ios/SwiftFile.g.swift',
+            kotlinOptions: KotlinOptions(
+              useJni: true,
+              fileSpecificClassNameComponent: 'CustomKotlinPrefix',
+            ),
+            swiftOptions: SwiftOptions(
+              useFfi: true,
+              fileSpecificClassNameComponent: 'CustomSwiftPrefix',
+            ),
+          ),
+        );
+        expect(explicit.dartOptions?.jniFileSpecificClassNameComponent, 'CustomKotlinPrefix');
+        expect(explicit.dartOptions?.fileSpecificClassNameComponent, 'CustomSwiftPrefix');
+
+        final InternalPigeonOptions derived = InternalPigeonOptions.fromPigeonOptions(
+          const PigeonOptions(
+            dartOut: 'lib/messages.g.dart',
+            kotlinOut: 'android/AndroidMessages.g.kt',
+            swiftOut: 'ios/DarwinMessages.g.swift',
+            kotlinOptions: KotlinOptions(useJni: true),
+            swiftOptions: SwiftOptions(useFfi: true),
+          ),
+        );
+        expect(derived.dartOptions?.jniFileSpecificClassNameComponent, 'AndroidMessages');
+        expect(derived.dartOptions?.fileSpecificClassNameComponent, 'DarwinMessages');
+
+        final InternalPigeonOptions disabled = InternalPigeonOptions.fromPigeonOptions(
+          const PigeonOptions(
+            dartOut: 'lib/messages.g.dart',
+            kotlinOut: 'android/AndroidMessages.g.kt',
+            kotlinOptions: KotlinOptions(),
+          ),
+        );
+        expect(disabled.dartOptions?.jniFileSpecificClassNameComponent, isNull);
+      },
+    );
+
+    test(
+      'JnigenConfigGenerator and FfigenConfigGenerator include stream classes iff root has host streams',
+      () {
+        final streamRoot = Root(
+          apis: <Api>[
+            AstHostApi(
+              name: 'StreamApi',
+              methods: <Method>[
+                Method(
+                  name: 'numbers',
+                  location: ApiLocation.host,
+                  parameters: <Parameter>[],
+                  returnType: const TypeDeclaration(baseName: 'int', isNullable: false),
+                  isStream: true,
+                ),
+              ],
+            ),
+          ],
+          classes: <Class>[],
+          enums: <Enum>[],
+        );
+        final plainRoot = Root(
+          apis: <Api>[
+            AstHostApi(
+              name: 'PlainApi',
+              methods: <Method>[
+                Method(
+                  name: 'ping',
+                  location: ApiLocation.host,
+                  parameters: <Parameter>[],
+                  returnType: const TypeDeclaration(baseName: 'int', isNullable: false),
+                ),
+              ],
+            ),
+          ],
+          classes: <Class>[],
+          enums: <Enum>[],
+        );
+
+        final InternalPigeonOptions options = InternalPigeonOptions.fromPigeonOptions(
+          const PigeonOptions(
+            dartOut: 'lib/streams.g.dart',
+            kotlinOut: 'android/Streams.g.kt',
+            swiftOut: 'ios/Streams.g.swift',
+            kotlinOptions: KotlinOptions(package: 'com.example', useJni: true),
+            swiftOptions: SwiftOptions(useFfi: true),
+          ),
+        );
+
+        final jniStreamSink = StringBuffer();
+        const JnigenConfigGeneratorAdapter().generate(
+          jniStreamSink,
+          options,
+          streamRoot,
+          FileType.na,
+        );
+        final jniStreamConfig = jniStreamSink.toString();
+        expect(jniStreamConfig, contains('com.example.StreamsPigeonIntStreamCallback'));
+        expect(jniStreamConfig, isNot(contains('com.example.StreamsPigeonStreamCallback')));
+        expect(jniStreamConfig, contains('com.example.StreamsPigeonStreamCancelHandle'));
+
+        final jniPlainSink = StringBuffer();
+        const JnigenConfigGeneratorAdapter().generate(
+          jniPlainSink,
+          options,
+          plainRoot,
+          FileType.na,
+        );
+        final jniPlainConfig = jniPlainSink.toString();
+        expect(jniPlainConfig, isNot(contains('PigeonStreamCallback')));
+        expect(jniPlainConfig, isNot(contains('PigeonStreamCancelHandle')));
+
+        final ffiStreamSink = StringBuffer();
+        const FfigenConfigGeneratorAdapter().generate(
+          ffiStreamSink,
+          options,
+          streamRoot,
+          FileType.na,
+        );
+        final ffiStreamConfig = ffiStreamSink.toString();
+        expect(ffiStreamConfig, contains('StreamsPigeonStreamCancelHandle'));
+
+        final ffiPlainSink = StringBuffer();
+        const FfigenConfigGeneratorAdapter().generate(
+          ffiPlainSink,
+          options,
+          plainRoot,
+          FileType.na,
+        );
+        final ffiPlainConfig = ffiPlainSink.toString();
+        expect(ffiPlainConfig, isNot(contains('PigeonStreamCancelHandle')));
       },
     );
   });
