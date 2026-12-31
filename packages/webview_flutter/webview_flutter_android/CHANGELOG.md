@@ -1,3 +1,7 @@
+## 4.14.2
+
+* Shows how to handle file uploads with `AndroidWebViewController.setOnShowFileSelector`.
+
 ## 4.14.1
 
 * Updates pigeon dev_dependency to ^27.3.2 for analyzer 14 compatibility.
