@@ -1166,6 +1166,9 @@ class _DropdownMenuState<T> extends State<DropdownMenu<T>> {
                       selection: TextSelection.collapsed(offset: entry.label.length),
                     );
                     _textToRestore = entry.label;
+                    // The entry is selected: the text should not be reverted
+                    // when the menu closes, even if onSelected changes it.
+                    _resetTextWhenMenuCloses = false;
                     currentHighlight = widget.enableSearch ? i : null;
                     widget.onSelected?.call(entry.value);
                     _enableFilter = false;
@@ -1260,19 +1263,19 @@ class _DropdownMenuState<T> extends State<DropdownMenu<T>> {
   }
 
   void _handleSubmitted() {
-    if (currentHighlight != null) {
-      final DropdownMenuEntry<T> entry = filteredEntries[currentHighlight!];
-      if (entry.enabled) {
-        _effectiveTextEditingController.value = TextEditingValue(
-          text: entry.label,
-          selection: TextSelection.collapsed(offset: entry.label.length),
-        );
-        _textToRestore = entry.label;
-        widget.onSelected?.call(entry.value);
-      }
+    final DropdownMenuEntry<T>? highlightedEntry = currentHighlight == null
+        ? null
+        : filteredEntries[currentHighlight!];
+    if (highlightedEntry != null && highlightedEntry.enabled) {
+      _effectiveTextEditingController.value = TextEditingValue(
+        text: highlightedEntry.label,
+        selection: TextSelection.collapsed(offset: highlightedEntry.label.length),
+      );
+      _textToRestore = highlightedEntry.label;
+      widget.onSelected?.call(highlightedEntry.value);
     } else if (widget.resetOnBlur) {
       _resetText();
-    } else {
+    } else if (highlightedEntry == null) {
       if (_controller.isOpen) {
         widget.onSelected?.call(null);
       }
@@ -1319,11 +1322,15 @@ class _DropdownMenuState<T> extends State<DropdownMenu<T>> {
     if (!_resetTextWhenMenuCloses) {
       return;
     }
-    _resetTextWhenMenuCloses = false;
-    // MenuItemButton calls onPressed in a post-frame callback after closing the
-    // menu, so wait for the end of the frame for the selection to be made.
+    // MenuItemButton closes the menu, then calls onPressed in a post-frame
+    // callback. onClose is called after close() returns, so this callback runs
+    // after onPressed, which cancels the reset when an entry is selected.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && widget.resetOnBlur && !_effectiveFocusNode.hasFocus) {
+      if (!mounted || !_resetTextWhenMenuCloses) {
+        return;
+      }
+      _resetTextWhenMenuCloses = false;
+      if (widget.resetOnBlur && !_effectiveFocusNode.hasFocus) {
         _resetText();
       }
     }, debugLabel: 'DropdownMenu.resetOnBlur');
