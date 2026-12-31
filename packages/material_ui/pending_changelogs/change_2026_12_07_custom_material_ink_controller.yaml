@@ -1,0 +1,5 @@
+changelog: |
+  - Supports custom `MaterialInkController`, `InkFeature`, and `InteractiveInkFeature` implementations by removing private `_RenderInkFeatures` casts and private member couplings without breaking `implements MaterialInkController`.
+  - Adds static helpers `InkFeature.addDisposalListener`, `InkFeature.notifyDisposed`, and `InkFeature.resolvePaintTransform`, and removes `@protected` from `InkFeature.paintFeature` and `InteractiveInkFeature.paintInkCircle`.
+version: minor
+

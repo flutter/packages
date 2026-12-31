@@ -7,7 +7,7 @@
 @Tags(<String>['reduced-test-set'])
 library;
 
-import 'dart:ui' show Scene, SemanticsUpdate;
+import 'dart:ui' show PictureRecorder, Scene, SemanticsUpdate;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -1269,6 +1269,530 @@ void main() {
     );
     expect(tester.getSize(find.byType(Material)), Size.zero);
   });
+
+  group('Custom MaterialInkController and InkFeature implementations', () {
+    testWidgets(
+      'InkWell drives delegating MaterialInkController and implements InteractiveInkFeature lifecycle',
+      (WidgetTester tester) async {
+        _DelegatingMaterialInkController? capturedController;
+        _ImplementedInteractiveInkFeatureAdapter? capturedSplash;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Material(
+              child: Center(
+                child: InkWell(
+                  splashFactory: _DelegatingSplashFactory(
+                    InkRipple.splashFactory,
+                    onCreated:
+                        (
+                          _DelegatingMaterialInkController controller,
+                          _ImplementedInteractiveInkFeatureAdapter splash,
+                        ) {
+                          capturedController = controller;
+                          capturedSplash = splash;
+                        },
+                  ),
+                  onTap: () {},
+                  child: const SizedBox(width: 100, height: 48),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final Element inkWellElement = tester.element(find.byType(InkWell));
+        final MaterialInkController hostMaterial = Material.of(inkWellElement);
+
+        final TestGesture gesture = await tester.startGesture(
+          tester.getCenter(find.byType(InkWell)),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        expect(capturedController, isNotNull);
+        expect(capturedSplash, isNotNull);
+        expect(capturedController!.activeFeatures, hasLength(1));
+        expect(capturedController!.markNeedsPaintCount, greaterThan(0));
+        expect((hostMaterial as dynamic).debugInkFeatures, hasLength(2)); // highlight + ripple
+
+        // Exercise InteractiveInkFeature public interface delegation.
+        capturedSplash!.color = const Color(0x44FF0000);
+        expect(capturedSplash!.color, const Color(0x44FF0000));
+        capturedSplash!.customBorder = const StadiumBorder();
+        expect(capturedSplash!.customBorder, const StadiumBorder());
+
+        await gesture.up();
+        await tester.pumpAndSettle();
+
+        expect(capturedController!.activeFeatures, isEmpty);
+        expect((hostMaterial as dynamic).debugInkFeatures, isEmpty);
+      },
+    );
+
+    testWidgets(
+      'Material paints and removes pure const-constructible implements InkFeature without extends',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(const Material(child: SizedBox(width: 40, height: 40)));
+
+        final Element element = tester.element(find.byType(SizedBox));
+        final MaterialInkController host = Material.of(element);
+        final referenceBox = element.findRenderObject()! as RenderBox;
+
+        var paintCalls = 0;
+        var removedCalls = 0;
+        final feature = _PureImplementedInkFeature(
+          controller: host,
+          referenceBox: referenceBox,
+          onPaint: () {
+            paintCalls += 1;
+          },
+          onRemoved: () {
+            removedCalls += 1;
+          },
+        );
+
+        host.addInkFeature(feature);
+        await tester.pump();
+        expect(paintCalls, 1);
+
+        feature.dispose();
+        expect(removedCalls, 1);
+        expect((host as dynamic).debugInkFeatures, isEmpty);
+        // Notifying disposal again is an idempotent no-op.
+        expect(() => InkFeature.notifyDisposed(feature), returnsNormally);
+      },
+    );
+
+    testWidgets('Legacy MaterialInkController without disposal listener remains supported', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(const Material(child: SizedBox(width: 40, height: 40)));
+
+      final Element element = tester.element(find.byType(SizedBox));
+      final MaterialInkController host = Material.of(element);
+      final referenceBox = element.findRenderObject()! as RenderBox;
+      final legacyController = _LegacyMaterialInkController(host);
+
+      var removedCalls = 0;
+      final feature = _LegacyInkFeature(
+        controller: legacyController,
+        referenceBox: referenceBox,
+        onRemoved: () {
+          removedCalls += 1;
+        },
+      );
+
+      legacyController.addInkFeature(feature);
+      expect(legacyController.addedFeatures, <InkFeature>[feature]);
+
+      feature.dispose();
+      expect(removedCalls, 1);
+    });
+
+    testWidgets(
+      'Standalone RenderObject MaterialInkController paints InkFeature and skips offstage subtrees',
+      (WidgetTester tester) async {
+        final GlobalKey surfaceKey = GlobalKey();
+        final GlobalKey boxKey = GlobalKey();
+
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: _StandaloneInkHost(
+              surfaceKey: surfaceKey,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 12, top: 8),
+                child: Offstage(
+                  offstage: false,
+                  child: SizedBox(key: boxKey, width: 30, height: 20),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final controller =
+            surfaceKey.currentContext!.findRenderObject()! as _RenderStandaloneInkSurface;
+        final referenceBox = boxKey.currentContext!.findRenderObject()! as RenderBox;
+
+        Matrix4? lastTransform;
+        final feature = _TransformCapturingInkFeature(
+          controller: controller,
+          referenceBox: referenceBox,
+          onPaintTransform: (Matrix4 transform) {
+            lastTransform = transform;
+          },
+        );
+        controller.addInkFeature(feature);
+
+        await tester.pump();
+        expect(lastTransform, isNotNull);
+        expect(MatrixUtils.getAsTranslation(lastTransform!), const Offset(12, 8));
+
+        // Now move the referenceBox offstage and verify resolvePaintTransform returns null.
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: _StandaloneInkHost(
+              surfaceKey: surfaceKey,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 12, top: 8),
+                child: Offstage(child: SizedBox(key: boxKey, width: 30, height: 20)),
+              ),
+            ),
+          ),
+        );
+
+        expect(InkFeature.resolvePaintTransform(controller, referenceBox), isNull);
+
+        feature.dispose();
+        expect(controller.features, isEmpty);
+      },
+    );
+
+    testWidgets('NoSplash dispose succeeds when Material has never initialized _inkFeatures', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(const Material(child: SizedBox(width: 24, height: 24)));
+
+      final Element element = tester.element(find.byType(SizedBox));
+      final MaterialInkController controller = Material.of(element);
+      final referenceBox = element.findRenderObject()! as RenderBox;
+
+      expect((controller as dynamic).debugInkFeatures, isNull);
+
+      var removedCalled = false;
+      final splash = NoSplash(
+        controller: controller,
+        referenceBox: referenceBox,
+        color: const Color(0xFF000000),
+        onRemoved: () {
+          removedCalled = true;
+        },
+      );
+
+      expect(splash.confirm, returnsNormally);
+      expect(removedCalled, isTrue);
+      expect((controller as dynamic).debugInkFeatures, isNull);
+    });
+
+    testWidgets(
+      'InkFeature with custom MaterialInkController dispatches memory events and rejects re-adding after dispose',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(const Material(child: SizedBox(width: 20, height: 20)));
+
+        final Element element = tester.element(find.byType(SizedBox));
+        final MaterialInkController host = Material.of(element);
+        final customController = _DelegatingMaterialInkController(host);
+        final referenceBox = element.findRenderObject()! as RenderBox;
+
+        await expectLater(
+          await memoryEvents(
+            () => _InkFeature(controller: customController, referenceBox: referenceBox).dispose(),
+            _InkFeature,
+          ),
+          areCreateAndDispose,
+        );
+
+        final disposedFeature = TrackPaintInkFeature(controller: host, referenceBox: referenceBox)
+          ..dispose();
+
+        expect(() => host.addInkFeature(disposedFeature), throwsAssertionError);
+      },
+    );
+  });
+}
+
+class _TransformCapturingInkFeature extends InkFeature {
+  _TransformCapturingInkFeature({
+    required super.controller,
+    required super.referenceBox,
+    required this.onPaintTransform,
+  });
+
+  final ValueChanged<Matrix4> onPaintTransform;
+
+  @override
+  void paintFeature(Canvas canvas, Matrix4 transform) {
+    onPaintTransform(transform);
+  }
+}
+
+class _PureImplementedInkFeature implements InkFeature {
+  const _PureImplementedInkFeature({
+    required this.controller,
+    required this.referenceBox,
+    required this.onPaint,
+    this.onRemoved,
+  });
+
+  @override
+  final MaterialInkController controller;
+
+  @override
+  final RenderBox referenceBox;
+
+  @override
+  final VoidCallback? onRemoved;
+
+  final VoidCallback onPaint;
+
+  @override
+  void dispose() {
+    InkFeature.notifyDisposed(this);
+    onRemoved?.call();
+  }
+
+  @override
+  void paintFeature(Canvas canvas, Matrix4 transform) {
+    onPaint();
+  }
+}
+
+class _DelegatingSplashFactory extends InteractiveInkFeatureFactory {
+  const _DelegatingSplashFactory(this.innerFactory, {this.onCreated});
+
+  final InteractiveInkFeatureFactory innerFactory;
+  final void Function(
+    _DelegatingMaterialInkController controller,
+    _ImplementedInteractiveInkFeatureAdapter splash,
+  )?
+  onCreated;
+
+  @override
+  InteractiveInkFeature create({
+    required MaterialInkController controller,
+    required RenderBox referenceBox,
+    required Offset position,
+    required Color color,
+    required TextDirection textDirection,
+    bool containedInkWell = false,
+    RectCallback? rectCallback,
+    BorderRadius? borderRadius,
+    ShapeBorder? customBorder,
+    double? radius,
+    VoidCallback? onRemoved,
+  }) {
+    final delegatingController = _DelegatingMaterialInkController(controller);
+    final adapter = _ImplementedInteractiveInkFeatureAdapter(
+      innerFactory.create(
+        controller: delegatingController,
+        referenceBox: referenceBox,
+        position: position,
+        color: color,
+        textDirection: textDirection,
+        containedInkWell: containedInkWell,
+        rectCallback: rectCallback,
+        borderRadius: borderRadius,
+        customBorder: customBorder,
+        radius: radius,
+        onRemoved: onRemoved,
+      ),
+    );
+    // Exercise paintInkCircle delegation compile & runtime contract on a scratch canvas.
+    final recorder = PictureRecorder();
+    adapter.paintInkCircle(
+      canvas: Canvas(recorder),
+      transform: Matrix4.identity(),
+      paint: Paint(),
+      center: Offset.zero,
+      radius: 1.0,
+    );
+    recorder.endRecording().dispose();
+    onCreated?.call(delegatingController, adapter);
+    return adapter;
+  }
+}
+
+class _DelegatingMaterialInkController implements MaterialInkController {
+  _DelegatingMaterialInkController(this._delegate);
+
+  final MaterialInkController _delegate;
+
+  final List<InkFeature> activeFeatures = <InkFeature>[];
+  int markNeedsPaintCount = 0;
+
+  @override
+  Color? get color => _delegate.color;
+
+  @override
+  TickerProvider get vsync => _delegate.vsync;
+
+  @override
+  void addInkFeature(InkFeature feature) {
+    activeFeatures.add(feature);
+    final wrapper = _ImplementedInkFeatureWrapper(feature, _delegate);
+    _delegate.addInkFeature(wrapper);
+    InkFeature.addDisposalListener(feature, () {
+      activeFeatures.remove(feature);
+      InkFeature.notifyDisposed(wrapper);
+    });
+  }
+
+  @override
+  void markNeedsPaint() {
+    markNeedsPaintCount += 1;
+    _delegate.markNeedsPaint();
+  }
+}
+
+class _ImplementedInkFeatureWrapper implements InkFeature {
+  const _ImplementedInkFeatureWrapper(this.inner, this.controller);
+
+  final InkFeature inner;
+
+  @override
+  final MaterialInkController controller;
+
+  @override
+  RenderBox get referenceBox => inner.referenceBox;
+
+  @override
+  VoidCallback? get onRemoved => inner.onRemoved;
+
+  @override
+  void dispose() => inner.dispose();
+
+  @override
+  void paintFeature(Canvas canvas, Matrix4 transform) {
+    inner.paintFeature(canvas, transform);
+  }
+}
+
+class _ImplementedInteractiveInkFeatureAdapter implements InteractiveInkFeature {
+  _ImplementedInteractiveInkFeatureAdapter(this.inner);
+
+  final InteractiveInkFeature inner;
+
+  @override
+  MaterialInkController get controller => inner.controller;
+
+  @override
+  RenderBox get referenceBox => inner.referenceBox;
+
+  @override
+  VoidCallback? get onRemoved => inner.onRemoved;
+
+  @override
+  Color get color => inner.color;
+
+  @override
+  set color(Color value) => inner.color = value;
+
+  @override
+  ShapeBorder? get customBorder => inner.customBorder;
+
+  @override
+  set customBorder(ShapeBorder? value) => inner.customBorder = value;
+
+  @override
+  void confirm() => inner.confirm();
+
+  @override
+  void cancel() => inner.cancel();
+
+  @override
+  void dispose() => inner.dispose();
+
+  @override
+  void paintFeature(Canvas canvas, Matrix4 transform) {
+    inner.paintFeature(canvas, transform);
+  }
+
+  @override
+  void paintInkCircle({
+    required Canvas canvas,
+    required Matrix4 transform,
+    required Paint paint,
+    required Offset center,
+    required double radius,
+    TextDirection? textDirection,
+    ShapeBorder? customBorder,
+    BorderRadius borderRadius = BorderRadius.zero,
+    RectCallback? clipCallback,
+  }) {
+    inner.paintInkCircle(
+      canvas: canvas,
+      transform: transform,
+      paint: paint,
+      center: center,
+      radius: radius,
+      textDirection: textDirection,
+      customBorder: customBorder,
+      borderRadius: borderRadius,
+      clipCallback: clipCallback,
+    );
+  }
+}
+
+class _StandaloneInkHost extends StatefulWidget {
+  const _StandaloneInkHost({required this.surfaceKey, required this.child});
+
+  final Key surfaceKey;
+  final Widget child;
+
+  @override
+  State<_StandaloneInkHost> createState() => _StandaloneInkHostState();
+}
+
+class _StandaloneInkHostState extends State<_StandaloneInkHost> with TickerProviderStateMixin {
+  @override
+  Widget build(BuildContext context) {
+    return _StandaloneInkSurface(key: widget.surfaceKey, vsync: this, child: widget.child);
+  }
+}
+
+class _StandaloneInkSurface extends SingleChildRenderObjectWidget {
+  const _StandaloneInkSurface({super.key, required this.vsync, super.child});
+
+  final TickerProvider vsync;
+
+  @override
+  _RenderStandaloneInkSurface createRenderObject(BuildContext context) {
+    return _RenderStandaloneInkSurface(vsync: vsync);
+  }
+}
+
+class _RenderStandaloneInkSurface extends RenderProxyBox implements MaterialInkController {
+  _RenderStandaloneInkSurface({required this.vsync});
+
+  @override
+  final TickerProvider vsync;
+
+  @override
+  Color? get color => null;
+
+  final List<InkFeature> features = <InkFeature>[];
+
+  @override
+  void addInkFeature(InkFeature feature) {
+    features.add(feature);
+    InkFeature.addDisposalListener(feature, () {
+      if (features.remove(feature)) {
+        markNeedsPaint();
+      }
+    });
+    markNeedsPaint();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (features.isNotEmpty) {
+      final Canvas canvas = context.canvas;
+      canvas.save();
+      canvas.translate(offset.dx, offset.dy);
+      canvas.clipRect(Offset.zero & size);
+      for (final feature in List<InkFeature>.of(features)) {
+        final Matrix4? transform = InkFeature.resolvePaintTransform(this, feature.referenceBox);
+        if (transform != null) {
+          feature.paintFeature(canvas, transform);
+        }
+      }
+      canvas.restore();
+    }
+    super.paint(context, offset);
+  }
 }
 
 class TrackPaintInkFeature extends InkFeature {
@@ -1285,6 +1809,36 @@ class _InkFeature extends InkFeature {
   _InkFeature({required super.controller, required super.referenceBox}) {
     controller.addInkFeature(this);
   }
+
+  @override
+  void paintFeature(Canvas canvas, Matrix4 transform) {}
+}
+
+class _LegacyMaterialInkController implements MaterialInkController {
+  _LegacyMaterialInkController(this._delegate);
+
+  final MaterialInkController _delegate;
+  final List<InkFeature> addedFeatures = <InkFeature>[];
+
+  @override
+  Color? get color => _delegate.color;
+
+  @override
+  TickerProvider get vsync => _delegate.vsync;
+
+  @override
+  void addInkFeature(InkFeature feature) {
+    addedFeatures.add(feature);
+  }
+
+  @override
+  void markNeedsPaint() {
+    _delegate.markNeedsPaint();
+  }
+}
+
+class _LegacyInkFeature extends InkFeature {
+  _LegacyInkFeature({required super.controller, required super.referenceBox, super.onRemoved});
 
   @override
   void paintFeature(Canvas canvas, Matrix4 transform) {}

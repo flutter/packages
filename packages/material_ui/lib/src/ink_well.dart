@@ -116,7 +116,6 @@ abstract class InteractiveInkFeature extends InkFeature {
   /// "left" and "right".
   ///
   /// For examples on how the function is used, see [InkSplash] and [InkRipple].
-  @protected
   void paintInkCircle({
     required Canvas canvas,
     required Matrix4 transform,

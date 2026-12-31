@@ -77,9 +77,22 @@ const Map<MaterialType, BorderRadius?> kMaterialEdges = <MaterialType, BorderRad
   MaterialType.transparency: null,
 };
 
+// Tracks disposed state for InkFeature instances without requiring a private
+// field on classes that `implement InkFeature`.
+//
+// Expando keys are compared by identity, so canonicalized `const` instances
+// share disposed state.
+final Expando<bool> _debugDisposedInkFeatures = Expando<bool>();
+
+// Tracks disposal listeners registered via [InkFeature.addDisposalListener].
+final Expando<List<VoidCallback>> _disposalListeners = Expando<List<VoidCallback>>();
+
 /// An interface for creating [InkSplash]s and [InkHighlight]s on a [Material].
 ///
 /// Typically obtained via [Material.of].
+///
+/// Custom implementations can call [InkFeature.addDisposalListener] inside
+/// [addInkFeature] to be notified when an [InkFeature] is disposed.
 abstract class MaterialInkController {
   /// The color of the material.
   Color? get color;
@@ -92,7 +105,8 @@ abstract class MaterialInkController {
 
   /// Add an [InkFeature], such as an [InkSplash] or an [InkHighlight].
   ///
-  /// The ink feature will paint as part of this controller.
+  /// The ink feature will paint as part of this controller until it is disposed
+  /// (see [InkFeature.addDisposalListener]).
   void addInkFeature(InkFeature feature);
 
   /// Notifies the controller that one of its ink features needs to repaint.
@@ -589,18 +603,19 @@ class _RenderInkFeatures extends RenderProxyBox implements MaterialInkController
 
   @override
   void addInkFeature(InkFeature feature) {
-    assert(!feature._debugDisposed);
-    assert(feature._controller == this);
+    assert(_debugDisposedInkFeatures[feature] != true);
+    assert(feature.controller is! _RenderInkFeatures || identical(feature.controller, this));
     _inkFeatures ??= <InkFeature>[];
     assert(!_inkFeatures!.contains(feature));
     _inkFeatures!.add(feature);
+    InkFeature.addDisposalListener(feature, () => _removeFeature(feature));
     markNeedsPaint();
   }
 
   void _removeFeature(InkFeature feature) {
-    assert(_inkFeatures != null);
-    _inkFeatures!.remove(feature);
-    markNeedsPaint();
+    if (_inkFeatures?.remove(feature) ?? false) {
+      markNeedsPaint();
+    }
   }
 
   void _didChangeLayout() {
@@ -612,6 +627,16 @@ class _RenderInkFeatures extends RenderProxyBox implements MaterialInkController
   @override
   bool hitTestSelf(Offset position) => absorbHitTest;
 
+  void _paintInkFeature(Canvas canvas, InkFeature feature) {
+    final RenderBox referenceBox = feature.referenceBox;
+    assert(referenceBox.attached);
+    assert(_debugDisposedInkFeatures[feature] != true);
+    final Matrix4? transform = InkFeature.resolvePaintTransform(this, referenceBox);
+    if (transform != null) {
+      feature.paintFeature(canvas, transform);
+    }
+  }
+
   @override
   void paint(PaintingContext context, Offset offset) {
     final List<InkFeature>? inkFeatures = _inkFeatures;
@@ -621,7 +646,7 @@ class _RenderInkFeatures extends RenderProxyBox implements MaterialInkController
       canvas.translate(offset.dx, offset.dy);
       canvas.clipRect(Offset.zero & size);
       for (final InkFeature inkFeature in inkFeatures) {
-        inkFeature._paint(canvas);
+        _paintInkFeature(canvas, inkFeature);
       }
       canvas.restore();
     }
@@ -669,11 +694,7 @@ class _InkFeatures extends SingleChildRenderObjectWidget {
 /// [MaterialInkController.addInkFeature].
 abstract class InkFeature {
   /// Initializes fields for subclasses.
-  InkFeature({
-    required MaterialInkController controller,
-    required this.referenceBox,
-    this.onRemoved,
-  }) : _controller = controller as _RenderInkFeatures {
+  InkFeature({required this.controller, required this.referenceBox, this.onRemoved}) {
     assert(debugMaybeDispatchCreated('material', 'InkFeature', this));
   }
 
@@ -681,8 +702,7 @@ abstract class InkFeature {
   ///
   /// Typically used by subclasses to call
   /// [MaterialInkController.markNeedsPaint] when they need to repaint.
-  MaterialInkController get controller => _controller;
-  final _RenderInkFeatures _controller;
+  final MaterialInkController controller;
 
   /// The render box whose visual position defines the frame of reference for this ink feature.
   final RenderBox referenceBox;
@@ -690,28 +710,63 @@ abstract class InkFeature {
   /// Called when the ink feature is no longer visible on the material.
   final VoidCallback? onRemoved;
 
-  bool _debugDisposed = false;
+  /// Registers a [listener] to be called when [feature] is disposed.
+  ///
+  /// Custom [MaterialInkController] implementations can call this inside
+  /// [MaterialInkController.addInkFeature] to remove features when they are
+  /// disposed, without adding new instance methods to [MaterialInkController].
+  ///
+  /// Listeners are tracked by object identity via [Expando], so
+  /// canonicalized `const` instances share registered listeners.
+  static void addDisposalListener(InkFeature feature, VoidCallback listener) {
+    assert(_debugDisposedInkFeatures[feature] != true);
+    (_disposalListeners[feature] ??= <VoidCallback>[]).add(listener);
+  }
+
+  /// Invokes and clears all listeners registered for [feature] via
+  /// [addDisposalListener].
+  ///
+  /// Called automatically by [InkFeature.dispose]. Calling this when no
+  /// listeners are registered (or calling it more than once) is a safe no-op.
+  /// Classes that `implement InkFeature` directly should call this in their
+  /// `dispose` method.
+  static void notifyDisposed(InkFeature feature) {
+    final List<VoidCallback>? listeners = _disposalListeners[feature];
+    if (listeners == null) {
+      return;
+    }
+    _disposalListeners[feature] = null;
+    for (final VoidCallback listener in listeners) {
+      listener();
+    }
+  }
 
   /// Free up the resources associated with this ink feature.
   @mustCallSuper
   void dispose() {
-    assert(!_debugDisposed);
+    assert(_debugDisposedInkFeatures[this] != true);
     assert(() {
-      _debugDisposed = true;
+      _debugDisposedInkFeatures[this] = true;
       return true;
     }());
     assert(debugMaybeDispatchDisposed(this));
-    _controller._removeFeature(this);
+    notifyDisposed(this);
     onRemoved?.call();
   }
 
-  // Returns the paint transform that allows `fromRenderObject` to perform paint
-  // in `toRenderObject`'s coordinate space.
-  //
-  // Returns null if either `fromRenderObject` or `toRenderObject` is not in the
-  // same render tree, or either of them is in an offscreen subtree (see
-  // RenderObject.paintsChild).
-  static Matrix4? _getPaintTransform(RenderObject fromRenderObject, RenderObject toRenderObject) {
+  /// Returns the paint transform that allows `fromRenderObject` to perform paint
+  /// in `toRenderObject`'s coordinate space.
+  ///
+  /// Returns null if either `fromRenderObject` or `toRenderObject` is not in
+  /// the same render tree, or either of them is in an offscreen subtree (see
+  /// [RenderObject.paintsChild]).
+  ///
+  /// Custom [MaterialInkController] implementations backed by a [RenderObject]
+  /// can use this method to compute the `transform` passed to [paintFeature].
+  static Matrix4? resolvePaintTransform(
+    RenderObject fromRenderObject,
+    RenderObject toRenderObject,
+  ) {
     // The paths to fromRenderObject and toRenderObject's common ancestor.
     final fromPath = <RenderObject>[fromRenderObject];
     final toPath = <RenderObject>[toRenderObject];
@@ -759,21 +814,10 @@ abstract class InkFeature {
     return det != 0 ? (inverseTransform..multiply(transform)) : null;
   }
 
-  void _paint(Canvas canvas) {
-    assert(referenceBox.attached);
-    assert(!_debugDisposed);
-    // determine the transform that gets our coordinate system to be like theirs
-    final Matrix4? transform = _getPaintTransform(_controller, referenceBox);
-    if (transform != null) {
-      paintFeature(canvas, transform);
-    }
-  }
-
   /// Override this method to paint the ink feature.
   ///
   /// The transform argument gives the coordinate conversion from the coordinate
   /// system of the canvas to the coordinate system of the [referenceBox].
-  @protected
   void paintFeature(Canvas canvas, Matrix4 transform);
 
   @override
