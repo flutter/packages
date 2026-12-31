@@ -1,3 +1,9 @@
+## 32.1.0
+
+* Adds support for declaring data class fields with a primary constructor, such as
+  `class Point({required final double latitude})`. Primary constructors on API classes, and
+  primary constructor bodies or initializer lists on data classes, are reported as errors.
+
 ## 32.0.0
 
 * **BREAKING CHANGE**: [kotlin, swift] Adds data class default values to the generated data
