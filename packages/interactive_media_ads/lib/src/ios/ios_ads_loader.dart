@@ -61,6 +61,10 @@ base class IOSAdsLoader extends PlatformAdsLoader {
     return _adsLoader.contentComplete();
   }
 
+  // The iOS IMA SDK has no equivalent of the Android `AdsLoader.release()`.
+  @override
+  Future<void> release() async {}
+
   @override
   Future<void> requestAds(PlatformAdsRequest request) {
     final IMAAdDisplayContainer adDisplayContainer =

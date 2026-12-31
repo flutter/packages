@@ -1399,6 +1399,9 @@ abstract class PigeonApiAdsLoader(
       request: com.google.ads.interactivemedia.v3.api.AdsRequest
   )
 
+  /** Releases all resources used by this loader. */
+  abstract fun release(pigeon_instance: com.google.ads.interactivemedia.v3.api.AdsLoader)
+
   companion object {
     @Suppress("LocalVariableName")
     fun setUpMessageHandlers(binaryMessenger: BinaryMessenger, api: PigeonApiAdsLoader?) {
@@ -1467,6 +1470,29 @@ abstract class PigeonApiAdsLoader(
             val wrapped: List<Any?> =
                 try {
                   api.requestAds(pigeon_instanceArg, requestArg)
+                  listOf(null)
+                } catch (exception: Throwable) {
+                  InteractiveMediaAdsLibraryPigeonUtils.wrapError(exception)
+                }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel =
+            BasicMessageChannel<Any?>(
+                binaryMessenger,
+                "dev.flutter.pigeon.interactive_media_ads.AdsLoader.release",
+                codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val pigeon_instanceArg = args[0] as com.google.ads.interactivemedia.v3.api.AdsLoader
+            val wrapped: List<Any?> =
+                try {
+                  api.release(pigeon_instanceArg)
                   listOf(null)
                 } catch (exception: Throwable) {
                   InteractiveMediaAdsLibraryPigeonUtils.wrapError(exception)

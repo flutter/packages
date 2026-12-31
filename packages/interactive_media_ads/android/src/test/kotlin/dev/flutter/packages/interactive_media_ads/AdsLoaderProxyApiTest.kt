@@ -44,4 +44,14 @@ class AdsLoaderProxyApiTest {
 
     verify(instance).requestAds(mockRequest)
   }
+
+  @Test
+  fun release() {
+    val api = TestProxyApiRegistrar().getPigeonApiAdsLoader()
+
+    val instance = mock<AdsLoader>()
+    api.release(instance)
+
+    verify(instance).release()
+  }
 }

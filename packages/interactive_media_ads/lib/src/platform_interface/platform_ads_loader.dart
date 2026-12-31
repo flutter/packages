@@ -101,6 +101,9 @@ abstract base class PlatformAdsLoader {
 
   /// Requests ads from a server.
   Future<void> requestAds(PlatformAdsRequest request);
+
+  /// Releases all resources used by this loader.
+  Future<void> release();
 }
 
 /// Data when ads are successfully loaded from the ad server through an
