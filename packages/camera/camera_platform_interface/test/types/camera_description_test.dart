@@ -137,4 +137,32 @@ void main() {
       );
     });
   });
+
+  group('$CameraLensType tests', () {
+    test('predefined constants expose expected names and knownValues', () {
+      expect(CameraLensType.wide.name, 'wide');
+      expect(CameraLensType.telephoto.name, 'telephoto');
+      expect(CameraLensType.ultraWide.name, 'ultraWide');
+      expect(CameraLensType.unknown.name, 'unknown');
+      expect(CameraLensType.knownValues, <CameraLensType>[
+        CameraLensType.wide,
+        CameraLensType.telephoto,
+        CameraLensType.ultraWide,
+        CameraLensType.unknown,
+      ]);
+    });
+
+    test('fromString creates instances with value equality and toString', () {
+      const custom = CameraLensType.fromString('trueDepth');
+      // Intentionally non-const to verify value equality when not identical.
+      // ignore: prefer_const_constructors
+      final predefinedMatch = CameraLensType.fromString('wide');
+
+      expect(custom.name, 'trueDepth');
+      expect(custom.toString(), 'CameraLensType.trueDepth');
+      expect(predefinedMatch, CameraLensType.wide);
+      expect(predefinedMatch.hashCode, CameraLensType.wide.hashCode);
+      expect(custom, isNot(CameraLensType.wide));
+    });
+  });
 }

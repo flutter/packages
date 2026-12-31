@@ -134,7 +134,7 @@ class MethodChannelCamera extends CameraPlatform {
     _channel
         .invokeMapMethod<String, dynamic>('initialize', <String, dynamic>{
           'cameraId': cameraId,
-          'imageFormatGroup': imageFormatGroup.name(),
+          'imageFormatGroup': imageFormatGroup.name,
         })
         .catchError(
           // TODO(srawlins): This should return a value of the future's type. This
