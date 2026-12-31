@@ -1,3 +1,8 @@
+## 6.5.0
+
+* Uses the `nonce` from `AuthenticateParameters`, when provided, instead of
+  the nonce passed to `init`.
+
 ## 6.4.1
 
 * Adds App Check setup instructions to the README.

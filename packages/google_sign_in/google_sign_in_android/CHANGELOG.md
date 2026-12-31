@@ -1,3 +1,8 @@
+## 7.3.0
+
+* Uses the `nonce` from `AuthenticateParameters`, when provided, instead of
+  the nonce passed to `init`.
+
 ## 7.2.20
 
 * Bumps com.google.android.gms:play-services-auth from 21.6.0 to 22.0.0.
