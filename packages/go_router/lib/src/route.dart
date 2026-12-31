@@ -1615,6 +1615,13 @@ class StatefulNavigationShellState extends State<StatefulNavigationShell> with R
   /// the branch (see [StatefulShellBranch.initialLocation]).
   void goBranch(int index, {bool initialLocation = false}) {
     assert(index >= 0 && index < route.branches.length);
+    // A pop in this frame may not yet be reflected in the saved branch state.
+    if (index != currentIndex) {
+      final RouteMatchList currentBranchLocation = _scopedMatchList(
+        _router.routerDelegate.currentConfiguration,
+      );
+      _branchStateFor(route.branches[currentIndex], false).location.value = currentBranchLocation;
+    }
     final RouteMatchList? matchList = initialLocation ? null : _matchListForBranch(index);
     if (matchList != null && matchList.isNotEmpty) {
       _router.restore(matchList);
