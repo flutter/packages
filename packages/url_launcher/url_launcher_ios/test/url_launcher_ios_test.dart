@@ -118,9 +118,8 @@ void main() {
     });
 
     test('force SafariVC is handled', () async {
-      when(
-        api.openUrlInSafariViewController(_webUrl),
-      ).thenAnswer((_) async => InAppLoadResult.success);
+      when(api.openUrlInSafariViewController(_webUrl))
+          .thenAnswer((_) async => InAppLoadResult.success);
       final launcher = UrlLauncherIOS(api: api);
       expect(
         await launcher.launch(
@@ -213,9 +212,8 @@ void main() {
 
   group('launch with Safari view controller', () {
     test('calls through with inAppWebView', () async {
-      when(
-        api.openUrlInSafariViewController(_webUrl),
-      ).thenAnswer((_) async => InAppLoadResult.success);
+      when(api.openUrlInSafariViewController(_webUrl))
+          .thenAnswer((_) async => InAppLoadResult.success);
       final launcher = UrlLauncherIOS(api: api);
       final bool launched = await launcher.launchUrl(
         _webUrl,
@@ -226,9 +224,8 @@ void main() {
     });
 
     test('calls through with inAppBrowserView', () async {
-      when(
-        api.openUrlInSafariViewController(_webUrl),
-      ).thenAnswer((_) async => InAppLoadResult.success);
+      when(api.openUrlInSafariViewController(_webUrl))
+          .thenAnswer((_) async => InAppLoadResult.success);
       final launcher = UrlLauncherIOS(api: api);
       final bool launched = await launcher.launchUrl(
         _webUrl,
@@ -239,9 +236,8 @@ void main() {
     });
 
     test('throws PlatformException for invalid URL', () async {
-      when(
-        api.openUrlInSafariViewController(_webUrl),
-      ).thenAnswer((_) async => InAppLoadResult.invalidUrl);
+      when(api.openUrlInSafariViewController(_webUrl))
+          .thenAnswer((_) async => InAppLoadResult.invalidUrl);
       final launcher = UrlLauncherIOS(api: api);
       await expectLater(
         launcher.launchUrl(_webUrl, const LaunchOptions(mode: PreferredLaunchMode.inAppWebView)),
@@ -256,9 +252,8 @@ void main() {
     });
 
     test('throws PlatformException for missing view controller', () async {
-      when(
-        api.openUrlInSafariViewController(_webUrl),
-      ).thenAnswer((_) async => InAppLoadResult.noUI);
+      when(api.openUrlInSafariViewController(_webUrl))
+          .thenAnswer((_) async => InAppLoadResult.noUI);
       final launcher = UrlLauncherIOS(api: api);
       await expectLater(
         launcher.launchUrl(_webUrl, const LaunchOptions(mode: PreferredLaunchMode.inAppWebView)),
@@ -273,9 +268,8 @@ void main() {
     });
 
     test('throws PlatformException for load failure', () async {
-      when(
-        api.openUrlInSafariViewController(_webUrl),
-      ).thenAnswer((_) async => InAppLoadResult.failedToLoad);
+      when(api.openUrlInSafariViewController(_webUrl))
+          .thenAnswer((_) async => InAppLoadResult.failedToLoad);
       final launcher = UrlLauncherIOS(api: api);
       await expectLater(
         launcher.launchUrl(_webUrl, const LaunchOptions(mode: PreferredLaunchMode.inAppWebView)),
@@ -318,9 +312,8 @@ void main() {
   group('launch with platform default', () {
     test('uses Safari view controller for http', () async {
       const httpUrl = 'http://example.com/';
-      when(
-        api.openUrlInSafariViewController(httpUrl),
-      ).thenAnswer((_) async => InAppLoadResult.success);
+      when(api.openUrlInSafariViewController(httpUrl))
+          .thenAnswer((_) async => InAppLoadResult.success);
       final launcher = UrlLauncherIOS(api: api);
       final bool launched = await launcher.launchUrl(httpUrl, const LaunchOptions());
       expect(launched, true);
@@ -329,9 +322,8 @@ void main() {
 
     test('uses Safari view controller for https', () async {
       const httpsUrl = 'https://example.com/';
-      when(
-        api.openUrlInSafariViewController(httpsUrl),
-      ).thenAnswer((_) async => InAppLoadResult.success);
+      when(api.openUrlInSafariViewController(httpsUrl))
+          .thenAnswer((_) async => InAppLoadResult.success);
       final launcher = UrlLauncherIOS(api: api);
       final bool launched = await launcher.launchUrl(httpsUrl, const LaunchOptions());
       expect(launched, true);

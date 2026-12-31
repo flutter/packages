@@ -1,3 +1,8 @@
+## 6.3.37
+
+* Updates example code to use `material_ui`.
+* Updates minimum supported SDK version to Flutter 3.47/Dart 3.13.
+
 ## 6.3.36
 
 * Avoids eager Kotlin collection initialization in `UrlLauncher` during plugin registration to fix a cold startup regression.
