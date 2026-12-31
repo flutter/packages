@@ -3,10 +3,10 @@
 // found in the LICENSE file.
 
 import 'package:flutter/foundation.dart';
+import 'package:in_app_purchase_platform_interface/in_app_purchase_platform_interface.dart';
 import 'package:json_annotation/json_annotation.dart';
 
 import '../messages.g.dart';
-import 'enum_converters.dart';
 import 'sk_payment_queue_wrapper.dart';
 import 'sk_product_wrapper.dart';
 
@@ -51,6 +51,7 @@ abstract class SKTransactionObserverWrapper {
 ///
 /// Dart wrapper around StoreKit's
 /// [SKPaymentTransactionState](https://developer.apple.com/documentation/storekit/skpaymenttransactionstate?language=objc).
+@JsonEnum(alwaysCreate: true)
 enum SKPaymentTransactionStateWrapper {
   /// Indicates the transaction is being processed in App Store.
   ///
@@ -110,6 +111,52 @@ enum SKPaymentTransactionStateWrapper {
         return SKPaymentTransactionStateWrapper.unspecified;
     }
   }
+}
+
+/// Serializer for [SKPaymentTransactionStateWrapper].
+///
+/// Use these in `@JsonSerializable()` classes by annotating them with
+/// `@SKTransactionStatusConverter()`.
+class SKTransactionStatusConverter
+    implements JsonConverter<SKPaymentTransactionStateWrapper, int?> {
+  /// Default const constructor.
+  const SKTransactionStatusConverter();
+
+  @override
+  SKPaymentTransactionStateWrapper fromJson(int? json) {
+    if (json == null) {
+      return SKPaymentTransactionStateWrapper.unspecified;
+    }
+    return $enumDecode(_$SKPaymentTransactionStateWrapperEnumMap, json);
+  }
+
+  /// Converts an [SKPaymentTransactionStateWrapper] to a [PurchaseStatus].
+  PurchaseStatus toPurchaseStatus(SKPaymentTransactionStateWrapper object, SKError? error) {
+    switch (object) {
+      case SKPaymentTransactionStateWrapper.purchasing:
+      case SKPaymentTransactionStateWrapper.deferred:
+        return PurchaseStatus.pending;
+      case SKPaymentTransactionStateWrapper.purchased:
+        return PurchaseStatus.purchased;
+      case SKPaymentTransactionStateWrapper.restored:
+        return PurchaseStatus.restored;
+      case SKPaymentTransactionStateWrapper.failed:
+        // According to the Apple documentation the error code "2" indicates
+        // the user cancelled the payment (SKErrorPaymentCancelled) and error
+        // code "15" indicates the cancellation of the overlay (SKErrorOverlayCancelled).
+        // An overview of all error codes can be found at: https://developer.apple.com/documentation/storekit/skerrorcode?language=objc
+        if (error != null && (error.code == 2 || error.code == 15)) {
+          return PurchaseStatus.canceled;
+        }
+        return PurchaseStatus.error;
+      case SKPaymentTransactionStateWrapper.unspecified:
+        return PurchaseStatus.error;
+    }
+  }
+
+  @override
+  int toJson(SKPaymentTransactionStateWrapper object) =>
+      _$SKPaymentTransactionStateWrapperEnumMap[object]!;
 }
 
 /// Created when a payment is added to the [SKPaymentQueueWrapper].
