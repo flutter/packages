@@ -25,6 +25,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
+import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -35,7 +36,6 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import kotlin.Result;
 import kotlin.Unit;
@@ -71,6 +71,8 @@ public class ImagePickerDelegateTest {
       new MediaSelectionOptions(DEFAULT_IMAGE_OPTIONS);
 
   @Mock Activity mockActivity;
+    @Mock
+    ContentResolver mockContentResolver;
   @Mock ImageResizer mockImageResizer;
   @Mock ImagePickerDelegate.PermissionManager mockPermissionManager;
   @Mock FileUtils mockFileUtils;
@@ -108,6 +110,7 @@ public class ImagePickerDelegateTest {
 
     when(mockActivity.getPackageName()).thenReturn("com.example.test");
     when(mockActivity.getPackageManager()).thenReturn(mock(PackageManager.class));
+    when(mockActivity.getContentResolver()).thenReturn(mockContentResolver);
 
     TemporaryFolder temporaryFolder = new TemporaryFolder();
     temporaryFolder.create();
@@ -734,7 +737,7 @@ public class ImagePickerDelegateTest {
     @SuppressWarnings("unchecked")
     ArgumentCaptor<ArrayList<String>> pathListCapture = ArgumentCaptor.forClass(ArrayList.class);
     verify(cache, times(1)).saveResult(pathListCapture.capture(), any(), any());
-    assertEquals("content://media/external/images/media/1", pathListCapture.getValue().get(0));
+    assertEquals("pathFromUri", pathListCapture.getValue().get(0));
   }
 
   @Test
@@ -788,6 +791,12 @@ public class ImagePickerDelegateTest {
                 }),
             RESIZE_TRIGGERING_IMAGE_OPTIONS,
             null);
+
+    final Uri mockUri = mock(Uri.class);
+    when(mockUri.getScheme()).thenReturn("content");
+    when(mockUri.toString()).thenReturn("content://media/external/images/media/1");
+    when(mockIntent.getData()).thenReturn(mockUri);
+    when(mockContentResolver.getType(mockUri)).thenReturn("video/mp4");
 
     delegate.onActivityResult(
         ImagePickerDelegate.REQUEST_CODE_CHOOSE_VIDEO_FROM_GALLERY, Activity.RESULT_OK, mockIntent);
@@ -1400,63 +1409,5 @@ public class ImagePickerDelegateTest {
         ImagePickerDelegate.REQUEST_CODE_CHOOSE_MEDIA_FROM_GALLERY, Activity.RESULT_OK, mockIntent);
 
     assertTrue(callbackCalled[0]);
-  }
-
-  @Test
-  public void shouldResizeImages_withQualityLessThan100_returnsTrue() {
-    Mockito.doAnswer(
-            invocation -> {
-              ((Runnable) invocation.getArgument(0)).run();
-              return null;
-            })
-        .when(mockExecutor)
-        .execute(any(Runnable.class));
-    when(cache.getSavedDimensionsMap())
-        .thenReturn(Map.of(ImagePickerCache.MAP_KEY_IMAGE_QUALITY, 50));
-    ImagePickerDelegate delegate = createDelegateWithPendingCallbackAndOptions(null, null, null);
-    assertTrue(delegate.shouldResizeImages());
-  }
-
-  @Test
-  public void shouldResizeImages_withMaxHeight_returnsTrue() {
-    Mockito.doAnswer(
-            invocation -> {
-              ((Runnable) invocation.getArgument(0)).run();
-              return null;
-            })
-        .when(mockExecutor)
-        .execute(any(Runnable.class));
-    when(cache.getSavedDimensionsMap())
-        .thenReturn(Map.of(ImagePickerCache.MAP_KEY_MAX_HEIGHT, 100.0));
-    ImagePickerDelegate delegate = createDelegateWithPendingCallbackAndOptions(null, null, null);
-    assertTrue(delegate.shouldResizeImages());
-  }
-
-  @Test
-  public void shouldResizeImages_withMaxWidth_returnsTrue() {
-    Mockito.doAnswer(
-            invocation -> {
-              ((Runnable) invocation.getArgument(0)).run();
-              return null;
-            })
-        .when(mockExecutor)
-        .execute(any(Runnable.class));
-    when(cache.getSavedDimensionsMap())
-        .thenReturn(Map.of(ImagePickerCache.MAP_KEY_MAX_WIDTH, 100.0));
-    ImagePickerDelegate delegate = createDelegateWithPendingCallbackAndOptions(null, null, null);
-    assertTrue(delegate.shouldResizeImages());
-  }
-
-  @Test
-  public void shouldResizeImages_withoutDimensions_returnsFalse() {
-    Mockito.doAnswer(
-            invocation -> {
-              ((Runnable) invocation.getArgument(0)).run();
-              return null;
-            })
-        .when(mockExecutor)
-        .execute(any(Runnable.class));
-    ImagePickerDelegate delegate = createDelegateWithPendingCallbackAndOptions(null, null, null);
-    assertFalse(delegate.shouldResizeImages());
   }
 }

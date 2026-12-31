@@ -276,16 +276,12 @@ public class ImagePickerDelegate
     }
     ArrayList<String> newPathList = new ArrayList<>();
     for (String path : pathList) {
-      if (ContentResolver.SCHEME_CONTENT.equals(Uri.parse(path).getScheme())) {
-        newPathList.add(path);
-      } else {
-        Double maxWidth = (Double) cacheMap.get(ImagePickerCache.MAP_KEY_MAX_WIDTH);
-        Double maxHeight = (Double) cacheMap.get(ImagePickerCache.MAP_KEY_MAX_HEIGHT);
-        Integer boxedImageQuality = (Integer) cacheMap.get(ImagePickerCache.MAP_KEY_IMAGE_QUALITY);
-        int imageQuality = boxedImageQuality == null ? 100 : boxedImageQuality;
+      Double maxWidth = (Double) cacheMap.get(ImagePickerCache.MAP_KEY_MAX_WIDTH);
+      Double maxHeight = (Double) cacheMap.get(ImagePickerCache.MAP_KEY_MAX_HEIGHT);
+      Integer boxedImageQuality = (Integer) cacheMap.get(ImagePickerCache.MAP_KEY_IMAGE_QUALITY);
+      int imageQuality = boxedImageQuality == null ? 100 : boxedImageQuality;
 
-        newPathList.add(imageResizer.resizeImageIfNeeded(path, maxWidth, maxHeight, imageQuality));
-      }
+      newPathList.add(imageResizer.resizeImageIfNeeded(path, maxWidth, maxHeight, imageQuality));
     }
 
     cache.clear();
@@ -726,9 +722,8 @@ public class ImagePickerDelegate
   }
 
   @Nullable
-  private ArrayList<MediaPath> getPathsFromIntent(
-      @NonNull Intent data, boolean includeMimeType, boolean copyImagesToTempDirectories) {
-    ArrayList<MediaPath> paths = new ArrayList<>();
+  private ArrayList<Uri> getUrisFromIntent(@NonNull Intent data) {
+    ArrayList<Uri> paths = new ArrayList<>();
 
     Uri uri = data.getData();
     // On several pre-Android 13 devices using Android Photo Picker, the Uri from getData() could
@@ -750,145 +745,200 @@ public class ImagePickerDelegate
           return null;
         }
 
-        final String mimeType = includeMimeType ? activity.getContentResolver().getType(uri) : null;
-        boolean isVideo = mimeType != null && mimeType.startsWith("video/");
-
-        final String path;
-        if (ContentResolver.SCHEME_CONTENT.equals(uri.getScheme())
-            && (isVideo || !copyImagesToTempDirectories)) {
-          path = uri.toString();
-        } else {
-          path = fileUtils.getPathFromUri(activity, uri);
-        }
-
-        // Again, same error state as above.
-        if (path == null) {
-          return null;
-        }
-        paths.add(new MediaPath(path, mimeType));
+        paths.add(uri);
       }
     } else {
-      final String mimeType = includeMimeType ? activity.getContentResolver().getType(uri) : null;
-      boolean isVideo = mimeType != null && mimeType.startsWith("video/");
-
-      final String path;
-      if (ContentResolver.SCHEME_CONTENT.equals(uri.getScheme())
-          && (isVideo || !copyImagesToTempDirectories)) {
-        path = uri.toString();
-      } else {
-        path = fileUtils.getPathFromUri(activity, uri);
-      }
-      if (path == null) {
-        return null;
-      }
-      paths.add(new MediaPath(path, mimeType));
+      paths.add(uri);
     }
     return paths;
   }
 
-  private void handleChooseImageResult(int resultCode, Intent data) {
-    if (resultCode == Activity.RESULT_OK && data != null) {
-      ArrayList<MediaPath> paths = getPathsFromIntent(data, false, shouldResizeImages());
-      // If there's no valid Uri, return an error
-      if (paths == null) {
-        finishWithError("no_valid_image_uri", "Cannot find the selected image.");
-        return;
-      }
-
-      handleMediaResult(paths);
-      return;
+  @Nullable
+  private String handleUri(@NonNull Uri uri, @Nullable PendingCallState callState) {
+    if (callState == null) {
+      return fileUtils.getPathFromUri(activity, uri);
     }
 
-    // User cancelled choosing a picture.
-    finishWithSuccess(null);
+    final String mimeType = activity.getContentResolver().getType(uri);
+    if (callState.imageOptions != null && (mimeType == null || !mimeType.startsWith("video/"))) {
+      final ImageSelectionOptions imageSelectionOptions = callState.imageOptions;
+
+      final Double maxWidth = imageSelectionOptions.getMaxWidth();
+      final Double maxHeight = imageSelectionOptions.getMaxHeight();
+      final long imageQuality = imageSelectionOptions.getQuality();
+      boolean shouldScale = maxWidth != null || maxHeight != null || imageQuality < 100;
+      if (shouldScale) {
+        final String tempPath = fileUtils.getPathFromUri(activity, uri);
+        if (tempPath == null) {
+          return null;
+        }
+
+        return getResizedImagePath(tempPath, imageSelectionOptions);
+      }
+    }
+
+    if (ContentResolver.SCHEME_CONTENT.equals(uri.getScheme())) {
+      return uri.toString();
+    }
+
+    return fileUtils.getPathFromUri(activity, uri);
+  }
+
+  @Nullable
+  private ArrayList<String> handleUris(@NonNull List<Uri> uris, @Nullable PendingCallState callState) {
+    final ArrayList<String> paths = new ArrayList<>(uris.size());
+    for (final Uri uri : uris) {
+      final String path = handleUri(uri, callState);
+      if (path == null) {
+        return null;
+      }
+
+      paths.add(path);
+    }
+
+    return paths;
+  }
+
+  @Nullable
+  PendingCallState getPendingCallState() {
+    PendingCallState callState;
+    synchronized (pendingCallStateLock) {
+      callState = pendingCallState;
+    }
+
+    return callState;
+  }
+
+  private void handleChooseImageResult(int resultCode, Intent data) {
+    if (resultCode == Activity.RESULT_OK && data != null) {
+      List<Uri> uris = getUrisFromIntent(data);
+
+      // If there's no valid Uri, return an error
+      if (uris == null || uris.isEmpty()) {
+        finishWithError("no_valid_image_uri", "Cannot find the selected image.");
+      } else {
+        final PendingCallState callState = getPendingCallState();
+
+        final ArrayList<String> paths = handleUris(uris, callState);
+        if (paths == null) {
+          finishWithError("no_valid_image_uri", "Cannot find the selected image.");
+        } else {
+          finishWithListSuccess(paths);
+        }
+      }
+    } else {
+      // User cancelled choosing a picture.
+      finishWithSuccess(null);
+    }
   }
 
   private void handleChooseMultiVideoResult(int resultCode, Intent intent) {
     if (resultCode == Activity.RESULT_OK && intent != null) {
-      ArrayList<MediaPath> paths = getPathsFromIntent(intent, false, false);
+      ArrayList<Uri> uris = getUrisFromIntent(intent);
+
       // If there's no valid Uri, return an error
-      if (paths == null) {
+      if (uris == null || uris.isEmpty()) {
         finishWithError(
-            "missing_valid_video_uri", "Cannot find at least one of the selected videos.");
-        return;
+                "missing_valid_video_uri", "Cannot find at least one of the selected videos.");
+      } else {
+        final PendingCallState callState = getPendingCallState();
+
+        final ArrayList<String> paths = handleUris(uris, callState);
+        if (paths == null) {
+          finishWithError(
+                  "missing_valid_video_uri", "Cannot find at least one of the selected videos.");
+        } else {
+          finishWithListSuccess(paths);
+        }
       }
-
-      handleMediaResult(paths);
-      return;
+    } else {
+      // User cancelled choosing a video.
+      finishWithSuccess(null);
     }
-
-    // User cancelled choosing a video.
-    finishWithSuccess(null);
   }
 
-  public class MediaPath {
+  static public class MediaPath {
     public MediaPath(@NonNull String path, @Nullable String mimeType) {
       this.path = path;
       this.mimeType = mimeType;
     }
 
+    @NonNull
     final String path;
+
+    @Nullable
     final String mimeType;
-
-    public @NonNull String getPath() {
-      return path;
-    }
-
-    public @Nullable String getMimeType() {
-      return mimeType;
-    }
   }
 
   private void handleChooseMediaResult(int resultCode, Intent intent) {
     if (resultCode == Activity.RESULT_OK && intent != null) {
-      ArrayList<MediaPath> paths = getPathsFromIntent(intent, true, shouldResizeImages());
+      ArrayList<Uri> uris = getUrisFromIntent(intent);
+
       // If there's no valid Uri, return an error
-      if (paths == null) {
+      if (uris == null || uris.isEmpty()) {
         finishWithError("no_valid_media_uri", "Cannot find the selected media.");
-        return;
+      } else {
+        final PendingCallState callState = getPendingCallState();
+
+        final ArrayList<String> paths = handleUris(uris, callState);
+        if (paths == null) {
+          finishWithError("no_valid_media_uri", "Cannot find the selected media.");
+        } else {
+          finishWithListSuccess(paths);
+        }
       }
-
-      handleMediaResult(paths);
-      return;
+    } else {
+      // User cancelled choosing a picture.
+      finishWithSuccess(null);
     }
-
-    // User cancelled choosing a picture.
-    finishWithSuccess(null);
   }
 
   private void handleChooseMultiImageResult(int resultCode, Intent intent) {
     if (resultCode == Activity.RESULT_OK && intent != null) {
-      ArrayList<MediaPath> paths = getPathsFromIntent(intent, false, shouldResizeImages());
+      ArrayList<Uri> uris = getUrisFromIntent(intent);
+
       // If there's no valid Uri, return an error
-      if (paths == null) {
+      if (uris == null || uris.isEmpty()) {
         finishWithError(
-            "missing_valid_image_uri", "Cannot find at least one of the selected images.");
-        return;
+                "missing_valid_image_uri", "Cannot find at least one of the selected images.");
+      } else {
+        final PendingCallState callState = getPendingCallState();
+
+        final ArrayList<String> paths = handleUris(uris, callState);
+        if (paths == null) {
+          finishWithError(
+                  "missing_valid_image_uri", "Cannot find at least one of the selected images.");
+        } else {
+          finishWithListSuccess(paths);
+        }
       }
-
-      handleMediaResult(paths);
-      return;
+    } else {
+      // User cancelled choosing a picture.
+      finishWithSuccess(null);
     }
-
-    // User cancelled choosing a picture.
-    finishWithSuccess(null);
   }
 
   private void handleChooseVideoResult(int resultCode, Intent data) {
     if (resultCode == Activity.RESULT_OK && data != null) {
-      ArrayList<MediaPath> paths = getPathsFromIntent(data, false, false);
+      ArrayList<Uri> uris = getUrisFromIntent(data);
+
       // If there's no valid Uri, return an error
-      if (paths == null || paths.size() < 1) {
+      if (uris == null || uris.isEmpty()) {
         finishWithError("no_valid_video_uri", "Cannot find the selected video.");
-        return;
+      } else {
+        final PendingCallState callState = getPendingCallState();
+
+        final ArrayList<String> paths = handleUris(uris, callState);
+        if (paths == null) {
+          finishWithError("no_valid_video_uri", "Cannot find the selected video.");
+        } else {
+          finishWithListSuccess(paths);
+        }
       }
-
-      finishWithSuccess(paths.get(0).path);
-      return;
+    } else {
+      // User cancelled choosing a video.
+      finishWithSuccess(null);
     }
-
-    // User cancelled choosing a picture.
-    finishWithSuccess(null);
   }
 
   private void handleCaptureImageResult(int resultCode) {
@@ -899,7 +949,7 @@ public class ImagePickerDelegate
           localPendingCameraMediaUri != null
               ? localPendingCameraMediaUri
               : Uri.parse(cache.retrievePendingCameraMediaUriPath()),
-          path -> handleImageResult(path, true));
+              this::handleImageResult);
       return;
     }
 
@@ -922,7 +972,7 @@ public class ImagePickerDelegate
     finishWithSuccess(null);
   }
 
-  void handleImageResult(String path, boolean shouldDeleteOriginalIfScaled) {
+  void handleImageResult(String path) {
     ImageSelectionOptions localImageOptions = null;
     synchronized (pendingCallStateLock) {
       if (pendingCallState != null) {
@@ -933,43 +983,13 @@ public class ImagePickerDelegate
     if (localImageOptions != null) {
       String finalImagePath = getResizedImagePath(path, localImageOptions);
       // Delete original file if scaled.
-      if (finalImagePath != null && !finalImagePath.equals(path) && shouldDeleteOriginalIfScaled) {
+      if (finalImagePath != null && !finalImagePath.equals(path)) {
         new File(path).delete();
       }
       finishWithSuccess(finalImagePath);
     } else {
       finishWithSuccess(path);
     }
-  }
-
-  boolean shouldResizeImages() {
-    ImageSelectionOptions localImageOptions = null;
-    synchronized (pendingCallStateLock) {
-      if (pendingCallState != null) {
-        localImageOptions = pendingCallState.imageOptions;
-      }
-    }
-
-    Double maxWidth = null;
-    Double maxHeight = null;
-    Long quality = null;
-    if (localImageOptions != null) {
-      maxWidth = localImageOptions.getMaxWidth();
-      maxHeight = localImageOptions.getMaxHeight();
-      quality = localImageOptions.getQuality();
-    } else {
-      final Map<String, Object> dimensionsMap = cache.getSavedDimensionsMap();
-
-      if (!dimensionsMap.isEmpty()) {
-        maxWidth = (Double) dimensionsMap.get(ImagePickerCache.MAP_KEY_MAX_WIDTH);
-        maxHeight = (Double) dimensionsMap.get(ImagePickerCache.MAP_KEY_MAX_HEIGHT);
-        final Integer intQuality =
-            (Integer) dimensionsMap.get(ImagePickerCache.MAP_KEY_IMAGE_QUALITY);
-        quality = intQuality != null ? intQuality.longValue() : null;
-      }
-    }
-
-    return maxWidth != null || maxHeight != null || (quality != null && quality < 100);
   }
 
   private String getResizedImagePath(String path, @NonNull ImageSelectionOptions outputOptions) {
@@ -988,13 +1008,12 @@ public class ImagePickerDelegate
       }
     }
 
-    final boolean shouldResizeImages = shouldResizeImages();
     ArrayList<String> finalPaths = new ArrayList<>();
     if (localImageOptions != null) {
       for (int i = 0; i < paths.size(); i++) {
         MediaPath path = paths.get(i);
         String finalPath = path.path;
-        if (shouldResizeImages && (path.mimeType == null || !path.mimeType.startsWith("video/"))) {
+        if (path.mimeType == null || !path.mimeType.startsWith("video/")) {
           finalPath = getResizedImagePath(path.path, localImageOptions);
         }
         finalPaths.add(finalPath);
@@ -1057,7 +1076,7 @@ public class ImagePickerDelegate
     }
   }
 
-  private void finishWithListSuccess(ArrayList<String> imagePaths) {
+  private void finishWithListSuccess(@NonNull ArrayList<String> imagePaths) {
     Function1<? super @NotNull Result<? extends @NotNull List<@NotNull String>>, @NotNull Unit>
         callback = null;
     synchronized (pendingCallStateLock) {
