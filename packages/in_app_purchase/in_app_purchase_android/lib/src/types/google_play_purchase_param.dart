@@ -21,7 +21,11 @@ class GooglePlayPurchaseParam extends PurchaseParam {
   /// downgrading an existing subscription.
   final ChangeSubscriptionParam? changeSubscriptionParam;
 
-  /// For One-time product, "offerToken" shouldn't be filled.
+  /// The token of the offer to buy.
+  ///
+  /// For one-time products, this is optional. To buy a specific offer, such as
+  /// a discount, use the [OneTimePurchaseOfferDetailsWrapper.offerToken] of an
+  /// entry in [ProductDetailsWrapper.oneTimePurchaseOfferDetailsList].
   ///
   /// For subscriptions, to get the offer token corresponding to the selected
   /// offer call productDetails.subscriptionOfferDetails?.get(selectedOfferIndex)?.offerToken

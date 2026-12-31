@@ -35,6 +35,15 @@ public class TranslatorTest {
       "{\"title\":\"Example title\",\"description\":\"Example description\",\"productId\":\"Example"
           + " id\",\"type\":\"inapp\",\"name\":\"Example"
           + " name\",\"oneTimePurchaseOfferDetails\":{\"priceAmountMicros\":990000,\"priceCurrencyCode\":\"USD\",\"formattedPrice\":\"$0.99\"}}";
+  private static final String IN_APP_PRODUCT_WITH_OFFER_EXAMPLE_JSON =
+      "{\"title\":\"Example title\",\"description\":\"Example description\",\"productId\":\"Example"
+          + " id\",\"type\":\"inapp\",\"name\":\"Example"
+          + " name\",\"oneTimePurchaseOfferDetailsList\":["
+          + "{\"priceAmountMicros\":990000,\"priceCurrencyCode\":\"USD\",\"formattedPrice\":\"$0.99\","
+          + "\"purchaseOptionId\":\"buy\",\"offerIdToken\":\"buy-token\"},"
+          + "{\"priceAmountMicros\":490000,\"priceCurrencyCode\":\"USD\",\"formattedPrice\":\"$0.49\","
+          + "\"purchaseOptionId\":\"buy\",\"offerId\":\"discount\","
+          + "\"offerIdToken\":\"discount-token\"}]}";
   private static final String SUBS_PRODUCT_DETAIL_EXAMPLE_JSON =
       "{\"title\":\"Example title 2\",\"description\":\"Example description"
           + " 2\",\"productId\":\"Example id 2\",\"type\":\"subs\",\"name\":\"Example name"
@@ -64,6 +73,27 @@ public class TranslatorTest {
     PlatformProductDetails serialized = TranslatorKt.fromProductDetail(expected);
 
     assertSerialized(expected, serialized);
+  }
+
+  @Test
+  public void fromInAppProductDetail_withOffers()
+      throws InvocationTargetException, IllegalAccessException, InstantiationException {
+    final ProductDetails expected =
+        productDetailsConstructor.newInstance(IN_APP_PRODUCT_WITH_OFFER_EXAMPLE_JSON);
+
+    PlatformProductDetails serialized = TranslatorKt.fromProductDetail(expected);
+
+    assertSerialized(expected, serialized);
+    List<PlatformOneTimePurchaseOfferDetails> offers =
+        serialized.getOneTimePurchaseOfferDetailsList();
+    assertNotNull(offers);
+    assertEquals(2, offers.size());
+    assertNull(offers.get(0).getOfferId());
+    assertEquals("buy", offers.get(0).getPurchaseOptionId());
+    assertEquals("buy-token", offers.get(0).getOfferToken());
+    assertEquals("discount", offers.get(1).getOfferId());
+    assertEquals("buy", offers.get(1).getPurchaseOptionId());
+    assertEquals("discount-token", offers.get(1).getOfferToken());
   }
 
   @Test
@@ -238,6 +268,9 @@ public class TranslatorTest {
     assertEquals(expected.getPriceAmountMicros(), serialized.getPriceAmountMicros());
     assertEquals(expected.getPriceCurrencyCode(), serialized.getPriceCurrencyCode());
     assertEquals(expected.getFormattedPrice(), serialized.getFormattedPrice());
+    assertEquals(expected.getOfferId(), serialized.getOfferId());
+    assertEquals(expected.getPurchaseOptionId(), serialized.getPurchaseOptionId());
+    assertEquals(expected.getOfferToken(), serialized.getOfferToken());
   }
 
   private void assertSerialized(
