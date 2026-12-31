@@ -1602,6 +1602,95 @@ void main() {
     await gesture.up();
   }, skip: kIsWeb); // [intended] InkSparkle is not used on the web.
 
+  testWidgets('DataRow updates opaque dataRowColor on hover and focus', (
+    WidgetTester tester,
+  ) async {
+    // Regression test for https://github.com/flutter/flutter/issues/136963.
+    FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
+    const Color defaultColor = Colors.blueGrey;
+    const Color hoveredColor = Colors.red;
+    const Color focusedColor = Colors.blue;
+    const Color hoveredAndFocusedColor = Colors.purple;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(
+          dataTableTheme: DataTableThemeData(
+            dataRowColor: WidgetStateProperty.resolveWith<Color?>((Set<WidgetState> states) {
+              if (states.contains(WidgetState.hovered) && states.contains(WidgetState.focused)) {
+                return hoveredAndFocusedColor;
+              }
+              if (states.contains(WidgetState.hovered)) {
+                return hoveredColor;
+              }
+              if (states.contains(WidgetState.focused)) {
+                return focusedColor;
+              }
+              return defaultColor;
+            }),
+          ),
+        ),
+        home: Material(
+          child: DataTable(
+            columns: const <DataColumn>[
+              DataColumn(label: Text('Col1')),
+              DataColumn(label: Text('Col2')),
+            ],
+            rows: <DataRow>[
+              DataRow(
+                onLongPress: () {},
+                cells: const <DataCell>[DataCell(Text('A')), DataCell(Text('B'))],
+              ),
+              DataRow(
+                onLongPress: () {},
+                cells: const <DataCell>[DataCell(Text('C')), DataCell(Text('D'))],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    BoxDecoration rowDecoration(int dataRowIndex) {
+      final Table table = tester.widget(find.byType(Table));
+      return table.children[dataRowIndex + 1].decoration! as BoxDecoration;
+    }
+
+    expect(rowDecoration(0).color, defaultColor);
+    expect(rowDecoration(1).color, defaultColor);
+
+    final TestGesture gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await gesture.addPointer(location: Offset.zero);
+    addTearDown(gesture.removePointer);
+    await tester.pump();
+
+    // Hovering updates the first row without affecting the second row.
+    await gesture.moveTo(tester.getCenter(find.text('A')));
+    await tester.pump();
+    expect(rowDecoration(0).color, hoveredColor);
+    expect(rowDecoration(1).color, defaultColor);
+
+    // Moving hover to another cell in the same row keeps the hovered color.
+    await gesture.moveTo(tester.getCenter(find.text('B')));
+    await tester.pump();
+    expect(rowDecoration(0).color, hoveredColor);
+
+    // Focusing while hovered combines both states.
+    Focus.of(tester.element(find.text('A'))).requestFocus();
+    await tester.pumpAndSettle();
+    expect(rowDecoration(0).color, hoveredAndFocusedColor);
+
+    // Moving pointer away leaves only the focused state.
+    await gesture.moveTo(Offset.zero);
+    await tester.pumpAndSettle();
+    expect(rowDecoration(0).color, focusedColor);
+
+    // Unfocusing reverts to the default color.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    expect(rowDecoration(0).color, defaultColor);
+  });
+
   testWidgets('DataTable can render inside an AlertDialog', (WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(

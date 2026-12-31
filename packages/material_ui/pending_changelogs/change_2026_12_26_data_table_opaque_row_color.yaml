@@ -1,0 +1,5 @@
+changelog: |
+  - Fixes `DataTable` not updating opaque `dataRowColor` and `DataRow.color` values when a row is hovered or focused.
+  - Adds `onFocusChange` parameter to `TableRowInkWell`.
+version: minor
+

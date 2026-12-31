@@ -884,6 +884,8 @@ class DataTable extends StatelessWidget {
     required WidgetStateProperty<Color?>? overlayColor,
     required bool tristate,
     MouseCursor? rowMouseCursor,
+    ValueChanged<bool>? onRowHover,
+    ValueChanged<bool>? onRowFocusChange,
   }) {
     final ThemeData themeData = Theme.of(context);
     final double effectiveHorizontalMargin =
@@ -911,6 +913,8 @@ class DataTable extends StatelessWidget {
     if (onRowTap != null) {
       contents = TableRowInkWell(
         onTap: onRowTap,
+        onHover: onRowHover,
+        onFocusChange: onRowFocusChange,
         overlayColor: overlayColor,
         mouseCursor: rowMouseCursor,
         hoverDuration: _rowHighlightDuration,
@@ -1013,6 +1017,8 @@ class DataTable extends StatelessWidget {
     required GestureLongPressCallback? onRowLongPress,
     required ValueChanged<bool>? onRowHover,
     required MouseCursor? mouseCursor,
+    ValueChanged<bool>? onInternalRowHover,
+    ValueChanged<bool>? onInternalRowFocusChange,
   }) {
     final ThemeData themeData = Theme.of(context);
     final DataTableThemeData dataTableTheme = DataTableTheme.of(context);
@@ -1066,6 +1072,8 @@ class DataTable extends StatelessWidget {
         onLongPress: onLongPress,
         onTapCancel: onTapCancel,
         onTapDown: onTapDown,
+        onHover: onInternalRowHover,
+        onFocusChange: onInternalRowFocusChange,
         overlayColor: overlayColor,
         child: dataCell,
       );
@@ -1073,7 +1081,13 @@ class DataTable extends StatelessWidget {
       dataCell = TableRowInkWell(
         onTap: onSelectChanged,
         onLongPress: onRowLongPress,
-        onHover: onRowHover,
+        onHover: onInternalRowHover == null
+            ? onRowHover
+            : (bool hovering) {
+                onInternalRowHover(hovering);
+                onRowHover?.call(hovering);
+              },
+        onFocusChange: onInternalRowFocusChange,
         overlayColor: overlayColor,
         mouseCursor: mouseCursor,
         hoverDuration: _rowHighlightDuration,
@@ -1087,6 +1101,28 @@ class DataTable extends StatelessWidget {
   Widget build(BuildContext context) {
     assert(!_debugInteractive || debugCheckHasMaterial(context));
 
+    final ThemeData theme = Theme.of(context);
+    final DataTableThemeData dataTableTheme = DataTableTheme.of(context);
+
+    return Container(
+      decoration: decoration ?? dataTableTheme.decoration ?? theme.dataTableTheme.decoration,
+      child: Material(
+        type: MaterialType.transparency,
+        borderRadius: border?.borderRadius,
+        clipBehavior: clipBehavior,
+        child: _DataTableBody(dataTable: this),
+      ),
+    );
+  }
+
+  Widget _buildTable(
+    BuildContext context, {
+    required bool Function(int dataRowIndex) isRowHovered,
+    required bool Function(int dataRowIndex) isRowFocused,
+    required void Function(int dataRowIndex, int columnIndex, bool hovering) onRowCellHover,
+    required void Function(int dataRowIndex, int columnIndex, bool focused) onRowCellFocusChange,
+    required void Function(List<bool> trackInteractiveStates) onTrackInteractiveStates,
+  }) {
     final ThemeData theme = Theme.of(context);
     final DataTableThemeData dataTableTheme = DataTableTheme.of(context);
     final WidgetStateProperty<Color?>? effectiveHeadingRowColor =
@@ -1131,6 +1167,9 @@ class DataTable extends StatelessWidget {
         theme.dataTableTheme.columnSpacing ??
         _columnSpacing;
 
+    final trackInteractiveStates = List<bool>.filled(rows.length, false);
+    final rowOverlayColors = List<WidgetStateProperty<Color?>?>.filled(rows.length, null);
+
     final tableColumns = List<TableColumnWidth>.filled(
       columns.length + (displayCheckboxColumn ? 1 : 0),
       const _NullTableColumnWidth(),
@@ -1145,9 +1184,34 @@ class DataTable extends StatelessWidget {
           if (isSelected) WidgetState.selected,
           if (isDisabled) WidgetState.disabled,
         };
-        final Color? resolvedDataRowColor = index > 0
-            ? (rows[index - 1].color ?? effectiveDataRowColor)?.resolve(states)
-            : null;
+        Color? resolvedDataRowColor;
+        if (index > 0) {
+          final int dataRowIndex = index - 1;
+          final WidgetStateProperty<Color?>? rowColorProperty =
+              rows[dataRowIndex].color ?? effectiveDataRowColor;
+          final Color? baseRowColor = rowColorProperty?.resolve(states);
+          // TableRow.decoration is painted above the ancestor Material where
+          // TableRowInkWell draws its overlayColor. When the base row color is
+          // opaque, resolve hovered/focused states directly into the row
+          // decoration so state changes remain visible.
+          final bool shouldTrack = baseRowColor != null && baseRowColor.a == 1.0;
+          trackInteractiveStates[dataRowIndex] = shouldTrack;
+          if (shouldTrack && rowColorProperty != null) {
+            rowOverlayColors[dataRowIndex] = _NonHoverFocusOverlayColor(rowColorProperty);
+            final bool hovered = isRowHovered(dataRowIndex);
+            final bool focused = isRowFocused(dataRowIndex);
+            resolvedDataRowColor = (hovered || focused)
+                ? rowColorProperty.resolve(<WidgetState>{
+                    ...states,
+                    if (hovered) WidgetState.hovered,
+                    if (focused) WidgetState.focused,
+                  })
+                : baseRowColor;
+          } else {
+            rowOverlayColors[dataRowIndex] = rowColorProperty;
+            resolvedDataRowColor = baseRowColor;
+          }
+        }
         final Color? resolvedHeadingRowColor = effectiveHeadingRowColor?.resolve(<WidgetState>{});
         final rowColor = index > 0 ? resolvedDataRowColor : resolvedHeadingRowColor;
         final BorderSide borderSide = Divider.createBorderSide(
@@ -1174,6 +1238,8 @@ class DataTable extends StatelessWidget {
       },
     );
 
+    onTrackInteractiveStates(trackInteractiveStates);
+
     int rowIndex;
 
     var displayColumnIndex = 0;
@@ -1193,6 +1259,7 @@ class DataTable extends StatelessWidget {
       );
       rowIndex = 1;
       for (final DataRow row in rows) {
+        final int dataRowIndex = rowIndex - 1;
         final states = <WidgetState>{if (row.selected) WidgetState.selected};
         tableRows[rowIndex].children[0] = _buildCheckbox(
           context: context,
@@ -1201,10 +1268,12 @@ class DataTable extends StatelessWidget {
               ? null
               : () => row.onSelectChanged?.call(!row.selected),
           onCheckboxChanged: row.onSelectChanged,
-          overlayColor: row.color ?? effectiveDataRowColor,
+          overlayColor: rowOverlayColors[dataRowIndex],
           rowMouseCursor:
               row.mouseCursor?.resolve(states) ?? dataTableTheme.dataRowCursor?.resolve(states),
           tristate: false,
+          onRowHover: (bool hovering) => onRowCellHover(dataRowIndex, -1, hovering),
+          onRowFocusChange: (bool focused) => onRowCellFocusChange(dataRowIndex, -1, focused),
         );
         rowIndex += 1;
       }
@@ -1263,6 +1332,7 @@ class DataTable extends StatelessWidget {
       );
       rowIndex = 1;
       for (final DataRow row in rows) {
+        final int dataRowIndex = rowIndex - 1;
         final states = <WidgetState>{if (row.selected) WidgetState.selected};
         final DataCell cell = row.cells[dataColumnIndex];
         tableRows[rowIndex].children[displayColumnIndex] = _buildDataCell(
@@ -1280,31 +1350,104 @@ class DataTable extends StatelessWidget {
           onSelectChanged: row.onSelectChanged == null
               ? null
               : () => row.onSelectChanged?.call(!row.selected),
-          overlayColor: row.color ?? effectiveDataRowColor,
+          overlayColor: rowOverlayColors[dataRowIndex],
           onRowLongPress: row.onLongPress,
           onRowHover: row.onHover,
           mouseCursor:
               row.mouseCursor?.resolve(states) ?? dataTableTheme.dataRowCursor?.resolve(states),
+          onInternalRowHover: (bool hovering) =>
+              onRowCellHover(dataRowIndex, dataColumnIndex, hovering),
+          onInternalRowFocusChange: (bool focused) =>
+              onRowCellFocusChange(dataRowIndex, dataColumnIndex, focused),
         );
         rowIndex += 1;
       }
       displayColumnIndex += 1;
     }
 
-    return Container(
-      decoration: decoration ?? dataTableTheme.decoration ?? theme.dataTableTheme.decoration,
-      child: Material(
-        type: MaterialType.transparency,
-        borderRadius: border?.borderRadius,
-        clipBehavior: clipBehavior,
-        child: Table(
-          columnWidths: tableColumns.asMap(),
-          defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-          children: tableRows,
-          border: border,
-        ),
-      ),
+    return Table(
+      columnWidths: tableColumns.asMap(),
+      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+      children: tableRows,
+      border: border,
     );
+  }
+}
+
+class _DataTableBody extends StatefulWidget {
+  const _DataTableBody({required this.dataTable});
+
+  final DataTable dataTable;
+
+  @override
+  State<_DataTableBody> createState() => _DataTableBodyState();
+}
+
+class _DataTableBodyState extends State<_DataTableBody> {
+  final Map<int, Set<int>> _hoveredCells = <int, Set<int>>{};
+  final Map<int, Set<int>> _focusedCells = <int, Set<int>>{};
+  List<bool> _trackInteractiveStates = const <bool>[];
+
+  @override
+  void didUpdateWidget(_DataTableBody oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final int rowCount = widget.dataTable.rows.length;
+    if (rowCount < oldWidget.dataTable.rows.length) {
+      _hoveredCells.removeWhere((int rowIndex, _) => rowIndex >= rowCount);
+      _focusedCells.removeWhere((int rowIndex, _) => rowIndex >= rowCount);
+    }
+  }
+
+  void _updateCellState(Map<int, Set<int>> map, int rowIndex, int columnIndex, bool active) {
+    final Set<int> cells = map.putIfAbsent(rowIndex, () => <int>{});
+    final bool wasRowActive = cells.isNotEmpty;
+    if (active) {
+      cells.add(columnIndex);
+    } else {
+      cells.remove(columnIndex);
+      if (cells.isEmpty) {
+        map.remove(rowIndex);
+      }
+    }
+    final bool isRowActive = active || cells.isNotEmpty;
+    if (wasRowActive != isRowActive &&
+        rowIndex < _trackInteractiveStates.length &&
+        _trackInteractiveStates[rowIndex]) {
+      setState(() {});
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return widget.dataTable._buildTable(
+      context,
+      isRowHovered: (int rowIndex) => _hoveredCells[rowIndex]?.isNotEmpty ?? false,
+      isRowFocused: (int rowIndex) => _focusedCells[rowIndex]?.isNotEmpty ?? false,
+      onRowCellHover: (int rowIndex, int columnIndex, bool hovering) =>
+          _updateCellState(_hoveredCells, rowIndex, columnIndex, hovering),
+      onRowCellFocusChange: (int rowIndex, int columnIndex, bool focused) =>
+          _updateCellState(_focusedCells, rowIndex, columnIndex, focused),
+      onTrackInteractiveStates: (List<bool> trackInteractiveStates) {
+        _trackInteractiveStates = trackInteractiveStates;
+      },
+    );
+  }
+}
+
+class _NonHoverFocusOverlayColor implements WidgetStateProperty<Color?> {
+  const _NonHoverFocusOverlayColor(this._delegate);
+
+  final WidgetStateProperty<Color?> _delegate;
+
+  @override
+  Color? resolve(Set<WidgetState> states) {
+    if (states.contains(WidgetState.pressed) || states.contains(WidgetState.dragged)) {
+      return _delegate.resolve(states);
+    }
+    if (states.contains(WidgetState.hovered) || states.contains(WidgetState.focused)) {
+      return const Color(0x00000000);
+    }
+    return _delegate.resolve(states);
   }
 }
 
@@ -1363,6 +1506,7 @@ class TableRowInkWell extends InkResponse {
     super.onLongPress,
     super.onHighlightChanged,
     super.onHover,
+    super.onFocusChange,
     super.onSecondaryTap,
     super.onSecondaryTapDown,
     super.overlayColor,
