@@ -1,0 +1,4 @@
+changelog: |
+  - Adds `ProgressIndicatorShape` and `CircularProgressIndicator.shape`, which draws the Material 3 Expressive wavy circular progress indicator with `ProgressIndicatorShape.wavy`.
+  - Adds `ProgressIndicatorThemeData.circularShape`, `ProgressIndicatorThemeData.variant` and `ProgressIndicatorTheme.variantOf`.
+version: minor

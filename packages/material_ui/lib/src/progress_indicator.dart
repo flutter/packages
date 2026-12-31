@@ -12,12 +12,19 @@ import 'dart:ui';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 
 import 'color_scheme.dart';
 import 'material.dart';
+import 'motion.dart';
 import 'progress_indicator_theme.dart';
+import 'shapes/corner_rounding.dart';
+import 'shapes/morph.dart';
+import 'shapes/rounded_polygon.dart';
 import 'theme.dart';
+import 'theme_data.dart';
 
+part 'generated/circular_progress_indicator_defaults_m3e.g.dart';
 part 'generated/progress_indicator_defaults_m3.g.dart';
 
 // This value is extracted from
@@ -38,6 +45,46 @@ const String _kValueControllerAssertion =
     'The "value" property is for a determinate indicator with a specific progress, '
     'while the "controller" is for controlling the animation of an indeterminate indicator.\n'
     'To resolve this, provide only one of the two properties.';
+
+enum _ProgressIndicatorShapeType { flat, wavy }
+
+/// Defines the shape of the active indicator of a progress indicator.
+///
+/// See also:
+///
+///  * [CircularProgressIndicator.shape], which sets the shape of a circular
+///    progress indicator.
+///  * [ProgressIndicatorThemeData.circularShape], which sets the shape of the
+///    circular progress indicators in a subtree.
+@immutable
+final class ProgressIndicatorShape {
+  /// Creates a shape with a flat active indicator.
+  const ProgressIndicatorShape.flat() : _type = _ProgressIndicatorShapeType.flat;
+
+  /// Creates a shape with a wavy active indicator.
+  ///
+  /// The wavy shape is a Material 3 Expressive option.
+  const ProgressIndicatorShape.wavy() : _type = _ProgressIndicatorShapeType.wavy;
+
+  final _ProgressIndicatorShapeType _type;
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other.runtimeType != runtimeType) {
+      return false;
+    }
+    return other is ProgressIndicatorShape && other._type == _type;
+  }
+
+  @override
+  int get hashCode => _type.hashCode;
+
+  @override
+  String toString() => 'ProgressIndicatorShape.${_type.name}';
+}
 
 /// A base class for Material Design progress indicators.
 ///
@@ -886,6 +933,18 @@ class _CircularProgressIndicatorPainter extends CustomPainter {
 ///
 /// </callout-box>
 ///
+/// ## Material 3 Expressive
+///
+/// To use the Material 3 Expressive style, set
+/// [ProgressIndicatorThemeData.variant] to [StyleVariant.material3Expressive].
+/// The wavy shape can then be selected with [shape] or with
+/// [ProgressIndicatorThemeData.circularShape].
+///
+/// With the wavy shape, the active indicator is a wave that travels along the
+/// ring. A determinate indicator is flat when its [value] is at most 0.1 or at
+/// least 0.95, and an indicator that is too small for five waves is always
+/// flat.
+///
 /// See also:
 ///
 ///  * [LinearProgressIndicator], which displays progress along a line.
@@ -917,6 +976,7 @@ class CircularProgressIndicator extends ProgressIndicator {
     this.year2023,
     this.padding,
     this.controller,
+    this.shape,
   }) : assert(value == null || controller == null, _kValueControllerAssertion),
        _indicatorType = _ActivityIndicatorType.material;
 
@@ -926,8 +986,8 @@ class CircularProgressIndicator extends ProgressIndicator {
   /// theme/non-Apple platforms.
   ///
   /// The [valueColor], [strokeWidth], [strokeAlign], [strokeCap],
-  /// [semanticsLabel], [semanticsValue], [trackGap], [year2023] will be
-  /// ignored on iOS & macOS.
+  /// [semanticsLabel], [semanticsValue], [trackGap], [year2023], [shape] will
+  /// be ignored on iOS & macOS.
   ///
   /// {@macro material_ui.ProgressIndicator.ProgressIndicator}
   const CircularProgressIndicator.adaptive({
@@ -950,6 +1010,7 @@ class CircularProgressIndicator extends ProgressIndicator {
     this.year2023,
     this.padding,
     this.controller,
+    this.shape,
   }) : assert(value == null || controller == null, _kValueControllerAssertion),
        _indicatorType = _ActivityIndicatorType.adaptive;
 
@@ -961,6 +1022,9 @@ class CircularProgressIndicator extends ProgressIndicator {
   /// If [CircularProgressIndicator.backgroundColor] is null then the
   /// ambient [ProgressIndicatorThemeData.circularTrackColor] will be used.
   /// If that is null, then the track will not be painted.
+  ///
+  /// With the wavy [CircularProgressIndicator.shape], the track is always
+  /// painted, and defaults to [ColorScheme.secondaryContainer].
   /// {@endtemplate}
   @override
   Color? get backgroundColor => super.backgroundColor;
@@ -978,6 +1042,8 @@ class CircularProgressIndicator extends ProgressIndicator {
   ///
   /// If [year2023] is true, then the default value is [strokeAlignCenter].
   /// Otherwise, the default value is [strokeAlignInside].
+  ///
+  /// With the wavy [shape], the default value is [strokeAlignInside].
   final double? strokeAlign;
 
   /// The progress indicator's line ending.
@@ -999,12 +1065,19 @@ class CircularProgressIndicator extends ProgressIndicator {
   /// default behavior, for example, that a [value] of 0.5 starts at 90 degrees
   /// and ends at 270 degrees. With [StrokeCap.square], it could start 85
   /// degrees and end at 275 degrees.
+  ///
+  /// With the wavy [shape], the ends never extend past the positions that they
+  /// represent. [StrokeCap.round], the default, rounds them, while
+  /// [StrokeCap.butt] and [StrokeCap.square] both leave them flat.
   final StrokeCap? strokeCap;
 
   /// Defines minimum and maximum sizes for a [CircularProgressIndicator].
   ///
   /// If null, then the [ProgressIndicatorThemeData.constraints] will be used.
   /// Otherwise, defaults to a minimum width and height of 36 pixels.
+  ///
+  /// With the wavy [shape], defaults to a minimum width and height of 48
+  /// pixels.
   final BoxConstraints? constraints;
 
   /// The gap between the active indicator and the background track.
@@ -1016,6 +1089,8 @@ class CircularProgressIndicator extends ProgressIndicator {
   ///
   /// If null, then the [ProgressIndicatorThemeData.trackGap] will be used.
   /// If that is null, then defaults to 4.
+  ///
+  /// With the wavy [shape], the track gap is drawn regardless of [year2023].
   final double? trackGap;
 
   /// When true, the [CircularProgressIndicator] will use the 2023 Material Design 3
@@ -1028,6 +1103,9 @@ class CircularProgressIndicator extends ProgressIndicator {
   /// latest Material Design 3 appearance, which was introduced in December 2023.
   ///
   /// If [ThemeData.useMaterial3] is false, then this property is ignored.
+  ///
+  /// With the wavy [shape], this property and
+  /// [ProgressIndicatorThemeData.year2023] are ignored.
   @Deprecated(
     'Set this flag to false to opt into the 2024 progress indicator appearance. Defaults to true. '
     'In the future, this flag will default to false. Use ProgressIndicatorThemeData to customize individual properties. '
@@ -1040,15 +1118,32 @@ class CircularProgressIndicator extends ProgressIndicator {
   /// If null, then the [ProgressIndicatorThemeData.circularTrackPadding] will be
   /// used. If that is null and [year2023] is false, then defaults to `EdgeInsets.all(4.0)`
   /// padding. Otherwise, defaults to zero padding.
+  ///
+  /// With the wavy [shape], defaults to zero padding.
   final EdgeInsetsGeometry? padding;
 
   /// {@macro material_ui.ProgressIndicator.controller}
+  ///
+  /// With the wavy [shape], the indeterminate animation repeats 494 times as
+  /// the controller's value goes from 0.0 to 1.0. One repetition takes about 6
+  /// seconds with [defaultAnimationDuration].
   ///
   /// See also:
   ///
   ///  * [CircularProgressIndicator.defaultAnimationDuration], default duration
   ///    for one full cycle of the indeterminate animation.
   final AnimationController? controller;
+
+  /// The shape of the active indicator.
+  ///
+  /// [ProgressIndicatorShape.wavy] is a Material 3 Expressive option. It is
+  /// only used when [ProgressIndicatorTheme.variantOf] returns
+  /// [StyleVariant.material3Expressive]. Otherwise, the active indicator is
+  /// flat.
+  ///
+  /// If null, then the [ProgressIndicatorThemeData.circularShape] will be used.
+  /// If that is null, then defaults to [ProgressIndicatorShape.flat].
+  final ProgressIndicatorShape? shape;
 
   /// The indicator stroke is drawn fully inside of the indicator path.
   ///
@@ -1082,6 +1177,12 @@ class CircularProgressIndicator extends ProgressIndicator {
 
   @override
   State<CircularProgressIndicator> createState() => _CircularProgressIndicatorState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(DiagnosticsProperty<ProgressIndicatorShape>('shape', shape, defaultValue: null));
+  }
 }
 
 class _CircularProgressIndicatorState extends State<CircularProgressIndicator>
@@ -1099,6 +1200,13 @@ class _CircularProgressIndicatorState extends State<CircularProgressIndicator>
   static final Animatable<double> _rotationTween = CurveTween(
     curve: const SawTooth(_rotationCount),
   );
+
+  // The indeterminate animation of the wavy indicator takes 6000 ms in
+  // Material Components for Android:
+  // https://github.com/material-components/material-components-android/blob/master/lib/java/com/google/android/material/progressindicator/CircularIndeterminateRetreatAnimatorDelegate.java
+  // The duration of the controller isn't a multiple of that, so the animation
+  // repeats the nearest whole number of times per run of the controller.
+  static const int _wavyCycleCount = (_kIndeterminateCircularDuration + 3000) ~/ 6000;
 
   late final AnimationController _internalController;
 
@@ -1219,6 +1327,73 @@ class _CircularProgressIndicatorState extends State<CircularProgressIndicator>
     return widget._buildSemanticsWrapper(context: context, child: result);
   }
 
+  Widget _buildWavyIndicator(BuildContext context) {
+    final ProgressIndicatorThemeData indicatorTheme = ProgressIndicatorTheme.of(context);
+    final defaults = _WavyCircularProgressIndicatorDefaultsM3E(context);
+
+    // Neither the widget nor the theme validates these values, so negative
+    // ones are clamped to zero.
+    final double strokeWidth = math.max(
+      widget.strokeWidth ?? indicatorTheme.strokeWidth ?? defaults.strokeWidth,
+      0,
+    );
+    final double trackGap = math.max(
+      widget.trackGap ?? indicatorTheme.trackGap ?? defaults.trackGap,
+      0,
+    );
+
+    final Widget result = Padding(
+      padding:
+          widget.padding ?? indicatorTheme.circularTrackPadding ?? defaults.circularTrackPadding,
+      child: ConstrainedBox(
+        constraints: widget.constraints ?? indicatorTheme.constraints ?? defaults.constraints,
+        child: _WavyCircularProgressIndicator(
+          value: widget._effectiveValue,
+          animation: _controller,
+          cycleCount: _wavyCycleCount,
+          color: widget._getValueColor(context, defaultColor: defaults.color),
+          trackColor:
+              widget.backgroundColor ??
+              indicatorTheme.circularTrackColor ??
+              defaults.circularTrackColor,
+          strokeWidth: strokeWidth,
+          strokeAlign: widget.strokeAlign ?? indicatorTheme.strokeAlign ?? defaults.strokeAlign,
+          strokeCap: widget.strokeCap ?? indicatorTheme.strokeCap ?? defaults.strokeCap,
+          trackGap: trackGap,
+          waveAmplitude: defaults.waveAmplitude,
+          wavelength: defaults.wavelength,
+          // The wave moves by one wavelength per second.
+          waveSpeed: defaults.wavelength,
+        ),
+      ),
+    );
+
+    return widget._buildSemanticsWrapper(context: context, child: result);
+  }
+
+  bool _isWavy(BuildContext context) {
+    final ProgressIndicatorShape? shape =
+        widget.shape ?? ProgressIndicatorTheme.of(context).circularShape;
+    return shape?._type == _ProgressIndicatorShapeType.wavy &&
+        Theme.of(context).useMaterial3 &&
+        ProgressIndicatorTheme.variantOf(context) == StyleVariant.material3Expressive;
+  }
+
+  Widget _buildIndicator(BuildContext context) {
+    if (_isWavy(context)) {
+      // The wavy indicator repaints without rebuilding, so a change of the
+      // value color has to trigger a rebuild.
+      return AnimatedBuilder(
+        animation: widget.valueColor ?? kAlwaysCompleteAnimation,
+        builder: (BuildContext context, _) => _buildWavyIndicator(context),
+      );
+    }
+    if (widget._effectiveValue != null) {
+      return _buildMaterialIndicator(context, 0.0, 0.0, 0, 0.0);
+    }
+    return _buildAnimation();
+  }
+
   Widget _buildAnimation() {
     return AnimatedBuilder(
       animation: _controller,
@@ -1240,10 +1415,7 @@ class _CircularProgressIndicatorState extends State<CircularProgressIndicator>
       builder: (BuildContext context) {
         switch (widget._indicatorType) {
           case _ActivityIndicatorType.material:
-            if (widget._effectiveValue != null) {
-              return _buildMaterialIndicator(context, 0.0, 0.0, 0, 0.0);
-            }
-            return _buildAnimation();
+            return _buildIndicator(context);
           case _ActivityIndicatorType.adaptive:
             final ThemeData theme = Theme.of(context);
             switch (theme.platform) {
@@ -1254,14 +1426,743 @@ class _CircularProgressIndicatorState extends State<CircularProgressIndicator>
               case TargetPlatform.fuchsia:
               case TargetPlatform.linux:
               case TargetPlatform.windows:
-                if (widget._effectiveValue != null) {
-                  return _buildMaterialIndicator(context, 0.0, 0.0, 0, 0.0);
-                }
-                return _buildAnimation();
+                return _buildIndicator(context);
             }
         }
       },
     );
+  }
+}
+
+/// Paints the track and the active indicator of a wavy
+/// [CircularProgressIndicator].
+///
+/// Also animates the travel of the wave and the change of its amplitude. The
+/// size, the padding, and the semantics are handled by
+/// [_CircularProgressIndicatorState], which passes resolved values to this
+/// widget.
+///
+/// The geometry and the motion of the wavy circular progress indicator follow
+/// the Compose Material 3 and the Material Components for Android
+/// implementations:
+/// https://cs.android.com/androidx/platform/frameworks/support/+/androidx-main:compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/WavyProgressIndicator.kt
+/// https://github.com/material-components/material-components-android/blob/master/lib/java/com/google/android/material/progressindicator/CircularDrawingDelegate.java
+class _WavyCircularProgressIndicator extends StatefulWidget {
+  /// Creates a widget that paints a wavy circular progress indicator.
+  const _WavyCircularProgressIndicator({
+    required this.value,
+    required this.animation,
+    required this.cycleCount,
+    required this.color,
+    required this.trackColor,
+    required this.strokeWidth,
+    required this.strokeAlign,
+    required this.strokeCap,
+    required this.trackGap,
+    required this.waveAmplitude,
+    required this.wavelength,
+    required this.waveSpeed,
+  }) : assert(value == null || (value >= 0 && value <= 1)),
+       assert(cycleCount > 0),
+       assert(strokeWidth >= 0),
+       assert(trackGap >= 0),
+       assert(waveAmplitude > 0),
+       assert(wavelength > 0),
+       assert(waveSpeed > 0);
+
+  /// The progress in the range of 0.0 to 1.0, or null for an indeterminate
+  /// indicator.
+  final double? value;
+
+  /// The animation which drives the indeterminate indicator.
+  final Animation<double> animation;
+
+  /// How many times the indeterminate indicator plays while [animation] runs
+  /// from 0.0 to 1.0.
+  final int cycleCount;
+
+  /// The color of the active indicator.
+  final Color color;
+
+  /// The color of the track.
+  final Color trackColor;
+
+  /// The width of the active indicator and of the track.
+  final double strokeWidth;
+
+  /// The stroke alignment, as in [CircularProgressIndicator.strokeAlign].
+  final double strokeAlign;
+
+  /// The shape of the ends of the active indicator and of the track.
+  final StrokeCap strokeCap;
+
+  /// The gap between the active indicator and the track.
+  final double trackGap;
+
+  /// The amplitude of the wave, in logical pixels.
+  final double waveAmplitude;
+
+  /// The distance between two adjacent peaks of the wave, in logical pixels.
+  final double wavelength;
+
+  /// The speed of the wave along the ring, in logical pixels per second.
+  final double waveSpeed;
+
+  @override
+  State<_WavyCircularProgressIndicator> createState() => _WavyCircularProgressIndicatorState();
+}
+
+class _WavyCircularProgressIndicatorState extends State<_WavyCircularProgressIndicator>
+    with TickerProviderStateMixin {
+  // A determinate indicator is flat when its value is at or outside of these
+  // bounds.
+  static const double _waveProgressMin = 0.1;
+  static const double _waveProgressMax = 0.95;
+
+  final _WavyCircularProgressIndicatorShapes _shapes = _WavyCircularProgressIndicatorShapes();
+
+  final _WavyCircularProgressIndicatorDrawingCache _drawingCache =
+      _WavyCircularProgressIndicatorDrawingCache();
+
+  /// Ticks while the wave is moving.
+  ///
+  /// The duration of a wave cycle depends on the size of the ring, which is
+  /// only known when painting, so this only accumulates [_waveDistance].
+  Ticker? _waveClock;
+
+  /// How far the wave has traveled along the ring, in logical pixels.
+  ///
+  /// This is accumulated on every tick, so that the wave continues from where
+  /// it was when [_waveClock] starts again.
+  final ValueNotifier<double> _waveDistance = ValueNotifier<double>(0);
+
+  /// The elapsed time of [_waveClock] at its previous tick.
+  Duration _lastTick = Duration.zero;
+
+  late final AnimationController _amplitudeController;
+  late final CurvedAnimation _amplitudeFraction;
+
+  /// Whether the value allows the active indicator to wave.
+  ///
+  /// The size of the ring has to allow it as well. See
+  /// [_WavyCircularProgressIndicatorShapes.sizeAllowsWave].
+  bool get _valueAllowsWave {
+    final double? value = widget.value;
+    return value == null || (value > _waveProgressMin && value < _waveProgressMax);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _amplitudeController = AnimationController(
+      vsync: this,
+      duration: Durations.long2,
+      value: _valueAllowsWave ? 1 : 0,
+    )..addStatusListener(_handleAmplitudeStatusChanged);
+    _amplitudeFraction = CurvedAnimation(
+      parent: _amplitudeController,
+      curve: Easing.standard,
+      // Flipped because a reverse curve is evaluated as the value of the
+      // controller falls from 1 to 0: the wave flattens slowly at first.
+      reverseCurve: Easing.emphasizedAccelerate.flipped,
+    );
+    _updateWaveClock();
+  }
+
+  @override
+  void didUpdateWidget(_WavyCircularProgressIndicator oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _updateAmplitude();
+    _updateWaveClock();
+  }
+
+  @override
+  void dispose() {
+    _waveClock?.dispose();
+    _waveDistance.dispose();
+    _amplitudeFraction.dispose();
+    _amplitudeController.dispose();
+    super.dispose();
+  }
+
+  void _handleAmplitudeStatusChanged(AnimationStatus status) {
+    _updateWaveClock();
+  }
+
+  void _updateAmplitude() {
+    if (_valueAllowsWave) {
+      if (!_amplitudeController.isForwardOrCompleted) {
+        _amplitudeController.forward();
+      }
+    } else if (_amplitudeController.isForwardOrCompleted) {
+      _amplitudeController.reverse();
+    }
+  }
+
+  void _updateWaveClock() {
+    // The wave keeps moving while it flattens.
+    final bool isMoving = _shapes.sizeAllowsWave && !_amplitudeController.isDismissed;
+
+    if (!isMoving) {
+      _waveClock?.stop();
+      return;
+    }
+
+    final Ticker clock = _waveClock ??= createTicker(_handleWaveTick);
+    if (!clock.isActive) {
+      _lastTick = Duration.zero;
+      clock.start();
+    }
+  }
+
+  void _handleWaveTick(Duration elapsed) {
+    final double seconds = (elapsed - _lastTick).inMicroseconds / Duration.microsecondsPerSecond;
+    _lastTick = elapsed;
+    _waveDistance.value += seconds * widget.waveSpeed;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      painter: _WavyCircularProgressIndicatorPainter(
+        shapes: _shapes,
+        cache: _drawingCache,
+        value: widget.value,
+        animation: widget.animation,
+        cycleCount: widget.cycleCount,
+        color: widget.color,
+        trackColor: widget.trackColor,
+        strokeWidth: widget.strokeWidth,
+        strokeAlign: widget.strokeAlign,
+        strokeCap: widget.strokeCap,
+        trackGap: widget.trackGap,
+        waveAmplitude: widget.waveAmplitude,
+        amplitudeFraction: _amplitudeFraction,
+        wavelength: widget.wavelength,
+        waveDistance: _waveDistance,
+        onSizeAllowsWaveChanged: _updateWaveClock,
+      ),
+    );
+  }
+}
+
+class _WavyCircularProgressIndicatorPainter extends CustomPainter {
+  _WavyCircularProgressIndicatorPainter({
+    required this.shapes,
+    required this.cache,
+    required this.value,
+    required this.animation,
+    required this.cycleCount,
+    required this.color,
+    required this.trackColor,
+    required this.strokeWidth,
+    required this.strokeAlign,
+    required this.strokeCap,
+    required this.trackGap,
+    required this.waveAmplitude,
+    required this.amplitudeFraction,
+    required this.wavelength,
+    required this.waveDistance,
+    required this.onSizeAllowsWaveChanged,
+  }) : super(
+         repaint: Listenable.merge(<Listenable>[
+           if (value == null) animation,
+           amplitudeFraction,
+           waveDistance,
+         ]),
+       );
+
+  // The indeterminate indicator makes three full turns per cycle.
+  static const double _globalRotation = 3 * 2 * math.pi;
+
+  // It also advances by a quarter turn four times per cycle, each time over a
+  // twelfth of the cycle.
+  static const int _rotationStepCount = 4;
+  static const double _rotationStep = math.pi / 2;
+  static const double _rotationStepDuration = 1 / 12;
+  static const double _rotationStepInterval = 1 / _rotationStepCount;
+
+  // The bounds of the indeterminate sweep, as fractions of the ring.
+  static const double _sweepMin = 0.1;
+  static const double _sweepMax = 0.87;
+
+  // The angle that the indeterminate indicator starts at, clockwise from 12
+  // o'clock.
+  static const double _startOffset = math.pi / 2;
+
+  final _WavyCircularProgressIndicatorShapes shapes;
+  final _WavyCircularProgressIndicatorDrawingCache cache;
+  final double? value;
+  final Animation<double> animation;
+  final int cycleCount;
+  final Color color;
+  final Color trackColor;
+  final double strokeWidth;
+  final double strokeAlign;
+  final StrokeCap strokeCap;
+  final double trackGap;
+  final double waveAmplitude;
+  final Animation<double> amplitudeFraction;
+  final double wavelength;
+  final ValueListenable<double> waveDistance;
+
+  /// Called while painting, when the ring becomes large enough to wave or too
+  /// small for it.
+  final VoidCallback onSizeAllowsWaveChanged;
+
+  // The fraction of the ring that the indeterminate active indicator covers
+  // at `t`, the elapsed fraction of its cycle.
+  static double _sweep(double t) {
+    // The sweep grows over the first half of the cycle and shrinks over the
+    // second, with the same easing.
+    final bool growing = t <= 0.5;
+    final double eased = Easing.standard.transform(growing ? t * 2 : (t - 0.5) * 2);
+    const double range = _sweepMax - _sweepMin;
+    return growing ? _sweepMin + range * eased : _sweepMax - range * eased;
+  }
+
+  // The stepped part of the indeterminate rotation at `t`, the elapsed
+  // fraction of the cycle.
+  static double _steppedRotation(double t) {
+    final int step = math.min((t / _rotationStepInterval).floor(), _rotationStepCount - 1);
+    final double fraction = clampDouble(
+      (t - step * _rotationStepInterval) / _rotationStepDuration,
+      0,
+      1,
+    );
+    return (step + Easing.standard.transform(fraction)) * _rotationStep;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double progress;
+    final double rotation;
+    if (value case final double value) {
+      progress = value;
+      rotation = 0;
+    } else {
+      final double t = (animation.value * cycleCount) % 1.0;
+      progress = _sweep(t);
+      rotation = t * _globalRotation + _steppedRotation(t) + _startOffset;
+    }
+
+    final Offset center = size.center(Offset.zero);
+    final double radius = size.shortestSide / 2 + strokeWidth / 2 * strokeAlign;
+    final bool sizeAllowedWave = shapes.sizeAllowsWave;
+    shapes.update(radius: radius, wavelength: wavelength, amplitude: waveAmplitude);
+    if (shapes.sizeAllowsWave != sizeAllowedWave) {
+      onSizeAllowsWaveChanged();
+    }
+
+    if (radius <= 0) {
+      // The stroke leaves no room for a ring.
+      cache.clear();
+      return;
+    }
+
+    // The traveled distance as a fraction of a lap. Whole wave cycles are
+    // dropped, as the ring looks the same after each of them.
+    final double waveOffset = shapes.sizeAllowsWave
+        ? (waveDistance.value / (2 * math.pi * radius)) % (1 / shapes.vertexCount)
+        : 0;
+
+    cache.update(
+      shapes: shapes,
+      center: center,
+      radius: radius,
+      progress: progress,
+      amplitudeFraction: shapes.sizeAllowsWave ? amplitudeFraction.value : 0,
+      waveOffset: waveOffset,
+      trackGap: trackGap,
+      strokeWidth: strokeWidth,
+      roundEnds: strokeCap == StrokeCap.round,
+    );
+
+    if (rotation != 0) {
+      canvas
+        ..save()
+        ..translate(center.dx, center.dy)
+        ..rotate(rotation)
+        ..translate(-center.dx, -center.dy);
+    }
+
+    _paintSegment(canvas, cache.track, trackColor);
+    _paintSegment(canvas, cache.activeIndicator, color);
+
+    if (rotation != 0) {
+      canvas.restore();
+    }
+  }
+
+  void _paintSegment(Canvas canvas, _WavyCircularProgressIndicatorSegment segment, Color color) {
+    if (segment.path case final Path path) {
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth
+          // The path is inset by the radius of its round ends, which the caps
+          // restore.
+          ..strokeCap = strokeCap == StrokeCap.round ? StrokeCap.round : StrokeCap.butt,
+      );
+    } else if (segment.dotCenter case final Offset dotCenter) {
+      canvas.drawCircle(dotCenter, segment.dotRadius, Paint()..color = color);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_WavyCircularProgressIndicatorPainter oldDelegate) {
+    return oldDelegate.shapes != shapes ||
+        oldDelegate.cache != cache ||
+        oldDelegate.value != value ||
+        oldDelegate.animation != animation ||
+        oldDelegate.cycleCount != cycleCount ||
+        oldDelegate.color != color ||
+        oldDelegate.trackColor != trackColor ||
+        oldDelegate.strokeWidth != strokeWidth ||
+        oldDelegate.strokeAlign != strokeAlign ||
+        oldDelegate.strokeCap != strokeCap ||
+        oldDelegate.trackGap != trackGap ||
+        oldDelegate.waveAmplitude != waveAmplitude ||
+        oldDelegate.amplitudeFraction != amplitudeFraction ||
+        oldDelegate.wavelength != wavelength ||
+        oldDelegate.waveDistance != waveDistance;
+  }
+}
+
+/// The shapes that the ring is drawn from.
+///
+/// The active indicator is a [Morph] from a circle to a star, so a change of
+/// the amplitude interpolates between the two instead of rebuilding them.
+class _WavyCircularProgressIndicatorShapes {
+  static const CornerRounding _rounding = CornerRounding(radius: 0.35, smoothing: 0.4);
+  static const CornerRounding _innerRounding = CornerRounding(radius: 0.5);
+
+  // The angle of 12 o'clock, where the ring starts.
+  static const double _startAngle = -math.pi / 2;
+
+  // The fewest and the most wave cycles that the ring is drawn with.
+  //
+  // A ring that is too small for the minimum is drawn without a wave. The cost
+  // of building the shapes grows faster than the number of cycles, so the
+  // maximum keeps a very large ring from stalling a frame.
+  static const int _minVertexCount = 5;
+  static const int _maxVertexCount = 200;
+
+  // The bounds of the inner radius of the star, relative to its outer radius.
+  // The star degenerates at 0 and at 1.
+  static const double _minInnerRadius = 0.05;
+  static const double _maxInnerRadius = 0.99;
+
+  // How much deeper than requested the star is plotted, to make up for the
+  // depth that its rounded corners remove.
+  static const double _roundingDepthCompensation = 2.25;
+
+  int _vertexCount = 0;
+  double _innerRadius = 0;
+  int _generation = 0;
+  bool _sizeAllowsWave = true;
+  late RoundedPolygon _circle;
+  late Morph _morph;
+
+  /// A number that changes whenever the shapes are rebuilt.
+  int get generation => _generation;
+
+  /// The number of wave cycles around the ring.
+  int get vertexCount => _vertexCount;
+
+  /// Whether the ring is large enough for the fewest wave cycles.
+  ///
+  /// This is only known once the ring is painted, and is true until then.
+  bool get sizeAllowsWave => _sizeAllowsWave;
+
+  /// Rebuilds the shapes if the given geometry requires different ones.
+  ///
+  /// A radius that leaves no room for a ring only updates [sizeAllowsWave].
+  void update({required double radius, required double wavelength, required double amplitude}) {
+    assert(wavelength > 0);
+    assert(amplitude > 0);
+
+    final double fittingCycles = 2 * math.pi * radius / wavelength;
+    _sizeAllowsWave = fittingCycles >= _minVertexCount;
+    if (radius <= 0) {
+      return;
+    }
+
+    final int vertexCount = clampDouble(
+      fittingCycles,
+      _minVertexCount.toDouble(),
+      _maxVertexCount.toDouble(),
+    ).round();
+    // The rounded corners of the star make its wave shallower than the
+    // distance between its radii, so the inner radius is moved further in.
+    final double innerRadius = clampDouble(
+      1 - 2 * _roundingDepthCompensation * amplitude / radius,
+      _minInnerRadius,
+      _maxInnerRadius,
+    );
+
+    if (vertexCount == _vertexCount && innerRadius == _innerRadius) {
+      return;
+    }
+
+    final circle = RoundedPolygon.circle(numVertices: vertexCount);
+
+    final star = RoundedPolygon.star(
+      numVerticesPerRadius: vertexCount,
+      innerRadius: innerRadius,
+      rounding: _rounding,
+      innerRounding: _innerRounding,
+    );
+    // The rounded corners also keep the peaks of the star short of its outer
+    // radius, so the star is scaled up to put the peaks on the ring.
+    final double peak = star.calculateMaxBounds().width / 2;
+
+    final morph = Morph(circle, star.transformed((double x, double y) => (x / peak, y / peak)));
+
+    // Assigned last, so that a failure to build the shapes keeps the previous
+    // ones.
+    _circle = circle;
+    _morph = morph;
+    _vertexCount = vertexCount;
+    _innerRadius = innerRadius;
+    _generation += 1;
+  }
+
+  /// Two laps of the ring at the morph [progress], from a circle at 0 to the
+  /// wave at its full amplitude at 1.
+  Path activeIndicatorPath(double progress) {
+    return _morph.toPath(progress, startAngle: _startAngle, repeatPath: true);
+  }
+
+  /// Two laps of the circle that the track is drawn along.
+  Path trackPath() {
+    return _circle.toPath(startAngle: _startAngle, repeatPath: true);
+  }
+}
+
+/// What is painted for the track or the active indicator: a stroked path, a
+/// dot, or nothing.
+class _WavyCircularProgressIndicatorSegment {
+  Path? path;
+  Offset? dotCenter;
+  double dotRadius = 0;
+
+  void clear() {
+    path = null;
+    dotCenter = null;
+    dotRadius = 0;
+  }
+}
+
+/// Cuts the track and the active indicator out of the ring, and caches them
+/// between paints.
+class _WavyCircularProgressIndicatorDrawingCache {
+  // The fraction of the ring within which a nearly complete segment is
+  // extended, so that its round ends overlap instead of leaving a seam.
+  static const double _roundEndRampDownThreshold = 0.01;
+
+  Offset _center = Offset.zero;
+  double _radius = -1;
+  int _shapesGeneration = -1;
+  double _amplitudeFraction = -1;
+  double _trackGap = -1;
+  double _strokeWidth = -1;
+  bool? _roundEnds;
+  double _progress = -1;
+  double _waveOffset = -1;
+
+  late PathMetric _activeIndicatorMetric;
+  late PathMetric _trackMetric;
+
+  // The length of one lap. The measured paths hold two laps, so that a segment
+  // can cross the point where the ring closes.
+  double _activeIndicatorLength = 0;
+  double _trackLength = 0;
+
+  final _WavyCircularProgressIndicatorSegment track = _WavyCircularProgressIndicatorSegment();
+  final _WavyCircularProgressIndicatorSegment activeIndicator =
+      _WavyCircularProgressIndicatorSegment();
+
+  /// Clears the cache, so that nothing is painted until the next [update].
+  void clear() {
+    _radius = -1;
+    track.clear();
+    activeIndicator.clear();
+  }
+
+  void update({
+    required _WavyCircularProgressIndicatorShapes shapes,
+    required Offset center,
+    required double radius,
+    required double progress,
+    required double amplitudeFraction,
+    required double waveOffset,
+    required double trackGap,
+    required double strokeWidth,
+    required bool roundEnds,
+  }) {
+    assert(progress >= 0 && progress <= 1);
+    assert(amplitudeFraction >= 0 && amplitudeFraction <= 1);
+    assert(waveOffset >= 0 && waveOffset <= 1);
+
+    final bool geometryChanged =
+        _center != center || _radius != radius || _shapesGeneration != shapes.generation;
+    // Only the active indicator depends on the amplitude.
+    final bool activeIndicatorChanged = geometryChanged || _amplitudeFraction != amplitudeFraction;
+    if (activeIndicatorChanged) {
+      // The shapes have a radius of one and are centered on the origin.
+      final Float64List placement =
+          (Matrix4.identity()
+                ..translateByDouble(center.dx, center.dy, 0, 1)
+                ..scaleByDouble(radius, radius, 1, 1))
+              .storage;
+
+      final PathMetric? activeIndicatorMetric = _measure(
+        shapes.activeIndicatorPath(amplitudeFraction).transform(placement),
+      );
+      final PathMetric? trackMetric = geometryChanged
+          ? _measure(shapes.trackPath().transform(placement))
+          : _trackMetric;
+      if (activeIndicatorMetric == null || trackMetric == null) {
+        // The ring is too small to be measured.
+        clear();
+        return;
+      }
+
+      _activeIndicatorMetric = activeIndicatorMetric;
+      _activeIndicatorLength = activeIndicatorMetric.length / 2;
+      _trackMetric = trackMetric;
+      _trackLength = trackMetric.length / 2;
+
+      _center = center;
+      _radius = radius;
+      _shapesGeneration = shapes.generation;
+      _amplitudeFraction = amplitudeFraction;
+    }
+
+    final bool endsChanged =
+        _trackGap != trackGap || _strokeWidth != strokeWidth || _roundEnds != roundEnds;
+    _trackGap = trackGap;
+    _strokeWidth = strokeWidth;
+    _roundEnds = roundEnds;
+
+    // The track doesn't depend on the wave offset, so it is only cut again
+    // when something else changes.
+    final bool trackChanged = geometryChanged || endsChanged || _progress != progress;
+    if (!trackChanged && !activeIndicatorChanged && _waveOffset == waveOffset) {
+      return;
+    }
+    _progress = progress;
+    _waveOffset = waveOffset;
+
+    // The radius of the round ends of a segment, by which its path is inset at
+    // both ends.
+    final double endRadius = roundEnds ? strokeWidth / 2 : 0;
+
+    // The length added to a segment that nearly closes the ring, so that its
+    // round ends overlap instead of leaving a seam.
+    double overshootFor(double fraction) {
+      final double excess = fraction - (1 - _roundEndRampDownThreshold);
+      return excess > 0 ? excess * endRadius * 2 / _roundEndRampDownThreshold : 0;
+    }
+
+    if (trackChanged) {
+      track.clear();
+      if (progress < 1) {
+        // The gap grows from zero with the progress, so that it doesn't appear
+        // abruptly.
+        final double gap =
+            trackGap *
+            clampDouble(progress, 0, _kTrackGapRampDownThreshold) /
+            _kTrackGapRampDownThreshold;
+        double tail = progress * _trackLength + gap;
+        double head = _trackLength - gap;
+        final double overshoot = overshootFor((head - tail) / _trackLength);
+        tail -= overshoot / 2;
+        head += overshoot / 2;
+
+        _cut(_trackMetric, tail, head, endRadius, 0, track);
+      }
+    }
+
+    activeIndicator.clear();
+    if (progress > 0) {
+      // The wave moves by cutting the segment further along the path and
+      // rotating it back by the same angle.
+      final double tail = waveOffset * _activeIndicatorLength;
+      final double head = tail + progress * _activeIndicatorLength + overshootFor(progress);
+
+      _cut(
+        _activeIndicatorMetric,
+        tail,
+        head,
+        endRadius,
+        -waveOffset * 2 * math.pi,
+        activeIndicator,
+      );
+    }
+  }
+
+  // The metric of the contour of `path`, or null if the path is too small to
+  // have one.
+  PathMetric? _measure(Path path) {
+    final Iterator<PathMetric> metrics = path.computeMetrics().iterator;
+    return metrics.moveNext() && metrics.current.length > 0 ? metrics.current : null;
+  }
+
+  // Sets `segment` to the part of `metric` between the distances `tail` and
+  // `head`, rotated by `rotation` around the center of the ring.
+  void _cut(
+    PathMetric metric,
+    double tail,
+    double head,
+    double endRadius,
+    double rotation,
+    _WavyCircularProgressIndicatorSegment segment,
+  ) {
+    final double length = head - tail;
+    if (length <= 0) {
+      return;
+    }
+
+    if (length < endRadius * 2) {
+      // The segment is shorter than its two round ends, so it is painted as a
+      // dot that shrinks to nothing with it. A round stroke cap can't do that,
+      // as it is always as wide as the stroke.
+      final double scale = length / (endRadius * 2);
+      final Tangent? tangent = metric.getTangentForOffset(tail + endRadius * scale);
+      if (tangent == null) {
+        return;
+      }
+      final Offset position = tangent.position;
+      segment
+        ..dotCenter = rotation == 0 ? position : _rotate(position, rotation)
+        ..dotRadius = endRadius * scale;
+      return;
+    }
+
+    final Path path = metric.extractPath(
+      math.max(tail + endRadius, 0),
+      math.min(head - endRadius, metric.length),
+    );
+    segment.path = rotation == 0
+        ? path
+        : path.transform(
+            (Matrix4.identity()
+                  ..translateByDouble(_center.dx, _center.dy, 0, 1)
+                  ..rotateZ(rotation)
+                  ..translateByDouble(-_center.dx, -_center.dy, 0, 1))
+                .storage,
+          );
+  }
+
+  Offset _rotate(Offset point, double rotation) {
+    final Offset delta = point - _center;
+    final double cos = math.cos(rotation);
+    final double sin = math.sin(rotation);
+    return _center + Offset(delta.dx * cos - delta.dy * sin, delta.dx * sin + delta.dy * cos);
   }
 }
 

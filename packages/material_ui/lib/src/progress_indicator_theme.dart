@@ -3,7 +3,6 @@
 // found in the LICENSE file.
 
 /// @docImport 'color_scheme.dart';
-/// @docImport 'progress_indicator.dart';
 library;
 
 import 'dart:ui' show lerpDouble;
@@ -11,7 +10,10 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'progress_indicator.dart';
+import 'style_variant_lookup.dart';
 import 'theme.dart';
+import 'theme_data.dart';
 
 // Examples can assume:
 // late BuildContext context;
@@ -50,6 +52,7 @@ class ProgressIndicatorThemeData with Diagnosticable {
     this.constraints,
     this.trackGap,
     this.circularTrackPadding,
+    this.circularShape,
     @Deprecated(
       'Set this flag to false to opt into the 2024 progress indicator appearance. Defaults to true. '
       'In the future, this flag will default to false. Use ProgressIndicatorThemeData to customize individual properties. '
@@ -57,6 +60,7 @@ class ProgressIndicatorThemeData with Diagnosticable {
     )
     this.year2023,
     this.controller,
+    this.variant,
   });
 
   /// The color of the [ProgressIndicator]'s indicator.
@@ -123,6 +127,9 @@ class ProgressIndicatorThemeData with Diagnosticable {
   /// Overrides the padding of the [CircularProgressIndicator].
   final EdgeInsetsGeometry? circularTrackPadding;
 
+  /// Overrides the shape of the [CircularProgressIndicator].
+  final ProgressIndicatorShape? circularShape;
+
   /// Overrides the [CircularProgressIndicator.year2023] and
   /// [LinearProgressIndicator.year2023] properties.
   ///
@@ -152,6 +159,33 @@ class ProgressIndicatorThemeData with Diagnosticable {
   /// manage its own internal [AnimationController].
   final AnimationController? controller;
 
+  /// The style variant of Material Design used by [CircularProgressIndicator].
+  ///
+  /// Set this to [StyleVariant.material3Expressive] to opt circular progress
+  /// indicators into the Material 3 Expressive style, in which
+  /// [ProgressIndicatorShape.wavy] is used. This has no effect when
+  /// [ThemeData.useMaterial3] is false.
+  ///
+  /// If null, the variant is inherited from the closest enclosing
+  /// [ProgressIndicatorTheme] that specifies one, and then from
+  /// [ThemeData.progressIndicatorTheme]. If none of them specify a variant,
+  /// [CircularProgressIndicator] uses [StyleVariant.material3]. To keep a
+  /// subtree on Material 3 when an ancestor opts into Material 3 Expressive,
+  /// set this to [StyleVariant.material3].
+  ///
+  /// An enclosing [ProgressIndicatorTheme] takes precedence over
+  /// [ThemeData.progressIndicatorTheme], even when a closer [Theme] specifies a
+  /// different variant. This matches [ProgressIndicatorTheme.of], which only
+  /// uses [ThemeData.progressIndicatorTheme] when there is no enclosing
+  /// [ProgressIndicatorTheme]. To change the variant of a subtree, wrap it in a
+  /// [ProgressIndicatorTheme].
+  ///
+  /// See also:
+  ///
+  ///  * [ProgressIndicatorTheme.variantOf], which returns the variant that
+  ///    applies at a given location.
+  final StyleVariant? variant;
+
   /// Creates a copy of this object but with the given fields replaced with the
   /// new values.
   ProgressIndicatorThemeData copyWith({
@@ -169,8 +203,10 @@ class ProgressIndicatorThemeData with Diagnosticable {
     BoxConstraints? constraints,
     double? trackGap,
     EdgeInsetsGeometry? circularTrackPadding,
+    ProgressIndicatorShape? circularShape,
     bool? year2023,
     AnimationController? controller,
+    StyleVariant? variant,
   }) {
     return ProgressIndicatorThemeData(
       color: color ?? this.color,
@@ -187,8 +223,10 @@ class ProgressIndicatorThemeData with Diagnosticable {
       constraints: constraints ?? this.constraints,
       trackGap: trackGap ?? this.trackGap,
       circularTrackPadding: circularTrackPadding ?? this.circularTrackPadding,
+      circularShape: circularShape ?? this.circularShape,
       year2023: year2023 ?? this.year2023,
       controller: controller ?? this.controller,
+      variant: variant ?? this.variant,
     );
   }
 
@@ -222,8 +260,10 @@ class ProgressIndicatorThemeData with Diagnosticable {
         b?.circularTrackPadding,
         t,
       ),
+      circularShape: t < 0.5 ? a?.circularShape : b?.circularShape,
       year2023: t < 0.5 ? a?.year2023 : b?.year2023,
       controller: t < 0.5 ? a?.controller : b?.controller,
+      variant: t < 0.5 ? a?.variant : b?.variant,
     );
   }
 
@@ -243,8 +283,10 @@ class ProgressIndicatorThemeData with Diagnosticable {
     constraints,
     trackGap,
     circularTrackPadding,
+    circularShape,
     year2023,
     controller,
+    variant,
   );
 
   @override
@@ -270,8 +312,10 @@ class ProgressIndicatorThemeData with Diagnosticable {
         other.constraints == constraints &&
         other.trackGap == trackGap &&
         other.circularTrackPadding == circularTrackPadding &&
+        other.circularShape == circularShape &&
         other.year2023 == year2023 &&
-        other.controller == controller;
+        other.controller == controller &&
+        other.variant == variant;
   }
 
   @override
@@ -303,10 +347,18 @@ class ProgressIndicatorThemeData with Diagnosticable {
         defaultValue: null,
       ),
     );
+    properties.add(
+      DiagnosticsProperty<ProgressIndicatorShape>(
+        'circularShape',
+        circularShape,
+        defaultValue: null,
+      ),
+    );
     properties.add(DiagnosticsProperty<bool>('year2023', year2023, defaultValue: null));
     properties.add(
       DiagnosticsProperty<AnimationController>('controller', controller, defaultValue: null),
     );
+    properties.add(EnumProperty<StyleVariant>('variant', variant, defaultValue: null));
   }
 }
 
@@ -345,6 +397,11 @@ class ProgressIndicatorTheme extends InheritedTheme {
   /// Returns the [data] from the closest [ProgressIndicatorTheme] ancestor. If
   /// there is no ancestor, it returns [ThemeData.progressIndicatorTheme].
   ///
+  /// The returned [ProgressIndicatorThemeData.variant] is the value specified
+  /// by that theme, which can be null even when an ancestor specifies a
+  /// variant. Use [variantOf] to get the variant that applies at the given
+  /// [context].
+  ///
   /// Typical usage is as follows:
   ///
   /// ```dart
@@ -354,6 +411,29 @@ class ProgressIndicatorTheme extends InheritedTheme {
     final ProgressIndicatorTheme? progressIndicatorTheme = context
         .dependOnInheritedWidgetOfExactType<ProgressIndicatorTheme>();
     return progressIndicatorTheme?.data ?? Theme.of(context).progressIndicatorTheme;
+  }
+
+  /// Returns the [StyleVariant] that [CircularProgressIndicator]s use at the
+  /// given [context].
+  ///
+  /// The closest enclosing [ProgressIndicatorTheme] whose
+  /// [ProgressIndicatorThemeData.variant] is non-null determines the variant,
+  /// so a [ProgressIndicatorTheme] that doesn't specify a variant inherits it
+  /// from its ancestors. If none of the enclosing [ProgressIndicatorTheme]s
+  /// specify a variant, the variant of [ThemeData.progressIndicatorTheme] is
+  /// used. If that is also null, [StyleVariant.material3] is returned.
+  ///
+  /// Typical usage is as follows:
+  ///
+  /// ```dart
+  /// final StyleVariant variant = ProgressIndicatorTheme.variantOf(context);
+  /// ```
+  static StyleVariant variantOf(BuildContext context) {
+    return resolveStyleVariant<ProgressIndicatorTheme>(
+      context,
+      inheritedComponentVariant: (ProgressIndicatorTheme theme) => theme.data.variant,
+      themeDataComponentVariant: (ThemeData theme) => theme.progressIndicatorTheme.variant,
+    );
   }
 
   @override

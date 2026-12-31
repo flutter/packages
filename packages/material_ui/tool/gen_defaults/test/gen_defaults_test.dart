@@ -666,6 +666,33 @@ void main() {
       expect(contents, contains('size: 18.0'));
     });
 
+    test('CircularProgressIndicatorTemplateM3E emits M3E wavy CircularProgressIndicator defaults '
+        'from tokens', () {
+      const template = CircularProgressIndicatorTemplateM3E();
+      final String contents = _generateContents(template);
+      expect(template.outputFileName, 'circular_progress_indicator_defaults_m3e.g.dart');
+      expect(
+        contents,
+        contains(
+          'class _WavyCircularProgressIndicatorDefaultsM3E extends ProgressIndicatorThemeData',
+        ),
+      );
+      expect(contents, contains('Color get color => _colors.primary;'));
+      expect(contents, contains('Color get circularTrackColor => _colors.secondaryContainer;'));
+      expect(contents, contains('double get strokeWidth => 4.0;'));
+      expect(
+        contents,
+        contains('double get strokeAlign => CircularProgressIndicator.strokeAlignInside;'),
+      );
+      expect(contents, contains('minWidth: 48.0,'));
+      expect(contents, contains('minHeight: 48.0,'));
+      expect(contents, contains('StrokeCap get strokeCap => StrokeCap.round;'));
+      expect(contents, contains('double get trackGap => 4.0;'));
+      expect(contents, contains('EdgeInsetsGeometry get circularTrackPadding => EdgeInsets.zero;'));
+      expect(contents, contains('double get waveAmplitude => 1.6;'));
+      expect(contents, contains('double get wavelength => 15.0;'));
+    });
+
     test('ColorSchemeTemplateM3 emits M3 ColorScheme defaults from tokens', () {
       final String contents = const ColorSchemeTemplateM3().generateContents('');
 

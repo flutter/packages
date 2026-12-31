@@ -27,6 +27,165 @@ void main() {
     expect(identical(ProgressIndicatorThemeData.lerp(data, data, 0.5), data), true);
   });
 
+  test('ProgressIndicatorThemeData copyWith, ==, hashCode, and lerp for circularShape', () {
+    const data = ProgressIndicatorThemeData(circularShape: ProgressIndicatorShape.wavy());
+    expect(
+      const ProgressIndicatorThemeData().copyWith(
+        circularShape: const ProgressIndicatorShape.wavy(),
+      ),
+      data,
+    );
+    expect(
+      const ProgressIndicatorThemeData()
+          .copyWith(circularShape: const ProgressIndicatorShape.wavy())
+          .hashCode,
+      data.hashCode,
+    );
+    expect(data, isNot(data.copyWith(circularShape: const ProgressIndicatorShape.flat())));
+
+    const other = ProgressIndicatorThemeData(circularShape: ProgressIndicatorShape.flat());
+    expect(
+      ProgressIndicatorThemeData.lerp(data, other, 0.25)!.circularShape,
+      const ProgressIndicatorShape.wavy(),
+    );
+    expect(
+      ProgressIndicatorThemeData.lerp(data, other, 0.75)!.circularShape,
+      const ProgressIndicatorShape.flat(),
+    );
+  });
+
+  test('ProgressIndicatorThemeData copyWith, ==, hashCode, and lerp for variant', () {
+    const data = ProgressIndicatorThemeData(variant: StyleVariant.material3Expressive);
+    expect(
+      const ProgressIndicatorThemeData().copyWith(variant: StyleVariant.material3Expressive),
+      data,
+    );
+    expect(
+      const ProgressIndicatorThemeData()
+          .copyWith(variant: StyleVariant.material3Expressive)
+          .hashCode,
+      data.hashCode,
+    );
+    expect(data, isNot(data.copyWith(variant: StyleVariant.material3)));
+
+    const other = ProgressIndicatorThemeData(variant: StyleVariant.material3);
+    expect(
+      ProgressIndicatorThemeData.lerp(data, other, 0.25)!.variant,
+      StyleVariant.material3Expressive,
+    );
+    expect(ProgressIndicatorThemeData.lerp(data, other, 0.75)!.variant, StyleVariant.material3);
+  });
+
+  Future<StyleVariant> pumpAndGetVariant(WidgetTester tester, Widget Function(Widget) wrap) async {
+    late StyleVariant variant;
+    await tester.pumpWidget(
+      wrap(
+        Builder(
+          builder: (BuildContext context) {
+            variant = ProgressIndicatorTheme.variantOf(context);
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    return variant;
+  }
+
+  testWidgets('ProgressIndicatorTheme.variantOf defaults to material3', (
+    WidgetTester tester,
+  ) async {
+    expect(
+      await pumpAndGetVariant(tester, (Widget child) => MaterialApp(home: child)),
+      StyleVariant.material3,
+    );
+  });
+
+  testWidgets('ProgressIndicatorTheme.variantOf uses ThemeData.progressIndicatorTheme', (
+    WidgetTester tester,
+  ) async {
+    expect(
+      await pumpAndGetVariant(
+        tester,
+        (Widget child) => MaterialApp(
+          theme: ThemeData(
+            progressIndicatorTheme: const ProgressIndicatorThemeData(
+              variant: StyleVariant.material3Expressive,
+            ),
+          ),
+          home: child,
+        ),
+      ),
+      StyleVariant.material3Expressive,
+    );
+  });
+
+  testWidgets('ProgressIndicatorTheme.variantOf inherits from an ancestor ProgressIndicatorTheme', (
+    WidgetTester tester,
+  ) async {
+    expect(
+      await pumpAndGetVariant(
+        tester,
+        (Widget child) => MaterialApp(
+          home: ProgressIndicatorTheme(
+            data: const ProgressIndicatorThemeData(variant: StyleVariant.material3Expressive),
+            child: ProgressIndicatorTheme(
+              data: const ProgressIndicatorThemeData(color: Color(0xFF00FF00)),
+              child: child,
+            ),
+          ),
+        ),
+      ),
+      StyleVariant.material3Expressive,
+    );
+  });
+
+  testWidgets('ProgressIndicatorTheme.variantOf lets a nested ProgressIndicatorTheme opt out', (
+    WidgetTester tester,
+  ) async {
+    expect(
+      await pumpAndGetVariant(
+        tester,
+        (Widget child) => MaterialApp(
+          theme: ThemeData(
+            progressIndicatorTheme: const ProgressIndicatorThemeData(
+              variant: StyleVariant.material3Expressive,
+            ),
+          ),
+          home: ProgressIndicatorTheme(
+            data: const ProgressIndicatorThemeData(variant: StyleVariant.material3),
+            child: child,
+          ),
+        ),
+      ),
+      StyleVariant.material3,
+    );
+  });
+
+  testWidgets(
+    'ProgressIndicatorTheme.variantOf prefers an enclosing ProgressIndicatorTheme over a closer Theme',
+    (WidgetTester tester) async {
+      expect(
+        await pumpAndGetVariant(
+          tester,
+          (Widget child) => MaterialApp(
+            home: ProgressIndicatorTheme(
+              data: const ProgressIndicatorThemeData(variant: StyleVariant.material3),
+              child: Theme(
+                data: ThemeData(
+                  progressIndicatorTheme: const ProgressIndicatorThemeData(
+                    variant: StyleVariant.material3Expressive,
+                  ),
+                ),
+                child: child,
+              ),
+            ),
+          ),
+        ),
+        StyleVariant.material3,
+      );
+    },
+  );
+
   testWidgets('ProgressIndicatorThemeData implements debugFillProperties', (
     WidgetTester tester,
   ) async {
@@ -46,7 +205,9 @@ void main() {
       constraints: BoxConstraints.tightFor(width: 80.0, height: 80.0),
       trackGap: 16.0,
       circularTrackPadding: EdgeInsets.all(12.0),
+      circularShape: ProgressIndicatorShape.wavy(),
       year2023: false,
+      variant: StyleVariant.material3Expressive,
     ).debugFillProperties(builder);
 
     final List<String> description = builder.properties
@@ -71,7 +232,9 @@ void main() {
         'constraints: BoxConstraints(w=80.0, h=80.0)',
         'trackGap: 16.0',
         'circularTrackPadding: EdgeInsets.all(12.0)',
+        'circularShape: ProgressIndicatorShape.wavy',
         'year2023: false',
+        'variant: material3Expressive',
       ]),
     );
   });

@@ -5,6 +5,7 @@
 import '../data/progress_indicator.dart';
 import '../data/progress_indicator_circular.dart';
 import '../data/progress_indicator_linear.dart';
+import '../data/shape_struct.dart';
 import 'template.dart';
 
 class ProgressIndicatorTemplateM3 extends TokenTemplateM3 {
@@ -80,6 +81,68 @@ class _LinearProgressIndicatorDefaultsM3 extends ProgressIndicatorThemeData {
 
   @override
   double? get trackGap => ${TokenProgressIndicatorLinear.trackActiveIndicatorSpace};
+}
+''';
+}
+
+class CircularProgressIndicatorTemplateM3E extends TokenTemplateM3E {
+  const CircularProgressIndicatorTemplateM3E();
+
+  @override
+  String get name => 'Circular Progress Indicator';
+
+  @override
+  String get parentFilePath => 'progress_indicator.dart';
+
+  @override
+  String get className => '';
+
+  // A fully rounded shape maps to round ends, and any other shape to flat
+  // ends.
+  String _strokeCap(ShapeStruct shape) {
+    return shape.family == 'SHAPE_FAMILY_CIRCULAR' ? 'StrokeCap.round' : 'StrokeCap.butt';
+  }
+
+  @override
+  String generateContents(String className) =>
+      '''
+class _WavyCircularProgressIndicatorDefaultsM3E extends ProgressIndicatorThemeData {
+  _WavyCircularProgressIndicatorDefaultsM3E(this.context);
+
+  final BuildContext context;
+  late final ColorScheme _colors = Theme.of(context).colorScheme;
+
+  @override
+  Color get color => ${color(TokenProgressIndicator.activeIndicatorColor)};
+
+  @override
+  Color get circularTrackColor => ${color(TokenProgressIndicator.trackColor)};
+
+  @override
+  double get strokeWidth => ${TokenProgressIndicatorCircular.activeIndicatorThickness};
+
+  @override
+  double get strokeAlign => CircularProgressIndicator.strokeAlignInside;
+
+  @override
+  StrokeCap get strokeCap => ${_strokeCap(TokenProgressIndicator.activeIndicatorShape)};
+
+  @override
+  BoxConstraints get constraints => const BoxConstraints(
+    minWidth: ${TokenProgressIndicatorCircular.withWaveSize},
+    minHeight: ${TokenProgressIndicatorCircular.withWaveSize},
+  );
+
+  @override
+  double get trackGap => ${TokenProgressIndicatorCircular.trackActiveIndicatorSpace};
+
+  // The size token is the size of the ring, so there is no padding around it.
+  @override
+  EdgeInsetsGeometry get circularTrackPadding => EdgeInsets.zero;
+
+  double get waveAmplitude => ${TokenProgressIndicatorCircular.activeIndicatorWaveAmplitude};
+
+  double get wavelength => ${TokenProgressIndicatorCircular.activeIndicatorWaveWavelength};
 }
 ''';
 }
