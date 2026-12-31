@@ -236,6 +236,7 @@ class DropdownMenu<T> extends StatefulWidget {
     this.focusNode,
     this.requestFocusOnTap,
     this.selectOnly = false,
+    this.resetOnBlur = false,
     this.expandedInsets,
     this.filterCallback,
     this.searchCallback,
@@ -619,6 +620,28 @@ class DropdownMenu<T> extends StatefulWidget {
   /// Defaults to false.
   final bool selectOnly;
 
+  /// Whether to revert the text field to the currently selected value when the
+  /// widget loses focus or is submitted (e.g., pressing Enter).
+  ///
+  /// If true, any unselected manual input will be discarded and replaced by
+  /// the last selected label when the user navigates away or submits the field.
+  /// The text is reverted to the label of the entry that was selected while the
+  /// text field had focus or, if no entry was selected, to the text that was
+  /// displayed when the text field gained focus.
+  ///
+  /// Submitting the text field while an entry is highlighted still selects
+  /// that entry. Submitting it while no entry is highlighted reverts the text
+  /// instead of calling [onSelected] with null.
+  ///
+  /// If the menu is open when the text field loses focus, for example because
+  /// a menu entry is clicked with a mouse, the text is reverted after the menu
+  /// closes, so that the clicked entry is selected.
+  ///
+  /// Reverting the text does not call [onSelected].
+  ///
+  /// Defaults to false.
+  final bool resetOnBlur;
+
   /// Descriptions of the menu items in the [DropdownMenu].
   ///
   /// This is a required parameter. It is recommended that at least one [DropdownMenuEntry]
@@ -826,6 +849,11 @@ class _DropdownMenuState<T> extends State<DropdownMenu<T>> {
   FocusNode get _effectiveFocusNode =>
       widget.focusNode ?? (_localFocusNode ??= FocusNode(debugLabel: '${widget.runtimeType}'));
 
+  // The text restored when DropdownMenu.resetOnBlur is true.
+  String _textToRestore = '';
+  bool _textFieldHadFocus = false;
+  bool _resetTextWhenMenuCloses = false;
+
   FocusNode? _localTrailingIconButtonFocusNode;
   FocusNode get _trailingIconButtonFocusNode =>
       widget.trailingIconFocusNode ?? (_localTrailingIconButtonFocusNode ??= FocusNode());
@@ -847,6 +875,9 @@ class _DropdownMenuState<T> extends State<DropdownMenu<T>> {
         selection: TextSelection.collapsed(offset: filteredEntries[index].label.length),
       );
     }
+    _textToRestore = _effectiveTextEditingController.text;
+    _effectiveFocusNode.addListener(_handleTextFieldFocusChanged);
+    _textFieldHadFocus = _effectiveFocusNode.hasFocus;
     refreshLeadingPadding();
     _controller = widget.menuController ?? MenuController();
   }
@@ -856,6 +887,7 @@ class _DropdownMenuState<T> extends State<DropdownMenu<T>> {
     _localTextEditingController?.dispose();
     _localTextEditingController = null;
     _internalFocusNode.dispose();
+    (widget.focusNode ?? _localFocusNode)?.removeListener(_handleTextFieldFocusChanged);
     _localFocusNode?.dispose();
     _localFocusNode = null;
     _localTrailingIconButtonFocusNode?.dispose();
@@ -870,6 +902,7 @@ class _DropdownMenuState<T> extends State<DropdownMenu<T>> {
     if (oldWidget.controller != widget.controller) {
       _localTextEditingController?.dispose();
       _localTextEditingController = null;
+      _textToRestore = _effectiveTextEditingController.text;
     }
     if (oldWidget.enableFilter != widget.enableFilter) {
       if (!widget.enableFilter) {
@@ -900,14 +933,18 @@ class _DropdownMenuState<T> extends State<DropdownMenu<T>> {
           text: filteredEntries[index].label,
           selection: TextSelection.collapsed(offset: filteredEntries[index].label.length),
         );
+        _textToRestore = filteredEntries[index].label;
       }
     }
     if (oldWidget.menuController != widget.menuController) {
       _controller = widget.menuController ?? MenuController();
     }
     if (oldWidget.focusNode != widget.focusNode) {
+      (oldWidget.focusNode ?? _localFocusNode)?.removeListener(_handleTextFieldFocusChanged);
       _localFocusNode?.dispose();
       _localFocusNode = null;
+      _effectiveFocusNode.addListener(_handleTextFieldFocusChanged);
+      _textFieldHadFocus = _effectiveFocusNode.hasFocus;
       _focusNodeCanRequestFocus = widget.focusNode?.canRequestFocus;
     }
     if (oldWidget.enabled && !widget.enabled) {
@@ -1128,6 +1165,10 @@ class _DropdownMenuState<T> extends State<DropdownMenu<T>> {
                       text: entry.label,
                       selection: TextSelection.collapsed(offset: entry.label.length),
                     );
+                    _textToRestore = entry.label;
+                    // The entry is selected: the text should not be reverted
+                    // when the menu closes, even if onSelected changes it.
+                    _resetTextWhenMenuCloses = false;
                     currentHighlight = widget.enableSearch ? i : null;
                     widget.onSelected?.call(entry.value);
                     _enableFilter = false;
@@ -1222,16 +1263,19 @@ class _DropdownMenuState<T> extends State<DropdownMenu<T>> {
   }
 
   void _handleSubmitted() {
-    if (currentHighlight != null) {
-      final DropdownMenuEntry<T> entry = filteredEntries[currentHighlight!];
-      if (entry.enabled) {
-        _effectiveTextEditingController.value = TextEditingValue(
-          text: entry.label,
-          selection: TextSelection.collapsed(offset: entry.label.length),
-        );
-        widget.onSelected?.call(entry.value);
-      }
-    } else {
+    final DropdownMenuEntry<T>? highlightedEntry = currentHighlight == null
+        ? null
+        : filteredEntries[currentHighlight!];
+    if (highlightedEntry != null && highlightedEntry.enabled) {
+      _effectiveTextEditingController.value = TextEditingValue(
+        text: highlightedEntry.label,
+        selection: TextSelection.collapsed(offset: highlightedEntry.label.length),
+      );
+      _textToRestore = highlightedEntry.label;
+      widget.onSelected?.call(highlightedEntry.value);
+    } else if (widget.resetOnBlur) {
+      _resetText();
+    } else if (highlightedEntry == null) {
       if (_controller.isOpen) {
         widget.onSelected?.call(null);
       }
@@ -1240,6 +1284,71 @@ class _DropdownMenuState<T> extends State<DropdownMenu<T>> {
       currentHighlight = null;
     }
     _controller.close();
+  }
+
+  void _handleTextFieldFocusChanged() {
+    final bool hasFocus = _effectiveFocusNode.hasFocus;
+    if (hasFocus == _textFieldHadFocus) {
+      return;
+    }
+    _textFieldHadFocus = hasFocus;
+
+    if (hasFocus) {
+      // If the text field regains focus before the menu closes, the text that
+      // was displayed before the text field lost focus is still the one to
+      // restore.
+      if (!_resetTextWhenMenuCloses) {
+        _textToRestore = _effectiveTextEditingController.text;
+      }
+      _resetTextWhenMenuCloses = false;
+      return;
+    }
+
+    if (!widget.resetOnBlur) {
+      return;
+    }
+    // On desktop and web, clicking a menu entry unfocuses the text field on
+    // pointer down, which moves the focus to the enclosing scope, while the
+    // entry is only selected on pointer up. In that case, wait for the menu to
+    // close so the text is not reverted before the selection.
+    if (_controller.isOpen && FocusManager.instance.primaryFocus is FocusScopeNode) {
+      _resetTextWhenMenuCloses = true;
+    } else {
+      _resetText();
+    }
+  }
+
+  void _handleMenuClosed() {
+    if (!_resetTextWhenMenuCloses) {
+      return;
+    }
+    // MenuItemButton closes the menu, then calls onPressed in a post-frame
+    // callback. onClose is called after close() returns, so this callback runs
+    // after onPressed, which cancels the reset when an entry is selected.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_resetTextWhenMenuCloses) {
+        return;
+      }
+      _resetTextWhenMenuCloses = false;
+      if (widget.resetOnBlur && !_effectiveFocusNode.hasFocus) {
+        _resetText();
+      }
+    }, debugLabel: 'DropdownMenu.resetOnBlur');
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  void _resetText() {
+    if (!mounted || _effectiveTextEditingController.text == _textToRestore) {
+      return;
+    }
+    setState(() {
+      _effectiveTextEditingController.value = TextEditingValue(
+        text: _textToRestore,
+        selection: TextSelection.collapsed(offset: _textToRestore.length),
+      );
+      _enableFilter = false;
+      currentHighlight = null;
+    });
   }
 
   @override
@@ -1338,6 +1447,7 @@ class _DropdownMenuState<T> extends State<DropdownMenu<T>> {
       controller: _controller,
       menuChildren: menu,
       crossAxisUnconstrained: false,
+      onClose: _handleMenuClosed,
       builder: (BuildContext context, MenuController controller, Widget? child) {
         assert(_initialMenu != null);
         final DropdownMenuDecorationBuilder decorationBuilder =

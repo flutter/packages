@@ -1,0 +1,3 @@
+changelog: |
+  - Adds `DropdownMenu.resetOnBlur`, which reverts the text field to the selected entry's label when the text field loses focus or is submitted without a selection.
+version: minor
