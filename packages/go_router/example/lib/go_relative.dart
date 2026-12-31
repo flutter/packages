@@ -47,6 +47,15 @@ final GoRouter _router = GoRouter(
   ],
 );
 
+// Another tap can change the location before this screen is rebuilt. Only
+// resolve a relative destination while its source is still the current path.
+void _goFromCurrentScreen(BuildContext context, String location) {
+  final GoRouter router = GoRouter.of(context);
+  if (router.routeInformationProvider.value.uri.path == GoRouterState.of(context).matchedLocation) {
+    router.go(location);
+  }
+}
+
 /// The home screen
 class HomeScreen extends StatelessWidget {
   /// Constructs a [HomeScreen]
@@ -61,7 +70,7 @@ class HomeScreen extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
             ElevatedButton(
-              onPressed: () => context.go('./details'),
+              onPressed: () => _goFromCurrentScreen(context, './details'),
               child: const Text('Go to the Details screen'),
             ),
           ],
@@ -91,7 +100,7 @@ class DetailsScreen extends StatelessWidget {
             ),
             TextButton(
               onPressed: () {
-                context.go('./settings');
+                _goFromCurrentScreen(context, './settings');
               },
               child: const Text('Go to the Settings screen'),
             ),

@@ -20,6 +20,22 @@ To build a URI with query parameters, you can use the `Uri` class from the Dart 
 context.go(Uri(path: '/users/123', queryParameters: {'filter': 'abc'}).toString());
 ```
 
+## Relative navigation
+
+Use `context.go('./settings')` to append `settings` to the current path. For
+example, from `/details` this navigates to `/details/settings`.
+
+A relative call uses the latest location, even if the screen hasn't rebuilt
+yet. For example, two quick taps on a button that calls `context.go('./details')`
+from `/` can take the app to `/details/details`. Generated `goRelative` calls
+behave the same way.
+
+If only the first tap should change the path, check that the current path
+still matches the screen that received the tap, as in the
+[relative navigation example](https://github.com/flutter/packages/blob/main/packages/go_router/example/lib/go_relative.dart).
+Apply the check to each button that can change the path. Otherwise, a second
+tap on a button that uses an absolute path can override the first navigation.
+
 ## Imperative navigation
 GoRouter can push a screen onto the Navigator's history
 stack using `context.push()`, and can pop the current screen via
