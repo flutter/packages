@@ -703,9 +703,7 @@ abstract class RouteBaseConfig {
         }
         final ConstantReader nameValue = reader.read('name');
         final ConstantReader caseSensitiveValue = reader.read('caseSensitive');
-        final bool hasOverriddenOnExit = classElement.methods.any(
-          (method) => method.name == 'onExit',
-        );
+        final bool hasOverriddenOnExit = _hasOverriddenOnExit(classElement, 'GoRouteData');
         value = GoRouteConfig._(
           path: pathValue.stringValue,
           name: nameValue.isNull ? null : nameValue.stringValue,
@@ -734,9 +732,7 @@ abstract class RouteBaseConfig {
           );
         }
         final ConstantReader caseSensitiveValue = reader.read('caseSensitive');
-        final bool hasOverriddenOnExit = classElement.methods.any(
-          (method) => method.name == 'onExit',
-        );
+        final bool hasOverriddenOnExit = _hasOverriddenOnExit(classElement, 'RelativeGoRouteData');
         value = RelativeGoRouteConfig._(
           path: pathValue.stringValue,
           caseSensitive: caseSensitiveValue.boolValue,
@@ -911,6 +907,35 @@ $routeDataClassName.$dataConvertionFunctionName(
   /// Returns all class declarations code.
   @protected
   Iterable<String> classDeclarations();
+}
+
+/// Whether [routeDataClass] overrides the default route data `onExit` method.
+bool _hasOverriddenOnExit(InterfaceElement routeDataClass, String baseClassName) {
+  final LibraryElement library = routeDataClass.library;
+  // Look up the concrete instance method so abstract redeclarations and
+  // static members named `onExit` are not mistaken for overrides.
+  final MethodElement? routeOnExit = routeDataClass.thisType.lookUpMethod(
+    'onExit',
+    library,
+    concrete: true,
+  );
+  final baseClassChecker = TypeChecker.fromUrl(
+    'package:go_router/src/route_data.dart#$baseClassName',
+  );
+  final InterfaceType? baseClassType = routeDataClass.allSupertypes.firstWhereOrNull(
+    baseClassChecker.isExactlyType,
+  );
+  final MethodElement? defaultOnExit = baseClassType?.lookUpMethod(
+    'onExit',
+    library,
+    concrete: true,
+  );
+  // If the base class could not be resolved, do not guess that this route
+  // overrides the default implementation.
+  if (defaultOnExit == null) {
+    return false;
+  }
+  return routeOnExit != null && routeOnExit != defaultOnExit;
 }
 
 String _enumMapConst(InterfaceType type) {
