@@ -10,6 +10,34 @@ import 'package:material_ui/material_ui.dart';
 import 'test_helpers.dart';
 
 void main() {
+  // Regression test for https://github.com/flutter/flutter/issues/171130.
+  for (final withOnExit in <bool>[false, true]) {
+    testWidgets('push uses Route.currentResult when pop omits a result (onExit: $withOnExit)', (
+      WidgetTester tester,
+    ) async {
+      final GoRouter router = await createRouter(<RouteBase>[
+        GoRoute(path: '/', builder: (_, _) => const SizedBox()),
+        GoRoute(
+          path: '/details',
+          pageBuilder: (_, _) => const _ResultPage(),
+          onExit: withOnExit ? (_, _) async => true : null,
+        ),
+      ], tester);
+
+      final Future<String?> fallback = router.push<String>('/details');
+      await tester.pumpAndSettle();
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(await fallback, 'default');
+
+      final Future<String?> explicit = router.push<String>('/details');
+      await tester.pumpAndSettle();
+      router.pop('explicit');
+      await tester.pumpAndSettle();
+      expect(await explicit, 'explicit');
+    });
+  }
+
   testWidgets('replace inside shell route', (WidgetTester tester) async {
     // Regression test for https://github.com/flutter/flutter/issues/134524.
     final a = UniqueKey();
@@ -526,6 +554,20 @@ void main() {
     expect(find.text('shell'), findsNothing);
     expect(find.byKey(e), findsOneWidget);
   });
+}
+
+class _ResultPage extends Page<String> {
+  const _ResultPage();
+
+  @override
+  Route<String> createRoute(BuildContext context) => _ResultRoute(settings: this);
+}
+
+class _ResultRoute extends MaterialPageRoute<String> {
+  _ResultRoute({required super.settings}) : super(builder: (_) => const SizedBox());
+
+  @override
+  String get currentResult => 'default';
 }
 
 class _CollidingShellRoute extends ShellRoute {
