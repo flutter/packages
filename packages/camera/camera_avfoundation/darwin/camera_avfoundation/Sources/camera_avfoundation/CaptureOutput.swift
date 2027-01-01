@@ -57,7 +57,7 @@ protocol CapturePhotoOutput: CaptureOutput {
   var isHighResolutionCaptureEnabled: Bool { get set }
 
   /// Corresponds to the `maxPhotoDimensions` property of `AVCapturePhotoOutput`
-  @available(iOS 16.0, *)
+  @available(iOS 16.0, macOS 13.0, *)
   var maxPhotoDimensions: CMVideoDimensions { get set }
 
   /// Corresponds to the `supportedFlashModes` property of `AVCapturePhotoOutput`

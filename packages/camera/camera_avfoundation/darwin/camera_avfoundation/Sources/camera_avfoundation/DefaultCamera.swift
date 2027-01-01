@@ -3,8 +3,13 @@
 // found in the LICENSE file.
 
 import AVFoundation
-import CoreMotion
-import Flutter
+
+#if os(iOS)
+  import CoreMotion
+  import Flutter
+#elseif os(macOS)
+  import FlutterMacOS
+#endif
 
 final class DefaultCamera: NSObject, Camera {
   var dartAPI: CameraEventApi?
@@ -12,18 +17,32 @@ final class DefaultCamera: NSObject, Camera {
 
   var videoFormat: FourCharCode = kCVPixelFormatType_32BGRA {
     didSet {
-      captureVideoOutput.videoSettings = [
-        kCVPixelBufferPixelFormatTypeKey as String: videoFormat
-      ]
+      captureVideoOutput.videoSettings = DefaultCamera.videoSettings(for: videoFormat)
     }
+  }
+
+  private static func videoSettings(for videoFormat: FourCharCode) -> [String: Any] {
+    // Specify IOSurface and Metal compatibility explicitly on both platforms:
+    // iOS defaults to these, while macOS renders a black preview without them.
+    return [
+      kCVPixelBufferPixelFormatTypeKey as String: videoFormat,
+      kCVPixelBufferIOSurfacePropertiesKey as String: [:] as [String: Any],
+      kCVPixelBufferMetalCompatibilityKey as String: true,
+    ]
   }
 
   private(set) var isPreviewPaused = false
 
-  var minimumExposureOffset: CGFloat { CGFloat(captureDevice.minExposureTargetBias) }
-  var maximumExposureOffset: CGFloat { CGFloat(captureDevice.maxExposureTargetBias) }
   var minimumAvailableZoomFactor: CGFloat { captureDevice.minAvailableVideoZoomFactor }
   var maximumAvailableZoomFactor: CGFloat { captureDevice.maxAvailableVideoZoomFactor }
+
+  #if os(iOS)
+    var minimumExposureOffset: CGFloat { CGFloat(captureDevice.minExposureTargetBias) }
+    var maximumExposureOffset: CGFloat { CGFloat(captureDevice.maxExposureTargetBias) }
+  #else
+    var minimumExposureOffset: CGFloat { 0.0 }
+    var maximumExposureOffset: CGFloat { 0.0 }
+  #endif
 
   /// The queue on which `latestPixelBuffer` property is accessed.
   /// To avoid unnecessary contention, do not access `latestPixelBuffer` on the `captureSessionQueue`.
@@ -57,8 +76,8 @@ final class DefaultCamera: NSObject, Camera {
 
   #if os(iOS)
     private let deviceOrientationProvider: DeviceOrientationProvider
+    private let motionManager = CMMotionManager()
   #endif
-  private let motionManager = CMMotionManager()
 
   private(set) var captureDevice: CaptureDevice
   // Setter exposed for tests.
@@ -142,32 +161,48 @@ final class DefaultCamera: NSObject, Camera {
       details: error.domain)
   }
 
-  private static func createConnection(
-    captureDevice: CaptureDevice,
-    videoFormat: FourCharCode,
-    captureDeviceInputFactory: CaptureDeviceInputFactory
-  ) throws -> (CaptureInput, CaptureVideoDataOutput, AVCaptureConnection) {
-    // Setup video capture input.
-    let captureVideoInput = try captureDeviceInputFactory.deviceInput(with: captureDevice)
+  #if os(iOS)
+    private static func createConnection(
+      captureDevice: CaptureDevice,
+      videoFormat: FourCharCode,
+      captureDeviceInputFactory: CaptureDeviceInputFactory
+    ) throws -> (CaptureInput, CaptureVideoDataOutput, AVCaptureConnection) {
+      // Setup video capture input.
+      let captureVideoInput = try captureDeviceInputFactory.deviceInput(with: captureDevice)
 
-    // Setup video capture output.
-    let captureVideoOutput = AVCaptureVideoDataOutput()
-    captureVideoOutput.videoSettings = [
-      kCVPixelBufferPixelFormatTypeKey as String: videoFormat
-    ]
-    captureVideoOutput.alwaysDiscardsLateVideoFrames = true
+      // Setup video capture output.
+      let captureVideoOutput = AVCaptureVideoDataOutput()
+      captureVideoOutput.videoSettings = videoSettings(for: videoFormat)
+      captureVideoOutput.alwaysDiscardsLateVideoFrames = true
 
-    // Setup video capture connection.
-    let connection = AVCaptureConnection(
-      inputPorts: captureVideoInput.ports,
-      output: captureVideoOutput.avOutput)
+      // Setup video capture connection.
+      let connection = AVCaptureConnection(
+        inputPorts: captureVideoInput.ports,
+        output: captureVideoOutput.avOutput)
 
-    if captureDevice.position == .front {
-      connection.isVideoMirrored = true
+      if captureDevice.position == .front {
+        connection.isVideoMirrored = true
+      }
+
+      return (captureVideoInput, captureVideoOutput, connection)
     }
+  #else
+    private static func createVideoInputAndOutput(
+      captureDevice: CaptureDevice,
+      videoFormat: FourCharCode,
+      captureDeviceInputFactory: CaptureDeviceInputFactory
+    ) throws -> (CaptureInput, CaptureVideoDataOutput) {
+      // Setup video capture input.
+      let captureVideoInput = try captureDeviceInputFactory.deviceInput(with: captureDevice)
 
-    return (captureVideoInput, captureVideoOutput, connection)
-  }
+      // Setup video capture output.
+      let captureVideoOutput = AVCaptureVideoDataOutput()
+      captureVideoOutput.videoSettings = videoSettings(for: videoFormat)
+      captureVideoOutput.alwaysDiscardsLateVideoFrames = true
+
+      return (captureVideoInput, captureVideoOutput)
+    }
+  #endif
 
   init(configuration: CameraConfiguration) throws {
     captureSessionQueue = configuration.captureSessionQueue
@@ -190,28 +225,53 @@ final class DefaultCamera: NSObject, Camera {
 
     capturePhotoOutput = AVCapturePhotoOutput()
 
-    videoCaptureSession.automaticallyConfiguresApplicationAudioSession = false
-    audioCaptureSession.automaticallyConfiguresApplicationAudioSession = false
+    #if os(iOS)
+      videoCaptureSession.automaticallyConfiguresApplicationAudioSession = false
+      audioCaptureSession.automaticallyConfiguresApplicationAudioSession = false
+    #endif
 
     deviceOrientation = configuration.orientation
 
-    let connection: AVCaptureConnection
-    (captureVideoInput, captureVideoOutput, connection) = try DefaultCamera.createConnection(
-      captureDevice: captureDevice,
-      videoFormat: videoFormat,
-      captureDeviceInputFactory: configuration.captureDeviceInputFactory)
+    #if os(iOS)
+      let connection: AVCaptureConnection
+      (captureVideoInput, captureVideoOutput, connection) = try DefaultCamera.createConnection(
+        captureDevice: captureDevice,
+        videoFormat: videoFormat,
+        captureDeviceInputFactory: configuration.captureDeviceInputFactory)
+    #else
+      (captureVideoInput, captureVideoOutput) = try DefaultCamera.createVideoInputAndOutput(
+        captureDevice: captureDevice,
+        videoFormat: videoFormat,
+        captureDeviceInputFactory: configuration.captureDeviceInputFactory)
+    #endif
 
     super.init()
 
     captureVideoOutput.setSampleBufferDelegate(self, queue: captureSessionQueue)
 
-    videoCaptureSession.addInputWithNoConnections(captureVideoInput)
-    videoCaptureSession.addOutputWithNoConnections(captureVideoOutput.avOutput)
-    videoCaptureSession.addConnection(connection)
+    #if os(macOS)
+      // macOS uses automatic session connections because manual connections via
+      // addInputWithNoConnections/addOutputWithNoConnections fail with
+      // CMIOGraphInitialize (-67397 / -11800) on macOS.
+      videoCaptureSession.addInput(captureVideoInput)
+      videoCaptureSession.addOutput(captureVideoOutput.avOutput)
+      if let videoConnection = captureVideoOutput.connection(with: .video),
+        videoConnection.isVideoMirroringSupported,
+        captureDevice.position == .front
+      {
+        videoConnection.isVideoMirrored = true
+      }
+    #else
+      videoCaptureSession.addInputWithNoConnections(captureVideoInput)
+      videoCaptureSession.addOutputWithNoConnections(captureVideoOutput.avOutput)
+      videoCaptureSession.addConnection(connection)
+    #endif
 
     videoCaptureSession.addOutput(capturePhotoOutput.avOutput)
 
-    motionManager.startAccelerometerUpdates()
+    #if os(iOS)
+      motionManager.startAccelerometerUpdates()
+    #endif
 
     if configuration.mediaSettings.framesPerSecond != nil {
       // The frame rate can be changed only on a locked for configuration device.
@@ -283,7 +343,9 @@ final class DefaultCamera: NSObject, Camera {
     switch resolutionPreset {
     case .max:
       if let bestFormat = highestResolutionFormat(forCaptureDevice: captureDevice) {
-        videoCaptureSession.sessionPreset = .inputPriority
+        #if os(iOS)
+          videoCaptureSession.sessionPreset = .inputPriority
+        #endif
         do {
           try captureDevice.lockForConfiguration()
           // Set the best device format found and finish the device configuration.
@@ -405,20 +467,22 @@ final class DefaultCamera: NSObject, Camera {
       // Setup the audio output.
       let audioOutput = AVCaptureAudioDataOutput()
 
-      let block = {
-        // Set up options implicit to AVAudioSessionCategoryPlayback to avoid conflicts with other
-        // plugins like video_player.
-        DefaultCamera.upgradeAudioSessionCategory(
-          requestedCategory: .playAndRecord,
-          options: [.defaultToSpeaker, .allowBluetoothA2DP, .allowAirPlay]
-        )
-      }
+      #if os(iOS)
+        let block = {
+          // Set up options implicit to AVAudioSessionCategoryPlayback to avoid conflicts with other
+          // plugins like video_player.
+          DefaultCamera.upgradeAudioSessionCategory(
+            requestedCategory: .playAndRecord,
+            options: [.defaultToSpeaker, .allowBluetoothA2DP, .allowAirPlay]
+          )
+        }
 
-      if !Thread.isMainThread {
-        DispatchQueue.main.sync(execute: block)
-      } else {
-        block()
-      }
+        if !Thread.isMainThread {
+          DispatchQueue.main.sync(execute: block)
+        } else {
+          block()
+        }
+      #endif
 
       if audioCaptureSession.canAddInput(audioInput) {
         audioCaptureSession.addInput(audioInput)
@@ -437,46 +501,48 @@ final class DefaultCamera: NSObject, Camera {
     }
   }
 
-  // This function, although slightly modified, is also in video_player_avfoundation (in ObjC).
-  // Both need to do the same thing and run on the same thread (for example main thread).
-  // Configure application wide audio session manually to prevent overwriting flag
-  // MixWithOthers by capture session.
-  // Only change category if it is considered an upgrade which means it can only enable
-  // ability to play in silent mode or ability to record audio but never disables it,
-  // that could affect other plugins which depend on this global state. Only change
-  // category or options if there is change to prevent unnecessary lags and silence.
-  private static func upgradeAudioSessionCategory(
-    requestedCategory: AVAudioSession.Category,
-    options: AVAudioSession.CategoryOptions
-  ) {
-    let playCategories: Set<AVAudioSession.Category> = [.playback, .playAndRecord]
-    let recordCategories: Set<AVAudioSession.Category> = [.record, .playAndRecord]
-    let requiredCategories: Set<AVAudioSession.Category> = [
-      requestedCategory, AVAudioSession.sharedInstance().category,
-    ]
+  #if os(iOS)
+    // This function, although slightly modified, is also in video_player_avfoundation (in ObjC).
+    // Both need to do the same thing and run on the same thread (for example main thread).
+    // Configure application wide audio session manually to prevent overwriting flag
+    // MixWithOthers by capture session.
+    // Only change category if it is considered an upgrade which means it can only enable
+    // ability to play in silent mode or ability to record audio but never disables it,
+    // that could affect other plugins which depend on this global state. Only change
+    // category or options if there is change to prevent unnecessary lags and silence.
+    private static func upgradeAudioSessionCategory(
+      requestedCategory: AVAudioSession.Category,
+      options: AVAudioSession.CategoryOptions
+    ) {
+      let playCategories: Set<AVAudioSession.Category> = [.playback, .playAndRecord]
+      let recordCategories: Set<AVAudioSession.Category> = [.record, .playAndRecord]
+      let requiredCategories: Set<AVAudioSession.Category> = [
+        requestedCategory, AVAudioSession.sharedInstance().category,
+      ]
 
-    let requiresPlay = !requiredCategories.isDisjoint(with: playCategories)
-    let requiresRecord = !requiredCategories.isDisjoint(with: recordCategories)
+      let requiresPlay = !requiredCategories.isDisjoint(with: playCategories)
+      let requiresRecord = !requiredCategories.isDisjoint(with: recordCategories)
 
-    var finalCategory = requestedCategory
-    if requiresPlay && requiresRecord {
-      finalCategory = .playAndRecord
-    } else if requiresPlay {
-      finalCategory = .playback
-    } else if requiresRecord {
-      finalCategory = .record
+      var finalCategory = requestedCategory
+      if requiresPlay && requiresRecord {
+        finalCategory = .playAndRecord
+      } else if requiresPlay {
+        finalCategory = .playback
+      } else if requiresRecord {
+        finalCategory = .record
+      }
+
+      let finalOptions = AVAudioSession.sharedInstance().categoryOptions.union(options)
+
+      if finalCategory == AVAudioSession.sharedInstance().category
+        && finalOptions == AVAudioSession.sharedInstance().categoryOptions
+      {
+        return
+      }
+
+      try? AVAudioSession.sharedInstance().setCategory(finalCategory, options: finalOptions)
     }
-
-    let finalOptions = AVAudioSession.sharedInstance().categoryOptions.union(options)
-
-    if finalCategory == AVAudioSession.sharedInstance().category
-      && finalOptions == AVAudioSession.sharedInstance().categoryOptions
-    {
-      return
-    }
-
-    try? AVAudioSession.sharedInstance().setCategory(finalCategory, options: finalOptions)
-  }
+  #endif
 
   func reportInitializationState() {
     // Get all the state on the current thread, not the main thread.
@@ -514,7 +580,7 @@ final class DefaultCamera: NSObject, Camera {
   /// resolution. Must be called whenever `captureDevice` changes, since the active format's
   /// supported dimensions can change with it.
   private func configureMaxPhotoDimensions() {
-    if #available(iOS 16.0, *) {
+    if #available(iOS 16.0, macOS 13.0, *) {
       // If the active format reports no supported dimensions, `capturePhotoOutput` keeps
       // AVFoundation's own default rather than being left unconfigured.
       if let maxSupportedDimensions = captureDevice.flutterActiveFormat.supportedMaxPhotoDimensions
@@ -664,6 +730,11 @@ final class DefaultCamera: NSObject, Camera {
         AVFileType.mp4,
       for: captureVideoOutput
     )
+    // recommendedVideoSettingsForAssetWriter copies pixel buffer keys from
+    // captureVideoOutput.videoSettings on macOS, which causes AVAssetWriterInput
+    // to throw NSInvalidArgumentException.
+    videoSettings?.removeValue(forKey: kCVPixelBufferIOSurfacePropertiesKey as String)
+    videoSettings?.removeValue(forKey: kCVPixelBufferMetalCompatibilityKey as String)
 
     if mediaSettings.videoBitrate != nil || framesPerSecond != nil {
       var compressionProperties: [String: Any] = [:]
@@ -796,7 +867,7 @@ final class DefaultCamera: NSObject, Camera {
     }
 
     if mediaSettings.resolutionPreset == .max {
-      if #available(iOS 16.0, *) {
+      if #available(iOS 16.0, macOS 13.0, *) {
         settings.maxPhotoDimensions = capturePhotoOutput.maxPhotoDimensions
       } else {
         settings.isHighResolutionPhotoEnabled = true
@@ -804,7 +875,9 @@ final class DefaultCamera: NSObject, Camera {
     }
 
     if flashMode != .torch {
-      settings.flashMode = getAVCaptureFlashMode(for: flashMode)
+      if #available(iOS 13.0, macOS 13.0, *) {
+        settings.flashMode = getAVCaptureFlashMode(for: flashMode)
+      }
     }
 
     let path: String
@@ -991,11 +1064,15 @@ final class DefaultCamera: NSObject, Camera {
     switch exposureMode {
     case .locked:
       // AVCaptureExposureMode.autoExpose automatically adjusts the exposure one time, and then locks exposure for the device
-      captureDevice.exposureMode = .autoExpose
+      if captureDevice.isExposureModeSupported(.autoExpose) {
+        captureDevice.exposureMode = .autoExpose
+      } else if captureDevice.isExposureModeSupported(.locked) {
+        captureDevice.exposureMode = .locked
+      }
     case .auto:
       if captureDevice.isExposureModeSupported(.continuousAutoExposure) {
         captureDevice.exposureMode = .continuousAutoExposure
-      } else {
+      } else if captureDevice.isExposureModeSupported(.autoExpose) {
         captureDevice.exposureMode = .autoExpose
       }
     @unknown default:
@@ -1005,9 +1082,11 @@ final class DefaultCamera: NSObject, Camera {
   }
 
   func setExposureOffset(_ offset: Double) {
-    try? captureDevice.lockForConfiguration()
-    captureDevice.setExposureTargetBias(Float(offset), completionHandler: nil)
-    captureDevice.unlockForConfiguration()
+    #if os(iOS)
+      try? captureDevice.lockForConfiguration()
+      captureDevice.setExposureTargetBias(Float(offset), completionHandler: nil)
+      captureDevice.unlockForConfiguration()
+    #endif
   }
 
   func setExposurePoint(
@@ -1168,30 +1247,45 @@ final class DefaultCamera: NSObject, Camera {
     _ mode: PlatformVideoStabilizationMode,
     withCompletion completion: @escaping (Result<Void, any Error>) -> Void
   ) {
-    let stabilizationMode = getAvCaptureVideoStabilizationMode(mode)
+    #if os(iOS)
+      let stabilizationMode = getAvCaptureVideoStabilizationMode(mode)
 
-    guard captureDevice.isVideoStabilizationModeSupported(stabilizationMode) else {
+      guard captureDevice.isVideoStabilizationModeSupported(stabilizationMode) else {
+        completion(
+          .failure(
+            PigeonError(
+              code: "VIDEO_STABILIZATION_ERROR",
+              message: "Unavailable video stabilization mode.",
+              details: [
+                "requested_mode": stabilizationMode.rawValue
+              ]
+            ))
+        )
+        return
+      }
+      if let connection = captureVideoOutput.connection(with: .video) {
+        connection.preferredVideoStabilizationMode = stabilizationMode
+      }
+      completion(.success(()))
+    #else
       completion(
         .failure(
           PigeonError(
             code: "VIDEO_STABILIZATION_ERROR",
-            message: "Unavailable video stabilization mode.",
-            details: [
-              "requested_mode": stabilizationMode.rawValue
-            ]
+            message: "Video stabilization is not supported on macOS.",
+            details: nil
           ))
       )
-      return
-    }
-    if let connection = captureVideoOutput.connection(with: .video) {
-      connection.preferredVideoStabilizationMode = stabilizationMode
-    }
-    completion(.success(()))
+    #endif
   }
 
   func isVideoStabilizationModeSupported(_ mode: PlatformVideoStabilizationMode) -> Bool {
-    let stabilizationMode = getAvCaptureVideoStabilizationMode(mode)
-    return captureDevice.isVideoStabilizationModeSupported(stabilizationMode)
+    #if os(iOS)
+      let stabilizationMode = getAvCaptureVideoStabilizationMode(mode)
+      return captureDevice.isVideoStabilizationModeSupported(stabilizationMode)
+    #else
+      return false
+    #endif
   }
 
   func setFlashMode(
@@ -1291,13 +1385,22 @@ final class DefaultCamera: NSObject, Camera {
     videoCaptureSession.removeInput(captureVideoInput)
     videoCaptureSession.removeOutput(captureVideoOutput.avOutput)
 
-    let newConnection: AVCaptureConnection
+    #if os(iOS)
+      let newConnection: AVCaptureConnection
+    #endif
 
     do {
-      (captureVideoInput, captureVideoOutput, newConnection) = try DefaultCamera.createConnection(
-        captureDevice: captureDevice,
-        videoFormat: videoFormat,
-        captureDeviceInputFactory: captureDeviceInputFactory)
+      #if os(iOS)
+        (captureVideoInput, captureVideoOutput, newConnection) = try DefaultCamera.createConnection(
+          captureDevice: captureDevice,
+          videoFormat: videoFormat,
+          captureDeviceInputFactory: captureDeviceInputFactory)
+      #else
+        (captureVideoInput, captureVideoOutput) = try DefaultCamera.createVideoInputAndOutput(
+          captureDevice: captureDevice,
+          videoFormat: videoFormat,
+          captureDeviceInputFactory: captureDeviceInputFactory)
+      #endif
 
       captureVideoOutput.setSampleBufferDelegate(self, queue: captureSessionQueue)
     } catch {
@@ -1310,17 +1413,19 @@ final class DefaultCamera: NSObject, Camera {
       return
     }
 
-    // Keep the same orientation the old connections had.
-    if let oldConnection = oldConnection {
-      if #available(iOS 17.0, *) {
-        let angle = oldConnection.videoRotationAngle
-        if newConnection.isVideoRotationAngleSupported(angle) {
-          newConnection.videoRotationAngle = angle
+    #if os(iOS)
+      // Keep the same orientation the old connections had.
+      if let oldConnection = oldConnection {
+        if #available(iOS 17.0, *) {
+          let angle = oldConnection.videoRotationAngle
+          if newConnection.isVideoRotationAngleSupported(angle) {
+            newConnection.videoRotationAngle = angle
+          }
+        } else if newConnection.isVideoOrientationSupported {
+          newConnection.videoOrientation = oldConnection.videoOrientation
         }
-      } else if newConnection.isVideoOrientationSupported {
-        newConnection.videoOrientation = oldConnection.videoOrientation
       }
-    }
+    #endif
 
     // Add the new connections to the session.
     if !videoCaptureSession.canAddInput(captureVideoInput) {
@@ -1344,17 +1449,28 @@ final class DefaultCamera: NSObject, Camera {
             message: "Unable to switch video output",
             details: nil)))
     }
-    videoCaptureSession.addOutputWithNoConnections(captureVideoOutput.avOutput)
+    #if os(macOS)
+      // See init: manual connections fail with CMIOGraphInitialize on macOS.
+      videoCaptureSession.addOutput(captureVideoOutput.avOutput)
+      if let videoConnection = captureVideoOutput.connection(with: .video),
+        videoConnection.isVideoMirroringSupported,
+        captureDevice.position == .front
+      {
+        videoConnection.isVideoMirrored = true
+      }
+    #else
+      videoCaptureSession.addOutputWithNoConnections(captureVideoOutput.avOutput)
 
-    if !videoCaptureSession.canAddConnection(newConnection) {
-      completion(
-        .failure(
-          PigeonError(
-            code: "VideoError",
-            message: "Unable to switch video connection",
-            details: nil)))
-    }
-    videoCaptureSession.addConnection(newConnection)
+      if !videoCaptureSession.canAddConnection(newConnection) {
+        completion(
+          .failure(
+            PigeonError(
+              code: "VideoError",
+              message: "Unable to switch video connection",
+              details: nil)))
+      }
+      videoCaptureSession.addConnection(newConnection)
+    #endif
     videoCaptureSession.commitConfiguration()
 
     configureMaxPhotoDimensions()
@@ -1577,14 +1693,28 @@ final class DefaultCamera: NSObject, Camera {
     // Done accessing the `pixelBuffer` at this point.
     CVPixelBufferUnlockBaseAddress(pixelBuffer, .readOnly)
 
+    let lensAperture: Double
+    let sensorExposureTimeNanoseconds: Int64
+    let sensorSensitivity: Double
+    #if os(iOS)
+      lensAperture = Double(captureDevice.lensAperture)
+      sensorExposureTimeNanoseconds = Int64(
+        captureDevice.exposureDuration.seconds * 1_000_000_000)
+      sensorSensitivity = Double(captureDevice.iso)
+    #else
+      lensAperture = 0
+      sensorExposureTimeNanoseconds = 0
+      sensorSensitivity = 0
+    #endif
+
     let imageBuffer = PlatformCameraImageData(
       formatCode: Int64(videoFormat),
       width: Int64(imageWidth),
       height: Int64(imageHeight),
       planes: planes,
-      lensAperture: Double(captureDevice.lensAperture),
-      sensorExposureTimeNanoseconds: Int64(captureDevice.exposureDuration.seconds * 1_000_000_000),
-      sensorSensitivity: Double(captureDevice.iso)
+      lensAperture: lensAperture,
+      sensorExposureTimeNanoseconds: sensorExposureTimeNanoseconds,
+      sensorSensitivity: sensorSensitivity
     )
 
     DispatchQueue.main.async {
@@ -1677,6 +1807,8 @@ final class DefaultCamera: NSObject, Camera {
   }
 
   deinit {
-    motionManager.stopAccelerometerUpdates()
+    #if os(iOS)
+      motionManager.stopAccelerometerUpdates()
+    #endif
   }
 }

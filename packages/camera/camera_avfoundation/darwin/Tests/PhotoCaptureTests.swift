@@ -289,7 +289,11 @@ final class PhotoCaptureTests: XCTestCase {
   }
 
   func testCaptureToFile_mustSavePhotoToCameraPicturesDirectory() {
-    let expectedPath = "/tmp/camera/pictures/"
+    let expectedPath =
+      FileManager.default.temporaryDirectory
+      .appendingPathComponent("camera")
+      .appendingPathComponent("pictures")
+      .path + "/"
     let expectation = self.expectation(
       description: "Photo must be saved to \(expectedPath) directory.")
 
@@ -323,8 +327,8 @@ final class PhotoCaptureTests: XCTestCase {
   }
 
   func testCaptureToFile_setsMaxPhotoDimensionsWhenResolutionPresetIsMax() throws {
-    guard #available(iOS 16.0, *) else {
-      throw XCTSkip("maxPhotoDimensions requires iOS 16.")
+    guard #available(iOS 16.0, macOS 13.0, *) else {
+      throw XCTSkip("maxPhotoDimensions requires iOS 16 / macOS 13.")
     }
 
     let settingsExpectation = expectation(
@@ -362,8 +366,8 @@ final class PhotoCaptureTests: XCTestCase {
   }
 
   func testCaptureToFile_doesNotSetMaxPhotoDimensionsWhenResolutionPresetIsNotMax() throws {
-    guard #available(iOS 16.0, *) else {
-      throw XCTSkip("maxPhotoDimensions requires iOS 16.")
+    guard #available(iOS 16.0, macOS 13.0, *) else {
+      throw XCTSkip("maxPhotoDimensions requires iOS 16 / macOS 13.")
     }
 
     let settingsExpectation = expectation(
@@ -395,8 +399,8 @@ final class PhotoCaptureTests: XCTestCase {
   }
 
   func testCaptureToFile_setsMaxPhotoDimensionsWhenFileFormatIsHeif() throws {
-    guard #available(iOS 16.0, *) else {
-      throw XCTSkip("maxPhotoDimensions requires iOS 16.")
+    guard #available(iOS 16.0, macOS 13.0, *) else {
+      throw XCTSkip("maxPhotoDimensions requires iOS 16 / macOS 13.")
     }
 
     let settingsExpectation = expectation(
@@ -436,8 +440,8 @@ final class PhotoCaptureTests: XCTestCase {
   }
 
   func testCaptureToFile_setsMaxPhotoDimensionsWhenJpegQualityIsBelow100() throws {
-    guard #available(iOS 16.0, *) else {
-      throw XCTSkip("maxPhotoDimensions requires iOS 16.")
+    guard #available(iOS 16.0, macOS 13.0, *) else {
+      throw XCTSkip("maxPhotoDimensions requires iOS 16 / macOS 13.")
     }
 
     let settingsExpectation = expectation(

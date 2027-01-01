@@ -15,7 +15,7 @@ protocol CaptureConnection: NSObjectProtocol {
   var videoOrientation: AVCaptureVideoOrientation { get set }
 
   /// Corresponds to the `videoRotationAngle` property of `AVCaptureConnection`
-  @available(iOS 17.0, *)
+  @available(iOS 17.0, macOS 14.0, *)
   var videoRotationAngle: CGFloat { get set }
 
   /// Corresponds to the `inputPorts` property of `AVCaptureConnection`
@@ -29,11 +29,13 @@ protocol CaptureConnection: NSObjectProtocol {
   var isVideoOrientationSupported: Bool { get }
 
   /// Corresponds to the `isVideoRotationAngleSupported(_:)` method of `AVCaptureConnection`
-  @available(iOS 17.0, *)
+  @available(iOS 17.0, macOS 14.0, *)
   func isVideoRotationAngleSupported(_ videoRotationAngle: CGFloat) -> Bool
 
-  /// Corresponds to the preferredVideoStabilizationMode property of `AVCaptureConnection`
-  var preferredVideoStabilizationMode: AVCaptureVideoStabilizationMode { get set }
+  #if os(iOS)
+    /// Corresponds to the preferredVideoStabilizationMode property of `AVCaptureConnection`
+    var preferredVideoStabilizationMode: AVCaptureVideoStabilizationMode { get set }
+  #endif
 
 }
 

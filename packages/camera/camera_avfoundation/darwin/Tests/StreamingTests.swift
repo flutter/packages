@@ -3,10 +3,15 @@
 // found in the LICENSE file.
 
 import AVFoundation
-import Flutter
 import XCTest
 
 @testable import camera_avfoundation
+
+#if os(iOS)
+  import Flutter
+#elseif os(macOS)
+  import FlutterMacOS
+#endif
 
 private class MockEventSink: PigeonEventSink<PlatformCameraImageData> {
   var eventSinkSuccessStub: ((PlatformCameraImageData?) -> Void)?
@@ -190,9 +195,11 @@ final class StreamingTests: XCTestCase {
       XCTAssertGreaterThan(imageBuffer.width, 0)
       XCTAssertGreaterThan(imageBuffer.height, 0)
       XCTAssertGreaterThan(imageBuffer.formatCode, 0)
-      XCTAssertGreaterThan(imageBuffer.lensAperture, 0)
-      XCTAssertGreaterThan(imageBuffer.sensorExposureTimeNanoseconds, 0)
-      XCTAssertGreaterThan(imageBuffer.sensorSensitivity, 0)
+      #if os(iOS)
+        XCTAssertGreaterThan(imageBuffer.lensAperture, 0)
+        XCTAssertGreaterThan(imageBuffer.sensorExposureTimeNanoseconds, 0)
+        XCTAssertGreaterThan(imageBuffer.sensorSensitivity, 0)
+      #endif
 
       let planes = imageBuffer.planes
       let planeBuffer = planes[0]

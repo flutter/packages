@@ -1,3 +1,8 @@
+## 0.11.2
+
+* Adds macOS platform support (minimum deployment target macOS 12.0).
+* Checks `isExposureModeSupported(.autoExpose)` before setting `exposureMode` to `.autoExpose`.
+
 ## 0.11.1+1
 
 * Isolates `UIKit` and `UIDeviceOrientation` dependencies behind `#if os(iOS)`

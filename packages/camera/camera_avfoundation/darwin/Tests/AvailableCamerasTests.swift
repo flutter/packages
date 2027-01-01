@@ -23,6 +23,20 @@ final class AvailableCamerasTest: XCTestCase {
     )
   }
 
+  private func expectedDeviceTypes() -> [AVCaptureDevice.DeviceType] {
+    var types: [AVCaptureDevice.DeviceType] = [.builtInWideAngleCamera]
+    #if os(iOS)
+      types.append(contentsOf: [.builtInTelephotoCamera, .builtInUltraWideCamera])
+    #elseif os(macOS)
+      if #available(macOS 14.0, *) {
+        types.append(.external)
+      } else {
+        types.append(.externalUnknown)
+      }
+    #endif
+    return types
+  }
+
   func testAvailableCamerasShouldReturnAllCamerasOnMultiCameraIPhone() {
     let mockDeviceDiscoverer = MockCameraDeviceDiscoverer()
     let cameraPlugin = createCameraPlugin(with: mockDeviceDiscoverer)
@@ -46,9 +60,7 @@ final class AvailableCamerasTest: XCTestCase {
       telephotoCamera.uniqueID = "3"
       telephotoCamera.position = .back
 
-      let requiredTypes: [AVCaptureDevice.DeviceType] = [
-        .builtInWideAngleCamera, .builtInTelephotoCamera, .builtInUltraWideCamera,
-      ]
+      let requiredTypes = self.expectedDeviceTypes()
       let cameras = [wideAngleCamera, frontFacingCamera, telephotoCamera, ultraWideCamera]
 
       XCTAssertEqual(deviceTypes, requiredTypes)
@@ -83,9 +95,7 @@ final class AvailableCamerasTest: XCTestCase {
       frontFacingCamera.uniqueID = "1"
       frontFacingCamera.position = .front
 
-      let requiredTypes: [AVCaptureDevice.DeviceType] = [
-        .builtInWideAngleCamera, .builtInTelephotoCamera, .builtInUltraWideCamera,
-      ]
+      let requiredTypes = self.expectedDeviceTypes()
       let cameras = [wideAngleCamera, frontFacingCamera]
 
       XCTAssertEqual(deviceTypes, requiredTypes)
@@ -115,9 +125,7 @@ final class AvailableCamerasTest: XCTestCase {
       unspecifiedCamera.uniqueID = "0"
       unspecifiedCamera.position = .unspecified
 
-      let requiredTypes: [AVCaptureDevice.DeviceType] = [
-        .builtInWideAngleCamera, .builtInTelephotoCamera, .builtInUltraWideCamera,
-      ]
+      let requiredTypes = self.expectedDeviceTypes()
       let cameras = [unspecifiedCamera]
 
       XCTAssertEqual(deviceTypes, requiredTypes)

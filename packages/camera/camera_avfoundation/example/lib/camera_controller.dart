@@ -29,6 +29,8 @@ class CameraValue {
     this.recordingOrientation,
     this.isPreviewPaused = false,
     this.previewPauseOrientation,
+    this.exposurePointSupported = false,
+    this.focusPointSupported = false,
   });
 
   /// Creates a new camera controller state for an uninitialized controller.
@@ -82,6 +84,12 @@ class CameraValue {
   /// The focus mode the camera is currently set to.
   final FocusMode focusMode;
 
+  /// True if the camera supports setting the exposure point of interest.
+  final bool exposurePointSupported;
+
+  /// True if the camera supports setting the focus point of interest.
+  final bool focusPointSupported;
+
   /// The current device UI orientation.
   final DeviceOrientation deviceOrientation;
 
@@ -130,6 +138,8 @@ class CameraValue {
       flashMode: flashMode ?? this.flashMode,
       exposureMode: exposureMode ?? this.exposureMode,
       focusMode: focusMode ?? this.focusMode,
+      exposurePointSupported: exposurePointSupported ?? this.exposurePointSupported,
+      focusPointSupported: focusPointSupported ?? this.focusPointSupported,
       deviceOrientation: deviceOrientation ?? this.deviceOrientation,
       lockedCaptureOrientation: lockedCaptureOrientation == null
           ? this.lockedCaptureOrientation

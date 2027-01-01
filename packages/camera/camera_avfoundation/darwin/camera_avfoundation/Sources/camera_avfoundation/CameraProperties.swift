@@ -82,16 +82,18 @@ func getPixelFormat(for imageFormat: PlatformImageFormatGroup) -> OSType {
   }
 }
 
-/// Gets video stabilization mode from its Pigeon representation.
-/// videoStabilizationMode - the Pigeon video stabilization mode.
-func getAvCaptureVideoStabilizationMode(
-  _ videoStabilizationMode: PlatformVideoStabilizationMode
-) -> AVCaptureVideoStabilizationMode {
-  switch videoStabilizationMode {
-  case .off: .off
-  case .standard: .standard
-  case .cinematic: .cinematic
-  case .cinematicExtended: .cinematicExtended
-  @unknown default: .off
+#if os(iOS)
+  /// Gets video stabilization mode from its Pigeon representation.
+  /// videoStabilizationMode - the Pigeon video stabilization mode.
+  func getAvCaptureVideoStabilizationMode(
+    _ videoStabilizationMode: PlatformVideoStabilizationMode
+  ) -> AVCaptureVideoStabilizationMode {
+    switch videoStabilizationMode {
+    case .off: .off
+    case .standard: .standard
+    case .cinematic: .cinematic
+    case .cinematicExtended: .cinematicExtended
+    @unknown default: .off
+    }
   }
-}
+#endif

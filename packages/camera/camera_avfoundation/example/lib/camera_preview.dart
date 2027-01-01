@@ -52,6 +52,11 @@ class CameraPreview extends StatelessWidget {
   }
 
   bool _isLandscape() {
+    // macOS typically doesn't report device orientation changes, so treat
+    // macOS webcams as landscape.
+    if (defaultTargetPlatform == TargetPlatform.macOS) {
+      return true;
+    }
     return <DeviceOrientation>[
       DeviceOrientation.landscapeLeft,
       DeviceOrientation.landscapeRight,

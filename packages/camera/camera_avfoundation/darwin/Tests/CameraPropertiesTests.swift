@@ -36,20 +36,22 @@ final class CameraPropertiesTests: XCTestCase {
 
   // MARK: - Video Stabilization Mode Tests
 
-  func testGetAVCaptureVideoStabilizationModeForPigeonVideoStabilizationMode() {
-    XCTAssertEqual(
-      AVCaptureVideoStabilizationMode.off,
-      getAvCaptureVideoStabilizationMode(.off))
-    XCTAssertEqual(
-      AVCaptureVideoStabilizationMode.standard,
-      getAvCaptureVideoStabilizationMode(.standard))
-    XCTAssertEqual(
-      AVCaptureVideoStabilizationMode.cinematic,
-      getAvCaptureVideoStabilizationMode(.cinematic))
-    XCTAssertEqual(
-      AVCaptureVideoStabilizationMode.cinematicExtended,
-      getAvCaptureVideoStabilizationMode(.cinematicExtended))
-  }
+  #if os(iOS)
+    func testGetAVCaptureVideoStabilizationModeForPigeonVideoStabilizationMode() {
+      XCTAssertEqual(
+        AVCaptureVideoStabilizationMode.off,
+        getAvCaptureVideoStabilizationMode(.off))
+      XCTAssertEqual(
+        AVCaptureVideoStabilizationMode.standard,
+        getAvCaptureVideoStabilizationMode(.standard))
+      XCTAssertEqual(
+        AVCaptureVideoStabilizationMode.cinematic,
+        getAvCaptureVideoStabilizationMode(.cinematic))
+      XCTAssertEqual(
+        AVCaptureVideoStabilizationMode.cinematicExtended,
+        getAvCaptureVideoStabilizationMode(.cinematicExtended))
+    }
+  #endif
 
   // MARK: - Device Orientation Tests
 

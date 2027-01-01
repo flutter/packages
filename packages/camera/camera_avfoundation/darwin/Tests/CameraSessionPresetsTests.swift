@@ -9,43 +9,45 @@ import XCTest
 
 /// Includes test cases related to resolution presets setting operations for Camera class.
 final class CameraSessionPresetsTests: XCTestCase {
-  func testResolutionPresetWithBestFormat_mustUpdateCaptureSessionPreset() {
-    let expectedPreset = AVCaptureSession.Preset.inputPriority
-    let presetExpectation = expectation(description: "Expected preset set")
-    let lockForConfigurationExpectation = expectation(
-      description: "Expected lockForConfiguration called")
+  #if os(iOS)
+    func testResolutionPresetWithBestFormat_mustUpdateCaptureSessionPreset() {
+      let expectedPreset = AVCaptureSession.Preset.inputPriority
+      let presetExpectation = expectation(description: "Expected preset set")
+      let lockForConfigurationExpectation = expectation(
+        description: "Expected lockForConfiguration called")
 
-    let videoSessionMock = MockCaptureSession()
-    videoSessionMock.canSetSessionPresetStub = { _ in true }
-    videoSessionMock.setSessionPresetStub = { preset in
-      if preset == expectedPreset {
-        presetExpectation.fulfill()
+      let videoSessionMock = MockCaptureSession()
+      videoSessionMock.canSetSessionPresetStub = { _ in true }
+      videoSessionMock.setSessionPresetStub = { preset in
+        if preset == expectedPreset {
+          presetExpectation.fulfill()
+        }
       }
-    }
-    let captureFormatMock = MockCaptureDeviceFormat()
-    let captureDeviceMock = MockCaptureDevice()
-    captureDeviceMock.flutterFormats = [captureFormatMock]
-    let currentFormat: CaptureDeviceFormat = captureFormatMock
-    captureDeviceMock.activeFormatStub = {
-      return currentFormat
-    }
-    captureDeviceMock.lockForConfigurationStub = {
-      lockForConfigurationExpectation.fulfill()
-    }
+      let captureFormatMock = MockCaptureDeviceFormat()
+      let captureDeviceMock = MockCaptureDevice()
+      captureDeviceMock.flutterFormats = [captureFormatMock]
+      let currentFormat: CaptureDeviceFormat = captureFormatMock
+      captureDeviceMock.activeFormatStub = {
+        return currentFormat
+      }
+      captureDeviceMock.lockForConfigurationStub = {
+        lockForConfigurationExpectation.fulfill()
+      }
 
-    let configuration = CameraTestUtils.createTestCameraConfiguration()
-    configuration.videoCaptureDeviceFactory = { _ in captureDeviceMock }
-    configuration.videoDimensionsConverter = { _ in
-      return CMVideoDimensions(width: 4, height: 3)
+      let configuration = CameraTestUtils.createTestCameraConfiguration()
+      configuration.videoCaptureDeviceFactory = { _ in captureDeviceMock }
+      configuration.videoDimensionsConverter = { _ in
+        return CMVideoDimensions(width: 4, height: 3)
+      }
+      configuration.videoCaptureSession = videoSessionMock
+      configuration.mediaSettings = CameraTestUtils.createDefaultMediaSettings(
+        resolutionPreset: PlatformResolutionPreset.max)
+
+      let _ = CameraTestUtils.createTestCamera(configuration)
+
+      waitForExpectations(timeout: 30, handler: nil)
     }
-    configuration.videoCaptureSession = videoSessionMock
-    configuration.mediaSettings = CameraTestUtils.createDefaultMediaSettings(
-      resolutionPreset: PlatformResolutionPreset.max)
-
-    let _ = CameraTestUtils.createTestCamera(configuration)
-
-    waitForExpectations(timeout: 30, handler: nil)
-  }
+  #endif
 
   func testResolutionPresetWithCanSetSessionPresetMax_mustUpdateCaptureSessionPreset() {
     let expectedPreset = AVCaptureSession.Preset.hd4K3840x2160

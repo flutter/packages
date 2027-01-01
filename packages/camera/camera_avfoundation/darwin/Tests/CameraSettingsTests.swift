@@ -3,10 +3,15 @@
 // found in the LICENSE file.
 
 import AVFoundation
-import Flutter
 import XCTest
 
 @testable import camera_avfoundation
+
+#if os(iOS)
+  import Flutter
+#elseif os(macOS)
+  import FlutterMacOS
+#endif
 
 private let testResolutionPreset = PlatformResolutionPreset.medium
 private let testFramesPerSecond: Int64 = 15
@@ -453,4 +458,67 @@ final class CameraSettingsTests: XCTestCase {
 
     waitForExpectations(timeout: 1)
   }
+
+  #if os(macOS)
+    func testVideoSettings_includesIOSurfaceAndMetalCompatibilityOnMacOS() throws {
+      let configuration = CameraTestUtils.createTestCameraConfiguration()
+      let camera = CameraTestUtils.createTestCamera(configuration)
+      let mockVideoOutput = MockCaptureVideoDataOutput()
+      camera.captureVideoOutput = mockVideoOutput
+
+      camera.videoFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
+
+      let videoSettings = try XCTUnwrap(mockVideoOutput.videoSettings)
+      XCTAssertNotNil(videoSettings[kCVPixelBufferIOSurfacePropertiesKey as String])
+      XCTAssertEqual(
+        videoSettings[kCVPixelBufferMetalCompatibilityKey as String] as? Bool,
+        true
+      )
+      XCTAssertEqual(
+        videoSettings[kCVPixelBufferPixelFormatTypeKey as String] as? FourCharCode,
+        kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
+      )
+    }
+
+    func testSetVideoStabilizationMode_returnsErrorOnMacOS() {
+      let configuration = CameraTestUtils.createTestCameraConfiguration()
+      let camera = CameraTestUtils.createTestCamera(configuration)
+
+      let expectation = self.expectation(description: "setVideoStabilizationMode completed")
+      camera.setVideoStabilizationMode(.standard) { result in
+        switch result {
+        case .success:
+          XCTFail("Expected VIDEO_STABILIZATION_ERROR failure")
+        case .failure(let error):
+          if let pigeonError = error as? PigeonError {
+            XCTAssertEqual(pigeonError.code, "VIDEO_STABILIZATION_ERROR")
+          } else {
+            XCTFail("Expected PigeonError")
+          }
+        }
+        expectation.fulfill()
+      }
+
+      waitForExpectations(timeout: 1)
+    }
+
+    func testIsVideoStabilizationModeSupported_returnsFalseOnMacOS() {
+      let configuration = CameraTestUtils.createTestCameraConfiguration()
+      let camera = CameraTestUtils.createTestCamera(configuration)
+
+      XCTAssertFalse(camera.isVideoStabilizationModeSupported(.standard))
+      XCTAssertFalse(camera.isVideoStabilizationModeSupported(.off))
+    }
+
+    func testSessionSetup_usesAddInputAndAddOutputOnMacOS() {
+      let mockSession = MockCaptureSession()
+      let configuration = CameraTestUtils.createTestCameraConfiguration()
+      configuration.videoCaptureSession = mockSession
+      _ = CameraTestUtils.createTestCamera(configuration)
+
+      XCTAssertEqual(mockSession.captureInputs.count, 1)
+      XCTAssertEqual(mockSession.outputs.count, 2)
+      XCTAssertEqual(mockSession.connections.count, 2)
+    }
+  #endif
 }

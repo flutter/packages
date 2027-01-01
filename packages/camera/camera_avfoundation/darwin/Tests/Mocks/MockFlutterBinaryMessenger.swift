@@ -2,7 +2,11 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import Flutter
+#if os(iOS)
+  import Flutter
+#elseif os(macOS)
+  import FlutterMacOS
+#endif
 
 /// Mocked implementation of `FlutterBinaryMessenger` protocol that exists to allow constructing
 /// a `CameraPlugin` instance for testing. It contains an empty implementation for all protocol

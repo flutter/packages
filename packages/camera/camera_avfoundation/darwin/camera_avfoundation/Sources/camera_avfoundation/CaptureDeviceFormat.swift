@@ -22,7 +22,7 @@ protocol CaptureDeviceFormat: NSObjectProtocol {
   var flutterVideoSupportedFrameRateRanges: [FrameRateRange] { get }
 
   /// Corresponds to the `supportedMaxPhotoDimensions` property of `AVCaptureDevice.Format`.
-  @available(iOS 16.0, *)
+  @available(iOS 16.0, macOS 13.0, *)
   var supportedMaxPhotoDimensions: [CMVideoDimensions] { get }
 }
 

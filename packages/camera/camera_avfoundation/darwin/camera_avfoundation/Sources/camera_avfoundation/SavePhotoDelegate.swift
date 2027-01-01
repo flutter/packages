@@ -3,8 +3,13 @@
 // found in the LICENSE file.
 
 import AVFoundation
-import Flutter
 import Foundation
+
+#if os(iOS)
+  import Flutter
+#elseif os(macOS)
+  import FlutterMacOS
+#endif
 
 /// The completion handler block for save photo operations.
 /// Can be called from either main queue or IO queue.

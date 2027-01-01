@@ -70,18 +70,20 @@ final class CameraPluginInitializeCameraTests: XCTestCase {
     XCTAssertTrue(dartAPISet)
   }
 
-  func testInitializeCamera_sendsDeviceOrientation() {
-    let (cameraPlugin, _, mockGlobalEventApi, captureSessionQueue) = createCameraPlugin()
+  #if os(iOS)
+    func testInitializeCamera_sendsDeviceOrientation() {
+      let (cameraPlugin, _, mockGlobalEventApi, captureSessionQueue) = createCameraPlugin()
 
-    cameraPlugin.initialize(cameraId: 0, imageFormat: PlatformImageFormatGroup.bgra8888) {
-      result in
-      let _ = self.assertSuccess(result)
+      cameraPlugin.initialize(cameraId: 0, imageFormat: PlatformImageFormatGroup.bgra8888) {
+        result in
+        let _ = self.assertSuccess(result)
+      }
+
+      waitForQueueRoundTrip(with: captureSessionQueue)
+
+      XCTAssertTrue(mockGlobalEventApi.deviceOrientationChangedCalled)
     }
-
-    waitForQueueRoundTrip(with: captureSessionQueue)
-
-    XCTAssertTrue(mockGlobalEventApi.deviceOrientationChangedCalled)
-  }
+  #endif
 
   func testInitializeCamera_startsCamera() {
     let (cameraPlugin, mockCamera, _, _) = createCameraPlugin()

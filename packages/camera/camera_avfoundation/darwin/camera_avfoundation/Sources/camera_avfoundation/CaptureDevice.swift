@@ -42,10 +42,12 @@ protocol CaptureDevice: NSObjectProtocol {
   var isExposurePointOfInterestSupported: Bool { get }
   var exposureMode: AVCaptureDevice.ExposureMode { get set }
   var exposurePointOfInterest: CGPoint { get set }
-  var minExposureTargetBias: Float { get }
-  var maxExposureTargetBias: Float { get }
-  func setExposureTargetBias(
-    _ bias: Float, completionHandler handler: (@Sendable (CMTime) -> Void)?)
+  #if os(iOS)
+    var minExposureTargetBias: Float { get }
+    var maxExposureTargetBias: Float { get }
+    func setExposureTargetBias(
+      _ bias: Float, completionHandler handler: (@Sendable (CMTime) -> Void)?)
+  #endif
   func isExposureModeSupported(_ mode: AVCaptureDevice.ExposureMode) -> Bool
 
   // Zoom
@@ -53,14 +55,18 @@ protocol CaptureDevice: NSObjectProtocol {
   var minAvailableVideoZoomFactor: CGFloat { get }
   var videoZoomFactor: CGFloat { get set }
 
-  // Video Stabilization
-  func isVideoStabilizationModeSupported(_ videoStabilizationMode: AVCaptureVideoStabilizationMode)
-    -> Bool
+  #if os(iOS)
+    // Video Stabilization
+    func isVideoStabilizationModeSupported(
+      _ videoStabilizationMode: AVCaptureVideoStabilizationMode
+    )
+      -> Bool
 
-  // Camera Properties
-  var lensAperture: Float { get }
-  var exposureDuration: CMTime { get }
-  var iso: Float { get }
+    // Camera Properties
+    var lensAperture: Float { get }
+    var exposureDuration: CMTime { get }
+    var iso: Float { get }
+  #endif
 
   // Configuration Lock
   func lockForConfiguration() throws
@@ -97,11 +103,26 @@ extension AVCaptureDevice: CaptureDevice {
 
   var flutterFormats: [CaptureDeviceFormat] { formats }
 
-  func isVideoStabilizationModeSupported(_ videoStabilizationMode: AVCaptureVideoStabilizationMode)
-    -> Bool
-  {
-    return self.activeFormat.isVideoStabilizationModeSupported(videoStabilizationMode)
-  }
+  #if os(macOS)
+    // macOS AVCaptureDevice does not expose video zoom factor APIs.
+    // Returning 1.0 avoids platform branching in zoom validation and reporting.
+    var maxAvailableVideoZoomFactor: CGFloat { 1.0 }
+    var minAvailableVideoZoomFactor: CGFloat { 1.0 }
+    var videoZoomFactor: CGFloat {
+      get { 1.0 }
+      set {}
+    }
+  #endif
+
+  #if os(iOS)
+    func isVideoStabilizationModeSupported(
+      _ videoStabilizationMode: AVCaptureVideoStabilizationMode
+    )
+      -> Bool
+    {
+      return self.activeFormat.isVideoStabilizationModeSupported(videoStabilizationMode)
+    }
+  #endif
 
 }
 
