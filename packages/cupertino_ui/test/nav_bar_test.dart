@@ -2218,6 +2218,70 @@ void main() {
     expect(find.text('Page 2'), findsNothing);
   });
 
+  testWidgets('Navigation bars keep their own borders during a push transition', (
+    WidgetTester tester,
+  ) async {
+    const outgoingBackground = Color(0xFFDCEBFF);
+    const incomingBackground = Color(0xFFFFF1CD);
+    const outgoingBorder = Border(bottom: BorderSide(color: Color(0xFFD70015)));
+    const incomingBorder = Border(bottom: BorderSide(color: Color(0xFF00843D)));
+
+    await tester.pumpWidget(
+      const CupertinoApp(
+        home: CupertinoPageScaffold(
+          navigationBar: CupertinoNavigationBar(
+            middle: Text('Page 1'),
+            automaticBackgroundVisibility: false,
+            backgroundColor: outgoingBackground,
+            border: outgoingBorder,
+          ),
+          child: Placeholder(),
+        ),
+      ),
+    );
+
+    unawaited(
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .push(
+            CupertinoPageRoute<void>(
+              builder: (BuildContext context) => const CupertinoPageScaffold(
+                navigationBar: CupertinoNavigationBar(
+                  middle: Text('Page 2'),
+                  automaticBackgroundVisibility: false,
+                  backgroundColor: incomingBackground,
+                  border: incomingBorder,
+                ),
+                child: Placeholder(),
+              ),
+            ),
+          ),
+    );
+
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final Iterable<BoxDecoration> decorations = tester
+        .widgetList<DecoratedBox>(
+          find.descendant(
+            of: find.byType(PositionedTransition),
+            matching: find.byType(DecoratedBox),
+          ),
+        )
+        .map((DecoratedBox box) => box.decoration)
+        .whereType<BoxDecoration>();
+
+    expect(
+      decorations.where((BoxDecoration box) => box.color == outgoingBackground).single.border,
+      outgoingBorder,
+    );
+    expect(
+      decorations.where((BoxDecoration box) => box.color == incomingBackground).single.border,
+      incomingBorder,
+    );
+    await tester.pumpAndSettle();
+  });
+
   testWidgets(
     'CupertinoSliverNavigationBar magnifies upon over-scroll and shrinks back once over-scroll ends',
     (WidgetTester tester) async {

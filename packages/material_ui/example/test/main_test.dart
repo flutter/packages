@@ -46,6 +46,7 @@ import 'package:material_ui_examples/loading_indicator/loading_indicator.0.dart'
     as loading_indicator_0;
 import 'package:material_ui_examples/material_shapes/material_shapes.0.dart'
     as material_shapes_0;
+import 'package:material_ui_examples/motion/springs.0.dart' as springs_0;
 import 'package:material_ui_examples/navigation_bar/navigation_bar.1.dart'
     as navigation_bar_1;
 import 'package:material_ui_examples/navigation_rail/navigation_rail.0.dart'
@@ -95,6 +96,7 @@ const Map<String, Type> _examples = <String, Type>{
       circular_progress_indicator_0.ProgressIndicatorExampleApp,
   'Loading indicators': loading_indicator_0.LoadingIndicatorExampleApp,
   'Material 3 Expressive shapes': material_shapes_0.MaterialShapesExampleApp,
+  'Material 3 Expressive springs': springs_0.SpringsExampleApp,
   'Menu': dropdown_menu_1.DropdownMenuApp,
   'Navigation bar': navigation_bar_1.NavigationBarApp,
   'Navigation rail': navigation_rail_0.NavigationRailExampleApp,

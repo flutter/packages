@@ -3,10 +3,10 @@
 // found in the LICENSE file.
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart';
 
 const TreeRow row = TreeRow(extent: FixedTreeRowExtent(100));
@@ -618,6 +618,8 @@ void main() {
         final verticalController = ScrollController();
         addTearDown(verticalController.dispose);
         final treeView = TreeView<String>(
+          // Pin scrollCacheExtent so assertions do not depend on the framework default.
+          scrollCacheExtent: const ScrollCacheExtent.pixels(250.0),
           treeRowBuilder: (_) => const TreeRow(extent: FixedTreeRowExtent(400)),
           tree: treeNodes,
           verticalDetails: ScrollableDetails.vertical(controller: verticalController),
@@ -864,12 +866,11 @@ void main() {
                       ),
                       treeRowBuilder: (TreeViewNode<String> node) =>
                           const TreeRow(extent: FixedTreeRowExtent(64.0)),
-                      treeNodeBuilder:
-                          (
-                            BuildContext context,
-                            TreeViewNode<String> node,
-                            AnimationStyle toggleAnimationStyle,
-                          ) => Text(node.content),
+                      treeNodeBuilder: (
+                        BuildContext context,
+                        TreeViewNode<String> node,
+                        AnimationStyle toggleAnimationStyle,
+                      ) => Text(node.content),
                     );
                   },
                 ),
@@ -927,12 +928,11 @@ void main() {
                   tree: treeNodes,
                   treeRowBuilder: (TreeViewNode<String> node) =>
                       const TreeRow(extent: FixedTreeRowExtent(60.0)),
-                  treeNodeBuilder:
-                      (
-                        BuildContext context,
-                        TreeViewNode<String> node,
-                        AnimationStyle toggleAnimationStyle,
-                      ) => Text(node.content),
+                  treeNodeBuilder: (
+                    BuildContext context,
+                    TreeViewNode<String> node,
+                    AnimationStyle toggleAnimationStyle,
+                  ) => Text(node.content),
                 ),
               ),
             ),

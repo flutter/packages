@@ -2,7 +2,7 @@ name: vector_graphics_compiler
 description: A compiler to convert SVGs to the binary format used by `package:vector_graphics`.
 repository: https://github.com/flutter/packages/tree/main/packages/vector_graphics_compiler
 issue_tracker: https://github.com/flutter/flutter/issues?q=is%3Aissue+is%3Aopen+label%3A%22p%3A+vector_graphics%22
-version: 1.3.8
+version: 1.3.10
 
 executables:
   vector_graphics_compiler:
@@ -12,7 +12,7 @@ environment:
 
 dependencies:
   args: ^2.3.0
-  cli_util: ^0.6.0
+  cli_util: ^0.6.2
   meta: ^1.7.0
   path: ^1.8.0
   path_parsing: ^1.0.1
@@ -20,11 +20,11 @@ dependencies:
   # This uses an exact upper range because it is an external dependency (see
   # https://github.com/flutter/flutter/blob/master/docs/ecosystem/contributing/README.md#dependencies
   # for more information), and this mitigates transitive risk exposure to
-  # clients. To update this value:
+  # clients. To update this value, a *Flutter team member* must:
   # - Audit the package's source diffs between the current max version listed
-  #   here and the target version.
+  #   here and the target version (as downloaded from pub.dev, not in-repo).
   # - Update the max version here to exactly the audited version.
-  xml: ">=6.3.0 <=7.0.1"
+  xml: ">=6.3.0 <=7.2.0"
 
 dev_dependencies:
   flutter:
