@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes `NavigationRail.mainAxisAlignment` not distributing destinations when the rail is not scrollable.
+version: patch
