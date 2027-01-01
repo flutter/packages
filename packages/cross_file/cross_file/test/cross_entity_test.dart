@@ -10,6 +10,18 @@ import 'test_stubs.dart';
 
 void main() {
   group('XEntity', () {
+    test('toFilePath', () {
+      const path = '/my/file.txt';
+      final entity = XEntity(
+        TestXEntity(
+          const PlatformXFileCreationParams(uri: 'some/other/path.txt'),
+          onToFilePath: () => path,
+        ),
+      );
+
+      expect(entity.toFilePath(), path);
+    });
+
     test('dispose', () async {
       final entity = XEntity(
         TestXEntity(
