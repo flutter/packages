@@ -1,3 +1,7 @@
+## 0.11.1+2
+
+* Returns an error from `takePicture` instead of the path to a missing file when the captured photo has no file data.
+
 ## 0.11.1+1
 
 * Isolates `UIKit` and `UIDeviceOrientation` dependencies behind `#if os(iOS)`
