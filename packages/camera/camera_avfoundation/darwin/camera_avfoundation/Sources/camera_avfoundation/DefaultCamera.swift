@@ -707,22 +707,16 @@ final class DefaultCamera: NSObject, Camera {
       return false
     }
 
-    #if os(macOS)
-      // On macOS, recommendedVideoSettingsForAssetWriter can fail to produce
-      // usable settings for AVCaptureVideoDataOutput, so construct explicit
-      // H.264 settings using the codec raw value expected by AVAssetWriterInput.
-      var videoSettings: [String: Any]? = [
-        AVVideoCodecKey: AVVideoCodecType.h264.rawValue,
-        AVVideoWidthKey: Int(previewSize?.width ?? 640),
-        AVVideoHeightKey: Int(previewSize?.height ?? 480),
-      ]
-    #else
-      var videoSettings = mediaSettingsAVWrapper.recommendedVideoSettingsForAssetWriter(
-        withFileType:
-          AVFileType.mp4,
-        for: captureVideoOutput
-      )
-    #endif
+    var videoSettings = mediaSettingsAVWrapper.recommendedVideoSettingsForAssetWriter(
+      withFileType:
+        AVFileType.mp4,
+      for: captureVideoOutput
+    )
+    // recommendedVideoSettingsForAssetWriter copies pixel buffer keys from
+    // captureVideoOutput.videoSettings on macOS, which causes AVAssetWriterInput
+    // to throw NSInvalidArgumentException.
+    videoSettings?.removeValue(forKey: kCVPixelBufferIOSurfacePropertiesKey as String)
+    videoSettings?.removeValue(forKey: kCVPixelBufferMetalCompatibilityKey as String)
 
     if mediaSettings.videoBitrate != nil || framesPerSecond != nil {
       var compressionProperties: [String: Any] = [:]
