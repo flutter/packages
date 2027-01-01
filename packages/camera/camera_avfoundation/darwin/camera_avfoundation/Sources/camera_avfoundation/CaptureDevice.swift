@@ -50,12 +50,12 @@ protocol CaptureDevice: NSObjectProtocol {
   #endif
   func isExposureModeSupported(_ mode: AVCaptureDevice.ExposureMode) -> Bool
 
-  #if os(iOS)
-    // Zoom
-    var maxAvailableVideoZoomFactor: CGFloat { get }
-    var minAvailableVideoZoomFactor: CGFloat { get }
-    var videoZoomFactor: CGFloat { get set }
+  // Zoom
+  var maxAvailableVideoZoomFactor: CGFloat { get }
+  var minAvailableVideoZoomFactor: CGFloat { get }
+  var videoZoomFactor: CGFloat { get set }
 
+  #if os(iOS)
     // Video Stabilization
     func isVideoStabilizationModeSupported(
       _ videoStabilizationMode: AVCaptureVideoStabilizationMode
@@ -102,6 +102,17 @@ extension AVCaptureDevice: CaptureDevice {
   }
 
   var flutterFormats: [CaptureDeviceFormat] { formats }
+
+  #if os(macOS)
+    // macOS AVCaptureDevice does not expose video zoom factor APIs.
+    // Returning 1.0 avoids platform branching in zoom validation and reporting.
+    var maxAvailableVideoZoomFactor: CGFloat { 1.0 }
+    var minAvailableVideoZoomFactor: CGFloat { 1.0 }
+    var videoZoomFactor: CGFloat {
+      get { 1.0 }
+      set {}
+    }
+  #endif
 
   #if os(iOS)
     func isVideoStabilizationModeSupported(

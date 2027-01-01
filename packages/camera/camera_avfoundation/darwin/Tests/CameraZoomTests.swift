@@ -113,8 +113,11 @@ import XCTest
 #elseif os(macOS)
   final class CameraZoomTests: XCTestCase {
     private func createCamera() -> Camera {
+      let mockDevice = MockCaptureDevice()
+      mockDevice.minAvailableVideoZoomFactor = 1.0
+      mockDevice.maxAvailableVideoZoomFactor = 1.0
       let configuration = CameraTestUtils.createTestCameraConfiguration()
-      configuration.videoCaptureDeviceFactory = { _ in MockCaptureDevice() }
+      configuration.videoCaptureDeviceFactory = { _ in mockDevice }
       return CameraTestUtils.createTestCamera(configuration)
     }
 

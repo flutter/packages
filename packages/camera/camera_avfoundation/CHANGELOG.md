@@ -1,4 +1,4 @@
-## 0.12.0
+## 0.11.2
 
 * Adds macOS platform support (minimum deployment target macOS 12.0).
 * Checks `isExposureModeSupported(.autoExpose)` before setting `exposureMode` to `.autoExpose`.

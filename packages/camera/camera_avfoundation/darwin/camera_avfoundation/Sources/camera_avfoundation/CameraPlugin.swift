@@ -151,24 +151,14 @@ extension CameraPlugin: CameraApi {
     captureSessionQueue.async { [weak self] in
       guard let strongSelf = self else { return }
 
-      let discoveryDevices: [AVCaptureDevice.DeviceType]
+      var discoveryDevices: [AVCaptureDevice.DeviceType] = [.builtInWideAngleCamera]
       #if os(iOS)
-        discoveryDevices = [
-          .builtInWideAngleCamera,
-          .builtInTelephotoCamera,
-          .builtInUltraWideCamera,
-        ]
+        discoveryDevices.append(contentsOf: [.builtInTelephotoCamera, .builtInUltraWideCamera])
       #elseif os(macOS)
         if #available(macOS 14.0, *) {
-          discoveryDevices = [
-            .builtInWideAngleCamera,
-            .external,
-          ]
+          discoveryDevices.append(.external)
         } else {
-          discoveryDevices = [
-            .builtInWideAngleCamera,
-            .externalUnknown,
-          ]
+          discoveryDevices.append(.externalUnknown)
         }
       #endif
 

@@ -37,16 +37,15 @@ final class DefaultCamera: NSObject, Camera {
 
   private(set) var isPreviewPaused = false
 
+  var minimumAvailableZoomFactor: CGFloat { captureDevice.minAvailableVideoZoomFactor }
+  var maximumAvailableZoomFactor: CGFloat { captureDevice.maxAvailableVideoZoomFactor }
+
   #if os(iOS)
     var minimumExposureOffset: CGFloat { CGFloat(captureDevice.minExposureTargetBias) }
     var maximumExposureOffset: CGFloat { CGFloat(captureDevice.maxExposureTargetBias) }
-    var minimumAvailableZoomFactor: CGFloat { captureDevice.minAvailableVideoZoomFactor }
-    var maximumAvailableZoomFactor: CGFloat { captureDevice.maxAvailableVideoZoomFactor }
   #else
     var minimumExposureOffset: CGFloat { 0.0 }
     var maximumExposureOffset: CGFloat { 0.0 }
-    var minimumAvailableZoomFactor: CGFloat { 1.0 }
-    var maximumAvailableZoomFactor: CGFloat { 1.0 }
   #endif
 
   /// The queue on which `latestPixelBuffer` property is accessed.
@@ -81,8 +80,6 @@ final class DefaultCamera: NSObject, Camera {
 
   #if os(iOS)
     private let deviceOrientationProvider: DeviceOrientationProvider
-  #endif
-  #if os(iOS)
     private let motionManager = CMMotionManager()
   #endif
 
@@ -232,6 +229,9 @@ final class DefaultCamera: NSObject, Camera {
     captureVideoOutput.setSampleBufferDelegate(self, queue: captureSessionQueue)
 
     #if os(macOS)
+      // macOS uses automatic session connections because manual connections via
+      // addInputWithNoConnections/addOutputWithNoConnections fail with
+      // CMIOGraphInitialize (-67397 / -11800) on macOS.
       videoCaptureSession.addInput(captureVideoInput)
       videoCaptureSession.addOutput(captureVideoOutput.avOutput)
       if let videoConnection = captureVideoOutput.connection(with: .video),
@@ -705,8 +705,11 @@ final class DefaultCamera: NSObject, Camera {
     }
 
     #if os(macOS)
+      // On macOS, recommendedVideoSettingsForAssetWriter can fail to produce
+      // usable settings for AVCaptureVideoDataOutput, so construct explicit
+      // H.264 settings using the codec raw value expected by AVAssetWriterInput.
       var videoSettings: [String: Any]? = [
-        AVVideoCodecKey: AVVideoCodecType.h264,
+        AVVideoCodecKey: AVVideoCodecType.h264.rawValue,
         AVVideoWidthKey: Int(previewSize?.width ?? 640),
         AVVideoHeightKey: Int(previewSize?.height ?? 480),
       ]
@@ -1200,42 +1203,29 @@ final class DefaultCamera: NSObject, Camera {
   func setZoomLevel(
     _ zoom: CGFloat, withCompletion completion: @escaping (Result<Void, any Error>) -> Void
   ) {
-    #if os(iOS)
-      if zoom < captureDevice.minAvailableVideoZoomFactor
-        || zoom > captureDevice.maxAvailableVideoZoomFactor
-      {
-        completion(
-          .failure(
-            PigeonError(
-              code: "ZOOM_ERROR",
-              message:
-                "Zoom level out of bounds (zoom level should be between \(captureDevice.minAvailableVideoZoomFactor) and \(captureDevice.maxAvailableVideoZoomFactor).",
-              details: nil)))
-        return
-      }
+    if zoom < captureDevice.minAvailableVideoZoomFactor
+      || zoom > captureDevice.maxAvailableVideoZoomFactor
+    {
+      completion(
+        .failure(
+          PigeonError(
+            code: "ZOOM_ERROR",
+            message:
+              "Zoom level out of bounds (zoom level should be between \(captureDevice.minAvailableVideoZoomFactor) and \(captureDevice.maxAvailableVideoZoomFactor).",
+            details: nil)))
+      return
+    }
 
-      do {
-        try captureDevice.lockForConfiguration()
-      } catch let error as NSError {
-        completion(.failure(DefaultCamera.pigeonErrorFromNSError(error)))
-        return
-      }
+    do {
+      try captureDevice.lockForConfiguration()
+    } catch let error as NSError {
+      completion(.failure(DefaultCamera.pigeonErrorFromNSError(error)))
+      return
+    }
 
-      captureDevice.videoZoomFactor = zoom
-      captureDevice.unlockForConfiguration()
-      completion(.success(()))
-    #else
-      if zoom != 1.0 {
-        completion(
-          .failure(
-            PigeonError(
-              code: "ZOOM_ERROR",
-              message: "Zoom is not supported on macOS.",
-              details: nil)))
-        return
-      }
-      completion(.success(()))
-    #endif
+    captureDevice.videoZoomFactor = zoom
+    captureDevice.unlockForConfiguration()
+    completion(.success(()))
   }
 
   func setVideoStabilizationMode(
@@ -1434,6 +1424,7 @@ final class DefaultCamera: NSObject, Camera {
             details: nil)))
     }
     #if os(macOS)
+      // See init: manual connections fail with CMIOGraphInitialize on macOS.
       videoCaptureSession.addOutput(captureVideoOutput.avOutput)
       if let videoConnection = captureVideoOutput.connection(with: .video),
         videoConnection.isVideoMirroringSupported,
@@ -1676,28 +1667,29 @@ final class DefaultCamera: NSObject, Camera {
     // Done accessing the `pixelBuffer` at this point.
     CVPixelBufferUnlockBaseAddress(pixelBuffer, .readOnly)
 
+    let lensAperture: Double
+    let sensorExposureTimeNanoseconds: Int64
+    let sensorSensitivity: Double
     #if os(iOS)
-      let imageBuffer = PlatformCameraImageData(
-        formatCode: Int64(videoFormat),
-        width: Int64(imageWidth),
-        height: Int64(imageHeight),
-        planes: planes,
-        lensAperture: Double(captureDevice.lensAperture),
-        sensorExposureTimeNanoseconds: Int64(
-          captureDevice.exposureDuration.seconds * 1_000_000_000),
-        sensorSensitivity: Double(captureDevice.iso)
-      )
+      lensAperture = Double(captureDevice.lensAperture)
+      sensorExposureTimeNanoseconds = Int64(
+        captureDevice.exposureDuration.seconds * 1_000_000_000)
+      sensorSensitivity = Double(captureDevice.iso)
     #else
-      let imageBuffer = PlatformCameraImageData(
-        formatCode: Int64(videoFormat),
-        width: Int64(imageWidth),
-        height: Int64(imageHeight),
-        planes: planes,
-        lensAperture: 0,
-        sensorExposureTimeNanoseconds: 0,
-        sensorSensitivity: 0
-      )
+      lensAperture = 0
+      sensorExposureTimeNanoseconds = 0
+      sensorSensitivity = 0
     #endif
+
+    let imageBuffer = PlatformCameraImageData(
+      formatCode: Int64(videoFormat),
+      width: Int64(imageWidth),
+      height: Int64(imageHeight),
+      planes: planes,
+      lensAperture: lensAperture,
+      sensorExposureTimeNanoseconds: sensorExposureTimeNanoseconds,
+      sensorSensitivity: sensorSensitivity
+    )
 
     DispatchQueue.main.async {
       eventSink.success(imageBuffer)
