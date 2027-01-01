@@ -132,13 +132,27 @@ class BenchmarkServer {
       'flutter',
       'build',
       'web',
+      if (io.Platform.environment['WEB_BENCHMARKS_LOCAL_WEB_SDK'] != null)
+        '--local-web-sdk=${io.Platform.environment['WEB_BENCHMARKS_LOCAL_WEB_SDK']}',
       if (compilationOptions.useWasm) ...<String>['--wasm', '--no-strip-wasm'],
       '--dart-define=FLUTTER_WEB_ENABLE_PROFILING=true',
       if (!treeShakeIcons) '--no-tree-shake-icons',
       '--profile',
       '-t',
       entryPoint,
-    ], workingDirectory: benchmarkAppDirectory.path);
+    ],
+    workingDirectory: benchmarkAppDirectory.path,
+    // Temporary, local-engine-only patch: if the local engine source path is
+    // provided via WEB_BENCHMARKS_LOCAL_ENGINE, the web SDK is built from
+    // source and the corresponding out/ config must be provided via
+    // WEB_BENCHMARKS_LOCAL_WEB_SDK.
+    environment: <String, String>{
+      ...io.Platform.environment,
+      // Temporary, local-engine-only patch: see the build command above.
+      if (io.Platform.environment['WEB_BENCHMARKS_LOCAL_ENGINE'] != null)
+        'FLUTTER_ENGINE': io.Platform.environment['WEB_BENCHMARKS_LOCAL_ENGINE']!,
+    },
+  );
 
     final int buildTime = Duration(
       milliseconds: DateTime.now().millisecondsSinceEpoch - startTime.millisecondsSinceEpoch,

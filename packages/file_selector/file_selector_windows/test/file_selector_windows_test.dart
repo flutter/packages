@@ -377,6 +377,70 @@ void main() {
       await expectLater(plugin.getSavePath(acceptedTypeGroups: <XTypeGroup>[group]), completes);
     });
   });
+
+  group('openFileWithOptions', () {
+    test('passes viewId correctly', () async {
+      api.result = <String>['foo'];
+
+      final XFile? file = await plugin.openFileWithOptions(
+        options: const FileDialogOptions(
+          initialDirectory: '/example/directory',
+          confirmButtonText: 'Open File',
+          viewId: 7,
+        ),
+      );
+
+      expect(file?.path, 'foo');
+      expect(api.passedOptions?.allowMultiple, false);
+      expect(api.passedOptions?.selectFolders, false);
+      expect(api.passedOptions?.viewId, 7);
+      expect(api.passedInitialDirectory, '/example/directory');
+      expect(api.passedConfirmButtonText, 'Open File');
+    });
+  });
+
+  group('openFilesWithOptions', () {
+    test('passes viewId correctly', () async {
+      api.result = <String>['foo', 'bar'];
+
+      final List<XFile> files = await plugin.openFilesWithOptions(
+        options: const FileDialogOptions(
+          initialDirectory: '/example/directory',
+          confirmButtonText: 'Open Files',
+          viewId: 9,
+        ),
+      );
+
+      expect(files.map((XFile file) => file.path), <String>['foo', 'bar']);
+      expect(api.passedOptions?.allowMultiple, true);
+      expect(api.passedOptions?.selectFolders, false);
+      expect(api.passedOptions?.viewId, 9);
+      expect(api.passedInitialDirectory, '/example/directory');
+      expect(api.passedConfirmButtonText, 'Open Files');
+    });
+  });
+
+  test('getSaveLocation passes viewId correctly', () async {
+    await plugin.getSaveLocation(options: const SaveDialogOptions(viewId: 12));
+
+    expect(api.passedOptions?.viewId, 12);
+  });
+
+  test('getDirectoryPathWithOptions passes viewId correctly', () async {
+    await plugin.getDirectoryPathWithOptions(const FileDialogOptions(viewId: 15));
+
+    expect(api.passedOptions?.allowMultiple, false);
+    expect(api.passedOptions?.selectFolders, true);
+    expect(api.passedOptions?.viewId, 15);
+  });
+
+  test('getDirectoryPathsWithOptions passes viewId correctly', () async {
+    await plugin.getDirectoryPathsWithOptions(const FileDialogOptions(viewId: 42));
+
+    expect(api.passedOptions?.allowMultiple, true);
+    expect(api.passedOptions?.selectFolders, true);
+    expect(api.passedOptions?.viewId, 42);
+  });
 }
 
 // True if the given options match.

@@ -1,3 +1,7 @@
+## 0.9.6
+
+* Adds `openFileWithOptions` and `openFilesWithOptions` implementations and multi-window `viewId` support.
+
 ## 0.9.5+2
 
 * Updates minimum supported SDK version to Flutter 3.47/Dart 3.13.

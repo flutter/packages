@@ -7,6 +7,7 @@
 #include <flutter/method_channel.h>
 #include <flutter/plugin_registrar_windows.h>
 
+#include <cstdint>
 #include <functional>
 
 #include "file_dialog_controller.h"
@@ -17,7 +18,8 @@ namespace file_selector_windows {
 // Abstraction for accessing the Flutter view's root window, to allow for faking
 // in unit tests without creating fake window hierarchies, as well as to work
 // around https://github.com/flutter/flutter/issues/90694.
-using FlutterRootWindowProvider = std::function<HWND()>;
+using FlutterRootWindowProvider =
+    std::function<ErrorOr<HWND>(const int64_t* view_id)>;
 
 class FileSelectorPlugin : public flutter::Plugin, public FileSelectorApi {
  public:

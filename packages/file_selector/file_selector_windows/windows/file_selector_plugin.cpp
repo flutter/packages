@@ -264,8 +264,11 @@ ErrorOr<FileDialogResult> ShowDialog(
   return std::move(result.value());
 }
 
-// Returns the top-level window that owns |view|.
+// Returns the top-level window that owns |view|, or nullptr if |view| is null.
 HWND GetRootWindow(flutter::FlutterView* view) {
+  if (view == nullptr) {
+    return nullptr;
+  }
   return ::GetAncestor(view->GetNativeWindow(), GA_ROOT);
 }
 
@@ -276,7 +279,19 @@ void FileSelectorPlugin::RegisterWithRegistrar(
     flutter::PluginRegistrarWindows* registrar) {
   std::unique_ptr<FileSelectorPlugin> plugin =
       std::make_unique<FileSelectorPlugin>(
-          [registrar] { return GetRootWindow(registrar->GetView()); },
+          [registrar](const int64_t* view_id) -> ErrorOr<HWND> {
+            if (view_id != nullptr) {
+              std::shared_ptr<flutter::FlutterView> view =
+                  registrar->GetViewById(*view_id);
+              if (!view) {
+                return FlutterError("invalid_view_id",
+                                    "No view found for viewId " +
+                                        std::to_string(*view_id) + ".");
+              }
+              return GetRootWindow(view.get());
+            }
+            return GetRootWindow(registrar->GetView());
+          },
           std::make_unique<DefaultFileDialogControllerFactory>());
 
   FileSelectorApi::SetUp(registrar->messenger(), plugin.get());
@@ -294,15 +309,24 @@ FileSelectorPlugin::~FileSelectorPlugin() = default;
 ErrorOr<FileDialogResult> FileSelectorPlugin::ShowOpenDialog(
     const SelectionOptions& options, const std::string* initialDirectory,
     const std::string* confirmButtonText) {
-  return ShowDialog(*controller_factory_, get_root_window_(), DialogMode::open,
-                    options, initialDirectory, nullptr, confirmButtonText);
+  ErrorOr<HWND> parent_window = get_root_window_(options.view_id());
+  if (parent_window.has_error()) {
+    return parent_window.error();
+  }
+  return ShowDialog(*controller_factory_, parent_window.value(),
+                    DialogMode::open, options, initialDirectory, nullptr,
+                    confirmButtonText);
 }
 
 ErrorOr<FileDialogResult> FileSelectorPlugin::ShowSaveDialog(
     const SelectionOptions& options, const std::string* initialDirectory,
     const std::string* suggestedName, const std::string* confirmButtonText) {
-  return ShowDialog(*controller_factory_, get_root_window_(), DialogMode::save,
-                    options, initialDirectory, suggestedName,
+  ErrorOr<HWND> parent_window = get_root_window_(options.view_id());
+  if (parent_window.has_error()) {
+    return parent_window.error();
+  }
+  return ShowDialog(*controller_factory_, parent_window.value(),
+                    DialogMode::save, options, initialDirectory, suggestedName,
                     confirmButtonText);
 }
 

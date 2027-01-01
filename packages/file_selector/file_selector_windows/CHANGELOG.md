@@ -1,5 +1,6 @@
-## NEXT
+## 0.9.4
 
+* Adds `openFileWithOptions`, `openFilesWithOptions`, `getDirectoryPathWithOptions`, and `getDirectoryPathsWithOptions` implementations and multi-window `viewId` support.
 * Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
 
 ## 0.9.3+6
