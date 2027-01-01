@@ -28,11 +28,7 @@ class CameraPreview extends StatelessWidget {
               final double cameraAspectRatio =
                   controller.value.previewSize!.width / controller.value.previewSize!.height;
               return AspectRatio(
-                // macOS typically doesn't report device orientation changes, so
-                // `_isLandscape()` is usually false even for landscape webcam frames.
-                aspectRatio: (defaultTargetPlatform == TargetPlatform.macOS || _isLandscape())
-                    ? cameraAspectRatio
-                    : (1 / cameraAspectRatio),
+                aspectRatio: _isLandscape() ? cameraAspectRatio : (1 / cameraAspectRatio),
                 child: Stack(
                   fit: StackFit.expand,
                   children: <Widget>[
@@ -56,6 +52,11 @@ class CameraPreview extends StatelessWidget {
   }
 
   bool _isLandscape() {
+    // macOS typically doesn't report device orientation changes, so treat
+    // macOS webcams as landscape.
+    if (defaultTargetPlatform == TargetPlatform.macOS) {
+      return true;
+    }
     return <DeviceOrientation>[
       DeviceOrientation.landscapeLeft,
       DeviceOrientation.landscapeRight,

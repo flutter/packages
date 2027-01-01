@@ -22,17 +22,13 @@ final class DefaultCamera: NSObject, Camera {
   }
 
   private static func videoSettings(for videoFormat: FourCharCode) -> [String: Any] {
-    #if os(macOS)
-      return [
-        kCVPixelBufferPixelFormatTypeKey as String: videoFormat,
-        kCVPixelBufferIOSurfacePropertiesKey as String: [:] as [String: Any],
-        kCVPixelBufferMetalCompatibilityKey as String: true,
-      ]
-    #else
-      return [
-        kCVPixelBufferPixelFormatTypeKey as String: videoFormat
-      ]
-    #endif
+    // Specify IOSurface and Metal compatibility explicitly on both platforms:
+    // iOS defaults to these, while macOS renders a black preview without them.
+    return [
+      kCVPixelBufferPixelFormatTypeKey as String: videoFormat,
+      kCVPixelBufferIOSurfacePropertiesKey as String: [:] as [String: Any],
+      kCVPixelBufferMetalCompatibilityKey as String: true,
+    ]
   }
 
   private(set) var isPreviewPaused = false
@@ -169,7 +165,7 @@ final class DefaultCamera: NSObject, Camera {
     captureDevice: CaptureDevice,
     videoFormat: FourCharCode,
     captureDeviceInputFactory: CaptureDeviceInputFactory
-  ) throws -> (CaptureInput, CaptureVideoDataOutput, AVCaptureConnection) {
+  ) throws -> (CaptureInput, CaptureVideoDataOutput, AVCaptureConnection?) {
     // Setup video capture input.
     let captureVideoInput = try captureDeviceInputFactory.deviceInput(with: captureDevice)
 
@@ -178,16 +174,21 @@ final class DefaultCamera: NSObject, Camera {
     captureVideoOutput.videoSettings = videoSettings(for: videoFormat)
     captureVideoOutput.alwaysDiscardsLateVideoFrames = true
 
-    // Setup video capture connection.
-    let connection = AVCaptureConnection(
-      inputPorts: captureVideoInput.ports,
-      output: captureVideoOutput.avOutput)
+    #if os(iOS)
+      // Setup video capture connection. macOS uses automatic session connections
+      // created by addInput/addOutput.
+      let connection = AVCaptureConnection(
+        inputPorts: captureVideoInput.ports,
+        output: captureVideoOutput.avOutput)
 
-    if captureDevice.position == .front {
-      connection.isVideoMirrored = true
-    }
+      if captureDevice.position == .front {
+        connection.isVideoMirrored = true
+      }
 
-    return (captureVideoInput, captureVideoOutput, connection)
+      return (captureVideoInput, captureVideoOutput, connection)
+    #else
+      return (captureVideoInput, captureVideoOutput, nil)
+    #endif
   }
 
   init(configuration: CameraConfiguration) throws {
@@ -218,7 +219,7 @@ final class DefaultCamera: NSObject, Camera {
 
     deviceOrientation = configuration.orientation
 
-    let connection: AVCaptureConnection
+    let connection: AVCaptureConnection?
     (captureVideoInput, captureVideoOutput, connection) = try DefaultCamera.createConnection(
       captureDevice: captureDevice,
       videoFormat: videoFormat,
@@ -243,7 +244,9 @@ final class DefaultCamera: NSObject, Camera {
     #else
       videoCaptureSession.addInputWithNoConnections(captureVideoInput)
       videoCaptureSession.addOutputWithNoConnections(captureVideoOutput.avOutput)
-      videoCaptureSession.addConnection(connection)
+      if let connection = connection {
+        videoCaptureSession.addConnection(connection)
+      }
     #endif
 
     videoCaptureSession.addOutput(capturePhotoOutput.avOutput)
@@ -1370,7 +1373,7 @@ final class DefaultCamera: NSObject, Camera {
     videoCaptureSession.removeInput(captureVideoInput)
     videoCaptureSession.removeOutput(captureVideoOutput.avOutput)
 
-    let newConnection: AVCaptureConnection
+    let newConnection: AVCaptureConnection?
 
     do {
       (captureVideoInput, captureVideoOutput, newConnection) = try DefaultCamera.createConnection(
@@ -1390,7 +1393,7 @@ final class DefaultCamera: NSObject, Camera {
     }
 
     // Keep the same orientation the old connections had.
-    if let oldConnection = oldConnection {
+    if let oldConnection = oldConnection, let newConnection = newConnection {
       if #available(iOS 17.0, macOS 14.0, *) {
         let angle = oldConnection.videoRotationAngle
         if newConnection.isVideoRotationAngleSupported(angle) {
@@ -1435,15 +1438,17 @@ final class DefaultCamera: NSObject, Camera {
     #else
       videoCaptureSession.addOutputWithNoConnections(captureVideoOutput.avOutput)
 
-      if !videoCaptureSession.canAddConnection(newConnection) {
-        completion(
-          .failure(
-            PigeonError(
-              code: "VideoError",
-              message: "Unable to switch video connection",
-              details: nil)))
+      if let newConnection = newConnection {
+        if !videoCaptureSession.canAddConnection(newConnection) {
+          completion(
+            .failure(
+              PigeonError(
+                code: "VideoError",
+                message: "Unable to switch video connection",
+                details: nil)))
+        }
+        videoCaptureSession.addConnection(newConnection)
       }
-      videoCaptureSession.addConnection(newConnection)
     #endif
     videoCaptureSession.commitConfiguration()
 
