@@ -1963,6 +1963,53 @@ void main() {
 
     expect(resolvedPadding.resolve(TextDirection.ltr), expectedPadding);
   });
+
+  testWidgets(
+    'Stepper controls keep Material 3 TextButton defaults when text buttons use Material 3 Expressive',
+    (WidgetTester tester) async {
+      Future<List<(Size, Color?)>> measureControls({required bool expressive}) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(
+              platform: TargetPlatform.macOS,
+              textButtonTheme: TextButtonThemeData(
+                variant: expressive ? StyleVariant.material3Expressive : null,
+              ),
+            ),
+            home: Scaffold(
+              body: Stepper(
+                steps: const <Step>[Step(title: Text('Step 1'), content: Text('Content 1'))],
+              ),
+            ),
+          ),
+        );
+        // Let the theme change animation finish.
+        await tester.pumpAndSettle();
+        return <(Size, Color?)>[
+          for (final Element button in find.byType(TextButton).evaluate())
+            (
+              tester.getSize(find.byElementPredicate((Element element) => element == button)),
+              tester
+                  .widget<Material>(
+                    find.descendant(
+                      of: find.byElementPredicate((Element element) => element == button),
+                      matching: find.byType(Material),
+                    ),
+                  )
+                  .color,
+            ),
+        ];
+      }
+
+      final List<(Size, Color?)> material3 = await measureControls(expressive: false);
+      expect(material3, hasLength(2));
+      for (final (Size size, Color? color) in material3) {
+        expect(size.height, lessThan(48.0));
+        expect(color, Colors.transparent);
+      }
+      expect(await measureControls(expressive: true), material3);
+    },
+  );
 }
 
 class _TappableColorWidget extends StatefulWidget {

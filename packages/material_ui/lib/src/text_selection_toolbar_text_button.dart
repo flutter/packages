@@ -11,7 +11,9 @@ import 'package:flutter/widgets.dart';
 import 'color_scheme.dart';
 import 'constants.dart';
 import 'text_button.dart';
+import 'text_button_theme.dart';
 import 'theme.dart';
+import 'theme_data.dart';
 
 enum _TextSelectionToolbarItemPosition {
   /// The first item among multiple in the menu.
@@ -162,22 +164,30 @@ class TextSelectionToolbarTextButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
-    return TextButton(
-      style: TextButton.styleFrom(
-        backgroundColor: _defaultBackgroundColorTransparent,
-        foregroundColor: _getForegroundColor(colorScheme),
-        shape: const RoundedRectangleBorder(),
-        minimumSize: const Size(kMinInteractiveDimension, kMinInteractiveDimension),
-        padding: padding,
-        alignment: alignment,
-        textStyle: const TextStyle(
-          // This value was eyeballed from a screenshot of a Pixel 6 emulator
-          // running Android API level 34.
-          fontWeight: FontWeight.w400,
-        ),
+    return TextButtonTheme(
+      // TextSelectionToolbarTextButton is not part of the Material 3 Expressive
+      // update, so preserve its Material 3 style.
+      data: TextButtonThemeData(
+        style: TextButtonTheme.of(context).style,
+        variant: StyleVariant.material3,
       ),
-      onPressed: onPressed,
-      child: child,
+      child: TextButton(
+        style: TextButton.styleFrom(
+          backgroundColor: _defaultBackgroundColorTransparent,
+          foregroundColor: _getForegroundColor(colorScheme),
+          shape: const RoundedRectangleBorder(),
+          minimumSize: const Size(kMinInteractiveDimension, kMinInteractiveDimension),
+          padding: padding,
+          alignment: alignment,
+          textStyle: const TextStyle(
+            // This value was eyeballed from a screenshot of a Pixel 6 emulator
+            // running Android API level 34.
+            fontWeight: FontWeight.w400,
+          ),
+        ),
+        onPressed: onPressed,
+        child: child,
+      ),
     );
   }
 }

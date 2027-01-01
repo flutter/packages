@@ -20,6 +20,10 @@ Future<void> main(List<String> args) async {
   final String packageRoot = packageDir.path;
 
   final checker = ReadinessChecker();
+  if (args.contains('--android-cli-only')) {
+    exitCode = await checker.checkAndroidCli() ? 0 : 1;
+    return;
+  }
   final bool isReady = await checker.checkReadiness(packageRoot);
   exitCode = isReady ? 0 : 1;
 }

@@ -96,9 +96,8 @@ class PathProviderFoundation extends PathProviderPlatform {
     if (!_platformProvider.isIOS) {
       throw UnsupportedError('getContainerPath is not supported on this platform');
     }
-    return _containerURLForSecurityApplicationGroupIdentifier(
-      NSString(appGroupIdentifier),
-    )?.path?.toDartString();
+    return _containerURLForSecurityApplicationGroupIdentifier(NSString(appGroupIdentifier))?.path
+        ?.toDartString();
   }
 
   String? _getDirectoryPath(NSSearchPathDirectory directory) {

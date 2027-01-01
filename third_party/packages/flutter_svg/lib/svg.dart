@@ -441,8 +441,14 @@ class SvgPicture extends StatelessWidget {
   static ColorFilter? _getColorFilter(ui.Color? color, ui.BlendMode colorBlendMode) =>
       color == null ? null : ui.ColorFilter.mode(color, colorBlendMode);
 
-  /// The default placeholder for a SVG that may take time to parse or
-  /// retrieve, e.g. from a network location.
+  /// This value is not used by [SvgPicture], so assigning it has no effect.
+  ///
+  /// To show a placeholder while an SVG is loading, pass [placeholderBuilder]
+  /// to each [SvgPicture].
+  @Deprecated(
+    'SvgPicture does not use this value, so assigning it has no effect. '
+    'Pass placeholderBuilder to each SvgPicture instead.',
+  )
   static WidgetBuilder defaultPlaceholderBuilder = (BuildContext ctx) => const LimitedBox();
 
   /// If specified, the width to use for the SVG.  If unspecified, the SVG

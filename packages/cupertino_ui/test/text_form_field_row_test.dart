@@ -235,6 +235,29 @@ void main() {
     expect(validateCalled, 2);
   });
 
+  testWidgets('validate is not called if widget is disabled', (WidgetTester tester) async {
+    var validateCalled = 0;
+
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: Center(
+          child: CupertinoTextFormFieldRow(
+            enabled: false,
+            initialValue: 'ada@',
+            autovalidateMode: AutovalidateMode.always,
+            validator: (String? value) {
+              validateCalled += 1;
+              return 'Enter a valid email address';
+            },
+          ),
+        ),
+      ),
+    );
+
+    expect(validateCalled, 0);
+    expect(find.text('Enter a valid email address'), findsNothing);
+  });
+
   testWidgets('readonly text form field will hide cursor by default', (WidgetTester tester) async {
     await tester.pumpWidget(
       CupertinoApp(

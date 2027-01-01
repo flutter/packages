@@ -397,6 +397,13 @@ class AppBar extends StatefulWidget implements PreferredSizeWidget {
   /// changes the [AppBar]'s height when scrolled.
   ///
   /// Typically a [FlexibleSpaceBar]. See [FlexibleSpaceBar] for details.
+  ///
+  /// The [bottom] widget, if any, is drawn over the lower part of this widget.
+  /// For example, a [FlexibleSpaceBar] positions its title relative to the
+  /// bottom of the flexible space, so when it is used with a [bottom] widget
+  /// such as a [TabBar], include the height of the [bottom] widget in
+  /// [FlexibleSpaceBar.titlePadding] to keep the title from overlapping it. See
+  /// [SliverAppBar] for an example.
   /// {@endtemplate}
   final Widget? flexibleSpace;
 
@@ -849,7 +856,9 @@ class _AppBarState extends State<AppBar> {
   }
 
   void _handleScrollNotification(ScrollNotification notification) {
-    if (notification is ScrollUpdateNotification && widget.notificationPredicate(notification)) {
+    if (notification is ScrollUpdateNotification &&
+        widget.notificationPredicate(notification) &&
+        _isPaintedWithinObserver(notification)) {
       final bool oldScrolledUnder = _scrolledUnder;
       final ScrollMetrics metrics = notification.metrics;
       switch (metrics.axisDirection) {
@@ -872,6 +881,28 @@ class _AppBarState extends State<AppBar> {
         });
       }
     }
+  }
+
+  // Content built with an OverlayPortal (for example, Autocomplete options or
+  // MenuAnchor panels) is a descendant of the ScrollNotificationObserver in
+  // the element tree, so its scroll notifications reach this app bar. However,
+  // it is painted in an Overlay, outside of the observer's render subtree, so
+  // it is not content that scrolls under the app bar.
+  bool _isPaintedWithinObserver(ScrollNotification notification) {
+    final RenderObject? observerRenderObject = _scrollNotificationObserver?.context
+        .findRenderObject();
+    final RenderObject? scrollableRenderObject = notification.context?.findRenderObject();
+    if (observerRenderObject == null || scrollableRenderObject == null) {
+      return true;
+    }
+    RenderObject? node = scrollableRenderObject;
+    while (node != null) {
+      if (identical(node, observerRenderObject)) {
+        return true;
+      }
+      node = node.parent;
+    }
+    return false;
   }
 
   Color _resolveColor(
@@ -1525,6 +1556,21 @@ class _SliverAppBarDelegate extends SliverPersistentHeaderDelegate {
 /// {@macro material_ui.dartpad_guide}
 ///
 /// {@example /example/lib/app_bar/sliver_app_bar.1.dart#body}
+///
+/// </callout-box>
+///
+/// <callout-box>
+///
+/// This sample shows a [SliverAppBar] with a [FlexibleSpaceBar] and a [TabBar]
+/// in a [NestedScrollView]. Since the [flexibleSpace] is stacked behind the
+/// [bottom] widget, the [FlexibleSpaceBar.titlePadding] includes the height of
+/// the [TabBar] so that the title does not overlap the tabs.
+///
+// TODO(framework): Replace the following block with a @dartpad directive
+// when it's supported. https://github.com/dart-lang/dartdoc/issues/4123
+/// {@macro material_ui.dartpad_guide}
+///
+/// {@example /example/lib/app_bar/sliver_app_bar.5.dart#body}
 ///
 /// </callout-box>
 ///

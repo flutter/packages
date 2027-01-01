@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes `CupertinoNavigationBar` using the wrong border during a page transition.
+version: patch

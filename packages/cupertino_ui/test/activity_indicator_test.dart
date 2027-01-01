@@ -156,6 +156,29 @@ void main() {
     );
   });
 
+  testWidgets('Activity indicator resolves a custom dynamic color when brightness changes', (
+    WidgetTester tester,
+  ) async {
+    const color = CupertinoDynamicColor.withBrightness(
+      color: Color(0xFF007AFF),
+      darkColor: Color(0xFFFF9500),
+    );
+
+    Widget buildIndicator(Brightness brightness) {
+      return CupertinoTheme(
+        data: CupertinoThemeData(brightness: brightness),
+        child: const Center(child: CupertinoActivityIndicator(animating: false, color: color)),
+      );
+    }
+
+    final Finder indicator = find.byType(CupertinoActivityIndicator);
+    await tester.pumpWidget(buildIndicator(Brightness.light));
+    expect(indicator, paints..rrect(color: color.color.withAlpha(47)));
+
+    await tester.pumpWidget(buildIndicator(Brightness.dark));
+    expect(indicator, paints..rrect(color: color.darkColor.withAlpha(47)));
+  });
+
   group('CupertinoLinearActivityIndicator', () {
     testWidgets('draws the linear activity indicator', (WidgetTester tester) async {
       await tester.pumpWidget(const Center(child: CupertinoLinearActivityIndicator(progress: 0.2)));
@@ -210,6 +233,57 @@ void main() {
               const Radius.circular(5),
             ),
           ),
+      );
+    });
+
+    testWidgets('resolves the track and default progress colors when brightness changes', (
+      WidgetTester tester,
+    ) async {
+      Widget buildIndicator(Brightness brightness) {
+        return CupertinoTheme(
+          data: CupertinoThemeData(brightness: brightness),
+          child: const Center(child: CupertinoLinearActivityIndicator(progress: 0.5)),
+        );
+      }
+
+      final Finder indicator = find.byType(CupertinoLinearActivityIndicator);
+      await tester.pumpWidget(buildIndicator(Brightness.light));
+      expect(
+        indicator,
+        paints
+          ..rrect(color: CupertinoColors.systemFill.color)
+          ..rrect(color: CupertinoColors.activeBlue.color),
+      );
+
+      await tester.pumpWidget(buildIndicator(Brightness.dark));
+      expect(
+        indicator,
+        paints
+          ..rrect(color: CupertinoColors.systemFill.darkColor)
+          ..rrect(color: CupertinoColors.activeBlue.darkColor),
+      );
+    });
+
+    testWidgets('resolves a custom dynamic progress color in dark mode', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        const CupertinoTheme(
+          data: CupertinoThemeData(brightness: Brightness.dark),
+          child: Center(
+            child: CupertinoLinearActivityIndicator(
+              progress: 0.5,
+              color: CupertinoColors.activeGreen,
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        find.byType(CupertinoLinearActivityIndicator),
+        paints
+          ..rrect(color: CupertinoColors.systemFill.darkColor)
+          ..rrect(color: CupertinoColors.activeGreen.darkColor),
       );
     });
   });
