@@ -1,3 +1,7 @@
+## 2.0.1
+
+* Adds support for CRLF line endings in the text data and library formats.
+
 ## 2.0.0
 
 * Migrates to material_ui.

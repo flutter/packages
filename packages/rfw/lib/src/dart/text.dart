@@ -155,7 +155,7 @@ import 'model.dart';
 /// binary64 format.
 ///
 /// ```bnf
-/// WS ::= ( <U+0020> | <U+000A> | "//" comment* <U+000A or EOF> | "/*" blockcomment "*/" )
+/// WS ::= ( <U+0020> | <U+000A> | <U+000D> | "//" comment* <U+000A or EOF> | "/*" blockcomment "*/" )
 /// comment ::= <U+0000..U+10FFFF except U+000A>
 /// blockcomment ::= <any number of U+0000..U+10FFFF characters not containing the sequence U+002A U+002F>
 /// ```
@@ -843,6 +843,7 @@ Iterable<_Token> _tokenize(String file) sync* {
             yield _EofToken(line, column, start, index);
             return;
           case 0x0A: // U+000A LINE FEED (LF)
+          case 0x0D: // U+000D CARRIAGE RETURN (CR)
           case 0x20: // U+0020 SPACE character
             start = index;
           case 0x28: // U+0028 LEFT PARENTHESIS character (()
@@ -977,6 +978,7 @@ Iterable<_Token> _tokenize(String file) sync* {
             yield _EofToken(line, column, index - 1, index);
             return;
           case 0x0A: // U+000A LINE FEED (LF)
+          case 0x0D: // U+000D CARRIAGE RETURN (CR)
           case 0x20: // U+0020 SPACE character
             yield _IntegerToken(0, line, column, start, index - 1);
             buffer.clear();
@@ -1031,6 +1033,7 @@ Iterable<_Token> _tokenize(String file) sync* {
             yield _EofToken(line, column, index - 1, index);
             return;
           case 0x0A: // U+000A LINE FEED (LF)
+          case 0x0D: // U+000D CARRIAGE RETURN (CR)
           case 0x20: // U+0020 SPACE character
             yield _IntegerToken(int.parse(String.fromCharCodes(buffer), radix: 10), line, column, start, index - 1);
             buffer.clear();
@@ -1082,6 +1085,7 @@ Iterable<_Token> _tokenize(String file) sync* {
             yield _EofToken(line, column, index - 1, index);
             return;
           case 0x0A: // U+000A LINE FEED (LF)
+          case 0x0D: // U+000D CARRIAGE RETURN (CR)
           case 0x20: // U+0020 SPACE character
             yield _IntegerToken(int.parse(String.fromCharCodes(buffer), radix: 10), line, column, start, index - 1);
             buffer.clear();
@@ -1132,6 +1136,7 @@ Iterable<_Token> _tokenize(String file) sync* {
             yield _EofToken(line, column, index - 1, index);
             return;
           case 0x0A: // U+000A LINE FEED (LF)
+          case 0x0D: // U+000D CARRIAGE RETURN (CR)
           case 0x20: // U+0020 SPACE character
             yield _IntegerToken(int.parse(String.fromCharCodes(buffer), radix: 10), line, column, start, index - 1);
             buffer.clear();
@@ -1199,6 +1204,7 @@ Iterable<_Token> _tokenize(String file) sync* {
             yield _EofToken(line, column, index - 1, index);
             return;
           case 0x0A: // U+000A LINE FEED (LF)
+          case 0x0D: // U+000D CARRIAGE RETURN (CR)
           case 0x20: // U+0020 SPACE character
             yield _DoubleToken(double.parse(String.fromCharCodes(buffer)), line, column, start, index - 1);
             buffer.clear();
@@ -1288,6 +1294,7 @@ Iterable<_Token> _tokenize(String file) sync* {
             yield _EofToken(line, column, index - 1, index);
             return;
           case 0x0A: // U+000A LINE FEED (LF)
+          case 0x0D: // U+000D CARRIAGE RETURN (CR)
           case 0x20: // U+0020 SPACE character
             yield _DoubleToken(double.parse(String.fromCharCodes(buffer)), line, column, start, index - 1);
             buffer.clear();
@@ -1362,6 +1369,7 @@ Iterable<_Token> _tokenize(String file) sync* {
             yield _EofToken(line, column, index - 1, index);
             return;
           case 0x0A: // U+000A LINE FEED (LF)
+          case 0x0D: // U+000D CARRIAGE RETURN (CR)
           case 0x20: // U+0020 SPACE character
             yield _IntegerToken(int.parse(String.fromCharCodes(buffer), radix: 16), line, column, start, index - 1);
             buffer.clear();
@@ -1416,6 +1424,7 @@ Iterable<_Token> _tokenize(String file) sync* {
             yield _EofToken(line, column, index - 1, index);
             return;
           case 0x0A: // U+000A LINE FEED (LF)
+          case 0x0D: // U+000D CARRIAGE RETURN (CR)
           case 0x20: // U+0020 SPACE character
             yield _SymbolToken(0x2E, line, column, start, index - 1);
             start = index;
@@ -1542,6 +1551,7 @@ Iterable<_Token> _tokenize(String file) sync* {
             yield _EofToken(line, column, index - 1, index);
             return;
           case 0x0A: // U+000A LINE FEED (LF)
+          case 0x0D: // U+000D CARRIAGE RETURN (CR)
           case 0x20: // U+0020 SPACE character
             yield _IdentifierToken(String.fromCharCodes(buffer), line, column, start, index - 1);
             buffer.clear();
@@ -1999,6 +2009,7 @@ Iterable<_Token> _tokenize(String file) sync* {
             yield _EofToken(line, column, start, index);
             return;
           case 0x0A: // U+000A LINE FEED (LF)
+          case 0x0D: // U+000D CARRIAGE RETURN (CR)
           case 0x20: // U+0020 SPACE character
             start = index;
             mode = _TokenizerMode.main;

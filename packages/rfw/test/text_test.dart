@@ -31,6 +31,34 @@ void main() {
     expect(result.widgets, isEmpty);
   });
 
+  testWidgets('line endings in parseDataFile', (WidgetTester tester) async {
+    const input = ' { a : 0 , "b" : -1 , \'c\' : 12 , d : 1.5 , e : 1e2 , f : 0xFF , g : "x" , h : \'y\' , i : true , j : false , k : null , l : [ 1 , "z" , { } ] , } ';
+    for (final newline in <String>['\n', '\r\n', '\r']) {
+      expect(parseDataFile(input.replaceAll(' ', newline)), <String, Object?>{
+        'a': 0, 'b': -1, 'c': 12, 'd': 1.5, 'e': 100.0, 'f': 255, 'g': 'x', 'h': 'y', 'i': true, 'j': false,
+        'l': <Object?>[ 1, 'z', <String, Object?>{ } ],
+      });
+    }
+  });
+
+  testWidgets('line endings in parseLibraryFile', (WidgetTester tester) async {
+    const input = ' import foo . "bar" ; widget a { b : false } = c ( d : [ 0 , args .1 , ... for e in data . f : e .g ] , h : event "i" { } , j : set state . b = true , k : switch state . b { true : 1 , default : 2.5 } , l : ( m ) => n ( ) ) ; ';
+    for (final newline in <String>['\n', '\r\n', '\r']) {
+      final RemoteWidgetLibrary result = parseLibraryFile(input.replaceAll(' ', newline));
+      expect(
+        result.toString(),
+        'import foo.bar;\n'
+        'widget a = c({d: [0, args.1, ...for loop in data.f: loop0.g], h: event i {}, j: set state.b = true, k: switch state.b {true: 1, null: 2.5}, l: (m) => n({})});',
+      );
+      expect(result.widgets.single.initialState, <String, Object?>{ 'b': false });
+    }
+  });
+
+  testWidgets('comments with CRLF line endings', (WidgetTester tester) async {
+    expect(parseDataFile('// a\r\n{ // b\r\n"c": /* d\r\n * e\r\n */ 1 // f\r\n}\r\n'), <String, Object?>{ 'c': 1 });
+    expect(parseLibraryFile('// a\r\nwidget b = /* c\r\n * d\r\n */ e(); // f\r\n').toString(), 'widget b = e({});');
+  });
+
   testWidgets('error handling in parseDataFile', (WidgetTester tester) async {
     void test(String input, String expectedMessage) {
       try {
@@ -106,6 +134,8 @@ void main() {
     test('{ a: "hello"', 'Expected symbol "}" but found <EOF> at line 1 column 12.');
     test('{ a: "\n"', 'Unexpected end of line inside string at line 2 column 0.');
     test('{ a: "hello\n"', 'Unexpected end of line inside string at line 2 column 0.');
+    test('{ a: "\r\n"', 'Unexpected end of line inside string at line 2 column 0.');
+    test('{ a: "hello\r\n"', 'Unexpected end of line inside string at line 2 column 0.');
     test('{ a: "\\', 'Unexpected end of file inside string at line 1 column 7.');
     test('{ a: ."hello"', 'Unexpected . at line 1 column 7.');
     test('{ "a": \'hello\'.\'hello\'', 'Expected symbol "}" but found . at line 1 column 16.');
@@ -113,6 +143,8 @@ void main() {
     test('{ "a": \'hello\'h', 'Unexpected character U+0068 ("h") after end quote at line 1 column 15.');
     test('{ "a": \'\n\'', 'Unexpected end of line inside string at line 2 column 0.');
     test('{ "a": \'hello\n\'', 'Unexpected end of line inside string at line 2 column 0.');
+    test('{ "a": \'\r\n\'', 'Unexpected end of line inside string at line 2 column 0.');
+    test('{ "a": \'hello\r\n\'', 'Unexpected end of line inside string at line 2 column 0.');
     test('{ "a": \'\\', 'Unexpected end of file inside string at line 1 column 9.');
     test('{ "a": \'\\\'', 'Unexpected end of file inside string at line 1 column 10.');
     test('{ "a": \'\\u', 'Unexpected end of file inside Unicode escape at line 1 column 10.');
