@@ -43,8 +43,19 @@ void main() {
   testWidgets(
     'Adaptive icons are correct on cupertino platforms',
     (WidgetTester tester) async {
-      expect(Icons.adaptive.arrow_back, Icons.arrow_back_ios);
-      expect(Icons.adaptive.arrow_back_outlined, Icons.arrow_back_ios_outlined);
+      // Icons.arrow_back_ios is not horizontally centered, so the adaptive
+      // back icons use the centered Icons.arrow_back_ios_new instead.
+      // Regression test for https://github.com/flutter/flutter/issues/145907.
+      expect(Icons.adaptive.arrow_back, Icons.arrow_back_ios_new);
+      expect(Icons.adaptive.arrow_back_outlined, Icons.arrow_back_ios_new_outlined);
+      expect(Icons.adaptive.arrow_back_rounded, Icons.arrow_back_ios_new_rounded);
+      expect(Icons.adaptive.arrow_back_sharp, Icons.arrow_back_ios_new_sharp);
+
+      // The adaptive back icons are mirrored in right-to-left layouts.
+      expect(Icons.adaptive.arrow_back.matchTextDirection, true);
+      expect(Icons.adaptive.arrow_back_outlined.matchTextDirection, true);
+      expect(Icons.adaptive.arrow_back_rounded.matchTextDirection, true);
+      expect(Icons.adaptive.arrow_back_sharp.matchTextDirection, true);
     },
     variant: const TargetPlatformVariant(<TargetPlatform>{
       TargetPlatform.iOS,
@@ -57,6 +68,8 @@ void main() {
     (WidgetTester tester) async {
       expect(Icons.adaptive.arrow_back, Icons.arrow_back);
       expect(Icons.adaptive.arrow_back_outlined, Icons.arrow_back_outlined);
+      expect(Icons.adaptive.arrow_back_rounded, Icons.arrow_back_rounded);
+      expect(Icons.adaptive.arrow_back_sharp, Icons.arrow_back_sharp);
     },
     variant: const TargetPlatformVariant(<TargetPlatform>{
       TargetPlatform.android,
@@ -158,6 +171,37 @@ void main() {
 
     await expectLater(find.byType(Wrap), matchesGoldenFile('test.icons.sample4.png'));
   }, skip: isBrowser); // https://github.com/flutter/flutter/issues/39998
+
+  // Regression test for https://github.com/flutter/flutter/issues/145907.
+  testWidgets(
+    'Adaptive back icons are horizontally centered on cupertino platforms',
+    (WidgetTester tester) async {
+      await _loadIconFont();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: IconTheme(
+            data: const IconThemeData(size: 200),
+            child: Wrap(
+              children: <Icon>[
+                Icon(Icons.adaptive.arrow_back),
+                Icon(Icons.adaptive.arrow_back_outlined),
+                Icon(Icons.adaptive.arrow_back_rounded),
+                Icon(Icons.adaptive.arrow_back_sharp),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      await expectLater(
+        find.byType(Wrap),
+        matchesGoldenFile('test.icons.adaptive_arrow_back.cupertino.png'),
+      );
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    skip: isBrowser, // https://github.com/flutter/flutter/issues/39998
+  );
 }
 
 // Loads the cached material icon font.
