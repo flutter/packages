@@ -16,6 +16,7 @@ import androidx.credentials.GetCredentialRequest
 import androidx.credentials.GetCredentialResponse
 import androidx.credentials.PasswordCredential
 import androidx.credentials.exceptions.ClearCredentialException
+import androidx.credentials.exceptions.ClearCredentialUnknownException
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.GetCredentialInterruptedException
@@ -48,6 +49,7 @@ import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.doNothing
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
@@ -426,6 +428,48 @@ class GoogleSignInTest {
     // that it's not a CustomCredential of type TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.
     callbackCaptor.firstValue.onResult(GetCredentialResponse(PasswordCredential("wrong", "type")))
     assertTrue(callbackCalled)
+  }
+
+  @Test
+  fun getCredential_repliesOnlyOncePerRequest() {
+    val params =
+        GetCredentialRequestParams(
+            false,
+            GetCredentialRequestGoogleIdOptionParams(
+                filterToAuthorized = false, autoSelectEnabled = false),
+            serverClientId = "serverClientId")
+    plugin.activity = mockActivity
+    whenever(mockGoogleCredential.uniqueId).thenReturn("someAccountId")
+    whenever(mockGoogleCredential.idToken).thenReturn("idToken")
+    val response = GetCredentialResponse(mockGenericCredential)
+
+    val callbacks =
+        argumentCaptor<CredentialManagerCallback<GetCredentialResponse, GetCredentialException>>()
+    doNothing()
+        .whenever(mockCredentialManager)
+        .getCredentialAsync(
+            eq(mockActivity), any<GetCredentialRequest>(), anyOrNull(), any(), callbacks.capture())
+
+    val firstReplies = mutableListOf<GetCredentialResult>()
+    plugin.getCredential(params) { firstReplies.add(it.getOrThrow()) }
+    callbacks.firstValue.onError(GetCredentialCancellationException())
+
+    val secondReplies = mutableListOf<GetCredentialResult>()
+    plugin.getCredential(params) { secondReplies.add(it.getOrThrow()) }
+    // Late deliveries for the first request must not affect the next one.
+    callbacks.firstValue.onError(GetCredentialInterruptedException())
+    callbacks.firstValue.onResult(response)
+    assertTrue(secondReplies.isEmpty())
+
+    callbacks.secondValue.onResult(response)
+    callbacks.secondValue.onResult(response)
+    callbacks.secondValue.onError(GetCredentialCancellationException())
+
+    assertEquals(1, firstReplies.size)
+    assertEquals(
+        GetCredentialFailureType.CANCELED, (firstReplies.first() as GetCredentialFailure).type)
+    assertEquals(1, secondReplies.size)
+    assertTrue(secondReplies.first() is GetCredentialSuccess)
   }
 
   @Test
@@ -965,6 +1009,36 @@ class GoogleSignInTest {
         .clearCredentialStateAsync(any(), anyOrNull(), any(), callbackCaptor.capture())
 
     callbackCaptor.firstValue.onError(mock<ClearCredentialException>())
+  }
+
+  @Test
+  fun clearCredentialState_repliesOnlyOncePerRequest() {
+    val callbacks = argumentCaptor<CredentialManagerCallback<Void?, ClearCredentialException>>()
+    doNothing()
+        .whenever(mockCredentialManager)
+        .clearCredentialStateAsync(any(), anyOrNull(), any(), callbacks.capture())
+
+    val firstReplies = mutableListOf<Result<Unit>>()
+    plugin.clearCredentialState { firstReplies.add(it) }
+    callbacks.firstValue.onResult(null)
+
+    val secondReplies = mutableListOf<Result<Unit>>()
+    plugin.clearCredentialState { secondReplies.add(it) }
+    // Late deliveries for the first request must not affect the next one.
+    callbacks.firstValue.onError(ClearCredentialUnknownException())
+    callbacks.firstValue.onResult(null)
+    assertTrue(secondReplies.isEmpty())
+
+    callbacks.secondValue.onError(ClearCredentialUnknownException("first error"))
+    callbacks.secondValue.onError(ClearCredentialUnknownException("duplicate error"))
+    callbacks.secondValue.onResult(null)
+
+    assertEquals(1, firstReplies.size)
+    assertTrue(firstReplies.first().isSuccess)
+    assertEquals(1, secondReplies.size)
+    val error = secondReplies.first().exceptionOrNull() as FlutterError
+    assertEquals("Clear Failed", error.code)
+    assertEquals("first error", error.message)
   }
 
   @Test
