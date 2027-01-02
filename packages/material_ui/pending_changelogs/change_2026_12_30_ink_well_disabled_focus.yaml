@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes disabled buttons and other `InkWell`s not showing the focus with `NavigationMode.directional`.
+version: patch
