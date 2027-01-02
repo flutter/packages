@@ -4,7 +4,21 @@ tasks:
     infra_step: true # Note infra steps failing prevents "always" from running.
   - name: Dart unit tests
     script: .ci/scripts/tool_runner.sh
-    args: ["dart-test", "--exclude=script/configs/dart_unit_tests_exceptions.yaml", "--platform=vm"]
+    args: [
+      "dart-test",
+      "--exclude=script/configs/dart_unit_tests_exceptions.yaml",
+      "--exclude-package-test-paths=script/configs/l10n_dart_unit_test_paths.yaml",
+      "--platform=vm"
+    ]
+  - name: Dart unit tests - l10n
+    script: .ci/scripts/tool_runner.sh
+    args: [
+      "dart-test",
+      "--exclude=script/configs/dart_unit_tests_exceptions.yaml",
+      "--package-test-paths=script/configs/l10n_dart_unit_test_paths.yaml",
+      "--dart-define=intl4x.brittle_i18n_testing=true",
+      "--platform=vm"
+    ]
     # Re-run tests with path-based dependencies to ensure that publishing
     # the changes won't break tests of other packages in the respository
     # that depend on it.

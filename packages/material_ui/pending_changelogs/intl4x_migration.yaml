@@ -1,0 +1,4 @@
+changelog: |
+  - **BREAKING CHANGE**: Replaces `package:intl` with `package:intl4x` for date, time, number, and plural formatting. `GlobalMaterialLocalizations`, its generated `MaterialLocalization*` subclass constructors, and `getMaterialTranslation` now accept `package:intl4x` `DateTimeFormatterStandalone`, `DateTimeFormatter`, and `NumberFormat` parameters instead of `package:intl` `DateFormat` and `NumberFormat`.
+  - **BREAKING CHANGE**: Removes implicit `package:intl` date-formatting initialization during `GlobalMaterialLocalizations.delegate.load`; callers using `package:intl` directly must call `initializeDateFormatting`.
+version: major

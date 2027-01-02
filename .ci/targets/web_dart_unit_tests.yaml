@@ -8,5 +8,16 @@ tasks:
       "dart-test",
       "--platform=chrome",
       "--package-tags=script/configs/web_dart_unit_test_tags.yaml",
-      "--exclude=script/configs/dart_unit_tests_exceptions.yaml"
+      "--exclude=script/configs/dart_unit_tests_exceptions.yaml",
+      "--exclude-package-test-paths=script/configs/l10n_dart_unit_test_paths.yaml"
+    ]
+  - name: Dart unit tests - web (l10n)
+    script: .ci/scripts/tool_runner.sh
+    args: [
+      "dart-test",
+      "--platform=chrome",
+      "--package-tags=script/configs/web_dart_unit_test_tags.yaml",
+      "--exclude=script/configs/dart_unit_tests_exceptions.yaml",
+      "--package-test-paths=script/configs/l10n_dart_unit_test_paths.yaml",
+      "--dart-define=intl4x.brittle_i18n_testing=true"
     ]

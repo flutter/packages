@@ -1,5 +1,7 @@
 ## NEXT
 
+* Adds `--dart-define`, `--package-test-paths`, and
+  `--exclude-package-test-paths` options to `dart-test`.
 * Requires `override: allow breaking change` for PRs adding or modifying a
   `version: major` pending changelog in batch-release packages, and adds
   `--ignore-breaking-changes` (deprecating `--ignore-platform-interface-breaks`).

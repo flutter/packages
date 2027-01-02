@@ -83,6 +83,7 @@ allowed_dependencies:
     - html
     - http
     - intl
+    - intl4x
     - io
     - js
     - jni

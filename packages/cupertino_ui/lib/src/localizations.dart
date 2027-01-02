@@ -82,7 +82,7 @@ abstract class CupertinoLocalizations {
   ///
   ///  - US English: 2018
   ///  - Korean: 2018년
-  // The global version uses date symbols data from the intl package.
+  // The global version uses DateTimeFormat from package:intl4x.
   String datePickerYear(int yearIndex);
 
   /// Month that is shown in [CupertinoDatePicker] spinner corresponding to
@@ -93,7 +93,7 @@ abstract class CupertinoLocalizations {
   ///  - US English: January
   ///  - Korean: 1월
   ///  - Russian: января
-  // The global version uses date symbols data from the intl package.
+  // The global version uses DateTimeFormat from package:intl4x.
   String datePickerMonth(int monthIndex);
 
   /// Month that is shown in [CupertinoDatePicker] spinner corresponding to
@@ -108,7 +108,7 @@ abstract class CupertinoLocalizations {
   ///  - US English: January
   ///  - Korean: 1월
   ///  - Russian: Январь
-  // The global version uses date symbols data from the intl package.
+  // The global version uses DateTimeFormat from package:intl4x.
   String datePickerStandaloneMonth(int monthIndex);
 
   /// Day of month that is shown in [CupertinoDatePicker] spinner corresponding
@@ -123,7 +123,7 @@ abstract class CupertinoLocalizations {
   /// Examples: datePickerDayOfMonth(1, 1) in:
   ///
   ///  - US English: Mon 1
-  // The global version uses date symbols data from the intl package.
+  // The global version uses DateTimeFormat from package:intl4x.
   String datePickerDayOfMonth(int dayIndex, [int? weekDay]);
 
   /// The medium-width date format that is shown in [CupertinoDatePicker]
@@ -133,7 +133,7 @@ abstract class CupertinoLocalizations {
   ///
   /// - US English: Wed Sep 27
   /// - Russian: ср сент. 27
-  // The global version is based on intl package's DateFormat.MMMEd.
+  // The global version is based on package:intl4x's DateTimeFormat.monthDayWeekday.
   String datePickerMediumDate(DateTime date);
 
   /// Hour that is shown in [CupertinoDatePicker] spinner corresponding
@@ -143,7 +143,7 @@ abstract class CupertinoLocalizations {
   ///
   ///  - US English: 1
   ///  - Arabic: ٠١
-  // The global version uses date symbols data from the intl package.
+  // The global version uses NumberFormat from package:intl4x.
   String datePickerHour(int hour);
 
   /// Semantics label for the given hour value in [CupertinoDatePicker].
@@ -157,7 +157,7 @@ abstract class CupertinoLocalizations {
   ///
   ///  - US English: 01
   ///  - Arabic: ٠١
-  // The global version uses date symbols data from the intl package.
+  // The global version uses NumberFormat from package:intl4x.
   String datePickerMinute(int minute);
 
   /// Semantics label for the given minute value in [CupertinoDatePicker].
@@ -203,7 +203,7 @@ abstract class CupertinoLocalizations {
   ///
   ///  - US English: 1
   ///  - Arabic: ١
-  // The global version uses date symbols data from the intl package.
+  // The global version uses NumberFormat from package:intl4x.
   String timerPickerHour(int hour);
 
   /// Minute that is shown in [CupertinoTimerPicker] corresponding to
@@ -213,7 +213,7 @@ abstract class CupertinoLocalizations {
   ///
   ///  - US English: 1
   ///  - Arabic: ١
-  // The global version uses date symbols data from the intl package.
+  // The global version uses NumberFormat from package:intl4x.
   String timerPickerMinute(int minute);
 
   /// Second that is shown in [CupertinoTimerPicker] corresponding to
@@ -223,7 +223,7 @@ abstract class CupertinoLocalizations {
   ///
   ///  - US English: 1
   ///  - Arabic: ١
-  // The global version uses date symbols data from the intl package.
+  // The global version uses NumberFormat from package:intl4x.
   String timerPickerSecond(int second);
 
   /// Label that appears next to the hour picker in

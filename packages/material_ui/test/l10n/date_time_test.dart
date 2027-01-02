@@ -5,7 +5,8 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/intl.dart';
+import 'package:intl4x/datetime_format.dart' hide Locale;
+import 'package:intl4x/locale.dart' as intl_locale;
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -307,10 +308,10 @@ void main() {
   });
 
   // Regression test for https://github.com/flutter/flutter/issues/67644.
-  testWidgets('en_US is initialized correctly by Flutter when DateFormat is used', (
+  testWidgets('en_US is initialized correctly by Flutter when DateTimeFormat is used', (
     WidgetTester tester,
   ) async {
-    late DateFormat dateFormat;
+    late MaterialLocalizations localizations;
 
     await tester.pumpWidget(
       MaterialApp(
@@ -318,57 +319,69 @@ void main() {
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         home: Builder(
           builder: (BuildContext context) {
-            dateFormat = DateFormat('EEE, d MMM yyyy HH:mm:ss', 'en_US');
+            localizations = MaterialLocalizations.of(context);
             return Container();
           },
         ),
       ),
     );
 
-    expect(dateFormat.locale, 'en_US');
+    expect(localizations.formatFullDate(DateTime(2023, 4, 10)), equals('Monday, April 10, 2023'));
   });
 
-  testWidgets('cy is initialized correctly by Flutter when DateFormat is used', (
+  testWidgets('cy is initialized correctly by Flutter when DateTimeFormat is used', (
     WidgetTester tester,
   ) async {
-    late DateFormat dateFormat;
+    late MaterialLocalizations localizations;
+    late DateTimeFormatter dateFormat;
 
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('cy'),
+        supportedLocales: const <Locale>[Locale('cy')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         home: Builder(
           builder: (BuildContext context) {
-            dateFormat = DateFormat.yMMMd('cy');
+            localizations = MaterialLocalizations.of(context);
+            dateFormat = DateTimeFormat.yearMonthDay(
+              locale: intl_locale.Locale.parse('cy'),
+              length: DateTimeLength.medium,
+            );
             return Container();
           },
         ),
       ),
     );
 
-    expect(dateFormat.locale, 'cy');
+    expect(localizations.formatShortDate(DateTime(2023, 4, 10)), equals('10 Ebr 2023'));
     expect(dateFormat.format(DateTime(2023, 4, 10, 2, 32)), equals('10 Ebr 2023'));
   });
 
-  testWidgets('ga is initialized correctly by Flutter when DateFormat is used', (
+  testWidgets('ga is initialized correctly by Flutter when DateTimeFormat is used', (
     WidgetTester tester,
   ) async {
-    late DateFormat dateFormat;
+    late MaterialLocalizations localizations;
+    late DateTimeFormatter dateFormat;
 
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('ga'),
+        supportedLocales: const <Locale>[Locale('ga')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         home: Builder(
           builder: (BuildContext context) {
-            dateFormat = DateFormat.yMMMd('ga');
+            localizations = MaterialLocalizations.of(context);
+            dateFormat = DateTimeFormat.yearMonthDay(
+              locale: intl_locale.Locale.parse('ga'),
+              length: DateTimeLength.medium,
+            );
             return Container();
           },
         ),
       ),
     );
 
-    expect(dateFormat.locale, 'ga');
+    expect(localizations.formatShortDate(DateTime(2023, 4, 10)), equals('10 Aib 2023'));
     expect(dateFormat.format(DateTime(2023, 4, 10, 2, 32)), equals('10 Aib 2023'));
   });
 }
