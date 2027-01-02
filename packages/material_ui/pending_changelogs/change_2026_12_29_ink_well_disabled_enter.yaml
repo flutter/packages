@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes disabled buttons and other `InkWell`s rippling on Enter.
+version: patch

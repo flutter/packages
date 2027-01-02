@@ -2667,6 +2667,89 @@ void main() {
     controller.dispose();
   });
 
+  testWidgets('InkWell activation action does not splash when disabled', (
+    WidgetTester tester,
+  ) async {
+    // Regression test for https://github.com/flutter/flutter/issues/199417.
+    final focusNode = FocusNode();
+    addTearDown(focusNode.dispose);
+
+    Widget buildFrame({required bool enabled}) {
+      return Directionality(
+        textDirection: TextDirection.ltr,
+        child: MediaQuery(
+          data: const MediaQueryData(navigationMode: NavigationMode.directional),
+          child: Shortcuts(
+            shortcuts: const <ShortcutActivator, Intent>{
+              SingleActivator(LogicalKeyboardKey.enter): ButtonActivateIntent(),
+            },
+            child: Material(
+              child: Center(
+                child: InkWell(
+                  autofocus: true,
+                  focusNode: focusNode,
+                  onTap: enabled ? () {} : null,
+                  splashFactory: InkSplash.splashFactory,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    await tester.pumpWidget(buildFrame(enabled: true));
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    expect(getInkFeatures(tester), paints..circle());
+    await tester.pumpAndSettle();
+
+    await tester.pumpWidget(buildFrame(enabled: false));
+    await tester.pumpAndSettle();
+    expect(focusNode.hasPrimaryFocus, isTrue);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    expect(getInkFeatures(tester), isNot(paints..circle()));
+  });
+
+  testWidgets('InkWell without onTap leaves the activation key unhandled', (
+    WidgetTester tester,
+  ) async {
+    // Regression test for https://github.com/flutter/flutter/issues/199417.
+    final focusNode = FocusNode();
+    addTearDown(focusNode.dispose);
+
+    Widget buildFrame({GestureTapCallback? onTap}) {
+      return Directionality(
+        textDirection: TextDirection.ltr,
+        child: Shortcuts(
+          shortcuts: const <ShortcutActivator, Intent>{
+            SingleActivator(LogicalKeyboardKey.enter): ButtonActivateIntent(),
+          },
+          child: Material(
+            child: Center(
+              child: InkWell(
+                autofocus: true,
+                focusNode: focusNode,
+                onTap: onTap,
+                onLongPress: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    await tester.pumpWidget(buildFrame(onTap: () {}));
+    expect(await tester.sendKeyEvent(LogicalKeyboardKey.enter), isTrue);
+    await tester.pumpAndSettle();
+
+    await tester.pumpWidget(buildFrame());
+    expect(focusNode.hasPrimaryFocus, isTrue);
+    expect(await tester.sendKeyEvent(LogicalKeyboardKey.enter), isFalse);
+  });
+
   testWidgets('InkResponse does not crash in zero area', (WidgetTester tester) async {
     await tester.pumpWidget(
       const MaterialApp(

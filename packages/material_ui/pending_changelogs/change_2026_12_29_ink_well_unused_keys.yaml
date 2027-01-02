@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes `InkWell` swallowing Enter and Space without an `onTap`, which kept Space from scrolling on the web.
+version: patch
