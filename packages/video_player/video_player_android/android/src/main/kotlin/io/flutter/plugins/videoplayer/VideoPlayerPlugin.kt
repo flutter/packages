@@ -45,8 +45,10 @@ class VideoPlayerPlugin
   private val sharedOptions = VideoPlayerOptions()
   private var nextPlayerIdentifier: Long = 1
 
-  private val createPlatformViewPlayer: PlatformViewPlayerConstructor
-  private val createTexturePlayer: TexturePlayerConstructor
+  // Resolved lazily when creating a player so constructing the plugin at app startup does not
+  // eagerly load PlatformViewVideoPlayer, TextureVideoPlayer, or VideoPlayer/Media3 classes.
+  private val createPlatformViewPlayer: PlatformViewPlayerConstructor?
+  private val createTexturePlayer: TexturePlayerConstructor?
 
   constructor() : this(null, null)
 
@@ -55,8 +57,8 @@ class VideoPlayerPlugin
       createPlatformViewPlayer: PlatformViewPlayerConstructor?,
       createTexturePlayer: TexturePlayerConstructor?
   ) {
-    this.createPlatformViewPlayer = createPlatformViewPlayer ?: PlatformViewVideoPlayer::create
-    this.createTexturePlayer = createTexturePlayer ?: TextureVideoPlayer::create
+    this.createPlatformViewPlayer = createPlatformViewPlayer
+    this.createTexturePlayer = createTexturePlayer
   }
 
   override fun onAttachedToEngine(binding: FlutterPluginBinding) {
@@ -118,12 +120,15 @@ class VideoPlayerPlugin
     val playerOptions = VideoPlayerOptions(sharedOptions)
     playerOptions.backBufferDurationMs = options.backBufferDurationMs
 
+    val callbacks = VideoPlayerEventCallbacks.bindTo(flutterState.binaryMessenger, streamInstance)
     val videoPlayer: VideoPlayer =
-        createPlatformViewPlayer(
-            flutterState.applicationContext,
-            VideoPlayerEventCallbacks.bindTo(flutterState.binaryMessenger, streamInstance),
-            videoAsset,
-            playerOptions)
+        if (createPlatformViewPlayer != null) {
+          createPlatformViewPlayer(
+              flutterState.applicationContext, callbacks, videoAsset, playerOptions)
+        } else {
+          PlatformViewVideoPlayer.create(
+              flutterState.applicationContext, callbacks, videoAsset, playerOptions)
+        }
 
     registerPlayerInstance(videoPlayer, id, flutterState.binaryMessenger)
     return id
@@ -141,13 +146,15 @@ class VideoPlayerPlugin
     val playerOptions = VideoPlayerOptions(sharedOptions)
     playerOptions.backBufferDurationMs = options.backBufferDurationMs
 
+    val callbacks = VideoPlayerEventCallbacks.bindTo(flutterState.binaryMessenger, streamInstance)
     val videoPlayer: VideoPlayer =
-        createTexturePlayer(
-            flutterState.applicationContext,
-            VideoPlayerEventCallbacks.bindTo(flutterState.binaryMessenger, streamInstance),
-            handle,
-            videoAsset,
-            playerOptions)
+        if (createTexturePlayer != null) {
+          createTexturePlayer(
+              flutterState.applicationContext, callbacks, handle, videoAsset, playerOptions)
+        } else {
+          TextureVideoPlayer.create(
+              flutterState.applicationContext, callbacks, handle, videoAsset, playerOptions)
+        }
 
     registerPlayerInstance(videoPlayer, id, flutterState.binaryMessenger)
     return TexturePlayerIds(id, handle.id())
