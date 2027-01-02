@@ -6,7 +6,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/src/services/spell_check.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'editable_text_utils.dart';
@@ -122,7 +122,7 @@ void main() {
   ) async {
     const cursorWidth = 3.14;
     const cursorHeight = 6.28;
-    const cursorRadius = Radius.circular(2);
+    const cursorRadius = Radius.circular(4);
     const Color cursorColor = CupertinoColors.systemPurple;
 
     await tester.pumpWidget(
@@ -131,6 +131,8 @@ void main() {
           child: CupertinoTextFormFieldRow(
             cursorWidth: cursorWidth,
             cursorHeight: cursorHeight,
+            cursorRadius: cursorRadius,
+            cursorOpacityAnimates: false,
             cursorColor: cursorColor,
           ),
         ),
@@ -144,7 +146,154 @@ void main() {
     expect(textFieldWidget.cursorWidth, cursorWidth);
     expect(textFieldWidget.cursorHeight, cursorHeight);
     expect(textFieldWidget.cursorRadius, cursorRadius);
+    expect(textFieldWidget.cursorOpacityAnimates, isFalse);
     expect(textFieldWidget.cursorColor, cursorColor);
+  });
+
+  testWidgets('Uses the borderless text field defaults when options are omitted', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(CupertinoApp(home: CupertinoTextFormFieldRow()));
+
+    const defaults = CupertinoTextField.borderless();
+    final CupertinoTextField field = tester.widget(find.byType(CupertinoTextField));
+    expect(field.groupId, defaults.groupId);
+    expect(field.onTapOutside, isNull);
+    expect(field.suffixMode, defaults.suffixMode);
+    expect(field.crossAxisAlignment, defaults.crossAxisAlignment);
+    expect(field.clearButtonMode, defaults.clearButtonMode);
+    expect(field.cursorRadius, defaults.cursorRadius);
+    expect(field.cursorOpacityAnimates, defaults.cursorOpacityAnimates);
+    expect(field.dragStartBehavior, defaults.dragStartBehavior);
+    expect(field.selectAllOnFocus, defaults.selectAllOnFocus);
+    expect(field.clipBehavior, defaults.clipBehavior);
+    expect(field.stylusHandwritingEnabled, defaults.stylusHandwritingEnabled);
+    expect(field.enableIMEPersonalizedLearning, defaults.enableIMEPersonalizedLearning);
+    expect(field.enableInlinePrediction, defaults.enableInlinePrediction);
+  });
+
+  testWidgets('Shows the suffix after the clear button clears the field', (
+    WidgetTester tester,
+  ) async {
+    const suffix = Text('Empty');
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: Center(
+          child: CupertinoTextFormFieldRow(
+            initialValue: 'Value',
+            suffix: suffix,
+            suffixMode: OverlayVisibilityMode.notEditing,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            clearButtonMode: OverlayVisibilityMode.editing,
+            clearButtonSemanticLabel: 'Clear value',
+          ),
+        ),
+      ),
+    );
+
+    final CupertinoTextField field = tester.widget(find.byType(CupertinoTextField));
+    expect(field.suffix, same(suffix));
+    expect(field.suffixMode, OverlayVisibilityMode.notEditing);
+    expect(field.crossAxisAlignment, CrossAxisAlignment.start);
+    expect(field.clearButtonMode, OverlayVisibilityMode.editing);
+    expect(field.clearButtonSemanticLabel, 'Clear value');
+    expect(find.byWidget(suffix), findsNothing);
+
+    await tester.tap(find.bySemanticsLabel('Clear value'));
+    await tester.pump();
+    final FormFieldState<String> state = tester.state(find.byType(CupertinoTextFormFieldRow));
+    expect(state.value, isEmpty);
+    expect(find.byWidget(suffix), findsOneWidget);
+    expect(find.bySemanticsLabel('Clear value'), findsNothing);
+  });
+
+  testWidgets('Passes controllers and interaction options to CupertinoTextField', (
+    WidgetTester tester,
+  ) async {
+    final undoController = UndoHistoryController();
+    final scrollController = ScrollController();
+    addTearDown(undoController.dispose);
+    addTearDown(scrollController.dispose);
+
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: CupertinoTextFormFieldRow(
+          undoController: undoController,
+          scrollController: scrollController,
+          dragStartBehavior: DragStartBehavior.down,
+          selectAllOnFocus: true,
+          clipBehavior: Clip.none,
+          magnifierConfiguration: TextMagnifierConfiguration.disabled,
+        ),
+      ),
+    );
+
+    final CupertinoTextField field = tester.widget(find.byType(CupertinoTextField));
+    expect(field.undoController, same(undoController));
+    expect(field.scrollController, same(scrollController));
+    expect(field.dragStartBehavior, DragStartBehavior.down);
+    expect(field.selectAllOnFocus, isTrue);
+    expect(field.clipBehavior, Clip.none);
+    expect(field.magnifierConfiguration, TextMagnifierConfiguration.disabled);
+  });
+
+  testWidgets('onTapOutside distinguishes taps inside and outside the field group', (
+    WidgetTester tester,
+  ) async {
+    final groupId = Object();
+    final events = <PointerEvent>[];
+    final TapRegionCallback onTapOutside = events.add;
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: Column(
+          children: <Widget>[
+            CupertinoTextFormFieldRow(
+              autofocus: true,
+              groupId: groupId,
+              onTapOutside: onTapOutside,
+            ),
+            TextFieldTapRegion(groupId: groupId, child: const Text('Inside')),
+            const Text('Outside'),
+          ],
+        ),
+      ),
+    );
+    await tester.pump(); // Apply autofocus.
+
+    final CupertinoTextField field = tester.widget(find.byType(CupertinoTextField));
+    expect(field.groupId, same(groupId));
+    expect(field.onTapOutside, onTapOutside);
+    await tester.tap(find.text('Inside'));
+    expect(events, isEmpty);
+    final TestGesture gesture = await tester.startGesture(tester.getCenter(find.text('Outside')));
+    expect(events, <Matcher>[isA<PointerDownEvent>()]);
+    await gesture.up();
+    expect(events, hasLength(1));
+  });
+
+  testWidgets('Passes input options to CupertinoTextField', (WidgetTester tester) async {
+    final configuration = ContentInsertionConfiguration(
+      onContentInserted: (KeyboardInsertedContent content) {},
+    );
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: CupertinoTextFormFieldRow(
+          maxLength: 10,
+          maxLengthEnforcement: MaxLengthEnforcement.none,
+          contentInsertionConfiguration: configuration,
+          stylusHandwritingEnabled: false,
+          enableIMEPersonalizedLearning: false,
+          enableInlinePrediction: false,
+        ),
+      ),
+    );
+
+    final CupertinoTextField field = tester.widget(find.byType(CupertinoTextField));
+    expect(field.maxLengthEnforcement, MaxLengthEnforcement.none);
+    expect(field.contentInsertionConfiguration, same(configuration));
+    expect(field.stylusHandwritingEnabled, isFalse);
+    expect(field.enableIMEPersonalizedLearning, isFalse);
+    expect(field.enableInlinePrediction, isFalse);
   });
 
   testWidgets('onFieldSubmit callbacks are called', (WidgetTester tester) async {
@@ -471,6 +620,44 @@ void main() {
 
     final Text errorText = tester.widget(errorTextFinder);
     expect(errorText.data, 'Error');
+  });
+
+  testWidgets('forceErrorText overrides the validator and uses the default error widget', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: CupertinoTextFormFieldRow(
+          forceErrorText: 'Already taken',
+          autovalidateMode: AutovalidateMode.always,
+          validator: (String? value) => fail('The validator should not run for a forced error.'),
+        ),
+      ),
+    );
+
+    expect(find.text('Already taken'), findsOneWidget);
+  });
+
+  testWidgets('Calls errorBuilder only when the field has an error', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: CupertinoTextFormFieldRow(
+          validator: (String? value) => 'Invalid',
+          errorBuilder: (BuildContext context, String errorText) => Text('Custom: $errorText'),
+        ),
+      ),
+    );
+
+    expect(tester.widget<CupertinoFormRow>(find.byType(CupertinoFormRow)).error, isNull);
+    final FormFieldState<String> state = tester.state(find.byType(CupertinoTextFormFieldRow));
+    expect(state.validate(), isFalse);
+    await tester.pump();
+    expect(find.text('Custom: Invalid'), findsOneWidget);
+    expect(find.text('Invalid'), findsNothing);
+
+    state.reset();
+    await tester.pump();
+    expect(find.text('Custom: Invalid'), findsNothing);
   });
 
   testWidgets('Shows prefix', (WidgetTester tester) async {
