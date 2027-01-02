@@ -1,0 +1,3 @@
+changelog: |
+  - Completes the `closed` future of the queued snack bars and material banners that `ScaffoldMessengerState.clearSnackBars` and `ScaffoldMessengerState.clearMaterialBanners` remove.
+version: patch

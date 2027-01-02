@@ -503,12 +503,22 @@ class ScaffoldMessengerState extends State<ScaffoldMessenger> with TickerProvide
 
   /// Removes all the snackBars currently in queue by clearing the queue
   /// and running normal exit animation on the current snackBar.
+  ///
+  /// The [ScaffoldFeatureController.closed] future of each queued snackBar
+  /// completes with [SnackBarClosedReason.remove], and that of the current
+  /// snackBar completes with [SnackBarClosedReason.hide] once its exit
+  /// animation is done.
   void clearSnackBars() {
     if (_snackBars.isEmpty || _snackBarController!.isDismissed) {
       return;
     }
     final ScaffoldFeatureController<SnackBar, SnackBarClosedReason> currentSnackbar =
         _snackBars.first;
+    for (final queuedSnackBar in _snackBars.skip(1)) {
+      if (!queuedSnackBar._completer.isCompleted) {
+        queuedSnackBar._completer.complete(SnackBarClosedReason.remove);
+      }
+    }
     _snackBars.clear();
     _snackBars.add(currentSnackbar);
     hideCurrentSnackBar();
@@ -683,12 +693,22 @@ class ScaffoldMessengerState extends State<ScaffoldMessenger> with TickerProvide
 
   /// Removes all the [MaterialBanner]s currently in queue by clearing the queue
   /// and running normal exit animation on the current [MaterialBanner].
+  ///
+  /// The [ScaffoldFeatureController.closed] future of each queued
+  /// [MaterialBanner] completes with [MaterialBannerClosedReason.remove], and
+  /// that of the current [MaterialBanner] completes with
+  /// [MaterialBannerClosedReason.hide] once its exit animation is done.
   void clearMaterialBanners() {
     if (_materialBanners.isEmpty || _materialBannerController!.isDismissed) {
       return;
     }
     final ScaffoldFeatureController<MaterialBanner, MaterialBannerClosedReason>
     currentMaterialBanner = _materialBanners.first;
+    for (final queuedMaterialBanner in _materialBanners.skip(1)) {
+      if (!queuedMaterialBanner._completer.isCompleted) {
+        queuedMaterialBanner._completer.complete(MaterialBannerClosedReason.remove);
+      }
+    }
     _materialBanners.clear();
     _materialBanners.add(currentMaterialBanner);
     hideCurrentMaterialBanner();
