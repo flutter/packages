@@ -2,13 +2,78 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'dart:io';
+
 import 'package:cross_file_darwin/src/darwin_scoped_storage_cross_directory.dart';
+import 'package:cross_file_platform_interface/cross_file_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:leak_tracker/leak_tracker.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('toFilePath', (_) async {
+    final testDirectory = Directory('my/dir/');
+
+    final directory = PlatformScopedStorageXDirectory(
+      SecurityScopedDarwinScopedStorageXDirectoryCreationParams(
+        uri: testDirectory.uri.toString(),
+        autoRevokeAccessToResource: false,
+      ),
+    );
+
+    expect(directory.toFilePath(), testDirectory.path);
+  });
+
+  testWidgets('toFilePath with absolute path', (_) async {
+    final testDirectory = Directory('/my/dir/');
+
+    final directory = PlatformScopedStorageXDirectory(
+      SecurityScopedDarwinScopedStorageXDirectoryCreationParams(
+        uri: testDirectory.uri.toString(),
+        autoRevokeAccessToResource: false,
+      ),
+    );
+
+    expect(directory.toFilePath(), testDirectory.path);
+  });
+
+  testWidgets('toFilePath with a path with spaces', (_) async {
+    final directory = PlatformScopedStorageXDirectory(
+      SecurityScopedDarwinScopedStorageXDirectoryCreationParams(
+        uri: 'my/dir name/',
+        autoRevokeAccessToResource: false,
+      ),
+    );
+
+    expect(directory.toFilePath(), 'my/dir name/');
+  });
+
+  testWidgets('toFilePath with a path with uri encoded spaces', (_) async {
+    final directory = PlatformScopedStorageXDirectory(
+      SecurityScopedDarwinScopedStorageXDirectoryCreationParams(
+        uri: 'file:///my/dir%20name/',
+        autoRevokeAccessToResource: false,
+      ),
+    );
+
+    expect(directory.toFilePath(), '/my/dir name/');
+  });
+
+  testWidgets('toFilePath path does not contain a scheme', (_) async {
+    final testDirectory = Directory('/my/dir/');
+
+    final directory = PlatformScopedStorageXDirectory(
+      SecurityScopedDarwinScopedStorageXDirectoryCreationParams(
+        uri: testDirectory.uri.toString(),
+        autoRevokeAccessToResource: false,
+      ),
+    );
+
+    expect(testDirectory.uri.toString(), startsWith('file:'));
+    expect(directory.toFilePath(), isNot(startsWith('file:')));
+  });
 
   testWidgets('finalizer callback is made when directory is garbage collected', (_) async {
     const testUri = 'my/dir/';
