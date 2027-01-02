@@ -1,0 +1,3 @@
+changelog: |
+  - Fixes `CupertinoLinearActivityIndicator` using light mode colors in dark mode.
+version: patch
