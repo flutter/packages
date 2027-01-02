@@ -2232,6 +2232,37 @@ void main() {
     );
   });
 
+  testWidgets('focused ink well shows its highlight when disabled in directional navigation mode', (
+    WidgetTester tester,
+  ) async {
+    // Regression test for https://github.com/flutter/flutter/issues/199416.
+    FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
+    const focusColor = Color(0xff0000ff);
+
+    await tester.pumpWidget(
+      const Material(
+        child: MediaQuery(
+          data: MediaQueryData(navigationMode: NavigationMode.directional),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Center(
+              child: SizedBox.square(
+                dimension: 100,
+                child: InkWell(autofocus: true, focusColor: focusColor),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      getInkFeatures(tester),
+      paints..rect(rect: const Rect.fromLTRB(350.0, 250.0, 450.0, 350.0), color: focusColor),
+    );
+  });
+
   testWidgets('Changing InkWell.enabled should not trigger TextButton setState()', (
     WidgetTester tester,
   ) async {

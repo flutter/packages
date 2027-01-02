@@ -1418,7 +1418,8 @@ class _InkResponseState extends State<_InkResponseStateWidget>
       _HighlightType.hover =>
         widget.overlayColor?.resolve(hovered) ?? widget.hoverColor ?? theme.hoverColor,
     };
-    return enabled ? color : color.withAlpha(0);
+    // _shouldShowFocus already covers the focus while disabled.
+    return enabled || type == _HighlightType.focus ? color : color.withAlpha(0);
   }
 
   @override
