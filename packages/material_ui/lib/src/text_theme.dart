@@ -120,14 +120,13 @@ import 'theme.dart';
 /// ...where "light" is `FontWeight.w300`, "regular" is `FontWeight.w400` and
 /// "medium" is `FontWeight.w500`.
 ///
-/// By default, [ThemeData.typography] is initialized to match the 2025 Material
-/// Design 3 Expressive specification ([Typography.material2025]). This is
-/// equivalent to the 2021 specification for all baseline styles, but also
-/// includes the emphasized text styles by default.
+/// By default, [ThemeData.typography] is initialized to match the 2021 Material
+/// Design 3 specification ([Typography.material2021]).
 ///
-/// To explicitly configure a [Theme] with the 2021 Material Design 3
+/// To configure a [Theme] with the 2025 Material Design 3 Expressive
 /// specification, initialize [ThemeData.typography] using
-/// [Typography.material2021].
+/// [Typography.material2025]. This is equivalent to the 2021 specification for
+/// all baseline styles, but also includes the emphasized text styles.
 ///
 /// To provide backwards compatibility, the 2018 and 2014 specifications are
 /// also available via [Typography.material2018] (which the [Typography.new]

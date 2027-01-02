@@ -49,9 +49,9 @@ List<String> unexpectedUnsharedSourceFiles(
 /// Adjusts a package-relative path to account for the package name being part of
 /// the directory structure for Swift packages.
 String sharedSourceRelativePathForPackagePath(String packageRelativePath) {
-  return packageRelativePath.replaceAllMapped(
-    RegExp(r'/google_maps_flutter_ios(?:_sdk\d+)?((?:_objc)?)/'),
-    (match) => '/google_maps_flutter_ios${match.group(1)}/',
+  return packageRelativePath.replaceAll(
+    RegExp(r'/google_maps_flutter_ios(?:_sdk\d+)?/'),
+    '/google_maps_flutter_ios/',
   );
 }
 
@@ -61,9 +61,9 @@ String packageRelativePathForSharedSourceRelativePath(
   String packageName,
   String sharedSourceRelativePath,
 ) {
-  return sharedSourceRelativePath.replaceAllMapped(
-    RegExp(r'/google_maps_flutter_ios((?:_objc)?)/'),
-    (match) => '/$packageName${match.group(1)}/',
+  return sharedSourceRelativePath.replaceAll(
+    RegExp(r'/google_maps_flutter_ios/'),
+    '/$packageName/',
   );
 }
 
@@ -74,7 +74,6 @@ String normalizedFileContents(File file) {
       .readAsStringSync()
       // Ignore differences caused only by the package name.
       .replaceAll(RegExp(r'google_maps_flutter_ios_sdk[\d]+'), 'google_maps_flutter_ios')
-      .replaceAll(RegExp(r'google_maps_flutter_ios_sdk[\d]+_objc'), 'google_maps_flutter_ios_objc')
       // Package name diffs could change line wrapping, so collapse whitespace.
       .replaceAll(RegExp(r'[\s\n]+'), ' ')
       .trim();
@@ -88,7 +87,7 @@ String normalizedFileContents(File file) {
 /// should be replaced in all files.
 void updatePackageNameInPathReferences(File file, String packageName) {
   final String newContents = file.readAsStringSync().replaceAllMapped(
-    RegExp(r'google_maps_flutter_ios(?:_sdk\d+)?((?:_objc)?[:/])'),
+    RegExp(r'google_maps_flutter_ios(?:_sdk\d+)?([:/])'),
     (match) => '$packageName${match.group(1)}',
   );
   file.writeAsStringSync(newContents);
@@ -105,23 +104,15 @@ void updatePackageNameInImports(File file, String packageName) {
       // Package imports.
       .replaceAllMapped(
         RegExp(
-          r'^(@?(?:testable )?(?:  )?)import google_maps_flutter_ios(?:_sdk\d+)?((?:_objc)?;?)$',
+          r'^(@?(?:testable )?(?:  )?)import google_maps_flutter_ios(?:_sdk\d+)?(;?)$',
           multiLine: true,
         ),
         (match) => '${match.group(1)}import $packageName${match.group(2)}',
       )
-      // Conditional import.
-      .replaceAllMapped(
-        RegExp(
-          r'#if canImport\(google_maps_flutter_ios(?:_sdk\d+)?((?:_objc)?)\)$',
-          multiLine: true,
-        ),
-        (match) => '#if canImport($packageName${match.group(1)})',
-      )
       // Bridging header.
-      .replaceAllMapped(
-        RegExp(r'^#import <google_maps_flutter_ios(?:_sdk\d+)?((?:_objc)?)/', multiLine: true),
-        (match) => '#import <$packageName${match.group(1)}/',
+      .replaceAll(
+        RegExp(r'^#import <google_maps_flutter_ios(?:_sdk\d+)?/', multiLine: true),
+        '#import <$packageName/',
       );
   file.writeAsStringSync(newContents);
 }

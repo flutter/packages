@@ -1,6 +1,10 @@
-## 2.13.1
+## 2.13.2
 
 * Converts native test code to Kotlin, and removes unnecessary Java compatibility from implementation code.
+
+## 2.13.1
+
+* Avoids eager `PlatformViewVideoPlayer` and `TextureVideoPlayer` class loading in `VideoPlayerPlugin`'s constructor to fix a cold startup regression.
 
 ## 2.13.0
 

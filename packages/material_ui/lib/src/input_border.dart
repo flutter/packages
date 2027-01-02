@@ -483,11 +483,17 @@ class OutlineInputBorder extends InputBorder {
 
     // Draw top border from top left corner to gap start.
     if (start > tlRadiusX) {
-      path.lineTo(start, scaledRRect.top);
+      path.lineTo(math.min(start, scaledRRect.right - trRadiusX), scaledRRect.top);
+    }
+
+    const double trCornerArcStart = (3 * math.pi) / 2.0;
+    if (start >= outerWidth - trRadiusX && scaledRRect.trRadius != Radius.zero) {
+      final double dx = outerWidth - start;
+      final double sweep = math.asin(clampDouble(1 - dx / trRadiusX, 0.0, 1.0));
+      path.addArc(trCorner, trCornerArcStart, sweep);
     }
 
     // Draw top border from gap end to top right corner and draw top right corner.
-    const double trCornerArcStart = (3 * math.pi) / 2.0;
     if (gapEnd < tlRadiusX) {
       final double sweep = math.acos(clampDouble(1 - gapEnd / tlRadiusX, 0.0, 1.0));
       path.addArc(tlCorner, math.pi + sweep, cornerArcSweep - sweep);

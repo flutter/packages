@@ -77,15 +77,17 @@ class DriveExamplesCommand extends PackageLoopingCommand {
   Map<String, List<String>> _targetDeviceFlags = const <String, List<String>>{};
 
   @override
-  bool shouldIgnoreFile(String path) {
+  bool shouldIgnoreRepoLevelFile(String path) {
     return isRepoLevelNonCodeImpactingFile(path) ||
-        isPackageSupportFile(path) ||
         // This isn't part of isRepoLevelNonCodeImpactingFile since there could
         // potentially be code-based commands that it could affect, but it
         // should not affect integration tests, and they are the most expensive
         // and flaky tests.
         path == '.gitignore';
   }
+
+  @override
+  bool shouldIgnorePackageLevelFile(String path) => isPackageSupportFile(path);
 
   @override
   Future<void> initializeRun() async {

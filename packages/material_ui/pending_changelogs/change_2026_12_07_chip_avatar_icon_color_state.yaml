@@ -1,0 +1,4 @@
+changelog: |
+  - Fixes `Chip` avatar ignoring the chip's states when a `WidgetStateColor` is used as the `iconTheme` color.
+  - Fixes a null check error in `RawChip` when `defaultProperties` has no `iconTheme` and the chip has an `iconTheme` and an `avatar`.
+version: patch

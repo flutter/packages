@@ -13,6 +13,7 @@ import '../common/git_version_finder.dart';
 import '../common/output_utils.dart';
 import '../common/package_state_utils.dart';
 import '../common/repository_package.dart';
+import '../common/version_placeholder.dart';
 
 /// Categories of version change types.
 enum NextVersionType {
@@ -96,8 +97,8 @@ class VersionAndChangelogValidator {
   final List<String> _changedFiles;
   final Set<String> _prLabels;
 
-  /// The label that must be on a PR to allow a breaking
-  /// change to a platform interface.
+  /// The label that must be on a PR to allow a breaking change to a platform
+  /// interface or a batch-release package.
   static const String _breakingChangeOverrideLabel = 'override: allow breaking change';
 
   /// The label that must be on a PR to allow skipping a version change for a PR
@@ -112,11 +113,15 @@ class VersionAndChangelogValidator {
   /// and match the policy for the files changed, returning a list of resulting
   /// error strings.
   ///
+  /// [packageFiles] should be all of the files in [package], and is used to
+  /// check for version placeholders.
+  ///
   /// If no errors are found, an empty list is returned.
   Future<List<String>> validateChangelogAndVersion(
     RepositoryPackage package, {
+    required Stream<File> packageFiles,
     required bool checkForMissingChanges,
-    required bool ignorePlatformInterfaceBreaks,
+    required bool ignoreBreakingChanges,
   }) async {
     final Pubspec? pubspec = _tryParsePubspec(package);
     if (pubspec == null) {
@@ -145,9 +150,12 @@ class VersionAndChangelogValidator {
     final bool usesBatchRelease = ciConfig?.isBatchRelease ?? false;
 
     // All packages with batch release enabled should have valid pending changelogs.
+    // This is null if the package doesn't use batch release, or if its pending
+    // changelogs are invalid.
+    List<PendingChangelogEntry>? pendingChangelogs;
     if (usesBatchRelease) {
       try {
-        package.getPendingChangelogs();
+        pendingChangelogs = package.getPendingChangelogs();
       } on FormatException catch (e) {
         printError('$_indentation${e.message}');
         errors.add(e.message);
@@ -159,16 +167,29 @@ class VersionAndChangelogValidator {
       }
     }
 
-    final _CurrentVersionState versionState = await _getVersionState(
-      package,
-      pubspec: pubspec,
-      ignorePlatformInterfaceBreaks: ignorePlatformInterfaceBreaks,
-    );
     // PR with override: batch-<package> label is batching the pending
     // changelogs into CHANGELOG.md, so do the standard checks instead of batch
     // checks.
     final bool shouldSkipBatchReleaseRepoCheck = _prLabels.contains(
       'override: batch-${pubspec.name}',
+    );
+
+    final String? placeholderError = await _checkForVersionPlaceholders(
+      package,
+      packageFiles,
+      usesBatchRelease: usesBatchRelease,
+      pendingChangelogs: pendingChangelogs,
+      isBatchReleasePr: shouldSkipBatchReleaseRepoCheck,
+      currentVersion: currentPubspecVersion,
+    );
+    if (placeholderError != null) {
+      errors.add(placeholderError);
+    }
+
+    final _CurrentVersionState versionState = await _getVersionState(
+      package,
+      pubspec: pubspec,
+      ignoreBreakingChanges: ignoreBreakingChanges,
     );
     bool versionChanged;
 
@@ -178,6 +199,7 @@ class VersionAndChangelogValidator {
         changedFiles: _changedFiles,
         errors: errors,
         versionState: versionState,
+        ignoreBreakingChanges: ignoreBreakingChanges,
       );
       if (errors.isNotEmpty) {
         return errors;
@@ -232,7 +254,7 @@ class VersionAndChangelogValidator {
   Future<_CurrentVersionState> _getVersionState(
     RepositoryPackage package, {
     required Pubspec pubspec,
-    required bool ignorePlatformInterfaceBreaks,
+    required bool ignoreBreakingChanges,
   }) async {
     // This method isn't called unless `version` is non-null.
     final Version currentVersion = pubspec.version!;
@@ -289,10 +311,8 @@ class VersionAndChangelogValidator {
         ? currentVersion.nextPatch
         : currentVersion;
     if (allowedNextVersions[targetReleaseVersion] == NextVersionType.BREAKING_MAJOR &&
-        !_validateBreakingChange(
-          package,
-          ignorePlatformInterfaceBreaks: ignorePlatformInterfaceBreaks,
-        )) {
+        package.isPlatformInterface &&
+        !_validateBreakingChange(package, ignoreBreakingChanges: ignoreBreakingChanges)) {
       printError(
         '${_indentation}Breaking change detected.\n'
         '${_indentation}Breaking changes to platform interfaces are not '
@@ -437,16 +457,8 @@ ${_indentation}The first version listed in CHANGELOG.md is $fromChangeLog.
 
   /// Checks whether the current breaking change to [package] should be allowed,
   /// logging extra information for auditing when allowing unusual cases.
-  bool _validateBreakingChange(
-    RepositoryPackage package, {
-    required bool ignorePlatformInterfaceBreaks,
-  }) {
-    // Only platform interfaces have breaking change restrictions.
-    if (!package.isPlatformInterface) {
-      return true;
-    }
-
-    if (ignorePlatformInterfaceBreaks) {
+  bool _validateBreakingChange(RepositoryPackage package, {required bool ignoreBreakingChanges}) {
+    if (ignoreBreakingChanges) {
       _logWarning(
         '${_indentation}Ignoring breaking change to ${package.displayName} '
         'due to command configuration.',
@@ -591,10 +603,11 @@ ${_indentation}The first version listed in CHANGELOG.md is $fromChangeLog.
     required List<String> changedFiles,
     required List<String> errors,
     required _CurrentVersionState versionState,
+    required bool ignoreBreakingChanges,
   }) async {
     final String relativePackagePath = await _getRelativePackagePath(package);
     final List<String> changedFilesInPackage = changedFiles
-        .where((String path) => path.startsWith(relativePackagePath))
+        .where((String path) => path.startsWith('$relativePackagePath/'))
         .toList();
 
     // For batch release, only check pending changelog files.
@@ -608,8 +621,8 @@ ${_indentation}The first version listed in CHANGELOG.md is $fromChangeLog.
 
     final List<PendingChangelogEntry> newEntries = allChangelogs
         .where(
-          (PendingChangelogEntry entry) => changedFilesInPackage.any(
-            (String path) => path.endsWith(entry.file.path.split('/').last),
+          (PendingChangelogEntry entry) => changedFilesInPackage.contains(
+            relativePosixPath(entry.file, from: _repoRoot, platformContext: _path),
           ),
         )
         .toList();
@@ -646,7 +659,115 @@ ${_indentation}The first version listed in CHANGELOG.md is $fromChangeLog.
       }
     }
 
+    final bool hasNewMajorChange = newEntries.any(
+      (PendingChangelogEntry entry) => entry.version == VersionChange.major,
+    );
+    if (hasNewMajorChange &&
+        !_validateBreakingChange(package, ignoreBreakingChanges: ignoreBreakingChanges)) {
+      printError(
+        '${_indentation}Breaking change detected in batch-release package.\n'
+        '${_indentation}Batch-release packages bundle breaking changes into '
+        'the next scheduled major release. Add (or ask a reviewer to add) the '
+        '"$_breakingChangeOverrideLabel" label once the breaking change is '
+        'scheduled.\n'
+        '${_indentation}See '
+        'https://github.com/flutter/flutter/blob/master/docs/ecosystem/contributing/README.md#batched-release-packages '
+        'for more information.',
+      );
+      errors.add('Detected breaking change in batch-release package.');
+    }
+
     return versionChanged;
+  }
+
+  /// Returns an error string if any of [packageFiles] contain a
+  /// [nextVersionPlaceholder] that won't be replaced automatically, printing
+  /// the offending files.
+  ///
+  /// Placeholders are only replaced by the batch release tooling, and only in
+  /// [VersionPlaceholderScope.replaceable] files, so they are not allowed in
+  /// packages that don't use batch release, in PRs without a pending changelog
+  /// entry, or in any other files.
+  ///
+  /// [pendingChangelogs] should be null if [package] doesn't use batch release
+  /// or its pending changelogs are invalid. Invalid pending changelogs are
+  /// reported separately, so placeholders in replaceable files aren't reported
+  /// in that case.
+  ///
+  /// [isBatchReleasePr] should be true if this is the PR that creates a batch
+  /// release, in which case [currentVersion] is the version being released.
+  Future<String?> _checkForVersionPlaceholders(
+    RepositoryPackage package,
+    Stream<File> packageFiles, {
+    required bool usesBatchRelease,
+    required List<PendingChangelogEntry>? pendingChangelogs,
+    required bool isBatchReleasePr,
+    required Version currentVersion,
+  }) async {
+    final path.Context fsPath = package.directory.fileSystem.path;
+    final notBatchReleasePaths = <String>[];
+    final unsupportedLocationPaths = <String>[];
+    final missingPendingChangelogPaths = <String>[];
+    for (final VersionPlaceholderFile f in await findVersionPlaceholderFiles(
+      package.directory,
+      packageFiles,
+      scope: VersionPlaceholderScope.all,
+    )) {
+      final String displayPath = relativePosixPath(
+        f.file,
+        from: package.directory,
+        platformContext: _path,
+      );
+      if (!usesBatchRelease) {
+        notBatchReleasePaths.add(displayPath);
+      } else if (!VersionPlaceholderScope.replaceable.includes(
+        fsPath.relative(f.file.path, from: package.directory.path),
+        fsPath,
+      )) {
+        unsupportedLocationPaths.add(displayPath);
+      } else if (pendingChangelogs != null && pendingChangelogs.isEmpty) {
+        // Entries with `version: skip` count as pending changelogs, since their
+        // placeholders will be replaced by the next release that does change
+        // the version.
+        missingPendingChangelogPaths.add(displayPath);
+      }
+    }
+
+    final missingPendingChangelogReason = isBatchReleasePr
+        ? 'This is a batch release PR, so $nextVersionPlaceholder placeholders '
+              'should have already been replaced by the batch release tooling. '
+              'To resolve, replace $nextVersionPlaceholder with $currentVersion.'
+        : 'Using $nextVersionPlaceholder is only allowed in PRs with a '
+              'pending changelog entry. To resolve, create a pending changelog '
+              'entry or remove $nextVersionPlaceholder instead.';
+    final placeholderErrors = <(String, List<String>)>[
+      (
+        'This package does not use batch release, so $nextVersionPlaceholder '
+            'placeholders will not be replaced automatically. Use the actual '
+            'version instead.',
+        notBatchReleasePaths,
+      ),
+      (
+        '$nextVersionPlaceholder placeholders are only supported in Dart files '
+            'in lib/.',
+        unsupportedLocationPaths,
+      ),
+      (missingPendingChangelogReason, missingPendingChangelogPaths),
+    ];
+
+    var foundPlaceholders = false;
+    for (final (String reason, List<String> paths) in placeholderErrors) {
+      if (paths.isEmpty) {
+        continue;
+      }
+      foundPlaceholders = true;
+      printError(
+        '$_indentation$reason\n'
+        '${_indentation}Found $nextVersionPlaceholder in:\n'
+        '${paths.map((String p) => '$_indentation  $p').join('\n')}',
+      );
+    }
+    return foundPlaceholders ? 'Unreplaced $nextVersionPlaceholder placeholder.' : null;
   }
 
   Future<String> _getRelativePackagePath(RepositoryPackage package) async {

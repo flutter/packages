@@ -744,17 +744,30 @@ void main() {
       expect(defaults.tall, Typography.tall2025);
     });
 
-    test('is the default ThemeData typography and provides emphasized styles', () {
+    test('is not the default ThemeData typography', () {
       final theme = ThemeData();
-      expect(theme.typography, Typography.material2025(colorScheme: theme.colorScheme));
+      expect(theme.typography, Typography.material2021(colorScheme: theme.colorScheme));
       for (final TargetPlatform platform in TargetPlatform.values) {
         final platformTheme = ThemeData(platform: platform);
         expect(
           platformTheme.typography,
-          Typography.material2025(platform: platform, colorScheme: platformTheme.colorScheme),
+          Typography.material2021(platform: platform, colorScheme: platformTheme.colorScheme),
+          reason: '$platform',
+        );
+        expect(
+          _emphasizedStyles(platformTheme.textTheme),
+          everyElement(isNull),
           reason: '$platform',
         );
       }
+    });
+
+    test('provides emphasized styles when used as the ThemeData typography', () {
+      final colorScheme = ColorScheme.fromSeed(seedColor: const Color(0xff6750a4));
+      final theme = ThemeData(
+        colorScheme: colorScheme,
+        typography: Typography.material2025(colorScheme: colorScheme),
+      );
 
       // Geometry is merged into the text theme when it is localized.
       final TextTheme textTheme = ThemeData.localize(theme, theme.typography.englishLike).textTheme;
@@ -765,9 +778,15 @@ void main() {
       }
       expect(textTheme.titleMediumEmphasized!.fontSize, 16.0);
       expect(textTheme.titleMediumEmphasized!.fontWeight, FontWeight.w700);
+    });
 
-      final m3Theme = ThemeData(typography: Typography.material2021());
-      expect(_emphasizedStyles(m3Theme.textTheme), everyElement(isNull));
+    test('default ThemeData keeps a custom baseline TextTheme unchanged', () {
+      // Regression test for https://github.com/flutter/flutter/issues/198069.
+      final TextTheme baselineTextTheme = Typography.material2021().black
+          .merge(Typography.englishLike2021)
+          .apply(fontFamily: 'Custom');
+      final theme = ThemeData(textTheme: baselineTextTheme);
+      expect(theme.textTheme, baselineTextTheme);
     });
 
     test('lerps to and from material2021', () {
@@ -824,6 +843,7 @@ void main() {
       // ThemeData merges a custom text theme field by field, so overriding a
       // baseline style does not change its emphasized variant.
       final customTextTheme = ThemeData(
+        typography: Typography.material2025(),
         textTheme: const TextTheme(bodyMedium: TextStyle(fontFamily: 'Custom')),
       );
       expect(customTextTheme.textTheme.bodyMedium!.fontFamily, 'Custom');
@@ -835,6 +855,7 @@ void main() {
       for (final TargetPlatform platform in TargetPlatform.values) {
         final theme = ThemeData(
           platform: platform,
+          typography: Typography.material2025(platform: platform),
           fontFamily: 'Custom',
           fontFamilyFallback: fontFamilyFallback,
         );
