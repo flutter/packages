@@ -727,7 +727,7 @@ class CupertinoTextField extends StatefulWidget {
   final TapRegionCallback? onTapOutside;
 
   /// {@macro flutter.widgets.editableText.onTapUpOutside}
-  final TapRegionCallback? onTapUpOutside;
+  final TapRegionUpCallback? onTapUpOutside;
 
   /// {@macro flutter.widgets.editableText.inputFormatters}
   final List<TextInputFormatter>? inputFormatters;
@@ -1689,6 +1689,7 @@ class _CupertinoTextFieldState extends State<CupertinoTextField>
             onEditingComplete: widget.onEditingComplete,
             onSubmitted: widget.onSubmitted,
             onTapOutside: widget.onTapOutside,
+            onTapUpOutside: widget.onTapUpOutside,
             inputFormatters: formatters,
             rendererIgnoresPointer: true,
             cursorWidth: widget.cursorWidth,

@@ -933,6 +933,60 @@ void main() {
     },
   );
 
+  testWidgets('onTapUpOutside fires on release if CupertinoTextField had focus on pointer down', (
+    WidgetTester tester,
+  ) async {
+    final events = <PointerEvent>[];
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: Column(
+          children: <Widget>[
+            CupertinoTextField(onTapUpOutside: events.add),
+            const Text('Outside'),
+          ],
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Outside'));
+    expect(events, isEmpty);
+
+    await tester.showKeyboard(find.byType(CupertinoTextField));
+    await tester.pump();
+    final TestGesture gesture = await tester.startGesture(tester.getCenter(find.text('Outside')));
+    expect(events, isEmpty);
+    await gesture.up();
+    expect(events, <Matcher>[isA<PointerUpEvent>()]);
+  });
+
+  testWidgets('CupertinoTextField.borderless reports onTapUpOutside only outside its group', (
+    WidgetTester tester,
+  ) async {
+    final groupId = Object();
+    final events = <PointerUpEvent>[];
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: Column(
+          children: <Widget>[
+            CupertinoTextField.borderless(
+              autofocus: true,
+              groupId: groupId,
+              onTapUpOutside: events.add,
+            ),
+            TextFieldTapRegion(groupId: groupId, child: const Text('Inside')),
+            const Text('Outside'),
+          ],
+        ),
+      ),
+    );
+    await tester.pump(); // Apply autofocus.
+
+    await tester.tap(find.text('Inside'));
+    expect(events, isEmpty);
+    await tester.tap(find.text('Outside'));
+    expect(events, hasLength(1));
+  });
+
   testWidgets('decoration can be overridden', (WidgetTester tester) async {
     await tester.pumpWidget(
       const CupertinoApp(home: Center(child: CupertinoTextField(decoration: null))),
