@@ -1,0 +1,3 @@
+changelog: |
+  - Allows `cupertino_ui` `2.x` (`>=1.0.0 <3.0.0`) in preparation for the `package:intl4x` migration.
+version: patch

@@ -1,0 +1,3 @@
+changelog: |
+  - Widens the `material_ui` dev-dependency constraint to `>=1.0.0 <3.0.0` in preparation for `2.0.0`.
+version: skip
