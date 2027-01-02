@@ -1,3 +1,7 @@
+## 2.19.2
+
+* Adds all required keys to the privacy manifest.
+
 ## 2.19.1
 
 * Updates README to reflect that this is now the default endorsed iOS implementation.
