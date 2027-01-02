@@ -1314,6 +1314,37 @@ RenderParagraph _getTextRenderObjectFromDialog(WidgetTester tester, String text)
           )
           .renderObject!
       as RenderParagraph;
+
+  // Regression test for https://github.com/flutter/flutter/issues/199562.
+  testWidgets('clearMaterialBanners completes the closed future of queued banners', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: Scaffold()));
+    final ScaffoldMessengerState messenger = tester.state(find.byType(ScaffoldMessenger));
+    final reasons = <String, MaterialBannerClosedReason>{};
+    void show(String text) {
+      final banner = MaterialBanner(content: Text(text), actions: const <Widget>[SizedBox()]);
+      messenger.showMaterialBanner(banner).closed.then((reason) {
+        reasons[text] = reason;
+      });
+    }
+
+    show('first');
+    show('second');
+    show('third');
+    await tester.pumpAndSettle();
+    expect(find.text('first'), findsOneWidget);
+
+    messenger.clearMaterialBanners();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(MaterialBanner), findsNothing);
+    expect(reasons, <String, MaterialBannerClosedReason>{
+      'first': MaterialBannerClosedReason.hide,
+      'second': MaterialBannerClosedReason.remove,
+      'third': MaterialBannerClosedReason.remove,
+    });
+  });
 }
 
 bool _sizeAlmostEqual(Size a, Size b, {double maxDiff = 0.05}) {

@@ -3108,6 +3108,36 @@ void main() {
     expect(find.text(snackBars[2]), findsNothing);
   });
 
+  // Regression test for https://github.com/flutter/flutter/issues/199562.
+  testWidgets('clearSnackBars completes the closed future of queued snack bars', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: Scaffold()));
+    final ScaffoldMessengerState messenger = tester.state(find.byType(ScaffoldMessenger));
+    final reasons = <String, SnackBarClosedReason>{};
+    void show(String text) {
+      messenger.showSnackBar(SnackBar(content: Text(text))).closed.then((reason) {
+        reasons[text] = reason;
+      });
+    }
+
+    show('first');
+    show('second');
+    show('third');
+    await tester.pumpAndSettle();
+    expect(find.text('first'), findsOneWidget);
+
+    messenger.clearSnackBars();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SnackBar), findsNothing);
+    expect(reasons, <String, SnackBarClosedReason>{
+      'first': SnackBarClosedReason.hide,
+      'second': SnackBarClosedReason.remove,
+      'third': SnackBarClosedReason.remove,
+    });
+  });
+
   Widget doBuildApp({
     required SnackBarBehavior? behavior,
     EdgeInsetsGeometry? margin,
