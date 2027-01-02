@@ -1,3 +1,7 @@
+## 3.28.0
+
+* Adds NavigationDelegate.onCreateWindow for target=_blank / window.open.
+
 ## 3.27.2
 
 * Restores the minimum iOS version to 13 and minimum macOS version to 10.15.

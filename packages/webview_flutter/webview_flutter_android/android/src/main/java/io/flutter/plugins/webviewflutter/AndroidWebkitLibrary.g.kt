@@ -155,10 +155,6 @@ class AndroidWebkitLibraryPigeonInstanceManager(
    */
   fun <T> remove(identifier: Long): T? {
     logWarningIfFinalizationListenerHasStopped()
-    val instance: Any? = getInstance(identifier)
-    if (instance is WebViewProxyApi.WebViewPlatformView) {
-      instance.destroy()
-    }
     return strongInstances.remove(identifier) as T?
   }
 
@@ -3179,6 +3175,17 @@ abstract class PigeonApiWebViewClient(
       value: Boolean
   )
 
+  /**
+   * Sets whether new-window requests (`target=_blank` / `window.open`) are forwarded to
+   * [onCreateWindow].
+   *
+   * When false, new-window requests are passed to [requestLoading] or [urlLoading] and loaded in
+   * the current [WebView].
+   *
+   * Defaults to false.
+   */
+  abstract fun setCreateWindowEnabled(pigeon_instance: android.webkit.WebViewClient, value: Boolean)
+
   companion object {
     @Suppress("LocalVariableName")
     fun setUpMessageHandlers(binaryMessenger: BinaryMessenger, api: PigeonApiWebViewClient?) {
@@ -3222,6 +3229,30 @@ abstract class PigeonApiWebViewClient(
                 try {
                   api.setSynchronousReturnValueForShouldOverrideUrlLoading(
                       pigeon_instanceArg, valueArg)
+                  listOf(null)
+                } catch (exception: Throwable) {
+                  AndroidWebkitLibraryPigeonUtils.wrapError(exception)
+                }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel =
+            BasicMessageChannel<Any?>(
+                binaryMessenger,
+                "dev.flutter.pigeon.webview_flutter_android.WebViewClient.setCreateWindowEnabled",
+                codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val pigeon_instanceArg = args[0] as android.webkit.WebViewClient
+            val valueArg = args[1] as Boolean
+            val wrapped: List<Any?> =
+                try {
+                  api.setCreateWindowEnabled(pigeon_instanceArg, valueArg)
                   listOf(null)
                 } catch (exception: Throwable) {
                   AndroidWebkitLibraryPigeonUtils.wrapError(exception)
@@ -3552,6 +3583,45 @@ abstract class PigeonApiWebViewClient(
     val channelName = "dev.flutter.pigeon.webview_flutter_android.WebViewClient.urlLoading"
     val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
     channel.send(listOf(pigeon_instanceArg, webViewArg, urlArg)) {
+      if (it is List<*>) {
+        if (it.size > 1) {
+          callback(
+              Result.failure(
+                  AndroidWebKitError(it[0] as String, it[1] as String, it[2] as String?)))
+        } else {
+          callback(Result.success(Unit))
+        }
+      } else {
+        callback(Result.failure(AndroidWebkitLibraryPigeonUtils.createConnectionError(channelName)))
+      }
+    }
+  }
+
+  /** Notifies the host that the page requested a new window (`target=_blank` / `window.open`). */
+  fun onCreateWindow(
+      pigeon_instanceArg: android.webkit.WebViewClient,
+      urlArg: String,
+      callback: (Result<Unit>) -> Unit
+  ) {
+    if (pigeonRegistrar.ignoreCallsToDart) {
+      callback(
+          Result.failure(
+              AndroidWebKitError("ignore-calls-error", "Calls to Dart are being ignored.", "")))
+      return
+    } else if (!pigeonRegistrar.instanceManager.containsInstance(pigeon_instanceArg)) {
+      callback(
+          Result.failure(
+              AndroidWebKitError(
+                  "missing-instance-error",
+                  "Callback to `WebViewClient.onCreateWindow` failed because native instance was not in the instance manager.",
+                  "")))
+      return
+    }
+    val binaryMessenger = pigeonRegistrar.binaryMessenger
+    val codec = pigeonRegistrar.codec
+    val channelName = "dev.flutter.pigeon.webview_flutter_android.WebViewClient.onCreateWindow"
+    val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
+    channel.send(listOf(pigeon_instanceArg, urlArg)) {
       if (it is List<*>) {
         if (it.size > 1) {
           callback(
